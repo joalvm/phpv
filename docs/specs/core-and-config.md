@@ -121,29 +121,54 @@ Releases ship through a Scoop bucket and an install script. See [Distribution](#
 - **Discarded:** winget and MSI installers. Each adds a review process or signing work that the first release does not need.
 - **Review when:** users ask for winget, or after Authenticode signing exists ([Q4](#open-questions)).
 
+### D11. Feature-first packages
+
+Each user-facing capability owns one package, with its use cases, its commands and its messages: `versions`, `phpini`, `composer`, `setup`, `doctor`, `selfupdate`. Shared mechanics live in base packages below them, and imports only point down. See [Architecture](#architecture) and the `go-architecture` skill.
+
+- **Why:** a reader finds code by feature first, then by use case. Small files named for one use case keep each one easy to read. Bourgon, Zien and Kennedy all group Go packages by domain ([research](../research/go-architecture-and-style.md#2-feature-first-versus-layer-first)).
+- **Discarded:** layers, like one `core` package for every use case plus `cli` and `tui` packages. A change to one feature then spreads across three packages, and `core` grows without limit.
+- **Discarded:** a domain root package with adapters below it (Ben Johnson's layout). It suits an app with one domain model and many storage adapters, and phpv has several small features and almost no domain types.
+- **Discarded:** one flat package. It mixes unrelated jobs and grows past the point where a reader can find anything.
+- **Review when:** features need many edges to each other, or a feature package keeps growing past about 15 files.
+
+### D12. Always the latest Go and dependencies
+
+`go.mod` requires the latest stable Go release, and every module, Go tools included, stays at its latest stable version.
+
+- **Why:** every Go release brings security fixes and standard library features, and small, frequent upgrades are cheaper than rare big ones.
+- **How:** Dependabot opens a pull request every week for Go modules and GitHub Actions. A weekly workflow compares `go.mod` with `https://go.dev/VERSION?m=text`, and opens a pull request that raises the `go` line when a new release exists. CI reads the Go version from `go.mod`. A local Go older than `go.mod` downloads the right toolchain by itself.
+- **Discarded:** pinning versions and upgrading when needed. Security fixes arrive late, and the upgrades pile up.
+- **Review when:** a new release breaks phpv or a dependency. Then that version waits, with the reason written in the pull request that skips it.
+
 ## Architecture
 
-phpv is one Go binary. Its core knows nothing about terminals; the CLI and the terminal UI both call it.
+phpv is one Go binary, organized feature-first ([D11](#d11-feature-first-packages)): each capability owns one package with its use cases, its commands and its messages. Shared mechanics live in base packages below the features. The `go-architecture` skill holds the rules: what goes where, which package may import which, and how files split.
 
 ```text
 phpv/
-├── cmd/phpv/main.go
+├── cmd/phpv/main.go     builds the dependencies and runs app
 ├── internal/
-│   ├── core/       use cases: Install, Update, Use, Uninstall, ExtEnable, IniSet, ComposerUpdate, …
-│   ├── cli/        cobra commands; turns flags into core calls; text or --json output
-│   ├── tui/        Bubble Tea screen; calls core only
-│   ├── release/    index of downloads.php.net, SHA-256 checks; the Source interface
-│   ├── store/      PHPV_HOME: versions, current, staging, set aside folders in use
-│   ├── iniconf/    layers: read, edit, merge, render php.ini, hash, import
-│   ├── phpinfo/    runs php.exe: ini_get_all(), php -m, startup check
-│   ├── composer/   phar, launcher, update, ext-* from composer.json and composer.lock
-│   ├── i18n/       English and Spanish message catalogs
-│   └── platform/   build tags: junction, user PATH (registry), VC++ runtime, PE linker version
+│   ├── app/             root command, global flags; opens the screen when there are no arguments
+│   ├── versions/        feature: install, update, use, uninstall, list, current
+│   ├── phpini/          feature: layers, render, apply, import, ext and ini commands, ext sync
+│   │   └── screen/      the phpv config screen
+│   ├── composer/        feature: composer.phar, the launcher, install and update, a project's ext-*
+│   ├── setup/           feature: user PATH, PHPV_HOME, launcher copy, migration
+│   ├── doctor/          feature: phpv doctor
+│   ├── selfupdate/      feature: phpv self-update
+│   ├── home/            base: PHPV_HOME paths, lock, atomic writes, staging, set-aside folders
+│   ├── phpbuild/        base: downloads.php.net index, downloads, checksums; the Source interface
+│   ├── phpexec/         base: runs php.exe: php -m, ini_get_all(), startup check
+│   ├── platform/        base: junction, user PATH (registry), VC++ runtime, PE headers
+│   ├── console/         base: text and --json output, questions, errors with hints, exit codes
+│   └── i18n/            base: language choice and message lookup
 ├── install.ps1
+├── .golangci.yml
 └── .goreleaser.yaml
 ```
 
-- **`release.Source`** is an interface. In this spec only downloads.php.net for Windows implements it. Linux and macOS plug in there in sub-project 4 without changing `core`.
+- **One path for every client.** A feature's use cases never print and never import cobra or Bubble Tea. Its `commands.go` and the screen both call the same use cases.
+- **`phpbuild.Source`** is an interface. In this spec only downloads.php.net for Windows implements it. Linux and macOS plug in there in sub-project 4 without changing any feature.
 - **`platform`** keeps everything Windows-specific behind build tags. CI also compiles Linux and macOS so that the boundary does not rot.
 
 ### PHPV_HOME
@@ -168,8 +193,11 @@ phpv/
 | Tool | What it does here | Why it is simple | Part used |
 |---|---|---|---|
 | cobra | Commands, flags, help, shell completion. | The common Go CLI library. Writing completion for four shells by hand costs more. | Commands, flags, `completion`. |
-| Bubble Tea, Bubbles, Lip Gloss | The `phpv config` screen. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
+| Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The `phpv config` screen. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
 | go-toml v2 | Reads layer files. | Strict parser, no reflection tricks. | Decoding only. phpv edits layer files with its own line editor (see [Edits keep comments](#edits-keep-comments)). |
+| go-cmp | Compares structs in tests. | One function, `cmp.Diff`, with readable diffs. | `cmp.Diff`. |
+| golangci-lint | Format, lint, size limits, import direction (depguard). | One runner and one config file for every linter and formatter. | The linters and limits of the `go-code-style` and `go-architecture` skills. |
+| govulncheck | Reports known vulnerabilities in the code paths phpv calls. | The Go team's own tool. | `./...` scan. |
 | golang.org/x/sys/windows | Registry for the `PATH`, the user UI language, `DeviceIoControl` for junctions. | Official Go package. | `registry`, a few kernel32 calls. A junction is about 60 lines of own code, so phpv does not add a junction library. |
 | GoReleaser | Builds, archives, checksums, the GitHub Release, the Scoop manifest. | One YAML file replaces a hand-written release script. | `builds`, `archives`, `checksum`, `signs`, `scoops`, `changelog`. |
 | cosign | Signs `checksums.txt` without a stored key. | Keyless: GitHub Actions proves its identity through OIDC. | `sign-blob`. |
@@ -177,7 +205,9 @@ phpv/
 
 Message catalogs are plain Go maps, not a translation library. Two languages and a few plural cases do not need one.
 
-Go version: 1.27.1, checked with `go version` on 2026-12-09. `go.mod` says `go 1.27`.
+golangci-lint and govulncheck run as Go tools: `go.mod` lists them with `tool` directives, and `go tool golangci-lint` and `go tool govulncheck` run them. Their versions live in `go.mod`, so Dependabot updates them with every other dependency, and no one installs them by hand.
+
+Versions follow [D12](#d12-always-the-latest-go-and-dependencies): every plan reads the latest stable version of each module when it adds it. Checked on 2026-12-09: Go go1.27.5, released 2026-12-04 ([go.dev/VERSION](https://go.dev/VERSION?m=text)); Bubble Tea v2.3.0, module `charm.land/bubbletea/v2` ([pkg.go.dev](https://pkg.go.dev/charm.land/bubbletea/v2)); cobra v1.10.2; golangci-lint v2.16.0. The sources for each are in [docs/research/go-architecture-and-style.md](../research/go-architecture-and-style.md).
 
 ## Commands
 
@@ -240,7 +270,8 @@ phpv composer update            download the latest stable composer.phar if newe
 ### Common rules
 
 - **Scope.** `ext` and `ini` change the global layer. `--php 8.4` changes the 8.4 layer instead. The flag is `--php`, not `--version`, because `phpv --version` prints phpv's own version.
-- **Flags.** `--json` on every command that reads. `--yes` answers yes to every question. `--no-color` turns color off, as does the `NO_COLOR` environment variable. `--verbose` shows the full error chain and PHP's output.
+- **Target version.** `--php` must name an installed version; any other value stops with exit code 1. Turning off an extension that a version lacks writes `false` and prints a notice, because it is harmless. Turning one on follows [Rendering php.ini](#rendering-phpini).
+- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on every command that regenerates `php.ini`, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. `--no-color` turns color off, as does the `NO_COLOR` environment variable. `--verbose` shows the full error chain and PHP's output.
 - **No arguments.** `phpv` alone opens `phpv config` in an interactive terminal, and prints the help otherwise.
 - **Completion.** `phpv completion powershell|bash|zsh|fish`.
 - **Exit codes.** 0 success, 1 error, 2 bad usage.
@@ -312,14 +343,15 @@ memory_limit = -1
 
 ### Writing safely
 
-Every change that regenerates `php.ini` follows the same steps, for each affected version:
+Every change to a layer follows the same steps. The layers are the source of truth, and `php.ini` is derived from them:
 
 1. Take `%PHPV_HOME%\.lock`, so the terminal UI and a command never write at the same time.
-2. If the current `php.ini` hash does not match, stop: someone edited it by hand. Suggest `phpv ini import`, or `--force` to overwrite.
-3. Render the new `php.ini` into a temporary file in the version folder.
-4. Run the version's `php.exe -c <temporary file> -d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "echo 1;"`.
-5. If the output has a `PHP Startup` line, a warning or a syntax error, delete the temporary file, show the exact line, and stop. Nothing changes.
-6. Otherwise, rename the temporary file over `php.ini` in one atomic step.
+2. Apply the change to the layer in memory. The layer file does not change yet.
+3. For each affected version, if the current `php.ini` hash does not match, stop: someone edited it by hand. Suggest `phpv ini import`, or `--force` to overwrite.
+4. For each affected version, render the new `php.ini` into a temporary file in the version folder, and run `php.exe -c <temporary file> -d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "echo 1;"`.
+5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`.
+6. Otherwise, write the layer file, then rename each temporary file over its `php.ini`. Each write is one atomic step.
+7. If a rename fails, for example because a file is locked, phpv names the versions that kept their old `php.ini`. Running the same command again finishes the job, because every command regenerates from the layers.
 
 `phpv ini set` on a directive that no installed version knows (no match in `ini_get_all()`) prints a warning and still writes it, because the directive may belong to an extension that is not on yet.
 
@@ -416,11 +448,11 @@ phpv config                                       active: 8.5
 - **Size.** It fits 80 columns. With many versions, `←` and `→` scroll the version columns.
 - **Help.** `?` lists every key; the footer shows the basic ones.
 - **Terminals.** Windows Terminal, and the classic console of Windows 10 and 11.
-- **One path for changes.** The screen never writes files. It builds the same change as `phpv ext enable` or `phpv ini set` and calls `core`.
+- **One path for changes.** The screen never writes files. It builds the same change as `phpv ext enable` or `phpv ini set` and calls the same `phpini` use case.
 
 ## Messages and languages
 
-- Every message the user reads comes from a catalog in `internal/i18n`: one Go map for English, one for Spanish, with the same keys.
+- Every message the user reads comes from its feature's catalogs, `messages_en.go` and `messages_es.go`, with the same keys, looked up through `internal/i18n`.
 - **Language choice,** first match wins: `PHPV_LANG` (`en` or `es`); then `LC_ALL`, `LC_MESSAGES` or `LANG` starting with `es`, which Git Bash sets; then the Windows user UI language; then English.
 - **Fixed parts.** `--json` output and its keys are always English, so scripts do not depend on the language. Command names and flags do not change with the language.
 - **A test** checks that both catalogs have the same keys and the same format verbs.
@@ -460,26 +492,27 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
 
 | Level | What it covers | Where it runs |
 |---|---|---|
-| Unit | `iniconf` merge, render, line editor and import; `release` index parsing from HTML fixtures; `composer.json` and `composer.lock` parsing; i18n catalogs; the terminal UI model with teatest. Table-driven tests and golden files. | Every OS. |
+| Unit | `phpini` merge, render, line editor and import; `phpbuild` index parsing from HTML fixtures; `composer.json` and `composer.lock` parsing; i18n catalogs; the terminal UI model with teatest. Table-driven tests and golden files. | Every OS. |
 | Platform | Junction creation and replacement; `PATH` changes. The registry key is injectable, so tests write under a test key, never under the real `HKCU\Environment`. | Windows. |
 | Fast end-to-end | The phpv binary against a fake `php.exe` built in Go, which answers `-m`, `-r` and `-c` from fixtures, and an `httptest` server that serves the release index and zips. | Windows. |
 | Real end-to-end | Downloads PHP 8.4 and 8.5 from downloads.php.net, with a cache, and runs install, use, ext, ini, composer, update and migration. | Windows, on `main` and every night. |
 
-Coverage is reported on every run. CI fails if it drops under 85 % in `core`, `iniconf`, `composer` or `release`.
+Coverage is reported on every run. CI fails if it drops under 85 % in any feature package or in `phpbuild`. The `go-testing` skill holds how tests are written.
 
 ## CI and repository protection
 
 ### Workflows
 
 - **`ci.yml`**, on every pull request and every push to `main`:
-  - lint: gofmt, `go vet`, golangci-lint at a fixed version, govulncheck;
+  - lint: `go tool golangci-lint fmt` with no diff, `go vet`, `go tool golangci-lint run`, `go tool govulncheck`;
   - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests;
   - the portable packages and a cross-compile on `ubuntu-latest` and `macos-latest`;
   - `goreleaser check` and a snapshot build.
 - **`e2e-real.yml`**, on `main` and every night. It catches a change in downloads.php.net early.
 - **`release.yml`**, on a `v*` tag: GoReleaser, cosign and the Scoop bucket.
 - **`codeql.yml`**: CodeQL for Go.
-- **Dependabot**: weekly for Go modules and GitHub Actions.
+- **`go-version.yml`**, weekly: raises the `go` line of `go.mod` to the latest release, as [D12](#d12-always-the-latest-go-and-dependencies) says.
+- **Dependabot**: weekly for Go modules, tools included, and GitHub Actions.
 - **Workflow security:** actions are pinned by commit SHA; the default token permission is `contents: read`; only the release job gets `contents: write` and `id-token: write`.
 
 ### Repository protection
@@ -498,18 +531,22 @@ Coverage is reported on every run. CI fails if it drops under 85 % in `core`, `i
 - **Q3. Linux and macOS builds (sub-project 4).** php.net publishes no binaries for them. Options: static-php-cli, which builds extensions in and conflicts with `ext enable`; building from source; or system packages and Homebrew.
 - **Q4. Authenticode signing.** An unsigned Go binary can trigger SmartScreen or a false positive in Defender. A certificate costs money. Scoop mostly avoids the problem.
 - **Q5. Composer 2.2 LTS (sub-project 5).** Until then, the launcher stops with a clear message when the active PHP is too old for the latest Composer.
+- **Q6. teatest and Bubble Tea v2.** teatest v2 is experimental, and on 2026-12-09 its `go.mod` still required a Bubble Tea v2 release candidate. The plan of the screen checks whether it works with the latest Bubble Tea, or tests the screen through its model's `Update` and `View` only.
 
 ## Glossary
 
+- **Base package:** a Go package that holds shared mechanics, like file locking or running `php.exe`. It never imports a feature.
 - **Build:** the official zip of one PHP patch for Windows, NTS and x64, from downloads.php.net.
 - **Base:** the `php.ini-development` that comes inside a build. It is the weakest layer.
 - **CodeQL:** GitHub's code scanner. It looks for security bugs by querying a database built from the source code.
 - **CODEOWNERS:** a GitHub file that names who must review changes to which paths.
-- **Conventional Commits:** a commit title format, `type(scope): summary`, like `feat(ini): add phpv ini import`. Tools read the type to build the changelog.
+- **Conventional Commits:** a commit title format, `type(scope): summary`, like `feat(phpini): add phpv ini import`. Tools read the type to build the changelog.
 - **cosign keyless:** cosign signs a file with a short-lived certificate that GitHub Actions gets by proving its identity through OIDC, so there is no private key to store or leak.
 - **DCO (Developer Certificate of Origin):** a statement a contributor makes by adding `Signed-off-by: Name <email>` to each commit: they have the right to submit that code under the project's license.
+- **depguard:** a golangci-lint linter that fails when a package imports something its rules deny. phpv uses it to keep imports pointing down.
 - **Dependabot:** a GitHub bot that opens pull requests when a dependency or an action has a new version.
 - **DLL:** a Windows library file. Each PHP extension for Windows is a DLL in the version's `ext` folder, like `php_gd.dll`.
+- **Feature package:** a Go package that owns one user-facing capability, with its use cases, commands and messages, like `versions`.
 - **Golden file:** a file that holds the expected output of a test. The test compares its output with the file, and an update flag rewrites the file on purpose.
 - **golangci-lint:** a runner for many Go linters at once, with one configuration file.
 - **govulncheck:** the Go team's tool that reports known vulnerabilities in the dependencies the code actually calls.
@@ -528,6 +565,7 @@ Coverage is reported on every run. CI fails if it drops under 85 % in `core`, `i
 - **Scoop:** a command-line installer for Windows. A bucket is a Git repository of manifests that tell Scoop where to download each app.
 - **SemVer:** version numbers `MAJOR.MINOR.PATCH`, where a major change can break users, a minor one adds features, and a patch fixes bugs.
 - **SHA-256:** a hash function. Comparing a download's SHA-256 with the published one shows whether the file changed.
+- **Tool directive:** a `tool` line in `go.mod`, available since Go 1.24, that pins a Go program used during development. `go tool <name>` runs it at the pinned version.
 - **TOML:** a configuration file format of tables and `key = value` lines, made to be read and edited by people.
 - **TTY:** an interactive terminal. phpv opens its screen only when stdin and stdout are a TTY.
 - **TUI (terminal user interface):** an interactive screen drawn with text inside the terminal.
