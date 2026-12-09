@@ -1,19 +1,227 @@
 # phpv
 
-Install PHP versions on Windows, switch the active one, and manage each version's `php.ini` and Composer from one CLI.
+**PHP versions on Windows, without the `php.ini` headaches.**
 
-> **Status:** in design. Nothing to install yet. Read the design in [docs/specs/core-and-config.md](docs/specs/core-and-config.md).
+phpv installs official PHP builds and switches the active version for every terminal and your IDE at once. It also manages `php.ini` for you: turn an extension on once, and every version gets it. Composer always runs with the right PHP.
 
 [Leer en español](README.es.md)
 
-## What it will do
+> [!NOTE]
+> phpv is in active development, and v0.1.0 is not out yet. This README describes v0.1.0. The design lives in [docs/specs/core-and-config.md](docs/specs/core-and-config.md).
 
-- Install, update and switch PHP versions, one folder per minor version, like `8.5`.
-- Manage `php.ini` in layers: one global layer for every version, and one layer per version.
-- Turn extensions on and off and change settings with commands, or with `phpv config`, a terminal screen that shows every version side by side.
-- Run Composer always with the right PHP, and keep it up to date.
-- Turn on the extensions your project's `composer.json` asks for, with `phpv ext sync`.
+```text
+$ phpv install 8.5
+PHP 8.5 installed (8.5.1).
+Using PHP 8.5 (8.5.1).
+
+$ phpv ext enable gd
+gd on in the global layer: 8.4, 8.5.
+
+$ composer install
+# runs with PHP 8.5, whatever else is in your PATH
+```
+
+## Why phpv
+
+If you write PHP on Windows, you know these:
+
+- **`ext-gd * -> it is missing from your system`.** Composer wants an extension, and you hunt for the right `php.ini` and the right line to uncomment.
+- **Versions drift apart.** You fix `memory_limit` in 8.4, switch to 8.5, and it is back to 128M.
+- **The wrong PHP.** Another `php.exe` sits earlier in your `PATH`, and Composer quietly uses it.
+- **Heavy stacks.** XAMPP, Laragon or Herd bring a web server, services or an installer you did not ask for.
+
+phpv fixes each one. It is one small binary, with no services and no admin rights.
+
+## Features
+
+- **Official builds.** Installs the latest patch of any PHP minor version from [downloads.php.net](https://downloads.php.net/~windows/releases/), checked against its SHA-256.
+- **One switch, everywhere.** `phpv use 8.4` changes PHP for every open terminal, your IDE and Composer, instantly.
+- **`php.ini` in layers.** A global layer for every version, and a layer per version for the exceptions. phpv writes `php.ini` for you, and checks that PHP starts before it saves.
+- **Extensions in one command.** `phpv ext enable gd`, or `phpv ext disable xdebug --php 8.4`.
+- **Your project tells phpv what it needs.** `phpv ext sync` reads `composer.json` and `composer.lock`, and turns on every missing extension.
+- **A config screen.** `phpv config` shows every extension and setting across every version, side by side, and changes them with a keystroke.
+- **Composer, done right.** phpv installs and updates Composer, and starts it with the right PHP in cmd, PowerShell and Git Bash.
+- **`phpv doctor`.** Finds a competing PHP or Composer in your `PATH`, a missing Visual C++ runtime, a hand-edited `php.ini`, or an extension your project needs.
+- **English and Spanish.** phpv speaks your system's language.
+
+## Install
+
+You need Windows 10 or 11, 64-bit.
+
+With [Scoop](https://scoop.sh) (recommended):
+
+```powershell
+scoop bucket add joalvm https://github.com/joalvm/scoop-bucket
+scoop install phpv
+phpv setup
+```
+
+Or with the install script, in PowerShell:
+
+```powershell
+irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex
+```
+
+Then open a new terminal and install a version:
+
+```powershell
+phpv install 8.5
+```
+
+The first version you install becomes the active one. If the Visual C++ runtime or Composer is missing, phpv offers to install them. The runtime installer asks for admin rights once.
+
+## Usage
+
+### Versions
+
+```text
+phpv install 8.4          install the latest 8.4 patch
+phpv use 8.4              switch every terminal, the IDE and Composer to 8.4
+phpv list                 installed versions; * marks the active one
+phpv list --remote        versions you can install, and which ones have a new patch
+phpv current              the active patch, like 8.4.16
+phpv update               update every installed version, and Composer
+phpv update 8.4           update only 8.4
+phpv uninstall 8.4        remove a version that is not active
+```
+
+Versions are minor versions, like `8.4`. phpv always installs the latest patch of each one, and `update` replaces it in the same folder, so paths never change.
+
+### Extensions
+
+```text
+phpv ext list                      every extension of every version: on, off or missing
+phpv ext enable gd intl            turn on, in every version
+phpv ext disable xdebug --php 8.4  turn off, only in 8.4
+phpv ext reset xdebug --php 8.4    let 8.4 follow the global layer again
+phpv ext sync                      turn on what this project's composer.json and composer.lock need
+```
+
+### Settings
+
+```text
+phpv ini get memory_limit                       the effective value, and which layer sets it
+phpv ini set memory_limit 512M                  in every version
+phpv ini set max_execution_time 120 --php 8.5   only in 8.5
+phpv ini unset max_execution_time --php 8.5
+phpv ini list --changed                         every setting a layer changes
+phpv ini edit                                   open the global layer in your editor
+```
+
+### The config screen
+
+Run `phpv config`, or just `phpv`:
+
+```text
+ [Extensions]  Settings                           / search
+
+ extension     global   8.4      8.5
+ curl          on       ·        ·
+ gd            on       off      ·
+ pcov          ·        missing  on
+ xdebug        ·        missing  missing
+
+ space: on / off / inherit   ctrl+s: apply   tab: settings   ?: help   q: quit
+```
+
+`·` means the cell follows the layer below. Nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing.
+
+### Composer
+
+```text
+phpv composer install     install Composer if you do not have it
+phpv composer update      update Composer to the latest stable version
+```
+
+The `composer` command that phpv installs always runs with phpv's active PHP, even when another `php.exe` comes first in your `PATH`.
+
+### Doctor
+
+```text
+phpv doctor
+```
+
+Run it when something feels off. It tells you what is wrong and what to do.
+
+## How configuration works
+
+phpv builds each version's `php.ini` from three layers. For each key, the strongest layer wins:
+
+1. **Base:** the `php.ini-development` that comes with the PHP build.
+2. **Global layer:** `%PHPV_HOME%\config\global.toml`, for every version.
+3. **Version layer:** `%PHPV_HOME%\config\8.5.toml`, for one version.
+
+```toml
+[extensions]
+gd = true
+pdo_mysql = false
+
+[settings]
+memory_limit = "-1"
+```
+
+Commands change the global layer unless you add `--php <version>`. You can edit the layer files by hand too, and phpv keeps your comments.
+
+Edited `php.ini` directly? phpv notices and does not overwrite your changes. Run `phpv ini import` to move them into a layer.
+
+## Set up your IDE
+
+Point your IDE to `current\php.exe` inside phpv's folder, as a full path like `C:\Users\you\AppData\Local\phpv\current\php.exe`. That path always leads to the active version, so it never changes with `use` or `update`.
+
+- **VS Code:** `php.validate.executablePath`, and the PHP path setting of your PHP extension.
+- **PhpStorm:** Settings › PHP › CLI Interpreter.
+
+## Environment variables
+
+| Variable | What it does |
+|---|---|
+| `PHPV_HOME` | Where phpv keeps everything. Default: `%LOCALAPPDATA%\phpv`. |
+| `PHPV_LANG` | `en` or `es`. Default: your system's language. |
+| `NO_COLOR` | Turns color off. |
+| `HTTPS_PROXY`, `NO_PROXY` | Proxy for downloads. |
+
+Every command that reads takes `--json`, for scripts.
+
+## Where things live
+
+```text
+%PHPV_HOME%
+├── bin\           composer.exe, and phpv.exe if you used the install script
+├── versions\8.5\  PHP 8.5 and its generated php.ini
+├── current        link to the active version
+├── config\        your layers: global.toml, 8.5.toml, …
+└── composer\      composer.phar
+```
+
+## Troubleshooting
+
+- **`phpv` or `php` is not recognized.** Open a new terminal after `phpv setup`. Terminals opened before it do not see the new `PATH`.
+- **Another PHP wins.** Windows puts the system `PATH` before yours. Run `phpv doctor`: it names the folder to remove.
+- **`php.exe` does not start, or `VCRUNTIME140.dll` is missing.** Install the Visual C++ runtime from <https://aka.ms/vc14/vc_redist.x64.exe>, or run `phpv install <version>` again so phpv offers it.
+- **An extension is `missing`.** That PHP build does not include it. Extensions like xdebug come from PECL, which phpv will support soon.
+- **SmartScreen warns about phpv.exe.** phpv is not code-signed yet. Installing with Scoop avoids the warning.
+
+## Uninstall
+
+```powershell
+scoop uninstall phpv      # if you installed with Scoop
+```
+
+Then delete phpv's folder (`%LOCALAPPDATA%\phpv` by default), and remove its `bin` and `current` folders from your user `PATH`.
+
+## Roadmap
+
+- PECL extensions: `phpv ext install xdebug`.
+- A PHP version per project, with a `.php-version` file.
+- Linux and macOS.
+- Composer 2.2 LTS for old PHP versions.
+
+## Contributing
+
+Issues and pull requests are welcome. Every commit needs a DCO sign-off (`git commit -s`). Contributors and coding agents start at [AGENTS.md](AGENTS.md).
 
 ## License
 
-[Apache-2.0](LICENSE). See [NOTICE](NOTICE). The license gives no rights to the name "phpv".
+[Apache-2.0](LICENSE). Copyright 2026 Alejandro Vilchez. See [NOTICE](NOTICE).
+
+The license does not grant rights to the name "phpv".
