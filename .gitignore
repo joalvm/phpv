@@ -1,0 +1,17 @@
+# Agent skill links: each clone creates them (see AGENTS.md).
+/.claude/
+/.agents/
+
+# Build and release output
+/dist/
+/bin/
+*.exe
+*.exe~
+*.test
+*.out
+coverage.*
+
+# Local state
+.env
+.idea/
+.vscode/

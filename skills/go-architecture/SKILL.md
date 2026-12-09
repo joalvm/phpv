@@ -1,0 +1,102 @@
+---
+name: go-architecture
+description: Feature-first layout of phpv's Go code, with the package map, which package may import which, and how a package splits into small files by use case and concern. Use when creating a package or a file, moving code, adding an import between phpv packages, or when a file or package outgrows its limits.
+---
+
+# Go architecture
+
+phpv is organized **feature-first**: each user-facing capability owns one package with everything it needs, its use cases, its commands, its messages and, for configuration, its screen. Shared mechanics live in **base packages** below the features. `internal/app` sits on top and `cmd/phpv/main.go` wires everything.
+
+A reader finds code by asking "which feature is this?", then "which use case?". The package answers the first question, the file name the second.
+
+## Package map
+
+Every package lives under `internal/`, so nothing outside phpv can import it.
+
+| Package | Kind | Owns |
+|---|---|---|
+| `cmd/phpv` | entry | `main`: builds the concrete dependencies and runs `app`. Nothing else. |
+| `app` | top | Root command, global flags, the dependency struct, opening the screen when there are no arguments. |
+| `versions` | feature | install, update, use, uninstall, list, current. |
+| `phpini` | feature | Layers, merge, render, hash, import, the apply path, `ext` and `ini` commands, `ext sync`. |
+| `phpini/screen` | feature UI | The `phpv config` Bubble Tea screen. |
+| `composer` | feature | `composer.phar`, the launcher, `composer install` and `update`, reading `ext-*` from a project. |
+| `setup` | feature | `phpv setup`: user `PATH`, `PHPV_HOME`, launcher copy, migration from the PowerShell phpv. |
+| `doctor` | feature | `phpv doctor` checks. |
+| `selfupdate` | feature | `phpv self-update`. |
+| `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
+| `phpbuild` | base | The downloads.php.net index, build downloads, checksums. |
+| `phpexec` | base | Running a version's `php.exe`: `-m`, `ini_get_all()`, the startup check. |
+| `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime, PE headers. |
+| `console` | base | Text and `--json` output, questions, the error with its hint, exit codes. |
+| `i18n` | base | Language choice and message lookup. Each feature brings its own catalog. |
+
+The spec's Architecture section explains why each package exists. A new package or a new edge below needs a plan from the orchestrator (`plan-writing` skill).
+
+## Import direction
+
+Imports point down, never sideways at random, never up.
+
+1. **Base packages** import the standard library, third-party modules and other base packages: `home` may import `platform`. A base package never imports a feature or `app`.
+2. **Features** import base packages. A feature imports another feature only along these edges, through its exported API:
+
+   | From | May import |
+   |---|---|
+   | `versions` | `phpini` (regenerate after install and update), `composer` (offer it on install, update it with `phpv update`) |
+   | `phpini` | `composer` (read a project's `ext-*` for `ext sync`) |
+   | `setup` | `composer`, `phpini` |
+   | `doctor` | `versions`, `phpini`, `composer` |
+   | `selfupdate` | `composer` (refresh the launcher) |
+
+3. **`phpini/screen`** imports `phpini` and base packages.
+4. **`app`** imports every feature, `phpini/screen` and base packages. No package imports `app`.
+
+depguard in `.golangci.yml` enforces these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
+
+## Inside a feature
+
+A feature package splits by **use case**, one file each, named for what it does. A use case is one user intent with its close variants: turning an extension on, off or back to inherit is one use case, `phpini/extensions.go`, and `ini set`, `unset` and `get` are another, `phpini/settings.go`.
+
+```text
+internal/versions/
+├── versions.go        package doc, the Service type, its constructor
+├── install.go         Install
+├── install_test.go
+├── update.go          Update
+├── update_test.go
+├── use.go             Use
+├── remove.go          Uninstall and the set-aside cleanup it needs
+├── errors.go          sentinel errors and error types of the package
+├── commands.go        cobra commands of the feature
+├── messages_en.go     English catalog of the feature
+└── messages_es.go     Spanish catalog of the feature
+```
+
+- **`<package>.go`** holds the package doc comment, the main type and its constructor. A long package doc moves to `doc.go`.
+- **Use-case files** hold the logic and never import cobra, Bubble Tea or Lip Gloss. They take a `context.Context` first and return values and errors, never print.
+- **`commands.go`** turns flags into use-case calls and prints through `console`. It is the only file of a feature that imports cobra. When it outgrows the file limit, split it per command group: `commands_ext.go`, `commands_ini.go`.
+- **`errors.go`** holds the package's sentinels and error types.
+- **`messages_en.go` and `messages_es.go`** return the feature's catalog from a function. `app` hands every catalog to `i18n`.
+- **A screen** is a subpackage of its feature, like `phpini/screen`, split by concern: `model.go` (state, `New`, `Init`), `update.go`, `view.go`, `keys.go`, `styles.go`, `msgs.go`, and one file per tab as a child model (`extensions.go`, `settings.go`). Every I/O runs as a `tea.Cmd` that calls the feature.
+
+## Inside a base package
+
+Same rules, split by concern instead of use case: `home/lock.go`, `home/atomic.go`, `home/paths.go`. Code for one OS goes in files with the OS suffix, `junction_windows.go`, with the other systems in `junction_other.go` under `//go:build !windows`. Test doubles for a base package live in a `<package>test` subpackage, as `net/http/httptest` does: `phpexec/phpexectest` builds the fake `php.exe`, and `phpbuild/phpbuildtest` serves a fake index.
+
+## Dependencies between pieces
+
+- **Concrete in, concrete out.** A constructor takes its dependencies as parameters and returns a concrete type.
+- **Interfaces at the consumer.** When a feature needs a seam, for tests or for two implementations, it declares a small unexported interface with only the methods it calls, in the file that uses it.
+- **No package state.** No package-level variables except constants and sentinel errors, and no `init()`. `app` builds every dependency once and passes it down.
+
+## Size and splitting
+
+- A file holds one use case or one concern, and its name says which. The limits are in the `go-code-style` skill.
+- Split a file when it passes the limit, or when its name no longer covers what it holds.
+- Split a package when its doc comment needs "and" for two unrelated jobs. Merge two packages when every caller imports both.
+- A package past about 15 files or 2,000 lines of code gets that test.
+- Name packages and files for what they provide. `util`, `common`, `helpers`, `misc`, `types` and `models` say nothing, so neither a package nor a file takes those names.
+
+## Done
+
+The change is placed when every new file sits in the package the map gives its job, its name states its one use case or concern, every new import follows the direction rules, and `go tool golangci-lint run` reports no depguard, size or complexity finding.
