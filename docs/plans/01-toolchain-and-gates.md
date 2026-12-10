@@ -139,7 +139,7 @@ matches .github/workflows/ci.yml /^  ci:/
 no-match .github/workflows/ci.yml /@v[0-9]/
 ```
 
-### [ ] Task 3: Code scanning
+### [x] Task 3: Code scanning
 
 - **Goal:** CodeQL looks for security bugs in the code phpv ships, on every pull request and every week.
 - **Delivery:** `.github/workflows/codeql.yml`: on pull requests to `main`, pushes to `main` and once a week; the Go analysis of the Windows build, the only one phpv ships until sub-project 4; `security-events: write` for its job only, `contents: read` for the rest; actions pinned by SHA.
