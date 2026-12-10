@@ -67,7 +67,7 @@ It is what a third party verifies without reading the diff. It goes in a code bl
 | `no-match` | The path exists and nothing under it matches the expression |
 | `tested` | The Go file has its test file beside it: `x.go` has `x_test.go` |
 
-- A line is `verb path [value]`. The path is relative to the repository root and has no spaces. A literal goes in quotes (`"text"`), an expression between slashes and without flags (`/text/`), and `#` starts a comment.
+- A line is `verb path [value]`. The path is relative to the repository root and has no spaces. A literal goes in quotes (`"text"`), an expression between slashes and without flags (`/text/`), and `#` starts a comment. `matches` and `no-match` read each file line by line, so `^` and `$` anchor to a line.
 - Every file the task creates that the `go-testing` skill tests in its own file carries a `tested` line. A file tested through another one, like a file of plain types, does not: coverage covers it.
 - A `tested` line for a file that already has its test is green from the start: a task that adds functions to an existing file checks them with `matches`.
 - What does not fit in seven verbs is a test, not a check.

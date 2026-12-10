@@ -180,7 +180,7 @@ Apunta tu IDE a `current\php.exe` dentro de la carpeta de phpv, con la ruta comp
 | `NO_COLOR` | Apaga los colores. |
 | `HTTPS_PROXY`, `NO_PROXY` | Proxy para las descargas. |
 
-Cada comando que lee acepta `--json`, para scripts.
+Todos los comandos aceptan `--json`, para scripts: uno que lee imprime sus datos, uno que escribe imprime lo que cambió, y un error imprime un `code` estable.
 
 ## Dónde vive cada cosa
 

@@ -168,8 +168,8 @@ phpv/
 │   ├── home/            base: PHPV_HOME paths, lock, atomic writes, staging, set-aside folders
 │   ├── phpbuild/        base: downloads.php.net index, the build of each patch; the Source interface
 │   ├── download/        base: every HTTP download, with timeout, retries, proxy and SHA-256 check
-│   ├── phpexec/         base: runs php.exe: php -m, ini_get_all(), startup check
-│   ├── platform/        base: junction, user PATH (registry), VC++ runtime, PE headers
+│   ├── phpexec/         base: runs php.exe: php -m, ini_get_all(), startup check, the launcher's PHP
+│   ├── platform/        base: junction, user PATH (registry), VC++ runtime, PE headers, UI language, editor
 │   ├── console/         base: text and --json output, questions, errors with hints, exit codes
 │   ├── i18n/            base: language choice and message lookup
 │   └── conventions/     tests only: repository rules no linter covers
@@ -203,13 +203,14 @@ phpv/
 
 | Tool | What it does here | Why it is simple | Part used |
 |---|---|---|---|
-| cobra | Commands, flags, help, shell completion. | The common Go CLI library. Writing completion for four shells by hand costs more. | Commands, flags, `completion`. |
+| cobra, pflag | Commands, flags, help, shell completion. pflag's typed errors name a bad flag without reading English text. | The common Go CLI library. Writing completion for four shells by hand costs more. | Commands, flags, `completion`. |
 | Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The `phpv config` screen. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
 | go-toml v2 | Reads layer files. | Strict parser, no reflection tricks. | Decoding only. phpv edits layer files with its own line editor (see [Edits keep comments](#edits-keep-comments)). |
 | go-cmp | Compares structs in tests. | One function, `cmp.Diff`, with readable diffs. | `cmp.Diff`. |
 | golangci-lint | Format, lint, size limits, import direction (depguard). | One runner and one config file for every linter and formatter. | The linters and limits of the `go-code-style` and `go-architecture` skills. |
 | govulncheck | Reports known vulnerabilities in the code paths phpv calls. | The Go team's own tool. | `./...` scan. |
 | deadcode | Reports functions that nothing reachable from `main` or the tests calls. | The Go team's own tool; `unused` only sees unexported code inside one package. | `-test ./...`. |
+| actionlint | Checks the GitHub Actions workflows: syntax, expressions, job references, runner names. | One binary; without it, a broken workflow only shows after a push. | The default checks, run on `.github/workflows`. |
 | golang.org/x/sys/windows | Registry for the `PATH`, the user UI language, `DeviceIoControl` for junctions. | Official Go package. | `registry`, a few kernel32 calls. A junction is about 60 lines of own code, so phpv does not add a junction library. |
 | GoReleaser | Builds, archives, checksums, the GitHub Release, the Scoop manifest. | One YAML file replaces a hand-written release script. | `builds`, `archives`, `checksum`, `signs`, `scoops`, `changelog`. |
 | cosign | Signs `checksums.txt` without a stored key. | Keyless: GitHub Actions proves its identity through OIDC. | `sign-blob`. |
@@ -217,7 +218,7 @@ phpv/
 
 Message catalogs are plain Go maps, not a translation library. Two languages and a few plural cases do not need one.
 
-golangci-lint and govulncheck run as Go tools: `go.mod` lists them with `tool` directives, and `go tool golangci-lint` and `go tool govulncheck` run them. Their versions live in `go.mod`, so Dependabot updates them with every other dependency, and no one installs them by hand.
+golangci-lint, govulncheck, deadcode and actionlint run as Go tools: `go.mod` lists them with `tool` directives, and `go tool <name>` runs them. Their versions live in `go.mod`, so Dependabot updates them with every other dependency, and no one installs them by hand.
 
 Versions follow [D12](#d12-always-the-latest-go-and-dependencies): every plan reads the latest stable version of each module when it adds it. Checked on 2026-12-09: Go go1.27.5, released 2026-12-04 ([go.dev/VERSION](https://go.dev/VERSION?m=text)); Bubble Tea v2.3.0, module `charm.land/bubbletea/v2` ([pkg.go.dev](https://pkg.go.dev/charm.land/bubbletea/v2)); cobra v1.10.2; golangci-lint v2.16.0. The sources for each are in [docs/research/go-architecture-and-style.md](../research/go-architecture-and-style.md).
 
@@ -465,13 +466,17 @@ phpv config                                       active: 8.5
 ## Messages and languages
 
 - Every message the user reads comes from its feature's catalogs, `messages_en.go` and `messages_es.go`, with the same keys, looked up through `internal/i18n`.
-- **Language choice,** first match wins: `PHPV_LANG` (`en` or `es`); then `LC_ALL`, `LC_MESSAGES` or `LANG` starting with `es`, which Git Bash sets; then the Windows user UI language; then English.
+- **Language choice,** first match wins:
+  1. `PHPV_LANG`, when it is `en` or `es`. Any other value is ignored.
+  2. The first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is not empty, in that order, as POSIX reads them. Git Bash sets `LANG`. A value that starts with `es` chooses Spanish; any other value chooses English.
+  3. The Windows user UI language: Spanish when it starts with `es`.
+  4. English.
 - **Fixed parts.** `--json` output and its keys are always English, so scripts do not depend on the language. Command names and flags do not change with the language.
 - **A test** checks that both catalogs have the same keys and the same format verbs.
 
 ## Errors
 
-- **Format.** One line to stderr, `phpv: <what happened>. <what to do>.`, with exit code 1. With `--json`, the error is `{"error": {"code": "...", "message": "...", "hint": "..."}}`. `code` is stable and English, like `version_active`; `message` and `hint` follow the language, so scripts decide by `code`.
+- **Format.** One line to stderr, `phpv: <what happened>. <what to do>.`, with exit code 1, or 2 for bad usage, like an unknown flag. With `--json`, the error is `{"error": {"code": "...", "message": "...", "hint": "..."}}` on stdout, the stream of every other `--json` output, so a script reads one stream. `code` is stable and English, like `version_active`; `message` and `hint` follow the language, so scripts decide by `code`.
 - **No partial state.** Versions, `php.ini`, `composer.phar` and `self-update` are written to a temporary path and renamed in one step. A `.tmp-*` or set-aside folder left by an interrupted run is removed on the next run.
 - **Lock.** Commands that write take `%PHPV_HOME%\.lock`. A second writer waits up to 10 seconds, then stops with a message that names the lock.
 - **Network.** Every download has a timeout and up to 3 retries with backoff. Proxies come from `HTTPS_PROXY` and `NO_PROXY`.
@@ -506,7 +511,7 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
 |---|---|---|
 | Unit | `phpini` merge, render, line editor and import; `phpbuild` index parsing from HTML fixtures; `composer.json` and `composer.lock` parsing; i18n catalogs; the terminal UI model with teatest. Table-driven tests and golden files. | Every OS. |
 | Platform | Junction creation and replacement; `PATH` changes. The registry key is injectable, so tests write under a test key, never under the real `HKCU\Environment`. | Windows. |
-| Fast end-to-end | The phpv binary against a fake `php.exe` built in Go, which answers `-m`, `-r` and `-c` from fixtures, and an `httptest` server that serves the release index and zips. | Windows. |
+| Fast end-to-end | The root command, run in-process by the tests of `internal/app`, against a temporary `PHPV_HOME`, a fake `php.exe` built in Go, which answers `-m`, `-r` and `-c` from fixtures, and an `httptest` server that serves the release index and zips. | Every OS; a case that needs Windows behavior, like a junction, sits in a `_windows_test.go` file. |
 | Real end-to-end | Downloads PHP 8.4 and 8.5 from downloads.php.net, with a cache, and runs install, use, ext, ini, composer, update and migration. | Windows, on `main` and every night. |
 
 Coverage is reported on every run. CI fails if it drops under 85 % in any feature package or in `phpbuild`. The `go-testing` skill holds how tests are written.
@@ -515,22 +520,23 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 
 ### Workflows
 
-- **`ci.yml`**, on every pull request and every push to `main`:
-  - lint: `go tool golangci-lint fmt` with no diff, `go vet`, `go tool golangci-lint run`, `go tool govulncheck`;
+- **`ci.yml`**, on every pull request, every push to `main`, and on demand (`workflow_dispatch`):
+  - lint: `go tool golangci-lint fmt --diff` with no output, `go vet`, `go tool golangci-lint run` for both `GOOS=windows` and `GOOS=linux`, so every file behind a build tag is linted, `go tool deadcode -test ./...`, `go tool govulncheck ./...` and `go tool actionlint`;
   - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests;
   - the portable packages and a cross-compile on `ubuntu-latest` and `macos-latest`;
-  - `goreleaser check` and a snapshot build.
+  - `goreleaser check` and a snapshot build, from the release plan on;
+  - a final job named `ci` that passes only when every other job passed, and fails when one failed, was cancelled or was skipped. The ruleset on `main` requires this one name, so adding a job never touches the ruleset.
 - **`e2e-real.yml`**, on `main` and every night. It catches a change in downloads.php.net early.
 - **`release.yml`**, on a `v*` tag: GoReleaser, cosign and the Scoop bucket.
 - **`codeql.yml`**: CodeQL for Go.
-- **`go-version.yml`**, weekly: raises the `go` line of `go.mod` to the latest release, as [D12](#d12-always-the-latest-go-and-dependencies) says.
+- **`go-version.yml`**, weekly and on demand: raises the `go` line of `go.mod` to the latest release, as [D12](#d12-always-the-latest-go-and-dependencies) says, in a pull request of its own. A pull request opened with the workflow token starts no workflow, so `go-version.yml` starts `ci.yml` on its branch through `workflow_dispatch`. The repository setting "Allow GitHub Actions to create and approve pull requests" is on.
 - **Dependabot**: weekly for Go modules, tools included, and GitHub Actions.
-- **Workflow security:** actions are pinned by commit SHA; the default token permission is `contents: read`; only the release job gets `contents: write` and `id-token: write`.
+- **Workflow security:** actions are pinned by commit SHA, with the version in a comment; the default token permission is `contents: read`. A job gets more only when it needs it: the release job `contents: write` and `id-token: write`, the `go-version.yml` job `contents: write`, `pull-requests: write` and `actions: write`, and the CodeQL job `security-events: write`.
 
 ### Repository protection
 
-- **Ruleset on `main`:** no force push, no deletion, linear history, changes only through a pull request with its review threads resolved, merged with squash, and `ci.yml` must pass. No one bypasses it, the owner included. The repository allows only squash merges, takes the squash title and body from the pull request, and deletes the branch after the merge. Only the owner has write access; everyone else contributes through pull requests. The `ci.yml` check joins the ruleset in the plan that creates `ci.yml`.
-- **`CODEOWNERS`:** `* @joalvm`, so every pull request needs the owner's review.
+- **Ruleset on `main`:** no force push, no deletion, linear history, changes only through a pull request with its review threads resolved, merged with squash, and the `ci` job of `ci.yml` must pass. No one bypasses it, the owner included. The repository allows only squash merges, takes the squash title and body from the pull request, and deletes the branch after the merge. Only the owner has write access; everyone else contributes through pull requests. The owner adds the `ci` check to the ruleset once the plan that creates `ci.yml` is merged.
+- **`CODEOWNERS`:** `* @joalvm`, so GitHub asks the owner to review every pull request. The ruleset requires no approval, because GitHub does not let the owner approve their own pull requests; only the owner merges.
 - **Ruleset on `v*` tags:** only the owner creates releases.
 - **`SECURITY.md`**, with GitHub private vulnerability reporting turned on.
 - **`CONTRIBUTING.md`**, which points to the CLA, to `TRADEMARKS.md` and to `AGENTS.md`.
@@ -548,6 +554,7 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 
 ## Glossary
 
+- **actionlint:** a checker for GitHub Actions workflow files. It finds broken syntax, expressions and job references before a push.
 - **Base package:** a Go package that holds shared mechanics, like file locking or running `php.exe`. It never imports a feature.
 - **Build:** the official zip of one PHP patch for Windows, NTS and x64, from downloads.php.net.
 - **Base:** the `php.ini-development` that comes inside a build. It is the weakest layer.
@@ -584,6 +591,7 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 - **TTY:** an interactive terminal. phpv opens its screen only when stdin and stdout are a TTY.
 - **TUI (terminal user interface):** an interactive screen drawn with text inside the terminal.
 - **VC++ Redistributable:** Microsoft's runtime libraries that every PHP build for Windows needs. Without them, `php.exe` does not start.
+- **workflow_dispatch:** a GitHub Actions trigger that starts a workflow on demand, on a branch, from the web, the API or another workflow.
 - **Zend extension:** a PHP extension that hooks into the engine, like xdebug or OPcache. `php.ini` loads it with `zend_extension=` instead of `extension=`.
 
 ## Acceptance tests

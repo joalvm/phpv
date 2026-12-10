@@ -2,7 +2,7 @@
 
 phpv is a Go CLI for Windows. It installs official PHP builds, switches the active version through a junction, and generates each version's `php.ini` from TOML layers: a global layer and one per version. It ships as one binary, with a Composer launcher that always runs the right PHP and a `phpv config` terminal screen. The repository is public, at `github.com/joalvm/phpv`, under Apache-2.0.
 
-**Status:** the design of the first release is approved. There is no Go code yet. The next step is the first plan.
+**Status:** the design of the first release is approved, and its parts are indexed in `docs/plans/README.md`. There is no Go code yet: the part in progress is the first one that is not `done`.
 
 ## Where things are
 
@@ -10,7 +10,7 @@ phpv is a Go CLI for Windows. It installs official PHP builds, switches the acti
 |---|---|---|
 | `docs/specs/core-and-config.md` | The design of the first release: decisions D1–D13, commands, configuration layers, Composer, the screen, distribution, CI, open questions, acceptance tests. | Every design decision. Change a decision there, never only in code or a skill. |
 | `docs/research/` | Sourced research behind the decisions. | Facts with their sources. |
-| `docs/plans/` | One plan per part, indexed in `docs/plans/README.md`. The first plan creates the index. | What to build next. |
+| `docs/plans/` | The index of the parts in `docs/plans/README.md`, and one plan per part being built. | What to build next. |
 | `skills/` | The agent skills of this repository. | How to write code, tests, commits and plans. |
 | `README.md`, `README.es.md` | User documentation, in English and Spanish. | What users read. Both change in the same commit. |
 | `LICENSE`, `NOTICE`, `CLA.md`, `TRADEMARKS.md` | The legal terms of the code, the contributions and the name. | Only the owner changes them. |
@@ -52,18 +52,19 @@ ln -s ../skills .agents/skills
 
 ## Checks
 
-The first plan creates `go.mod`, with golangci-lint, govulncheck and deadcode as tool directives, `.golangci.yml`, and `internal/conventions`. From then on:
+Plan 01 creates `go.mod`, with golangci-lint, govulncheck, deadcode and actionlint as tool directives, `.golangci.yml`, and `internal/conventions`. From then on:
 
 | Check | Command |
 |---|---|
 | Build | `go build ./...` |
-| Format | `go tool golangci-lint fmt`, then `git diff --exit-code` |
+| Format | `go tool golangci-lint fmt --diff` prints nothing and exits 0; it sees new files too. `go tool golangci-lint fmt` rewrites them. |
 | Lint | `go tool golangci-lint run ./...` |
 | Vet | `go vet ./...` |
 | Tests | `go test ./...` |
 | Coverage | `go test -coverprofile=coverage.out ./...` |
 | Unused code | `go tool deadcode -test ./...` reports nothing |
 | Vulnerabilities | `go tool govulncheck ./...` |
+| Workflows | `go tool actionlint` reports nothing, when a file in `.github/workflows` changed |
 
 - **Touched checks:** format, lint, vet and tests, limited to the packages you changed, like `./internal/phpini/...`.
 - **Full checks:** every row, over `./...`.

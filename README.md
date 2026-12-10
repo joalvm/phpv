@@ -180,7 +180,7 @@ Point your IDE to `current\php.exe` inside phpv's folder, as a full path like `C
 | `NO_COLOR` | Turns color off. |
 | `HTTPS_PROXY`, `NO_PROXY` | Proxy for downloads. |
 
-Every command that reads takes `--json`, for scripts.
+Every command takes `--json`, for scripts: a command that reads prints its data, one that writes prints what changed, and an error prints a stable `code`.
 
 ## Where things live
 

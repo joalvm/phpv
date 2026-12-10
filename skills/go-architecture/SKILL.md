@@ -27,8 +27,8 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
 | `phpbuild` | base | The downloads.php.net index, the build of each patch, its checksum. |
 | `download` | base | Every HTTP download: timeout, retries with backoff, proxy, SHA-256 check, write to a temporary file. |
-| `phpexec` | base | Running a version's `php.exe`: `-m`, `ini_get_all()`, the startup check. |
-| `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime, PE headers. |
+| `phpexec` | base | Running a version's `php.exe`: `-m`, `ini_get_all()`, the startup check, and PHP with the console passed through, for the Composer launcher. |
+| `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime and its installer, PE headers, the user's UI language and editor. |
 | `console` | base | Text and `--json` output, questions, the error with its hint, exit codes. |
 | `i18n` | base | Language choice and message lookup. Each feature brings its own catalog. |
 | `conventions` | checks | Tests only: the repository's own rules that no linter covers, run by `go test ./...`. |
@@ -59,13 +59,15 @@ Some standard packages hand out a capability that must stay in one place, so it 
 
 | Capability | Only in | Why |
 |---|---|---|
-| `os/exec` | `phpexec`, `platform` | Running a process is where a command injection would happen. |
+| `os/exec` | `phpexec` (PHP), `platform` (the VC++ installer, the user's editor) | Running a process is where a command injection would happen. |
 | `net/http` | `download` | Timeouts, retries, proxy and checksums apply to every download the same way. |
 | `syscall`, `unsafe`, `golang.org/x/sys/windows` | `platform` | Windows calls stay behind one boundary that compiles on every OS. |
-| `fmt.Print*`, `os.Stdout`, `os.Stderr` | `console` | Use cases never print, so every client gets the same output rules. |
+| `fmt.Print*`, `os.Stdout`, `os.Stderr` | `console`, and `cmd/phpv`, which hands the streams to `app` | Use cases never print, so every client gets the same output rules. |
 | `os.Exit` | `cmd/phpv` | Only `main` decides the exit code, after `console` maps the error. |
 
-Tests are exempt: a test may start a process or an `httptest` server.
+Tests are exempt, and so are the test doubles of a `<package>test` subpackage: `phpexec/phpexectest` builds a fake `php.exe` with `os/exec`, and `phpbuild/phpbuildtest` serves downloads with `net/http/httptest`.
+
+Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in a screen subpackage, like `phpini/screen`.
 
 depguard and forbidigo in `.golangci.yml` enforce these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
 
@@ -103,7 +105,7 @@ Same rules, split by concern instead of use case: `home/lock.go`, `home/atomic.g
 
 - **Concrete in, concrete out.** A constructor takes its dependencies as parameters and returns a concrete type.
 - **Interfaces at the consumer.** When a feature needs a seam, for tests or for two implementations, it declares a small unexported interface with only the methods it calls, in the file that uses it.
-- **No package state.** No package-level variables except constants and sentinel errors, and no `init()`. `app` builds every dependency once and passes it down.
+- **No package state.** No package-level variables except constants, sentinel errors and expressions compiled with `regexp.MustCompile`, and no `init()`. `app` builds every dependency once and passes it down. `gochecknoglobals` and `gochecknoinits` enforce it.
 
 ## Splitting packages
 
@@ -113,7 +115,7 @@ How a file splits is in the `go-code-style` skill. A package:
 - merges with another when every caller imports both;
 - gets that test when it passes about 15 files or 2,000 lines of code.
 
-A package is named for what it provides. `util`, `common`, `helpers`, `misc`, `shared`, `types`, `models` and `interfaces` say nothing about their contents, so no package takes those names, and `internal/conventions` fails on them.
+A package is named for what it provides. The category names that `go-code-style` bans for files say nothing about a package either, so no package takes them, and `internal/conventions` fails on them.
 
 ## Done
 

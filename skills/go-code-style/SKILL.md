@@ -17,7 +17,7 @@ A bad lint rule is discussed with the owner, never dodged. `//nolint:<linter> //
 - A package's error contract, its sentinels and error types, lives in `errors.go`, as in the standard library. A package with a single error declares it beside the code that returns it.
 - A helper with one caller lives in that caller's file. Moving it to another file to fit under the ceiling is not a seam: the seam is another idea the file also does.
 - File names are the snake_case of what they hold: `layer_file.go`, `apply.go`. The suffixes `_test`, `_windows` and `_other` keep their Go meaning; `doc.go` holds a long package comment.
-- A name that promises a category accepts anything and becomes a drawer: no file is called `util`, `utils`, `helper`, `helpers`, `common`, `shared`, `misc`, `types`, `constants` or `models`.
+- A name that promises a category accepts anything and becomes a drawer: no file, and no package (`go-architecture`), is called `util`, `utils`, `helper`, `helpers`, `common`, `shared`, `misc`, `types`, `constants`, `models` or `interfaces`.
 - Export only what another package uses. Everything else starts lowercase.
 - **Ceiling: 300 lines of code per file, 400 in tests**, without comments and blank lines. Near the ceiling, look for the seam; never compress.
 
@@ -48,6 +48,7 @@ func (h Home) LayerPath(minor string) (string, error) {
   - a loop that validates and a loop that builds: two functions;
   - a sixth parameter, or a boolean that picks a behavior: an options struct, like `InstallOptions`, or two functions.
 - Inside a loop, a guard with `continue` keeps the work at the loop's level.
+- A test function is exempt from the line and statement ceilings, because a table of cases is long by design. Its complexity and nesting ceilings still apply.
 
 ## Types
 
@@ -133,7 +134,7 @@ Before checking something in front of a call, read what the call and its test gu
 |---|---|
 | File ceiling (non-test) | revive `file-length-limit` 300, comments and blank lines skipped |
 | File ceiling (tests), category file names | `internal/conventions` |
-| Function ceilings | `funlen` 50 / 30, `cyclop` 10, `gocognit` 15, revive `max-control-nesting` 3, `argument-limit` 5, `function-result-limit` 3 |
+| Function ceilings | `funlen` 50 / 30, outside tests; `cyclop` 10, `gocognit` 15, revive `max-control-nesting` 3, `argument-limit` 5, `function-result-limit` 3 |
 | Early return, no `else` after `return` | revive `indent-error-flow`, `superfluous-else`, `early-return` |
 | No flag parameter | revive `flag-parameter` |
 | Two-value type assertion | `forcetypeassert` |

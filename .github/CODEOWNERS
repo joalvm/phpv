@@ -1,0 +1,3 @@
+# The owner reviews every change. The ruleset on main requires no approval,
+# because GitHub does not let the owner approve their own pull requests.
+* @joalvm

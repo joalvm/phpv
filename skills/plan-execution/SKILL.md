@@ -48,7 +48,7 @@ In this order:
 2. Read the whole diff: only changes of the task, no secrets, no paths of your machine, and no violations injected to see a rule go red.
 3. Verify by hand every line of its `check` block: all green.
 4. Mark the task, `### [x] Task N:`, with a lowercase `x`, the form someone resuming the plan searches for, and run the full checks.
-5. Commit the task (`git-workflow` skill). The push waits for what `AGENTS.md` says.
+5. Commit the task (`git-workflow` skill). The push waits for what the plan's global constraints say.
 6. Go on with the next task.
 
 ## Plan finished
