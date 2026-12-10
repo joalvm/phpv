@@ -1,0 +1,6 @@
+# Texts of the error that no command maps. phpv prints it as
+# "phpv: <unexpected>. <unexpected_hint>.", so neither text ends with a
+# period.
+
+unexpected = "something went wrong that phpv did not expect"
+unexpected_hint = "Run the command again with --verbose, and report what it prints as an issue of phpv on GitHub"

@@ -25,6 +25,13 @@ type errorBody struct {
 	Hint    string `json:"hint"`
 }
 
+// translator gives the text of a key in the user's language, formatted
+// with args. app hands a console the translator of i18n, and the tests of
+// console hand it texts of their own.
+type translator interface {
+	Text(key string, args ...any) string
+}
+
 // Report prints err as the user reads it and returns the exit code: 0
 // for nil, ExitUsage for bad usage, ExitError otherwise. A user error
 // already in the chain wins; then the first row of table that matches;

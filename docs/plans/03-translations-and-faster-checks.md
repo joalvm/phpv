@@ -90,7 +90,7 @@ matches internal/i18n/check.go /^func check\(fsys fs\.FS, langs \[\]Lang\)/
 no-match go.mod /go-toml\/v2 v2\.4\.3 \/\/ indirect/
 ```
 
-### [ ] Task 2: texts in translation files
+### [x] Task 2: texts in translation files
 
 **Goal:** phpv reads every text from the embedded translation files, and no Go catalog is left, with every text and every golden file unchanged.
 
@@ -165,3 +165,5 @@ matches cmd/phpv/main_test.go /t\.Run\(/
 ```
 
 ## Debts
+
+- `CONTRIBUTING.md` line 31 still says every text is "in the feature's two message catalogs"; since task 2 the texts live in `internal/i18n/locales/<language>/<package>.toml` (spec D14).

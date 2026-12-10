@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -145,57 +146,48 @@ func readListed(fsys fs.FS, folders, listed map[Lang]bool) (map[Lang]folder, []p
 	return read, problems, nil
 }
 
-// readFolder decodes every translation file in the folder of lang. Only
-// a <package>.toml file is a translation file: anything else in the
-// folder is never read.
+// readFolder decodes every translation file in the folder of lang, and
+// reports what is wrong inside each one.
 func readFolder(fsys fs.FS, lang Lang) (folder, []problem, error) {
-	entries, err := fs.ReadDir(fsys, string(lang))
+	files, err := translationFiles(fsys, lang)
 	if err != nil {
-		return nil, nil, fmt.Errorf("read the folder of %s: %w", lang, err)
+		return nil, nil, err
 	}
 
-	files := folder{}
+	read := folder{}
 
 	var problems []problem
 
-	for _, entry := range entries {
-		if !entry.Type().IsRegular() || path.Ext(entry.Name()) != ".toml" {
-			continue
-		}
-
-		file := path.Join(string(lang), entry.Name())
-
+	for _, file := range files {
 		data, err := fs.ReadFile(fsys, file)
 		if err != nil {
 			return nil, nil, fmt.Errorf("read %s: %w", file, err)
 		}
 
 		values, fileProblems := decode(file, data)
-		files[entry.Name()] = values
+		read[path.Base(file)] = values
 		problems = append(problems, fileProblems...)
 	}
 
-	return files, problems, nil
+	return read, problems, nil
 }
 
 // decode reads the values of a translation file, like es/app.toml, each
-// under the key code reads it by: root_short in app.toml is
-// app.root_short. A file that is not valid TOML has nil values, and a
-// value that is not a string, like a table, an array or a number, is
-// reported.
+// under the key that code reads it by. A file that is not valid TOML has
+// nil values, and a value that is not a string, like a table, an array
+// or a number, is reported.
 func decode(file string, data []byte) (map[string]any, []problem) {
 	var raw map[string]any
 	if err := toml.Unmarshal(data, &raw); err != nil {
 		return nil, []problem{{path: file, what: invalidTOML}}
 	}
 
-	pkg := strings.TrimSuffix(path.Base(file), ".toml")
 	values := make(map[string]any, len(raw))
 
 	var problems []problem
 
 	for name, value := range raw {
-		key := pkg + "." + name
+		key := textKey(file, name)
 
 		if _, ok := value.(string); !ok {
 			problems = append(problems, problem{path: file, key: key, what: notAString})
@@ -279,6 +271,44 @@ func argumentsDiffer(text, english any) bool {
 	}
 
 	return !maps.Equal(arguments(got), arguments(want))
+}
+
+// verbPattern finds %% and every verb of a format text, with its explicit
+// argument index, like %[2]s, when it has one.
+var verbPattern = regexp.MustCompile(`%(?:%|(?:\[([1-9][0-9]?)\])?[-+# 0]*[0-9]*(?:\.[0-9]+)?([a-zA-Z]))`)
+
+// arguments maps the position of each argument a format text reads to
+// its verb. After an explicit index, the next verb reads the argument
+// that follows it, as in fmt.
+func arguments(text string) map[int]string {
+	args := map[int]string{}
+	next := 0
+
+	for _, match := range verbPattern.FindAllStringSubmatch(text, -1) {
+		if match[0] == "%%" {
+			continue
+		}
+
+		if match[1] != "" {
+			next = argumentIndex(match[1]) - 1
+		}
+
+		args[next] = match[2]
+		next++
+	}
+
+	return args
+}
+
+// argumentIndex reads the one or two digits that verbPattern admits in an
+// explicit index.
+func argumentIndex(digits string) int {
+	index := 0
+	for _, digit := range digits {
+		index = index*10 + int(digit-'0')
+	}
+
+	return index
 }
 
 // byPathAndKey orders problems by path, then key. What is wrong breaks

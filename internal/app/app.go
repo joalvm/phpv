@@ -55,13 +55,15 @@ func Run(deps Deps) int {
 	return out.Report(root.Execute(), nil)
 }
 
-// newTranslator builds the translator of the chosen language. Its only
-// failure, two catalogs that share a key, is a mistake in phpv's own code
-// that no input can cause, and the catalogs test catches it first.
+// newTranslator builds the translator of the chosen language from the
+// translation files embedded in phpv. Choose returns only a language of
+// the list, so its only failure is a broken translation file: a mistake
+// in phpv's own files that no input can cause, and that the test of the
+// translation files catches first.
 func newTranslator(deps Deps) *i18n.Translator {
 	lang := i18n.Choose(deps.Getenv, deps.UILanguage)
 
-	translator, err := i18n.NewTranslator(lang, catalogs()...)
+	translator, err := i18n.New(lang)
 	if err != nil {
 		panic(fmt.Sprintf("app: build the translator: %v", err))
 	}

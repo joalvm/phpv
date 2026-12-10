@@ -2,23 +2,34 @@ package i18n
 
 import (
 	"errors"
+	"io/fs"
 	"testing"
+	"testing/fstest"
 )
 
-func testPairs() []Pair {
-	return []Pair{
-		{
-			EN: Catalog{"app.greeting": "hello %s", "app.only_english": "only in English"},
-			ES: Catalog{"app.greeting": "hola %s"},
-		},
-		{
-			EN: Catalog{"console.count": "%d versions"},
-			ES: Catalog{"console.count": "%d versiones"},
-		},
+// fixture returns a locales folder of English and Spanish, where Spanish
+// lacks one text of English.
+func fixture() fstest.MapFS {
+	return fstest.MapFS{
+		"en/app.toml": tomlFile(`
+greeting = "hello %s"
+only_english = "only in English"
+`),
+		"en/console.toml": tomlFile(`count = "versions installed: %d"`),
+		"es/app.toml":     tomlFile(`greeting = "hola %s"`),
+		"es/console.toml": tomlFile(`count = "versiones instaladas: %d"`),
 	}
 }
 
-func TestTranslator_FormatsTheTextOfItsLanguage(t *testing.T) {
+// fixtureWith returns the fixture with the file at name replaced by text.
+func fixtureWith(name, text string) fstest.MapFS {
+	fsys := fixture()
+	fsys[name] = tomlFile(text)
+
+	return fsys
+}
+
+func TestNewFrom_GivesTheTextsOfItsLanguage(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -29,19 +40,20 @@ func TestTranslator_FormatsTheTextOfItsLanguage(t *testing.T) {
 		want string
 	}{
 		{name: "english", lang: English, key: "app.greeting", args: []any{"Ana"}, want: "hello Ana"},
-		{name: "spanish", lang: Spanish, key: "app.greeting", args: []any{"Ana"}, want: "hola Ana"},
-		{name: "second_pair", lang: Spanish, key: "console.count", args: []any{3}, want: "3 versiones"},
-		{name: "missing_in_spanish", lang: Spanish, key: "app.only_english", want: "only in English"},
-		{name: "missing_in_both", lang: Spanish, key: "app.nowhere", args: []any{"x"}, want: "app.nowhere"},
+		{name: "spanish", lang: "es", key: "app.greeting", args: []any{"Ana"}, want: "hola Ana"},
+		{name: "second_file", lang: "es", key: "console.count", args: []any{3}, want: "versiones instaladas: 3"},
+		{name: "missing_in_spanish", lang: "es", key: "app.only_english", want: "only in English"},
+		{name: "missing_in_both", lang: "es", key: "app.nowhere", args: []any{"x"}, want: "app.nowhere"},
+		{name: "name_without_its_file", lang: English, key: "greeting", want: "greeting"},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			tr, err := NewTranslator(tc.lang, testPairs()...)
+			tr, err := newFrom(fixture(), []Lang{English, "es"}, tc.lang)
 			if err != nil {
-				t.Fatalf("NewTranslator(%q) error = %v", tc.lang, err)
+				t.Fatalf("newFrom(%q) error = %v", tc.lang, err)
 			}
 
 			if got := tr.Text(tc.key, tc.args...); got != tc.want {
@@ -51,35 +63,65 @@ func TestTranslator_FormatsTheTextOfItsLanguage(t *testing.T) {
 	}
 }
 
-func TestNewTranslator_FailsOnAKeyInTwoPairs(t *testing.T) {
+func TestNewFrom_FailsOnALanguageOutsideTheList(t *testing.T) {
 	t.Parallel()
 
-	pairs := []Pair{
-		{EN: Catalog{"app.title": "phpv"}, ES: Catalog{"app.title": "phpv"}},
-		{EN: Catalog{"app.title": "other"}, ES: Catalog{"app.title": "otro"}},
-	}
+	// fr has a folder, but the list decides which languages phpv speaks.
+	fsys := fixtureWith("fr/app.toml", `greeting = "bonjour %s"`)
 
-	_, err := NewTranslator(English, pairs...)
-
-	dup, ok := errors.AsType[*DuplicateKeyError](err)
-	if !ok {
-		t.Fatalf("NewTranslator(two pairs with app.title) error = %v, want a *DuplicateKeyError", err)
-	}
-
-	if dup.Key != "app.title" {
-		t.Errorf("DuplicateKeyError.Key = %q, want %q", dup.Key, "app.title")
+	for _, lang := range []Lang{"fr", "", "EN"} {
+		if _, err := newFrom(fsys, []Lang{English, "es"}, lang); !errors.Is(err, errUnknownLanguage) {
+			t.Errorf("newFrom(%q) error = %v, want errUnknownLanguage", lang, err)
+		}
 	}
 }
 
-func TestNewTranslator_FailsOnAKeyInTwoSpanishCatalogs(t *testing.T) {
+func TestNewFrom_FailsOnAFileThatHoldsMoreThanTexts(t *testing.T) {
 	t.Parallel()
 
-	pairs := []Pair{
-		{EN: Catalog{"app.a": "a"}, ES: Catalog{"app.shared": "a"}},
-		{EN: Catalog{"app.b": "b"}, ES: Catalog{"app.shared": "b"}},
+	tests := []struct {
+		name string
+		fsys fstest.MapFS
+	}{
+		{name: "spanish_file_that_is_not_toml", fsys: fixtureWith("es/app.toml", `greeting = "hola %s`)},
+		{name: "spanish_number", fsys: fixtureWith("es/app.toml", "greeting = 3")},
+		{name: "spanish_table", fsys: fixtureWith("es/app.toml", "[greeting]\ntext = \"hola %s\"\n")},
+		{name: "english_file_that_is_not_toml", fsys: fixtureWith("en/console.toml", `count = "versions`)},
 	}
 
-	if _, err := NewTranslator(English, pairs...); err == nil {
-		t.Errorf("NewTranslator(two Spanish catalogs with app.shared) error = nil, want an error")
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if _, err := newFrom(tc.fsys, []Lang{English, "es"}, "es"); err == nil {
+				t.Errorf("newFrom(es) error = nil, want an error")
+			}
+		})
+	}
+}
+
+func TestNewFrom_ReturnsAFolderOrFileItCannotRead(t *testing.T) {
+	t.Parallel()
+
+	for _, unreadable := range []string{"en", "es", "en/app.toml", "es/console.toml"} {
+		fsys := failingFS{files: fixture(), name: unreadable}
+
+		if _, err := newFrom(fsys, []Lang{English, "es"}, "es"); !errors.Is(err, fs.ErrPermission) {
+			t.Errorf("newFrom(es) with %s unreadable error = %v, want fs.ErrPermission", unreadable, err)
+		}
+	}
+}
+
+func TestNew_ReadsEveryLanguageOfTheList(t *testing.T) {
+	t.Parallel()
+
+	for _, lang := range languages() {
+		if _, err := New(lang); err != nil {
+			t.Errorf("New(%q) error = %v, want the translator of the embedded files", lang, err)
+		}
+	}
+
+	if _, err := New("fr"); !errors.Is(err, errUnknownLanguage) {
+		t.Errorf("New(fr) error = %v, want errUnknownLanguage", err)
 	}
 }

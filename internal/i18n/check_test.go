@@ -239,6 +239,7 @@ func TestCheck_ComparesArgumentsAsFmtReadsThem(t *testing.T) {
 		{name: "explicit_indexes_reorder_them", english: "%d of %s", spanish: "%[2]s %[1]d"},
 		{name: "percent_sign_is_no_argument", english: "100%% of %s", spanish: "el 100%% de %s"},
 		{name: "flags_and_width_keep_the_verb", english: "%-10s %5.2f", spanish: "%s %f"},
+		{name: "string_against_integer", english: "%s versions", spanish: "%d versiones", differ: true},
 		{name: "percent_sign_against_a_verb", english: "100%%", spanish: "100%d", differ: true},
 		{name: "same_verbs_on_other_arguments", english: "%s then %d", spanish: "%d y luego %s", differ: true},
 		{name: "one_argument_more", english: "%s", spanish: "%s %s", differ: true},
