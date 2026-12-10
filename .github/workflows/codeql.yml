@@ -1,13 +1,24 @@
 # CodeQL looks for security bugs in the code phpv ships: the Windows
 # build, the only one until phpv supports other systems. It has its own
 # check, outside the ci job, and the ruleset does not require it.
+#
+# It runs only when Go code changes. The push to main is not a repeat of
+# the pull request: the alerts of main come only from an analysis of
+# main, so main is analyzed again after each change to its code. The
+# weekly run catches the queries CodeQL adds in between.
 name: codeql
 
 on:
   pull_request:
     branches: [main]
+    paths: &go-code
+      - "**.go"
+      - go.mod
+      - go.sum
+      - .github/workflows/codeql.yml
   push:
     branches: [main]
+    paths: *go-code
   schedule:
     - cron: "23 5 * * 1"
 
