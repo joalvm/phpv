@@ -171,6 +171,27 @@ matches internal/home/aside.go /^func \(\w+ Aside\) Remove\(\) \(bool, error\)/
 matches internal/home/clean.go /^func \(\w+ Home\) Clean\(\) \(\[\]string, error\)/
 ```
 
+### [ ] Task 6: every leftover, and a cancelled wait
+
+**Goal:** the next run removes every `.tmp-*` file that an interrupted write left anywhere phpv writes, and a caller that cancels its wait for the lock gets its own cancellation, not a busy lock.
+
+**Delivery:**
+
+- `(Home) Clean` also removes every entry whose name starts with `.tmp-` in `config`, `composer` and `bin`, and in each version folder of `versions`, as the spec's Errors (No partial state) asks. A missing folder is no error.
+- `(Home) Lock` returns a `*LockedError` only when its own wait runs out. When the caller's context ends first, it returns an error that names the lock and wraps the context's error, and that is not a `*LockedError`.
+
+**Tests:** `.tmp-global.toml-x` in `config`, `.tmp-php.ini-x` in `versions\8.5`, `.tmp-composer.phar-x` in `composer` and `.tmp-phpv.exe-x` in `bin` are removed, while `global.toml`, `php.ini` and `composer.phar` beside them stay; missing `config`, `composer` and `bin` folders are no error; a caller that cancels during the wait gets an error that matches `context.Canceled` and is no `*LockedError`; a wait that runs out is still a `*LockedError`.
+
+**Do not:** remove an entry whose name does not start with `.tmp-`; touch `current`.
+
+**Close:** touched checks on `./internal/home/...`, then the full checks once, with the task marked.
+
+```check
+matches internal/home/clean.go /ConfigDir\(\)/
+matches internal/home/clean.go /ComposerDir\(\)/
+matches internal/home/clean.go /BinDir\(\)/
+```
+
 ## Debts
 
 - `Clean` looks only at `versions`, as task 5 asks, but the spec's Errors (No partial state) wants every `.tmp-*` that an interrupted run left removed on the next run: a `.tmp-<file>-<random>` that `WriteFile` leaves when its process is killed between the write and the rename, in `config`, beside `php.ini` in a version folder, or in `composer`, stays. Parts 07 and 10, which write there, or a wider `Clean`, decide who removes it.
