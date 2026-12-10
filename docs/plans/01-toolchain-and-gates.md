@@ -108,7 +108,7 @@ contains go.mod "github.com/google/go-cmp"
 matches internal/conventions/testdata /^package /
 ```
 
-### [ ] Task 2: CI on every pull request
+### [x] Task 2: CI on every pull request
 
 - **Goal:** a pull request to `main` cannot look green while any check of `AGENTS.md` fails on Windows, Linux or macOS.
 - **Delivery:** `.github/workflows/ci.yml`:
