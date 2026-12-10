@@ -130,9 +130,10 @@ func insertLine(lines []string, i int, line, eol string) []string {
 	return slices.Insert(lines, i+1, line+eol)
 }
 
-// separator returns what goes between text and a table added after it: a
-// line ending for its last line, and a blank line to set the table apart,
-// unless text is empty or already ends with one.
+// separator returns what goes between text and a section added after it,
+// like a table of a layer file or the block of a php.ini: a line ending
+// for its last line, and a blank line to set the section apart, unless
+// text is empty or already ends with one.
 func separator(text, eol string) string {
 	switch {
 	case text == "" || strings.HasSuffix(text, eol+eol):

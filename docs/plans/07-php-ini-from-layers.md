@@ -125,7 +125,7 @@ file internal/phpini/merge.go
 tested internal/phpini/merge.go
 ```
 
-### [ ] Task 4: rendering and the hash
+### [x] Task 4: rendering and the hash
 
 **Goal:** phpv writes `php.ini` as the base plus one marked block, and can tell when someone edited a generated `php.ini` by hand.
 
@@ -192,3 +192,4 @@ matches internal/phpini/generate.go /^func \(\w+ \*Service\) Generate\(ctx conte
 ## Debts
 
 - A layer file that starts with a UTF-8 byte order mark is a syntax error for go-toml v2.4.3, so `ReadLayer` rejects it with `ErrSyntax`, though Windows tools write one, like PowerShell 5.1's `Set-Content -Encoding UTF8`; the spec does not say whether phpv accepts it, and the line editor would then have to keep it.
+- `render` writes `extension_dir`, and a setting value with `;`, inside double quotes as they are, as Rendering php.ini shows; PHP's ini scanner reads `\\`, `\"` and `\$` inside double quotes as escapes and `${` as a variable, so a `PHPV_HOME` on a UNC path (`\\server\share`) or with a folder that starts with `$`, and a quoted value with `\\` or a final `\`, reach PHP changed or break the `php.ini`; the spec decides whether phpv escapes them.

@@ -1,0 +1,13 @@
+[PHP]
+
+;;;;;;;;;;;;;;;;;;;
+; About php.ini   ;
+;;;;;;;;;;;;;;;;;;;
+; A short stand-in for the php.ini-development of a build.
+
+engine = On
+memory_limit = 128M
+error_reporting = E_ALL
+
+;extension=curl
+;extension=gd
