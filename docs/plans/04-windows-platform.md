@@ -193,3 +193,5 @@ tested internal/platform/system_dir_windows.go
 ```
 
 ## Debts
+
+- On macOS, a stat that follows the symbolic link while `SetJunction` renames a new link over it can fail with EINVAL (seen in CI): the link never goes missing, but a process that starts PHP through it at that moment fails. Sub-project 4 decides whether other systems need another switch.

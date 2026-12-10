@@ -206,8 +206,11 @@ func TestSetJunction_LinkNeverGoesMissingWhileSwitching(t *testing.T) {
 		}
 	}()
 
+	// Only a missing link fails: on macOS, a stat that follows a symbolic
+	// link while a new one is renamed over it can fail with EINVAL, and the
+	// link is still there.
 	var statErr error
-	for statErr == nil {
+	for !errors.Is(statErr, fs.ErrNotExist) {
 		select {
 		case <-done:
 			return
@@ -218,7 +221,7 @@ func TestSetJunction_LinkNeverGoesMissingWhileSwitching(t *testing.T) {
 	}
 
 	<-done
-	t.Errorf("Stat(%q) while another goroutine switches it error = %v, want the link to resolve", link, statErr)
+	t.Errorf("Stat(%q) while another goroutine switches it error = %v, want the link never missing", link, statErr)
 }
 
 func TestReadJunction_MissingLinkMatchesErrNotExist(t *testing.T) {
