@@ -248,26 +248,37 @@ func (c commands) use() *cobra.Command {
 				return err
 			}
 
-			return c.out.Print(c.useText(result), result)
+			if err := c.out.Print(c.useDone(result), result); err != nil {
+				return err
+			}
+
+			return c.warnPath(result)
 		}),
 	}
 }
 
-// useText returns what phpv use prints: the version that is active now
-// with its patch, or its minor version when the patch cannot be read, and
-// a warning when php in the PATH is not that version.
-func (c commands) useText(result useResult) string {
-	lines := []string{c.texts.Text("versions.use_done", result.Minor, cmp.Or(result.Patch, result.Minor))}
-
-	switch result.PathWarning {
-	case pathOK:
-	case phpNotInPath:
-		lines = append(lines, c.texts.Text("versions.use_not_in_path"))
-	case otherPHPFirst:
-		lines = append(lines, c.texts.Text("versions.use_other_first", result.OtherPHP))
+// useDone returns the line of phpv use that says which version is active
+// now: with its patch, or alone when its patch cannot be read.
+func (c commands) useDone(result useResult) string {
+	if result.Patch == "" {
+		return c.texts.Text("versions.use_done_minor", result.Minor)
 	}
 
-	return strings.Join(lines, "\n")
+	return c.texts.Text("versions.use_done", result.Minor, result.Patch)
+}
+
+// warnPath warns on stderr when php in the PATH is not the active version.
+// With --json, the warning is a field of the result instead.
+func (c commands) warnPath(result useResult) error {
+	switch result.PathWarning {
+	case phpNotInPath:
+		return c.out.Warn(c.texts.Text("versions.use_not_in_path"))
+	case otherPHPFirst:
+		return c.out.Warn(c.texts.Text("versions.use_other_first", result.OtherPHP))
+	case pathOK:
+	}
+
+	return nil
 }
 
 // columns lays rows out in columns two spaces apart, each column as wide

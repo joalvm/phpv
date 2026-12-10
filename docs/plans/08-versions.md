@@ -155,7 +155,7 @@ file internal/i18n/locales/en/versions.toml
 file internal/i18n/locales/es/versions.toml
 ```
 
-### [ ] Task 3: warnings on stderr, a patch that cannot be read, and no home
+### [x] Task 3: warnings on stderr, a patch that cannot be read, and no home
 
 **Goal:** a script that reads stdout gets only results, a version whose patch cannot be read never shows as its own patch, and a user with neither `PHPV_HOME` nor `LOCALAPPDATA` learns what to set.
 

@@ -7,6 +7,7 @@ package app
 import (
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
@@ -65,7 +66,17 @@ func Run(deps Deps) int {
 	root.SetOut(deps.Stdout)
 	root.SetErr(deps.Stderr)
 
-	return out.Report(root.Execute(), versions.ErrorTable())
+	return out.Report(root.Execute(), errorTable())
+}
+
+// errorTable maps the errors that every command shares, like a phpv
+// folder that no variable names, and then the errors of each feature.
+func errorTable() console.Table {
+	shared := console.Table{
+		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
+	}
+
+	return slices.Concat(shared, versions.ErrorTable())
 }
 
 // versionsService returns what builds the Service of the version commands

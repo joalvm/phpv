@@ -25,6 +25,10 @@ wrong_arguments = "the number of arguments of %q must be %d"
 # %s is the command, like phpv or phpv completion.
 usage_hint = "Run %s --help"
 
+# A command that works in the phpv folder, when no variable names it.
+no_home = "neither PHPV_HOME nor LOCALAPPDATA is set"
+no_home_hint = "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
+
 help_short = "Show the help of any command"
 help_long = "phpv help <command> shows the help of that command, the same as phpv <command> --help."
 

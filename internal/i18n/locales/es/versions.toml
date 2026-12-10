@@ -22,6 +22,8 @@ remote_update = "%s instalada: ejecuta phpv update %s"
 # The first %s is the minor version, like 8.5, and the second its patch,
 # like 8.5.13.
 use_done = "Usando PHP %s (%s)."
+# %s is the minor version, like 8.5, whose patch phpv cannot read.
+use_done_minor = "Usando PHP %s."
 use_not_in_path = "No hay ningún php.exe en el PATH. Ejecuta phpv setup y abre una terminal nueva."
 # %s is the folder of the first php.exe in the PATH.
 use_other_first = "El primer php.exe del PATH no es el de la versión activa: está en %s."

@@ -1,9 +1,9 @@
 // Package console is where phpv meets the terminal. It prints a result as
-// text or as one JSON document, asks the questions that a user answers
-// yes or no, and turns an error into the line or the document a user
-// reads and the exit code a script reads. Use cases never print: every
-// command speaks through a console, so every output follows the same
-// rules.
+// text or as one JSON document, and warnings apart from it, asks the
+// questions that a user answers yes or no, and turns an error into the
+// line or the document a user reads and the exit code a script reads.
+// Use cases never print: every command speaks through a console, so every
+// output follows the same rules.
 package console
 
 import (
@@ -59,6 +59,21 @@ func (c *Console) Print(text string, value any) error {
 
 	if _, err := fmt.Fprintln(c.opts.Stdout, text); err != nil {
 		return fmt.Errorf("print the result: %w", err)
+	}
+
+	return nil
+}
+
+// Warn writes a warning or a notice, text and a newline, on stderr, so a
+// script that reads stdout gets only the result. In JSON mode it writes
+// nothing: the result carries its warnings and notices as fields.
+func (c *Console) Warn(text string) error {
+	if c.opts.JSON {
+		return nil
+	}
+
+	if _, err := fmt.Fprintln(c.opts.Stderr, text); err != nil {
+		return fmt.Errorf("print a warning: %w", err)
 	}
 
 	return nil
