@@ -318,7 +318,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
    1. Remove a staging folder `versions\.tmp-<minor>` that an interrupted run left.
    2. Download the zip beside it, as `versions\.tmp-<minor>.zip`, and check its [checksum](#checksums).
    3. Extract the zip into `versions\.tmp-<minor>`, and delete the zip.
-   4. Generate its `php.ini` from the layers, with `extension_dir` set to the final folder, `versions\<minor>\ext`. The PowerShell phpv wrote a fixed `php.ini` instead.
+   4. Generate its `php.ini` from the layers, with `extension_dir` set to the final folder, `versions\<minor>\ext`, and check that PHP starts with it, as [Writing safely](#writing-safely), steps 4 and 5, does, but against the DLLs of the staged build. The PowerShell phpv wrote a fixed `php.ini` instead.
 
    When a step fails, phpv removes the staging folder and the zip: nothing is left.
 5. Rename the staging folder to `versions\<minor>`.
@@ -445,7 +445,8 @@ memory_limit = "-1"
 A layer file has only these two tables and flat keys. phpv rejects nested tables and arrays.
 
 - **Extension names** match the DLL name without `php_` and `.dll`: `gd` for `php_gd.dll`.
-- **Setting values** are strings. phpv also accepts TOML integers and floats as written, and booleans as `On` or `Off`. A value with a line break or a double quote is rejected. A value with `;` is written inside double quotes. Other values are written as they are, so expressions like `E_ALL & ~E_DEPRECATED` keep working.
+- **Setting values** are strings. phpv also accepts TOML integers and floats as written, and booleans as `On` or `Off`. A value with a line break or a double quote is rejected. Each value reaches `php.ini` as [Rendering php.ini](#rendering-phpini), Values, says.
+- **Encoding.** A layer is UTF-8. A byte order mark at its start, which some Windows editors write, is read past, and phpv keeps it when it edits the layer.
 - **`extension_dir`** is always set by phpv to the version's `ext` folder. A layer cannot set it.
 
 ### First global layer
@@ -486,6 +487,20 @@ memory_limit = -1
 - **`extension` or `zend_extension`.** phpv reads the DLL's export table. A DLL that exports `zend_extension_entry` is a Zend extension; one that exports `get_module` is a normal extension. No fixed list.
 - **Missing DLL.** Builds differ: for example, the 8.4 build has `php_opcache.dll` and the 8.5 build does not (checked on 2026-12-09 in the `ext` folders of both builds). If the global layer turns on a DLL that a version lacks, that version skips it and phpv prints a notice. If a version layer turns on a DLL that its version lacks, phpv stops with an error.
 - **The hash.** `phpv-hash` is the SHA-256 of the file without that line. phpv uses it to notice hand edits.
+- **Values.** PHP reads a bare value as an expression, and a value in double quotes as text. phpv writes a string bare only when it is an expression by this grammar, so `128M`, `On`, `-1` and `E_ALL & ~(E_NOTICE | E_DEPRECATED)` keep the meaning they have in a `php.ini` written by hand:
+
+  ```text
+  expression = phrase
+             | expression ("&" | "|" | "^") expression
+             | ("~" | "!") expression
+             | "(" expression ")"
+  phrase     = word *(" " word)
+  word       = 1*(ALPHA | DIGIT | "_" | "." | "-")    ; ASCII letters and digits
+  ```
+
+  Spaces may surround an operator or a parenthesis, but never start or end the value. The words `true`, `false`, `on`, `off`, `yes`, `no`, `none` and `null`, in any case, are an expression only as the whole value: PHP reads them as `1` or as empty there, and as a syntax error in a longer phrase, beside an operator or in parentheses, like `yes please` or `(On)`. Every other string, the empty one included, goes inside double quotes. Bare, `phpstorm://open?file=%f&line=%l` or `C:\Program Files (x86)\php\error.log` is a syntax error, and PHP drops every directive after it.
+
+  Inside the quotes, `$` becomes `\$`, and a `\` doubles when the next character is `\`, `$` or the closing quote, because PHP reads those pairs as escapes and `${` as a variable. Every other `\` stays, so a path reads as written: `C:\php\ext`, `\\server\share` and `C:\$x` reach PHP whole. `extension_dir` follows the same rule, and phpv never expands `${...}`. Checked with PHP 8.5.13 on 2026-12-10.
 
 ### Writing safely
 
@@ -493,7 +508,7 @@ Every change to a layer follows the same steps. The layers are the source of tru
 
 1. Take `%PHPV_HOME%\.lock`, so the terminal UI and a command never write at the same time.
 2. Apply the change to the layer in memory. The layer file does not change yet.
-3. For each affected version, if the current `php.ini` hash does not match, stop: someone edited it by hand. Suggest `phpv ini import`, or `--force` to overwrite.
+3. For each affected version, if the current `php.ini` hash does not match, someone edited it by hand. Stop, and name every such version. Suggest `phpv ini import`, or `--force` to overwrite. A version without a `php.ini` has no edit to lose.
 4. For each affected version, render the new `php.ini` into a temporary file in the version folder, and run `php.exe -c <temporary file> -d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "echo 1;"`.
 5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`. A deprecation passes, even one that names `PHP Startup`, like `Deprecated: PHP Startup: Directive 'report_memleaks' is deprecated`: PHP 8.5 still starts.
 6. Otherwise, write the layer file, then rename each temporary file over its `php.ini`. Each write is one atomic step.

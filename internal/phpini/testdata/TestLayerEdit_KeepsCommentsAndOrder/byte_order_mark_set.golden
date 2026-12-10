@@ -1,0 +1,5 @@
+﻿[extensions]
+gd = false
+
+[settings]
+memory_limit = "-1"

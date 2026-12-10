@@ -1,0 +1,166 @@
+package phpini
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/joalvm/phpv/internal/phpexec"
+)
+
+// What a layer file, or an edit of one, gets wrong. A *LayerError wraps
+// one of them, so a command picks its message with errors.Is.
+var (
+	// ErrSyntax is text that is not valid TOML.
+	ErrSyntax = errors.New("not valid TOML")
+	// ErrTable is a key outside the tables extensions and settings, or one
+	// of them written as something other than a table.
+	ErrTable = errors.New("not one of the tables extensions and settings")
+	// ErrNestedTable is a table inside extensions or settings. A bare
+	// dotted key, like xdebug.mode, makes one too: a dotted directive is
+	// written quoted, like "xdebug.mode".
+	ErrNestedTable = errors.New("a nested table")
+	// ErrArray is an array, or an array of tables.
+	ErrArray = errors.New("an array")
+	// ErrName is an extension or directive name with something other than
+	// letters, digits, _, . and -.
+	ErrName = errors.New("a name with something other than letters, digits, _, . and -")
+	// ErrExtensionValue is an extension value other than true or false.
+	ErrExtensionValue = errors.New("an extension value other than true or false")
+	// ErrSettingValue is a setting value that is not a string, a finite
+	// number or a boolean, like a date.
+	ErrSettingValue = errors.New("a setting value that is not a string, a number or a boolean")
+	// ErrExtensionDir is extension_dir, which phpv sets itself to the ext
+	// folder of each version.
+	ErrExtensionDir = errors.New("extension_dir, which phpv sets itself")
+	// ErrLineBreak is a setting value with a line break.
+	ErrLineBreak = errors.New("a value with a line break")
+	// ErrDoubleQuote is a setting value with a double quote.
+	ErrDoubleQuote = errors.New("a value with a double quote")
+	// ErrUnsafeEdit is an edit that the line editor cannot make without
+	// changing more than its key, like one of a value that runs over two
+	// lines. The text of the layer stays as it was.
+	ErrUnsafeEdit = errors.New("an edit that does not read back as asked")
+)
+
+// LayerError is a layer file that breaks a rule of the layer format, or an
+// edit of one that phpv refuses. It matches the sentinel of the rule
+// through errors.Is.
+type LayerError struct {
+	// Path is the layer file.
+	Path string
+	// Key is the key at fault as its table holds it, like memory_limit, or
+	// the table itself, like php for a table phpv does not know. It is
+	// empty when no key is at fault, as in most syntax errors.
+	Key string
+	// Err is the rule: one of the sentinels above. For ErrSyntax it also
+	// wraps the parser's error, which holds the line and column.
+	Err error
+}
+
+// Error names the file, the key when there is one, and the rule.
+func (e *LayerError) Error() string {
+	if e.Key == "" {
+		return fmt.Sprintf("layer %s: %v", e.Path, e.Err)
+	}
+
+	return fmt.Sprintf("layer %s: key %s: %v", e.Path, e.Key, e.Err)
+}
+
+// Unwrap returns the rule.
+func (e *LayerError) Unwrap() error {
+	return e.Err
+}
+
+// MissingDLLError is an extension that a version layer turns on and the
+// version lacks: its ext folder has no php_<Extension>.dll.
+type MissingDLLError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+	// Extension is the name of the extension, like opcache.
+	Extension string
+}
+
+// Error names the version and the DLL it lacks.
+func (e *MissingDLLError) Error() string {
+	return fmt.Sprintf("version %s has no php_%s.dll", e.Version, e.Extension)
+}
+
+// NotInstalledError is a change to the layer of a version that is not
+// installed.
+type NotInstalledError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+}
+
+// Error names the version.
+func (e *NotInstalledError) Error() string {
+	return fmt.Sprintf("version %s is not installed", e.Version)
+}
+
+// EditedError names every php.ini that a change would overwrite and that
+// someone edited by hand since phpv wrote it, or that phpv never wrote,
+// like the php.ini of the PowerShell phpv. A change stops before it
+// overwrites one, unless it is forced.
+type EditedError struct {
+	// Files are the edited php.ini files, in version order.
+	Files []EditedFile
+}
+
+// EditedFile is one php.ini edited by hand.
+type EditedFile struct {
+	// Version is the minor version, like 8.5.
+	Version string
+	// Path is the php.ini.
+	Path string
+}
+
+// Error names each version and its php.ini.
+func (e *EditedError) Error() string {
+	files := make([]string, 0, len(e.Files))
+	for _, file := range e.Files {
+		files = append(files, file.Version+" ("+file.Path+")")
+	}
+
+	return "php.ini edited by hand: " + strings.Join(files, ", ")
+}
+
+// CheckError is a php.ini that PHP of a version does not start cleanly
+// with, so the change that would write it writes nothing.
+type CheckError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+	// Err holds the lines that PHP printed about each problem.
+	Err *phpexec.StartupError
+}
+
+// Error names the version and PHP's lines.
+func (e *CheckError) Error() string {
+	return fmt.Sprintf("the new php.ini of %s fails its startup check: %v", e.Version, e.Err)
+}
+
+// Unwrap returns the error of the startup check.
+func (e *CheckError) Unwrap() error {
+	return e.Err
+}
+
+// RenameError names the versions that kept their old php.ini because the
+// new one could not take its place, as when a program holds the file open.
+// The layer already holds the change, so running it again finishes the
+// job.
+type RenameError struct {
+	// Versions are the minor versions, sorted as numbers.
+	Versions []string
+	// Err holds the error of each rename.
+	Err error
+}
+
+// Error names the versions and why each rename failed.
+func (e *RenameError) Error() string {
+	return fmt.Sprintf("versions %s kept their old php.ini: %v", strings.Join(e.Versions, ", "), e.Err)
+}
+
+// Unwrap returns the errors of the renames.
+func (e *RenameError) Unwrap() error {
+	return e.Err
+}

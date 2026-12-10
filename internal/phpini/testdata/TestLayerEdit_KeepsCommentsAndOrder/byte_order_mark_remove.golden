@@ -1,0 +1,4 @@
+﻿[extensions]
+
+[settings]
+memory_limit = "-1"
