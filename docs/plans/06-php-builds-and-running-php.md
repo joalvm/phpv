@@ -61,7 +61,7 @@ Out of scope: where a download lands in `PHPV_HOME`, staging and set-aside folde
 
 ## Tasks
 
-### [ ] Task 1: the download client
+### [x] Task 1: the download client
 
 **Goal:** phpv can download a text or a file the way the spec's Network bullet says, and a download that fails leaves nothing behind.
 
