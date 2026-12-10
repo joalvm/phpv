@@ -1,0 +1,91 @@
+# Raises the go line of go.mod when Go publishes a release (spec D12), in
+# a pull request of its own. Dependabot keeps the modules current; this
+# workflow keeps Go itself current.
+name: go-version
+
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+  # A change to this file is tried before the merge: on a pull request
+  # the workflow only compares and prints the result.
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/go-version.yml
+
+permissions:
+  contents: read
+
+jobs:
+  raise:
+    name: raise the go line
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      # The credentials stay, because the job pushes the new branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare go.mod with the latest Go
+        id: compare
+        run: |
+          latest="$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -n 1)"
+          latest="${latest#go}"
+          if ! [[ "$latest" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "go.dev answered an unexpected version: $latest"
+            exit 1
+          fi
+
+          current="$(awk '$1 == "go" { print $2 }' go.mod)"
+          echo "go.mod requires Go $current; the latest release is Go $latest."
+
+          newest="$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n 1)"
+          if [ "$latest" = "$current" ] || [ "$newest" = "$current" ]; then
+            echo "Go has no newer release."
+            echo "raise=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+          echo "raise=true" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the new Go
+        if: steps.compare.outputs.raise == 'true' && github.event_name != 'pull_request'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.compare.outputs.version }}
+          cache: false
+
+      - name: Open the pull request
+        if: steps.compare.outputs.raise == 'true' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.compare.outputs.version }}
+        run: |
+          branch="build/go-$VERSION"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "The branch $branch already exists."
+            exit 0
+          fi
+
+          go mod edit -go="$VERSION"
+          go mod tidy
+
+          why="Go $VERSION is out, and go.mod requires the latest stable Go (spec D12): every release brings security fixes, and small upgrades are cheaper than rare big ones."
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -a -m "build: require go $VERSION" -m "$why"
+          git push origin "$branch"
+
+          gh pr create --base main --head "$branch" \
+            --title "build: require go $VERSION" \
+            --body "$why"
+
+          # A pull request opened with the workflow token starts no
+          # workflow, so ci.yml is started on the branch by hand.
+          gh workflow run ci.yml --ref "$branch"

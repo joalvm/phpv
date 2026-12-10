@@ -1,0 +1,121 @@
+# Every check of AGENTS.md, on Windows, Linux and macOS. The ruleset on
+# main requires only the last job, ci, so adding a job never touches the
+# ruleset.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Each GOOS runs on its own system: go tool builds a tool for GOOS, so
+  # a tool built for another system would not start.
+  lint:
+    name: lint (${{ matrix.goos }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: windows
+            runner: windows-latest
+          - goos: linux
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    env:
+      GOOS: ${{ matrix.goos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Format
+        run: go tool golangci-lint fmt --diff
+      - name: Vet
+        run: go vet ./...
+      - name: Lint
+        run: go tool golangci-lint run ./...
+      - name: Unused code
+        run: |
+          unused="$(go tool deadcode -test ./...)"
+          if [ -n "$unused" ]; then
+            echo "$unused"
+            exit 1
+          fi
+      - name: Vulnerabilities
+        run: go tool govulncheck ./...
+      - name: Workflows
+        run: go tool actionlint
+
+  test-windows:
+    name: test (windows, race)
+    runs-on: windows-latest
+    env:
+      # The race detector needs cgo; the runner carries gcc.
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test
+        run: go test -race ./...
+
+  test-portable:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test
+        run: go test ./...
+      - name: Cross-compile
+        run: |
+          for target in windows/amd64 windows/arm64 linux/amd64 darwin/arm64; do
+            echo "go build for $target"
+            GOOS="${target%/*}" GOARCH="${target#*/}" go build ./...
+          done
+
+  ci:
+    if: always()
+    needs: [lint, test-windows, test-portable]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "A job ended as $result: ci fails."
+              exit 1
+            fi
+          done

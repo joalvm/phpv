@@ -65,7 +65,7 @@ Versions read from `proxy.golang.org` and the GitHub API on 2026-12-09.
 
 ## Tasks
 
-### [ ] Task 1: The module and its rules
+### [x] Task 1: The module and its rules
 
 - **Goal:** `go.mod` exists, every tool runs with `go tool`, and lint and `go test ./...` fail on code that breaks a rule of the skills.
 - **Delivery:**
@@ -108,7 +108,7 @@ contains go.mod "github.com/google/go-cmp"
 matches internal/conventions/testdata /^package /
 ```
 
-### [ ] Task 2: CI on every pull request
+### [x] Task 2: CI on every pull request
 
 - **Goal:** a pull request to `main` cannot look green while any check of `AGENTS.md` fails on Windows, Linux or macOS.
 - **Delivery:** `.github/workflows/ci.yml`:
@@ -139,7 +139,7 @@ matches .github/workflows/ci.yml /^  ci:/
 no-match .github/workflows/ci.yml /@v[0-9]/
 ```
 
-### [ ] Task 3: Code scanning
+### [x] Task 3: Code scanning
 
 - **Goal:** CodeQL looks for security bugs in the code phpv ships, on every pull request and every week.
 - **Delivery:** `.github/workflows/codeql.yml`: on pull requests to `main`, pushes to `main` and once a week; the Go analysis of the Windows build, the only one phpv ships until sub-project 4; `security-events: write` for its job only, `contents: read` for the rest; actions pinned by SHA.
@@ -157,7 +157,7 @@ matches .github/workflows/codeql.yml /github\/codeql-action\/[a-z-]+@[0-9a-f]{40
 no-match .github/workflows/codeql.yml /@v[0-9]/
 ```
 
-### [ ] Task 4: Staying current
+### [x] Task 4: Staying current
 
 - **Goal:** a new release of Go, of a module, of a tool or of an action reaches phpv as a pull request within a week, with CI already run on it.
 - **Delivery:**
@@ -189,3 +189,5 @@ no-match .github/workflows/go-version.yml /@v[0-9]/
 ```
 
 ## Debts
+
+- `GOOS=linux go tool golangci-lint run ./...` fails on Windows: `go tool` builds the tool for `GOOS`, and a Linux binary does not start there. `ci.yml` lints each `GOOS` on a runner of that system. The spec ([Workflows](../specs/core-and-config.md#workflows)) and `AGENTS.md` do not say how to lint the other `GOOS` on a developer's machine; today it takes `go build -o <dir> github.com/golangci/golangci-lint/v2/cmd/golangci-lint` and running that binary with `GOOS` set.
