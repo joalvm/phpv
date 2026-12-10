@@ -33,6 +33,7 @@ Output that is long or shaped, like a rendered `php.ini`, a `--json` result or a
 
 - **PHP.** `phpexec/phpexectest` builds a fake `php.exe` from Go once, and every test binary reuses it (see Fast tests). It answers `-m`, `-r` and `-c` from fixtures, and can fail at startup the way a broken `php.ini` does.
 - **Downloads.** `phpbuild/phpbuildtest` serves a fake downloads.php.net index, zips and `sha256sum.txt` through `httptest`. It can return a wrong checksum, a cut download or a 500.
+- **The test binary as a program.** A test may run its own binary as a program that a fake cannot be, chosen in `TestMain` by an environment variable, like the PHP that hangs in `phpexec`. Each run gets its own `GOCOVERDIR`, a `t.TempDir()`: under `-cover`, the binary writes its coverage there when it exits, and on Windows two copies that share the folder collide and print the error into the output the test reads.
 - **Registry.** `platform` takes the registry key as a parameter. Tests write under a throwaway test key and never touch the real `HKCU\Environment`.
 - **Fast end-to-end tests** live in `internal/app`, in the external package `app_test`, with no build tag. They run the root command in-process against a temporary `PHPV_HOME`, the fake `php.exe` and the fake downloads, and check output, files and exit codes.
 - **Real PHP** runs only in the real end-to-end tests, under the build tag `e2e`.
