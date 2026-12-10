@@ -4,3 +4,17 @@
 // build. The layers are the source of truth; a php.ini is only ever
 // generated from them.
 package phpini
+
+import "github.com/joalvm/phpv/internal/home"
+
+// Service changes the layers of one phpv folder and generates the php.ini
+// of its versions. app builds it once and hands it to every command and
+// to the screen.
+type Service struct {
+	home home.Home
+}
+
+// New returns the Service that works in the phpv folder h.
+func New(h home.Home) *Service {
+	return &Service{home: h}
+}

@@ -3,6 +3,9 @@ package phpini
 import (
 	"errors"
 	"fmt"
+	"strings"
+
+	"github.com/joalvm/phpv/internal/phpexec"
 )
 
 // What a layer file, or an edit of one, gets wrong. A *LayerError wraps
@@ -81,4 +84,71 @@ type MissingDLLError struct {
 // Error names the version and the DLL it lacks.
 func (e *MissingDLLError) Error() string {
 	return fmt.Sprintf("version %s has no php_%s.dll", e.Version, e.Extension)
+}
+
+// NotInstalledError is a change to the layer of a version that is not
+// installed.
+type NotInstalledError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+}
+
+// Error names the version.
+func (e *NotInstalledError) Error() string {
+	return fmt.Sprintf("version %s is not installed", e.Version)
+}
+
+// EditedError is a php.ini that someone edited by hand since phpv wrote
+// it, or one that phpv never wrote, like the php.ini of the PowerShell
+// phpv. A change stops before it overwrites one, unless it is forced.
+type EditedError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+	// Path is the php.ini.
+	Path string
+}
+
+// Error names the version and the php.ini.
+func (e *EditedError) Error() string {
+	return fmt.Sprintf("the php.ini of %s was edited by hand: %s", e.Version, e.Path)
+}
+
+// CheckError is a php.ini that PHP of a version does not start cleanly
+// with, so the change that would write it writes nothing.
+type CheckError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+	// Err holds the lines that PHP printed about each problem.
+	Err *phpexec.StartupError
+}
+
+// Error names the version and PHP's lines.
+func (e *CheckError) Error() string {
+	return fmt.Sprintf("the new php.ini of %s fails its startup check: %v", e.Version, e.Err)
+}
+
+// Unwrap returns the error of the startup check.
+func (e *CheckError) Unwrap() error {
+	return e.Err
+}
+
+// RenameError names the versions that kept their old php.ini because the
+// new one could not take its place, as when a program holds the file open.
+// The layer already holds the change, so running it again finishes the
+// job.
+type RenameError struct {
+	// Versions are the minor versions, sorted as numbers.
+	Versions []string
+	// Err holds the error of each rename.
+	Err error
+}
+
+// Error names the versions and why each rename failed.
+func (e *RenameError) Error() string {
+	return fmt.Sprintf("versions %s kept their old php.ini: %v", strings.Join(e.Versions, ", "), e.Err)
+}
+
+// Unwrap returns the errors of the renames.
+func (e *RenameError) Unwrap() error {
+	return e.Err
 }

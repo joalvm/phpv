@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/phpexec"
 )
 
 func TestLayerError_NamesTheFileTheKeyAndTheRule(t *testing.T) {
@@ -44,6 +46,58 @@ func TestMissingDLLError_NamesTheVersionAndTheDLL(t *testing.T) {
 
 	if got, want := err.Error(), "version 8.5 has no php_opcache.dll"; got != want {
 		t.Errorf("%#v.Error() = %q, want %q", err, got, want)
+	}
+}
+
+func TestApplyErrors_NameTheVersionsAndTheCause(t *testing.T) {
+	t.Parallel()
+
+	startup := &phpexec.StartupError{Exe: "php.exe", Ini: "php.ini", Lines: []string{"Warning: PHP Startup: broken"}}
+	renames := errors.New("access denied")
+
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{
+			name: "not_installed",
+			err:  &NotInstalledError{Version: "8.3"},
+			want: "version 8.3 is not installed",
+		},
+		{
+			name: "edited",
+			err:  &EditedError{Version: "8.4", Path: "php.ini"},
+			want: "the php.ini of 8.4 was edited by hand: php.ini",
+		},
+		{
+			name: "check",
+			err:  &CheckError{Version: "8.5", Err: startup},
+			want: "the new php.ini of 8.5 fails its startup check: " + startup.Error(),
+		},
+		{
+			name: "rename",
+			err:  &RenameError{Versions: []string{"8.4", "8.5"}, Err: renames},
+			want: "versions 8.4, 8.5 kept their old php.ini: access denied",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.err.Error(); got != tc.want {
+				t.Errorf("%#v.Error() = %q, want %q", tc.err, got, tc.want)
+			}
+		})
+	}
+
+	if err := (&CheckError{Version: "8.5", Err: startup}); !errors.Is(err, startup) {
+		t.Errorf("errors.Is(%v, its startup error) = false, want true", err)
+	}
+
+	if err := (&RenameError{Versions: []string{"8.4"}, Err: renames}); !errors.Is(err, renames) {
+		t.Errorf("errors.Is(%v, its rename error) = false, want true", err)
 	}
 }
 

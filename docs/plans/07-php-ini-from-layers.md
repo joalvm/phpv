@@ -178,7 +178,7 @@ matches internal/phpini/testdata /= E_ALL & ~\(E_NOTICE \| E_DEPRECATED\)$/
 matches internal/phpini/testdata /"\\\\\\server\\share/
 ```
 
-### [ ] Task 6: applying a change safely
+### [x] Task 6: applying a change safely
 
 **Goal:** one call changes a layer and regenerates every affected version, and a change that breaks PHP, or meets a hand edit, writes nothing.
 

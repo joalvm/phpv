@@ -53,16 +53,27 @@ var namePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
 // layer format. A missing file is the empty layer. A file that breaks a
 // rule returns a *LayerError.
 func ReadLayer(path string) (Layer, error) {
+	text, err := readLayerText(path)
+	if err != nil {
+		return Layer{}, err
+	}
+
+	return parseLayer(path, text)
+}
+
+// readLayerText returns the text of the layer file at path, and none for a
+// missing file.
+func readLayerText(path string) ([]byte, error) {
 	text, err := os.ReadFile(path)
 
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return Layer{}, nil
+		return nil, nil
 	case err != nil:
-		return Layer{}, fmt.Errorf("read the layer %s: %w", path, err)
+		return nil, fmt.Errorf("read the layer %s: %w", path, err)
 	}
 
-	return parseLayer(path, text)
+	return text, nil
 }
 
 // parseLayer reads text, the content of the layer file at path, past the
