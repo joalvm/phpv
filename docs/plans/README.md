@@ -42,7 +42,8 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Delivers:** the home of every phpv file, `%LOCALAPPDATA%\phpv` or `PHPV_HOME`: its paths, the lock that lets one writer in at a time, writes that never leave half a file, the list of installed versions, and the cleanup of what an interrupted run left behind.
 - **For users:** nothing to run yet. An existing PowerShell phpv folder is read where it is.
 - **Needs:** 04.
-- **Status:** `no plan`
+- **Plan:** [05-phpv-home.md](05-phpv-home.md)
+- **Status:** `planned`
 
 ### [ ] 06. PHP builds and running PHP
 
