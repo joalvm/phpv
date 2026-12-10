@@ -1,12 +1,15 @@
 # Every check of AGENTS.md, on Windows, Linux and macOS. The ruleset on
 # main requires only the last job, ci, so adding a job never touches the
 # ruleset.
+#
+# Only on pull requests, and on demand: the ruleset requires a branch up
+# to date with main before it merges, so the tree tested here is the tree
+# the squash lands on main. A run on the push to main would test it a
+# second time.
 name: ci
 
 on:
   pull_request:
-    branches: [main]
-  push:
     branches: [main]
   workflow_dispatch:
 

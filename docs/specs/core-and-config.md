@@ -520,7 +520,7 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 
 ### Workflows
 
-- **`ci.yml`**, on every pull request, every push to `main`, and on demand (`workflow_dispatch`):
+- **`ci.yml`**, on every pull request and on demand (`workflow_dispatch`). Not on the push to `main`: the ruleset requires a branch up to date with `main` before it merges, so the pull request already tested the tree the squash lands.
   - lint: `go tool golangci-lint fmt --diff` with no output, `go vet`, `go tool golangci-lint run` for both `GOOS=windows` and `GOOS=linux`, each on a runner of that system because `go tool` builds a tool for `GOOS`, so every file behind a build tag is linted, `go tool deadcode -test ./...`, `go tool govulncheck ./...` and `go tool actionlint`;
   - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests;
   - the portable packages and a cross-compile on `ubuntu-latest` and `macos-latest`;
@@ -528,14 +528,14 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
   - a final job named `ci` that passes only when every other job passed, and fails when one failed, was cancelled or was skipped. The ruleset on `main` requires this one name, so adding a job never touches the ruleset.
 - **`e2e-real.yml`**, on `main` and every night. It catches a change in downloads.php.net early.
 - **`release.yml`**, on a `v*` tag: GoReleaser, cosign and the Scoop bucket.
-- **`codeql.yml`**: CodeQL for Go.
+- **`codeql.yml`**: CodeQL for Go, on pull requests and pushes to `main` that change Go code, and weekly. The push to `main` is no repeat: the alerts of `main` come only from an analysis of `main`.
 - **`go-version.yml`**, weekly and on demand: raises the `go` line of `go.mod` to the latest release, as [D12](#d12-always-the-latest-go-and-dependencies) says, in a pull request of its own. A pull request opened with the workflow token starts no workflow, so `go-version.yml` starts `ci.yml` on its branch through `workflow_dispatch`. The repository setting "Allow GitHub Actions to create and approve pull requests" is on.
 - **Dependabot**: weekly for Go modules, tools included, and GitHub Actions.
 - **Workflow security:** actions are pinned by commit SHA, with the version in a comment; the default token permission is `contents: read`. A job gets more only when it needs it: the release job `contents: write` and `id-token: write`, the `go-version.yml` job `contents: write`, `pull-requests: write` and `actions: write`, and the CodeQL job `security-events: write`.
 
 ### Repository protection
 
-- **Ruleset on `main`:** no force push, no deletion, linear history, changes only through a pull request with its review threads resolved, merged with squash, and the `ci` job of `ci.yml` must pass. No one bypasses it, the owner included. The repository allows only squash merges, takes the squash title and body from the pull request, and deletes the branch after the merge. Only the owner has write access; everyone else contributes through pull requests.
+- **Ruleset on `main`:** no force push, no deletion, linear history, changes only through a pull request with its review threads resolved, merged with squash, and the `ci` job of `ci.yml` must pass on a branch up to date with `main`. No one bypasses it, the owner included. The repository allows only squash merges, takes the squash title and body from the pull request, and deletes the branch after the merge. Only the owner has write access; everyone else contributes through pull requests.
 - **`CODEOWNERS`:** `* @joalvm`, so GitHub asks the owner to review every pull request. The ruleset requires no approval, because GitHub does not let the owner approve their own pull requests; only the owner merges.
 - **Ruleset on `v*` tags:** only the owner creates releases.
 - **`SECURITY.md`**, with GitHub private vulnerability reporting turned on.
