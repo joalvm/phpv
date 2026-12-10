@@ -83,6 +83,8 @@ func TestRender_WritesValuesAsPHPReadsThem(t *testing.T) {
 	config := mergeResult{settings: map[string]string{
 		"bare.expression":         "E_ALL & ~(E_NOTICE | E_DEPRECATED)",
 		"bare.minus_one":          "-1",
+		"bare.none":               "none",
+		"bare.null":               "NULL",
 		"bare.on":                 "On",
 		"bare.phrase":             "hello world",
 		"bare.size":               "128M",
@@ -91,9 +93,15 @@ func TestRender_WritesValuesAsPHPReadsThem(t *testing.T) {
 		"escaped.unc":             `\\server\share`,
 		"escaped.variable":        "${HOME}",
 		"quoted.apostrophe":       "it's",
+		"quoted.boolean_first":    "yes please",
+		"quoted.boolean_last":     "say yes",
+		"quoted.boolean_negated":  "!On",
+		"quoted.boolean_operand":  "E_ALL & yes",
+		"quoted.boolean_grouped":  "(On)",
 		"quoted.empty":            "",
 		"quoted.exclamation":      "Hello!",
 		"quoted.leading_space":    " leading space",
+		"quoted.null_first":       "null value",
 		"quoted.open_operator":    "E_ALL &",
 		"quoted.open_parenthesis": "(E_ALL",
 		"quoted.parentheses":      `C:\Program Files (x86)\php\error.log`,
@@ -106,6 +114,22 @@ func TestRender_WritesValuesAsPHPReadsThem(t *testing.T) {
 	assertGolden(t, got)
 }
 
+func TestIniValue_KeepsABooleanOrNullWordBareOnlyAlone(t *testing.T) {
+	t.Parallel()
+
+	for _, word := range []string{"true", "FALSE", "On", "oFF", "yes", "No", "NONE", "null"} {
+		if got := iniValue(word); got != word {
+			t.Errorf("iniValue(%q) = %s, want it bare", word, got)
+		}
+
+		for _, value := range []string{word + " x", "x " + word, "E_ALL & " + word, "~" + word, "(" + word + ")"} {
+			if got, want := iniValue(value), `"`+value+`"`; got != want {
+				t.Errorf("iniValue(%q) = %s, want %s", value, got, want)
+			}
+		}
+	}
+}
+
 func TestIniValue_KeepsBareOnlyAnExpression(t *testing.T) {
 	t.Parallel()
 
@@ -116,6 +140,10 @@ func TestIniValue_KeepsBareOnlyAnExpression(t *testing.T) {
 	}{
 		{name: "size", value: "128M", want: "128M"},
 		{name: "boolean", value: "On", want: "On"},
+		{name: "boolean_that_starts_a_word", value: "onwards now", want: "onwards now"},
+		{name: "boolean_inside_a_word", value: "on-call", want: "on-call"},
+		{name: "boolean_in_a_phrase", value: "yes please", want: `"yes please"`},
+		{name: "null_in_a_phrase", value: "null value", want: `"null value"`},
 		{name: "negative_number", value: "-1", want: "-1"},
 		{name: "decimal", value: "1.5", want: "1.5"},
 		{name: "phrase", value: "hello world", want: "hello world"},

@@ -121,24 +121,21 @@ func (s *Service) Apply(ctx context.Context, change Change, opts ApplyOptions) (
 	return result, err
 }
 
-// apply runs the steps of Writing safely that follow the lock.
+// apply runs the steps of Writing safely that follow the lock. It first
+// removes what an interrupted run left, as every command that writes in
+// versions does (Set-aside folders); the set-aside folders that a program
+// still runs from wait for a later run.
 func (s *Service) apply(ctx context.Context, change Change, opts ApplyOptions) (ApplyResult, error) {
+	if _, err := s.home.Clean(); err != nil {
+		return ApplyResult{}, err
+	}
+
 	path, versions, err := s.target(change.Version)
 	if err != nil {
 		return ApplyResult{}, err
 	}
 
-	old, err := readLayerText(path)
-	if err != nil {
-		return ApplyResult{}, err
-	}
-
-	text, err := change.edit(path, old)
-	if err != nil {
-		return ApplyResult{}, err
-	}
-
-	changed, err := parseLayer(path, text)
+	edited, err := editLayer(path, change)
 	if err != nil {
 		return ApplyResult{}, err
 	}
@@ -149,15 +146,13 @@ func (s *Service) apply(ctx context.Context, change Change, opts ApplyOptions) (
 		}
 	}
 
-	staged, err := s.stage(ctx, versions, layers{path: path, changed: changed})
+	staged, err := s.stage(ctx, versions, edited)
 	if err != nil {
 		return ApplyResult{}, err
 	}
 
-	if !bytes.Equal(text, old) {
-		if err := writeLayerText(path, text); err != nil {
-			return ApplyResult{}, errors.Join(err, removeStaged(staged))
-		}
+	if err := edited.write(); err != nil {
+		return ApplyResult{}, errors.Join(err, removeStaged(staged))
 	}
 
 	return commit(staged)
@@ -223,10 +218,12 @@ func (c Change) edit(path string, text []byte) ([]byte, error) {
 	return text, nil
 }
 
-// checkHandEdits returns an *EditedError for the first of versions whose
-// php.ini was edited by hand (Writing safely, step 3). A version without
-// a php.ini has no edit to lose.
+// checkHandEdits returns an *EditedError that names each of versions whose
+// php.ini was edited by hand (Writing safely, step 3). A version without a
+// php.ini has no edit to lose.
 func checkHandEdits(versions []build) error {
+	var edited []EditedFile
+
 	for _, v := range versions {
 		text, err := os.ReadFile(v.iniPath())
 		if errors.Is(err, fs.ErrNotExist) {
@@ -238,29 +235,68 @@ func checkHandEdits(versions []build) error {
 		}
 
 		if Edited(text) {
-			return &EditedError{Version: v.minor, Path: v.iniPath()}
+			edited = append(edited, EditedFile{Version: v.minor, Path: v.iniPath()})
 		}
+	}
+
+	if len(edited) > 0 {
+		return &EditedError{Files: edited}
 	}
 
 	return nil
 }
 
-// layers gives the layers that one change merges: the layer it edits as
-// the edits leave it, and every other one as its file holds it.
-type layers struct {
-	// path is the layer file that the change edits, and changed is its
-	// layer after the change.
-	path    string
-	changed Layer
+// editedLayer is the layer file that a change edits, with the change made
+// in memory (Writing safely, step 2).
+type editedLayer struct {
+	// path is the layer file.
+	path string
+	// old is its text before the change, and text its text after it.
+	old, text []byte
+	// layer is what text says.
+	layer Layer
 }
 
-// read returns the layer of the file at path.
-func (l layers) read(path string) (Layer, error) {
-	if path == l.path {
-		return l.changed, nil
+// editLayer reads the layer file at path, makes each edit of change to its
+// text, and reads the result as a layer, all in memory.
+func editLayer(path string, change Change) (editedLayer, error) {
+	old, err := readLayerText(path)
+	if err != nil {
+		return editedLayer{}, err
+	}
+
+	text, err := change.edit(path, old)
+	if err != nil {
+		return editedLayer{}, err
+	}
+
+	layer, err := parseLayer(path, text)
+	if err != nil {
+		return editedLayer{}, err
+	}
+
+	return editedLayer{path: path, old: old, text: text, layer: layer}, nil
+}
+
+// read returns the layer of the file at path: for the file that the change
+// edits, the layer as the edits leave it, and for every other file, the
+// layer as the file holds it.
+func (e editedLayer) read(path string) (Layer, error) {
+	if path == e.path {
+		return e.layer, nil
 	}
 
 	return ReadLayer(path)
+}
+
+// write writes the text of e as its layer file in one step, unless the
+// edits left the text as it was.
+func (e editedLayer) write() error {
+	if bytes.Equal(e.text, e.old) {
+		return nil
+	}
+
+	return writeLayerText(e.path, e.text)
 }
 
 // stagedIni is the new php.ini of one version, in a temporary file of its
@@ -275,8 +311,8 @@ type stagedIni struct {
 // of its folder, and checks that PHP starts cleanly with it (Writing
 // safely, steps 4 and 5). On the first failure it removes every temporary
 // file it wrote.
-func (s *Service) stage(ctx context.Context, versions []build, l layers) ([]stagedIni, error) {
-	global, err := l.read(s.home.GlobalLayerPath())
+func (s *Service) stage(ctx context.Context, versions []build, edited editedLayer) ([]stagedIni, error) {
+	global, err := edited.read(s.home.GlobalLayerPath())
 	if err != nil {
 		return nil, err
 	}
@@ -284,7 +320,7 @@ func (s *Service) stage(ctx context.Context, versions []build, l layers) ([]stag
 	var staged []stagedIni
 
 	for _, v := range versions {
-		next, err := s.stageVersion(ctx, v, global, l)
+		next, err := s.stageVersion(ctx, v, global, edited)
 		if err != nil {
 			return nil, errors.Join(err, removeStaged(staged))
 		}
@@ -297,13 +333,13 @@ func (s *Service) stage(ctx context.Context, versions []build, l layers) ([]stag
 
 // stageVersion writes the new php.ini of b into a temporary file of its
 // folder, and checks that PHP starts cleanly with it.
-func (s *Service) stageVersion(ctx context.Context, b build, global Layer, l layers) (stagedIni, error) {
+func (s *Service) stageVersion(ctx context.Context, b build, global Layer, edited editedLayer) (stagedIni, error) {
 	layerPath, err := s.home.LayerPath(b.minor)
 	if err != nil {
 		return stagedIni{}, err
 	}
 
-	version, err := l.read(layerPath)
+	version, err := edited.read(layerPath)
 	if err != nil {
 		return stagedIni{}, err
 	}

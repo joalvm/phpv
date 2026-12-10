@@ -3,6 +3,7 @@ package phpini
 import (
 	"bytes"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -67,6 +68,27 @@ func TestApply_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
 
 	if _, err := s.Apply(t.Context(), gdOn(), ApplyOptions{}); err == nil {
 		t.Errorf("Apply(gd on) while the global layer is held open error = nil, want an error")
+	}
+
+	if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
+		t.Errorf("Apply(gd on) changed the files (-before +after):\n%s", diff)
+	}
+}
+
+func TestApply_StopsWhenALeftoverCannotBeRemoved(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	applyOK(t, s, memoryLimit(), ApplyOptions{})
+
+	temp := filepath.Join(versionFolder(t, h, "8.5"), ".tmp-php.ini-1234")
+	writeFile(t, temp, []byte("[PHP]\n"))
+	holdOpen(t, temp)
+
+	before := snapshot(t, h.Root())
+
+	if _, err := s.Apply(t.Context(), gdOn(), ApplyOptions{}); err == nil {
+		t.Errorf("Apply(gd on) with a leftover held open error = nil, want the error of the cleanup")
 	}
 
 	if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {

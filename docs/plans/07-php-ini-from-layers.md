@@ -221,7 +221,7 @@ tested internal/phpini/global_layer.go
 matches internal/phpini/generate.go /^func \(\w+ \*Service\) Generate\(ctx context\.Context, minor, dir string\) \(GenerateResult, error\)/
 ```
 
-### [ ] Task 8: words PHP reads only alone, every hand edit named, and leftovers removed first
+### [x] Task 8: words PHP reads only alone, every hand edit named, and leftovers removed first
 
 **Goal:** a value like `yes please` reaches PHP as text, a change blocked by hand edits names every `php.ini` the user must look at, and a change first removes what an interrupted run left, as every command that writes in `versions` does.
 

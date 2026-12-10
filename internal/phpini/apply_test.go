@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,6 +18,8 @@ import (
 
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpexec"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // gdOn turns gd on in the global layer.
@@ -161,22 +164,37 @@ func TestApply_FailedStartupCheckWritesNothing(t *testing.T) {
 	}
 }
 
-func TestApply_StopsOnAHandEditedPHPIni(t *testing.T) {
+func TestApply_LeavesALayerTheEditsDoNotChange(t *testing.T) {
 	t.Parallel()
+
+	h, s := newTestService(t)
+
+	got := applyOK(t, s, Change{Edits: []Edit{RemoveExtension{Name: "gd"}}}, ApplyOptions{})
+
+	want := ApplyResult{Versions: []VersionResult{{Version: "8.4", Written: true}, {Version: "8.5", Written: true}}}
+	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("Apply(gd removed from no layer) result (-want +got):\n%s", diff)
+	}
+
+	if _, err := os.Lstat(h.ConfigDir()); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("Lstat(%s) after a change that changes no layer error = %v, want no config folder", h.ConfigDir(), err)
+	}
+}
+
+func TestApply_StopsOnEveryHandEditedPHPIni(t *testing.T) {
+	t.Parallel()
+
+	lineAdded := func(text []byte) []byte { return append(text, "memory_limit = 1G\n"...) }
+	// The PowerShell phpv wrote php.ini without a phpv-hash line.
+	powershell := func([]byte) []byte { return []byte("[PHP]\nextension_dir = \"ext\"\nextension=gd\n") }
 
 	tests := []struct {
 		name string
-		edit func(text []byte) []byte
+		// edits gives the edit by hand of the php.ini of each version.
+		edits map[string]func([]byte) []byte
 	}{
-		{
-			name: "line_added",
-			edit: func(text []byte) []byte { return append(text, "memory_limit = 1G\n"...) },
-		},
-		{
-			// The PowerShell phpv wrote php.ini without a phpv-hash line.
-			name: "powershell_phpv",
-			edit: func([]byte) []byte { return []byte("[PHP]\nextension_dir = \"ext\"\nextension=gd\n") },
-		},
+		{name: "one_version", edits: map[string]func([]byte) []byte{"8.4": lineAdded}},
+		{name: "every_version", edits: map[string]func([]byte) []byte{"8.4": lineAdded, "8.5": powershell}},
 	}
 
 	for _, tc := range tests {
@@ -186,15 +204,11 @@ func TestApply_StopsOnAHandEditedPHPIni(t *testing.T) {
 			h, s := newTestService(t)
 			applyOK(t, s, memoryLimit(), ApplyOptions{})
 
-			ini := iniPath(t, h, "8.4")
-			writeFile(t, ini, tc.edit(readFile(t, ini)))
-
+			want := editByHand(t, h, tc.edits)
 			before := snapshot(t, h.Root())
 
 			_, err := s.Apply(t.Context(), gdOn(), ApplyOptions{})
-
-			edited, ok := errors.AsType[*EditedError](err)
-			if want := (&EditedError{Version: "8.4", Path: ini}); !ok || *edited != *want {
+			if edited, ok := errors.AsType[*EditedError](err); !ok || !cmp.Equal(edited, want) {
 				t.Fatalf("Apply(gd on) error = %v, want %v", err, want)
 			}
 
@@ -204,10 +218,57 @@ func TestApply_StopsOnAHandEditedPHPIni(t *testing.T) {
 
 			applyOK(t, s, gdOn(), ApplyOptions{Force: true})
 
-			if text := readFile(t, ini); Edited(text) || !bytes.Contains(text, []byte("\nextension=gd\n")) {
-				t.Errorf("php.ini of 8.4 after Apply with Force = %q, want it generated with gd", text)
+			for _, file := range want.Files {
+				assertWrittenWithGD(t, file.Path)
 			}
 		})
+	}
+}
+
+// editByHand rewrites the php.ini of each version of edits in h with its
+// edit, as a user would by hand, and returns the *EditedError that names
+// them in version order.
+func editByHand(t *testing.T, h home.Home, edits map[string]func([]byte) []byte) *EditedError {
+	t.Helper()
+
+	want := &EditedError{}
+
+	for _, minor := range slices.SortedFunc(maps.Keys(edits), home.CompareMinor) {
+		ini := iniPath(t, h, minor)
+		writeFile(t, ini, edits[minor](readFile(t, ini)))
+		want.Files = append(want.Files, EditedFile{Version: minor, Path: ini})
+	}
+
+	return want
+}
+
+// assertWrittenWithGD fails the test unless phpv wrote the php.ini at
+// path, with gd on.
+func assertWrittenWithGD(t *testing.T, path string) {
+	t.Helper()
+
+	if text := readFile(t, path); Edited(text) || !bytes.Contains(text, []byte("\nextension=gd\n")) {
+		t.Errorf("php.ini %s = %q, want it written by phpv with gd on", path, text)
+	}
+}
+
+func TestApply_RemovesWhatAnInterruptedRunLeft(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+
+	temp := filepath.Join(versionFolder(t, h, "8.4"), ".tmp-php.ini-1234")
+	aside := filepath.Join(h.VersionsDir(), ".old-8.4-ABC")
+
+	writeFile(t, temp, []byte("[PHP]\n"))
+	writeBuild(t, aside, phpexectest.Build(t), map[string]platformtest.PE{"gd": moduleDLL()})
+
+	applyOK(t, s, gdOn(), ApplyOptions{})
+
+	for _, path := range []string{temp, aside} {
+		if _, err := os.Lstat(path); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("Lstat(%s) after Apply error = %v, want it removed", path, err)
+		}
 	}
 }
 
@@ -257,19 +318,7 @@ func TestApply_RemovedExtensionInheritsAgain(t *testing.T) {
 		t.Errorf("layer of 8.5 = %q, want its extensions table empty", layer)
 	}
 
-	if text := readFile(t, ini); !bytes.Contains(text, []byte("\nextension=gd\n")) {
-		t.Errorf("php.ini of 8.5 = %q, want gd from the global layer", text)
-	}
-}
-
-// brokenLayer returns a setup that writes text that is not TOML as the
-// layer file name of the config folder, like global.toml.
-func brokenLayer(name string) func(*testing.T, home.Home) {
-	return func(t *testing.T, h home.Home) {
-		t.Helper()
-
-		putLayer(t, filepath.Join(h.ConfigDir(), name), "[settings\n")
-	}
+	assertWrittenWithGD(t, ini)
 }
 
 // removeFromBuild returns a setup that removes the file name from the

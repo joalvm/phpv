@@ -66,9 +66,16 @@ func TestApplyErrors_NameTheVersionsAndTheCause(t *testing.T) {
 			want: "version 8.3 is not installed",
 		},
 		{
-			name: "edited",
-			err:  &EditedError{Version: "8.4", Path: "php.ini"},
-			want: "the php.ini of 8.4 was edited by hand: php.ini",
+			name: "edited_once",
+			err:  &EditedError{Files: []EditedFile{{Version: "8.4", Path: "8.4/php.ini"}}},
+			want: "php.ini edited by hand: 8.4 (8.4/php.ini)",
+		},
+		{
+			name: "edited_twice",
+			err: &EditedError{Files: []EditedFile{
+				{Version: "8.4", Path: "8.4/php.ini"}, {Version: "8.5", Path: "8.5/php.ini"},
+			}},
+			want: "php.ini edited by hand: 8.4 (8.4/php.ini), 8.5 (8.5/php.ini)",
 		},
 		{
 			name: "check",

@@ -149,6 +149,16 @@ func putLayer(t *testing.T, path, text string) {
 	writeFile(t, path, []byte(text))
 }
 
+// brokenLayer returns a setup that writes text that is not TOML as the
+// layer file name of the config folder, like global.toml.
+func brokenLayer(name string) func(*testing.T, home.Home) {
+	return func(t *testing.T, h home.Home) {
+		t.Helper()
+
+		putLayer(t, filepath.Join(h.ConfigDir(), name), "[settings\n")
+	}
+}
+
 // readFile returns the content of path, and stops the test when it
 // cannot read it.
 func readFile(t *testing.T, path string) []byte {

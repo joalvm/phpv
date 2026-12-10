@@ -85,8 +85,14 @@ func iniString(value string) string {
 // isExpression reports whether value is an expression by the grammar of
 // the spec, Rendering php.ini, Values: phrases, words joined by single
 // spaces, combined with &, |, ^, ~, ! and parentheses. Spaces may
-// surround an operator or a parenthesis, but never start or end value.
+// surround an operator or a parenthesis, but never start or end value. A
+// word that PHP reads as a boolean or as null is one only as the whole
+// value.
 func isExpression(value string) bool {
+	if readsOnlyAlone(value) {
+		return true
+	}
+
 	if value == "" || value[0] == ' ' || value[len(value)-1] == ' ' {
 		return false
 	}
@@ -152,14 +158,18 @@ func (p *expressionParser) phrase() bool {
 
 	for p.pos+1 < len(p.text) && p.text[p.pos] == ' ' && strings.IndexByte(wordBytes, p.text[p.pos+1]) >= 0 {
 		p.pos++
-		p.word()
+
+		if !p.word() {
+			return false
+		}
 	}
 
 	return true
 }
 
 // word reads the bytes of wordBytes that come next, and reports whether
-// there was one.
+// they make a word that may stand in a longer expression: one byte at
+// least, and not a word that PHP reads only alone.
 func (p *expressionParser) word() bool {
 	start := p.pos
 
@@ -167,7 +177,21 @@ func (p *expressionParser) word() bool {
 		p.pos++
 	}
 
-	return p.pos > start
+	return p.pos > start && !readsOnlyAlone(p.text[start:p.pos])
+}
+
+// readsOnlyAlone reports whether PHP reads word as a boolean or as null:
+// true, on and yes as 1, and false, off, no, none and null as empty, in
+// any case. PHP takes such a word only as the whole value: in a longer
+// phrase, beside an operator or in parentheses, it is a syntax error, and
+// PHP drops every directive after it.
+func readsOnlyAlone(word string) bool {
+	switch strings.ToLower(word) {
+	case "true", "on", "yes", "false", "off", "no", "none", "null":
+		return true
+	default:
+		return false
+	}
 }
 
 // spacesFrom returns the index of the first byte at or after i that is not

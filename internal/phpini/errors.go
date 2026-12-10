@@ -98,19 +98,31 @@ func (e *NotInstalledError) Error() string {
 	return fmt.Sprintf("version %s is not installed", e.Version)
 }
 
-// EditedError is a php.ini that someone edited by hand since phpv wrote
-// it, or one that phpv never wrote, like the php.ini of the PowerShell
-// phpv. A change stops before it overwrites one, unless it is forced.
+// EditedError names every php.ini that a change would overwrite and that
+// someone edited by hand since phpv wrote it, or that phpv never wrote,
+// like the php.ini of the PowerShell phpv. A change stops before it
+// overwrites one, unless it is forced.
 type EditedError struct {
+	// Files are the edited php.ini files, in version order.
+	Files []EditedFile
+}
+
+// EditedFile is one php.ini edited by hand.
+type EditedFile struct {
 	// Version is the minor version, like 8.5.
 	Version string
 	// Path is the php.ini.
 	Path string
 }
 
-// Error names the version and the php.ini.
+// Error names each version and its php.ini.
 func (e *EditedError) Error() string {
-	return fmt.Sprintf("the php.ini of %s was edited by hand: %s", e.Version, e.Path)
+	files := make([]string, 0, len(e.Files))
+	for _, file := range e.Files {
+		files = append(files, file.Version+" ("+file.Path+")")
+	}
+
+	return "php.ini edited by hand: " + strings.Join(files, ", ")
 }
 
 // CheckError is a php.ini that PHP of a version does not start cleanly
