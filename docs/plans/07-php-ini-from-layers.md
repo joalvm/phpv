@@ -148,7 +148,7 @@ tested internal/phpini/hash.go
 matches internal/phpini/hash.go /^func Edited\(text \[\]byte\) bool/
 ```
 
-### [ ] Task 5: values PHP reads as written, and layers with a byte order mark
+### [x] Task 5: values PHP reads as written, and layers with a byte order mark
 
 **Goal:** every value of a layer reaches PHP with the meaning the user gave it, and a layer that a Windows editor saved with a byte order mark reads and edits like any other.
 
@@ -222,3 +222,5 @@ matches internal/phpini/generate.go /^func \(\w+ \*Service\) Generate\(ctx conte
 ```
 
 ## Debts
+
+- Rendering php.ini, Values, lets a word that PHP reads as a boolean or as null, `true`, `on`, `yes`, `false`, `off`, `no`, `none` or `null` in any case, go bare inside a longer phrase or beside an operator, but PHP takes such a word only as the whole value: PHP 8.5.13 stops at `yes please`, `say yes`, `null value` or `E_ALL & yes` with `PHP:  syntax error, unexpected BOOL_TRUE` (or `TC_CONSTANT`), and drops every directive after it. `render` follows the grammar as written, so the startup check refuses such a value; the spec decides whether the grammar leaves those words out.

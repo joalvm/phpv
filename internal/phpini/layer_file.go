@@ -1,6 +1,7 @@
 package phpini
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -38,6 +39,11 @@ const (
 // of each version.
 const extensionDir = "extension_dir"
 
+// byteOrderMark is the UTF-8 byte order mark that some Windows editors
+// write at the start of a file. A layer is read past it, and an edit keeps
+// it, though TOML has no place for it.
+const byteOrderMark = "\ufeff"
+
 // namePattern is what an extension or directive name is made of. Every
 // name goes into php.ini unquoted, and an extension name into a DLL name
 // too, so nothing that PHP's ini parser reads as an operator gets in.
@@ -59,10 +65,11 @@ func ReadLayer(path string) (Layer, error) {
 	return parseLayer(path, text)
 }
 
-// parseLayer reads text, the content of the layer file at path.
+// parseLayer reads text, the content of the layer file at path, past the
+// byte order mark it may start with.
 func parseLayer(path string, text []byte) (Layer, error) {
 	var doc map[string]any
-	if err := toml.Unmarshal(text, &doc); err != nil {
+	if err := toml.Unmarshal(bytes.TrimPrefix(text, []byte(byteOrderMark)), &doc); err != nil {
 		return Layer{}, syntaxError(path, err)
 	}
 
@@ -206,7 +213,7 @@ func settingValue(value any) (string, error) {
 }
 
 // checkSettingText checks a string value, which php.ini gets on one line
-// and, when it holds a ;, inside double quotes.
+// and, unless it is an expression, inside double quotes.
 func checkSettingText(value string) error {
 	if strings.ContainsAny(value, "\r\n") {
 		return ErrLineBreak

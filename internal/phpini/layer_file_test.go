@@ -1,6 +1,7 @@
 package phpini
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -82,6 +83,8 @@ func TestReadLayer_ReadsTheSpecExamples(t *testing.T) {
 		},
 		{name: "empty_file", text: "", want: Layer{}},
 		{name: "only_comments", text: "# nothing yet\n", want: Layer{}},
+		{name: "byte_order_mark", text: "\ufeff" + threeLayersExample, want: threeLayers},
+		{name: "only_a_byte_order_mark", text: "\ufeff", want: Layer{}},
 	}
 
 	for _, tc := range tests {
@@ -220,6 +223,31 @@ func TestReadLayer_SyntaxErrorKeepsTheParserPosition(t *testing.T) {
 
 	if line, _ := decodeErr.Position(); line != 2 {
 		t.Errorf("ReadLayer(%q) error at line %d, want line 2", text, line)
+	}
+}
+
+func TestReadLayer_ReadsPastAByteOrderMark(t *testing.T) {
+	t.Parallel()
+
+	path, text := readEditFixture(t, "bom.toml")
+
+	without, found := bytes.CutPrefix(text, []byte("\ufeff"))
+	if !found {
+		t.Fatalf("%s starts with %q, want a byte order mark", path, text[:min(3, len(text))])
+	}
+
+	want, err := parseLayer(path, without)
+	if err != nil {
+		t.Fatalf("parseLayer of %s without its byte order mark error = %v", path, err)
+	}
+
+	got, err := ReadLayer(path)
+	if err != nil {
+		t.Fatalf("ReadLayer(%q) error = %v", path, err)
+	}
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("ReadLayer(%q) (-want +got):\n%s", path, diff)
 	}
 }
 

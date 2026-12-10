@@ -113,6 +113,20 @@ func TestLayerEdit_KeepsCommentsAndOrder(t *testing.T) {
 				return setExtension(path, text, "zip", true)
 			},
 		},
+		{
+			name:   "byte_order_mark_set",
+			before: "bom.toml",
+			edit: func(path string, text []byte) ([]byte, error) {
+				return setExtension(path, text, "gd", false)
+			},
+		},
+		{
+			name:   "byte_order_mark_remove",
+			before: "bom.toml",
+			edit: func(path string, text []byte) ([]byte, error) {
+				return removeExtension(path, text, "gd")
+			},
+		},
 	}
 
 	for _, tc := range tests {
@@ -128,6 +142,19 @@ func TestLayerEdit_KeepsCommentsAndOrder(t *testing.T) {
 
 			assertGolden(t, got)
 		})
+	}
+}
+
+func TestLayerEdit_KeepsTheByteOrderMarkOfAnEmptyLayer(t *testing.T) {
+	t.Parallel()
+
+	got, err := setExtension("global.toml", []byte("\ufeff"), "gd", true)
+	if err != nil {
+		t.Fatalf("setExtension of a byte order mark alone error = %v", err)
+	}
+
+	if want := "\ufeff[extensions]\ngd = true\n"; string(got) != want {
+		t.Errorf("setExtension(%q) = %q, want %q", "\ufeff", got, want)
 	}
 }
 

@@ -101,10 +101,11 @@ func checkEdit(path string, old []byte, edited, key string, change func(*Layer))
 // value: the value of the key's line replaced, or a line added after the
 // last key of the table, or the table added at the end of text.
 func setKey(text, table, key, value string) string {
-	lines := strings.SplitAfter(text, "\n")
+	mark, body := cutByteOrderMark(text)
+	lines := strings.SplitAfter(body, "\n")
 	place := findKey(lines, table, key)
 	newLine := tomlKey(key) + " = " + value
-	eol := lineEnding(text)
+	eol := lineEnding(body)
 
 	switch {
 	case place.key >= 0:
@@ -113,10 +114,22 @@ func setKey(text, table, key, value string) string {
 	case place.header >= 0:
 		lines = insertLine(lines, place.last, newLine, eol)
 	default:
-		return text + separator(text, eol) + "[" + table + "]" + eol + newLine + eol
+		return mark + body + separator(body, eol) + "[" + table + "]" + eol + newLine + eol
 	}
 
-	return strings.Join(lines, "")
+	return mark + strings.Join(lines, "")
+}
+
+// cutByteOrderMark returns the byte order mark that text starts with, or
+// "" when it has none, and the rest of text. The editor reads the rest,
+// where the mark would hide the first header, and puts the mark back at
+// the start.
+func cutByteOrderMark(text string) (string, string) {
+	if body, found := strings.CutPrefix(text, byteOrderMark); found {
+		return byteOrderMark, body
+	}
+
+	return "", text
 }
 
 // insertLine returns lines with line, ended by eol, after the line at
@@ -148,14 +161,15 @@ func separator(text, eol string) string {
 // removeKey returns text without the line that sets key in table. A key
 // the table does not have leaves text as it is.
 func removeKey(text, table, key string) string {
-	lines := strings.SplitAfter(text, "\n")
+	mark, body := cutByteOrderMark(text)
+	lines := strings.SplitAfter(body, "\n")
 
 	place := findKey(lines, table, key)
 	if place.key < 0 {
 		return text
 	}
 
-	return strings.Join(slices.Delete(lines, place.key, place.key+1), "")
+	return mark + strings.Join(slices.Delete(lines, place.key, place.key+1), "")
 }
 
 // lineEnding returns the line ending of text: that of its first line, or
