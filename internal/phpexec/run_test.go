@@ -39,6 +39,11 @@ func TestMain(m *testing.M) {
 
 // standIn returns a PHP that runs the test binary as a stand-in with the
 // behavior of name.
+//
+// Under -cover, a stand-in writes its coverage to GOCOVERDIR when it exits.
+// Each one gets its own folder: on Windows, copies that share a folder can
+// fail to rename their files there, and print the error into the output
+// the test compares.
 func standIn(t *testing.T, name string) PHP {
 	t.Helper()
 
@@ -47,8 +52,12 @@ func standIn(t *testing.T, name string) PHP {
 		t.Fatalf("find the test binary: %v", err)
 	}
 
+	coverDir := t.TempDir()
+
 	php := New(exe)
-	php.environ = func() []string { return append(os.Environ(), standInVariable+"="+name) }
+	php.environ = func() []string {
+		return append(os.Environ(), standInVariable+"="+name, "GOCOVERDIR="+coverDir)
+	}
 
 	return php
 }
