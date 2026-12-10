@@ -152,7 +152,7 @@ contains internal/platform/ui_language_windows.go "golang.org/x/sys/windows"
 contains internal/platform/ui_language_other.go "//go:build !windows"
 ```
 
-### [ ] Task 2: Results and user errors
+### [x] Task 2: Results and user errors
 
 - **Goal:** a command can print a result and report any error in the shape and with the exit code the spec gives, in either language and either mode.
 - **Delivery:** `internal/console` (`console.go`, `user_error.go`, `report.go`, and its two catalogs), with the contracts of [Output and user errors](#output-and-user-errors).

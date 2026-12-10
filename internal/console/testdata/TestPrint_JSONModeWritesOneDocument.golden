@@ -1,0 +1,8 @@
+{
+  "version": "8.5.1",
+  "active": true,
+  "tags": [
+    "nts",
+    "x64 <vs17>"
+  ]
+}
