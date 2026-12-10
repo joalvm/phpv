@@ -157,11 +157,13 @@ phpv/
 │   ├── doctor/          feature: phpv doctor
 │   ├── selfupdate/      feature: phpv self-update
 │   ├── home/            base: PHPV_HOME paths, lock, atomic writes, staging, set-aside folders
-│   ├── phpbuild/        base: downloads.php.net index, downloads, checksums; the Source interface
+│   ├── phpbuild/        base: downloads.php.net index, the build of each patch; the Source interface
+│   ├── download/        base: every HTTP download, with timeout, retries, proxy and SHA-256 check
 │   ├── phpexec/         base: runs php.exe: php -m, ini_get_all(), startup check
 │   ├── platform/        base: junction, user PATH (registry), VC++ runtime, PE headers
 │   ├── console/         base: text and --json output, questions, errors with hints, exit codes
-│   └── i18n/            base: language choice and message lookup
+│   ├── i18n/            base: language choice and message lookup
+│   └── conventions/     tests only: repository rules no linter covers
 ├── install.ps1
 ├── .golangci.yml
 └── .goreleaser.yaml
@@ -198,6 +200,7 @@ phpv/
 | go-cmp | Compares structs in tests. | One function, `cmp.Diff`, with readable diffs. | `cmp.Diff`. |
 | golangci-lint | Format, lint, size limits, import direction (depguard). | One runner and one config file for every linter and formatter. | The linters and limits of the `go-code-style` and `go-architecture` skills. |
 | govulncheck | Reports known vulnerabilities in the code paths phpv calls. | The Go team's own tool. | `./...` scan. |
+| deadcode | Reports functions that nothing reachable from `main` or the tests calls. | The Go team's own tool; `unused` only sees unexported code inside one package. | `-test ./...`. |
 | golang.org/x/sys/windows | Registry for the `PATH`, the user UI language, `DeviceIoControl` for junctions. | Official Go package. | `registry`, a few kernel32 calls. A junction is about 60 lines of own code, so phpv does not add a junction library. |
 | GoReleaser | Builds, archives, checksums, the GitHub Release, the Scoop manifest. | One YAML file replaces a hand-written release script. | `builds`, `archives`, `checksum`, `signs`, `scoops`, `changelog`. |
 | cosign | Signs `checksums.txt` without a stored key. | Keyless: GitHub Actions proves its identity through OIDC. | `sign-blob`. |
@@ -459,7 +462,7 @@ phpv config                                       active: 8.5
 
 ## Errors
 
-- **Format.** One line to stderr, `phpv: <what happened>. <what to do>.`, with exit code 1. With `--json`, the error is `{"error": "...", "hint": "..."}`.
+- **Format.** One line to stderr, `phpv: <what happened>. <what to do>.`, with exit code 1. With `--json`, the error is `{"error": {"code": "...", "message": "...", "hint": "..."}}`. `code` is stable and English, like `version_active`; `message` and `hint` follow the language, so scripts decide by `code`.
 - **No partial state.** Versions, `php.ini`, `composer.phar` and `self-update` are written to a temporary path and renamed in one step. A `.tmp-*` or set-aside folder left by an interrupted run is removed on the next run.
 - **Lock.** Commands that write take `%PHPV_HOME%\.lock`. A second writer waits up to 10 seconds, then stops with a message that names the lock.
 - **Network.** Every download has a timeout and up to 3 retries with backoff. Proxies come from `HTTPS_PROXY` and `NO_PROXY`.

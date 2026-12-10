@@ -403,3 +403,46 @@ formatters:
 - The rules on errors, doc comments, naming, context and tests in sections 4 and 5 can go into the code-style skill as written.
 
 [buildc]: https://pkg.go.dev/cmd/go#hdr-Build_constraints
+
+## 8. Rules from a TypeScript codebase, weighed against Go
+
+The owner's TypeScript projects enforce a strict code style through a skill and custom ESLint rules. Each rule was weighed against the findings above before it entered the `go-code-style` and `go-architecture` skills. Verdicts are the owner's decisions of 2026-12-09; the reasons cite this file's sources.
+
+| Rule in TypeScript | Verdict for phpv | Reason |
+|---|---|---|
+| One file, one idea: the name describes everything the file holds | Adopted | Google: "files should be focused enough that a maintainer can tell which file contains something" ([best practices][gbp-size]). |
+| Each error class alone in its own file | Not adopted | Google warns against "many tiny files" ([best practices][gbp-size]), and the standard library groups a package's errors, as in [`os/error.go`][os-error]. A package's error contract lives in `errors.go`. |
+| No category file names (`utils`, `helpers`, `types`, `constants`, `errors`) | Adopted, except `errors.go` | Official for package names ([Package names][pkgnames], [CRC][crc-pkg], [Google][gbp-util]); extended to files, with `errors.go` kept for the reason above. |
+| No role folders (`models`, `interfaces`, `schemas`) | Adopted | In Go a folder is a package, and these names are banned by [CRC][crc-pkg]. |
+| 200 lines of code per file, 250 in tests | Adapted: 300 and 400 | No official number exists ([Google][gbp-size]). Go's error checks add lines that TypeScript does not pay, and a ceiling too low pushes toward the many tiny files Google warns about. |
+| A helper with one consumer lives in that consumer's file | Adopted | Google: the standard library groups "related code by file" ([best practices][gbp-size]). |
+| Export only what is used outside the file | Adopted, per package | Go exports per package. `unused` covers unexported code; [deadcode][deadcode] covers the rest. |
+| Declarations first, then guards, work and result | Adapted: guards first, declarations at first use | Go declares a variable where it is needed, in the narrowest scope (`if err := f(); err != nil`), and "the further from its declaration that a name is used, the more descriptive the name must be" ([CRC][crc-vars]). Guards and minimal indentation are Go's own rule ([CRC][crc-indent]). |
+| Blank lines around every block, enforced by the linter | Kept as advice, not linted | Go sets no blank-line rule. The linters that enforce one fight the `if err != nil` idiom. |
+| No `else` after `return` | Adopted | [CRC, indent error flow][crc-indent]; revive `indent-error-flow`. |
+| No `else if` ladder | Adapted: a `switch` | Effective Go calls a `switch` the idiomatic form of an if-else-if-else chain ([Effective Go][eg-switch]). |
+| What differs by kind comes from a table, never a `switch` | Adapted | A table when the set grows with features; a `switch` over a small fixed set, checked by `exhaustive`, because `switch` is idiomatic Go ([Effective Go][eg-switch]). |
+| Nesting depth 2 | Adapted: 3 | Error checks inside loops, and `for` with `select`, add a level in idiomatic Go. Section 7 proposed `nestif` 4. |
+| Complexity 10 | Adopted | `cyclop` default ([reference][gl-ref]). |
+| 20 statements per function | Adapted: 30 statements, 50 lines | Each `if err != nil { return … }` costs two statements. |
+| 4 parameters | Adapted: 5 | `ctx` takes the first parameter by convention ([context][ctx-pkg]). |
+| A positional boolean becomes an options object | Adopted | Options struct; revive `flag-parameter`. |
+| No `as`, no `!`, no `any` | Adapted | Two-value type assertions, because a failed single-value assertion panics; `any` only at boundaries. |
+| Explicit comparisons, no truthiness | Not needed | Go has no truthiness; the compiler already requires explicit comparisons. |
+| Named errors with fields; across a boundary only `{ code, message }` | Adopted | Messages are translated, so `--json` errors carry a stable `code` for scripts. |
+| Nothing swallowed in silence | Adopted | [CRC, handle errors][crc-handle]; `errcheck`. |
+| Comments explain why; a doc line on every export | Adopted | [Doc comments][doccomment], [CRC][crc-doc]. |
+| No `TODO` comments: pending work goes to the plan | Adopted | A choice of the plan workflow, not a Go rule; `godox` enforces it. |
+| Implement instead of patching; abstraction arrives with the second case | Adopted | Google: "Avoid creating interfaces until a real need exists" ([decisions][gd-iface]). |
+| Duplicated code, 70 tokens | Adapted: `dupl` at its default, outside tests | "A little copying is better than a little dependency" ([Go proverbs][proverbs]); table-driven tests repeat on purpose. The default threshold is 150 tokens ([reference][gl-ref]). |
+| Unused files, exports and dependencies (knip) | Adopted | [deadcode][deadcode] and `unused`. |
+| Dependency rules (dependency-cruiser) | Adopted | depguard, as in section 7.3. |
+| Dangerous APIs banned with a written reason (`eval`) | Adapted | `os/exec`, `net/http`, Windows calls, printing and `os.Exit` each get one home, through depguard and forbidigo. |
+| A disable comment needs a reason | Adopted | `nolintlint`. |
+| 150-character line limit | Not adopted | Go sets no line length limit ([CRC][crc-line], [Google][gguide-line]). |
+| Named exports, `import type`, `.js` extensions, function declarations, React rules | Not applicable | TypeScript and React only. |
+
+[os-error]: https://github.com/golang/go/blob/master/src/os/error.go
+[deadcode]: https://go.dev/blog/deadcode
+[eg-switch]: https://go.dev/doc/effective_go#switch
+[proverbs]: https://go-proverbs.github.io/

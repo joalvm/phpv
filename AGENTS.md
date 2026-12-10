@@ -51,7 +51,7 @@ ln -s ../skills .agents/skills
 
 ## Checks
 
-The first plan creates `go.mod`, with golangci-lint and govulncheck as tool directives, and `.golangci.yml`. From then on:
+The first plan creates `go.mod`, with golangci-lint, govulncheck and deadcode as tool directives, `.golangci.yml`, and `internal/conventions`. From then on:
 
 | Check | Command |
 |---|---|
@@ -61,6 +61,7 @@ The first plan creates `go.mod`, with golangci-lint and govulncheck as tool dire
 | Vet | `go vet ./...` |
 | Tests | `go test ./...` |
 | Coverage | `go test -coverprofile=coverage.out ./...` |
+| Unused code | `go tool deadcode -test ./...` reports nothing |
 | Vulnerabilities | `go tool govulncheck ./...` |
 
 - **Touched checks:** format, lint, vet and tests, limited to the packages you changed, like `./internal/phpini/...`.
