@@ -37,19 +37,19 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 01, 02, which starts `internal/platform`.
 - **Status:** `done`
 
-### [ ] 05. PHPV_HOME
+### [x] 05. PHPV_HOME
 
-- **Delivers:** the home of every phpv file, `%LOCALAPPDATA%\phpv` or `PHPV_HOME`: its paths, the lock that lets one writer in at a time, writes that never leave half a file, the list of installed versions, and the cleanup of what an interrupted run left behind.
+- **Delivers:** `internal/home`, the owner of the folder where phpv keeps everything, `PHPV_HOME` or `%LOCALAPPDATA%\phpv`, always absolute: the path of every folder and file in it, with each minor version checked before it becomes a path; the lock on `.lock`, waited for 10 seconds and released by the system when its process ends, where a cancelled wait is the caller's own; `WriteFile`, which writes beside its target and renames in one step; the installed versions, sorted as numbers, and the active one, read from `current`; the staging folder and zip of an install or update, put in place in one rename; version folders set aside while a `php.exe` still runs from them, and removed `.exe` first once nothing does; and the cleanup of every `.tmp-*` and set-aside folder an interrupted run left.
 - **For users:** nothing to run yet. An existing PowerShell phpv folder is read where it is.
 - **Needs:** 04.
-- **Status:** `no plan`
+- **Status:** `done`
 
-### [ ] 06. PHP builds and running PHP
+### [x] 06. PHP builds and running PHP
 
-- **Delivers:** the list of PHP builds published on downloads.php.net, the download of a build with its checksum, retries and proxy, and running a version's `php.exe` to read its extensions and settings and to check that it starts. It also brings the fake `php.exe` and the fake download server every later test uses, and the coverage gate in CI.
+- **Delivers:** `internal/download`, one client for every download, with a timeout for the headers and one for a silent body, 3 retries with a doubling backoff, the proxy of `HTTPS_PROXY`, and a file written beside its target and renamed in place once its SHA-256 matches. `internal/phpbuild` reads the release index of downloads.php.net, `releases/`, `archives/` and `sha256sum.txt`, into the latest build of each minor version, from PHP 7.0 on. `internal/phpexec` runs a version's `php.exe` to list its modules, read its settings, and check that it starts with a `php.ini`, without the user's `PHPRC` or `PHP_INI_SCAN_DIR`. Tests get a fake downloads.php.net that can fail on purpose, and a fake `php.exe`, built once per machine, that answers as PHP 8.5 does, startup warnings included. CI holds `phpbuild` and every feature package at 85 % coverage, from the same `go test -race` run.
 - **For users:** nothing to run yet. Install and update are built on it.
 - **Needs:** 01.
-- **Status:** `no plan`
+- **Status:** `done`
 
 ### [ ] 07. php.ini from layers
 

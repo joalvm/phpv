@@ -1,0 +1,198 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
+
+// checkFlags are the flags of the startup check of Writing safely, step 4.
+func checkFlags() []string {
+	return []string{"-d", "display_startup_errors=1", "-d", "display_errors=stderr", "-d", "error_reporting=-1", "-d", "log_errors=0"}
+}
+
+// extDir returns a new extension folder that holds a file for each name,
+// like php_curl.dll.
+func extDir(t *testing.T, names ...string) string {
+	t.Helper()
+
+	dir := t.TempDir()
+
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("a fake DLL"), 0o600); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+
+	return dir
+}
+
+// unableToLoad returns PHP's startup message for an extension= whose DLL
+// is missing from dir.
+func unableToLoad(dir, name string) string {
+	return "PHP Startup: Unable to load dynamic library '" + name + "' (tried: " + tried(dir, name) + ")"
+}
+
+// tried returns the two paths PHP tries for the DLL of name in dir, each
+// with the message Windows gives it.
+func tried(dir, name string) string {
+	sep := string(os.PathSeparator)
+
+	return dir + sep + name + " (The specified module could not be found), " +
+		dir + sep + "php_" + name + ".dll (The specified module could not be found)"
+}
+
+func TestRun_ModulesListTheExtensionsWhoseDLLsExist(t *testing.T) {
+	t.Parallel()
+
+	dir := extDir(t, "php_curl.dll", "php_mbstring.dll", "php_xdebug.dll")
+	ini := writeIni(t,
+		`extension_dir = "`+dir+`"`,
+		"extension=curl",
+		"extension=php_mbstring.dll",
+		"zend_extension=xdebug",
+	)
+
+	stdout, stderr, code := php(t, "", "-c", ini, "-m")
+
+	want := "[PHP Modules]\nbcmath\ncalendar\nCore\nctype\ncurl\ndate\ndom\nfilter\nhash\niconv\njson\nlexbor\nlibxml\n" +
+		"mbstring\nmysqlnd\npcre\nPDO\nPhar\nrandom\nreadline\nReflection\nsession\nSimpleXML\nSPL\nstandard\ntokenizer\n" +
+		"uri\nxdebug\nxml\nxmlreader\nxmlwriter\nZend OPcache\nzlib\n\n[Zend Modules]\nxdebug\nZend OPcache\n\n"
+	if diff := cmp.Diff(want, stdout); diff != "" || stderr != "" || code != 0 {
+		t.Errorf("php -c %s -m stderr %q, exit %d, stdout (-want +got):\n%s", ini, stderr, code, diff)
+	}
+}
+
+func TestRun_StartupWarningGoesWherePHPsRulesSendIt(t *testing.T) {
+	t.Parallel()
+
+	dir := extDir(t)
+	ini := writeIni(t, "extension_dir = "+dir, "extension=gd")
+	display := "Warning: " + unableToLoad(dir, "gd") + " in Unknown on line 0\n"
+	logged := "PHP Warning:  " + unableToLoad(dir, "gd") + " in Unknown on line 0\n"
+
+	tests := []struct {
+		name   string
+		flags  []string
+		stdout string
+		stderr string
+	}{
+		{name: "check_of_writing_safely", flags: checkFlags(), stdout: "1", stderr: display},
+		{name: "defaults_display_on_stdout", stdout: "\n" + display + "1"},
+		{name: "display_errors_off", flags: []string{"-d", "display_errors=0"}, stdout: "1"},
+		{name: "display_errors_off_as_a_word", flags: []string{"-d", "display_errors=Off"}, stdout: "1"},
+		{name: "display_errors_two_is_stderr", flags: []string{"-d", "display_errors=2"}, stdout: "1", stderr: display},
+		{name: "display_errors_stdout", flags: []string{"-d", "display_errors=stdout"}, stdout: "\n" + display + "1"},
+		{name: "log_errors_on", flags: append(checkFlags(), "-d", "log_errors=1"), stdout: "1", stderr: logged + display},
+		{name: "log_errors_quoted_on", flags: append(checkFlags(), "-d", `log_errors="On"`), stdout: "1", stderr: logged + display},
+		{name: "display_startup_errors_off", flags: []string{"-d", "display_startup_errors=0"}, stdout: "1", stderr: logged},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			args := append(append([]string{"-c", ini}, tc.flags...), "-r", "echo 1;")
+
+			stdout, stderr, code := php(t, "", args...)
+			if stdout != tc.stdout || stderr != tc.stderr || code != 0 {
+				t.Errorf("php %q = %q, stderr %q, exit %d; want %q, stderr %q, exit 0", args, stdout, stderr, code, tc.stdout, tc.stderr)
+			}
+		})
+	}
+}
+
+func TestRun_StartupWarningsComeBeforeTheModules(t *testing.T) {
+	t.Parallel()
+
+	dir := extDir(t, "php_curl.dll")
+	ini := writeIni(t, "extension_dir = "+dir+string(os.PathSeparator), "extension=curl", "extension=gd")
+
+	stdout, _, code := php(t, "", "-c", ini, "-m")
+
+	want := "\nWarning: PHP Startup: Unable to load dynamic library 'gd' (tried: " + dir + string(os.PathSeparator) + "gd (The specified module could not be found), " +
+		dir + string(os.PathSeparator) + "php_gd.dll (The specified module could not be found)) in Unknown on line 0\n[PHP Modules]\n"
+	if !strings.HasPrefix(stdout, want) || !strings.Contains(stdout, "\ncurl\n") || code != 0 {
+		t.Errorf("php -c %s -m = %q, exit %d; want it to start with %q and list curl", ini, stdout, code, want)
+	}
+}
+
+func TestRun_MissingZendExtension(t *testing.T) {
+	t.Parallel()
+
+	dir := extDir(t)
+	ini := writeIni(t, "extension_dir = "+dir, "extension=gd", "zend_extension=xdebug")
+
+	stdout, stderr, code := php(t, "", append(append([]string{"-c", ini}, checkFlags()...), "-r", "echo 1;")...)
+
+	want := "Warning: Failed loading Zend extension 'xdebug' (tried: " + tried(dir, "xdebug") + ") in Unknown on line 0\n" +
+		"Warning: " + unableToLoad(dir, "gd") + " in Unknown on line 0\n"
+	if diff := cmp.Diff(want, stderr); diff != "" || stdout != "1" || code != 0 {
+		t.Errorf("php -c %s = %q, exit %d, stderr (-want +got):\n%s", ini, stdout, code, diff)
+	}
+}
+
+func TestRun_ForcedStartupErrorAndDeprecation(t *testing.T) {
+	t.Parallel()
+
+	ini := writeIni(t,
+		`phpv_test.startup_error = "a broken setting"`,
+		`phpv_test.deprecated = "PHP Startup: Directive 'x' is deprecated"`,
+	)
+
+	tests := []struct {
+		name   string
+		flags  []string
+		stdout string
+		stderr string
+	}{
+		{
+			name:   "check_of_writing_safely",
+			flags:  checkFlags(),
+			stdout: "1",
+			stderr: "Warning: PHP Startup: a broken setting in Unknown on line 0\n" +
+				"Deprecated: PHP Startup: Directive 'x' is deprecated in Unknown on line 0\n",
+		},
+		{
+			name:   "log_only",
+			flags:  []string{"-d", "display_startup_errors=0"},
+			stdout: "1",
+			stderr: "PHP Warning:  PHP Startup: a broken setting in Unknown on line 0\n" +
+				"PHP Deprecated:  PHP Startup: Directive 'x' is deprecated in Unknown on line 0\n",
+		},
+		{
+			name: "defaults_display_on_stdout",
+			stdout: "\nWarning: PHP Startup: a broken setting in Unknown on line 0\n" +
+				"\nDeprecated: PHP Startup: Directive 'x' is deprecated in Unknown on line 0\n1",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			args := append(append([]string{"-c", ini}, tc.flags...), "-r", "echo 1;")
+
+			stdout, stderr, code := php(t, "", args...)
+			if stdout != tc.stdout || stderr != tc.stderr || code != 0 {
+				t.Errorf("php %q = %q, stderr %q, exit %d; want %q, stderr %q, exit 0", args, stdout, stderr, code, tc.stdout, tc.stderr)
+			}
+		})
+	}
+}
+
+func TestRun_ForcedTextsTakeTheirLastValue(t *testing.T) {
+	t.Parallel()
+
+	ini := writeIni(t, "phpv_test.startup_error = first", "phpv_test.deprecated = off")
+
+	args := append(append([]string{"-c", ini}, checkFlags()...), "-d", "phpv_test.startup_error=second", "-r", "echo 1;")
+
+	_, stderr, _ := php(t, "", args...)
+	if want := "Warning: PHP Startup: second in Unknown on line 0\n"; stderr != want {
+		t.Errorf("php %q stderr = %q, want %q: the last value wins, and an empty text raises nothing", args, stderr, want)
+	}
+}

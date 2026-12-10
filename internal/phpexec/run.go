@@ -1,0 +1,80 @@
+package phpexec
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os/exec"
+	"slices"
+	"strings"
+)
+
+// output is what one run of PHP printed, and the code it exited with.
+type output struct {
+	stdout string
+	stderr string
+	code   int
+}
+
+// start runs PHP with the php.ini at ini, or with none (-n) when ini is
+// "", and args. PHP gets phpv's environment without the variables that
+// would make it read another php.ini. The error is for a PHP that did not
+// run to its end: one that cannot start, or that ctx stopped. A PHP that
+// ran returns its output, whatever its exit code.
+func (p PHP) start(ctx context.Context, ini string, args ...string) (output, error) {
+	flags := []string{"-n"}
+	if ini != "" {
+		flags = []string{"-c", ini}
+	}
+
+	cmd := exec.CommandContext(ctx, p.exe, append(flags, args...)...)
+	cmd.Env = withoutIniVariables(p.environ())
+
+	var stdout, stderr strings.Builder
+
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+
+	err := cmd.Run()
+
+	// A PHP that ctx killed exits with an error code of its own.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return output{}, fmt.Errorf("run %s: %w", p.exe, ctxErr)
+	}
+
+	exit, exited := errors.AsType[*exec.ExitError](err)
+	if err != nil && !exited {
+		return output{}, fmt.Errorf("run %s: %w", p.exe, err)
+	}
+
+	out := output{stdout: stdout.String(), stderr: stderr.String()}
+	if exited {
+		out.code = exit.ExitCode()
+	}
+
+	return out, nil
+}
+
+// withoutIniVariables returns environ without PHPRC, which names the
+// folder of another php.ini, and PHP_INI_SCAN_DIR, which adds the ini
+// files of other folders. Windows names them in any case.
+func withoutIniVariables(environ []string) []string {
+	return slices.DeleteFunc(slices.Clone(environ), func(entry string) bool {
+		name, _, _ := strings.Cut(entry, "=")
+
+		return strings.EqualFold(name, "PHPRC") || strings.EqualFold(name, "PHP_INI_SCAN_DIR")
+	})
+}
+
+// nonBlankLines returns the lines of text that hold more than spaces,
+// without their surrounding spaces and line ends.
+func nonBlankLines(text string) []string {
+	var lines []string
+
+	for line := range strings.Lines(text) {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+
+	return lines
+}
