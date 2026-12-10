@@ -9,8 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-
-	"github.com/joalvm/phpv/internal/i18n"
 )
 
 // Options configures a console.
@@ -19,7 +17,7 @@ type Options struct {
 	Stderr io.Writer
 
 	// Translator gives the texts of errors in the user's language.
-	Translator *i18n.Translator
+	Translator translator
 
 	// JSON prints every result and every error as one JSON document on
 	// stdout, the one stream a script reads.

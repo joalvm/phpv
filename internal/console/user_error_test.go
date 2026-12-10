@@ -21,7 +21,7 @@ func (e *activeError) Error() string {
 func TestSentinel_MatchesThroughWrapping(t *testing.T) {
 	t.Parallel()
 
-	row := Sentinel(errNotInstalled, UserError{Code: "not_installed", MessageKey: "versions.not_installed"})
+	row := Sentinel(errNotInstalled, UserError{Code: "not_installed", MessageKey: "fake.not_installed"})
 
 	got, ok := row(fmt.Errorf("use 8.4: %w", errNotInstalled))
 	if !ok {
@@ -55,7 +55,7 @@ func TestTyped_TakesTheFieldsOfTheError(t *testing.T) {
 	t.Parallel()
 
 	row := Typed(func(e *activeError) UserError {
-		return UserError{Code: "version_active", MessageKey: "versions.active", MessageArgs: []any{e.Version}}
+		return UserError{Code: "version_active", MessageKey: "fake.active", MessageArgs: []any{e.Version}}
 	})
 
 	got, ok := row(fmt.Errorf("uninstall: %w", &activeError{Version: "8.4"}))

@@ -117,8 +117,8 @@ func shells() map[string]func(*cobra.Command, io.Writer) error {
 	}
 }
 
-// usageTemplate is cobra's usage template with its headings from the
-// catalog. The text of more_help takes the command path as a template
+// usageTemplate is cobra's usage template with its headings in the user's
+// language. The text of more_help takes the command path as a template
 // action, so cobra fills it for each command.
 func usageTemplate(translator *i18n.Translator) string {
 	return translator.Text("app.usage_title") + `:{{if .Runnable}}
