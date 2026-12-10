@@ -318,7 +318,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
    1. Remove a staging folder `versions\.tmp-<minor>` that an interrupted run left.
    2. Download the zip beside it, as `versions\.tmp-<minor>.zip`, and check its [checksum](#checksums).
    3. Extract the zip into `versions\.tmp-<minor>`, and delete the zip.
-   4. Generate its `php.ini` from the layers, with `extension_dir` set to the final folder, `versions\<minor>\ext`. The PowerShell phpv wrote a fixed `php.ini` instead.
+   4. Generate its `php.ini` from the layers, with `extension_dir` set to the final folder, `versions\<minor>\ext`, and check that PHP starts with it, as [Writing safely](#writing-safely), steps 4 and 5, does, but against the DLLs of the staged build. The PowerShell phpv wrote a fixed `php.ini` instead.
 
    When a step fails, phpv removes the staging folder and the zip: nothing is left.
 5. Rename the staging folder to `versions\<minor>`.

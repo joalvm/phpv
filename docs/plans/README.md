@@ -56,7 +56,8 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Delivers:** the engine behind every configuration command: layer files read and edited without losing their comments, merged and rendered into each version's `php.ini`, checked by starting PHP before anything is written, and the first global layer.
 - **For users:** nothing to run yet. Versions, extensions and settings all write `php.ini` through it.
 - **Needs:** 04, 05, 06.
-- **Status:** `no plan`
+- **Plan:** [07-php-ini-from-layers.md](07-php-ini-from-layers.md)
+- **Status:** `planned`
 
 ### [ ] 08. Versions
 
