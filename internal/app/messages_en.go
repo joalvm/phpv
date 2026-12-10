@@ -13,6 +13,17 @@ func messagesEN() i18n.Catalog {
 		"app.flag_help":    "Show the help of a command",
 		"app.flag_version": "Show the version of phpv",
 
+		"app.flag_json":    "Print the result, or the error, as JSON on stdout",
+		"app.flag_verbose": "Show the full chain of an error",
+
+		"app.unknown_command":    "unknown command %q",
+		"app.unknown_flag":       "unknown flag %q",
+		"app.flag_needs_value":   "the flag %q needs a value",
+		"app.invalid_flag_value": "%q is not a valid value for %q",
+		"app.unknown_shell":      "unknown shell %q",
+		"app.wrong_arguments":    "the number of arguments of %q must be %d",
+		"app.usage_hint":         "Run %s --help",
+
 		"app.help_short": "Show the help of any command",
 		"app.help_long":  "phpv help <command> shows the help of that command, the same as phpv <command> --help.",
 

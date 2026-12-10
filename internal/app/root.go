@@ -3,7 +3,9 @@ package app
 import (
 	"fmt"
 	"io"
+	"maps"
 	"runtime/debug"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -23,6 +25,7 @@ func newRoot(translator *i18n.Translator, out *console.Console) *cobra.Command {
 		Long:          translator.Text("app.root_long"),
 		SilenceErrors: true,
 		SilenceUsage:  true,
+		Args:          noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if showVersion {
 				return printVersion(out)
@@ -36,6 +39,8 @@ func newRoot(translator *i18n.Translator, out *console.Console) *cobra.Command {
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.PersistentFlags().BoolP("help", "h", false, translator.Text("app.flag_help"))
 	root.Flags().BoolVar(&showVersion, "version", false, translator.Text("app.flag_version"))
+	addGlobalFlags(root, translator)
+	root.SetFlagErrorFunc(flagError)
 	root.SetUsageTemplate(usageTemplate(translator))
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
@@ -70,10 +75,11 @@ func newHelpCommand(translator *i18n.Translator) *cobra.Command {
 		Use:   "help [command]",
 		Short: translator.Text("app.help_short"),
 		Long:  translator.Text("app.help_long"),
+		Args:  knownCommand,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target, _, err := cmd.Root().Find(args)
 			if err != nil {
-				return fmt.Errorf("find the command of %v: %w", args, err)
+				return fmt.Errorf("find the command %v: %w", args, err)
 			}
 
 			return target.Help()
@@ -82,31 +88,33 @@ func newHelpCommand(translator *i18n.Translator) *cobra.Command {
 }
 
 func newCompletionCommand(translator *i18n.Translator) *cobra.Command {
+	writers := shells()
+
 	return &cobra.Command{
 		Use:       "completion powershell|bash|zsh|fish",
 		Short:     translator.Text("app.completion_short"),
 		Long:      translator.Text("app.completion_long"),
-		ValidArgs: []string{"powershell", "bash", "zsh", "fish"},
-		Args:      cobra.ExactArgs(1),
+		ValidArgs: slices.Sorted(maps.Keys(writers)),
+		Args:      oneValidArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return writeCompletion(cmd.Root(), args[0], cmd.OutOrStdout())
+			return writers[args[0]](cmd.Root(), cmd.OutOrStdout())
 		},
 	}
 }
 
-func writeCompletion(root *cobra.Command, shell string, w io.Writer) error {
-	switch shell {
-	case "powershell":
-		return root.GenPowerShellCompletionWithDesc(w)
-	case "bash":
-		return root.GenBashCompletionV2(w, true)
-	case "zsh":
-		return root.GenZshCompletion(w)
-	case "fish":
-		return root.GenFishCompletion(w, true)
+// shells maps each shell that completion knows to the cobra function that
+// writes its script, with descriptions.
+func shells() map[string]func(*cobra.Command, io.Writer) error {
+	return map[string]func(*cobra.Command, io.Writer) error{
+		"powershell": (*cobra.Command).GenPowerShellCompletionWithDesc,
+		"bash": func(root *cobra.Command, w io.Writer) error {
+			return root.GenBashCompletionV2(w, true)
+		},
+		"zsh": (*cobra.Command).GenZshCompletion,
+		"fish": func(root *cobra.Command, w io.Writer) error {
+			return root.GenFishCompletion(w, true)
+		},
 	}
-
-	return fmt.Errorf("unknown shell %q", shell)
 }
 
 // usageTemplate is cobra's usage template with its headings from the

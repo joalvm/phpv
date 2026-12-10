@@ -30,15 +30,22 @@ type Deps struct {
 
 // Run runs phpv once with deps and returns its exit code.
 func Run(deps Deps) int {
-	translator := newTranslator(deps)
-	out := console.New(console.Options{Stdout: deps.Stdout, Stderr: deps.Stderr, Translator: translator})
-
 	// cobra reads os.Args when it gets nil, so no arguments are an empty
 	// slice.
 	args := deps.Args
 	if args == nil {
 		args = []string{}
 	}
+
+	translator := newTranslator(deps)
+	flags := readGlobalFlags(args)
+	out := console.New(console.Options{
+		Stdout:     deps.Stdout,
+		Stderr:     deps.Stderr,
+		Translator: translator,
+		JSON:       flags.json,
+		Verbose:    flags.verbose,
+	})
 
 	root := newRoot(translator, out)
 	root.SetArgs(args)

@@ -207,7 +207,7 @@ contains internal/app/messages_es.go "app.completion_long"
 matches internal/app/testdata /phpv/
 ```
 
-### [ ] Task 4: Global flags and bad usage
+### [x] Task 4: Global flags and bad usage
 
 - **Goal:** scripts get JSON and stable codes, people get the whole error with `--verbose`, and a mistyped command exits 2 with a message in their language.
 - **Delivery:** `internal/app/flags.go` and `internal/app/usage.go`, with the rest of [The command](#the-command): `--json` and `--verbose` as global flags, `--version --json`, and every usage row, with the usage keys in both catalogs.
@@ -234,3 +234,7 @@ matches cmd/phpv/main_test.go /--bogus/
 ```
 
 ## Debts
+
+- `console.UserError` carries `HintArgs` besides the message arguments of [Output and user errors](#output-and-user-errors): `app.usage_hint` takes the command path, so a hint needs arguments of its own.
+- pflag v1.1.0 prints every bool flag in the help as `--name[=true|false]`, cobra's own help flag included. The help reads `--json[=true|false]` in both languages; hiding it takes a custom flag value type, which no part plans.
+- cobra prints an English text, `cobra.MousetrapHelpText`, when `phpv.exe` is started from Explorer instead of a terminal. No catalog covers it, and changing it means writing a package variable of cobra from `app`.

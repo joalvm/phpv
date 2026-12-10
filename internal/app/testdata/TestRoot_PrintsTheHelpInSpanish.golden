@@ -10,6 +10,8 @@ Comandos:
 
 Opciones:
   -h, --help[=true|false]      Muestra la ayuda de un comando
+      --json[=true|false]      Imprime el resultado, o el error, como JSON en stdout
+      --verbose[=true|false]   Muestra la cadena completa de un error
       --version[=true|false]   Muestra la versión de phpv
 
 Ejecuta phpv [command] --help para saber más de un comando.

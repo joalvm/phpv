@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -33,5 +34,18 @@ func TestMain_VersionExitsZero(t *testing.T) {
 
 	if len(out) == 0 {
 		t.Errorf("phpv --version printed nothing, want its version")
+	}
+}
+
+func TestMain_BadUsageExitsTwo(t *testing.T) {
+	t.Parallel()
+
+	bin := buildPhpv(t)
+
+	err := exec.CommandContext(t.Context(), bin, "--bogus").Run()
+
+	exitErr, ok := errors.AsType[*exec.ExitError](err)
+	if !ok || exitErr.ExitCode() != 2 {
+		t.Errorf("phpv --bogus error = %v, want exit code 2", err)
 	}
 }
