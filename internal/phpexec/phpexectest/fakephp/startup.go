@@ -1,0 +1,195 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+)
+
+// notFound is the message Windows gives PHP for a DLL it cannot find.
+const notFound = "The specified module could not be found"
+
+// message is an error PHP raises while it starts: its type, like
+// Warning, and its text.
+type message struct {
+	kind string
+	text string
+}
+
+// started is what PHP has once it starts: the modules it loaded and the
+// errors it raised on the way.
+type started struct {
+	modules     []string
+	zendModules []string
+	messages    []message
+}
+
+// display is where display_errors sends an error.
+type display int
+
+const (
+	displayOff display = iota
+	displayStdout
+	displayStderr
+)
+
+// startup loads the Zend extensions, then the extensions, as
+// php_ini_register_extensions does, then raises the errors that a test
+// forces with phpv_test.startup_error and phpv_test.deprecated.
+func (c config) startup() started {
+	s := started{modules: builtinModules(), zendModules: builtinZendModules()}
+	dir := c.value("extension_dir")
+
+	for _, name := range c.zendExtensions {
+		if paths, found := find(dir, name); !found {
+			s.raise("Warning", fmt.Sprintf("Failed loading Zend extension '%s' (tried: %s)", name, paths))
+
+			continue
+		}
+
+		s.modules = append(s.modules, moduleName(name))
+		s.zendModules = append(s.zendModules, moduleName(name))
+	}
+
+	for _, name := range c.extensions {
+		if paths, found := find(dir, name); !found {
+			s.raise("Warning", fmt.Sprintf("PHP Startup: Unable to load dynamic library '%s' (tried: %s)", name, paths))
+
+			continue
+		}
+
+		s.modules = append(s.modules, moduleName(name))
+	}
+
+	if text := c.directives["phpv_test.startup_error"]; text != "" {
+		s.raise("Warning", "PHP Startup: "+text)
+	}
+
+	if text := c.directives["phpv_test.deprecated"]; text != "" {
+		s.raise("Deprecated", text)
+	}
+
+	return s
+}
+
+// raise records an error that PHP raises while it starts.
+func (s *started) raise(kind, text string) {
+	s.messages = append(s.messages, message{kind: kind, text: text})
+}
+
+// find looks for the DLL of name in dir as php_load_extension does: the
+// name as a file, then php_<name>.dll. When neither exists, it returns
+// the paths it tried, each with the message Windows gives PHP.
+func find(dir, name string) (string, bool) {
+	paths := []string{join(dir, name), join(dir, "php_"+name+".dll")}
+
+	for _, path := range paths {
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return "", true
+		}
+	}
+
+	return fmt.Sprintf("%s (%s), %s (%s)", paths[0], notFound, paths[1], notFound), false
+}
+
+// join adds file to dir as PHP does: with a separator only when dir does
+// not end with one. The path keeps dir as written.
+func join(dir, file string) string {
+	if strings.HasSuffix(dir, "/") || strings.HasSuffix(dir, string(os.PathSeparator)) {
+		return dir + file
+	}
+
+	return dir + string(os.PathSeparator) + file
+}
+
+// moduleName returns the module a DLL holds, from the name that loads it:
+// curl for curl and for php_curl.dll.
+func moduleName(name string) string {
+	return strings.TrimSuffix(strings.TrimPrefix(name, "php_"), ".dll")
+}
+
+// value returns the value PHP runs with for a setting: the last one read,
+// or PHP's default, with null as "".
+func (c config) value(name string) string {
+	if value, found := c.directives[name]; found {
+		return value
+	}
+
+	value, _ := defaultSettings()[name].(string) // A null default reads as "".
+
+	return value
+}
+
+// report prints each startup error where PHP sends it while it starts,
+// as php_error_cb in main/main.c does: a log line on stderr when
+// log_errors is on or display_startup_errors is off, then, when
+// display_startup_errors is on, a display line where display_errors says:
+// on stderr, or on stdout after a blank line.
+func report(messages []message, c config, out, errs *strings.Builder) {
+	target := displayTarget(c.value("display_errors"))
+	startupErrors := iniBool(c.value("display_startup_errors"))
+	logged := iniBool(c.value("log_errors")) || !startupErrors
+
+	for _, m := range messages {
+		if logged {
+			fmt.Fprintf(errs, "PHP %s:  %s in Unknown on line 0\n", m.kind, m.text)
+		}
+
+		if !startupErrors {
+			continue
+		}
+
+		switch target {
+		case displayStderr:
+			fmt.Fprintf(errs, "%s: %s in Unknown on line 0\n", m.kind, m.text)
+		case displayStdout:
+			fmt.Fprintf(out, "\n%s: %s in Unknown on line 0\n", m.kind, m.text)
+		case displayOff:
+			// PHP displays nothing.
+		}
+	}
+}
+
+// displayTarget reads display_errors as php_get_display_errors_mode does:
+// stderr or 2 sends errors to stderr, on, yes, true, stdout or any other
+// number but 0 to stdout, and anything else nowhere.
+func displayTarget(value string) display {
+	switch strings.ToLower(value) {
+	case "on", "yes", "true", "stdout":
+		return displayStdout
+	case "stderr":
+		return displayStderr
+	}
+
+	switch number(value) {
+	case 0:
+		return displayOff
+	case 2:
+		return displayStderr
+	default:
+		return displayStdout
+	}
+}
+
+// iniBool reads a boolean setting as zend_ini_parse_bool does: on, yes,
+// true and any number but 0 are true.
+func iniBool(value string) bool {
+	switch strings.ToLower(value) {
+	case "on", "yes", "true":
+		return true
+	}
+
+	return number(value) != 0
+}
+
+// number reads value as PHP's atoi does for a setting, with 0 for text
+// that is no number.
+func number(value string) int {
+	n, err := strconv.Atoi(strings.TrimSpace(value))
+	if err != nil {
+		return 0
+	}
+
+	return n
+}

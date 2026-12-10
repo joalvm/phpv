@@ -135,7 +135,7 @@ tested internal/phpbuild/phpbuildtest/server.go
 matches internal/phpbuild/fetch.go /^func Fetch\(/
 ```
 
-### [ ] Task 4: the fake php.exe
+### [x] Task 4: the fake php.exe
 
 **Goal:** every test that runs PHP gets a fake `php.exe` that answers like PHP from the `php.ini` it is given, built once for the whole suite.
 
