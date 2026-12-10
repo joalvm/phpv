@@ -103,7 +103,7 @@ tested internal/phpini/layer_edit.go
 matches internal/phpini/testdata /./
 ```
 
-### [ ] Task 3: the DLLs of a version, and the merge
+### [x] Task 3: the DLLs of a version, and the merge
 
 **Goal:** phpv knows which extensions each version loads, and how, from the layers and the DLLs the build has.
 

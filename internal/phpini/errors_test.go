@@ -37,6 +37,16 @@ func TestLayerError_NamesTheFileTheKeyAndTheRule(t *testing.T) {
 	}
 }
 
+func TestMissingDLLError_NamesTheVersionAndTheDLL(t *testing.T) {
+	t.Parallel()
+
+	err := &MissingDLLError{Version: "8.5", Extension: "opcache"}
+
+	if got, want := err.Error(), "version 8.5 has no php_opcache.dll"; got != want {
+		t.Errorf("%#v.Error() = %q, want %q", err, got, want)
+	}
+}
+
 func TestLayerError_MatchesOnlyItsRule(t *testing.T) {
 	t.Parallel()
 

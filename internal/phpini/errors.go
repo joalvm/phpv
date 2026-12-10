@@ -68,3 +68,17 @@ func (e *LayerError) Error() string {
 func (e *LayerError) Unwrap() error {
 	return e.Err
 }
+
+// MissingDLLError is an extension that a version layer turns on and the
+// version lacks: its ext folder has no php_<Extension>.dll.
+type MissingDLLError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+	// Extension is the name of the extension, like opcache.
+	Extension string
+}
+
+// Error names the version and the DLL it lacks.
+func (e *MissingDLLError) Error() string {
+	return fmt.Sprintf("version %s has no php_%s.dll", e.Version, e.Extension)
+}
