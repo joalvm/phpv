@@ -1,0 +1,114 @@
+# Plans
+
+The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Each part stands on the ones it needs, and none reaches into a later one.
+
+- **The part in progress** is the first one that is not `done`.
+- **A plan is written when its part opens,** anchored against the code the earlier parts left. A part marked `no plan` waits for its plan; its line "Before its plan" names what the orchestrator settles first.
+- **A finished plan is deleted** when the part is reviewed and closed. Its entry stays here, marked `done`, saying what it delivered.
+- **How:** the `plan-writing` skill writes, reviews and closes a plan; the `plan-execution` skill builds it.
+
+## Parts
+
+### [ ] 01. Toolchain and gates
+
+- **Delivers:** the Go module, with every development tool pinned in it, and the checks that guard every change: format, lint with the size and architecture rules of the skills, the repository conventions, unused code, vulnerabilities, workflow files, and CI on Windows, Linux and macOS. Dependabot and a weekly workflow keep Go and every module at their latest version.
+- **For users:** nothing to run yet. Every later part is checked from its first line.
+- **Plan:** [01-toolchain-and-gates.md](01-toolchain-and-gates.md)
+- **Needs:** nothing.
+- **Status:** `planned`
+
+### [ ] 02. The phpv command, in two languages
+
+- **Delivers:** the `phpv` command with its help, `--version` and shell completion. Every text comes in English and Spanish, chosen from `PHPV_LANG`, the shell or Windows. Errors print as one line that says what happened and what to do, `--json` gives scripts a stable shape, and the exit codes are 0, 1 and 2.
+- **For users:** `phpv` installs and answers in their language, with nothing to manage yet.
+- **Plan:** [02-the-phpv-command.md](02-the-phpv-command.md)
+- **Needs:** 01.
+- **Status:** `planned`
+
+### [ ] 03. Windows platform
+
+- **Delivers:** the Windows pieces phpv stands on: a junction created or switched in one step, the user `PATH` changed without expanding its `%VARIABLES%`, a file lock between two phpv processes, the export table of a DLL and the linker version of an executable, and the VC++ runtime check.
+- **For users:** nothing to run yet. The versions part switches PHP with these pieces.
+- **Needs:** 01, 02, which starts `internal/platform`.
+- **Status:** `no plan`
+- **Before its plan:** the spec describes how the VC++ runtime is detected and how a folder is added to the user `PATH`, step by step, as the PowerShell phpv does it today.
+
+### [ ] 04. PHPV_HOME
+
+- **Delivers:** the home of every phpv file, `%LOCALAPPDATA%\phpv` or `PHPV_HOME`: its paths, the lock that lets one writer in at a time, writes that never leave half a file, the list of installed versions, and the cleanup of what an interrupted run left behind.
+- **For users:** nothing to run yet. An existing PowerShell phpv folder is read where it is.
+- **Needs:** 03.
+- **Status:** `no plan`
+
+### [ ] 05. PHP builds and running PHP
+
+- **Delivers:** the list of PHP builds published on downloads.php.net, the download of a build with its checksum, retries and proxy, and running a version's `php.exe` to read its extensions and settings and to check that it starts. It also brings the fake `php.exe` and the fake download server every later test uses, and the coverage gate in CI.
+- **For users:** nothing to run yet. Install and update are built on it.
+- **Needs:** 01.
+- **Status:** `no plan`
+- **Before its plan:** the spec describes how the PowerShell phpv reads the release index, which build it picks (NTS, x64, compiler), and how it falls back to `archives/`.
+
+### [ ] 06. php.ini from layers
+
+- **Delivers:** the engine behind every configuration command: layer files read and edited without losing their comments, merged and rendered into each version's `php.ini`, checked by starting PHP before anything is written, and the first global layer.
+- **For users:** nothing to run yet. Versions, extensions and settings all write `php.ini` through it.
+- **Needs:** 03, 04, 05.
+- **Status:** `no plan`
+
+### [ ] 07. Versions
+
+- **Delivers:** `phpv install`, `update`, `use`, `list`, `current` and `uninstall`, with a generated `php.ini` from the first install, and the offer to install the VC++ runtime when it is missing. Questions get their answer from `--yes` in scripts, and `--force` lets `update` overwrite a `php.ini` edited by hand. The real end-to-end tests start here, against downloads.php.net, every night.
+- **For users:** everything the PowerShell phpv does with versions, in one binary.
+- **Needs:** 02, 06.
+- **Status:** `no plan`
+- **Before its plan:** the spec describes the install and update steps of the PowerShell phpv: the staging folder, the folder set aside, and its removal when no process uses it.
+
+### [ ] 08. Extensions and settings
+
+- **Delivers:** `phpv ext list`, `enable`, `disable` and `reset`, and `phpv ini get`, `set`, `unset`, `list`, `edit`, `import` and `path`, for every version at once or for one with `--php`, and the matrix of layers as text, in color unless `--no-color` or `NO_COLOR` turns it off.
+- **For users:** turning an extension on in every version is one command, and a setting that breaks PHP never reaches `php.ini`.
+- **Needs:** 07.
+- **Status:** `no plan`
+
+### [ ] 09. Composer
+
+- **Delivers:** `phpv composer install` and `update`, the `composer.exe` launcher that always runs the active PHP, the offer to install Composer with PHP, `phpv update` updating Composer too, and `phpv ext sync` for the extensions a project's `composer.json` and `composer.lock` ask for.
+- **For users:** `composer` never runs with the wrong PHP again, and a project's missing extensions are one command away.
+- **Needs:** 07, 08.
+- **Status:** `no plan`
+
+### [ ] 10. Setup and migration
+
+- **Delivers:** `phpv setup`, which puts phpv and the active version in the user `PATH` and copies the Composer launcher, and the migration from the PowerShell phpv, which moves every hand edit into layers and retires the old command.
+- **For users:** a new machine, or an existing PowerShell phpv, is ready with one command.
+- **Needs:** 09.
+- **Status:** `no plan`
+- **Before its plan:** the spec lists the folders and files of a PowerShell phpv installation that the migration finds, keeps or removes.
+
+### [ ] 11. Configuration screen
+
+- **Delivers:** `phpv config`, the matrix of extensions and settings against every layer, with batch changes applied in one step, and `phpv` alone opening it in a terminal.
+- **For users:** every version's configuration, side by side, changed with the keyboard.
+- **Needs:** 08.
+- **Status:** `no plan`
+- **Before its plan:** question Q6 of the spec is answered: teatest with the latest Bubble Tea, or tests through the model only.
+
+### [ ] 12. Doctor
+
+- **Delivers:** `phpv doctor`, which reports another `php.exe` or `composer` earlier in the `PATH`, a missing or old VC++ runtime, a `php.ini` edited by hand, a stale launcher, and the extensions the current project needs and the active version lacks.
+- **For users:** one command explains why PHP or Composer misbehaves.
+- **Needs:** 10.
+- **Status:** `no plan`
+
+### [ ] 13. Releases and self-update
+
+- **Delivers:** version `v0.1.0`: the release workflow with GoReleaser, the signed checksums, the Scoop bucket and the install script, `phpv self-update`, and the ruleset on `v*` tags.
+- **For users:** `scoop install phpv`, or one line of PowerShell, installs phpv; one command keeps it current.
+- **Needs:** 11, 12.
+- **Status:** `no plan`
+
+## After the first release
+
+Work that waits for `v0.1.0`, with no plan of its own:
+
+- [ ] **CLA Assistant.** Link it to the repository with the text of `CLA.md`, and allow `dependabot[bot]` and `github-actions[bot]`, so a contributor's pull request asks for the signature ([spec D13](../specs/core-and-config.md#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)). Until then, the owner merges no pull request from another author.

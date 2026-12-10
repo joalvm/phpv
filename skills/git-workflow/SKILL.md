@@ -55,7 +55,7 @@ Same format in commit and pull request: `type(scope): description`.
 - Write the target branch explicitly: `gh pr create --base main`. The pull request title is the future squash title.
 - Body: what goes in, what stays out, how it was verified (command and result), and the head and base SHAs that were checked.
 - Answer a review with new commits. No force push while the pull request is open.
-- Only the owner merges; an agent merges only when asked. Merge with squash, with the checks green on the current head and base SHAs, the CLA Assistant check included: a contributor signs `CLA.md` before their pull request is merged. If head or base change, check again.
+- Only the owner merges; an agent merges only when asked. Merge with squash, with the checks green on the current head and base SHAs. A pull request from another author also needs its author's signature of `CLA.md`, which CLA Assistant checks once it is linked. If head or base change, check again.
 - After merging, in this order: remove the worktree, delete the local branch with `git branch -D` (a squash does not mark it as merged), delete the remote branch, `git fetch --prune`, and update the main checkout with `--ff-only`. A branch of yours marked `[gone]` is deleted after checking that its pull request was merged.
 
 ## Guardrails

@@ -22,6 +22,7 @@ A test is an **attack**: it tries to break the code with the input, the state or
 - Compare structs and slices with `cmp.Diff` from `github.com/google/go-cmp`, and print the diff as `(-want +got)`. No assertion libraries.
 - A helper calls `t.Helper()` first, so failures point at the caller.
 - Use `t.TempDir()` for every file the test writes, `t.Context()` for contexts, and `t.Setenv` for environment variables. `t.Setenv` and `t.Chdir` change the whole process, so those tests never call `t.Parallel()`. Every other test does.
+- `thelper` and `usetesting` in `.golangci.yml` check the last two rules.
 - A bug fix starts with the test that reproduces the bug, seen red.
 
 ## Golden files
