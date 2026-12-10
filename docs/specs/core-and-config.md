@@ -529,7 +529,7 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 
 ### Repository protection
 
-- **Ruleset on `main`:** no force push, no deletion, linear history, and `ci.yml` must pass. Only the owner has write access; everyone else contributes through pull requests.
+- **Ruleset on `main`:** no force push, no deletion, linear history, changes only through a pull request with its review threads resolved, merged with squash, and `ci.yml` must pass. No one bypasses it, the owner included. The repository allows only squash merges, takes the squash title and body from the pull request, and deletes the branch after the merge. Only the owner has write access; everyone else contributes through pull requests. The `ci.yml` check joins the ruleset in the plan that creates `ci.yml`.
 - **`CODEOWNERS`:** `* @joalvm`, so every pull request needs the owner's review.
 - **Ruleset on `v*` tags:** only the owner creates releases.
 - **`SECURITY.md`**, with GitHub private vulnerability reporting turned on.
@@ -607,3 +607,5 @@ These are pending until the first release:
 - [ ] Messages appear in Spanish with `PHPV_LANG=es` and in English with `PHPV_LANG=en`.
 - [ ] Tag `v0.1.0` publishes both zips, `checksums.txt`, the cosign bundle, and the Scoop manifest.
 - [ ] The rulesets block a force push to `main` and a `v*` tag from anyone but the owner.
+- [ ] A direct push to `main` is rejected, the owner's included, and a pull request merges only with squash.
+- [ ] CLA Assistant keeps its check red on a pull request until its author signs `CLA.md`.
