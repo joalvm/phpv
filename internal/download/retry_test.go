@@ -159,15 +159,18 @@ func TestText_TimeoutsCutAnAttemptAndAreRetried(t *testing.T) {
 func TestText_SlowBodyThatKeepsSendingIsNeverCut(t *testing.T) {
 	t.Parallel()
 
-	const pieces = 20
+	// Each piece comes after a twentieth of the silence timeout, so a busy
+	// runner would have to stretch a pause twenty times to cut the body,
+	// and all of the pieces still take longer than the timeout.
+	const pieces = 25
 
 	opts := fast()
-	opts.SilenceTimeout = 100 * time.Millisecond
+	opts.SilenceTimeout = time.Second
 
 	server, requests := serve(t, func(w http.ResponseWriter, _ *http.Request) {
 		for range pieces {
 			write(t, w, "x")
-			time.Sleep(opts.SilenceTimeout / 10)
+			time.Sleep(opts.SilenceTimeout / 20)
 		}
 	})
 
