@@ -15,10 +15,16 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
+// productVersionFile is the file beside the php.exe of a test that holds
+// the product version a real php.exe has in its version resource. The
+// php.exe of a fake build is the fake PHP, the same for every patch, so
+// its patch cannot live inside it.
+const productVersionFile = "product-version.txt"
+
 // newFolder returns a phpv folder whose path has a space and non-ASCII
-// letters, with a version folder for each minor version of patches. Its
-// php.exe holds the patch as text, where a real php.exe has it in its
-// version resource; an empty patch leaves the folder without php.exe.
+// letters, with a version folder for each minor version of patches,
+// whose php.exe has that patch. An empty patch leaves the folder without
+// php.exe.
 func newFolder(t *testing.T, patches map[string]string) home.Home {
 	t.Helper()
 
@@ -32,7 +38,8 @@ func newFolder(t *testing.T, patches map[string]string) home.Home {
 		}
 
 		if patch != "" {
-			writeFile(t, filepath.Join(dir, "php.exe"), patch)
+			writeFile(t, filepath.Join(dir, "php.exe"), "a php.exe")
+			writeFile(t, filepath.Join(dir, productVersionFile), patch)
 		}
 	}
 
@@ -47,9 +54,12 @@ func writeFile(t *testing.T, path, content string) {
 	}
 }
 
-// readPatch reads the patch that newFolder writes in a php.exe.
+// readPatch reads the patch of the php.exe at path from the product
+// version file beside it. Without that file, it fails, as
+// platform.ReadProductVersion does for a php.exe without a version
+// resource.
 func readPatch(path string) (string, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(path), productVersionFile))
 	if err != nil {
 		return "", err
 	}

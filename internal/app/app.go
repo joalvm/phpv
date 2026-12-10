@@ -47,6 +47,10 @@ type Deps struct {
 	// DownloadsURL is the base URL of the PHP builds. Empty means
 	// downloads.php.net; a test gives its fake server.
 	DownloadsURL string
+
+	// Download tunes every download. Its zero value holds the production
+	// timeouts and retries; a test sets their waits in milliseconds.
+	Download download.Options
 }
 
 // Run runs phpv once with deps and returns its exit code.
@@ -91,7 +95,7 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 
 		return versions.New(home.New(root, home.Options{}), versions.Options{
 			ProductVersion: deps.ProductVersion,
-			Client:         download.New(download.Options{}),
+			Client:         download.New(deps.Download),
 			DownloadsURL:   deps.DownloadsURL,
 			SearchPath:     deps.Getenv("PATH"),
 		}), nil

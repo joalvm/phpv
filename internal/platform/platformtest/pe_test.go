@@ -1,8 +1,10 @@
 package platformtest_test
 
 import (
+	"bytes"
 	"debug/pe"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -120,6 +122,23 @@ func TestWritePE_WritesTheExportsPlatformReads(t *testing.T) {
 				t.Errorf("ReadExports(%q) (-want +got):\n%s", path, diff)
 			}
 		})
+	}
+}
+
+func TestBytes_AreTheFileThatWritePEWrites(t *testing.T) {
+	t.Parallel()
+
+	dll := platformtest.PE{LinkerMajor: 14, LinkerMinor: 44, Exports: []string{"get_module"}}
+	path := filepath.Join(t.TempDir(), "php_curl.dll")
+	platformtest.WritePE(t, path, dll)
+
+	written, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := dll.Bytes("php_curl.dll"); !bytes.Equal(got, written) {
+		t.Errorf("Bytes(%q) differs from the file that WritePE writes at %s", "php_curl.dll", path)
 	}
 }
 

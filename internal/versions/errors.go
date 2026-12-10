@@ -49,3 +49,16 @@ type argumentsError struct {
 func (e *argumentsError) Error() string {
 	return fmt.Sprintf("%s takes %d arguments, got %d", e.command, e.want, e.got)
 }
+
+// unsafeEntryError reports an entry of the zip of a build that phpv does
+// not extract: a name that leaves the staging folder, like ../php.exe, or
+// an entry that is neither a file nor a folder, like a link.
+type unsafeEntryError struct {
+	zip  string
+	name string
+}
+
+// Error names the zip and the entry.
+func (e *unsafeEntryError) Error() string {
+	return fmt.Sprintf("the zip %s holds %q, which leaves its folder or is no file", e.zip, e.name)
+}

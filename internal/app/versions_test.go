@@ -2,14 +2,15 @@ package app_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -23,10 +24,15 @@ type machine struct {
 	downloadsURL string
 }
 
+// productVersionFile is the file beside the php.exe of a test that holds
+// the product version a real php.exe has in its version resource. The
+// php.exe of a fake build is the fake PHP, the same for every patch, so
+// its patch cannot live inside it.
+const productVersionFile = "product-version.txt"
+
 // newMachine returns a machine whose phpv folder has a space and non-ASCII
 // letters in its path, with a version folder for each minor version of
-// patches. Each php.exe holds its patch as text, which readPatch reads
-// where a real php.exe has it in its version resource.
+// patches, whose php.exe has that patch.
 func newMachine(t *testing.T, patches map[string]string) machine {
 	t.Helper()
 
@@ -39,7 +45,8 @@ func newMachine(t *testing.T, patches map[string]string) machine {
 	return machine{root: root}
 }
 
-// writePHP writes a php.exe that holds patch into dir.
+// writePHP writes a php.exe into dir whose patch is patch. An empty patch
+// leaves it without one, like a php.exe without a version resource.
 func writePHP(t *testing.T, dir, patch string) {
 	t.Helper()
 
@@ -47,22 +54,26 @@ func writePHP(t *testing.T, dir, patch string) {
 		t.Fatalf("create %s: %v", dir, err)
 	}
 
-	if err := os.WriteFile(filepath.Join(dir, "php.exe"), []byte(patch), 0o600); err != nil {
-		t.Fatalf("write the php.exe of %s: %v", dir, err)
+	files := map[string]string{"php.exe": "a php.exe"}
+	if patch != "" {
+		files[productVersionFile] = patch
+	}
+
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatalf("write %s in %s: %v", name, dir, err)
+		}
 	}
 }
 
-// readPatch reads the patch that writePHP writes in a php.exe. An empty
-// php.exe stands for one without a version resource, which
-// platform.ReadProductVersion refuses too.
+// readPatch reads the patch of the php.exe at path from the product
+// version file beside it. Without that file it fails, as
+// platform.ReadProductVersion does for a php.exe without a version
+// resource.
 func readPatch(path string) (string, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(path), productVersionFile))
 	if err != nil {
 		return "", err
-	}
-
-	if len(data) == 0 {
-		return "", fmt.Errorf("read the product version of %s: no version resource", path)
 	}
 
 	return string(data), nil
@@ -84,6 +95,7 @@ func (m machine) run(args ...string) run {
 		Getenv:         func(name string) string { return env[name] },
 		ProductVersion: readPatch,
 		DownloadsURL:   m.downloadsURL,
+		Download:       download.Options{Backoff: time.Millisecond},
 	})
 }
 
@@ -334,6 +346,8 @@ func TestVersions_BadUsageExitsTwo(t *testing.T) {
 			stderr: "phpv: the number of arguments of \"phpv list\" must be 0. Run phpv list --help.\n"},
 		{args: []string{"current", "--remote"}, code: "usage",
 			stderr: "phpv: unknown flag \"--remote\". Run phpv current --help.\n"},
+		{args: []string{"install", "8.5.13"}, code: "version_invalid",
+			stderr: "phpv: \"8.5.13\" is not a minor version of PHP. Give a minor version, like 8.5.\n"},
 	}
 
 	for _, tc := range cases {
@@ -372,7 +386,7 @@ func TestVersions_WithoutAPhpvFolderSaysWhatToSet(t *testing.T) {
 	spanishMessage := "ni PHPV_HOME ni LOCALAPPDATA están definidas"
 	spanishHint := "Define PHPV_HOME con la carpeta donde phpv guarda sus versiones de PHP"
 
-	for _, args := range [][]string{{"list"}, {"list", "--remote"}, {"current"}, {"use", "8.5"}} {
+	for _, args := range [][]string{{"list"}, {"list", "--remote"}, {"current"}, {"use", "8.5"}, {"install", "8.5"}} {
 		assertOutput(t, args, nowhere.run(args...), failed(1, "phpv: "+message+". "+hint+".\n"))
 		assertOutput(t, args, nowhere.in("es").run(args...), failed(1, "phpv: "+spanishMessage+". "+spanishHint+".\n"))
 		assertJSON(t, nowhere, args, 1, errorJSON("no_home", message, hint))

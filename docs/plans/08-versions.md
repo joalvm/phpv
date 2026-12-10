@@ -178,7 +178,7 @@ matches internal/i18n/locales/es/app.toml /^no_home = /
 matches internal/i18n/locales/en/app.toml /^no_home_hint = /
 ```
 
-### [ ] Task 4: install
+### [x] Task 4: install
 
 **Goal:** `phpv install 8.5` downloads the latest 8.5 build, gives it a `php.ini` from the layers, and leaves nothing behind when any step fails.
 
@@ -260,3 +260,5 @@ contains internal/app/e2e_real_test.go "//go:build e2e"
 ```
 
 ## Debts
+
+- A layer file that phpv cannot read, a `*phpini.LayerError`, has no error code in the spec, so `phpv install` reports it as `unexpected`.

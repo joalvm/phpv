@@ -1,4 +1,4 @@
-# Texts of the version commands: phpv list, current and use.
+# Texts of the version commands: phpv list, current, use and install.
 
 list_short = "List the installed versions, or the published ones"
 list_long = "phpv list prints each installed minor version of PHP with its patch, and * marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, marks the installed ones, and names the phpv update that brings a newer patch."
@@ -9,6 +9,9 @@ current_long = "phpv current prints the patch of the active version of PHP, the 
 
 use_short = "Switch the active version"
 use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active one for every terminal, the IDE and Composer at once. Terminals that are open switch too. phpv warns when php in the PATH is not the active version."
+
+install_short = "Install the latest patch of a version"
+install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one."
 
 # What phpv list prints when no version is installed.
 list_none = "No PHP version is installed. Install one with phpv install 8.5."
@@ -27,6 +30,20 @@ use_done_minor = "Using PHP %s."
 use_not_in_path = "No php.exe is in the PATH. Run phpv setup, then open a new terminal."
 # %s is the folder of the first php.exe in the PATH.
 use_other_first = "The first php.exe in the PATH is not the active one: it is in %s."
+
+# %s is the URL of the build that phpv downloads.
+install_download = "Downloading %s."
+# The first %s is the installed patch, like 8.5.13, and the second the
+# folder of the version.
+install_done = "Installed PHP %s in %s."
+# The first %s is the installed patch, like 8.5.13, or the minor version
+# when phpv cannot read the patch, and the second the minor version.
+install_already = "PHP %s is already installed. Run phpv update %s to get its latest patch."
+# %s is the minor version, like 8.5.
+install_active = "PHP %s is the active version now."
+# The first %s is the minor version, like 8.5, and the other two the
+# extension, like intl.
+notice_missing_dll = "PHP %s skips %s, which the global layer turns on: its build has no php_%s.dll."
 
 # phpv prints an error as "phpv: <message>. <hint>.", so no message and no
 # hint ends with a period.
@@ -59,3 +76,21 @@ download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PR
 # %s is the lock file inside the phpv folder.
 locked = "another phpv holds the lock %s"
 locked_hint = "Wait until it ends, then run the command again"
+
+# %s is the minor version that downloads.php.net has no build of.
+build_not_found = "downloads.php.net publishes no build of PHP %s for Windows"
+build_not_found_hint = "See the published versions with phpv list --remote"
+
+# %s is the URL of the build.
+checksum_mismatch = "%s does not match its SHA-256 checksum"
+checksum_mismatch_hint = "Run the command again, and if it fails again, check that no proxy changes the downloads"
+
+# The first %s is the minor version, like 8.5, and the second the lines
+# that PHP printed about the problem. The hint takes the minor version.
+php_startup_failed = "PHP %s does not start with its new php.ini: %s"
+php_startup_failed_hint = "Fix what PHP names in the global layer or in the layer of PHP %s, then run the command again"
+
+# The message takes the minor version, like 8.5, and the extension, like
+# xdebug; the hint, the extension and the minor version.
+missing_dll = "PHP %s has no php_%s.dll, which the layer of that version turns on"
+missing_dll_hint = "Turn %s off in the layer of PHP %s, then run the command again"

@@ -70,34 +70,46 @@ func (s *Service) list() ([]installedVersion, error) {
 // at no installed version, it returns an error that matches
 // errNoActiveVersion.
 func (s *Service) current() (installedVersion, error) {
-	minor, err := s.activeMinor()
+	minor, err := s.activeVersion()
 	if err != nil {
 		return installedVersion{}, err
 	}
 
+	return installedVersion{Minor: minor, Patch: s.patch(minor), Active: true}, nil
+}
+
+// activeVersion returns the installed version that current points at.
+// When current points at no installed version, it returns an error that
+// matches errNoActiveVersion.
+func (s *Service) activeVersion() (string, error) {
+	minor, err := s.activeMinor()
+	if err != nil {
+		return "", err
+	}
+
 	if minor == "" {
-		return installedVersion{}, errNoActiveVersion
+		return "", errNoActiveVersion
 	}
 
 	installed, err := s.isInstalled(minor)
 	if err != nil {
-		return installedVersion{}, err
+		return "", err
 	}
 
 	if !installed {
-		return installedVersion{}, fmt.Errorf("%w: current points at %s, which is not installed", errNoActiveVersion, minor)
+		return "", fmt.Errorf("%w: current points at %s, which is not installed", errNoActiveVersion, minor)
 	}
 
-	return installedVersion{Minor: minor, Patch: s.patch(minor), Active: true}, nil
+	return minor, nil
 }
 
 // published returns the latest build of each minor version that
 // downloads.php.net publishes, oldest first, with the patch of each
 // installed one. An index that cannot be read is a *downloadError.
 func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
-	index, err := phpbuild.Fetch(ctx, s.client, s.downloadsURL)
+	index, err := s.fetchIndex(ctx)
 	if err != nil {
-		return nil, &downloadError{url: s.downloadsURL, err: err}
+		return nil, err
 	}
 
 	minors, err := s.home.Installed()
@@ -124,6 +136,17 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 	}
 
 	return versions, nil
+}
+
+// fetchIndex reads the index of the PHP builds. An index that cannot be
+// read is a *downloadError that names the base URL of the builds.
+func (s *Service) fetchIndex(ctx context.Context) (phpbuild.Index, error) {
+	index, err := phpbuild.Fetch(ctx, s.client, s.downloadsURL)
+	if err != nil {
+		return phpbuild.Index{}, &downloadError{url: s.downloadsURL, err: err}
+	}
+
+	return index, nil
 }
 
 // isOlder reports whether patch, like 8.5.1, is an older release than

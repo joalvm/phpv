@@ -11,8 +11,11 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -25,20 +28,21 @@ type commands struct {
 	service func() (*Service, error)
 }
 
-// Commands returns phpv list, current and use, with their texts from
-// texts and their results printed through out. service builds the
+// Commands returns phpv list, current, use and install, with their texts
+// from texts and their results printed through out. service builds the
 // Service of a command when it runs, not before, so the help of phpv
 // needs no phpv folder.
 func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
 	c := commands{texts: texts, out: out, service: service}
 
-	return []*cobra.Command{c.list(), c.current(), c.use()}
+	return []*cobra.Command{c.list(), c.current(), c.use(), c.install()}
 }
 
 // ErrorTable maps the errors of the version commands to the code, the
 // message and the hint that the user reads. The first row that matches
 // wins, so a current that points at no version reads as no active
-// version before anything else that is wrong with it.
+// version before anything else that is wrong with it, and a download
+// whose sum does not match reads as that before a failed download.
 func ErrorTable() console.Table {
 	return console.Table{
 		console.Typed(func(e *argumentsError) console.UserError {
@@ -50,41 +54,42 @@ func ErrorTable() console.Table {
 		console.Sentinel(home.ErrEmptyVersion, versionInvalid("")),
 		console.Typed(func(e *home.VersionError) console.UserError { return versionInvalid(e.Value) }),
 		console.Typed(func(e *notInstalledError) console.UserError {
-			return console.UserError{
-				Code: "version_not_installed", MessageKey: "versions.version_not_installed", MessageArgs: []any{e.minor},
-				HintKey: "versions.version_not_installed_hint", HintArgs: []any{e.minor},
-			}
+			return userError("version_not_installed", []any{e.minor}, e.minor)
 		}),
-		console.Sentinel(errNoActiveVersion, console.UserError{
-			Code: "no_active_version", MessageKey: "versions.no_active_version", HintKey: "versions.no_active_version_hint",
-		}),
+		console.Sentinel(errNoActiveVersion, userError("no_active_version", nil)),
 		console.Typed(func(e *platform.NotJunctionError) console.UserError {
-			return console.UserError{
-				Code: "current_not_junction", MessageKey: "versions.current_not_junction", MessageArgs: []any{e.Path},
-				HintKey: "versions.current_not_junction_hint",
-			}
+			return userError("current_not_junction", []any{e.Path})
 		}),
-		console.Typed(func(e *home.LockedError) console.UserError {
-			return console.UserError{
-				Code: "locked", MessageKey: "versions.locked", MessageArgs: []any{e.Path}, HintKey: "versions.locked_hint",
-			}
+		console.Typed(func(e *home.LockedError) console.UserError { return userError("locked", []any{e.Path}) }),
+		console.Typed(func(e *phpbuild.NoBuildError) console.UserError { return userError("build_not_found", []any{e.Minor}) }),
+		console.Typed(func(e *download.ChecksumError) console.UserError { return userError("checksum_mismatch", []any{e.URL}) }),
+		console.Typed(func(e *downloadError) console.UserError { return userError("download_failed", []any{e.url}) }),
+		console.Typed(func(e *phpini.CheckError) console.UserError {
+			return userError("php_startup_failed", []any{e.Version, strings.Join(e.Err.Lines, "; ")}, e.Version)
 		}),
-		console.Typed(func(e *downloadError) console.UserError {
-			return console.UserError{
-				Code: "download_failed", MessageKey: "versions.download_failed", MessageArgs: []any{e.url},
-				HintKey: "versions.download_failed_hint",
-			}
+		console.Typed(func(e *phpini.MissingDLLError) console.UserError {
+			return userError("missing_dll", []any{e.Version, e.Extension}, e.Extension, e.Version)
 		}),
+	}
+}
+
+// userError returns the user error of code, whose message and hint are
+// the texts versions.<code> and versions.<code>_hint, formatted with
+// messageArgs and hintArgs.
+func userError(code string, messageArgs []any, hintArgs ...any) console.UserError {
+	return console.UserError{
+		Code: code, MessageKey: "versions." + code, MessageArgs: messageArgs,
+		HintKey: "versions." + code + "_hint", HintArgs: hintArgs,
 	}
 }
 
 // versionInvalid is the user error of value, which is not a minor
 // version: bad usage.
 func versionInvalid(value string) console.UserError {
-	return console.UserError{
-		Code: "version_invalid", MessageKey: "versions.version_invalid", MessageArgs: []any{value},
-		HintKey: "versions.version_invalid_hint", BadUsage: true,
-	}
+	user := userError("version_invalid", []any{value})
+	user.BadUsage = true
+
+	return user
 }
 
 // noArguments accepts no argument.

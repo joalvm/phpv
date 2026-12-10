@@ -266,7 +266,13 @@ func installed(t *testing.T) func() (*Service, error) {
 	return serviceOf(h, Options{ProductVersion: readPatch})
 }
 
+// failures returns the ways the version commands fail.
 func failures() []failure {
+	return slices.Concat(useFailures(), installFailures())
+}
+
+// useFailures returns the ways phpv list, current and use fail.
+func useFailures() []failure {
 	return []failure{
 		{name: "use_not_a_minor_version", args: []string{"use", "8"}, service: installed, code: "version_invalid", exit: 2},
 		{name: "use_a_patch", args: []string{"use", "8.4.16"}, service: installed, code: "version_invalid", exit: 2},
