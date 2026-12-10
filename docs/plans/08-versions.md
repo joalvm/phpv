@@ -32,7 +32,7 @@ Out of scope: `phpv ext`, `phpv ini` and `phpv ini import` (part 09); Composer, 
 
 ## Global constraints
 
-- Work in the folder and on the branch the orchestrator gives you, `feat/versions`. A draft pull request is open on it. The work starts once part 07, `phpini`, is on `main`.
+- Work in the folder and on the branch the orchestrator gives you, `feat/versions`. A draft pull request is open on it. Tasks 1 and 2 need nothing from part 07 and start at once; task 3 starts once part 07, `phpini`, is on `main` and merged into the branch.
 - One commit per task, as `git-workflow` says, with the scope `versions` when only that feature changes, then `git push`. CI runs on every push, with the coverage gate on `versions`: before reporting, read `gh pr checks` of the pull request, and fix any red job.
 - The fast end-to-end tests run the root command in-process from `internal/app`, in the external package `app_test`, against a temporary `PHPV_HOME`, the fake downloads.php.net of `phpbuildtest`, fake builds holding the fake `php.exe` of `phpexectest` and DLLs of `platformtest`, and fake system functions in `app.Deps`. Only the tests of task 6 reach the real downloads.php.net, under the build tag `e2e`.
 - Every message has its key in `locales/en/versions.toml` and `locales/es/versions.toml`; `--json` keys and error codes are English and stable.
