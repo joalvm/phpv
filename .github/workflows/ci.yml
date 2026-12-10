@@ -95,7 +95,48 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: Test
-        run: go test -race ./...
+        run: go test -race -cover ./... | tee go-test.txt
+      # Prints the coverage of every package from the run above, and fails
+      # when phpbuild or a feature package covers under 85 % of its
+      # statements. A package that does not exist yet is skipped.
+      - name: Coverage gate
+        run: |
+          awk -v gated="phpbuild versions phpini composer setup doctor selfupdate" '
+            BEGIN {
+              count = split(gated, names, " ")
+              for (i = 1; i <= count; i++) {
+                gate["github.com/joalvm/phpv/internal/" names[i]] = 1
+              }
+            }
+            /coverage: / {
+              pkg = ""
+              for (i = 1; i <= NF; i++) {
+                if ($i ~ /^github\.com\//) {
+                  pkg = $i
+                }
+              }
+              if (pkg == "") {
+                next
+              }
+              coverage = $0
+              sub(/.*coverage: /, "", coverage)
+              print pkg ": " coverage
+              seen[pkg] = 1
+              if ((pkg in gate) && coverage ~ /^[0-9.]+%/ && coverage + 0 < 85) {
+                print "::error::" pkg " covers " coverage ", under 85%"
+                failed = 1
+              }
+            }
+            END {
+              for (i = 1; i <= count; i++) {
+                pkg = "github.com/joalvm/phpv/internal/" names[i]
+                if (!(pkg in seen)) {
+                  print pkg ": not there yet, skipped"
+                }
+              }
+              exit failed
+            }
+          ' go-test.txt
 
   test-portable:
     name: test (${{ matrix.os }})

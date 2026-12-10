@@ -188,7 +188,7 @@ tested internal/phpexec/php.go
 matches internal/phpexec/php.go /^func \(\w+ PHP\) CheckStartup\(ctx context\.Context, ini string\) error/
 ```
 
-### [ ] Task 6: the coverage gate
+### [x] Task 6: the coverage gate
 
 **Goal:** CI fails when `phpbuild`, or any feature package once it exists, covers less than 85 % of its statements, from the same run that tests with the race detector.
 
