@@ -87,7 +87,7 @@ matches internal/download/client.go /^func \(\w+ \*Client\) File\(ctx context\.C
 matches internal/download/client.go /^func \(\w+ \*Client\) Text\(ctx context\.Context, url string\) \(string, error\)/
 ```
 
-### [ ] Task 2: the release index
+### [x] Task 2: the release index
 
 **Goal:** phpv can tell the latest build of each minor version, and its checksum, from the three files downloads.php.net publishes.
 
@@ -204,3 +204,7 @@ contains .github/workflows/ci.yml "85"
 ```
 
 ## Debts
+
+- `archives/` names the builds of 5.5 to 7.3 with an uppercase compiler, like `php-7.3.33-nts-Win32-VC15-x64.zip`. The spec's form takes `vc` or `vs` in lowercase, so the index has no build of those minor versions; the spec decides whether phpv installs them.
+- `archives/` also holds republished builds, like `php-8.5.12-1-nts-Win32-vs17-x64.zip` beside `php-8.5.12-nts-Win32-vs17-x64.zip`. The spec's form ignores them: on 2026-12-09 each had its first build beside it and none was a latest patch, but a latest patch published again would install its first build.
+- The spec does not say what a build of `releases/` without its line in `sha256sum.txt` gets: `phpbuild.Parse` gives it an empty SHA-256, like a build of `archives/`, so its download depends on HTTPS only. A line of `sha256sum.txt` that is neither blank nor `<sum> *<file>` fails `Parse`, so a change of format stops phpv instead of turning the checks off.
