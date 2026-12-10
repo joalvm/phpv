@@ -32,9 +32,9 @@ Out of scope: `phpv ext`, `phpv ini` and `phpv ini import` (part 09); Composer, 
 
 ## Global constraints
 
-- Work in the folder and on the branch the orchestrator gives you, `feat/versions`. A draft pull request is open on it. Tasks 1 and 2 need nothing from part 07 and start at once; task 3 starts once part 07, `phpini`, is on `main` and merged into the branch.
+- Work in the folder and on the branch the orchestrator gives you, `feat/versions`. A draft pull request is open on it. Part 07, `phpini`, is on `main` and merged into the branch.
 - One commit per task, as `git-workflow` says, with the scope `versions` when only that feature changes, then `git push`. CI runs on every push, with the coverage gate on `versions`: before reporting, read `gh pr checks` of the pull request, and fix any red job.
-- The fast end-to-end tests run the root command in-process from `internal/app`, in the external package `app_test`, against a temporary `PHPV_HOME`, the fake downloads.php.net of `phpbuildtest`, fake builds holding the fake `php.exe` of `phpexectest` and DLLs of `platformtest`, and fake system functions in `app.Deps`. Only the tests of task 6 reach the real downloads.php.net, under the build tag `e2e`.
+- The fast end-to-end tests run the root command in-process from `internal/app`, in the external package `app_test`, against a temporary `PHPV_HOME`, the fake downloads.php.net of `phpbuildtest`, fake builds holding the fake `php.exe` of `phpexectest` and DLLs of `platformtest`, and fake system functions in `app.Deps`. Only the tests of task 7 reach the real downloads.php.net, under the build tag `e2e`.
 - Every message has its key in `locales/en/versions.toml` and `locales/es/versions.toml`; `--json` keys and error codes are English and stable.
 - No skill, spec, `AGENTS.md` or README change.
 
@@ -54,7 +54,7 @@ Every command takes a minor version, like `8.5`. A value that is not one is bad 
 
 `vc_runtime` is `{"needed", "installed", "enough", "outcome"}`: the versions as `14.40`, `installed` empty when missing, and `outcome` one of `""` (nothing to do), `installed`, `restart_pending`, `newer_present`, `refused`, `bad_signature` and `failed`. A VC++ outcome never changes the exit code: the version is installed either way, and the text output warns.
 
-Questions, like the VC++ runtime offer, print on stderr and read one line from stdin. Enter and the yes words of the language answer yes; anything else, and the end of input, answer no. `--yes` answers yes without asking. With `--json`, or when stdin is not a terminal, phpv never asks: the answer is `--yes`, or no.
+Questions, like the VC++ runtime offer, print on stderr and read one line from stdin. Warnings and notices, like those of `use`, the merge notices and the VC++ warning, print on stderr too (Common rules, Streams). Enter and the yes words of the language answer yes; anything else, and the end of input, answer no. `--yes` answers yes without asking. With `--json`, or when stdin is not a terminal, phpv never asks: the answer is `--yes`, or no.
 
 Keys of `versions`, with what each text says. A message or a hint ends without a period, as in every translation file.
 
@@ -118,7 +118,7 @@ Keys of `console`: `console.question_choices`, the choices printed after a quest
 
 **Tests:** yes, no, Enter, the Spanish yes words in Spanish, an unknown answer as no, end of input as no; `--yes` answers without printing the question; `--json` never asks; stdin not a terminal never asks. `--yes` appears in the help of every command, in both languages, and the help golden files change only by that line.
 
-**Do not:** ask anything yet (tasks 3 to 5).
+**Do not:** ask anything yet (tasks 4 to 6).
 
 **Close:** touched checks on `./internal/platform/... ./internal/console/... ./internal/app/... ./internal/i18n/...`, then the full checks of `AGENTS.md` once, with the task marked.
 
@@ -139,7 +139,7 @@ matches internal/app/flags.go /"yes"/
 
 **Tests**, fast end-to-end from `internal/app`: list with none, one and two installed versions, the active one marked; `--remote` against the fake server, with an installed older patch; `current` with and without an active version; `use` of an installed version, of a missing one, and with `current` as a real folder; `use` with no `php.exe` in the `PATH`, and with another one first; every command in English and Spanish, with `--json`, and each exit code.
 
-**Do not:** install, update or uninstall (tasks 3 and 4).
+**Do not:** install, update or uninstall (tasks 4 and 5).
 
 **Close:** touched checks on `./internal/versions/... ./internal/app/... ./internal/i18n/...`, then the full checks once, with the task marked.
 
@@ -155,7 +155,30 @@ file internal/i18n/locales/en/versions.toml
 file internal/i18n/locales/es/versions.toml
 ```
 
-### [ ] Task 3: install
+### [ ] Task 3: warnings on stderr, a patch that cannot be read, and no home
+
+**Goal:** a script that reads stdout gets only results, a version whose patch cannot be read never shows as its own patch, and a user with neither `PHPV_HOME` nor `LOCALAPPDATA` learns what to set.
+
+**Delivery:**
+
+- `internal/console`: `(*Console) Warn` prints a warning or a notice on stderr, as Common rules, Streams says. `use` prints its `PATH` warnings through it; with `--json`, they stay fields of the result and nothing goes to stderr.
+- `internal/versions`: a version whose patch cannot be read shows its minor version once: `use` says that 8.5 is active, never `8.5 (8.5)`.
+- `internal/app`: `home.ErrNoRoot` maps to the code `no_home`, whose message says that neither `PHPV_HOME` nor `LOCALAPPDATA` is set and whose hint is to set `PHPV_HOME`, in both languages.
+
+**Tests:** `use` with no `php.exe` in the `PATH` prints the result on stdout and the warning on stderr; with `--json`, one JSON object on stdout and nothing on stderr. `use` of a version whose `php.exe` has no version resource. A version command with neither variable set exits 1 with `no_home`, in English, in Spanish and with `--json`.
+
+**Do not:** move the usage error of a wrong number of arguments, or the on/off flags, into `console` (part 09).
+
+**Close:** touched checks on `./internal/console/... ./internal/versions/... ./internal/app/... ./internal/i18n/...`, then the full checks once, with the task marked.
+
+```check
+matches internal/console /^func \(\w+ \*Console\) Warn\(/
+matches internal/i18n/locales/en/app.toml /^no_home = /
+matches internal/i18n/locales/es/app.toml /^no_home = /
+matches internal/i18n/locales/en/app.toml /^no_home_hint = /
+```
+
+### [ ] Task 4: install
 
 **Goal:** `phpv install 8.5` downloads the latest 8.5 build, gives it a `php.ini` from the layers, and leaves nothing behind when any step fails.
 
@@ -163,7 +186,7 @@ file internal/i18n/locales/es/versions.toml
 
 **Tests**, fast end-to-end: a first install creates the global layer, the version folder with a `php.ini` that loads the global layer's extensions the build has, and `current`; a second version does not become active; installing an installed version reports it and still runs the checks; a wrong checksum, a cut download and a 500 each leave no staging folder or zip; a build whose `php.ini` fails PHP's startup check leaves nothing; a zip with a `..` entry is refused; two installs at once, the second waits for the lock.
 
-**Do not:** offer the VC++ runtime (task 5); offer Composer (part 10).
+**Do not:** offer the VC++ runtime (task 6); offer Composer (part 10).
 
 **Close:** touched checks on `./internal/versions/... ./internal/app/...`, then the full checks once, with the task marked.
 
@@ -174,13 +197,13 @@ file internal/versions/unzip.go
 tested internal/versions/unzip.go
 ```
 
-### [ ] Task 4: update and uninstall
+### [ ] Task 5: update and uninstall
 
 **Goal:** `phpv update` moves each version to its latest patch, even while a `php.exe` of the old patch runs, and `phpv uninstall` removes a version that is not active.
 
 **Delivery:** `update.go` follows phpv update, steps 1 to 8, with `--force` for a `php.ini` edited by hand, and the exit code 1 when a version is kept. `remove.go` follows phpv uninstall. Both print as the CLI contract says.
 
-**Tests**, fast end-to-end: update of one version and of all; an up-to-date version; a DLL added by hand to the old `ext` reaches the new one; a `php.ini` edited by hand stops the update until `--force`; on Windows, a helper process with its current folder inside the version keeps it on its patch, with exit code 1, while the other versions update; uninstall of the active version, of a missing one, and of one in use; the version layer stays after an uninstall.
+**Tests**, fast end-to-end: update of one version and of all; an up-to-date version; a DLL added by hand to the old `ext` reaches the new one; a `php.ini` edited by hand stops the update before any download, until `--force`; on Windows, a helper process with its current folder inside the version keeps it on its patch, with exit code 1, while the other versions update; uninstall of the active version, of a missing one, and of one in use; the version layer stays after an uninstall.
 
 **Do not:** update Composer (part 10).
 
@@ -193,7 +216,7 @@ file internal/versions/remove.go
 tested internal/versions/remove.go
 ```
 
-### [ ] Task 5: the VC++ runtime offer
+### [ ] Task 6: the VC++ runtime offer
 
 **Goal:** install and update tell the user when the VC++ runtime is missing or too old for the build, and install it with their consent, as The VC++ runtime says.
 
@@ -213,7 +236,7 @@ tested internal/platform/signature_windows.go
 file internal/platform/elevate_windows.go
 ```
 
-### [ ] Task 6: real end-to-end tests
+### [ ] Task 7: real end-to-end tests
 
 **Goal:** a change in downloads.php.net, or in what PHP does with a generated `php.ini`, shows within a day.
 
@@ -237,7 +260,3 @@ contains internal/app/e2e_real_test.go "//go:build e2e"
 ```
 
 ## Debts
-
-- `app` and `versions` each build the usage error of a wrong number of arguments, with the same two texts in `app.toml` and `versions.toml`; `phpini`'s commands would add a third copy unless `console` owns it.
-- On/off flags keep `[=true|false]` out of the help in two ways: `app` declares its `switchValue` type, and `versions` declares `--remote` with pflag's `BoolFunc`.
-- `home.ErrNoRoot` has no error code: with neither `PHPV_HOME` nor `LOCALAPPDATA` set, a version command reports the unexpected error.

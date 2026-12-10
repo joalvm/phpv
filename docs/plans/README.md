@@ -75,6 +75,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 
 - **Delivers:** `phpv ext list`, `enable`, `disable` and `reset`, and `phpv ini get`, `set`, `unset`, `list`, `edit`, `import` and `path`, for every version at once or for one with `--php`, and the matrix of layers as text, in color unless `--no-color` or `NO_COLOR` turns it off.
 - **For users:** turning an extension on in every version is one command, and a setting that breaks PHP never reaches `php.ini`.
+- **Also:** before `phpini` adds its commands, `console` owns the usage error of a wrong number of arguments and the on/off flags that hide `[=true|false]` in the help; `app` and `versions` each build their own today.
 - **Needs:** 08.
 - **Status:** `no plan`
 
