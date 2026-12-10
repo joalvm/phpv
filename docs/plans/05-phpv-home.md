@@ -84,7 +84,7 @@ file internal/home/errors.go
 matches internal/home/paths.go /^func \(\w+ Home\) LayerPath\(minor string\) \(string, error\)/
 ```
 
-### [ ] Task 2: the lock and atomic writes
+### [x] Task 2: the lock and atomic writes
 
 **Goal:** two phpv commands never write at the same time, and no write ever leaves half a file.
 
