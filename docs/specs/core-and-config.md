@@ -445,7 +445,8 @@ memory_limit = "-1"
 A layer file has only these two tables and flat keys. phpv rejects nested tables and arrays.
 
 - **Extension names** match the DLL name without `php_` and `.dll`: `gd` for `php_gd.dll`.
-- **Setting values** are strings. phpv also accepts TOML integers and floats as written, and booleans as `On` or `Off`. A value with a line break or a double quote is rejected. A value with `;` is written inside double quotes. Other values are written as they are, so expressions like `E_ALL & ~E_DEPRECATED` keep working.
+- **Setting values** are strings. phpv also accepts TOML integers and floats as written, and booleans as `On` or `Off`. A value with a line break or a double quote is rejected. Each value reaches `php.ini` as [Rendering php.ini](#rendering-phpini), Values, says.
+- **Encoding.** A layer is UTF-8. A byte order mark at its start, which some Windows editors write, is read past, and phpv keeps it when it edits the layer.
 - **`extension_dir`** is always set by phpv to the version's `ext` folder. A layer cannot set it.
 
 ### First global layer
@@ -486,6 +487,20 @@ memory_limit = -1
 - **`extension` or `zend_extension`.** phpv reads the DLL's export table. A DLL that exports `zend_extension_entry` is a Zend extension; one that exports `get_module` is a normal extension. No fixed list.
 - **Missing DLL.** Builds differ: for example, the 8.4 build has `php_opcache.dll` and the 8.5 build does not (checked on 2026-12-09 in the `ext` folders of both builds). If the global layer turns on a DLL that a version lacks, that version skips it and phpv prints a notice. If a version layer turns on a DLL that its version lacks, phpv stops with an error.
 - **The hash.** `phpv-hash` is the SHA-256 of the file without that line. phpv uses it to notice hand edits.
+- **Values.** PHP reads a bare value as an expression, and a value in double quotes as text. phpv writes a string bare only when it is an expression by this grammar, so `128M`, `On`, `-1` and `E_ALL & ~(E_NOTICE | E_DEPRECATED)` keep the meaning they have in a `php.ini` written by hand:
+
+  ```text
+  expression = phrase
+             | expression ("&" | "|" | "^") expression
+             | ("~" | "!") expression
+             | "(" expression ")"
+  phrase     = word *(" " word)
+  word       = 1*(ALPHA | DIGIT | "_" | "." | "-")    ; ASCII letters and digits
+  ```
+
+  Spaces may surround an operator or a parenthesis, but never start or end the value. Every other string, the empty one included, goes inside double quotes. Bare, `phpstorm://open?file=%f&line=%l` or `C:\Program Files (x86)\php\error.log` is a syntax error, and PHP drops every directive after it.
+
+  Inside the quotes, `$` becomes `\$`, and a `\` doubles when the next character is `\`, `$` or the closing quote, because PHP reads those pairs as escapes and `${` as a variable. Every other `\` stays, so a path reads as written: `C:\php\ext`, `\\server\share` and `C:\$x` reach PHP whole. `extension_dir` follows the same rule, and phpv never expands `${...}`. Checked with PHP 8.5.13 on 2026-12-10.
 
 ### Writing safely
 

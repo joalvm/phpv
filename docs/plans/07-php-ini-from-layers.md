@@ -15,7 +15,7 @@ Out of scope: every command and user-facing text, `phpv ext` and `phpv ini` (par
 - go-toml only reads layer files. Edits go through phpv's own line editor, which works on the text, so comments and order survive (spec, Edits keep comments).
 - Whether a DLL is a Zend extension comes from its export table, through `platform.ReadExports` (spec, Rendering php.ini).
 - Part 06 adds a coverage gate to CI that holds `phpini` at 85 %. The tests reach it from the first commit.
-- Tasks 1 to 4 need only part 04, so they start before parts 05 and 06 are merged; tasks 5 and 6 start once both are.
+- Tasks 6 and 7 use `home` (part 05) and `phpexec` (part 06), both on `main`.
 
 ## Technologies
 
@@ -32,7 +32,7 @@ Out of scope: every command and user-facing text, `phpv ext` and `phpv ini` (par
 
 - Work in the folder and on the branch the orchestrator gives you, `feat/phpini-engine`. A draft pull request is open on it.
 - One commit per task, as `git-workflow` says, with the scope `phpini`, then `git push`. CI runs on every push, with the coverage gate once part 06 is merged: before reporting, read `gh pr checks` of the pull request, and fix any red job.
-- Tests build version folders in `t.TempDir()`: a `php.ini-development` fixture, `ext` DLLs written by `platformtest.WritePE`, and, from task 5, the fake `php.exe` of `phpexectest.Build`. No test runs a real PHP.
+- Tests build version folders in `t.TempDir()`: a `php.ini-development` fixture, `ext` DLLs written by `platformtest.WritePE`, and, from task 6, the fake `php.exe` of `phpexectest.Build`. No test runs a real PHP.
 - No skill, spec, `AGENTS.md` or README change.
 
 ## Libraries before code
@@ -67,13 +67,13 @@ Out of scope: every command and user-facing text, `phpv ext` and `phpv ini` (par
 
 **Delivery:**
 
-- `internal/phpini/phpini.go`: the package doc. `Service` and its constructor come with task 5, their first consumer.
+- `internal/phpini/phpini.go`: the package doc. `Service` and its constructor come with task 6, their first consumer.
 - `internal/phpini/layer_file.go`: `ReadLayer(path string) (Layer, error)`. A `Layer` holds its extensions, by name, on or off, and its settings, by directive, as the text `php.ini` gets. A missing file is an empty layer. It follows The three layers: only `[extensions]` and `[settings]`, flat keys; booleans in `[extensions]`; strings, integers, floats and booleans in `[settings]`, where a number becomes its decimal text, like `512` or `1.5`, and a boolean `On` or `Off`; no `extension_dir`; no value with a line break or a double quote. Extension names are a DLL name without `php_` and `.dll`; directive names are letters, digits, `_`, `.` and `-`.
 - `internal/phpini/errors.go`: a `*LayerError` with the path, the key when there is one, and what is wrong.
 
 **Tests:** the spec's examples read as written; a nested table, an array, a table other than the two, `extension_dir`, a value with a line break, a value with a double quote, a string in `[extensions]`, a bare dotted key like `xdebug.mode = "x"` (a nested table in TOML) and a TOML syntax error each return `*LayerError` with path and key; `"xdebug.mode"` quoted is a setting; `memory_limit = 512`, `= 1.5` and `= true` give `512`, `1.5` and `On`; a missing file is empty.
 
-**Do not:** write any file (tasks 2 and 5).
+**Do not:** write any file (tasks 2 and 6).
 
 **Close:** touched checks on `./internal/phpini/...`, then the full checks of `AGENTS.md` once, with the task marked.
 
@@ -93,7 +93,7 @@ matches internal/phpini/layer_file.go /^func ReadLayer\(path string\) \(Layer, e
 
 **Tests:** golden files, before and after, for: a set that replaces a line with a comment above it and one at its end; a set that adds a key at the end of its table, before the next table; a set into a missing table; a remove of the last key of a table; a file with CRLF line endings keeps them; a key written quoted in the file, `"gd" = true`, is found; an empty file. A value with a double quote is refused, and the text is unchanged.
 
-**Do not:** take the lock or write the file (task 5).
+**Do not:** take the lock or write the file (task 6).
 
 **Close:** touched checks on `./internal/phpini/...`, then the full checks once, with the task marked.
 
@@ -136,7 +136,7 @@ tested internal/phpini/merge.go
 
 **Tests:** golden files for a base with CRLF and one with LF, with and without a final newline; an extension of each kind; a setting with `;`; `E_ALL & ~E_DEPRECATED` written as it is. `Edited` is false for a rendered text, true after one changed byte anywhere, true for a `php.ini` without the hash line, like one from the PowerShell phpv.
 
-**Do not:** write files (task 5).
+**Do not:** write files (task 6).
 
 **Close:** touched checks on `./internal/phpini/...`, then the full checks once, with the task marked.
 
@@ -148,11 +148,41 @@ tested internal/phpini/hash.go
 matches internal/phpini/hash.go /^func Edited\(text \[\]byte\) bool/
 ```
 
-### [ ] Task 5: applying a change safely
+### [ ] Task 5: values PHP reads as written, and layers with a byte order mark
+
+**Goal:** every value of a layer reaches PHP with the meaning the user gave it, and a layer that a Windows editor saved with a byte order mark reads and edits like any other.
+
+**Delivery:**
+
+- `internal/phpini/render.go`: values follow Rendering php.ini, Values. A string goes bare only when it is an expression by the spec's grammar; every other string, and `extension_dir`, goes inside double quotes, with `$` and every `\` before `\`, `$` or the closing quote escaped. This replaces the rule of task 4, which quoted only a value with `;`.
+- `internal/phpini/layer_file.go` and `internal/phpini/layer_edit.go`: The three layers, Encoding. A UTF-8 byte order mark at the start of a layer is read past, and a set or a remove keeps it at the start.
+
+**Tests:** golden files where each side of the rule shows:
+
+- bare: `128M`, `On`, `-1`, `hello world`, `E_ALL & ~(E_NOTICE | E_DEPRECATED)`;
+- quoted: `phpstorm://open?file=%f&line=%l`, `C:\Program Files (x86)\php\error.log`, `it's`, `Hello!`, `(E_ALL`, `E_ALL &`, a value with a space at its start, `a;b` and the empty string;
+- escaped: `\\server\share`, `C:\php\`, `C:\$x` and `${HOME}`, and an `extension_dir` on a UNC path.
+
+A fixture `testdata/edit/bom.toml` that starts with a byte order mark reads like the same layer without one, and the line editor's golden test gets cases that set and remove a key in it and keep the mark.
+
+**Do not:** change which values a layer rejects: a double quote and a line break stay rejected. Quote extension names or directives.
+
+**Close:** touched checks on `./internal/phpini/...`, then the full checks once, with the task marked.
+
+```check
+file internal/phpini/testdata/edit/bom.toml
+matches internal/phpini/testdata/edit/bom.toml /^\ufeff/
+matches internal/phpini/testdata/TestLayerEdit_KeepsCommentsAndOrder /\ufeff/
+matches internal/phpini/testdata /= "phpstorm:\/\/open\?file=%f&line=%l"$/
+matches internal/phpini/testdata /= E_ALL & ~\(E_NOTICE \| E_DEPRECATED\)$/
+matches internal/phpini/testdata /"\\\\\\server\\share/
+```
+
+### [ ] Task 6: applying a change safely
 
 **Goal:** one call changes a layer and regenerates every affected version, and a change that breaks PHP, or meets a hand edit, writes nothing.
 
-**Delivery:** `internal/phpini/phpini.go` gains `Service` and `New`, with the `home.Home` it works in. `internal/phpini/apply.go`: `(*Service) Apply(ctx context.Context, change Change, opts ApplyOptions) (ApplyResult, error)` follows Writing safely, steps 1 to 7. A `Change` targets the global layer, or the layer of one installed version, and holds a batch of extension and setting edits; a version that is not installed is an error. The affected versions are every installed one for the global layer, or that one. `ApplyOptions.Force` skips step 3. The result names, for each affected version, whether its `php.ini` was written, and the notices of the merge. The errors carry what a command needs: the version and path of a hand-edited `php.ini`; the version and PHP's exact lines of a failed startup check (wrapping `phpexec`'s error); the versions that kept their old `php.ini` when a rename fails.
+**Delivery:** `internal/phpini/phpini.go` gains `Service` and `New`, with the `home.Home` it works in. `internal/phpini/apply.go`: `(*Service) Apply(ctx context.Context, change Change, opts ApplyOptions) (ApplyResult, error)` follows Writing safely, steps 1 to 7. A `Change` targets the global layer, or the layer of one installed version, and holds a batch of extension and setting edits; a version that is not installed is an error. The affected versions are every installed one for the global layer, or that one. `ApplyOptions.Force` skips step 3. The result names, for each affected version, whether its `php.ini` was written, and the notices of the merge. The errors carry what a command needs: the version and path of a hand-edited `php.ini`; the version and PHP's exact lines of a failed startup check (wrapping `phpexec`'s error); the versions that kept their old `php.ini` when a rename fails. The layer is written with `home.WriteFile`, and each temporary `php.ini` is a file in its version folder whose name starts with `.tmp-`, so `home.Clean` removes what an interrupted run left.
 
 **Tests**, with fake versions 8.4 and 8.5: turning `gd` on in the global layer writes the layer and both `php.ini`; a setting `phpv_test.startup_error` breaks the check of 8.5, and neither the layer nor any `php.ini` changes, nor a temporary file is left; a hand-edited `php.ini` of 8.4 stops the change, and `Force` overrides it; a version layer change touches only that version; a `php.ini` held open without delete sharing makes its rename fail, on Windows, and the result names that version while the others are written; a second `Apply` waits for the lock of the first.
 
@@ -164,15 +194,17 @@ matches internal/phpini/hash.go /^func Edited\(text \[\]byte\) bool/
 file internal/phpini/apply.go
 tested internal/phpini/apply.go
 matches internal/phpini/apply.go /^func \(\w+ \*Service\) Apply\(ctx context\.Context, change Change, opts ApplyOptions\) \(ApplyResult, error\)/
+matches internal/phpini/apply.go /\.WriteFile\(/
+matches internal/phpini /"\.tmp-/
 ```
 
-### [ ] Task 6: generating a version's php.ini, and the first global layer
+### [ ] Task 7: generating a version's php.ini, and the first global layer
 
 **Goal:** install and update can give a new build its `php.ini` from the layers, checked against its own DLLs, and a first install starts with the spec's global layer.
 
 **Delivery:**
 
-- `internal/phpini/generate.go`: `(*Service) Generate(ctx context.Context, minor, dir string) (GenerateResult, error)` writes `dir\php.ini` for the build in `dir`, a staging folder or an installed one, from the current layers. `extension_dir` is the final folder, `versions\<minor>\ext`, but the startup check runs on a copy whose `extension_dir` is `dir\ext`, so a staged build is checked against its own DLLs. The write is atomic. The caller holds the lock, as install and update hold it for their whole run. The result carries the notices of the merge.
+- `internal/phpini/generate.go`: `(*Service) Generate(ctx context.Context, minor, dir string) (GenerateResult, error)` writes `dir\php.ini` for the build in `dir`, a staging folder or an installed one, from the current layers. `extension_dir` is the final folder, `versions\<minor>\ext`, but the startup check runs on a copy whose `extension_dir` is `dir\ext`, so a staged build is checked against its own DLLs. That copy is a `.tmp-` file in `dir`, removed after the check, and `php.ini` is written with `home.WriteFile`. The caller holds the lock, as install and update hold it for their whole run. The result carries the notices of the merge.
 - `internal/phpini/global_layer.go`: `(*Service) EnsureGlobalLayer() (bool, error)` writes the spec's First global layer to `config\global.toml` when the file is missing, and reports whether it did. When to call it is the caller's decision.
 
 **Tests:** a staged build whose `ext` folder differs from the installed one: the check reads the staged DLLs and the file points at the final folder; a layer that turns on a DLL the build lacks; a startup failure leaves no `php.ini` and no temporary file; `EnsureGlobalLayer` writes the spec's set once, reads back through `ReadLayer`, and leaves an existing file untouched.
@@ -190,7 +222,3 @@ matches internal/phpini/generate.go /^func \(\w+ \*Service\) Generate\(ctx conte
 ```
 
 ## Debts
-
-- A layer file that starts with a UTF-8 byte order mark is a syntax error for go-toml v2.4.3, so `ReadLayer` rejects it with `ErrSyntax`, though Windows tools write one, like PowerShell 5.1's `Set-Content -Encoding UTF8`; the spec does not say whether phpv accepts it, and the line editor would then have to keep it.
-- `render` writes `extension_dir`, and a setting value with `;`, inside double quotes as they are, as Rendering php.ini shows, but PHP reads `\\` and `\$` inside double quotes as escapes and `${` as a variable: PHP 8.5.13 reads `"\\server\share\ext"` as `\server\share\ext` and `"C:\Users\$x\ext"` as `C:\Users$x\ext`. A `PHPV_HOME` on a UNC path or with a folder that starts with `$`, and a value with `;` and `\\`, reach PHP changed; a final `\`, as in `"C:\php\"`, reaches it as it is. The spec decides whether phpv escapes them.
-- `render` writes every other setting value bare, as Rendering php.ini says, but PHP reads `=`, `(`, `)`, `'` and the operators `&`, `|`, `^`, `~`, `!` in a bare value as syntax. PHP 8.5.13 stops at `xdebug.file_link_format = phpstorm://open?file=%f&line=%l` or `error_log = C:\Program Files (x86)\php\error.log`: it prints `PHP:  syntax error, unexpected '='` (or `'('`) on every run, cuts that value there and drops every directive after it. A bare `'`, as in `it's`, opens a string that runs to the next `'`, lines later. The spec decides which values phpv quotes, or which a layer rejects.
