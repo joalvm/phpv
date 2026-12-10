@@ -115,7 +115,7 @@ matches internal/platform/user_env_windows.go /^func \(\w+ UserEnv\) RemoveFromP
 matches internal/platform/user_env_windows.go /^func BroadcastEnvironmentChange\(\) error/
 ```
 
-### [ ] Task 3: the file lock
+### [x] Task 3: the file lock
 
 **Goal:** two phpv processes never write at the same time: the second one waits for the first, and stops with an error that names the lock when its time runs out.
 
