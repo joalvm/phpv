@@ -129,7 +129,7 @@ matches internal/home/installed.go /^func \(\w+ Home\) Installed\(\) \(\[\]strin
 matches internal/home/installed.go /^func \(\w+ Home\) Active\(\) \(string, error\)/
 ```
 
-### [ ] Task 4: staging a version
+### [x] Task 4: staging a version
 
 **Goal:** install and update can fill a version in a folder of its own and put it in place in one step, and a failure leaves nothing behind.
 
