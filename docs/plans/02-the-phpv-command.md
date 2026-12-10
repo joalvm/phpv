@@ -127,7 +127,7 @@ Keys of `console`: `console.unexpected`, that something went wrong that phpv did
 
 ## Tasks
 
-### [ ] Task 1: Language choice and catalogs
+### [x] Task 1: Language choice and catalogs
 
 - **Goal:** phpv knows which language to speak and can look up any text of any catalog in it.
 - **Delivery:** `internal/i18n` (`i18n.go`, `choose.go`, `compare.go`) and `internal/platform` (`doc.go`, `ui_language_windows.go`, `ui_language_other.go`), with the contracts of [Language](#language).
