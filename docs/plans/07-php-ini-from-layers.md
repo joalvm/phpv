@@ -198,7 +198,7 @@ matches internal/phpini/apply.go /\.WriteFile\(/
 matches internal/phpini /"\.tmp-/
 ```
 
-### [ ] Task 7: generating a version's php.ini, and the first global layer
+### [x] Task 7: generating a version's php.ini, and the first global layer
 
 **Goal:** install and update can give a new build its `php.ini` from the layers, checked against its own DLLs, and a first install starts with the spec's global layer.
 

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,12 +39,9 @@ func newTestService(t *testing.T) (home.Home, *Service) {
 	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
 	fake := phpexectest.Build(t)
 
-	module := platformtest.PE{Exports: []string{"get_module"}}
-	zend := platformtest.PE{Exports: []string{"zend_extension_entry"}}
-
 	builds := map[string]map[string]platformtest.PE{
-		"8.4": {"gd": module, "opcache": zend, "xdebug": zend},
-		"8.5": {"gd": module, "xdebug": zend},
+		"8.4": {"gd": moduleDLL(), "opcache": zendDLL(), "xdebug": zendDLL()},
+		"8.5": {"gd": moduleDLL(), "xdebug": zendDLL()},
 	}
 
 	for minor, dlls := range builds {
@@ -51,6 +49,34 @@ func newTestService(t *testing.T) (home.Home, *Service) {
 	}
 
 	return h, New(h)
+}
+
+// moduleDLL returns the DLL of an extension that PHP loads with extension=.
+func moduleDLL() platformtest.PE {
+	return platformtest.PE{Exports: []string{"get_module"}}
+}
+
+// zendDLL returns the DLL of an extension that PHP loads with
+// zend_extension=.
+func zendDLL() platformtest.PE {
+	return platformtest.PE{Exports: []string{"zend_extension_entry"}}
+}
+
+// assertNoTempFiles fails the test when dir holds a temporary file, one
+// whose name starts with .tmp-.
+func assertNoTempFiles(t *testing.T, dir string) {
+	t.Helper()
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("list %s: %v", dir, err)
+	}
+
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".tmp-") {
+			t.Errorf("%s holds %s, want no temporary file left", dir, entry.Name())
+		}
+	}
 }
 
 // writeBuild writes a fake build into dir: fake as php.exe, the base of

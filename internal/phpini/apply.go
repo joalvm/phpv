@@ -7,11 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
-
-	"github.com/joalvm/phpv/internal/home"
-	"github.com/joalvm/phpv/internal/phpexec"
 )
 
 // Change is a batch of edits to one layer: the global layer, or the layer
@@ -167,22 +163,10 @@ func (s *Service) apply(ctx context.Context, change Change, opts ApplyOptions) (
 	return commit(staged)
 }
 
-// installedVersion is a version that a change affects: its minor version
-// and its folder.
-type installedVersion struct {
-	minor string
-	dir   string
-}
-
-// iniPath returns the path of the php.ini of v.
-func (v installedVersion) iniPath() string {
-	return filepath.Join(v.dir, "php.ini")
-}
-
 // target returns the path of the layer that a change to version edits,
 // and the versions it affects: every installed one for the global layer,
 // "", and otherwise version alone, which must be installed.
-func (s *Service) target(version string) (string, []installedVersion, error) {
+func (s *Service) target(version string) (string, []build, error) {
 	installed, err := s.home.Installed()
 	if err != nil {
 		return "", nil, err
@@ -209,8 +193,8 @@ func (s *Service) target(version string) (string, []installedVersion, error) {
 }
 
 // folders returns each of minors with its folder.
-func (s *Service) folders(minors []string) ([]installedVersion, error) {
-	versions := make([]installedVersion, 0, len(minors))
+func (s *Service) folders(minors []string) ([]build, error) {
+	versions := make([]build, 0, len(minors))
 
 	for _, minor := range minors {
 		dir, err := s.home.VersionPath(minor)
@@ -218,7 +202,7 @@ func (s *Service) folders(minors []string) ([]installedVersion, error) {
 			return nil, err
 		}
 
-		versions = append(versions, installedVersion{minor: minor, dir: dir})
+		versions = append(versions, build{minor: minor, dir: dir})
 	}
 
 	return versions, nil
@@ -242,7 +226,7 @@ func (c Change) edit(path string, text []byte) ([]byte, error) {
 // checkHandEdits returns an *EditedError for the first of versions whose
 // php.ini was edited by hand (Writing safely, step 3). A version without
 // a php.ini has no edit to lose.
-func checkHandEdits(versions []installedVersion) error {
+func checkHandEdits(versions []build) error {
 	for _, v := range versions {
 		text, err := os.ReadFile(v.iniPath())
 		if errors.Is(err, fs.ErrNotExist) {
@@ -282,7 +266,7 @@ func (l layers) read(path string) (Layer, error) {
 // stagedIni is the new php.ini of one version, in a temporary file of its
 // folder that PHP started cleanly with.
 type stagedIni struct {
-	version installedVersion
+	build   build
 	temp    string
 	skipped []SkippedExtension
 }
@@ -291,7 +275,7 @@ type stagedIni struct {
 // of its folder, and checks that PHP starts cleanly with it (Writing
 // safely, steps 4 and 5). On the first failure it removes every temporary
 // file it wrote.
-func (s *Service) stage(ctx context.Context, versions []installedVersion, l layers) ([]stagedIni, error) {
+func (s *Service) stage(ctx context.Context, versions []build, l layers) ([]stagedIni, error) {
 	global, err := l.read(s.home.GlobalLayerPath())
 	if err != nil {
 		return nil, err
@@ -311,10 +295,10 @@ func (s *Service) stage(ctx context.Context, versions []installedVersion, l laye
 	return staged, nil
 }
 
-// stageVersion writes the new php.ini of v into a temporary file of its
+// stageVersion writes the new php.ini of b into a temporary file of its
 // folder, and checks that PHP starts cleanly with it.
-func (s *Service) stageVersion(ctx context.Context, v installedVersion, global Layer, l layers) (stagedIni, error) {
-	layerPath, err := s.home.LayerPath(v.minor)
+func (s *Service) stageVersion(ctx context.Context, b build, global Layer, l layers) (stagedIni, error) {
+	layerPath, err := s.home.LayerPath(b.minor)
 	if err != nil {
 		return stagedIni{}, err
 	}
@@ -324,86 +308,17 @@ func (s *Service) stageVersion(ctx context.Context, v installedVersion, global L
 		return stagedIni{}, err
 	}
 
-	text, skipped, err := renderVersion(v, global, version)
+	base, merged, err := b.mergeLayers(global, version)
 	if err != nil {
 		return stagedIni{}, err
 	}
 
-	temp, err := writeTemp(v.dir, text)
+	temp, err := b.stageIni(ctx, render(base, b.extDir(), merged))
 	if err != nil {
 		return stagedIni{}, err
 	}
 
-	if err := checkStartup(ctx, v, temp); err != nil {
-		return stagedIni{}, errors.Join(err, os.Remove(temp))
-	}
-
-	return stagedIni{version: v, temp: temp, skipped: skipped}, nil
-}
-
-// renderVersion returns the php.ini that the layers give v, with the
-// extensions that its ext folder holds, and the extensions it skips.
-func renderVersion(v installedVersion, global, version Layer) ([]byte, []SkippedExtension, error) {
-	ext := filepath.Join(v.dir, "ext")
-
-	dlls, err := readDLLs(ext)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	merged, err := merge(v.minor, global, version, dlls)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	base, err := os.ReadFile(filepath.Join(v.dir, "php.ini-development"))
-	if err != nil {
-		return nil, nil, fmt.Errorf("read the base php.ini of %s: %w", v.minor, err)
-	}
-
-	return render(base, ext, merged), merged.skipped, nil
-}
-
-// writeTemp writes text into a new file of dir whose name starts with
-// .tmp-, synced to disk, so a rename over php.ini never leaves it empty
-// after a crash, and home.Clean removes the file when a run stops before
-// its rename. It returns the path of the file.
-func writeTemp(dir string, text []byte) (string, error) {
-	file, err := os.CreateTemp(dir, ".tmp-php.ini-*")
-	if err != nil {
-		return "", fmt.Errorf("create a temporary php.ini in %s: %w", dir, err)
-	}
-
-	if err := errors.Join(writeSynced(file, text), file.Close()); err != nil {
-		return "", fmt.Errorf("write %s: %w", file.Name(), errors.Join(err, os.Remove(file.Name())))
-	}
-
-	return file.Name(), nil
-}
-
-// writeSynced writes text to file and syncs it to disk.
-func writeSynced(file *os.File, text []byte) error {
-	if _, err := file.Write(text); err != nil {
-		return err
-	}
-
-	return file.Sync()
-}
-
-// checkStartup checks that PHP of v starts cleanly with the php.ini at
-// ini. A PHP that complains gives a *CheckError; one that does not run at
-// all gives the error of the run.
-func checkStartup(ctx context.Context, v installedVersion, ini string) error {
-	err := phpexec.New(filepath.Join(v.dir, "php.exe")).CheckStartup(ctx, ini)
-	if startup, ok := errors.AsType[*phpexec.StartupError](err); ok {
-		return &CheckError{Version: v.minor, Err: startup}
-	}
-
-	if err != nil {
-		return fmt.Errorf("check the php.ini of %s: %w", v.minor, err)
-	}
-
-	return nil
+	return stagedIni{build: b, temp: temp, skipped: merged.skipped}, nil
 }
 
 // removeStaged removes the temporary file of each of staged.
@@ -417,16 +332,6 @@ func removeStaged(staged []stagedIni) error {
 	return errors.Join(errs...)
 }
 
-// writeLayerText writes text as the layer file at path in one step, and
-// creates the config folder for a first layer.
-func writeLayerText(path string, text []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-		return fmt.Errorf("create the folder of %s: %w", path, err)
-	}
-
-	return home.WriteFile(path, text)
-}
-
 // commit renames each staged php.ini over the old one (Writing safely,
 // steps 6 and 7). A rename that fails leaves its version the old php.ini,
 // and the next versions still get theirs.
@@ -438,14 +343,14 @@ func commit(staged []stagedIni) (ApplyResult, error) {
 	)
 
 	for _, next := range staged {
-		err := os.Rename(next.temp, next.version.iniPath())
+		err := os.Rename(next.temp, next.build.iniPath())
 		if err != nil {
-			kept = append(kept, next.version.minor)
+			kept = append(kept, next.build.minor)
 			errs = append(errs, err, os.Remove(next.temp))
 		}
 
 		result.Versions = append(result.Versions, VersionResult{
-			Version: next.version.minor, Written: err == nil, Skipped: next.skipped,
+			Version: next.build.minor, Written: err == nil, Skipped: next.skipped,
 		})
 	}
 

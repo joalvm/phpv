@@ -3,7 +3,6 @@ package phpini
 import (
 	"bytes"
 	"errors"
-	"os"
 	"strings"
 	"testing"
 
@@ -53,16 +52,7 @@ func TestApply_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 		t.Errorf("php.ini of 8.5 = %q, want gd", text)
 	}
 
-	entries, err := os.ReadDir(versionFolder(t, h, "8.4"))
-	if err != nil {
-		t.Fatalf("list the folder of 8.4: %v", err)
-	}
-
-	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), ".tmp-") {
-			t.Errorf("folder of 8.4 holds %s, want no temporary file left", entry.Name())
-		}
-	}
+	assertNoTempFiles(t, versionFolder(t, h, "8.4"))
 }
 
 func TestApply_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
