@@ -85,7 +85,7 @@ file internal/phpini/errors.go
 matches internal/phpini/layer_file.go /^func ReadLayer\(path string\) \(Layer, error\)/
 ```
 
-### [ ] Task 2: the line editor
+### [x] Task 2: the line editor
 
 **Goal:** phpv can turn an extension on or off, or set or remove a setting, in a layer file, and the user's comments and order survive.
 
@@ -190,3 +190,5 @@ matches internal/phpini/generate.go /^func \(\w+ \*Service\) Generate\(ctx conte
 ```
 
 ## Debts
+
+- A layer file that starts with a UTF-8 byte order mark is a syntax error for go-toml v2.4.3, so `ReadLayer` rejects it with `ErrSyntax`, though Windows tools write one, like PowerShell 5.1's `Set-Content -Encoding UTF8`; the spec does not say whether phpv accepts it, and the line editor would then have to keep it.

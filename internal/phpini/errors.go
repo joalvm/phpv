@@ -5,8 +5,8 @@ import (
 	"fmt"
 )
 
-// The rules of the layer format. A *LayerError wraps the one a layer file
-// breaks, so a command picks its message with errors.Is.
+// What a layer file, or an edit of one, gets wrong. A *LayerError wraps
+// one of them, so a command picks its message with errors.Is.
 var (
 	// ErrSyntax is text that is not valid TOML.
 	ErrSyntax = errors.New("not valid TOML")
@@ -34,10 +34,15 @@ var (
 	ErrLineBreak = errors.New("a value with a line break")
 	// ErrDoubleQuote is a setting value with a double quote.
 	ErrDoubleQuote = errors.New("a value with a double quote")
+	// ErrUnsafeEdit is an edit that the line editor cannot make without
+	// changing more than its key, like one of a value that runs over two
+	// lines. The text of the layer stays as it was.
+	ErrUnsafeEdit = errors.New("an edit that does not read back as asked")
 )
 
-// LayerError is a layer file that breaks a rule of the layer format. It
-// matches the sentinel of the rule through errors.Is.
+// LayerError is a layer file that breaks a rule of the layer format, or an
+// edit of one that phpv refuses. It matches the sentinel of the rule
+// through errors.Is.
 type LayerError struct {
 	// Path is the layer file.
 	Path string
