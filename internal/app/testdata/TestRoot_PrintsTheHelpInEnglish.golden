@@ -9,9 +9,9 @@ Commands:
   help        Show the help of any command
 
 Flags:
-  -h, --help[=true|false]      Show the help of a command
-      --json[=true|false]      Print the result, or the error, as JSON on stdout
-      --verbose[=true|false]   Show the full chain of an error
-      --version[=true|false]   Show the version of phpv
+  -h, --help      Show the help of a command
+      --json      Print the result, or the error, as JSON on stdout
+      --verbose   Show the full chain of an error
+      --version   Show the version of phpv
 
 Run phpv [command] --help for more about a command.
