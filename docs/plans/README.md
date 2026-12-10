@@ -16,13 +16,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** nothing.
 - **Status:** `done`
 
-### [ ] 02. The phpv command, in two languages
+### [x] 02. The phpv command, in two languages
 
-- **Delivers:** the `phpv` command with its help, `--version` and shell completion. Every text comes in English and Spanish, chosen from `PHPV_LANG`, the shell or Windows. Errors print as one line that says what happened and what to do, `--json` gives scripts a stable shape, and the exit codes are 0, 1 and 2.
+- **Delivers:** the `phpv` command with its help, `--version`, `help` and shell completion for PowerShell, bash, zsh and fish. Every text comes in English and Spanish, chosen from `PHPV_LANG`, the shell or the Windows UI language, through `internal/i18n`, and a test keeps both catalogs of each package in step. Errors print through `internal/console` as one line that says what happened and what to do, `--json` gives results and errors a stable shape with an English `code`, `--verbose` adds the error chain, and the exit codes are 0, 1 and 2.
 - **For users:** `phpv` installs and answers in their language, with nothing to manage yet.
-- **Plan:** [02-the-phpv-command.md](02-the-phpv-command.md)
 - **Needs:** 01.
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [ ] 03. Windows platform
 
@@ -83,6 +82,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 09.
 - **Status:** `no plan`
 - **Before its plan:** the spec lists the folders and files of a PowerShell phpv installation that the migration finds, keeps or removes.
+- **Also:** started from Explorer instead of a terminal, `phpv.exe` shows cobra's English `MousetrapHelpText`. This part decides what phpv says there, from the catalogs.
 
 ### [ ] 11. Configuration screen
 
