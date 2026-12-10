@@ -62,7 +62,7 @@ Out of scope: a third language; plural forms (the spec words texts to avoid them
 
 ## Tasks
 
-### [ ] Task 1: the check of translation files
+### [x] Task 1: the check of translation files
 
 **Goal:** a test can tell whether a folder of translation files is complete against English, for any list of languages, before any text moves.
 
