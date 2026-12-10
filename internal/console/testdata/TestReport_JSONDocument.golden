@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "usage",
+    "message": "unknown flag --bogus",
+    "hint": "Run phpv --help"
+  }
+}

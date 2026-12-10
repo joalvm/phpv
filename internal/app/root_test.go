@@ -1,0 +1,86 @@
+package app_test
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestRoot_PrintsTheHelpInEnglish(t *testing.T) {
+	t.Parallel()
+
+	got := runPhpv(t, nil)
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv = exit %d, stderr %q, want exit 0 and no stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+}
+
+func TestRoot_PrintsTheHelpInSpanish(t *testing.T) {
+	t.Parallel()
+
+	got := runPhpv(t, spanish())
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv = exit %d, stderr %q, want exit 0 and no stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+}
+
+func TestRoot_HelpFlagAndHelpCommandPrintTheSameHelp(t *testing.T) {
+	t.Parallel()
+
+	bare := runPhpv(t, spanish())
+
+	for _, args := range [][]string{{"--help"}, {"-h"}, {"help"}} {
+		got := runPhpv(t, spanish(), args...)
+		if got.code != 0 || got.stdout != bare.stdout {
+			t.Errorf("phpv %v = exit %d, stdout %q, want exit 0 and the help of phpv", args, got.code, got.stdout)
+		}
+	}
+}
+
+func TestRoot_HelpOfASubcommand(t *testing.T) {
+	t.Parallel()
+
+	got := runPhpv(t, spanish(), "help", "completion")
+	if got.code != 0 {
+		t.Fatalf("phpv help completion exit = %d, want 0; stderr %q", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+}
+
+func TestRoot_PrintsItsVersion(t *testing.T) {
+	t.Parallel()
+
+	got := runPhpv(t, nil, "--version")
+	if got.code != 0 || got.stdout != "phpv (devel)\n" {
+		t.Errorf("phpv --version = exit %d, stdout %q, want exit 0 and %q", got.code, got.stdout, "phpv (devel)\n")
+	}
+}
+
+func TestRoot_PrintsTheCompletionOfEachShell(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		shell string
+		mark  string
+	}{
+		{shell: "powershell", mark: "Register-ArgumentCompleter"},
+		{shell: "bash", mark: "complete -o default -F __start_phpv phpv"},
+		{shell: "zsh", mark: "#compdef phpv"},
+		{shell: "fish", mark: "complete -c phpv"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.shell, func(t *testing.T) {
+			t.Parallel()
+
+			got := runPhpv(t, nil, "completion", tc.shell)
+			if got.code != 0 || !strings.Contains(got.stdout, tc.mark) {
+				t.Errorf("phpv completion %s = exit %d, want exit 0 and a script with %q", tc.shell, got.code, tc.mark)
+			}
+		})
+	}
+}

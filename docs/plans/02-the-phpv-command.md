@@ -127,7 +127,7 @@ Keys of `console`: `console.unexpected`, that something went wrong that phpv did
 
 ## Tasks
 
-### [ ] Task 1: Language choice and catalogs
+### [x] Task 1: Language choice and catalogs
 
 - **Goal:** phpv knows which language to speak and can look up any text of any catalog in it.
 - **Delivery:** `internal/i18n` (`i18n.go`, `choose.go`, `compare.go`) and `internal/platform` (`doc.go`, `ui_language_windows.go`, `ui_language_other.go`), with the contracts of [Language](#language).
@@ -152,7 +152,7 @@ contains internal/platform/ui_language_windows.go "golang.org/x/sys/windows"
 contains internal/platform/ui_language_other.go "//go:build !windows"
 ```
 
-### [ ] Task 2: Results and user errors
+### [x] Task 2: Results and user errors
 
 - **Goal:** a command can print a result and report any error in the shape and with the exit code the spec gives, in either language and either mode.
 - **Delivery:** `internal/console` (`console.go`, `user_error.go`, `report.go`, and its two catalogs), with the contracts of [Output and user errors](#output-and-user-errors).
@@ -177,7 +177,7 @@ contains internal/console/messages_es.go "console.unexpected_hint"
 matches internal/console/testdata /"hint"/
 ```
 
-### [ ] Task 3: The root command
+### [x] Task 3: The root command
 
 - **Goal:** `phpv` builds and runs, and prints its help, its version and its completion scripts in the chosen language.
 - **Delivery:**
@@ -207,7 +207,7 @@ contains internal/app/messages_es.go "app.completion_long"
 matches internal/app/testdata /phpv/
 ```
 
-### [ ] Task 4: Global flags and bad usage
+### [x] Task 4: Global flags and bad usage
 
 - **Goal:** scripts get JSON and stable codes, people get the whole error with `--verbose`, and a mistyped command exits 2 with a message in their language.
 - **Delivery:** `internal/app/flags.go` and `internal/app/usage.go`, with the rest of [The command](#the-command): `--json` and `--verbose` as global flags, `--version --json`, and every usage row, with the usage keys in both catalogs.
@@ -234,3 +234,7 @@ matches cmd/phpv/main_test.go /--bogus/
 ```
 
 ## Debts
+
+- `console.UserError` carries `HintArgs` besides the message arguments of [Output and user errors](#output-and-user-errors): `app.usage_hint` takes the command path, so a hint needs arguments of its own.
+- pflag v1.1.0 prints every bool flag in the help as `--name[=true|false]`, cobra's own help flag included. The help reads `--json[=true|false]` in both languages; hiding it takes a custom flag value type, which no part plans.
+- cobra prints an English text, `cobra.MousetrapHelpText`, when `phpv.exe` is started from Explorer instead of a terminal. No catalog covers it, and changing it means writing a package variable of cobra from `app`.

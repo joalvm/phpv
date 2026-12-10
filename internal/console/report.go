@@ -1,0 +1,77 @@
+package console
+
+import (
+	"errors"
+	"fmt"
+)
+
+// Exit codes of phpv.
+const (
+	ExitOK    = 0
+	ExitError = 1
+	ExitUsage = 2
+)
+
+// CodeUnexpected is the code of an error that no table maps.
+const CodeUnexpected = "unexpected"
+
+type errorDocument struct {
+	Error errorBody `json:"error"`
+}
+
+type errorBody struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Hint    string `json:"hint"`
+}
+
+// Report prints err as the user reads it and returns the exit code: 0
+// for nil, ExitUsage for bad usage, ExitError otherwise. A user error
+// already in the chain wins; then the first row of table that matches;
+// then the unexpected error.
+//
+// A write that fails here has no stream left to report to, and the exit
+// code already says the command failed, so Report does not return it.
+func (c *Console) Report(err error, table Table) int {
+	if err == nil {
+		return ExitOK
+	}
+
+	user := userError(err, table)
+	message := c.opts.Translator.Text(user.MessageKey, user.MessageArgs...)
+	hint := c.opts.Translator.Text(user.HintKey, user.HintArgs...)
+
+	if c.opts.JSON {
+		_ = c.writeJSON(errorDocument{Error: errorBody{Code: user.Code, Message: message, Hint: hint}})
+	} else {
+		_, _ = fmt.Fprintf(c.opts.Stderr, "phpv: %s. %s.\n", message, hint)
+	}
+
+	if c.opts.Verbose {
+		_, _ = fmt.Fprintf(c.opts.Stderr, "phpv: error chain: %v\n", err)
+	}
+
+	if user.BadUsage {
+		return ExitUsage
+	}
+
+	return ExitError
+}
+
+func userError(err error, table Table) *UserError {
+	if user, ok := errors.AsType[*UserError](err); ok {
+		return user
+	}
+
+	for _, row := range table {
+		if user, ok := row(err); ok {
+			return user
+		}
+	}
+
+	return &UserError{
+		Code:       CodeUnexpected,
+		MessageKey: "console.unexpected",
+		HintKey:    "console.unexpected_hint",
+	}
+}

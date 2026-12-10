@@ -1,0 +1,17 @@
+phpv instala las builds oficiales de PHP para Windows y cambia la versión activa a través de una carpeta del PATH. Genera el php.ini de cada versión a partir de capas, una global y una por versión, así que un ajuste escrito una vez llega a todas las versiones. Composer siempre se ejecuta con el PHP activo.
+
+Uso:
+  phpv [flags]
+  phpv [command]
+
+Comandos:
+  completion  Imprime el script de autocompletado de una shell
+  help        Muestra la ayuda de cualquier comando
+
+Opciones:
+  -h, --help[=true|false]      Muestra la ayuda de un comando
+      --json[=true|false]      Imprime el resultado, o el error, como JSON en stdout
+      --verbose[=true|false]   Muestra la cadena completa de un error
+      --version[=true|false]   Muestra la versión de phpv
+
+Ejecuta phpv [command] --help para saber más de un comando.
