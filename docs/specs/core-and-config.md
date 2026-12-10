@@ -394,7 +394,7 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 
 ### Junction
 
-`%PHPV_HOME%\current` is a junction ([D9](#d9-one-global-active-version-through-a-junction)). phpv creates it when it is missing. It points an existing junction at another version by rewriting its target in place, in one step, so `current` never disappears in between; the PowerShell phpv deleted it and created a new one. On other systems, until sub-project 4, a symbolic link has the same role, switched by renaming a new link over the old one, so the portable tests run everywhere.
+`%PHPV_HOME%\current` is a junction ([D9](#d9-one-global-active-version-through-a-junction)). phpv creates it when it is missing. It points an existing junction at another version by rewriting its target in place, in one step, so `current` never disappears in between; the PowerShell phpv deleted it and created a new one. On other systems, until sub-project 4, a symbolic link has the same role, switched by renaming a new link over the old one, so the portable tests run everywhere. On macOS, a `stat` that follows the link while the new one is renamed over it can fail with `EINVAL`, though the link never goes missing; sub-project 4 decides whether those systems need another switch.
 
 ### The user PATH
 

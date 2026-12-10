@@ -1,0 +1,194 @@
+package platform
+
+import (
+	"errors"
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+)
+
+// UserEnvironmentKey is the registry key, below HKEY_CURRENT_USER, where
+// Windows keeps the user environment.
+const UserEnvironmentKey = "Environment"
+
+// pathValue is the registry value that holds the user PATH.
+const pathValue = "Path"
+
+// The message that tells every top-level window that the environment
+// changed. x/sys/windows declares none of these.
+const (
+	hwndBroadcast   = 0xFFFF
+	wmSettingChange = 0x001A
+	smtoAbortIfHung = 0x0002
+	// broadcastTimeout is how long, in milliseconds, each window may take
+	// to answer before phpv stops waiting for it.
+	broadcastTimeout = 1000
+)
+
+// UserEnv reads and changes the user environment that Windows keeps in a
+// registry key below HKEY_CURRENT_USER.
+type UserEnv struct {
+	subkey string
+	// expand expands the variables of a PATH entry, only to compare it.
+	expand func(string) string
+}
+
+// NewUserEnv returns the user environment kept in
+// HKEY_CURRENT_USER\<subkey>: UserEnvironmentKey in production, a
+// throwaway key in tests.
+func NewUserEnv(subkey string) UserEnv {
+	return UserEnv{subkey: subkey, expand: expandVariables}
+}
+
+// PrependPath puts each of dirs that the user PATH lacks at its front, in
+// the order given, and reports whether it wrote. The PATH is read raw and
+// written back as REG_EXPAND_SZ, so the variables of the other entries,
+// like %USERPROFILE%, stay unexpanded, and its empty entries are dropped.
+// An entry names the same folder as a dir when both match without case
+// and without a trailing \, once their variables are expanded.
+func (e UserEnv) PrependPath(dirs ...string) (bool, error) {
+	return e.changePath(func(entries []string) ([]string, bool) {
+		var front []string
+
+		for _, dir := range dirs {
+			if e.hasFolder(entries, dir) || e.hasFolder(front, dir) {
+				continue
+			}
+
+			front = append(front, dir)
+		}
+
+		return append(front, entries...), len(front) > 0
+	})
+}
+
+// RemoveFromPath takes out of the user PATH every entry that names one of
+// dirs, with the comparison of PrependPath, keeps the others raw and in
+// order, and reports whether it wrote.
+func (e UserEnv) RemoveFromPath(dirs ...string) (bool, error) {
+	return e.changePath(func(entries []string) ([]string, bool) {
+		kept := slices.DeleteFunc(slices.Clone(entries), func(entry string) bool {
+			return e.hasFolder(dirs, entry)
+		})
+
+		return kept, len(kept) < len(entries)
+	})
+}
+
+// SetVariable saves the user variable name as REG_EXPAND_SZ, like the
+// PATH, so a value written with variables expands in new processes.
+func (e UserEnv) SetVariable(name, value string) error {
+	key, err := e.open()
+	if err != nil {
+		return err
+	}
+
+	err = key.SetExpandStringValue(name, value)
+	if err != nil {
+		err = fmt.Errorf("write the user variable %s: %w", name, err)
+	}
+
+	return errors.Join(err, key.Close())
+}
+
+// BroadcastEnvironmentChange tells every top-level window that the user
+// environment changed, so new terminals and Explorer read it again; open
+// terminals keep their old PATH. Each window gets broadcastTimeout to
+// answer and a hung one gets none, so no window blocks phpv.
+func BroadcastEnvironmentChange() error {
+	sendMessageTimeout := windows.NewLazySystemDLL("user32.dll").NewProc("SendMessageTimeoutW")
+	if err := sendMessageTimeout.Find(); err != nil {
+		return fmt.Errorf("broadcast the change of the user environment: %w", err)
+	}
+
+	area, err := windows.UTF16PtrFromString("Environment")
+	if err != nil {
+		return fmt.Errorf("broadcast the change of the user environment: %w", err)
+	}
+
+	var result uintptr
+
+	sent, _, err := sendMessageTimeout.Call(hwndBroadcast, wmSettingChange, 0,
+		uintptr(unsafe.Pointer(area)), smtoAbortIfHung, broadcastTimeout,
+		uintptr(unsafe.Pointer(&result)))
+	if sent == 0 {
+		return fmt.Errorf("broadcast the change of the user environment: %w", err)
+	}
+
+	return nil
+}
+
+// changePath reads the user PATH raw, lets change edit its entries, and
+// writes them back only when change reports that it changed them.
+func (e UserEnv) changePath(change func(entries []string) ([]string, bool)) (written bool, err error) {
+	key, err := e.open()
+	if err != nil {
+		return false, err
+	}
+
+	defer func() { err = errors.Join(err, key.Close()) }()
+
+	raw, _, err := key.GetStringValue(pathValue)
+	if err != nil && !errors.Is(err, registry.ErrNotExist) {
+		return false, fmt.Errorf("read the user PATH: %w", err)
+	}
+
+	entries, changed := change(splitPathList(raw))
+	if !changed {
+		return false, nil
+	}
+
+	if err := key.SetExpandStringValue(pathValue, strings.Join(entries, ";")); err != nil {
+		return false, fmt.Errorf("write the user PATH: %w", err)
+	}
+
+	return true, nil
+}
+
+func (e UserEnv) open() (registry.Key, error) {
+	key, err := registry.OpenKey(registry.CURRENT_USER, e.subkey, registry.QUERY_VALUE|registry.SET_VALUE)
+	if err != nil {
+		return 0, fmt.Errorf(`open HKEY_CURRENT_USER\%s: %w`, e.subkey, err)
+	}
+
+	return key, nil
+}
+
+// hasFolder reports whether one of entries names the folder dir.
+func (e UserEnv) hasFolder(entries []string, dir string) bool {
+	want := e.folderKey(dir)
+
+	return slices.ContainsFunc(entries, func(entry string) bool {
+		return strings.EqualFold(e.folderKey(entry), want)
+	})
+}
+
+// folderKey is what two entries that name the same folder share, but for
+// case: their variables expanded and no trailing \.
+func (e UserEnv) folderKey(entry string) string {
+	return filepath.Clean(e.expand(entry))
+}
+
+// splitPathList splits a PATH at ; and drops its empty entries.
+func splitPathList(raw string) []string {
+	return slices.DeleteFunc(strings.Split(raw, ";"), func(entry string) bool {
+		return entry == ""
+	})
+}
+
+// expandVariables expands the %VARIABLES% of a PATH entry with the
+// environment of phpv. An entry that does not expand is compared as it is
+// written.
+func expandVariables(entry string) string {
+	expanded, err := registry.ExpandString(entry)
+	if err != nil {
+		return entry
+	}
+
+	return expanded
+}
