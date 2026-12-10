@@ -294,7 +294,7 @@ phpv composer update            download the latest stable composer.phar if newe
 
 - **Scope.** `ext` and `ini` change the global layer. `--php 8.4` changes the 8.4 layer instead. The flag is `--php`, not `--version`, because `phpv --version` prints phpv's own version.
 - **Target version.** `--php` must name an installed version; any other value stops with exit code 1. Turning off an extension that a version lacks writes `false` and prints a notice, because it is harmless. Turning one on follows [Rendering php.ini](#rendering-phpini).
-- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on every command that regenerates `php.ini`, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. `--no-color` turns color off, as does the `NO_COLOR` environment variable. `--verbose` shows the full error chain and PHP's output.
+- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on every command that regenerates `php.ini`, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. A question reads one line: Enter or a yes word of the language answers yes, and anything else, or the end of input, answers no. Without a terminal on stdin, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. `--no-color` turns color off, as does the `NO_COLOR` environment variable. `--verbose` shows the full error chain and PHP's output.
 - **No arguments.** `phpv` alone opens `phpv config` in an interactive terminal, and prints the help otherwise.
 - **Completion.** `phpv completion powershell|bash|zsh|fish`.
 - **Exit codes.** 0 success, 1 error, 2 bad usage.
@@ -330,7 +330,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
 
 1. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
 2. With a minor version, it must be installed; otherwise stop and suggest `phpv install <minor>`. Without one, update every installed version; with none installed, stop and suggest `phpv install`.
-3. Read the release index once.
+3. Read the release index once. Before any download, check the `php.ini` of every version that has a newer patch, as [Writing safely](#writing-safely), step 3, does: when one was edited by hand, stop and name it. `--force` overwrites it.
 4. For each version: when its installed patch is the latest, say that it is up to date, and go on with the next version.
 5. Stage the new patch as `phpv install` does. Then copy into its `ext` folder every DLL of the old `ext` folder that the new build lacks, like a `php_xdebug.dll` added by hand, until sub-project 2 manages them. `php.ini` is generated from the layers, never copied.
 6. Set the old folder aside. A `php.exe` that runs from it keeps running. When Windows refuses, as when a terminal has its current folder inside it, remove the staging folder, report that this version keeps its patch and how to free its folder, and go on with the next version.

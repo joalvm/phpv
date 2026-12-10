@@ -63,7 +63,8 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Delivers:** `phpv install`, `update`, `use`, `list`, `current` and `uninstall`, with a generated `php.ini` from the first install, and the offer to install the VC++ runtime when it is missing. Questions get their answer from `--yes` in scripts, and `--force` lets `update` overwrite a `php.ini` edited by hand. The real end-to-end tests start here, against downloads.php.net, every night.
 - **For users:** everything the PowerShell phpv does with versions, in one binary.
 - **Needs:** 03, 07.
-- **Status:** `no plan`
+- **Plan:** [08-versions.md](08-versions.md)
+- **Status:** `planned`
 
 ### [ ] 09. Extensions and settings
 
