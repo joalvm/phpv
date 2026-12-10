@@ -380,7 +380,7 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 ### The release index
 
 1. Read two HTML listings: `releases/`, with the latest patch of each minor version still built, and `releases/archives/`, with earlier patches. On 2026-12-09, `releases/` listed 7.4 to 8.6, and `archives/` listed 183 NTS x64 builds, the current ones included.
-2. Find every file name of the form `php-<major>.<minor>.<patch>-nts-Win32-<compiler>-x64.zip`, where `<compiler>` is `vc` or `vs` and digits, like `vc15`, `vs16`, `vs17` or `vs18`. A later compiler of that form is accepted too. Debug packs, developer packs, thread-safe builds and 32-bit builds do not match.
+2. Find every file name of the form `php-<major>.<minor>.<patch>-nts-Win32-<compiler>-x64.zip`, where `<compiler>` is `vc` or `vs` and digits, like `vc15`, `vs16`, `vs17` or `vs18`, in any case: `archives/` writes `VC14` and `VC15` for PHP 7.0 to 7.3, and the PowerShell phpv matched them too. A later compiler of that form is accepted too, but none older than `vc14`: PHP 5.5 and 5.6, built with `VC11`, need the VC++ 2012 runtime, which phpv does not check. Debug packs, developer packs, thread-safe builds, 32-bit builds and republished builds, with a suffix like `-1` after the patch, do not match; on 2026-12-09 no republished build was the latest patch of its minor version.
 3. A patch listed in `releases/` comes from there. `archives/` adds only the patches that `releases/` lacks.
 4. When one patch has builds for two compilers, the higher compiler number wins. The PowerShell phpv took the first one listed.
 5. The latest patch of a minor version is the highest patch number, compared as numbers: 8.5.13 is newer than 8.5.9.
@@ -388,7 +388,7 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 
 ### Checksums
 
-`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A build of `archives/` has no line, so its download depends on HTTPS only, as in the PowerShell phpv.
+`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A build of `archives/` has no line, so its download depends on HTTPS only, as in the PowerShell phpv; so does a build of `releases/` without its line. A line phpv cannot read stops the index, so a change of format never turns the check off.
 
 ## Windows platform
 
@@ -495,7 +495,7 @@ Every change to a layer follows the same steps. The layers are the source of tru
 2. Apply the change to the layer in memory. The layer file does not change yet.
 3. For each affected version, if the current `php.ini` hash does not match, stop: someone edited it by hand. Suggest `phpv ini import`, or `--force` to overwrite.
 4. For each affected version, render the new `php.ini` into a temporary file in the version folder, and run `php.exe -c <temporary file> -d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "echo 1;"`.
-5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`.
+5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`. A deprecation passes, even one that names `PHP Startup`, like `Deprecated: PHP Startup: Directive 'report_memleaks' is deprecated`: PHP 8.5 still starts.
 6. Otherwise, write the layer file, then rename each temporary file over its `php.ini`. Each write is one atomic step.
 7. If a rename fails, for example because a file is locked, phpv names the versions that kept their old `php.ini`. Running the same command again finishes the job, because every command regenerates from the layers.
 

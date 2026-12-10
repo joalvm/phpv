@@ -1,0 +1,69 @@
+package download
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// save writes body into a temporary file beside dest, checks its sum
+// against want when want is not empty, and renames it over dest. A
+// failure removes the temporary file.
+func save(body io.Reader, address, dest, want string) (err error) {
+	// A run that dies here leaves a .tmp-* file, which the next run
+	// removes, as it does every leftover of an interrupted run.
+	tmp, err := os.CreateTemp(filepath.Dir(dest), ".tmp-"+filepath.Base(dest)+"-*")
+	if err != nil {
+		return fmt.Errorf("save %s: %w", address, err)
+	}
+
+	defer func() {
+		if err == nil {
+			return
+		}
+
+		if removeErr := os.Remove(tmp.Name()); removeErr != nil {
+			err = errors.Join(err, removeErr)
+		}
+	}()
+
+	sum, err := fill(tmp, body)
+	if err != nil {
+		return fmt.Errorf("download %s: %w", address, err)
+	}
+
+	if want != "" && !strings.EqualFold(sum, want) {
+		return &ChecksumError{URL: address, Expected: want, Actual: sum}
+	}
+
+	if err := os.Rename(tmp.Name(), dest); err != nil {
+		return fmt.Errorf("save %s: %w", address, err)
+	}
+
+	return nil
+}
+
+// fill copies body into file, flushes it to the disk and closes it, and
+// returns the SHA-256 of what it wrote. The flush comes before the
+// rename, so the file that takes dest's place is never one the disk has
+// not stored yet. file is closed on every path: Windows removes no open
+// file.
+func fill(file *os.File, body io.Reader) (sum string, err error) {
+	defer closeInto(&err, file)
+
+	hash := sha256.New()
+	if _, err := io.Copy(io.MultiWriter(file, hash), body); err != nil {
+		return "", err
+	}
+
+	if err := file.Sync(); err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(hash.Sum(nil)), nil
+}
