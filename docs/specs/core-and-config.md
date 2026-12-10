@@ -495,7 +495,7 @@ Every change to a layer follows the same steps. The layers are the source of tru
 2. Apply the change to the layer in memory. The layer file does not change yet.
 3. For each affected version, if the current `php.ini` hash does not match, stop: someone edited it by hand. Suggest `phpv ini import`, or `--force` to overwrite.
 4. For each affected version, render the new `php.ini` into a temporary file in the version folder, and run `php.exe -c <temporary file> -d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "echo 1;"`.
-5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`.
+5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`. A deprecation passes, even one that names `PHP Startup`, like `Deprecated: PHP Startup: Directive 'report_memleaks' is deprecated`: PHP 8.5 still starts.
 6. Otherwise, write the layer file, then rename each temporary file over its `php.ini`. Each write is one atomic step.
 7. If a rename fails, for example because a file is locked, phpv names the versions that kept their old `php.ini`. Running the same command again finishes the job, because every command regenerates from the layers.
 
