@@ -28,6 +28,8 @@ it points to.
 - One branch, one change, one pull request, from a fresh `main`. The `git-workflow` skill gives the
   branch name, the title and the body.
 - The checks of `AGENTS.md` pass on your machine, and `ci.yml` passes on the pull request.
-- Every text a user reads is in English and Spanish, in the feature's two message catalogs.
+- Every text a user reads is in the translation files of every language, under
+  `internal/i18n/locales/`. A new language follows
+  [Messages and languages](docs/specs/core-and-config.md#messages-and-languages).
 - Pull requests are squashed into one commit on `main`, whose title and body are the pull
   request's.
