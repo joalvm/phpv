@@ -1,0 +1,325 @@
+# The rules of the go-code-style, go-architecture and go-testing skills,
+# as lint findings. The skills say why each rule exists; this file only
+# says how it is checked. A rule that no linter covers lives in
+# internal/conventions.
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - cyclop
+    - depguard
+    - dupl
+    - errcheck
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - forcetypeassert
+    - funlen
+    - gochecknoglobals
+    - gochecknoinits
+    - gocognit
+    - godox
+    - nilerr
+    - nolintlint
+    - revive
+    - thelper
+    - unused
+    - usetesting
+
+  settings:
+    cyclop:
+      max-complexity: 10
+
+    gocognit:
+      min-complexity: 15
+
+    funlen:
+      lines: 50
+      statements: 30
+
+    revive:
+      rules:
+        - name: file-length-limit
+          arguments:
+            - max: 300
+              skipComments: true
+              skipBlankLines: true
+        - name: max-control-nesting
+          arguments: [3]
+        - name: argument-limit
+          arguments: [5]
+        - name: function-result-limit
+          arguments: [3]
+        - name: indent-error-flow
+        - name: superfluous-else
+        - name: early-return
+        - name: flag-parameter
+        - name: error-naming
+
+    errorlint:
+      # %v stays possible when the cause is a detail callers must not
+      # depend on.
+      errorf: false
+
+    godox:
+      keywords: [TODO, FIXME, XXX, HACK]
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^fmt\.Print.*$
+          msg: only console and cmd/phpv write to the terminal
+        - pattern: ^os\.(Stdout|Stderr)$
+          msg: only console and cmd/phpv write to the terminal
+        - pattern: ^os\.Exit$
+          msg: only cmd/phpv decides the exit code
+
+    # Every rule skips tests and the test doubles of a <package>test
+    # subpackage, like phpexec/phpexectest.
+    depguard:
+      rules:
+        base-imports-no-feature:
+          files:
+            - "**/internal/home/**"
+            - "**/internal/phpbuild/**"
+            - "**/internal/download/**"
+            - "**/internal/phpexec/**"
+            - "**/internal/platform/**"
+            - "**/internal/console/**"
+            - "**/internal/i18n/**"
+            - "!$test"
+            - "!**/internal/*/*test/**"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: a base package never imports app
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: a base package never imports a feature
+            - pkg: github.com/joalvm/phpv/internal/phpini
+              desc: a base package never imports a feature
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: a base package never imports a feature
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: a base package never imports a feature
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: a base package never imports a feature
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: a base package never imports a feature
+
+        versions-imports:
+          files:
+            - "**/internal/versions/**"
+            - "!$test"
+            - "!**/internal/*/*test/**"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+              desc: versions may import only phpini and composer among features
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: versions may import only phpini and composer among features
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: versions may import only phpini and composer among features
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: versions may import only phpini and composer among features
+
+        phpini-imports:
+          files:
+            - "**/internal/phpini/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+              desc: the screen imports phpini, never the other way round
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: phpini may import only composer among features
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: phpini may import only composer among features
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: phpini may import only composer among features
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: phpini may import only composer among features
+
+        screen-imports:
+          files:
+            - "**/internal/phpini/screen/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: the screen imports phpini and base packages only
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: the screen imports phpini and base packages only
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: the screen imports phpini and base packages only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: the screen imports phpini and base packages only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: the screen imports phpini and base packages only
+
+        composer-imports:
+          files:
+            - "**/internal/composer/**"
+            - "!$test"
+            - "!**/internal/*/*test/**"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: composer imports no other feature
+            - pkg: github.com/joalvm/phpv/internal/phpini
+              desc: composer imports no other feature
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: composer imports no other feature
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: composer imports no other feature
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: composer imports no other feature
+
+        setup-imports:
+          files:
+            - "**/internal/setup/**"
+            - "!$test"
+            - "!**/internal/*/*test/**"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+              desc: setup may import only composer and phpini among features
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: setup may import only composer and phpini among features
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: setup may import only composer and phpini among features
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: setup may import only composer and phpini among features
+
+        doctor-imports:
+          files:
+            - "**/internal/doctor/**"
+            - "!$test"
+            - "!**/internal/*/*test/**"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+              desc: doctor may import only versions, phpini and composer among features
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: doctor may import only versions, phpini and composer among features
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: doctor may import only versions, phpini and composer among features
+
+        selfupdate-imports:
+          files:
+            - "**/internal/selfupdate/**"
+            - "!$test"
+            - "!**/internal/*/*test/**"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: selfupdate may import only composer among features
+            - pkg: github.com/joalvm/phpv/internal/phpini
+              desc: selfupdate may import only composer among features
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: selfupdate may import only composer among features
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: selfupdate may import only composer among features
+
+        process-only-in-phpexec-and-platform:
+          files:
+            - $all
+            - "!$test"
+            - "!**/internal/*/*test/**"
+            - "!**/internal/phpexec/**"
+            - "!**/internal/platform/**"
+          deny:
+            - pkg: os/exec
+              desc: only phpexec and platform start a process
+
+        http-only-in-download:
+          files:
+            - $all
+            - "!$test"
+            - "!**/internal/*/*test/**"
+            - "!**/internal/download/**"
+          deny:
+            - pkg: net/http
+              desc: every download goes through the download package
+
+        windows-calls-only-in-platform:
+          files:
+            - $all
+            - "!$test"
+            - "!**/internal/*/*test/**"
+            - "!**/internal/platform/**"
+          deny:
+            - pkg: syscall
+              desc: Windows calls stay behind the platform package
+            - pkg: unsafe
+              desc: Windows calls stay behind the platform package
+            - pkg: golang.org/x/sys/windows
+              desc: Windows calls stay behind the platform package
+
+        cobra-only-in-commands:
+          files:
+            - $all
+            - "!$test"
+            - "!**/internal/*/*test/**"
+            - "!**/internal/app/**"
+            - "!**/internal/{versions,phpini,composer,setup,doctor,selfupdate}/commands*.go"
+          deny:
+            - pkg: github.com/spf13/cobra
+              desc: cobra lives in app and in the commands*.go files of a feature
+
+        charm-only-in-screens:
+          files:
+            - $all
+            - "!$test"
+            - "!**/internal/*/*test/**"
+            - "!**/internal/*/screen/**"
+          deny:
+            - pkg: charm.land/bubbletea
+              desc: Bubble Tea lives in a screen subpackage, like phpini/screen
+            - pkg: charm.land/bubbles
+              desc: Bubbles lives in a screen subpackage, like phpini/screen
+            - pkg: charm.land/lipgloss
+              desc: Lip Gloss lives in a screen subpackage, like phpini/screen
+            - pkg: github.com/charmbracelet/bubbletea
+              desc: Bubble Tea lives in a screen subpackage, like phpini/screen
+            - pkg: github.com/charmbracelet/bubbles
+              desc: Bubbles lives in a screen subpackage, like phpini/screen
+            - pkg: github.com/charmbracelet/lipgloss
+              desc: Lip Gloss lives in a screen subpackage, like phpini/screen
+
+  exclusions:
+    rules:
+      # A table of cases is long by design, and test setup repeats on
+      # purpose. internal/conventions checks the size of a test file.
+      - path: _test\.go
+        linters: [funlen, dupl, forbidigo]
+      - path: _test\.go
+        linters: [revive]
+        text: file-length-limit
+      - path: internal/[^/]+/[^/]+test/
+        linters: [forbidigo]
+      - path: (cmd/phpv|internal/console)/
+        linters: [forbidigo]
+        text: only console and cmd/phpv write to the terminal
+      - path: cmd/phpv/
+        linters: [forbidigo]
+        text: only cmd/phpv decides the exit code
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/joalvm/phpv

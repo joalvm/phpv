@@ -65,7 +65,7 @@ Versions read from `proxy.golang.org` and the GitHub API on 2026-12-09.
 
 ## Tasks
 
-### [ ] Task 1: The module and its rules
+### [x] Task 1: The module and its rules
 
 - **Goal:** `go.mod` exists, every tool runs with `go tool`, and lint and `go test ./...` fail on code that breaks a rule of the skills.
 - **Delivery:**
