@@ -33,7 +33,7 @@ func stageBuild(t *testing.T, h home.Home, minor string, dlls map[string]platfor
 	return staging.Dir()
 }
 
-func TestGenerate_ChecksTheStagedDLLsAndPointsAtTheFinalFolder(t *testing.T) {
+func TestGenerate_ChecksTheStagedDLLsAndNamesNoStagingPath(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -59,11 +59,16 @@ func TestGenerate_ChecksTheStagedDLLsAndPointsAtTheFinalFolder(t *testing.T) {
 		t.Errorf("Edited of the generated php.ini = true, want false:\n%s", text)
 	}
 
-	final := filepath.Join(versionFolder(t, h, "8.5"), "ext")
-	for _, line := range []string{"extension_dir = " + iniString(final), "extension=gd", "zend_extension=opcache"} {
+	// PHP reads ext beside the php.exe that runs, so the same php.ini
+	// serves the staging folder, the version folder and current.
+	for _, line := range []string{`extension_dir = "ext"`, "extension=gd", "zend_extension=opcache"} {
 		if !strings.Contains(string(text), "\n"+line+"\n") {
 			t.Errorf("generated php.ini = %q, want the line %s", text, line)
 		}
+	}
+
+	if strings.Contains(string(text), filepath.Base(dir)) {
+		t.Errorf("generated php.ini = %q, want no path of the staging folder %s", text, dir)
 	}
 
 	if diff := cmp.Diff(installed, snapshot(t, versionFolder(t, h, "8.5"))); diff != "" {

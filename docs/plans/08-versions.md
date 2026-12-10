@@ -259,7 +259,7 @@ file .github/workflows/e2e-real.yml
 contains internal/app/e2e_real_test.go "//go:build e2e"
 ```
 
-### [ ] Task 8: a phpv folder with letters beyond ASCII
+### [x] Task 8: a phpv folder with letters beyond ASCII
 
 **Goal:** a user whose phpv folder has a letter beyond ASCII, like `C:\Users\José\AppData\Local\phpv`, installs a version whose extensions load.
 

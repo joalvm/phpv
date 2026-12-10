@@ -7,10 +7,6 @@ import (
 	"testing"
 )
 
-// testExtensionDir is the extension_dir of the rendering tests, with a
-// space and a letter beyond ASCII in the name of its user.
-const testExtensionDir = `C:\Users\Zoë Doe\AppData\Local\phpv\versions\8.5\ext`
-
 // readBase returns testdata/render/php.ini-development, a short stand-in
 // for the base of a build, with LF line endings and a final one.
 func readBase(t *testing.T) []byte {
@@ -65,7 +61,7 @@ func TestRender_AddsTheBlockAfterTheBase(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			got := render(base, testExtensionDir, renderedConfig())
+			got := render(base, renderedConfig())
 
 			if !bytes.HasPrefix(got, base) {
 				t.Errorf("render(%q) = %q, want the base unchanged at its start", base, got)
@@ -109,7 +105,7 @@ func TestRender_WritesValuesAsPHPReadsThem(t *testing.T) {
 		"quoted.url":              "phpstorm://open?file=%f&line=%l",
 	}}
 
-	got := render([]byte("[PHP]\n"), `\\server\share\phpv\versions\8.5\ext`, config)
+	got := render([]byte("[PHP]\n"), config)
 
 	assertGolden(t, got)
 }

@@ -119,7 +119,7 @@ func TestUpdate_MovesEveryVersionToItsLatestPatch(t *testing.T) {
 		dir := filepath.Join(h.VersionsDir(), minor)
 		ini := readText(t, filepath.Join(dir, "php.ini"))
 
-		if !strings.Contains(ini, "\nextension=curl\n") || !strings.Contains(ini, `extension_dir = "`+filepath.Join(dir, "ext")+`"`) {
+		if !strings.Contains(ini, "\nextension=curl\n") || !strings.Contains(ini, `extension_dir = "ext"`) {
 			t.Errorf("the php.ini of %s after update lacks curl or its extension_dir:\n%s", minor, ini)
 		}
 	}

@@ -2,7 +2,7 @@
 # the real PHP builds of downloads.php.net with the real system functions
 # of a Windows runner, so a change in downloads.php.net, or in what PHP
 # does with a generated php.ini, shows within a day. They download about
-# 70 MB, so they run every night, on demand, and on a push to main that
+# 100 MB, so they run every night, on demand, and on a push to main that
 # changes Go code, never in ci.yml. A workflow that a pull request adds
 # runs on demand only once it is on main.
 #

@@ -30,8 +30,8 @@ var (
 	// ErrSettingValue is a setting value that is not a string, a finite
 	// number or a boolean, like a date.
 	ErrSettingValue = errors.New("a setting value that is not a string, a number or a boolean")
-	// ErrExtensionDir is extension_dir, which phpv sets itself to the ext
-	// folder of each version.
+	// ErrExtensionDir is extension_dir, which phpv sets itself to ext, the
+	// folder beside php.exe.
 	ErrExtensionDir = errors.New("extension_dir, which phpv sets itself")
 	// ErrLineBreak is a setting value with a line break.
 	ErrLineBreak = errors.New("a value with a line break")

@@ -349,7 +349,7 @@ func (s *Service) stageVersion(ctx context.Context, b build, global Layer, edite
 		return stagedIni{}, err
 	}
 
-	temp, err := b.stageIni(ctx, render(base, b.extDir(), merged))
+	temp, err := b.stageIni(ctx, render(base, merged))
 	if err != nil {
 		return stagedIni{}, err
 	}

@@ -14,15 +14,16 @@ import (
 // settingsCode is the code phpv runs to read the settings of a PHP.
 const settingsCode = "echo json_encode(ini_get_all(null, false));"
 
-// php runs the fake in this process, as php.exe runs with args and with
-// PHP_INI_SCAN_DIR set to scanDir, and returns what it printed on stdout
-// and on stderr, and its exit code.
+// php runs the fake in this process, as php.exe runs with args, from a
+// folder of its own with no ext folder, and with PHP_INI_SCAN_DIR set to
+// scanDir, and returns what it printed on stdout and on stderr, and its
+// exit code.
 func php(t *testing.T, scanDir string, args ...string) (string, string, int) {
 	t.Helper()
 
 	var stdout, stderr strings.Builder
 
-	code := run(args, scanDir, &stdout, &stderr)
+	code := run(args, process{dir: t.TempDir(), scanDir: scanDir}, &stdout, &stderr)
 
 	return stdout.String(), stderr.String(), code
 }
@@ -185,11 +186,11 @@ func TestRun_ExitsWithOneWhenAStreamFails(t *testing.T) {
 
 	var out strings.Builder
 
-	if code := run([]string{"-n", "-r", "echo 1;"}, "", broken{}, &out); code != 1 {
+	if code := run([]string{"-n", "-r", "echo 1;"}, process{}, broken{}, &out); code != 1 {
 		t.Errorf("run with a broken stdout = exit %d, want 1", code)
 	}
 
-	if code := run([]string{"-n", "-r", "echo 1;"}, "", &out, broken{}); code != 1 {
+	if code := run([]string{"-n", "-r", "echo 1;"}, process{}, &out, broken{}); code != 1 {
 		t.Errorf("run with a broken stderr = exit %d, want 1", code)
 	}
 }

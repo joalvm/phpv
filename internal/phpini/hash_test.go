@@ -12,7 +12,7 @@ func TestEdited_IsFalseForARenderedText(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			text := render(base, testExtensionDir, renderedConfig())
+			text := render(base, renderedConfig())
 
 			if Edited(text) {
 				t.Errorf("Edited(%q) = true, want false", text)
@@ -28,7 +28,7 @@ func TestEdited_SeesOneChangedByteAnywhere(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			text := render(base, testExtensionDir, renderedConfig())
+			text := render(base, renderedConfig())
 
 			for i := range text {
 				changed := bytes.Clone(text)
@@ -46,7 +46,7 @@ func TestEdited_IsTrueWithoutAHashLine(t *testing.T) {
 	t.Parallel()
 
 	base := readBase(t)
-	rendered := render(base, testExtensionDir, renderedConfig())
+	rendered := render(base, renderedConfig())
 	withoutHash, _, _ := cutHashLine(rendered)
 
 	tests := []struct {
@@ -75,7 +75,7 @@ func TestEdited_ReadsTheLastHashLine(t *testing.T) {
 	// The block comes after the base, so its hash line is the last one: a
 	// hash line in the base, or one added after the block, is not it.
 	base := []byte("; phpv-hash: 0123\n[PHP]\nengine = On\n")
-	text := render(base, testExtensionDir, renderedConfig())
+	text := render(base, renderedConfig())
 
 	if Edited(text) {
 		t.Errorf("Edited(%q) = true, want false", text)

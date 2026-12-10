@@ -2,7 +2,7 @@
 
 // The real end-to-end tests run phpv against downloads.php.net, the real
 // PHP builds and the real system functions of this machine. They
-// download two builds of about 35 MB each, so they run in e2e-real.yml
+// download three builds of 26 to 36 MB each, so they run in e2e-real.yml
 // and on purpose, never in ci.yml:
 //
 //	go test -tags e2e -count=1 -run '^TestRealPHP_' ./internal/app
@@ -60,14 +60,35 @@ func realExtensions() []string {
 	return []string{"curl", "fileinfo", "intl", "mbstring", "openssl", "sodium", "zip"}
 }
 
-// readBack is each setting of realSettings as PHP must read it: the
-// expression as its number, and every other value as written. E_ALL is
-// 30719 from PHP 8.4 on, which has no E_STRICT.
-func readBack() map[string]string {
-	const eAll, eNotice, eDeprecated = 30719, 8, 8192
+// realBuild is what the real end-to-end tests know of the build of a PHP
+// version, as checked on 2026-12-10.
+type realBuild struct {
+	// allErrors is E_ALL: 32767 in PHP 7.4, and 30719 from 8.4 on, which
+	// took E_STRICT out of it.
+	allErrors int
+	// builtIn are the extensions of the global layer that php.exe has
+	// built in, with no DLL in ext: phpv skips them with a notice, and
+	// php -m lists them all the same.
+	builtIn []string
+}
+
+// realBuilds returns what the real end-to-end tests know of the build of
+// each version they install.
+func realBuilds() map[string]realBuild {
+	return map[string]realBuild{
+		"7.4": {allErrors: 32767, builtIn: []string{"zip"}},
+		"8.4": {allErrors: 30719},
+		"8.5": {allErrors: 30719},
+	}
+}
+
+// readBack is each setting of realSettings as PHP minor must read it: the
+// expression as its number, and every other value as written.
+func readBack(minor string) map[string]string {
+	const eNotice, eDeprecated = 8, 8192
 
 	return map[string]string{
-		"user_agent":        strconv.Itoa(eAll &^ (eNotice | eDeprecated)),
+		"user_agent":        strconv.Itoa(realBuilds()[minor].allErrors &^ (eNotice | eDeprecated)),
 		"mail.log":          `C:\Program Files (x86)\php\mail.log`,
 		"session.save_path": `\\server\share\sessions`,
 		"sendmail_from":     `$HOME, ${HOME} and C:\$x`,
@@ -78,30 +99,36 @@ func readBack() map[string]string {
 func TestRealPHP_InstallsSwitchesUpdatesAndUninstallsVersions(t *testing.T) {
 	t.Parallel()
 
-	root := filepath.Join(t.TempDir(), "phpv home")
+	// A letter beyond ASCII in the phpv folder, as in C:\Users\José.
+	root := filepath.Join(t.TempDir(), "phpv José")
 	writeRealLayer(t, root)
 
 	phpv := realPHPV(t, root, startZipCache(t))
-	p84 := installReal(t, phpv, root, "8.4", true)
-	p85 := installReal(t, phpv, root, "8.5", false)
+	patches := map[string]string{
+		"8.4": installReal(t, phpv, root, "8.4", true),
+		"8.5": installReal(t, phpv, root, "8.5", false),
+		"7.4": installReal(t, phpv, root, "7.4", false),
+	}
 
-	assertDocument(t, phpv, []string{"use", "8.5"}, map[string]any{"minor": "8.5", "patch": p85, "path_warning": "", "other_php": ""})
+	assertDocument(t, phpv, []string{"use", "8.5"}, map[string]any{"minor": "8.5", "patch": patches["8.5"], "path_warning": "", "other_php": ""})
 
-	if got := phpv("current"); got.code != 0 || got.stdout != p85+"\n" || got.stderr != "" {
-		t.Errorf("phpv current = exit %d, stdout %q, stderr %q, want %q and exit 0", got.code, got.stdout, got.stderr, p85+"\n")
+	if got := phpv("current"); got.code != 0 || got.stdout != patches["8.5"]+"\n" || got.stderr != "" {
+		t.Errorf("phpv current = exit %d, stdout %q, stderr %q, want %q and exit 0", got.code, got.stdout, got.stderr, patches["8.5"]+"\n")
 	}
 
 	assertDocument(t, phpv, []string{"list"}, map[string]any{"versions": []any{
-		map[string]any{"minor": "8.4", "patch": p84, "active": false},
-		map[string]any{"minor": "8.5", "patch": p85, "active": true},
+		map[string]any{"minor": "7.4", "patch": patches["7.4"], "active": false},
+		map[string]any{"minor": "8.4", "patch": patches["8.4"], "active": false},
+		map[string]any{"minor": "8.5", "patch": patches["8.5"], "active": true},
 	}})
 
-	// The active version, through current, and the other one.
-	assertPHPReadsTheLayer(t, filepath.Join(root, "current"))
-	assertPHPReadsTheLayer(t, filepath.Join(root, "versions", "8.4"))
+	// The active version, through current, and the other ones.
+	assertPHPReadsTheLayer(t, filepath.Join(root, "current"), "8.5")
+	assertPHPReadsTheLayer(t, filepath.Join(root, "versions", "8.4"), "8.4")
+	assertPHPReadsTheLayer(t, filepath.Join(root, "versions", "7.4"), "7.4")
 
-	assertRemote(t, phpv, p84, p85)
-	assertUpToDate(t, phpv, p84, p85)
+	assertRemote(t, phpv, patches)
+	assertUpToDate(t, phpv, patches)
 
 	assertDocument(t, phpv, []string{"uninstall", "8.4"}, map[string]any{"minor": "8.4", "removed": true})
 
@@ -110,7 +137,8 @@ func TestRealPHP_InstallsSwitchesUpdatesAndUninstallsVersions(t *testing.T) {
 	}
 
 	assertDocument(t, phpv, []string{"list"}, map[string]any{"versions": []any{
-		map[string]any{"minor": "8.5", "patch": p85, "active": true},
+		map[string]any{"minor": "7.4", "patch": patches["7.4"], "active": false},
+		map[string]any{"minor": "8.5", "patch": patches["8.5"], "active": true},
 	}})
 }
 
@@ -193,8 +221,9 @@ func assertDocument(t *testing.T, phpv func(args ...string) run, args []string, 
 	}
 }
 
-// installReal runs phpv install minor --json, checks what it prints, and
-// returns the installed patch.
+// installReal runs phpv install minor --json, checks what it prints, with
+// a notice for each extension that the build has built in, and returns the
+// installed patch.
 func installReal(t *testing.T, phpv func(args ...string) run, root, minor string, active bool) string {
 	t.Helper()
 
@@ -203,9 +232,14 @@ func installReal(t *testing.T, phpv func(args ...string) run, root, minor string
 	assertRuntimeServes(t, "install "+minor, got["vc_runtime"])
 	t.Logf("phpv install %s installed PHP %s, with the VC++ runtime %v", minor, patch, got["vc_runtime"])
 
+	notices := []any{}
+	for _, extension := range realBuilds()[minor].builtIn {
+		notices = append(notices, map[string]any{"code": "missing_dll", "extension": extension})
+	}
+
 	want := map[string]any{
 		"minor": minor, "patch": patch, "path": filepath.Join(root, "versions", minor),
-		"already_installed": false, "active": active, "notices": []any{}, "vc_runtime": got["vc_runtime"],
+		"already_installed": false, "active": active, "notices": notices, "vc_runtime": got["vc_runtime"],
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -245,9 +279,9 @@ func assertRuntimeServes(t *testing.T, command string, value any) {
 }
 
 // assertRemote checks phpv list --remote: the installed versions with
-// their patch, and 7.4, whose builds downloads.php.net keeps only in
-// releases/archives/, with its last patch.
-func assertRemote(t *testing.T, phpv func(args ...string) run, p84, p85 string) {
+// their patch, and the latest patch of each, which for 7.4, out of
+// support, is its last one.
+func assertRemote(t *testing.T, phpv func(args ...string) run, patches map[string]string) {
 	t.Helper()
 
 	got := map[string]any{}
@@ -261,9 +295,9 @@ func assertRemote(t *testing.T, phpv func(args ...string) run, p84, p85 string) 
 	}
 
 	want := map[string]any{
-		"7.4": map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": ""},
-		"8.4": map[string]any{"minor": "8.4", "patch": p84, "installed_patch": p84},
-		"8.5": map[string]any{"minor": "8.5", "patch": p85, "installed_patch": p85},
+		"7.4": map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": patches["7.4"]},
+		"8.4": map[string]any{"minor": "8.4", "patch": patches["8.4"], "installed_patch": patches["8.4"]},
+		"8.5": map[string]any{"minor": "8.5", "patch": patches["8.5"], "installed_patch": patches["8.5"]},
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -271,9 +305,9 @@ func assertRemote(t *testing.T, phpv func(args ...string) run, p84, p85 string) 
 	}
 }
 
-// assertUpToDate checks that phpv update finds both versions at the patch
+// assertUpToDate checks that phpv update finds every version at the patch
 // that phpv install just put in place.
-func assertUpToDate(t *testing.T, phpv func(args ...string) run, p84, p85 string) {
+func assertUpToDate(t *testing.T, phpv func(args ...string) run, patches map[string]string) {
 	t.Helper()
 
 	got := runJSON(t, phpv, "update")
@@ -281,8 +315,9 @@ func assertUpToDate(t *testing.T, phpv func(args ...string) run, p84, p85 string
 
 	want := map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "8.4", "from": p84, "to": p84, "status": "current"},
-			map[string]any{"minor": "8.5", "from": p85, "to": p85, "status": "current"},
+			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current"},
+			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current"},
+			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current"},
 		},
 		"vc_runtime": got["vc_runtime"],
 	}
@@ -292,10 +327,10 @@ func assertUpToDate(t *testing.T, phpv func(args ...string) run, p84, p85 string
 	}
 }
 
-// assertPHPReadsTheLayer runs the php.exe of a version folder with its
-// php.ini through phpexec: php -m must list each extension of the global
-// layer, and PHP must read each setting as readBack says.
-func assertPHPReadsTheLayer(t *testing.T, folder string) {
+// assertPHPReadsTheLayer runs the php.exe of a folder of PHP minor with
+// its php.ini through phpexec: php -m must list each extension of the
+// global layer, and PHP must read each setting as readBack says.
+func assertPHPReadsTheLayer(t *testing.T, folder, minor string) {
 	t.Helper()
 
 	php := phpexec.New(filepath.Join(folder, "php.exe"))
@@ -317,7 +352,7 @@ func assertPHPReadsTheLayer(t *testing.T, folder string) {
 		t.Fatalf("read the settings of PHP in %s: %v", folder, err)
 	}
 
-	for directive, want := range readBack() {
+	for directive, want := range readBack(minor) {
 		if got := settings[directive]; got != want {
 			t.Errorf("PHP in %s reads %s as %q, want %q", folder, directive, got, want)
 		}
