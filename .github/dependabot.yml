@@ -1,0 +1,27 @@
+# Weekly pull requests that keep every module and action at its latest
+# version (spec D12). Titles start with build, so they read as
+# Conventional Commits.
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    # go.mod may mark a tool's module indirect, so the four tools are
+    # named besides the direct requirements.
+    allow:
+      - dependency-type: direct
+      - dependency-name: github.com/golangci/golangci-lint/v2
+      - dependency-name: golang.org/x/vuln
+      - dependency-name: golang.org/x/tools
+      - dependency-name: github.com/rhysd/actionlint
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build

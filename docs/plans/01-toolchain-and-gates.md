@@ -157,7 +157,7 @@ matches .github/workflows/codeql.yml /github\/codeql-action\/[a-z-]+@[0-9a-f]{40
 no-match .github/workflows/codeql.yml /@v[0-9]/
 ```
 
-### [ ] Task 4: Staying current
+### [x] Task 4: Staying current
 
 - **Goal:** a new release of Go, of a module, of a tool or of an action reaches phpv as a pull request within a week, with CI already run on it.
 - **Delivery:**
