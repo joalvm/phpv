@@ -380,7 +380,7 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 ### The release index
 
 1. Read two HTML listings: `releases/`, with the latest patch of each minor version still built, and `releases/archives/`, with earlier patches. On 2026-12-09, `releases/` listed 7.4 to 8.6, and `archives/` listed 183 NTS x64 builds, the current ones included.
-2. Find every file name of the form `php-<major>.<minor>.<patch>-nts-Win32-<compiler>-x64.zip`, where `<compiler>` is `vc` or `vs` and digits, like `vc15`, `vs16`, `vs17` or `vs18`. A later compiler of that form is accepted too. Debug packs, developer packs, thread-safe builds and 32-bit builds do not match.
+2. Find every file name of the form `php-<major>.<minor>.<patch>-nts-Win32-<compiler>-x64.zip`, where `<compiler>` is `vc` or `vs` and digits, like `vc15`, `vs16`, `vs17` or `vs18`, in any case: `archives/` writes `VC14` and `VC15` for PHP 7.0 to 7.3, and the PowerShell phpv matched them too. A later compiler of that form is accepted too, but none older than `vc14`: PHP 5.5 and 5.6, built with `VC11`, need the VC++ 2012 runtime, which phpv does not check. Debug packs, developer packs, thread-safe builds, 32-bit builds and republished builds, with a suffix like `-1` after the patch, do not match; on 2026-12-09 no republished build was the latest patch of its minor version.
 3. A patch listed in `releases/` comes from there. `archives/` adds only the patches that `releases/` lacks.
 4. When one patch has builds for two compilers, the higher compiler number wins. The PowerShell phpv took the first one listed.
 5. The latest patch of a minor version is the highest patch number, compared as numbers: 8.5.13 is newer than 8.5.9.
@@ -388,7 +388,7 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 
 ### Checksums
 
-`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A build of `archives/` has no line, so its download depends on HTTPS only, as in the PowerShell phpv.
+`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A build of `archives/` has no line, so its download depends on HTTPS only, as in the PowerShell phpv; so does a build of `releases/` without its line. A line phpv cannot read stops the index, so a change of format never turns the check off.
 
 ## Windows platform
 

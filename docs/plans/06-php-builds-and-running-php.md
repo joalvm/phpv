@@ -141,16 +141,18 @@ matches internal/phpbuild/fetch.go /^func Fetch\(/
 
 **Delivery:**
 
-- `internal/phpexec/phpexectest/fakephp/main.go`: a program that reads the `php.ini` of `-c <file>`, or none with `-n`, and the `-d` overrides, like PHP:
-  - `-m` prints `[PHP Modules]` and `[Zend Modules]`, as PHP does: a fixed set of built-in modules, plus each `extension=` and `zend_extension=` whose DLL, `php_<name>.dll`, exists in `extension_dir`.
-  - `-r` with `ini_get_all(null, false)` prints the JSON of the settings: a fixed set of defaults, overridden by the ini and by `-d`. `-r "echo 1;"` prints `1`.
-  - An `extension=` whose DLL is missing prints PHP's startup warning for it, `PHP Warning:  PHP Startup: Unable to load dynamic library ...`, as PHP does with `display_startup_errors=1` and `display_errors=stderr`.
-  - A line of the ini that is not a comment, a section or `name = value` prints a syntax error line with the file and the line number. A directive `phpv_test.startup_error = "<text>"` prints a startup warning with that text, so a test can break startup on purpose.
+- `internal/phpexec/phpexectest/fakephp/main.go`: a program that reads the `php.ini` of `-c <file>`, or none with `-n`, and the `-d` overrides, and answers as PHP 8.5.13 NTS x64 does, as run on 2026-12-10. Its comments say which behavior of PHP each branch follows.
+  - `-m` prints `[PHP Modules]` and `[Zend Modules]`: a fixed set of built-in modules, plus each `extension=` whose DLL, `php_<name>.dll`, exists in `extension_dir`, and each such `zend_extension=` under both sections, sorted without case.
+  - `-r` with `ini_get_all(null, false)` prints the JSON of the settings: PHP's defaults under `-n`, like `extension_dir` `C:\php\ext`, `display_errors` `1`, `log_errors` `0`, `memory_limit` `128M`, and `error_reporting` and `error_log` null, overridden by the ini and by `-d`. `-r "echo 1;"` prints `1`.
+  - An `extension=` whose DLL is missing gives PHP's startup warning, `Warning: PHP Startup: Unable to load dynamic library '<name>' (tried: <extension_dir>\<name> (<message>), <extension_dir>\php_<name>.dll (<message>)) in Unknown on line 0`, where PHP's display and log rules send it: to stderr with `display_errors=stderr`, as under the check of Writing safely, step 4; to stdout, after a blank line and before any other output, with `display_errors` on, PHP's default; nowhere with `display_errors` off. With `log_errors=1`, stderr also gets `PHP Warning:  PHP Startup: ...`; with `display_startup_errors=0`, only that line. PHP still runs the script and exits with 0.
+  - A line that PHP's ini parser rejects, like an unbalanced `)`, prints `PHP:  syntax error, unexpected ')' in <file> on line <n>` to stderr: the directives above it apply, the rest of the file is dropped, and the script still runs. A bare word on a line passes in silence, as in PHP.
+  - `phpv_test.startup_error = "<text>"` gives a startup warning with that text, and `phpv_test.deprecated = "<text>"` a `Deprecated: <text> in Unknown on line 0` line, both under the same display and log rules, so a test can break startup, or only warn, on purpose.
+  - `PHP_INI_SCAN_DIR` is read with `-c` and ignored with `-n`, as in PHP.
 - `internal/phpexec/phpexectest/build.go`: `Build(t) string` returns the path of the fake, named `php.exe` on Windows and `php` elsewhere. It builds the program into a folder under the system's temporary folder named after the SHA-256 of the fake's source, which the package embeds, and reuses that build when it exists. Two test binaries building at once never see half a file: each builds into its own temporary name and renames it into place.
 
-**Tests:** run the fake with each flag above against `php.ini` files written by the test: modules with and without their DLLs, a Zend extension, settings with `-d` overrides, a missing DLL, a syntax error, the forced startup error. Two parallel calls to `Build` return the same path, and a second call does not build again.
+**Tests:** run the fake with each flag above against `php.ini` files written by the test: modules with and without their DLLs, a Zend extension, settings with `-d` overrides, a missing DLL under each display and log rule, a syntax error that drops the rest of the file, a bare word, the forced startup error and deprecation. Two parallel calls to `Build` return the same path, and a second call does not build again.
 
-**Do not:** write the `phpexec` API (task 5); emulate PHP beyond these flags.
+**Do not:** write the `phpexec` API (task 5); emulate PHP beyond these flags and cases, like a repeated `extension=`.
 
 **Close:** touched checks on `./internal/phpexec/...`, then the full checks once, with the task marked.
 
@@ -158,7 +160,7 @@ matches internal/phpbuild/fetch.go /^func Fetch\(/
 file internal/phpexec/phpexectest/fakephp/main.go
 file internal/phpexec/phpexectest/build.go
 tested internal/phpexec/phpexectest/build.go
-matches internal/phpexec/phpexectest/build.go /^func Build\(t testing\.TB\) string/
+matches internal/phpexec/phpexectest/build.go /^func Build\(tb testing\.TB\) string/
 ```
 
 ### [ ] Task 5: running PHP
@@ -168,13 +170,13 @@ matches internal/phpexec/phpexectest/build.go /^func Build\(t testing\.TB\) stri
 **Delivery:**
 
 - `internal/phpexec/php.go`: `New(exe string) PHP`, and three methods that take the `php.ini` to run with, or `""` for none (`-n`):
-  - `Modules(ctx, ini string) ([]string, error)`: the names under both sections of `-m`, as PHP prints them, sorted, without repeats.
-  - `Settings(ctx, ini string) (map[string]string, error)`: every directive of `ini_get_all(null, false)`, with `null` as an empty string.
-  - `CheckStartup(ctx, ini string) error`: runs the command of Writing safely, step 4. It passes when PHP exits with 0 and prints only `1`. Otherwise it returns a `*StartupError` with every line of PHP's output that names a startup problem, a warning or a syntax error, or every line when none does.
+  - `Modules(ctx, ini string) ([]string, error)`: the names under both sections of `-m`, as PHP prints them, sorted, without repeats. Lines that PHP prints before `[PHP Modules]`, like a startup warning with `display_errors` on, are not modules.
+  - `Settings(ctx, ini string) (map[string]string, error)`: every directive of `ini_get_all(null, false)`, with `null` as an empty string, also when PHP prints startup lines on stdout before the JSON. Neither method passes display flags with `-d`: they would change what `ini_get_all` reports.
+  - `CheckStartup(ctx, ini string) error`: runs the command of Writing safely, step 4. It fails when a line of PHP's output, on stdout or stderr, names a startup problem (`PHP Startup`), a warning (`Warning:`) or a syntax error (`syntax error`), or when PHP does not print `1` or does not exit with 0. The `*StartupError` holds those lines, or every line of the output when PHP did not run. A deprecation alone passes.
 - Every run removes `PHPRC` and `PHP_INI_SCAN_DIR` from the environment of PHP, and keeps the rest.
 - Errors name the executable; a PHP that cannot start, like a missing `php.exe`, is an error that matches `fs.ErrNotExist`.
 
-**Tests**, against `phpexectest.Build`: modules with an extension on and its DLL present; a Zend extension under its section; settings with an override; a passing check; a missing DLL, a syntax error and a forced startup error, each a `*StartupError` with PHP's exact line; `PHP_INI_SCAN_DIR` pointing at a folder with a broken ini does not reach PHP, set through the command's environment, never `t.Setenv`; a canceled context stops PHP; a missing `php.exe`.
+**Tests**, against `phpexectest.Build`: modules with an extension on and its DLL present; a Zend extension under its section; settings with an override; a passing check; a missing DLL, a syntax error and a forced startup error, each a `*StartupError` with PHP's exact line; a forced deprecation, which passes; modules and settings read while a missing DLL prints its warning on stdout; `PHP_INI_SCAN_DIR` pointing at a folder with a broken ini does not reach PHP, set through the command's environment, never `t.Setenv`; a canceled context stops PHP; a missing `php.exe`.
 
 **Do not:** render or write any `php.ini` (part 07); run Composer (part 10).
 
@@ -201,6 +203,22 @@ matches internal/phpexec/php.go /^func \(\w+ PHP\) CheckStartup\(ctx context\.Co
 ```check
 matches .github/workflows/ci.yml /go test -race -cover/
 contains .github/workflows/ci.yml "85"
+```
+
+### [ ] Task 7: archived builds of PHP 7.0 to 7.3
+
+**Goal:** the index finds the archived builds of PHP 7.0 to 7.3, whose names write the compiler in uppercase, as the PowerShell phpv did, and still leaves out PHP 5.5 and 5.6.
+
+**Delivery:** the file-name rule of `internal/phpbuild/index.go` follows the spec's release index, step 2: the compiler in any case, kept in lowercase in `Build.Compiler`; no compiler older than `vc14`; republished builds still out. The fixture `archives.html` gains the entry of PHP 7.0.33 built with `VC14`, from the real listing.
+
+**Tests:** `Latest` lists 7.0 and 7.3 and no 5.6; `Find("7.3")` gives `php-7.3.33-nts-Win32-VC15-x64.zip` with the compiler `vc15`; `Find("5.6")` is a `*NoBuildError`; a name with `VS17` is found; a republished build is still left out.
+
+**Do not:** check the VC++ 2012 runtime; change the checksum rules.
+
+**Close:** touched checks on `./internal/phpbuild/...`, then the full checks once, with the task marked.
+
+```check
+contains internal/phpbuild/testdata/archives.html "php-7.0.33-nts-Win32-VC14-x64.zip"
 ```
 
 ## Debts
