@@ -85,7 +85,7 @@ func (h Home) LayerPath(minor string) (string, error) {
 - Add context that names the failed action and its object, with no "failed to", and `%w` at the end: `fmt.Errorf("render php.ini for %s: %w", minor, err)`. Use `%w` when callers may test the cause, `%v` when the cause is a detail they must not depend on.
 - Error strings start lowercase and end without punctuation.
 - Test causes with `errors.Is` and `errors.AsType`, never with the error's text.
-- **No Go error reaches the user.** `commands.go` maps each error of its feature, from a table, to a stable `code`, a message key and a hint key. `console` prints `phpv: <what happened>. <what to do>.` or, with `--json`, `{"error": {"code", "message", "hint"}}`. The message is translated, so scripts decide by `code`.
+- **No Go error reaches the user.** `commands.go` maps each error of its feature, from a table, to a stable `code`, a message key and a hint key, each with its own arguments. `console` prints `phpv: <what happened>. <what to do>.` or, with `--json`, `{"error": {"code", "message", "hint"}}`. The message is translated, so scripts decide by `code`.
 - Nothing is swallowed: every error is handled, returned with context, or mapped at the boundary.
 - `panic` only for a programming error that no input can cause.
 
