@@ -37,12 +37,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 01, 02, which starts `internal/platform`.
 - **Status:** `done`
 
-### [ ] 05. PHPV_HOME
+### [x] 05. PHPV_HOME
 
-- **Delivers:** the home of every phpv file, `%LOCALAPPDATA%\phpv` or `PHPV_HOME`: its paths, the lock that lets one writer in at a time, writes that never leave half a file, the list of installed versions, and the cleanup of what an interrupted run left behind.
+- **Delivers:** `internal/home`, the owner of the folder where phpv keeps everything, `PHPV_HOME` or `%LOCALAPPDATA%\phpv`, always absolute: the path of every folder and file in it, with each minor version checked before it becomes a path; the lock on `.lock`, waited for 10 seconds and released by the system when its process ends, where a cancelled wait is the caller's own; `WriteFile`, which writes beside its target and renames in one step; the installed versions, sorted as numbers, and the active one, read from `current`; the staging folder and zip of an install or update, put in place in one rename; version folders set aside while a `php.exe` still runs from them, and removed `.exe` first once nothing does; and the cleanup of every `.tmp-*` and set-aside folder an interrupted run left.
 - **For users:** nothing to run yet. An existing PowerShell phpv folder is read where it is.
 - **Needs:** 04.
-- **Status:** `no plan`
+- **Status:** `done`
 
 ### [x] 06. PHP builds and running PHP
 

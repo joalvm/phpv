@@ -1,0 +1,48 @@
+package home
+
+import (
+	"path/filepath"
+	"testing"
+
+	"golang.org/x/sys/windows"
+)
+
+func TestWriteFile_KeepsATargetHeldOpenWithoutDeleteSharing(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "php.ini")
+	writeTestFile(t, path, "memory_limit = 128M\n")
+
+	// A program that reads php.ini, like PHP at startup, opens it without
+	// delete sharing, and Windows refuses to replace a file open that way.
+	holdOpen(t, path)
+
+	err := WriteFile(path, []byte("memory_limit = -1\n"))
+	if err == nil {
+		t.Fatalf("WriteFile(%q) while another handle holds it error = nil, want an error", path)
+	}
+
+	assertNamesPath(t, err, path)
+	assertContent(t, path, "memory_limit = 128M\n")
+	assertEntries(t, dir, "php.ini")
+}
+
+// holdOpen opens path for reading, sharing reads and writes but not
+// deletes, until the test ends.
+func holdOpen(t *testing.T, path string) {
+	t.Helper()
+
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		t.Fatalf("encode %s: %v", path, err)
+	}
+
+	handle, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
+		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
+	if err != nil {
+		t.Fatalf("open %s: %v", path, err)
+	}
+
+	t.Cleanup(func() { _ = windows.CloseHandle(handle) })
+}
