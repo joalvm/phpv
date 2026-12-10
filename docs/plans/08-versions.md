@@ -236,7 +236,7 @@ tested internal/platform/signature_windows.go
 file internal/platform/elevate_windows.go
 ```
 
-### [ ] Task 7: real end-to-end tests
+### [x] Task 7: real end-to-end tests
 
 **Goal:** a change in downloads.php.net, or in what PHP does with a generated `php.ini`, shows within a day.
 
@@ -263,3 +263,5 @@ contains internal/app/e2e_real_test.go "//go:build e2e"
 
 - A layer file that phpv cannot read, a `*phpini.LayerError`, has no error code in the spec, so `phpv install` reports it as `unexpected`.
 - On Windows, renaming a staging folder to its version right after its `php.exe` ran failed once with "access denied" in a local run of the `versions` tests, and did not come back in six more runs; `home.Staging.Commit` does not retry, so a real install or update could fail the same way.
+- A phpv folder whose path has a letter outside ASCII, like the `%LOCALAPPDATA%` of a user named José, makes `phpv install` stop with `php_startup_failed`: PHP 8.4.28 loads no extension from such an `extension_dir` in a `php.ini` written in UTF-8, as phpv writes it, and loads them from the same `php.ini` in the ANSI code page, or with the 8.3 short path of the folder (checked by hand on Windows with code page 1252).
+- `ci.yml` never compiles `internal/app/e2e_real_test.go`: its lint and vet run without the `e2e` tag, so a change that breaks the file shows only in the next run of `e2e-real.yml`.
