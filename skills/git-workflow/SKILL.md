@@ -34,13 +34,14 @@ Same format in commit and pull request: `type(scope): description`.
 
 - `scope` is optional: the feature package touched, in lowercase and with its exact name, like `phpini`, `versions` or `composer`. Leave it out when the change crosses half the repository. No `!`: a breaking change ships in a new version, not in a title.
 - **Whole title ≤ 72 characters**, type and scope included. GoReleaser copies titles into the changelog.
-- Description in English, imperative mood, present tense ("add", not "added"). It states the effect (what phpv does now) and covers the axis of the change, not every file.
+- Description in English, imperative mood, present tense ("add", not "added"). It states the effect (what phpv does now) and covers the axis of the change, not every file. Like the body, it names no skill, agent, plan or task.
 
 ## Body
 
 - In English. What changed and why, without repeating the title. Wrap at 72 columns.
 - One connected change: one short paragraph. Several fronts: a list, one change and its reason per line.
-- It talks only about the delivered change: no agents, plans, phases or milestones, no trailers such as `Co-Authored-By` or `Signed-off-by`, nothing about what comes next.
+- It talks only about the delivered change, in terms of phpv and its repository. It never names a skill, an agent, a plan, a task, a phase or a milestone, and never says which rule or instruction asked for the change. A change to a skill file says what the rule now asks, not which skill holds it.
+- No trailers such as `Co-Authored-By` or `Signed-off-by`, and nothing about what comes next.
 
 ## Before each commit
 
@@ -53,7 +54,7 @@ Same format in commit and pull request: `type(scope): description`.
 
 - Before opening it, the full checks of `AGENTS.md` pass **once** over the whole range of the pull request, against the real base (`origin/main`). Running them per commit costs time and proves nothing more.
 - Write the target branch explicitly: `gh pr create --base main`. The pull request title is the future squash title.
-- Body: what goes in, what stays out, how it was verified (command and result), and the head and base SHAs that were checked.
+- Body: what goes in, what stays out, how it was verified (command and result), and the head and base SHAs that were checked. The squash commit takes it, so it follows the rules of the commit body: no skill, agent, plan or task.
 - Answer a review with new commits. No force push while the pull request is open.
 - Only the owner merges; an agent merges only when asked. Merge with squash, with the checks green on the current head and base SHAs. A pull request from another author also needs its author's signature of `CLA.md`, which CLA Assistant checks once it is linked. If head or base change, check again.
 - After merging, in this order: remove the worktree, delete the local branch with `git branch -D` (a squash does not mark it as merged), delete the remote branch, `git fetch --prune`, and update the main checkout with `--ff-only`. A branch of yours marked `[gone]` is deleted after checking that its pull request was merged.
