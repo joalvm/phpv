@@ -25,11 +25,13 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `doctor` | feature | `phpv doctor` checks. |
 | `selfupdate` | feature | `phpv self-update`. |
 | `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
-| `phpbuild` | base | The downloads.php.net index, build downloads, checksums. |
+| `phpbuild` | base | The downloads.php.net index, the build of each patch, its checksum. |
+| `download` | base | Every HTTP download: timeout, retries with backoff, proxy, SHA-256 check, write to a temporary file. |
 | `phpexec` | base | Running a version's `php.exe`: `-m`, `ini_get_all()`, the startup check. |
 | `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime, PE headers. |
 | `console` | base | Text and `--json` output, questions, the error with its hint, exit codes. |
 | `i18n` | base | Language choice and message lookup. Each feature brings its own catalog. |
+| `conventions` | checks | Tests only: the repository's own rules that no linter covers, run by `go test ./...`. |
 
 The spec's Architecture section explains why each package exists. A new package or a new edge below needs a plan from the orchestrator (`plan-writing` skill).
 
@@ -51,7 +53,21 @@ Imports point down, never sideways at random, never up.
 3. **`phpini/screen`** imports `phpini` and base packages.
 4. **`app`** imports every feature, `phpini/screen` and base packages. No package imports `app`.
 
-depguard in `.golangci.yml` enforces these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
+### Capabilities with one home
+
+Some standard packages hand out a capability that must stay in one place, so it is easy to audit and to fake in tests:
+
+| Capability | Only in | Why |
+|---|---|---|
+| `os/exec` | `phpexec`, `platform` | Running a process is where a command injection would happen. |
+| `net/http` | `download` | Timeouts, retries, proxy and checksums apply to every download the same way. |
+| `syscall`, `unsafe`, `golang.org/x/sys/windows` | `platform` | Windows calls stay behind one boundary that compiles on every OS. |
+| `fmt.Print*`, `os.Stdout`, `os.Stderr` | `console` | Use cases never print, so every client gets the same output rules. |
+| `os.Exit` | `cmd/phpv` | Only `main` decides the exit code, after `console` maps the error. |
+
+Tests are exempt: a test may start a process or an `httptest` server.
+
+depguard and forbidigo in `.golangci.yml` enforce these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
 
 ## Inside a feature
 
@@ -75,7 +91,7 @@ internal/versions/
 - **`<package>.go`** holds the package doc comment, the main type and its constructor. A long package doc moves to `doc.go`.
 - **Use-case files** hold the logic and never import cobra, Bubble Tea or Lip Gloss. They take a `context.Context` first and return values and errors, never print.
 - **`commands.go`** turns flags into use-case calls and prints through `console`. It is the only file of a feature that imports cobra. When it outgrows the file limit, split it per command group: `commands_ext.go`, `commands_ini.go`.
-- **`errors.go`** holds the package's sentinels and error types.
+- **`errors.go`** holds the package's error contract: its sentinels and error types.
 - **`messages_en.go` and `messages_es.go`** return the feature's catalog from a function. `app` hands every catalog to `i18n`.
 - **A screen** is a subpackage of its feature, like `phpini/screen`, split by concern: `model.go` (state, `New`, `Init`), `update.go`, `view.go`, `keys.go`, `styles.go`, `msgs.go`, and one file per tab as a child model (`extensions.go`, `settings.go`). Every I/O runs as a `tea.Cmd` that calls the feature.
 
@@ -89,14 +105,16 @@ Same rules, split by concern instead of use case: `home/lock.go`, `home/atomic.g
 - **Interfaces at the consumer.** When a feature needs a seam, for tests or for two implementations, it declares a small unexported interface with only the methods it calls, in the file that uses it.
 - **No package state.** No package-level variables except constants and sentinel errors, and no `init()`. `app` builds every dependency once and passes it down.
 
-## Size and splitting
+## Splitting packages
 
-- A file holds one use case or one concern, and its name says which. The limits are in the `go-code-style` skill.
-- Split a file when it passes the limit, or when its name no longer covers what it holds.
-- Split a package when its doc comment needs "and" for two unrelated jobs. Merge two packages when every caller imports both.
-- A package past about 15 files or 2,000 lines of code gets that test.
-- Name packages and files for what they provide. `util`, `common`, `helpers`, `misc`, `types` and `models` say nothing, so neither a package nor a file takes those names.
+How a file splits is in the `go-code-style` skill. A package:
+
+- splits when its doc comment needs "and" for two unrelated jobs;
+- merges with another when every caller imports both;
+- gets that test when it passes about 15 files or 2,000 lines of code.
+
+A package is named for what it provides. `util`, `common`, `helpers`, `misc`, `shared`, `types`, `models` and `interfaces` say nothing about their contents, so no package takes those names, and `internal/conventions` fails on them.
 
 ## Done
 
-The change is placed when every new file sits in the package the map gives its job, its name states its one use case or concern, every new import follows the direction rules, and `go tool golangci-lint run` reports no depguard, size or complexity finding.
+The change is placed when every new file sits in the package the map gives its job, its name states its one use case or concern, every new import follows the direction rules, and `go tool golangci-lint run` reports no depguard, forbidigo, size or complexity finding.

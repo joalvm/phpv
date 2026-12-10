@@ -218,10 +218,10 @@ Después borra la carpeta de phpv (`%LOCALAPPDATA%\phpv` por defecto), y quita s
 
 ## Contribuir
 
-Los issues y los pull requests son bienvenidos. Cada commit necesita la firma DCO (`git commit -s`). Quien contribuye, persona o agente, empieza por [AGENTS.md](AGENTS.md), en inglés.
+Los issues y los pull requests son bienvenidos. Tu primer pull request te pide firmar el [CLA](CLA.md), una sola vez: conservas el copyright de tu trabajo, y el proyecto puede cambiar su licencia más adelante. Quien contribuye, persona o agente, empieza por [AGENTS.md](AGENTS.md), en inglés.
 
 ## Licencia
 
 [Apache-2.0](LICENSE). Copyright 2026 Alejandro Vilchez. Ver [NOTICE](NOTICE).
 
-La licencia no da derechos sobre el nombre «phpv».
+La licencia no cubre el nombre «phpv»: ver [TRADEMARKS.md](TRADEMARKS.md), en inglés.
