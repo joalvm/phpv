@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // WriteFile writes data to path in one step, so a reader finds the old
@@ -20,7 +22,7 @@ func WriteFile(path string, data []byte) error {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 
-	if err := os.Rename(temp, path); err != nil {
+	if err := platform.Rename(temp, path); err != nil {
 		return fmt.Errorf("write %s: %w", path, errors.Join(err, os.Remove(temp)))
 	}
 

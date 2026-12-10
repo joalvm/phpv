@@ -29,7 +29,7 @@ func (c commands) update() *cobra.Command {
 				return err
 			}
 
-			if err := c.warnAsideLater(result); err != nil {
+			if err := c.warnUpdated(result); err != nil {
 				return err
 			}
 
@@ -64,15 +64,21 @@ func optionalVersion(cmd *cobra.Command, args []string) error {
 	return oneVersion(cmd, args)
 }
 
-// warnAsideLater tells on stderr each folder of an old patch that a
-// running program keeps until a later run removes it.
-func (c commands) warnAsideLater(result updateResult) error {
+// warnUpdated tells on stderr, for each version, what its new build
+// skips, and the folder of its old patch when a running program keeps it
+// until a later run removes it. With --json, both are fields of the
+// result instead.
+func (c commands) warnUpdated(result updateResult) error {
 	for _, update := range result.Versions {
-		if update.asideLater == "" {
+		if err := c.warnNotices(update.Minor, update.Notices); err != nil {
+			return err
+		}
+
+		if update.AsideLater == "" {
 			continue
 		}
 
-		if err := c.out.Warn(c.texts.Text("versions.aside_later", update.asideLater)); err != nil {
+		if err := c.out.Warn(c.texts.Text("versions.aside_later", update.AsideLater)); err != nil {
 			return err
 		}
 	}

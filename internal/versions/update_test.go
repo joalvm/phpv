@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
@@ -82,7 +83,7 @@ func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 func assertResult(t *testing.T, got, want updateResult) {
 	t.Helper()
 
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{})); diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}), cmpopts.EquateEmpty()); diff != "" {
 		t.Errorf("update (-want +got):\n%s", diff)
 	}
 }
@@ -240,8 +241,10 @@ func TestUpdate_AcceptsThePHPIniThatInstallGenerated(t *testing.T) {
 	h := newFolder(t, nil)
 	installOK(t, installer(h, phpbuildtest.NewServer(t, fakeBuild(t, "8.5.12", "", commonDLLs()))), "8.5")
 
+	// The first global layer turns intl on, which no fake build has.
 	got := updateOK(t, installer(h, phpbuildtest.NewServer(t, latestBuilds(t)...)), updateOptions{})
-	assertResult(t, got, updateResult{Versions: []versionUpdate{{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusUpdated}}})
+	intl := []notice{{Code: noticeMissingDLL, Extension: "intl"}}
+	assertResult(t, got, updateResult{Versions: []versionUpdate{{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusUpdated, Notices: intl}}})
 	assertCurrent(t, h, "8.5")
 }
 

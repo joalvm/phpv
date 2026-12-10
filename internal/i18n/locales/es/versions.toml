@@ -50,6 +50,10 @@ install_done = "PHP %s instalada en %s."
 install_already = "PHP %s ya está instalada. Ejecuta phpv update %s para obtener su último parche."
 # %s is the minor version, like 8.5.
 install_active = "PHP %s es ahora la versión activa."
+
+# %s is the current folder, then a minor version, like 8.5, twice.
+install_current_not_junction = "%s es una carpeta real, no el enlace que phpv cambia, así que PHP %s queda inactiva. Mueve esa carpeta fuera de la carpeta de phpv y ejecuta phpv use %s."
+
 # The first %s is the minor version, like 8.5, and the other two the
 # extension, like intl.
 notice_missing_dll = "PHP %s omite %s, que la capa global activa: su compilación no trae php_%s.dll."

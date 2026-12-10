@@ -279,7 +279,7 @@ matches internal/phpini/testdata /^extension_dir = "ext"$/
 matches internal/app/e2e_real_test.go /é/
 ```
 
-### [ ] Task 9: busy files, update's notices, and the real end-to-end test under lint
+### [x] Task 9: busy files, update's notices, and the real end-to-end test under lint
 
 **Goal:** an antivirus that holds a new `php.exe` for a moment no longer fails an install, update tells the user what each new build skips, and a change that breaks the real end-to-end test fails on its pull request.
 

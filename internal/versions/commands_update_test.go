@@ -53,14 +53,47 @@ func TestCommands_UpdateAsJSONPrintsOneDocument(t *testing.T) {
 	got := runCommand(t, i18n.English, installService(h, server), "update", "--json")
 	want := map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "updated"},
-			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated"},
+			map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "updated", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "notices": []any{}, "aside_later": ""},
 		},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""},
 	}
 
 	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.code != 0 || got.stderr != "" {
 		t.Errorf("phpv update --json = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)
+	}
+}
+
+func TestCommands_UpdateTellsWhatEachNewBuildSkips(t *testing.T) {
+	t.Parallel()
+
+	// The global layer turns intl on, and no new build has php_intl.dll.
+	builds := latestBuilds(t)
+	h, _, server := outdatedFolder(t, builds...)
+	writeGlobalLayer(t, h, "[extensions]\ncurl = true\nintl = true\n")
+
+	got := runCommand(t, i18n.English, installService(h, server), "update")
+	want := commandRun{
+		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nUpdated PHP 8.5 from 8.5.12 to 8.5.13.\n",
+		stderr: "Downloading " + server.URL + builds[0].Path() + ".\nDownloading " + server.URL + builds[1].Path() + ".\n" +
+			"PHP 8.4 skips intl, which the global layer turns on: its build has no php_intl.dll.\n" +
+			"PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.\n",
+	}
+
+	if got != want {
+		t.Errorf("phpv update with intl on = %+v, want %+v", got, want)
+	}
+
+	h, _, server = outdatedFolder(t, builds...)
+	writeGlobalLayer(t, h, "[extensions]\ncurl = true\nintl = true\n")
+
+	got = runCommand(t, i18n.English, installService(h, server), "update", "8.5", "--json")
+	intl := []any{map[string]any{"code": "missing_dll", "extension": "intl"}}
+	versions := []any{map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "notices": intl, "aside_later": ""}}
+
+	document, _ := decodeJSON(t, got).(map[string]any)
+	if diff := cmp.Diff(versions, document["versions"]); diff != "" || got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv update 8.5 --json with intl on = exit %d, stderr %q, versions (-want +got):\n%s", got.code, got.stderr, diff)
 	}
 }
 

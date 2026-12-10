@@ -13,6 +13,7 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // What phpv update did with a version, as phpv update --json prints it.
@@ -81,9 +82,13 @@ type versionUpdate struct {
 
 	Status string `json:"status"`
 
-	// asideLater is the folder of the old patch when a program still runs
-	// from it, so a later run removes it. Only the text output tells it.
-	asideLater string
+	// Notices are the extensions that the global layer turns on and the
+	// new build lacks. Never nil, so JSON prints none as an empty array.
+	Notices []notice `json:"notices"`
+
+	// AsideLater is the folder of the old patch when a program still runs
+	// from it, so a later run removes it, and empty otherwise.
+	AsideLater string `json:"aside_later"`
 
 	// heldFolder is the folder of a kept version, which a terminal or a
 	// program holds. Only the text output tells it.
@@ -193,19 +198,25 @@ func (s *Service) pendingUpdate(index phpbuild.Index, minor string) (pendingUpda
 
 	build, err := index.Find(minor)
 	if _, unpublished := errors.AsType[*phpbuild.NoBuildError](err); unpublished {
-		return pendingUpdate{versionUpdate: versionUpdate{Minor: minor, From: from, To: from, Status: statusCurrent}}, nil
+		return pendingUpdate{versionUpdate: currentVersion(minor, from, from)}, nil
 	}
 
 	if err != nil {
 		return pendingUpdate{}, err
 	}
 
-	update := versionUpdate{Minor: minor, From: from, To: build.Version.String(), Status: statusCurrent}
+	update := currentVersion(minor, from, build.Version.String())
 	if from != "" && !isOlder(from, build.Version) {
 		return pendingUpdate{versionUpdate: update}, nil
 	}
 
 	return pendingUpdate{versionUpdate: update, outdated: true, build: build}, nil
+}
+
+// currentVersion returns minor, at the patch from, as up to date with the
+// latest patch to, until phpv update moves it.
+func currentVersion(minor, from, to string) versionUpdate {
+	return versionUpdate{Minor: minor, From: from, To: to, Status: statusCurrent, Notices: []notice{}}
 }
 
 // checkHandEdits returns a *phpini.EditedError that names each outdated
@@ -276,7 +287,7 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 		return versionUpdate{}, err
 	}
 
-	aside, err := s.swap(ctx, update.Minor, staging)
+	aside, skipped, err := s.swap(ctx, update.Minor, staging)
 	if err != nil {
 		if discardErr := staging.Discard(); discardErr != nil {
 			return versionUpdate{}, errors.Join(err, discardErr)
@@ -297,9 +308,9 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 		return versionUpdate{}, err
 	}
 
-	done.Status = statusUpdated
+	done.Status, done.Notices = statusUpdated, noticesOf(skipped)
 	if !removed {
-		done.asideLater = aside.Path()
+		done.AsideLater = aside.Path()
 	}
 
 	return done, nil
@@ -307,30 +318,32 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 
 // swap prepares the staged build of minor, with the DLLs that the old
 // build had and the new one lacks and a php.ini from the layers, sets the
-// old folder aside and renames the staging folder into its place. When
-// the rename fails, it puts the old folder back, so the version never
-// goes missing.
-func (s *Service) swap(ctx context.Context, minor string, staging home.Staging) (home.Aside, error) {
+// old folder aside and renames the staging folder into its place. It
+// returns the set-aside folder and the extensions that the global layer
+// turns on and the new build lacks. When the rename fails, it puts the old
+// folder back, so the version never goes missing.
+func (s *Service) swap(ctx context.Context, minor string, staging home.Staging) (home.Aside, []phpini.SkippedExtension, error) {
 	dir := filepath.Join(s.home.VersionsDir(), minor)
 
 	if err := copyMissingDLLs(filepath.Join(dir, "ext"), filepath.Join(staging.Dir(), "ext")); err != nil {
-		return home.Aside{}, err
+		return home.Aside{}, nil, err
 	}
 
-	if _, err := s.ini.Generate(ctx, minor, staging.Dir()); err != nil {
-		return home.Aside{}, err
+	generated, err := s.ini.Generate(ctx, minor, staging.Dir())
+	if err != nil {
+		return home.Aside{}, nil, err
 	}
 
 	aside, err := s.home.SetAside(minor)
 	if err != nil {
-		return home.Aside{}, err
+		return home.Aside{}, nil, err
 	}
 
 	if err := staging.Commit(); err != nil {
-		return home.Aside{}, errors.Join(err, os.Rename(aside.Path(), dir))
+		return home.Aside{}, nil, errors.Join(err, platform.Rename(aside.Path(), dir))
 	}
 
-	return aside, nil
+	return aside, generated.Skipped, nil
 }
 
 // copyMissingDLLs copies into newExt each DLL of oldExt that newExt

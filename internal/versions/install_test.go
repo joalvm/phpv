@@ -244,11 +244,11 @@ func TestInstall_AnInstalledVersionReportsItsPatchAndBecomesActiveWhenNoneIs(t *
 
 	// A current that points at no version leaves no version active, so
 	// install switches it, but a real folder stays as it is, as phpv use
-	// leaves it.
+	// leaves it, and install names it.
 	for _, broken := range brokenCurrents() {
 		want := installResult{Active: true, activated: true}
 		if broken.name == "real_folder" {
-			want = installResult{}
+			want = installResult{realCurrent: "current"}
 		}
 
 		tests = append(tests, activation{name: "current_" + broken.name, current: broken.apply, want: want})
@@ -269,6 +269,10 @@ func TestInstall_AnInstalledVersionReportsItsPatchAndBecomesActiveWhenNoneIs(t *
 			}
 
 			want := tc.want
+			if want.realCurrent != "" {
+				want.realCurrent = h.CurrentPath()
+			}
+
 			want.Minor, want.Patch, want.Path, want.AlreadyInstalled = "8.5", "8.5.1", filepath.Join(h.VersionsDir(), "8.5"), true
 			want.Notices = []notice{}
 

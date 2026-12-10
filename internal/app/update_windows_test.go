@@ -55,8 +55,8 @@ func TestUpdate_KeepsAVersionThatATerminalHoldsAndEndsWithOne(t *testing.T) {
 
 	assertJSON(t, m, update, 1, map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "8.4", "from": "8.4.16", "to": "8.4.16", "status": "current"},
-			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "kept"},
+			map[string]any{"minor": "8.4", "from": "8.4.16", "to": "8.4.16", "status": "current", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "kept", "notices": []any{}, "aside_later": ""},
 		},
 		"vc_runtime": servedRuntime(),
 	})

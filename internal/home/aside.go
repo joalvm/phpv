@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // Aside is a version folder set aside: renamed to
@@ -22,7 +24,8 @@ type Aside struct {
 // versions\.old-<minor>-<random>, out of the way of its next patch. A
 // missing version is an error that matches fs.ErrNotExist. When Windows
 // refuses the rename, as when a terminal has its current folder inside the
-// version, SetAside returns an *InUseError and the folder stays in place.
+// version, SetAside tries again as platform.Rename does, then returns an
+// *InUseError and the folder stays in place.
 func (h Home) SetAside(minor string) (Aside, error) {
 	version, err := h.VersionPath(minor)
 	if err != nil {
@@ -31,7 +34,7 @@ func (h Home) SetAside(minor string) (Aside, error) {
 
 	aside := Aside{path: filepath.Join(h.VersionsDir(), ".old-"+minor+"-"+rand.Text())}
 
-	err = os.Rename(version, aside.path)
+	err = platform.Rename(version, aside.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Aside{}, fmt.Errorf("set aside %s: %w", version, err)
 	}

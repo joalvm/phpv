@@ -315,9 +315,9 @@ func assertUpToDate(t *testing.T, phpv func(args ...string) run, patches map[str
 
 	want := map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current"},
-			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current"},
-			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current"},
+			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current", "notices": []any{}, "aside_later": ""},
 		},
 		"vc_runtime": got["vc_runtime"],
 	}

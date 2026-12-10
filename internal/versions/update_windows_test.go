@@ -38,7 +38,7 @@ func TestUpdate_LeavesTheOldFolderToTheProgramThatRunsFromIt(t *testing.T) {
 		t.Fatalf("update(8.4) while its php.exe runs = %+v, want 8.4 updated", got)
 	}
 
-	aside := got.Versions[0].asideLater
+	aside := got.Versions[0].AsideLater
 	if !strings.HasPrefix(filepath.Base(aside), ".old-8.4-") {
 		t.Fatalf("update(8.4) while its php.exe runs leaves %q, want its set-aside folder", aside)
 	}
@@ -78,6 +78,24 @@ func TestUpdate_PutsTheOldPatchBackWhenTheNewOneCannotTakeItsPlace(t *testing.T)
 		if strings.HasPrefix(entry.Name(), ".old-") {
 			t.Errorf("update(8.5) left the old patch aside in %s", entry.Name())
 		}
+	}
+}
+
+func TestCommands_UpdateAsJSONNamesTheFolderLeftToARunningProgram(t *testing.T) {
+	t.Parallel()
+
+	h, _, server := outdatedFolder(t, latestBuilds(t)...)
+	runFrom(t, filepath.Join(h.VersionsDir(), "8.4", "php.exe"))
+
+	got := runCommand(t, i18n.English, installService(h, server), "update", "8.4", "--json")
+
+	document, _ := decodeJSON(t, got).(map[string]any)
+	versions, _ := document["versions"].([]any)
+	first, _ := versions[0].(map[string]any)
+	aside, _ := first["aside_later"].(string)
+
+	if got.code != 0 || got.stderr != "" || len(versions) != 1 || !strings.HasPrefix(aside, filepath.Join(h.VersionsDir(), ".old-8.4-")) {
+		t.Errorf("phpv update 8.4 --json while its php.exe runs = %+v, want exit 0 and its set-aside folder as aside_later", got)
 	}
 }
 

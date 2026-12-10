@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // GenerateResult is what Generate did.
@@ -41,7 +43,7 @@ func (s *Service) Generate(ctx context.Context, minor, dir string) (GenerateResu
 		return GenerateResult{}, err
 	}
 
-	if err := os.Rename(checked, b.iniPath()); err != nil {
+	if err := platform.Rename(checked, b.iniPath()); err != nil {
 		return GenerateResult{}, fmt.Errorf("write the php.ini of %s: %w", minor, errors.Join(err, os.Remove(checked)))
 	}
 

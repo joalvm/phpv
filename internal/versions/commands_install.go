@@ -24,6 +24,12 @@ func (c commands) install() *cobra.Command {
 				return err
 			}
 
+			if result.realCurrent != "" {
+				if err := c.out.Warn(c.texts.Text("versions.install_current_not_junction", result.realCurrent, result.Minor, result.Minor)); err != nil {
+					return err
+				}
+			}
+
 			// A version installed already gets the offer too, so an offer
 			// refused before comes back.
 			result.VCRuntime, err = c.offerVCRuntime(ctx, s, []string{result.Minor})

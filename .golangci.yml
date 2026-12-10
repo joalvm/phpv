@@ -4,6 +4,12 @@
 # internal/conventions.
 version: "2"
 
+run:
+  # The real end-to-end test sits behind the e2e tag, so lint compiles it
+  # on every pull request, though only e2e-real.yml runs it.
+  build-tags:
+    - e2e
+
 linters:
   default: standard
   enable:

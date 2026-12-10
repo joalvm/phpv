@@ -1,6 +1,8 @@
 package versions
 
 import (
+	"io/fs"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -48,6 +50,36 @@ func TestCommands_InstallPrintsTheResultOnStdoutAndWhatItDoesOnStderr(t *testing
 	want = commandRun{stdout: "PHP 8.5.13 ya está instalada. Ejecuta phpv update 8.5 para obtener su último parche.\n"}
 	if again != want {
 		t.Errorf("phpv install 8.5 of an installed version in Spanish = %+v, want %+v", again, want)
+	}
+}
+
+func TestCommands_InstallWarnsOfARealCurrentFolderAndLeavesTheVersionInactive(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, nil)
+	if err := os.MkdirAll(h.CurrentPath(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	build := fakeBuild(t, "8.5.13", "", commonDLLs())
+	server := phpbuildtest.NewServer(t, build)
+	dir := filepath.Join(h.VersionsDir(), "8.5")
+
+	got := runCommand(t, i18n.English, installService(h, server), "install", "8.5")
+	want := commandRun{
+		stdout: "Installed PHP 8.5.13 in " + dir + ".\n",
+		stderr: "Downloading " + server.URL + build.Path() + ".\n" +
+			"PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.\n" +
+			h.CurrentPath() + " is a real folder, not the link that phpv switches, so PHP 8.5 stays inactive. " +
+			"Move that folder out of the phpv folder, then run phpv use 8.5.\n",
+	}
+
+	if got != want {
+		t.Errorf("phpv install 8.5 with a real current folder = %+v, want %+v", got, want)
+	}
+
+	if info, err := os.Lstat(h.CurrentPath()); err != nil || info.Mode()&fs.ModeSymlink != 0 || !info.IsDir() {
+		t.Errorf("current after phpv install 8.5 = %v, %v, want the real folder as it was", info, err)
 	}
 }
 

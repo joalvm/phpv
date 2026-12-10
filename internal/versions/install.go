@@ -45,6 +45,23 @@ type installResult struct {
 	// activated reports that this install made the version the active
 	// one. Only the text output tells it.
 	activated bool
+
+	// realCurrent is the current folder when it is a real folder, which
+	// install leaves as it is, with the version inactive. Only the text
+	// output tells it.
+	realCurrent string
+}
+
+// activation is what phpv install, step 7, did with current.
+type activation struct {
+	// active reports that the version is the active one then.
+	active bool
+
+	// activated reports that this install made it so.
+	activated bool
+
+	// realCurrent is current when it is a real folder.
+	realCurrent string
 }
 
 // notice is something a command tells the user that stops nothing, like
@@ -85,10 +102,15 @@ func (s *Service) install(ctx context.Context, minor string, downloading func(ur
 		return installResult{}, err
 	}
 
-	result.Path = dir
-	result.Active, result.activated, err = s.activateFirst(minor, dir)
+	done, err := s.activateFirst(minor, dir)
+	if err != nil {
+		return installResult{}, err
+	}
 
-	return result, err
+	result.Path = dir
+	result.Active, result.activated, result.realCurrent = done.active, done.activated, done.realCurrent
+
+	return result, nil
 }
 
 // put puts the latest build of minor in its folder, as phpv install,
@@ -193,28 +215,27 @@ func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild
 
 // activateFirst makes minor, installed in dir, the active version when no
 // version is, as phpv install, step 7, says: when current is missing or
-// points at no installed version. It reports whether minor is active
-// then, and whether this call made it so. A current that is a real
-// folder stays as it is, as phpv use leaves it, and minor stays inactive.
-func (s *Service) activateFirst(minor, dir string) (active, activated bool, err error) {
+// points at no installed version. A current that is a real folder stays
+// as it is, as phpv use leaves it, and minor stays inactive.
+func (s *Service) activateFirst(minor, dir string) (activation, error) {
 	current, err := s.activeVersion()
 
-	_, realFolder := errors.AsType[*platform.NotJunctionError](err)
+	realFolder, isRealFolder := errors.AsType[*platform.NotJunctionError](err)
 
 	switch {
 	case err == nil:
-		return current == minor, false, nil
-	case realFolder:
-		return false, false, nil
+		return activation{active: current == minor}, nil
+	case isRealFolder:
+		return activation{realCurrent: realFolder.Path}, nil
 	case !errors.Is(err, errNoActiveVersion):
-		return false, false, err
+		return activation{}, err
 	}
 
 	if err := platform.SetJunction(s.home.CurrentPath(), dir); err != nil {
-		return false, false, err
+		return activation{}, err
 	}
 
-	return true, true, nil
+	return activation{active: true, activated: true}, nil
 }
 
 // noticesOf returns the notice of each extension of skipped, never nil,
