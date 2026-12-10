@@ -82,9 +82,9 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 
 - **Delivers:** `phpv ext list`, `enable`, `disable` and `reset`, and `phpv ini get`, `set`, `unset`, `list`, `edit`, `import` and `path`, for every version at once or for one with `--php`, and the matrix of layers as text, in color unless `--no-color` or `NO_COLOR` turns it off.
 - **For users:** turning an extension on in every version is one command, and a setting that breaks PHP never reaches `php.ini`.
-- **Also:** before `phpini` adds its commands, `console` owns the usage error of a wrong number of arguments and the on/off flags that hide `[=true|false]` in the help; `app` and `versions` each build their own today.
+- **Plan:** [09-extensions-and-settings.md](09-extensions-and-settings.md)
 - **Needs:** 08.
-- **Status:** `no plan`
+- **Status:** `planned`
 
 ### [ ] 10. Composer
 
@@ -99,7 +99,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **For users:** a new machine, or an existing PowerShell phpv, is ready with one command.
 - **Needs:** 10.
 - **Status:** `no plan`
-- **Before its plan:** the spec lists the folders and files of a PowerShell phpv installation that the migration finds, keeps or removes.
+- **Before its plan:** the spec lists the folders and files of a PowerShell phpv installation that the migration finds, keeps or removes, and says how the migration recognizes one once `config\` exists: install, and every `ext` and `ini` command, create `config\global.toml` on their first write.
 - **Also:** started from Explorer instead of a terminal, `phpv.exe` shows cobra's English `MousetrapHelpText`. This part decides what phpv says there, from the translation files.
 
 ### [ ] 12. Configuration screen

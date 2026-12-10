@@ -281,7 +281,17 @@ phpv ini import                 move hand edits of php.ini into the layer
 phpv ini path                   paths of php.ini and of the layers
 ```
 
-`phpv ext list` and `phpv ini list` print the same matrix as the terminal UI, as text.
+`phpv ext list` and `phpv ini list` print the same matrix as the terminal UI, as text:
+
+- **Columns.** The global layer, then each installed version, sorted as numbers. With `--php`, the global layer and that version only.
+- **Rows of `phpv ext list`.** Every extension that a DLL of an installed version holds or that a layer names. A cell shows what its layer says: `on`, `off`, or `·` when it inherits. A version column shows `missing` instead of `·` when that version has no such DLL.
+- **Rows of `phpv ini list`.** Every directive that a layer sets and, without `--changed`, every directive that some installed version knows. `[text]` keeps the directives whose name contains it, in any case. A cell shows the value its layer gives, or `·`. A last column, `effective <version>`, shows the value PHP uses in the active version, or in the `--php` version.
+
+The other reading commands:
+
+- **`phpv ini get`** reads the value from PHP in the active version, or in the `--php` version, and names the layer that sets it: that version's layer, the global layer, or the base. A directive that no layer sets and that PHP does not know stops with exit code 1.
+- **`phpv ini path`** prints the path of the global layer and, for the active version or the `--php` version, the paths of its layer and of its `php.ini`.
+- **`phpv ini import`** imports the `--php` version or, without it, every installed version whose `php.ini` was edited by hand, as [Import](#import) says.
 
 ### Composer
 
@@ -293,8 +303,8 @@ phpv composer update            download the latest stable composer.phar if newe
 ### Common rules
 
 - **Scope.** `ext` and `ini` change the global layer. `--php 8.4` changes the 8.4 layer instead. The flag is `--php`, not `--version`, because `phpv --version` prints phpv's own version.
-- **Target version.** `--php` must name an installed version; any other value stops with exit code 1. Turning off an extension that a version lacks writes `false` and prints a notice, because it is harmless. Turning one on follows [Rendering php.ini](#rendering-phpini).
-- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on every command that regenerates `php.ini`, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. A question reads one line: Enter or a yes word of the language answers yes, and anything else, or the end of input, answers no. Without a terminal on stdin, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. `--no-color` turns color off, as does the `NO_COLOR` environment variable. `--verbose` shows the full error chain and PHP's output.
+- **Target version.** `--php` must name an installed version: a value that is not a minor version is bad usage, exit code 2, and a version that is not installed stops with exit code 1. Turning off an extension that a version lacks writes `false` and prints a notice, because it is harmless. Turning one on follows [Rendering php.ini](#rendering-phpini). Turning on an extension that no installed version has stops with exit code 1, so a typo never reaches a layer; with no version installed, the global layer takes any name.
+- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on every command that regenerates `php.ini`, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. A question reads one line: Enter or a yes word of the language answers yes, and anything else, or the end of input, answers no. Without a terminal on stdin, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. Color shows only on a terminal: `--no-color` turns it off, as does a `NO_COLOR` environment variable that is not empty. `--verbose` shows the full error chain and PHP's output.
 - **Streams.** The result of a command goes to stdout. Questions, warnings and notices go to stderr, so a script that reads stdout gets only the result. With `--json`, warnings and notices are fields of the result.
 - **No arguments.** `phpv` alone opens `phpv config` in an interactive terminal, and prints the help otherwise.
 - **Completion.** `phpv completion powershell|bash|zsh|fish`.
@@ -519,16 +529,16 @@ Every change to a layer follows the same steps. The layers are the source of tru
 
 ### Edits keep comments
 
-A TOML library loses comments and order when it writes. phpv therefore reads layers with go-toml and edits them with its own line editor. To set a key, the editor replaces that key's line inside its table, or adds a line at the end of the table. To remove a key, it deletes the line. Comments and order survive. `phpv ini edit` opens the file itself, and checks it with the parser when the editor closes.
+A TOML library loses comments and order when it writes. phpv therefore reads layers with go-toml and edits them with its own line editor. To set a key, the editor replaces that key's line inside its table, or adds a line at the end of the table. To remove a key, it deletes the line. Comments and order survive. `phpv ini edit` opens a copy of the layer file in a text editor, and holds the lock until it is done. The text editor is the program of the `EDITOR` environment variable, with its arguments, and phpv waits until it exits, as Git does. Without `EDITOR`, it is Notepad, and phpv waits instead for Enter in the terminal: a window program can return before its window closes. When the text editor is done, phpv checks the copy with the parser and applies it as [Writing safely](#writing-safely) says. A copy that breaks a rule of the layer format or stops PHP changes nothing: phpv shows why and offers to open it again. A copy left as it was changes nothing either.
 
 ### Import
 
-`phpv ini import` moves hand edits into a layer:
+`phpv ini import` moves the hand edits of a version's `php.ini` into its version layer:
 
 1. Read the effective directives of the current `php.ini`: every assignment that is not a comment, last value wins, plus every `extension=` and `zend_extension=`.
-2. Read the base the same way.
-3. Every directive or extension that differs from the base goes to the version layer, except `extension_dir`.
-4. Back up the old file as `php.ini.phpv-bak` and regenerate.
+2. Read the same way the `php.ini` that phpv renders for that version from the layers as they are now. With no layers yet, as in a migration, that is the base.
+3. Every difference goes to the version layer, except `extension_dir`: a new or changed directive with its value, an extension that appears as `true`, and an extension that disappears as `false`. A directive that disappears, and an entry that no layer can hold, like an extension loaded by its path or a value with a double quote, stays out with a notice that names it.
+4. Back up the old file as `php.ini.phpv-bak` and regenerate, as [Writing safely](#writing-safely) says.
 
 ### Migration from the PowerShell phpv
 

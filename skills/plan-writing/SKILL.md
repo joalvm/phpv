@@ -1,11 +1,11 @@
 ---
 name: plan-writing
-description: A plan for an already-decided part, written for an executor agent that was not in the conversation, saying what to build and never how, libraries before code, tasks with a check block that fails today, the index kept current, and the close that deletes the built plan. Use when writing, splitting or reshaping a plan, when reviewing a built part, and when closing its plan.
+description: A plan for an already-decided part, written for an executor agent that was not in the conversation, saying what to build, precise enough that no sentence allows two builds, and never how; libraries before code, tasks with a check block that fails today, the index kept current, and the close that deletes the built plan. Use when writing, splitting or reshaping a plan, when reviewing a built part, and when closing its plan.
 ---
 
 # Writing a plan
 
-A plan says **what** to build; the skills say **how**. It is written for an agent that was not in the conversation: everything it needs is in the plan or in a file the plan names.
+A plan says **what** to build; the skills say **how**. It is written for an agent that was not in the conversation: everything it needs is in the plan or in a file the plan names. Detailed means precise about the what, its contracts, behaviors and attacks, and never the code or the edits of each file.
 
 There are two roles:
 
@@ -16,21 +16,33 @@ This skill orders a part whose value is already decided. If the part's value is 
 
 ## Steps
 
-1. **Anchor the current state.** Search first, then open only what the plan cites: the code, the skills and the specs the part touches. The code wins over a spec or a plan that says otherwise: the plan points out the clash, and the owner chooses.
+1. **Anchor the current state.** Search first, then open only what the plan cites: the code, the skills and the specs the part touches. The code wins over a spec or a plan that says otherwise: the plan points out the clash, and the owner chooses. A gap the spec leaves, like an exit code or an edge case, the orchestrator settles in the spec before the plan and names in its report to the owner, so the executor never guesses it; a change to a decision or to the scope waits for the owner.
 2. **Name the pain, the gain and the limit.** What is missing today, what phpv can do when the part is done, and what stays out, with the part that brings it. What is planned for later does not justify work today.
 3. **Libraries before code.** A required section, before the first task. For each piece: candidate, decision and reason. Every candidate that goes in carries its exact version, its license and its publish date, read from `proxy.golang.org` or `pkg.go.dev` at that moment. The version is the latest stable one: phpv keeps Go and its dependencies current. A version with no release in twelve months, or a pre-release, goes in only with a written reason. Writing the piece by hand needs the same justification as adding a dependency: a big library for a small part loses to own code.
 4. **Place each piece.** Each piece names its package and its file according to the `go-architecture` skill, and its responsibility in one sentence.
 5. **Justify what is new.** A new package, dependency or shared type names the consumer in this part that asks for it.
 6. **Get the skills and specs ready.** Before the executor starts, every rule the part follows is in its skill, and every decision is in its spec. The plan names the skill and the spec, and does not copy the rule.
 7. **Split into tasks**, with the shape below.
-8. **See every check red.** By hand, with an `ls` or a search per line. A line that is green on the day it is written checks the past: rewrite it or delete it.
-9. **Index the part.** Add it to `docs/plans/README.md`, with its plan, what it delivers, its prerequisites and its status.
+8. **Read it cold.** Read each task as the executor will, with only the plan and the files it names. Where a sentence allows two builds, decide it, or say in one line that the choice is the executor's and what it must still meet. Where a name has nothing to point at, anchor it or give it to a task that creates it.
+9. **See every check red.** By hand, with an `ls` or a search per line. A line that is green on the day it is written checks the past: rewrite it or delete it.
+10. **Index the part.** Add it to `docs/plans/README.md`, with its plan, what it delivers, its prerequisites and its status.
 
-The plan is ready when every task has goal, delivery, tests, do not, close and a whole red `check` block; the libraries section decides every piece; the skills hold the part's rules; and the index lists it.
+The plan is ready when every task has goal, delivery, tests, do not, close and a whole red `check` block; a cold read finds no sentence that allows two builds; the libraries section decides every piece; the skills hold the part's rules; and the index lists it.
 
 ## What it carries
 
-The plan carries the goal, the scope, the behavior and its rules, and the CLI contract of every command it adds or changes: name, arguments, flags, text and `--json` output, exit codes, and the message keys in both languages. It also carries the new pieces with their name, package, file and responsibility, the attacks the tests make, the checks that run, and when each task ends. It names the files the executor follows: a skill, a spec, a type or a script.
+The plan carries the goal, the scope, the behavior and its rules, and the CLI contract of every command it adds or changes: name, arguments, flags, text and `--json` output, exit codes, and the message keys, each with what it tells the user; the executor writes their texts in every language. It also carries the new pieces with their name, package, file and responsibility, the attacks the tests make, the checks that run, and when each task ends. It names the files the executor follows: a skill, a spec, a type or a script.
+
+### Without ambiguity
+
+An executor fills every gap of a plan with a guess, and a guess in a contract is a hallucination that compiles. Each of these closes one kind of gap:
+
+- **Anchored names.** Every package, file, type, function, command, flag, message key and error code the plan names exists today, found by a search, or is born in a task of this plan. A name that is neither invites the executor to invent what it means.
+- **Observable behavior.** A rule says what goes in and what comes out: the text, the `--json` document, the exit code, the files written. Each edge has its outcome: an empty input, a missing file, a second writer, a value with spaces or letters beyond ASCII. An error is its code, its message key and its exit code.
+- **Closed decisions.** A contract holds no open word, like "maybe", "if needed", "for example", "etc.", "or similar" or "as appropriate". Where a choice is the executor's, one line says so, with what the choice must still meet.
+- **One word, one meaning.** A term keeps the meaning that the spec's glossary gives it, and the same name all through the plan: the global layer, a version layer and the base stay three things.
+- **Sourced facts.** A behavior of PHP, Windows or a library that the plan relies on carries its source: the documentation, or the command that showed it, with the version and the date. A library function names its package at the version the plan pins. What nobody checked goes in as a question the executor answers first, never as a fact.
+- **Labeled examples.** A sample of output says whether it is the exact contract or an illustration.
 
 The executor writes everything else with the skills: the code of the types, the functions and the tests, every edit of every file, and every text, like the translation files, the log lines or the commit messages. A plan that brings them ready-made takes from the executor the decision that is theirs, and ages with the first change to the code.
 
@@ -50,7 +62,7 @@ Each task reads without jumping to another:
 - **Delivery:** the pieces, with their package, file and responsibility, and the contract they meet.
 - **Tests:** the attacks that prove it, written as behaviors.
 - **Do not:** what is one step away and belongs to another task or part.
-- **Close:** the checks from `AGENTS.md` that run when it ends. Check that each command exists before writing it: a command that does not exist is a false close.
+- **Close:** the checks from `AGENTS.md` that run when it ends: the touched checks of its packages, and anything more the task needs, like the real end-to-end tests; the full checks run once at every close (`plan-execution` skill). Check that each command exists before writing it: a command that does not exist is a false close.
 - **Check:** one block, with the shape below.
 
 ## `check` block
@@ -113,4 +125,4 @@ The part in progress is the first one that is not `done`.
 
 ## Signs of a bad plan
 
-More technology than problem · tasks by symmetry · abstract language without pieces or contracts · code or edits of each file · steps that assume growth nobody proved · a soft close, like "it is cleaner" · checks that already pass · a new structure with no pain that asks for it · a task that asks to change a skill, a spec or `AGENTS.md`.
+More technology than problem · tasks by symmetry · abstract language without pieces or contracts · code or edits of each file · a name that neither the code nor a task gives · an open word in a contract · a fact without its source · steps that assume growth nobody proved · a soft close, like "it is cleaner" · checks that already pass · a new structure with no pain that asks for it · a task that asks to change a skill, a spec or `AGENTS.md`.
