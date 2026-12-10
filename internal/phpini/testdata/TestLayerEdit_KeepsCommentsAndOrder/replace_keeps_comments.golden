@@ -1,0 +1,6 @@
+# The global layer: every version reads it.
+
+[settings]
+# PHP's default is 128M; the test suite needs more.
+memory_limit = "1G"   # raised for the test suite
+max_execution_time = 30

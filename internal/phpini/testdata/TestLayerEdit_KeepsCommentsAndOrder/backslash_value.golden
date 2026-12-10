@@ -1,0 +1,7 @@
+[extensions]
+gd = true
+
+[settings]
+# The only setting of this layer.
+memory_limit = "-1"
+error_log = "C:\\php\\error.log"

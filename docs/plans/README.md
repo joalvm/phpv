@@ -51,12 +51,17 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 01.
 - **Status:** `done`
 
-### [ ] 07. php.ini from layers
+### [x] 07. php.ini from layers
 
-- **Delivers:** the engine behind every configuration command: layer files read and edited without losing their comments, merged and rendered into each version's `php.ini`, checked by starting PHP before anything is written, and the first global layer.
+- **Delivers:** `internal/phpini`, the engine behind every configuration command.
+  - **Layers.** It reads layer files and refuses what the format forbids, past a byte order mark. It edits them line by line, so comments and order survive.
+  - **Merge.** It merges the global and version layers over the DLLs a build has, and tells each extension normal or Zend by its export table. What the global layer turns on and a build lacks is skipped with a notice.
+  - **Render.** It renders `php.ini` as the base plus one marked block, with every value written so that PHP reads it as the user meant, and a hash that shows a hand edit.
+  - **Apply.** A change goes through `Apply`, under the lock. It removes what earlier runs left and stops on every hand edit unless forced. It checks that PHP starts with each new `php.ini` before it writes anything, and names the versions a failed rename left on their old file.
+  - **Install and update.** They get `Generate`, which checks a staged build against its own DLLs, and the first global layer.
 - **For users:** nothing to run yet. Versions, extensions and settings all write `php.ini` through it.
 - **Needs:** 04, 05, 06.
-- **Status:** `no plan`
+- **Status:** `done`
 
 ### [ ] 08. Versions
 

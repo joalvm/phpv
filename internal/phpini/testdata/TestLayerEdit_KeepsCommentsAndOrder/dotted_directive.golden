@@ -1,0 +1,8 @@
+[extensions]
+gd = true
+pdo_mysql = false      # false turns it off; a missing key inherits
+
+[settings]
+memory_limit = "-1"
+"xdebug.mode" = "debug"
+"xdebug.start_with_request" = "yes"
