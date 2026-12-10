@@ -88,7 +88,7 @@ matches internal/platform/junction_windows.go /^func SetJunction\(link, target s
 matches internal/platform/junction_windows.go /^func ReadJunction\(link string\) \(string, error\)/
 ```
 
-### [ ] Task 2: the user PATH
+### [x] Task 2: the user PATH
 
 **Goal:** phpv can put folders at the front of the user `PATH`, or take them out, as the spec's steps say, without expanding the variables of the other entries.
 
