@@ -107,7 +107,7 @@ tested internal/home/atomic.go
 matches internal/home/lock.go /^func \(\w+ Home\) Lock\(ctx context\.Context\) \(\*Lock, error\)/
 ```
 
-### [ ] Task 3: installed and active versions
+### [x] Task 3: installed and active versions
 
 **Goal:** phpv can list the installed versions and tell the active one, in its own folder or in one made by the PowerShell phpv.
 

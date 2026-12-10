@@ -42,3 +42,17 @@ func (e *LockedError) Error() string {
 func (e *LockedError) Unwrap() error {
 	return e.Err
 }
+
+// TargetError reports a current junction whose target is not the folder of
+// a minor version in versions, like a folder outside the phpv folder.
+type TargetError struct {
+	// Link is the path of current.
+	Link string
+	// Target is the folder that current points to.
+	Target string
+}
+
+// Error names the link and its target.
+func (e *TargetError) Error() string {
+	return fmt.Sprintf("%s points to %s, which is not the folder of a phpv version", e.Link, e.Target)
+}
