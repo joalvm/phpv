@@ -319,12 +319,12 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
    1. Remove a staging folder `versions\.tmp-<minor>` that an interrupted run left.
    2. Download the zip beside it, as `versions\.tmp-<minor>.zip`, and check its [checksum](#checksums).
    3. Extract the zip into `versions\.tmp-<minor>`, and delete the zip.
-   4. Generate its `php.ini` from the layers, with `extension_dir` set to the final folder, `versions\<minor>\ext`, and check that PHP starts with it, as [Writing safely](#writing-safely), steps 4 and 5, does, but against the DLLs of the staged build. The PowerShell phpv wrote a fixed `php.ini` instead.
+   4. Generate its `php.ini` from the layers, and check that PHP starts with it, as [Writing safely](#writing-safely), steps 4 and 5, does. `extension_dir` is `ext`, beside the staged `php.exe`, so the check loads the DLLs of the staged build, and the same file serves the final folder. The PowerShell phpv wrote a fixed `php.ini` instead.
 
    When a step fails, phpv removes the staging folder and the zip: nothing is left.
 5. Rename the staging folder to `versions\<minor>`.
 6. Check the [VC++ runtime](#the-vc-runtime), and offer to install it when it is missing or old.
-7. When no version is active, make this one active, as `phpv use` does.
+7. When no version is active, make this one active, as `phpv use` does. When `current` is a real folder, warn as `phpv use` would, and leave the version installed but inactive.
 8. Offer Composer when `composer.phar` is missing ([Install and update](#install-and-update)).
 
 ### phpv update
@@ -335,7 +335,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
 4. For each version: when its installed patch is the latest, say that it is up to date, and go on with the next version.
 5. Stage the new patch as `phpv install` does. Then copy into its `ext` folder every DLL of the old `ext` folder that the new build lacks, like a `php_xdebug.dll` added by hand, until sub-project 2 manages them. `php.ini` is generated from the layers, never copied.
 6. Set the old folder aside. A `php.exe` that runs from it keeps running. When Windows refuses, as when a terminal has its current folder inside it, remove the staging folder, report that this version keeps its patch and how to free its folder, and go on with the next version.
-7. Rename the staging folder to `versions\<minor>`.
+7. Rename the staging folder to `versions\<minor>`. When that rename fails, put the old folder back, remove the staging folder, and report that this version keeps its patch.
 8. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
 9. Check the VC++ runtime again: a new patch can need a newer one.
 10. Without a minor version, update Composer too.
@@ -419,7 +419,7 @@ Every PHP build needs the Microsoft Visual C++ Redistributable, and PHP refuses 
 3. Read the linker version of `vcruntime140.dll` in the Windows system folder, `System32` for a 64-bit phpv. When the file is missing, the runtime is not installed.
 4. The runtime is enough when its major version is the same and its minor version, rounded down to its ten, is not lower. So a 14.50 runtime serves a PHP linked with 14.51, and a 14.44 runtime does not.
 5. When the runtime is missing or old, say which version PHP needs and which one is installed, and ask to install it. Without a terminal and without `--yes`, the answer is no.
-6. On yes, download `https://aka.ms/vc14/vc_redist.x64.exe`, Microsoft's permanent link to the latest v14 x64 runtime, to a temporary file. Its Authenticode signature must be valid and from Microsoft Corporation; otherwise delete the file and stop without running it.
+6. On yes, download `https://aka.ms/vc14/vc_redist.x64.exe`, Microsoft's permanent link to the latest v14 x64 runtime, to a temporary file. Its Authenticode signature must be valid and from Microsoft Corporation; otherwise delete the file and stop without running it. The check reads no revocation list, which would need the network.
 7. Run it as administrator, which shows the UAC prompt, with `/install /passive /norestart`, and wait. Exit code 0 means installed; 3010, installed with a restart of Windows pending; 1638, a newer runtime was already there. Any other code, or a refused UAC prompt, is a failure.
 8. Delete the installer. When the runtime is still missing, warn that this PHP does not start without it, and give the download link.
 
@@ -448,7 +448,7 @@ A layer file has only these two tables and flat keys. phpv rejects nested tables
 - **Extension names** match the DLL name without `php_` and `.dll`: `gd` for `php_gd.dll`.
 - **Setting values** are strings. phpv also accepts TOML integers and floats as written, and booleans as `On` or `Off`. A value with a line break or a double quote is rejected. Each value reaches `php.ini` as [Rendering php.ini](#rendering-phpini), Values, says.
 - **Encoding.** A layer is UTF-8. A byte order mark at its start, which some Windows editors write, is read past, and phpv keeps it when it edits the layer.
-- **`extension_dir`** is always set by phpv to the version's `ext` folder. A layer cannot set it.
+- **`extension_dir`** is always `ext`, set by phpv. A layer cannot set it. PHP looks for that folder beside its `php.exe`, never in the current folder, so one `php.ini` works in a staging folder, in `versions\<minor>` and through `current`. An absolute path would break a phpv folder with letters beyond ASCII, like `C:\Users\José\...`: PHP loads extensions through Windows' ANSI functions, and reads such a path in a UTF-8 `php.ini` as another one. Checked with PHP 8.4.28 and 8.5.13 on 2026-12-10.
 
 ### First global layer
 
@@ -479,7 +479,7 @@ phpv writes `php.ini` as the base, then one marked block. PHP keeps the last val
 
 ; ---- Generated by phpv. Do not edit: use phpv ext, phpv ini or phpv config.
 ; phpv-hash: <sha256>
-extension_dir = "C:\Users\me\AppData\Local\phpv\versions\8.5\ext"
+extension_dir = "ext"
 extension=curl
 zend_extension=xdebug
 memory_limit = -1
@@ -501,7 +501,7 @@ memory_limit = -1
 
   Spaces may surround an operator or a parenthesis, but never start or end the value. The words `true`, `false`, `on`, `off`, `yes`, `no`, `none` and `null`, in any case, are an expression only as the whole value: PHP reads them as `1` or as empty there, and as a syntax error in a longer phrase, beside an operator or in parentheses, like `yes please` or `(On)`. Every other string, the empty one included, goes inside double quotes. Bare, `phpstorm://open?file=%f&line=%l` or `C:\Program Files (x86)\php\error.log` is a syntax error, and PHP drops every directive after it.
 
-  Inside the quotes, `$` becomes `\$`, and a `\` doubles when the next character is `\`, `$` or the closing quote, because PHP reads those pairs as escapes and `${` as a variable. Every other `\` stays, so a path reads as written: `C:\php\ext`, `\\server\share` and `C:\$x` reach PHP whole. `extension_dir` follows the same rule, and phpv never expands `${...}`. Checked with PHP 8.5.13 on 2026-12-10.
+  Inside the quotes, `$` becomes `\$`, and a `\` doubles when the next character is `\`, `$` or the closing quote, because PHP reads those pairs as escapes and `${` as a variable. Every other `\` stays, so a path reads as written: `C:\php\ext`, `\\server\share` and `C:\$x` reach PHP whole. phpv never expands `${...}`. Checked with PHP 8.5.13 on 2026-12-10.
 
 ### Writing safely
 
@@ -634,6 +634,7 @@ phpv config                                       active: 8.5
 
 - **Format.** One line to stderr, `phpv: <what happened>. <what to do>.`, with exit code 1, or 2 for bad usage, like an unknown flag. With `--json`, the error is `{"error": {"code": "...", "message": "...", "hint": "..."}}` on stdout, the stream of every other `--json` output, so a script reads one stream. `code` is stable and English, like `version_active`; `message` and `hint` follow the language, so scripts decide by `code`.
 - **No partial state.** Versions, `php.ini`, `composer.phar` and `self-update` are written to a temporary path and renamed in one step. A `.tmp-*` or set-aside folder left by an interrupted run is removed on the next run.
+- **Busy files.** A rename that Windows refuses with access denied or a sharing violation, as an antivirus scanning a new `php.exe` causes, is tried again for up to 2 seconds before it fails, as Go's own tools do on Windows.
 - **Lock.** Commands that write take `%PHPV_HOME%\.lock`. A second writer waits up to 10 seconds, then stops with a message that names the lock. The lock is an exclusive lock on the file, and the system releases it when its process ends, even in a crash, so a lock never outlives its run.
 - **Network.** Every download has a timeout and up to 3 retries with backoff. Proxies come from `HTTPS_PROXY` and `NO_PROXY`.
 - **Checksums.** Builds are checked as [Checksums](#checksums) says. Composer is checked against its `.sha256`.

@@ -259,9 +259,55 @@ file .github/workflows/e2e-real.yml
 contains internal/app/e2e_real_test.go "//go:build e2e"
 ```
 
-## Debts
+### [ ] Task 8: a phpv folder with letters beyond ASCII
 
-- A layer file that phpv cannot read, a `*phpini.LayerError`, has no error code in the spec, so `phpv install` reports it as `unexpected`.
-- On Windows, renaming a staging folder to its version right after its `php.exe` ran failed once with "access denied" in a local run of the `versions` tests, and did not come back in six more runs; `home.Staging.Commit` does not retry, so a real install or update could fail the same way.
-- A phpv folder whose path has a letter outside ASCII, like the `%LOCALAPPDATA%` of a user named José, makes `phpv install` stop with `php_startup_failed`: PHP 8.4.28 loads no extension from such an `extension_dir` in a `php.ini` written in UTF-8, as phpv writes it, and loads them from the same `php.ini` in the ANSI code page, or with the 8.3 short path of the folder (checked by hand on Windows with code page 1252).
-- `ci.yml` never compiles `internal/app/e2e_real_test.go`: its lint and vet run without the `e2e` tag, so a change that breaks the file shows only in the next run of `e2e-real.yml`.
+**Goal:** a user whose phpv folder has a letter beyond ASCII, like `C:\Users\José\AppData\Local\phpv`, installs a version whose extensions load.
+
+**Delivery:**
+
+- `internal/phpini`: The three layers, `extension_dir`, as amended: every `php.ini` sets `extension_dir = "ext"`. `Generate` checks and writes the same text, so the copy whose `extension_dir` pointed at the staging folder goes.
+- `internal/app/e2e_real_test.go`: its `PHPV_HOME` has a letter beyond ASCII. It also installs 7.4, the oldest line that comes from `archives/`, and `php -m` of every installed version lists the global layer's extensions.
+
+**Tests:** the render goldens show `extension_dir = "ext"`; a staged build is still checked against its own DLLs, and its `php.ini` names no path of the staging folder. The real end-to-end test passes on this machine, without and with the zip cache, and the report gives both runs.
+
+**Do not:** convert paths to 8.3 short names or to the ANSI code page: the relative folder makes both unneeded.
+
+**Close:** touched checks on `./internal/phpini/... ./internal/versions/... ./internal/app/...`, `go vet -tags e2e ./...`, then the full checks once, with the task marked.
+
+```check
+matches internal/phpini/testdata /^extension_dir = "ext"$/
+matches internal/app/e2e_real_test.go /é/
+```
+
+### [ ] Task 9: busy files, update's notices, and the real end-to-end test under lint
+
+**Goal:** an antivirus that holds a new `php.exe` for a moment no longer fails an install, update tells the user what each new build skips, and a change that breaks the real end-to-end test fails on its pull request.
+
+**Delivery:**
+
+- `internal/platform/rename_windows.go` and `rename_other.go`: a rename that follows Errors, Busy files: on Windows it tries again on access denied or a sharing violation until a wait runs out, 2 seconds in production and milliseconds in tests. `home.WriteFile`, `Staging.Commit`, `SetAside` and the `php.ini` renames of `phpini.Apply` use it.
+- `internal/versions`:
+  - `update` prints the merge notices of each version on stderr, and its JSON gives `notices` and `aside_later` for each version;
+  - `install` warns when `current` is a real folder, as phpv install, step 7, now says.
+- `.golangci.yml`: lint also reads the files under the build tag `e2e`, so `lint (windows)` compiles the real end-to-end test on every pull request.
+
+**Tests:**
+
+- A rename refused while another handle holds the file without delete sharing succeeds once the handle closes within the wait. Held longer, it fails as before.
+- An update whose new build lacks a DLL that the global layer turns on prints the notice, and `--json` lists it.
+- An update that leaves a set-aside folder for a running process gives `aside_later` in JSON.
+- An install with `current` as a real folder warns on stderr, and the version stays inactive.
+
+**Do not:** retry removals: a running `php.exe` keeps its folder, as Set-aside folders says.
+
+**Close:** touched checks on `./internal/platform/... ./internal/home/... ./internal/phpini/... ./internal/versions/...`, `go tool golangci-lint run ./...`, then the full checks once, with the task marked.
+
+```check
+file internal/platform/rename_windows.go
+file internal/platform/rename_other.go
+tested internal/platform/rename_windows.go
+matches internal/versions /json:"aside_later/
+matches .golangci.yml /build-tags/
+```
+
+## Debts
