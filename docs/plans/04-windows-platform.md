@@ -139,7 +139,7 @@ tested internal/platform/lock_other.go
 matches internal/platform/lock_windows.go /^func LockFile\(ctx context\.Context, path string\) \(\*FileLock, error\)/
 ```
 
-### [ ] Task 4: reading PE files
+### [x] Task 4: reading PE files
 
 **Goal:** phpv can tell a Zend extension from a normal one by its exports, and read the linker version of an executable, on any system.
 
