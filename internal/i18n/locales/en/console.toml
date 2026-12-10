@@ -1,10 +1,22 @@
-# Texts of the console: the error that no command maps, and what a question
-# prints and reads.
+# Texts of the console: the error that no command maps, the usage errors
+# that every command shares, and what a question prints and reads.
 
 # phpv prints the error as "phpv: <unexpected>. <unexpected_hint>.", so
 # neither text ends with a period.
 unexpected = "something went wrong that phpv did not expect"
 unexpected_hint = "Run the command again with --verbose, and report what it prints as an issue of phpv on GitHub"
+
+# phpv prints a usage error as "phpv: <message>. <hint>.", so neither text
+# ends with a period.
+
+# %q is the command, like phpv use, and %d the number of arguments it
+# takes.
+wrong_arguments = "the number of arguments of %q must be %d"
+# %q is the command, like phpv ext enable, and %d the least number of
+# arguments it takes.
+few_arguments = "the number of arguments of %q must be at least %d"
+# %s is the command that prints the help, like phpv use --help.
+usage_hint = "Run %s"
 
 # The choices that follow a question, like "Install it now? [Y/n]". Enter
 # answers yes, so the letter of yes is the capital one.

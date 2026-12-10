@@ -11,21 +11,10 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 )
 
-// codeUsage is the code of every bad usage, in --json output.
-const codeUsage = "usage"
-
 // usageError returns the user error of a bad usage of cmd, with the hint
 // to run its --help. cause keeps the English detail for --verbose.
 func usageError(cmd *cobra.Command, cause error, messageKey string, messageArgs ...any) *console.UserError {
-	return &console.UserError{
-		Code:        codeUsage,
-		MessageKey:  messageKey,
-		MessageArgs: messageArgs,
-		HintKey:     "app.usage_hint",
-		HintArgs:    []any{cmd.CommandPath()},
-		BadUsage:    true,
-		Cause:       cause,
-	}
+	return console.UsageError(cmd.CommandPath(), cause, messageKey, messageArgs...)
 }
 
 // flagError turns the flag errors of pflag into usage errors. It names
@@ -91,10 +80,8 @@ func knownCommand(cmd *cobra.Command, args []string) error {
 
 // oneValidArg accepts exactly one argument, one of cmd.ValidArgs.
 func oneValidArg(cmd *cobra.Command, args []string) error {
-	if len(args) != 1 {
-		cause := fmt.Errorf("%q takes 1 argument, got %d", cmd.CommandPath(), len(args))
-
-		return usageError(cmd, cause, "app.wrong_arguments", cmd.CommandPath(), 1)
+	if err := console.ExactArguments(cmd.CommandPath(), 1, len(args)); err != nil {
+		return err
 	}
 
 	if !slices.Contains(cmd.ValidArgs, args[0]) {

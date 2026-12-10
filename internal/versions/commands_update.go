@@ -50,7 +50,7 @@ func (c commands) update() *cobra.Command {
 		}),
 	}
 
-	onOffFlag(cmd, "force", c.texts.Text("versions.flag_force"), &force)
+	console.AddSwitch(cmd.Flags(), &force, "force", "", c.texts.Text("versions.flag_force"))
 
 	return cmd
 }

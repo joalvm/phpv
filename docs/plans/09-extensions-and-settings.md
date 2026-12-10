@@ -145,7 +145,7 @@ PHP 8.5 skips opcache, which the global layer turns on: its build has no php_opc
 
 ## Tasks
 
-### [ ] Task 1: one usage error and one on/off flag for every command
+### [x] Task 1: one usage error and one on/off flag for every command
 
 **Goal.** A wrong number of arguments reads the same in every command, and an on/off flag is declared one way, so `ext` and `ini` need nothing new for either.
 

@@ -52,19 +52,6 @@ func (e *downloadError) Unwrap() error {
 	return e.err
 }
 
-// argumentsError reports a command given another number of arguments
-// than it takes.
-type argumentsError struct {
-	command string
-	want    int
-	got     int
-}
-
-// Error names the command and both numbers.
-func (e *argumentsError) Error() string {
-	return fmt.Sprintf("%s takes %d arguments, got %d", e.command, e.want, e.got)
-}
-
 // unsafeEntryError reports an entry of the zip of a build that phpv does
 // not extract: a name that leaves the staging folder, like ../php.exe, or
 // an entry that is neither a file nor a folder, like a link.

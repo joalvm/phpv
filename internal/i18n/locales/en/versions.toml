@@ -92,12 +92,6 @@ vc_warning = "PHP %s does not start without the Visual C++ Redistributable. Inst
 # phpv prints an error as "phpv: <message>. <hint>.", so no message and no
 # hint ends with a period.
 
-# %q is the command, like phpv use, and %d the number of arguments it
-# takes.
-wrong_arguments = "the number of arguments of %q must be %d"
-# %s is the command, like phpv use.
-usage_hint = "Run %s --help"
-
 # %q is what the user gave in place of a minor version.
 version_invalid = "%q is not a minor version of PHP"
 version_invalid_hint = "Give a minor version, like 8.5"

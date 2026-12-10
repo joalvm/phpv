@@ -19,7 +19,7 @@ import (
 // prints nothing on its own: every error goes back to Run, which reports
 // it through the console.
 func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobra.Command {
-	var showVersion switchValue
+	var showVersion bool
 
 	root := &cobra.Command{
 		Use:           "phpv",
@@ -39,8 +39,8 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 
 	// cobra's own completion command and help flag bring English texts.
 	root.CompletionOptions.DisableDefaultCmd = true
-	addSwitch(root.PersistentFlags(), new(switchValue), "help", "h", translator.Text("app.flag_help"))
-	addSwitch(root.Flags(), &showVersion, "version", "", translator.Text("app.flag_version"))
+	console.AddSwitch(root.PersistentFlags(), new(bool), "help", "h", translator.Text("app.flag_help"))
+	console.AddSwitch(root.Flags(), &showVersion, "version", "", translator.Text("app.flag_version"))
 	addGlobalFlags(root, translator)
 	root.SetFlagErrorFunc(flagError)
 	root.SetUsageTemplate(usageTemplate(translator))
