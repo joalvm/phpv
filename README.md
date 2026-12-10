@@ -218,10 +218,10 @@ Then delete phpv's folder (`%LOCALAPPDATA%\phpv` by default), and remove its `bi
 
 ## Contributing
 
-Issues and pull requests are welcome. Every commit needs a DCO sign-off (`git commit -s`). Contributors and coding agents start at [AGENTS.md](AGENTS.md).
+Issues and pull requests are welcome. Your first pull request asks you to sign the [CLA](CLA.md), once: you keep the copyright of your work, and the project can change its license later. Contributors and coding agents start at [AGENTS.md](AGENTS.md).
 
 ## License
 
 [Apache-2.0](LICENSE). Copyright 2026 Alejandro Vilchez. See [NOTICE](NOTICE).
 
-The license does not grant rights to the name "phpv".
+The name "phpv" is not covered by the license: see [TRADEMARKS.md](TRADEMARKS.md).

@@ -140,6 +140,15 @@ Each user-facing capability owns one package, with its use cases, its commands a
 - **Discarded:** pinning versions and upgrading when needed. Security fixes arrive late, and the upgrades pile up.
 - **Review when:** a new release breaks phpv or a dependency. Then that version waits, with the reason written in the pull request that skips it.
 
+### D13. Contributions under a CLA, and the name under TRADEMARKS.md
+
+Decided on 2026-12-09. Every contributor signs the CLA in `CLA.md` once, through CLA Assistant, before their first pull request is merged. `TRADEMARKS.md` says what others may do with the name "phpv".
+
+- **Why:** the CLA leaves contributors their copyright and gives the owner a license to use each contribution under any terms, so the project can change its license without asking every past contributor. Section 6 of Apache-2.0 says only that the license grants no rights to the name; `TRADEMARKS.md` says what a fork may and may not do with it.
+- **Discarded:** the DCO. It certifies where the code comes from, but gives no right to relicense it.
+- **Discarded:** copyright assignment. Contributors give up their own work, which keeps many of them away.
+- **Review when:** the CLA keeps contributors away, or the project moves to a foundation with its own agreement.
+
 ## Architecture
 
 phpv is one Go binary, organized feature-first ([D11](#d11-feature-first-packages)): each capability owns one package with its use cases, its commands and its messages. Shared mechanics live in base packages below the features. The `go-architecture` skill holds the rules: what goes where, which package may import which, and how files split.
@@ -524,8 +533,9 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 - **`CODEOWNERS`:** `* @joalvm`, so every pull request needs the owner's review.
 - **Ruleset on `v*` tags:** only the owner creates releases.
 - **`SECURITY.md`**, with GitHub private vulnerability reporting turned on.
-- **`CONTRIBUTING.md`**, with the DCO: every commit carries `Signed-off-by`.
-- **`LICENSE`** (Apache-2.0) and **`NOTICE`** with the author's copyright. The README states that the license gives no rights to the name "phpv".
+- **`CONTRIBUTING.md`**, which points to the CLA, to `TRADEMARKS.md` and to `AGENTS.md`.
+- **CLA Assistant**, linked to the repository: its check stays red on a pull request until its author signs `CLA.md` ([D13](#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)).
+- **`LICENSE`** (Apache-2.0), **`NOTICE`** with the author's copyright, and **`TRADEMARKS.md`**.
 
 ## Open questions
 
@@ -541,11 +551,12 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 - **Base package:** a Go package that holds shared mechanics, like file locking or running `php.exe`. It never imports a feature.
 - **Build:** the official zip of one PHP patch for Windows, NTS and x64, from downloads.php.net.
 - **Base:** the `php.ini-development` that comes inside a build. It is the weakest layer.
+- **CLA (Contributor License Agreement):** an agreement a contributor signs once. They keep the copyright of their work and give the owner a license to use it under any terms, so the project can change its license later.
+- **CLA Assistant:** a GitHub app that asks each new contributor to sign the CLA with a comment on their pull request, records the signature, and reports a check on the pull request.
 - **CodeQL:** GitHub's code scanner. It looks for security bugs by querying a database built from the source code.
 - **CODEOWNERS:** a GitHub file that names who must review changes to which paths.
 - **Conventional Commits:** a commit title format, `type(scope): summary`, like `feat(phpini): add phpv ini import`. Tools read the type to build the changelog.
 - **cosign keyless:** cosign signs a file with a short-lived certificate that GitHub Actions gets by proving its identity through OIDC, so there is no private key to store or leak.
-- **DCO (Developer Certificate of Origin):** a statement a contributor makes by adding `Signed-off-by: Name <email>` to each commit: they have the right to submit that code under the project's license.
 - **depguard:** a golangci-lint linter that fails when a package imports something its rules deny. phpv uses it to keep imports pointing down.
 - **Dependabot:** a GitHub bot that opens pull requests when a dependency or an action has a new version.
 - **DLL:** a Windows library file. Each PHP extension for Windows is a DLL in the version's `ext` folder, like `php_gd.dll`.

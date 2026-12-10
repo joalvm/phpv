@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Branch, commit and pull request conventions for a history that reads without opening the diff, with Conventional Commits titles in English, a body with what and why, the DCO sign-off, checks before each commit, squash merges and cleanup after merging. Use before creating a branch, writing a commit, or opening, merging or closing a pull request.
+description: Branch, commit and pull request conventions for a history that reads without opening the diff, with Conventional Commits titles in English, a body with what and why, checks before each commit, squash merges and cleanup after merging. Use before creating a branch, writing a commit, or opening, merging or closing a pull request.
 ---
 
 # Git workflow
@@ -40,15 +40,14 @@ Same format in commit and pull request: `type(scope): description`.
 
 - In English. What changed and why, without repeating the title. Wrap at 72 columns.
 - One connected change: one short paragraph. Several fronts: a list, one change and its reason per line.
-- It talks only about the delivered change: no agents, plans, phases or milestones, no `Co-Authored-By` trailer, nothing about what comes next.
-- It ends with the DCO trailer `Signed-off-by: Name <email>`, added by `git commit -s`. Every commit carries it, the owner's included.
+- It talks only about the delivered change: no agents, plans, phases or milestones, no trailers such as `Co-Authored-By` or `Signed-off-by`, nothing about what comes next.
 
 ## Before each commit
 
 - [ ] Read `git status` and the whole `git diff --staged`: every staged file holds only changes of this task. A file with unrelated changes leaves with `git restore --staged <path>` until they are split. Add by path, never with `git add -A` or `git add .`.
 - [ ] Zero secrets, zero absolute paths of your machine, zero local state files (`.env`, editor settings, build output, logs, `dist/`). What must stay out goes to `.gitignore`. Check this by eye in the diff: no automatic check looks for it.
 - [ ] The checks that `AGENTS.md` names pass on what you touched: format, lint and the affected tests.
-- [ ] A multi-line message goes in from a file outside the repository, with `git commit -s -F <file>`. If a pre-commit hook fails, the commit did not happen: fix the cause and commit again.
+- [ ] A multi-line message goes in from a file outside the repository, with `git commit -F <file>`. If a pre-commit hook fails, the commit did not happen: fix the cause and commit again.
 
 ## Pull request
 
@@ -56,7 +55,7 @@ Same format in commit and pull request: `type(scope): description`.
 - Write the target branch explicitly: `gh pr create --base main`. The pull request title is the future squash title.
 - Body: what goes in, what stays out, how it was verified (command and result), and the head and base SHAs that were checked.
 - Answer a review with new commits. No force push while the pull request is open.
-- Only the owner merges; an agent merges only when asked. Merge with squash, with the checks green on the current head and base SHAs. If head or base change, check again.
+- Only the owner merges; an agent merges only when asked. Merge with squash, with the checks green on the current head and base SHAs, the CLA Assistant check included: a contributor signs `CLA.md` before their pull request is merged. If head or base change, check again.
 - After merging, in this order: remove the worktree, delete the local branch with `git branch -D` (a squash does not mark it as merged), delete the remote branch, `git fetch --prune`, and update the main checkout with `--ff-only`. A branch of yours marked `[gone]` is deleted after checking that its pull request was merged.
 
 ## Guardrails
@@ -64,7 +63,7 @@ Same format in commit and pull request: `type(scope): description`.
 | Instead of                                          | Do                                                                      |
 | --------------------------------------------------- | ----------------------------------------------------------------------- |
 | `push --force` on a shared branch or on `main`      | A new commit on top                                                     |
-| `--no-verify`, skipping hooks or the sign-off       | Fix what the hook reports, and commit with `-s`                         |
+| `--no-verify` or skipping hooks                     | Fix what the hook reports, and commit again                             |
 | Merging with red or unrun checks                    | Run them on the exact SHAs of the pull request                          |
 | `git stash` / `stash pop` without a label           | `git stash push -u -m <label>`, then `apply` and `drop` of that entry   |
 | A branch with no change in progress                 | Create the branch when the change starts                                |
@@ -72,4 +71,4 @@ Same format in commit and pull request: `type(scope): description`.
 
 ## Done
 
-A commit is ready when its staged diff belongs only to this task, holds nothing secret or local, the checks on what it touched pass, its title and body follow the format, and it carries `Signed-off-by`. A pull request is ready when its body says what goes in, what stays out and how it was verified, and the checks pass against the current `main`.
+A commit is ready when its staged diff belongs only to this task, holds nothing secret or local, the checks on what it touched pass, and its title and body follow the format. A pull request is ready when its body says what goes in, what stays out and how it was verified, and the checks pass against the current `main`.
