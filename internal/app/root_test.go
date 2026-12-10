@@ -84,3 +84,29 @@ func TestRoot_PrintsTheCompletionOfEachShell(t *testing.T) {
 		})
 	}
 }
+
+func TestRoot_HelpShowsOnOffFlagsWithoutAValue(t *testing.T) {
+	t.Parallel()
+
+	for _, env := range []map[string]string{nil, spanish()} {
+		got := runPhpv(t, env)
+		if strings.Contains(got.stdout, "[=") {
+			t.Errorf("phpv help with %v shows a flag value:\n%s", env, got.stdout)
+		}
+	}
+}
+
+func TestRoot_OnOffFlagsTakeAnOptionalValue(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range [][]string{{"--version"}, {"--version=true"}, {"--version", "--json=false"}, {"--verbose", "--version"}} {
+		got := runPhpv(t, nil, args...)
+		if got.code != 0 || got.stdout != "phpv (devel)\n" {
+			t.Errorf("phpv %v = exit %d, stdout %q, want exit 0 and %q", args, got.code, got.stdout, "phpv (devel)\n")
+		}
+	}
+
+	if got := runPhpv(t, nil, "--version=false"); got.code != 0 || !strings.Contains(got.stdout, "phpv [command]") {
+		t.Errorf("phpv --version=false = exit %d, stdout %q, want exit 0 and the help", got.code, got.stdout)
+	}
+}

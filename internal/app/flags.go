@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/joalvm/phpv/internal/i18n"
 )
@@ -18,8 +19,41 @@ type globalFlags struct {
 // addGlobalFlags declares --json and --verbose on root, for every command
 // and for the help. Their values come from readGlobalFlags.
 func addGlobalFlags(root *cobra.Command, translator *i18n.Translator) {
-	root.PersistentFlags().Bool("json", false, translator.Text("app.flag_json"))
-	root.PersistentFlags().Bool("verbose", false, translator.Text("app.flag_verbose"))
+	addSwitch(root.PersistentFlags(), new(switchValue), "json", "", translator.Text("app.flag_json"))
+	addSwitch(root.PersistentFlags(), new(switchValue), "verbose", "", translator.Text("app.flag_verbose"))
+}
+
+// switchValue is the value of a flag that is on or off. pflag prints a
+// value that calls itself a bool flag as --name[=true|false] in the help;
+// this one does not, so the help reads --name, and the NoOptDefVal that
+// addSwitch sets still lets --name stand alone.
+type switchValue bool
+
+// Set turns the switch on or off from a value like true, false, 1 or 0.
+func (s *switchValue) Set(value string) error {
+	on, err := strconv.ParseBool(value)
+	if err != nil {
+		return err
+	}
+
+	*s = switchValue(on)
+
+	return nil
+}
+
+// String returns true or false.
+func (s *switchValue) String() string {
+	return strconv.FormatBool(bool(*s))
+}
+
+// Type returns bool, so cobra reads the switch with GetBool.
+func (*switchValue) Type() string {
+	return "bool"
+}
+
+// addSwitch declares an on/off flag, on when it stands alone.
+func addSwitch(flags *pflag.FlagSet, value *switchValue, name, shorthand, usage string) {
+	flags.VarPF(value, name, shorthand, usage).NoOptDefVal = "true"
 }
 
 // readGlobalFlags reads --json and --verbose from args, up to --, before
