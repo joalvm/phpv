@@ -61,7 +61,7 @@ Out of scope: every command and user-facing text, `phpv ext` and `phpv ini` (par
 
 ## Tasks
 
-### [ ] Task 1: reading layer files
+### [x] Task 1: reading layer files
 
 **Goal:** phpv can read a layer file and reject every one the spec does not allow, with the file and the key in the error.
 
