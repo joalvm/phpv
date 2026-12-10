@@ -1,0 +1,116 @@
+// Package download gets texts and files over HTTP. It is the only package
+// of phpv that imports net/http, so every download follows one set of
+// rules: a timeout for the response headers, another for a body that
+// stays silent, retries with a backoff that doubles, the proxy of the
+// environment, and a SHA-256 check before a file takes its place.
+package download
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+// maxTextSize bounds what Text reads into memory. The largest text phpv
+// reads, the archives listing of downloads.php.net, is under 1 MiB.
+const maxTextSize = 16 << 20
+
+// The production values that a zero Options stands for.
+const (
+	defaultHeaderTimeout  = 30 * time.Second
+	defaultSilenceTimeout = 30 * time.Second
+	defaultRetries        = 3
+	defaultBackoff        = time.Second
+)
+
+// Options tunes a Client. Its zero value holds the production values;
+// tests set the waits in milliseconds.
+type Options struct {
+	// UserAgent goes in the User-Agent header of every request. Empty
+	// keeps Go's own.
+	UserAgent string
+
+	// HeaderTimeout bounds the wait for the response headers of each
+	// attempt, the connection and the proxy included. Zero means 30
+	// seconds.
+	HeaderTimeout time.Duration
+
+	// SilenceTimeout bounds how long a body may send nothing. A slow body
+	// that keeps sending is never cut. Zero means 30 seconds.
+	SilenceTimeout time.Duration
+
+	// Retries is how many times a failed request is sent again. Zero
+	// means 3, and a negative number means none.
+	Retries int
+
+	// Backoff is the wait before the first retry, doubled before each
+	// next one. Zero means 1 second.
+	Backoff time.Duration
+
+	// Proxy chooses the proxy of each request. Nil means
+	// http.ProxyFromEnvironment, which reads HTTPS_PROXY and NO_PROXY.
+	Proxy func(*http.Request) (*url.URL, error)
+}
+
+// Client gets texts and files over HTTP. It is safe for concurrent use.
+type Client struct {
+	httpClient     *http.Client
+	userAgent      string
+	headerTimeout  time.Duration
+	silenceTimeout time.Duration
+	retries        int
+	backoff        time.Duration
+}
+
+// New returns a Client that follows opts.
+func New(opts Options) *Client {
+	proxy := opts.Proxy
+	if proxy == nil {
+		proxy = http.ProxyFromEnvironment
+	}
+
+	return &Client{
+		httpClient:     &http.Client{Transport: &http.Transport{Proxy: proxy}},
+		userAgent:      opts.UserAgent,
+		headerTimeout:  cmp.Or(opts.HeaderTimeout, defaultHeaderTimeout),
+		silenceTimeout: cmp.Or(opts.SilenceTimeout, defaultSilenceTimeout),
+		retries:        cmp.Or(opts.Retries, defaultRetries),
+		backoff:        cmp.Or(opts.Backoff, defaultBackoff),
+	}
+}
+
+// Text returns the body of url. A body over 16 MiB is an error.
+func (c *Client) Text(ctx context.Context, url string) (string, error) {
+	var text string
+
+	err := c.get(ctx, url, func(body io.Reader) error {
+		read, err := io.ReadAll(io.LimitReader(body, maxTextSize+1))
+		if err != nil {
+			return fmt.Errorf("download %s: %w", url, err)
+		}
+
+		if len(read) > maxTextSize {
+			return fmt.Errorf("download %s: the body passes %d bytes", url, maxTextSize)
+		}
+
+		text = string(read)
+
+		return nil
+	})
+
+	return text, err
+}
+
+// File downloads url into dest. The body goes to a temporary file beside
+// dest, which takes dest's place in one rename once the whole body is
+// there and, when sha256 is not empty, its SHA-256 matches. A failure
+// removes the temporary file and leaves dest as it was.
+func (c *Client) File(ctx context.Context, url, dest, sha256 string) error {
+	return c.get(ctx, url, func(body io.Reader) error {
+		return save(body, url, dest, sha256)
+	})
+}
