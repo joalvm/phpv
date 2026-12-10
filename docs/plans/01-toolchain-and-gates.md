@@ -189,3 +189,5 @@ no-match .github/workflows/go-version.yml /@v[0-9]/
 ```
 
 ## Debts
+
+- `GOOS=linux go tool golangci-lint run ./...` fails on Windows: `go tool` builds the tool for `GOOS`, and a Linux binary does not start there. `ci.yml` lints each `GOOS` on a runner of that system. The spec ([Workflows](../specs/core-and-config.md#workflows)) and `AGENTS.md` do not say how to lint the other `GOOS` on a developer's machine; today it takes `go build -o <dir> github.com/golangci/golangci-lint/v2/cmd/golangci-lint` and running that binary with `GOOS` set.
