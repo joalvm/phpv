@@ -23,13 +23,12 @@ func (e *VersionError) Error() string {
 }
 
 // LockedError reports that another writer held the lock of the Home until
-// the wait for it ended. It matches the error of the context that ended
-// the wait through errors.Is: context.DeadlineExceeded when the lock wait
-// of Options ran out.
+// the lock wait of Options ran out. It matches context.DeadlineExceeded
+// through errors.Is.
 type LockedError struct {
 	// Path is the lock file.
 	Path string
-	// Err is the error of the context that ended the wait.
+	// Err is the error of the wait that ran out.
 	Err error
 }
 
@@ -38,7 +37,7 @@ func (e *LockedError) Error() string {
 	return fmt.Sprintf("another writer holds the lock %s: %v", e.Path, e.Err)
 }
 
-// Unwrap returns the error of the context.
+// Unwrap returns the error of the wait that ran out.
 func (e *LockedError) Unwrap() error {
 	return e.Err
 }

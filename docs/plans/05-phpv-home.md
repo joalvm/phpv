@@ -171,7 +171,7 @@ matches internal/home/aside.go /^func \(\w+ Aside\) Remove\(\) \(bool, error\)/
 matches internal/home/clean.go /^func \(\w+ Home\) Clean\(\) \(\[\]string, error\)/
 ```
 
-### [ ] Task 6: every leftover, and a cancelled wait
+### [x] Task 6: every leftover, and a cancelled wait
 
 **Goal:** the next run removes every `.tmp-*` file that an interrupted write left anywhere phpv writes, and a caller that cancels its wait for the lock gets its own cancellation, not a busy lock.
 
@@ -193,5 +193,3 @@ matches internal/home/clean.go /BinDir\(\)/
 ```
 
 ## Debts
-
-- `Clean` looks only at `versions`, as task 5 asks, but the spec's Errors (No partial state) wants every `.tmp-*` that an interrupted run left removed on the next run: a `.tmp-<file>-<random>` that `WriteFile` leaves when its process is killed between the write and the rename, in `config`, beside `php.ini` in a version folder, or in `composer`, stays. Parts 07 and 10, which write there, or a wider `Clean`, decide who removes it.

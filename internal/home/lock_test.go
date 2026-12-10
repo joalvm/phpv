@@ -65,23 +65,65 @@ func TestHome_LockGivesUpWhenTheWaitRunsOut(t *testing.T) {
 	assertLocked(t, h, err, context.DeadlineExceeded)
 }
 
-func TestHome_LockGivesUpWhenTheCallerCancels(t *testing.T) {
+func TestHome_LockReturnsTheEndOfTheCallersContext(t *testing.T) {
 	t.Parallel()
 
-	h := New(t.TempDir(), Options{LockWait: testLockWait})
-	holder := mustLock(t, h)
+	tests := []struct {
+		name string
+		// end returns a context of the caller that ends before the lock
+		// wait of the Home runs out.
+		end    func(parent context.Context) (context.Context, context.CancelFunc)
+		reason error
+	}{
+		{
+			name: "cancelled",
+			end: func(parent context.Context) (context.Context, context.CancelFunc) {
+				ctx, cancel := context.WithCancel(parent)
+				time.AfterFunc(10*time.Millisecond, cancel)
 
-	t.Cleanup(func() { _ = holder.Release() })
-
-	ctx, cancel := context.WithCancel(t.Context())
-	time.AfterFunc(10*time.Millisecond, cancel)
-
-	lock, err := h.Lock(ctx)
-	if err == nil {
-		_ = lock.Release()
+				return ctx, cancel
+			},
+			reason: context.Canceled,
+		},
+		{
+			name: "deadline_of_the_caller",
+			end: func(parent context.Context) (context.Context, context.CancelFunc) {
+				return context.WithTimeout(parent, 10*time.Millisecond)
+			},
+			reason: context.DeadlineExceeded,
+		},
 	}
 
-	assertLocked(t, h, err, context.Canceled)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := New(t.TempDir(), Options{LockWait: testLockWait})
+			holder := mustLock(t, h)
+
+			t.Cleanup(func() { _ = holder.Release() })
+
+			ctx, cancel := tc.end(t.Context())
+			defer cancel()
+
+			lock, err := h.Lock(ctx)
+			if err == nil {
+				_ = lock.Release()
+
+				t.Fatalf("Lock while another holder has it and the caller's context ends error = nil, want an error")
+			}
+
+			if _, ok := errors.AsType[*LockedError](err); ok {
+				t.Errorf("Lock when the caller's context ends error = %v, want no *LockedError", err)
+			}
+
+			if !errors.Is(err, tc.reason) {
+				t.Errorf("Lock when the caller's context ends error = %v, want one that matches %v", err, tc.reason)
+			}
+
+			assertNamesPath(t, err, h.LockPath())
+		})
+	}
 }
 
 func TestHome_LockCreatesAMissingRoot(t *testing.T) {
