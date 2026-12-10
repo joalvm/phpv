@@ -49,7 +49,8 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Delivers:** the list of PHP builds published on downloads.php.net, the download of a build with its checksum, retries and proxy, and running a version's `php.exe` to read its extensions and settings and to check that it starts. It also brings the fake `php.exe` and the fake download server every later test uses, and the coverage gate in CI.
 - **For users:** nothing to run yet. Install and update are built on it.
 - **Needs:** 01.
-- **Status:** `no plan`
+- **Plan:** [06-php-builds-and-running-php.md](06-php-builds-and-running-php.md)
+- **Status:** `planned`
 
 ### [ ] 07. php.ini from layers
 
