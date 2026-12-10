@@ -194,7 +194,7 @@ matches internal/phpini/testdata /"\\\\\\server\\share/
 file internal/phpini/apply.go
 tested internal/phpini/apply.go
 matches internal/phpini/apply.go /^func \(\w+ \*Service\) Apply\(ctx context\.Context, change Change, opts ApplyOptions\) \(ApplyResult, error\)/
-matches internal/phpini/apply.go /\.WriteFile\(/
+matches internal/phpini /home\.WriteFile\(/
 matches internal/phpini /"\.tmp-/
 ```
 
@@ -221,6 +221,27 @@ tested internal/phpini/global_layer.go
 matches internal/phpini/generate.go /^func \(\w+ \*Service\) Generate\(ctx context\.Context, minor, dir string\) \(GenerateResult, error\)/
 ```
 
-## Debts
+### [ ] Task 8: words PHP reads only alone, every hand edit named, and leftovers removed first
 
-- Rendering php.ini, Values, lets a word that PHP reads as a boolean or as null, `true`, `on`, `yes`, `false`, `off`, `no`, `none` or `null` in any case, go bare inside a longer phrase or beside an operator, but PHP takes such a word only as the whole value: PHP 8.5.13 stops at `yes please`, `say yes`, `null value` or `E_ALL & yes` with `PHP:  syntax error, unexpected BOOL_TRUE` (or `TC_CONSTANT`), and drops every directive after it. `render` follows the grammar as written, so the startup check refuses such a value; the spec decides whether the grammar leaves those words out.
+**Goal:** a value like `yes please` reaches PHP as text, a change blocked by hand edits names every `php.ini` the user must look at, and a change first removes what an interrupted run left, as every command that writes in `versions` does.
+
+**Delivery:**
+
+- `internal/phpini/render.go`: Rendering php.ini, Values, as amended: the words `true`, `false`, `on`, `off`, `yes`, `no`, `none` and `null`, in any case, go bare only as the whole value; in a longer phrase, beside an operator or in parentheses, the value goes inside double quotes.
+- `internal/phpini/errors.go` and `internal/phpini/apply.go`: Writing safely, step 3, as amended. `*EditedError` holds `Files []EditedFile`, where `EditedFile` has the `Version` and the `Path` of each `php.ini` edited by hand, in version order; `Apply` checks every affected version before it stops.
+- `internal/phpini/apply.go`: once `Apply` holds the lock, it calls `home.Clean` before any other step (Set-aside folders, last paragraph). An error of `Clean` stops `Apply`, and nothing changes.
+
+**Tests:** golden values: `yes please`, `say yes`, `null value`, `E_ALL & yes`, `!On` and `(On)` go quoted; `On`, `NULL` and `none` alone stay bare. `Apply` with the `php.ini` of 8.4 and of 8.5 both edited by hand returns one `*EditedError` that names both, with their paths, and changes nothing; `Force` still writes both. A `.tmp-php.ini-` file left in a version folder and a `.old-8.4-` folder left in `versions` are gone after an `Apply`.
+
+**Do not:** clean in `Generate`, whose caller holds the lock and cleans first (part 08).
+
+**Close:** touched checks on `./internal/phpini/...`, then the full checks once, with the task marked.
+
+```check
+matches internal/phpini/testdata /= "yes please"$/
+matches internal/phpini/testdata /= "\(On\)"$/
+matches internal/phpini/errors.go /^type EditedFile struct/
+matches internal/phpini/apply.go /\.Clean\(\)/
+```
+
+## Debts

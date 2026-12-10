@@ -498,7 +498,7 @@ memory_limit = -1
   word       = 1*(ALPHA | DIGIT | "_" | "." | "-")    ; ASCII letters and digits
   ```
 
-  Spaces may surround an operator or a parenthesis, but never start or end the value. Every other string, the empty one included, goes inside double quotes. Bare, `phpstorm://open?file=%f&line=%l` or `C:\Program Files (x86)\php\error.log` is a syntax error, and PHP drops every directive after it.
+  Spaces may surround an operator or a parenthesis, but never start or end the value. The words `true`, `false`, `on`, `off`, `yes`, `no`, `none` and `null`, in any case, are an expression only as the whole value: PHP reads them as `1` or as empty there, and as a syntax error in a longer phrase, beside an operator or in parentheses, like `yes please` or `(On)`. Every other string, the empty one included, goes inside double quotes. Bare, `phpstorm://open?file=%f&line=%l` or `C:\Program Files (x86)\php\error.log` is a syntax error, and PHP drops every directive after it.
 
   Inside the quotes, `$` becomes `\$`, and a `\` doubles when the next character is `\`, `$` or the closing quote, because PHP reads those pairs as escapes and `${` as a variable. Every other `\` stays, so a path reads as written: `C:\php\ext`, `\\server\share` and `C:\$x` reach PHP whole. `extension_dir` follows the same rule, and phpv never expands `${...}`. Checked with PHP 8.5.13 on 2026-12-10.
 
@@ -508,7 +508,7 @@ Every change to a layer follows the same steps. The layers are the source of tru
 
 1. Take `%PHPV_HOME%\.lock`, so the terminal UI and a command never write at the same time.
 2. Apply the change to the layer in memory. The layer file does not change yet.
-3. For each affected version, if the current `php.ini` hash does not match, stop: someone edited it by hand. Suggest `phpv ini import`, or `--force` to overwrite.
+3. For each affected version, if the current `php.ini` hash does not match, someone edited it by hand. Stop, and name every such version. Suggest `phpv ini import`, or `--force` to overwrite. A version without a `php.ini` has no edit to lose.
 4. For each affected version, render the new `php.ini` into a temporary file in the version folder, and run `php.exe -c <temporary file> -d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "echo 1;"`.
 5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`. A deprecation passes, even one that names `PHP Startup`, like `Deprecated: PHP Startup: Directive 'report_memleaks' is deprecated`: PHP 8.5 still starts.
 6. Otherwise, write the layer file, then rename each temporary file over its `php.ini`. Each write is one atomic step.
