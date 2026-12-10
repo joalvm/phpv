@@ -165,7 +165,7 @@ matches internal/platform/pe.go /^func ReadExports\(path string\) \(\[\]string, 
 matches internal/platform/pe.go /^func ReadLinkerVersion\(path string\) \(LinkerVersion, error\)/
 ```
 
-### [ ] Task 5: the product version and the VC++ runtime check
+### [x] Task 5: the product version and the VC++ runtime check
 
 **Goal:** phpv can read the patch of an installed PHP without running it, and tell whether the installed VC++ runtime is enough for it.
 
@@ -195,3 +195,4 @@ tested internal/platform/system_dir_windows.go
 ## Debts
 
 - On macOS, a stat that follows the symbolic link while `SetJunction` renames a new link over it can fail with EINVAL (seen in CI): the link never goes missing, but a process that starts PHP through it at that moment fails. Sub-project 4 decides whether other systems need another switch.
+- `internal/platform` now holds 17 non-test files, past the about 15 at which `go-architecture` asks whether a package splits, and its package comment speaks only of calls to the operating system, while `pe.go` and `vcruntime.go` read files with `debug/pe` on every system: the review decides whether the comment widens or PE reading gets its own package.
