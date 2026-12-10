@@ -25,14 +25,13 @@ func unzip(path, dir string) (err error) {
 
 	defer func() { err = errors.Join(err, archive.Close()) }()
 
-	for _, file := range archive.File {
-		if !isSafe(file) {
-			return &unsafeEntryError{zip: path, name: file.Name}
-		}
+	targets, err := targetsOf(archive.File, path, dir)
+	if err != nil {
+		return err
 	}
 
-	for _, file := range archive.File {
-		if err := extract(file, dir); err != nil {
+	for i, file := range archive.File {
+		if err := extract(file, targets[i]); err != nil {
 			return fmt.Errorf("extract %s from %s: %w", file.Name, path, err)
 		}
 	}
@@ -40,23 +39,32 @@ func unzip(path, dir string) (err error) {
 	return nil
 }
 
-// isSafe reports whether file is an entry phpv extracts: a file or a
-// folder whose name stays inside the folder it goes into, by the rules of
-// paths of this system.
-func isSafe(file *zip.File) bool {
-	mode := file.Mode()
-	if !mode.IsRegular() && !mode.IsDir() {
-		return false
+// targetsOf returns the path inside dir of each entry of files, the
+// entries of the zip at zipPath. It refuses an entry whose name leaves
+// dir by the rules of paths of this system, and an entry that is neither
+// a file nor a folder.
+func targetsOf(files []*zip.File, zipPath, dir string) ([]string, error) {
+	targets := make([]string, 0, len(files))
+
+	for _, file := range files {
+		name := filepath.FromSlash(strings.TrimSuffix(file.Name, "/"))
+		if !filepath.IsLocal(name) {
+			return nil, &unsafeEntryError{zip: zipPath, name: file.Name}
+		}
+
+		if mode := file.Mode(); !mode.IsRegular() && !mode.IsDir() {
+			return nil, &unsafeEntryError{zip: zipPath, name: file.Name}
+		}
+
+		targets = append(targets, filepath.Join(dir, name))
 	}
 
-	return filepath.IsLocal(filepath.FromSlash(strings.TrimSuffix(file.Name, "/")))
+	return targets, nil
 }
 
-// extract writes file, a safe entry of a zip, inside dir, with the
-// folders above it.
-func extract(file *zip.File, dir string) error {
-	path := filepath.Join(dir, filepath.FromSlash(file.Name))
-
+// extract writes file, an entry of a zip, at path, with the folders above
+// it.
+func extract(file *zip.File, path string) error {
 	if file.Mode().IsDir() {
 		return os.MkdirAll(path, 0o750)
 	}
