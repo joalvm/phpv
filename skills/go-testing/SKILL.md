@@ -31,7 +31,7 @@ Output that is long or shaped, like a rendered `php.ini`, a `--json` result or a
 
 ## Fakes instead of the real world
 
-- **PHP.** `phpexec/phpexectest` builds a fake `php.exe` from Go, once per test binary. It answers `-m`, `-r` and `-c` from fixtures, and can fail at startup the way a broken `php.ini` does.
+- **PHP.** `phpexec/phpexectest` builds a fake `php.exe` from Go once, and every test binary reuses it (see Fast tests). It answers `-m`, `-r` and `-c` from fixtures, and can fail at startup the way a broken `php.ini` does.
 - **Downloads.** `phpbuild/phpbuildtest` serves a fake downloads.php.net index, zips and `sha256sum.txt` through `httptest`. It can return a wrong checksum, a cut download or a 500.
 - **Registry.** `platform` takes the registry key as a parameter. Tests write under a throwaway test key and never touch the real `HKCU\Environment`.
 - **Fast end-to-end tests** live in `internal/app`, in the external package `app_test`, with no build tag. They run the root command in-process against a temporary `PHPV_HOME`, the fake `php.exe` and the fake downloads, and check output, files and exit codes.
@@ -45,9 +45,17 @@ Output that is long or shaped, like a rendered `php.ini`, a `--json` result or a
 | Render and apply | A DLL missing in one version, a Zend extension, a hand-edited `php.ini`, a startup warning from PHP, two writers at once on the lock. |
 | Install and update | A wrong checksum, a cut download, a version folder in use, a terminal whose current folder is inside the version. |
 | Paths | Spaces and non-ASCII letters in `PHPV_HOME`, a `PATH` with `%USERPROFILE%` that must stay unexpanded, a `PATH` entry repeated. |
-| Commands | Each exit code, `--json` output, both languages, a non-interactive terminal with and without `--yes`. |
+| Commands | Each exit code, `--json` output, English and another language, a non-interactive terminal with and without `--yes`. |
 | Composer | No `composer.json`, a `composer.lock` without `platform`, built-in extensions, an extension with no DLL. |
 | Screen | Key sequences through the model's `Update`, pending changes dropped with `esc`, a failed check that writes nothing. |
+
+## Fast tests
+
+The suite runs on every change, so its time is paid many times a day.
+
+- **Build once.** A Go program that a test runs, like phpv itself, is built once per test function: the test builds it, then runs its cases as parallel subtests. A fake that many packages run, like the fake `php.exe`, is built by its `<package>test` helper into a folder named after the hash of its source, so every test binary and every later run reuse the same build. `gochecknoglobals` holds in tests too, so no package variable carries a build from one test to another.
+- **No real waits.** A wait, a timeout or a backoff that production counts in seconds, like the 10-second lock or the download retries, is a parameter that the test sets in milliseconds. A test waits for a condition, never sleeps for a fixed time.
+- **One run in CI.** The race detector, the fast end-to-end tests and the coverage profile come from one `go test -race` run.
 
 ## Windows-only tests
 

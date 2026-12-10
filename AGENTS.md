@@ -73,7 +73,7 @@ ln -s ../skills .agents/skills
 
 ## Rules for every change
 
-- **English in the repository.** Code, comments, commits, specs, skills, plans and this file are in English. Users read English and Spanish: every user-facing text has a key in both message catalogs, and `README.md` and `README.es.md` change together.
+- **English in the repository.** Code, comments, commits, specs, skills, plans and this file are in English. Users read English and Spanish: every user-facing text has its key in the translation files of every language (spec D14), and `README.md` and `README.es.md` change together.
 - **Public by default.** Nothing private enters the repository: no secrets, no employer or client names, no internal hosts, no paths of your machine.
 - **Latest versions.** Go and every module, tools included, stay at their latest stable version (spec D12). A plan reads each version from `proxy.golang.org` on the day it adds the module.
 - **Windows first.** phpv runs on Windows 10 and 11, 64-bit, until sub-project 4. Windows code sits in `_windows.go` files, so Linux and macOS still compile.

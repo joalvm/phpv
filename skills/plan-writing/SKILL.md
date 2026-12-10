@@ -32,7 +32,7 @@ The plan is ready when every task has goal, delivery, tests, do not, close and a
 
 The plan carries the goal, the scope, the behavior and its rules, and the CLI contract of every command it adds or changes: name, arguments, flags, text and `--json` output, exit codes, and the message keys in both languages. It also carries the new pieces with their name, package, file and responsibility, the attacks the tests make, the checks that run, and when each task ends. It names the files the executor follows: a skill, a spec, a type or a script.
 
-The executor writes everything else with the skills: the code of the types, the functions and the tests, every edit of every file, and every text, like the message catalogs, the log lines or the commit messages. A plan that brings them ready-made takes from the executor the decision that is theirs, and ages with the first change to the code.
+The executor writes everything else with the skills: the code of the types, the functions and the tests, every edit of every file, and every text, like the translation files, the log lines or the commit messages. A plan that brings them ready-made takes from the executor the decision that is theirs, and ages with the first change to the code.
 
 A plan never asks the executor to change a skill, `AGENTS.md`, a spec or other documentation: that belongs to the orchestrator, before or after the part.
 
@@ -93,7 +93,7 @@ When the executor delivers the part:
 
 ## Closing a plan
 
-A built plan does not stay in the repository: what matters is already in the code, the tests and the history, and an old plan is noise someone reads to learn that it does not apply. With the part reviewed and approved by the owner:
+A built plan does not stay in the repository: what matters is already in the code, the tests and the history, and an old plan is noise someone reads to learn that it does not apply. With the part reviewed and approved by the owner, the close is the last commit of the part's own pull request, before its merge; it never opens a pull request of its own. A debt that needs a code fix is fixed in that same pull request, before the close:
 
 1. Move every open debt of the plan, and every piece the plan leaves for later, to its owner, in one line: to the index entry of the part that builds it or, if it waits for its first consumer or its first case, to the skill of the piece, which says when it arrives. It is neither fixed nor lost.
 2. Delete the plan.

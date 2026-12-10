@@ -98,9 +98,10 @@ func (h Home) LayerPath(minor string) (string, error) {
 
 ## User-facing text
 
-- Every text a user reads comes from its feature's catalog through `i18n`, with the same key in `messages_en.go` and `messages_es.go`. Code holds keys, never sentences.
+- Every text a user reads comes from the translation files through `i18n`. Its key is `<package>.<name>`, and its text sits in `internal/i18n/locales/<language>/<package>.toml` for every language of the list. Code holds keys, never sentences.
+- A text takes its values through `fmt` verbs, and is worded so that no number needs a plural form: "versions installed: 3". A comment above it in the English file tells the translator what its arguments hold, when the key does not.
 - `--json` keys, values and error codes are English and stable, whatever the language.
-- `--verbose` lines stay in English and do not go through the catalogs.
+- `--verbose` lines stay in English and do not go through the translation files.
 
 ## Implement, don't patch
 
@@ -160,9 +161,9 @@ Blank lines and line length have no linter: Go sets no rule for either, and the 
 | `v := x.(T)` | `v, ok := x.(T)`, and handle `!ok` |
 | A `TODO` comment | A line in the plan's `## Debts` |
 | `//nolint` with no reason | Fix the code, or discuss the rule |
-| A sentence in Go code | A key in both catalogs |
+| A sentence in Go code | A key, with its text in every translation file |
 | A file named after a category | Name it after its subject, or split it |
 
 ## Done
 
-A Go change is done when the format check leaves no diff, the lint and the unused-code checks report nothing, every file holds one idea its name states, every exported name has its doc comment, every user-facing text has its key in both catalogs, and a reader can tell what each function does from its name and its first lines.
+A Go change is done when the format check leaves no diff, the lint and the unused-code checks report nothing, every file holds one idea its name states, every exported name has its doc comment, every user-facing text has its key in every translation file, and a reader can tell what each function does from its name and its first lines.
