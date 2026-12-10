@@ -28,6 +28,33 @@ func stalled(_ http.ResponseWriter, r *http.Request) {
 	<-r.Context().Done()
 }
 
+// signal wraps handler to report each request on the channel it returns,
+// as the request reaches the server.
+func signal(handler http.HandlerFunc) (http.HandlerFunc, <-chan struct{}) {
+	arrived := make(chan struct{}, 8)
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		arrived <- struct{}{}
+		handler(w, r)
+	}, arrived
+}
+
+// await waits until n requests have arrived, and fails the test when they
+// have not within five seconds.
+func await(t *testing.T, arrived <-chan struct{}, n int) {
+	t.Helper()
+
+	timeout := time.After(5 * time.Second)
+
+	for i := range n {
+		select {
+		case <-arrived:
+		case <-timeout:
+			t.Fatalf("%d requests reached the server in five seconds, want %d", i, n)
+		}
+	}
+}
+
 // hangUp closes the connection without an answer, as a network failure
 // does.
 func hangUp(t *testing.T) http.HandlerFunc {
@@ -124,7 +151,7 @@ func TestText_TimeoutsCutAnAttemptAndAreRetried(t *testing.T) {
 		{
 			name:    "headers_never_sent",
 			handler: func(*testing.T) http.HandlerFunc { return stalled },
-			options: func(o *Options) { o.HeaderTimeout = 20 * time.Millisecond },
+			options: func(o *Options) { o.HeaderTimeout = 250 * time.Millisecond },
 			want:    errNoHeaders,
 		},
 		{
@@ -139,7 +166,8 @@ func TestText_TimeoutsCutAnAttemptAndAreRetried(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, requests := serve(t, tc.handler(t))
+			handler, arrived := signal(tc.handler(t))
+			server, requests := serve(t, handler)
 			opts := fast()
 			opts.Retries = 1
 			tc.options(&opts)
@@ -148,6 +176,10 @@ func TestText_TimeoutsCutAnAttemptAndAreRetried(t *testing.T) {
 			if !errors.Is(err, tc.want) || !strings.Contains(err.Error(), server.URL) {
 				t.Fatalf("Text(%s) error = %v, want %v naming the URL", server.URL, err, tc.want)
 			}
+
+			// A request that the client cut while it waited for headers can
+			// reach the handler after the client returns.
+			await(t, arrived, 2)
 
 			if got := requests.Load(); got != 2 {
 				t.Errorf("Text(%s) sent %d requests, want 2", server.URL, got)
