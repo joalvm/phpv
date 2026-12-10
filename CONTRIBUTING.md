@@ -7,9 +7,9 @@ it points to.
 ## Before your first pull request
 
 - The code is licensed under the [Apache License 2.0](LICENSE), and so is what you contribute.
-- Contributions need the [Contributor License Agreement](CLA.md), signed once: the CLA Assistant
-  bot asks on your first pull request. You keep the copyright of your work; the agreement lets the
-  project change its license in the future.
+- Contributions need the [Contributor License Agreement](CLA.md), signed once, with a comment on
+  your first pull request. You keep the copyright of your work; the agreement lets the project
+  change its license in the future.
 - The name "phpv" is not covered by the code license: see [TRADEMARKS.md](TRADEMARKS.md).
 - Vulnerabilities are reported privately, as [SECURITY.md](SECURITY.md) describes, never in an
   issue.

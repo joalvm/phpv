@@ -28,7 +28,7 @@
 - After Task 2, push the branch and open the pull request as a draft with `gh pr create --draft --base main`, so `ci.yml` runs on GitHub. Each later task pushes to the same pull request. Mark it ready when Task 4 closes.
 - The race detector needs cgo and a C compiler. A machine without `gcc` runs the tests without `-race`; CI runs them with it.
 - `workflow_dispatch` only starts a workflow that exists on `main`. `go-version.yml`, and `ci.yml` on demand, are first run after the merge, by the orchestrator.
-- The owner does these outside the code, and none of them blocks a task: link CLA Assistant and allow `dependabot[bot]` and `github-actions[bot]` in it; turn on "Allow GitHub Actions to create and approve pull requests"; after the merge, add the `ci` check to the ruleset on `main`.
+- After the merge, the owner adds the `ci` check to the ruleset on `main`. The setting that lets GitHub Actions open pull requests is already on.
 - Waits for a later part: the `phpv` command, languages and `--json` (part 02); the coverage gate (part 05, with `phpbuild`, the first package it gates); `e2e-real.yml` (part 07); GoReleaser in CI and `release.yml` (part 13).
 
 ## Libraries before code

@@ -142,7 +142,7 @@ Each user-facing capability owns one package, with its use cases, its commands a
 
 ### D13. Contributions under a CLA, and the name under TRADEMARKS.md
 
-Decided on 2026-12-09. Every contributor signs the CLA in `CLA.md` once, through CLA Assistant, before their first pull request is merged. `TRADEMARKS.md` says what others may do with the name "phpv".
+Decided on 2026-12-09. Every contributor signs the CLA in `CLA.md` once, through CLA Assistant, before their first pull request is merged. CLA Assistant is linked after the first release; until then, the owner merges no pull request from another author. `TRADEMARKS.md` says what others may do with the name "phpv".
 
 - **Why:** the CLA leaves contributors their copyright and gives the owner a license to use each contribution under any terms, so the project can change its license without asking every past contributor. Section 6 of Apache-2.0 says only that the license grants no rights to the name; `TRADEMARKS.md` says what a fork may and may not do with it.
 - **Discarded:** the DCO. It certifies where the code comes from, but gives no right to relicense it.
@@ -540,7 +540,7 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 - **Ruleset on `v*` tags:** only the owner creates releases.
 - **`SECURITY.md`**, with GitHub private vulnerability reporting turned on.
 - **`CONTRIBUTING.md`**, which points to the CLA, to `TRADEMARKS.md` and to `AGENTS.md`.
-- **CLA Assistant**, linked to the repository: its check stays red on a pull request until its author signs `CLA.md` ([D13](#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)).
+- **CLA Assistant**, linked to the repository after the first release, with `dependabot[bot]` and `github-actions[bot]` allowed: its check stays red on a pull request until its author signs `CLA.md` ([D13](#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)). The index of plans keeps it as pending work.
 - **`LICENSE`** (Apache-2.0), **`NOTICE`** with the author's copyright, and **`TRADEMARKS.md`**.
 
 ## Open questions
@@ -616,4 +616,7 @@ These are pending until the first release:
 - [ ] Tag `v0.1.0` publishes both zips, `checksums.txt`, the cosign bundle, and the Scoop manifest.
 - [ ] The rulesets block a force push to `main` and a `v*` tag from anyone but the owner.
 - [ ] A direct push to `main` is rejected, the owner's included, and a pull request merges only with squash.
+
+After the first release:
+
 - [ ] CLA Assistant keeps its check red on a pull request until its author signs `CLA.md`.

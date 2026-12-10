@@ -106,3 +106,9 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **For users:** `scoop install phpv`, or one line of PowerShell, installs phpv; one command keeps it current.
 - **Needs:** 11, 12.
 - **Status:** `no plan`
+
+## After the first release
+
+Work that waits for `v0.1.0`, with no plan of its own:
+
+- [ ] **CLA Assistant.** Link it to the repository with the text of `CLA.md`, and allow `dependabot[bot]` and `github-actions[bot]`, so a contributor's pull request asks for the signature ([spec D13](../specs/core-and-config.md#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)). Until then, the owner merges no pull request from another author.
