@@ -521,7 +521,7 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 ### Workflows
 
 - **`ci.yml`**, on every pull request, every push to `main`, and on demand (`workflow_dispatch`):
-  - lint: `go tool golangci-lint fmt --diff` with no output, `go vet`, `go tool golangci-lint run` for both `GOOS=windows` and `GOOS=linux`, so every file behind a build tag is linted, `go tool deadcode -test ./...`, `go tool govulncheck ./...` and `go tool actionlint`;
+  - lint: `go tool golangci-lint fmt --diff` with no output, `go vet`, `go tool golangci-lint run` for both `GOOS=windows` and `GOOS=linux`, each on a runner of that system because `go tool` builds a tool for `GOOS`, so every file behind a build tag is linted, `go tool deadcode -test ./...`, `go tool govulncheck ./...` and `go tool actionlint`;
   - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests;
   - the portable packages and a cross-compile on `ubuntu-latest` and `macos-latest`;
   - `goreleaser check` and a snapshot build, from the release plan on;
@@ -535,7 +535,7 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 
 ### Repository protection
 
-- **Ruleset on `main`:** no force push, no deletion, linear history, changes only through a pull request with its review threads resolved, merged with squash, and the `ci` job of `ci.yml` must pass. No one bypasses it, the owner included. The repository allows only squash merges, takes the squash title and body from the pull request, and deletes the branch after the merge. Only the owner has write access; everyone else contributes through pull requests. The owner adds the `ci` check to the ruleset once the plan that creates `ci.yml` is merged.
+- **Ruleset on `main`:** no force push, no deletion, linear history, changes only through a pull request with its review threads resolved, merged with squash, and the `ci` job of `ci.yml` must pass. No one bypasses it, the owner included. The repository allows only squash merges, takes the squash title and body from the pull request, and deletes the branch after the merge. Only the owner has write access; everyone else contributes through pull requests.
 - **`CODEOWNERS`:** `* @joalvm`, so GitHub asks the owner to review every pull request. The ruleset requires no approval, because GitHub does not let the owner approve their own pull requests; only the owner merges.
 - **Ruleset on `v*` tags:** only the owner creates releases.
 - **`SECURITY.md`**, with GitHub private vulnerability reporting turned on.
