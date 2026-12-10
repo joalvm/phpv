@@ -6,7 +6,10 @@ Uso:
 
 Comandos:
   completion  Imprime el script de autocompletado de una shell
+  current     Imprime el parche activo, como 8.5.13
   help        Muestra la ayuda de cualquier comando
+  list        Lista las versiones instaladas, o las publicadas
+  use         Cambia la versión activa
 
 Opciones:
   -h, --help      Muestra la ayuda de un comando

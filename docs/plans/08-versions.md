@@ -131,7 +131,7 @@ tested internal/console/question.go
 matches internal/app/flags.go /"yes"/
 ```
 
-### [ ] Task 2: list, current and use
+### [x] Task 2: list, current and use
 
 **Goal:** a user sees the installed and published versions and the active one, and switches the active version.
 
@@ -237,3 +237,7 @@ contains internal/app/e2e_real_test.go "//go:build e2e"
 ```
 
 ## Debts
+
+- `app` and `versions` each build the usage error of a wrong number of arguments, with the same two texts in `app.toml` and `versions.toml`; `phpini`'s commands would add a third copy unless `console` owns it.
+- On/off flags keep `[=true|false]` out of the help in two ways: `app` declares its `switchValue` type, and `versions` declares `--remote` with pflag's `BoolFunc`.
+- `home.ErrNoRoot` has no error code: with neither `PHPV_HOME` nor `LOCALAPPDATA` set, a version command reports the unexpected error.

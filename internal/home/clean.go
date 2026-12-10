@@ -72,7 +72,7 @@ func removeLeftover(path string, entry fs.DirEntry) (bool, error) {
 		removed, err := Aside{path: path}.Remove()
 
 		return !removed && err == nil, err
-	case entry.IsDir() && validateMinor(name) == nil:
+	case entry.IsDir() && ValidateMinor(name) == nil:
 		return false, removeTemporaries(path)
 	default:
 		return false, nil

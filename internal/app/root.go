@@ -11,12 +11,14 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // newRoot returns the phpv command for one run, with every text from
-// translator. Cobra prints nothing on its own: every error goes back to
-// Run, which reports it through the console.
-func newRoot(translator *i18n.Translator, out *console.Console) *cobra.Command {
+// translator and the commands of every feature, built from deps. Cobra
+// prints nothing on its own: every error goes back to Run, which reports
+// it through the console.
+func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobra.Command {
 	var showVersion switchValue
 
 	root := &cobra.Command{
@@ -44,6 +46,7 @@ func newRoot(translator *i18n.Translator, out *console.Console) *cobra.Command {
 	root.SetUsageTemplate(usageTemplate(translator))
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
+	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
 
 	return root
 }

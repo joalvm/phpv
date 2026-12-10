@@ -59,7 +59,7 @@ func (h Home) LockPath() string {
 
 // VersionPath returns the folder of a minor version, like 8.5.
 func (h Home) VersionPath(minor string) (string, error) {
-	if err := validateMinor(minor); err != nil {
+	if err := ValidateMinor(minor); err != nil {
 		return "", err
 	}
 
@@ -68,16 +68,18 @@ func (h Home) VersionPath(minor string) (string, error) {
 
 // LayerPath returns the path of the layer file of a minor version, like 8.5.
 func (h Home) LayerPath(minor string) (string, error) {
-	if err := validateMinor(minor); err != nil {
+	if err := ValidateMinor(minor); err != nil {
 		return "", err
 	}
 
 	return filepath.Join(h.ConfigDir(), minor+".toml"), nil
 }
 
-// validateMinor returns ErrEmptyVersion for an empty value, and a
-// *VersionError for anything but a minor version, like 8.5.
-func validateMinor(minor string) error {
+// ValidateMinor returns ErrEmptyVersion for an empty value, and a
+// *VersionError for anything but a minor version, like 8.5. A command
+// checks its argument with it before any work, with the same rule that
+// every path of a version follows.
+func ValidateMinor(minor string) error {
 	if minor == "" {
 		return ErrEmptyVersion
 	}

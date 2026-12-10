@@ -27,14 +27,16 @@ type run struct {
 func runPhpv(t *testing.T, env map[string]string, args ...string) run {
 	t.Helper()
 
+	return runDeps(app.Deps{Args: args, Getenv: func(name string) string { return env[name] }})
+}
+
+// runDeps runs phpv once with deps, and catches what it prints.
+func runDeps(deps app.Deps) run {
 	var stdout, stderr bytes.Buffer
 
-	code := app.Run(app.Deps{
-		Args:   args,
-		Stdout: &stdout,
-		Stderr: &stderr,
-		Getenv: func(name string) string { return env[name] },
-	})
+	deps.Stdout = &stdout
+	deps.Stderr = &stderr
+	code := app.Run(deps)
 
 	return run{stdout: stdout.String(), stderr: stderr.String(), code: code}
 }

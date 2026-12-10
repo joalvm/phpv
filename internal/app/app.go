@@ -9,7 +9,10 @@ import (
 	"io"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // Deps is what a run of phpv takes from the process. cmd/phpv fills it
@@ -34,6 +37,15 @@ type Deps struct {
 
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
+
+	// ProductVersion reads the product version of an executable, like
+	// 8.5.13 for a php.exe. cmd/phpv passes platform.ReadProductVersion;
+	// a test, whose php.exe has no version resource, its own.
+	ProductVersion func(path string) (string, error)
+
+	// DownloadsURL is the base URL of the PHP builds. Empty means
+	// downloads.php.net; a test gives its fake server.
+	DownloadsURL string
 }
 
 // Run runs phpv once with deps and returns its exit code.
@@ -48,12 +60,31 @@ func Run(deps Deps) int {
 	translator := newTranslator(deps)
 	out := newConsole(deps, readGlobalFlags(args), translator)
 
-	root := newRoot(translator, out)
+	root := newRoot(translator, out, deps)
 	root.SetArgs(args)
 	root.SetOut(deps.Stdout)
 	root.SetErr(deps.Stderr)
 
-	return out.Report(root.Execute(), nil)
+	return out.Report(root.Execute(), versions.ErrorTable())
+}
+
+// versionsService returns what builds the Service of the version commands
+// from deps when one of them runs: the help and --version of phpv need no
+// phpv folder.
+func versionsService(deps Deps) func() (*versions.Service, error) {
+	return func() (*versions.Service, error) {
+		root, err := home.Resolve(deps.Getenv)
+		if err != nil {
+			return nil, err
+		}
+
+		return versions.New(home.New(root, home.Options{}), versions.Options{
+			ProductVersion: deps.ProductVersion,
+			Client:         download.New(download.Options{}),
+			DownloadsURL:   deps.DownloadsURL,
+			SearchPath:     deps.Getenv("PATH"),
+		}), nil
+	}
 }
 
 // newConsole returns the console of one run: the streams of deps, and the

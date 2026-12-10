@@ -138,7 +138,7 @@ func helpOf(t *testing.T, lang i18n.Lang, path []string) string {
 func commandPaths(t *testing.T, translator *i18n.Translator) [][]string {
 	t.Helper()
 
-	root := newRoot(translator, console.New(console.Options{Translator: translator}))
+	root := newRoot(translator, console.New(console.Options{Translator: translator}), Deps{})
 	root.InitDefaultHelpCmd()
 
 	paths := [][]string{{}}
@@ -158,8 +158,8 @@ func commandPaths(t *testing.T, translator *i18n.Translator) [][]string {
 
 	walk(root)
 
-	if len(paths) < 3 {
-		t.Fatalf("phpv has commands %v, want the root, completion and help at least", paths)
+	if len(paths) < 6 {
+		t.Fatalf("phpv has commands %v, want the root, completion, help, list, current and use at least", paths)
 	}
 
 	return paths

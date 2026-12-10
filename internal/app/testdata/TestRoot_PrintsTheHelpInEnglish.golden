@@ -6,7 +6,10 @@ Usage:
 
 Commands:
   completion  Print the completion script of a shell
+  current     Print the active patch, like 8.5.13
   help        Show the help of any command
+  list        List the installed versions, or the published ones
+  use         Switch the active version
 
 Flags:
   -h, --help      Show the help of a command

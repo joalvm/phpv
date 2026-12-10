@@ -21,5 +21,6 @@ func main() {
 		StdinIsTerminal: platform.IsTerminal(os.Stdin),
 		Getenv:          os.Getenv,
 		UILanguage:      platform.UserUILanguage(),
+		ProductVersion:  platform.ReadProductVersion,
 	}))
 }

@@ -1,0 +1,59 @@
+# Texts of the version commands: phpv list, current and use.
+
+list_short = "List the installed versions, or the published ones"
+list_long = "phpv list prints each installed minor version of PHP with its patch, and * marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, marks the installed ones, and names the phpv update that brings a newer patch."
+flag_remote = "List the versions that downloads.php.net publishes"
+
+current_short = "Print the active patch, like 8.5.13"
+current_long = "phpv current prints the patch of the active version of PHP, the one that every terminal, the IDE and Composer run."
+
+use_short = "Switch the active version"
+use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active one for every terminal, the IDE and Composer at once. Terminals that are open switch too. phpv warns when php in the PATH is not the active version."
+
+# What phpv list prints when no version is installed.
+list_none = "No PHP version is installed. Install one with phpv install 8.5."
+
+# phpv list --remote ends the line of an installed version with one of
+# these two texts. In remote_update, the first %s is the installed patch,
+# like 8.5.1, and the second the minor version, like 8.5.
+remote_installed = "installed"
+remote_update = "%s installed: run phpv update %s"
+
+# The first %s is the minor version, like 8.5, and the second its patch,
+# like 8.5.13.
+use_done = "Using PHP %s (%s)."
+use_not_in_path = "No php.exe is in the PATH. Run phpv setup, then open a new terminal."
+# %s is the folder of the first php.exe in the PATH.
+use_other_first = "The first php.exe in the PATH is not the active one: it is in %s."
+
+# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
+# hint ends with a period.
+
+# %q is the command, like phpv use, and %d the number of arguments it
+# takes.
+wrong_arguments = "the number of arguments of %q must be %d"
+# %s is the command, like phpv use.
+usage_hint = "Run %s --help"
+
+# %q is what the user gave in place of a minor version.
+version_invalid = "%q is not a minor version of PHP"
+version_invalid_hint = "Give a minor version, like 8.5"
+
+# %s is a minor version, like 8.5, in both texts.
+version_not_installed = "PHP %s is not installed"
+version_not_installed_hint = "Install it with phpv install %s"
+
+no_active_version = "no PHP version is active"
+no_active_version_hint = "Choose one with phpv use, like phpv use 8.5"
+
+# %s is the current folder inside the phpv folder.
+current_not_junction = "%s is a real folder, not the link that phpv switches"
+current_not_junction_hint = "Move that folder out of the phpv folder, then run the command again"
+
+# %s is the URL that phpv could not download.
+download_failed = "could not download %s"
+download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
+
+# %s is the lock file inside the phpv folder.
+locked = "another phpv holds the lock %s"
+locked_hint = "Wait until it ends, then run the command again"
