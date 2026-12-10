@@ -2,15 +2,26 @@
 # main requires only the last job, ci, so adding a job never touches the
 # ruleset.
 #
-# Only on pull requests, and on demand: the ruleset requires a branch up
-# to date with main before it merges, so the tree tested here is the tree
-# the squash lands on main. A run on the push to main would test it a
-# second time.
+# On pull requests, and on demand: the ruleset requires a branch up to
+# date with main before it merges, so the tree tested here is the tree
+# the squash lands on main. A push to main runs it only when go.mod or
+# go.sum change: a pull request restores only the caches of its own runs
+# and those of main, so that one run on main saves the caches that every
+# new pull request starts from.
+#
+# Each job keeps a Go cache of its own. The lint jobs hash go.mod and
+# go.sum, and the test jobs hash go.sum alone, so no two jobs of one
+# system share a cache key. With a shared key, only the job that ends
+# first saves the cache, and the other one restores a cache that lacks
+# its builds: the lint jobs would build their tools again on every run.
 name: ci
 
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+    paths: [go.mod, go.sum]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +59,9 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+          cache-dependency-path: |
+            go.mod
+            go.sum
       - name: Format
         run: go tool golangci-lint fmt --diff
       - name: Vet

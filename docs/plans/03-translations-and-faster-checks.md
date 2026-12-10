@@ -143,7 +143,7 @@ absent internal/i18n/i18n.go "Spanish Lang"
 no-match internal/i18n/choose.go /HasPrefix\(locale, "es"\)/
 ```
 
-### [ ] Task 4: one build of phpv, one cache per CI job
+### [x] Task 4: one build of phpv, one cache per CI job
 
 **Goal:** `go test ./cmd/phpv` builds phpv once, and in CI each job restores and saves its own Go cache, saved on `main` after every change of `go.mod` or `go.sum`.
 
