@@ -8,6 +8,7 @@ flag_version = "Show the version of phpv"
 
 flag_json = "Print the result, or the error, as JSON on stdout"
 flag_verbose = "Show the full chain of an error"
+flag_yes = "Answer yes to every question"
 
 # phpv prints an error as "phpv: <message>. <hint>.", so no message and no
 # hint ends with a period.

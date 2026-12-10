@@ -106,30 +106,35 @@ func (f fakeTranslator) Text(key string, args ...any) string {
 }
 
 // english returns the texts that the tests map errors to: those of a fake
-// feature and of a bad usage, and the unexpected error of console.
+// feature and of a bad usage, and the unexpected error of console; and the
+// texts of a question.
 func english() fakeTranslator {
 	return fakeTranslator{
-		"fake.not_installed":      "PHP %s is not installed",
-		"fake.not_installed_hint": "Run phpv install %s",
-		"fake.active":             "PHP %s is the active version",
-		"fake.active_hint":        "Switch to another version first",
-		"fake.unknown_flag":       "unknown flag %s",
-		"fake.usage_hint":         "Run %s --help",
-		"console.unexpected":      "something unexpected happened",
-		"console.unexpected_hint": "Report it",
+		"fake.not_installed":       "PHP %s is not installed",
+		"fake.not_installed_hint":  "Run phpv install %s",
+		"fake.active":              "PHP %s is the active version",
+		"fake.active_hint":         "Switch to another version first",
+		"fake.unknown_flag":        "unknown flag %s",
+		"fake.usage_hint":          "Run %s --help",
+		"console.unexpected":       "something unexpected happened",
+		"console.unexpected_hint":  "Report it",
+		"console.question_choices": "[Y/n]",
+		"console.yes_words":        "y,yes",
 	}
 }
 
 // spanish returns the texts of english in Spanish.
 func spanish() fakeTranslator {
 	return fakeTranslator{
-		"fake.not_installed":      "PHP %s no está instalado",
-		"fake.not_installed_hint": "Ejecuta phpv install %s",
-		"fake.active":             "PHP %s es la versión activa",
-		"fake.active_hint":        "Cambia antes a otra versión",
-		"fake.unknown_flag":       "opción desconocida %s",
-		"fake.usage_hint":         "Ejecuta %s --help",
-		"console.unexpected":      "pasó algo inesperado",
-		"console.unexpected_hint": "Repórtalo",
+		"fake.not_installed":       "PHP %s no está instalado",
+		"fake.not_installed_hint":  "Ejecuta phpv install %s",
+		"fake.active":              "PHP %s es la versión activa",
+		"fake.active_hint":         "Cambia antes a otra versión",
+		"fake.unknown_flag":        "opción desconocida %s",
+		"fake.usage_hint":          "Ejecuta %s --help",
+		"console.unexpected":       "pasó algo inesperado",
+		"console.unexpected_hint":  "Repórtalo",
+		"console.question_choices": "[S/n]",
+		"console.yes_words":        "s, si, sí",
 	}
 }

@@ -21,6 +21,14 @@ type Deps struct {
 	Stdout io.Writer
 	Stderr io.Writer
 
+	// Stdin is where a question reads its answer.
+	Stdin io.Reader
+
+	// StdinIsTerminal reports that Stdin is a terminal, where someone can
+	// answer a question. cmd/phpv reads it with platform.IsTerminal; a
+	// test, which cannot make a terminal, sets it.
+	StdinIsTerminal bool
+
 	// Getenv reads one environment variable, like os.Getenv.
 	Getenv func(string) string
 
@@ -38,14 +46,7 @@ func Run(deps Deps) int {
 	}
 
 	translator := newTranslator(deps)
-	flags := readGlobalFlags(args)
-	out := console.New(console.Options{
-		Stdout:     deps.Stdout,
-		Stderr:     deps.Stderr,
-		Translator: translator,
-		JSON:       flags.json,
-		Verbose:    flags.verbose,
-	})
+	out := newConsole(deps, readGlobalFlags(args), translator)
 
 	root := newRoot(translator, out)
 	root.SetArgs(args)
@@ -53,6 +54,21 @@ func Run(deps Deps) int {
 	root.SetErr(deps.Stderr)
 
 	return out.Report(root.Execute(), nil)
+}
+
+// newConsole returns the console of one run: the streams of deps, and the
+// global flags, which cobra has not parsed yet.
+func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *console.Console {
+	return console.New(console.Options{
+		Stdout:          deps.Stdout,
+		Stderr:          deps.Stderr,
+		Stdin:           deps.Stdin,
+		StdinIsTerminal: deps.StdinIsTerminal,
+		Yes:             flags.yes,
+		Translator:      translator,
+		JSON:            flags.json,
+		Verbose:         flags.verbose,
+	})
 }
 
 // newTranslator builds the translator of the chosen language from the

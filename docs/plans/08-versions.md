@@ -110,7 +110,7 @@ Keys of `console`: `console.question_choices`, the choices printed after a quest
 
 ## Tasks
 
-### [ ] Task 1: questions and --yes
+### [x] Task 1: questions and --yes
 
 **Goal:** a command can ask the user yes or no, and a script answers with `--yes`, or gets no without a terminal.
 

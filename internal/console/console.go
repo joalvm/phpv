@@ -1,8 +1,9 @@
 // Package console is where phpv meets the terminal. It prints a result as
-// text or as one JSON document, and turns an error into the line or the
-// document a user reads and the exit code a script reads. Use cases never
-// print: every command speaks through a console, so every output follows
-// the same rules.
+// text or as one JSON document, asks the questions that a user answers
+// yes or no, and turns an error into the line or the document a user
+// reads and the exit code a script reads. Use cases never print: every
+// command speaks through a console, so every output follows the same
+// rules.
 package console
 
 import (
@@ -16,11 +17,22 @@ type Options struct {
 	Stdout io.Writer
 	Stderr io.Writer
 
-	// Translator gives the texts of errors in the user's language.
+	// Stdin is where a question reads its answer.
+	Stdin io.Reader
+
+	// StdinIsTerminal reports that Stdin is a terminal, where someone can
+	// type an answer. Without it, a question asks nothing.
+	StdinIsTerminal bool
+
+	// Yes answers yes to every question, without asking.
+	Yes bool
+
+	// Translator gives the texts of errors and questions in the user's
+	// language.
 	Translator translator
 
 	// JSON prints every result and every error as one JSON document on
-	// stdout, the one stream a script reads.
+	// stdout, the one stream a script reads. A question asks nothing then.
 	JSON bool
 
 	// Verbose adds the full error chain, in English, as one more line on
