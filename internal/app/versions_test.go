@@ -1,0 +1,421 @@
+package app_test
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/platform"
+)
+
+// machine is what a run of a version command finds: the phpv folder, the
+// PATH, the language, the base URL of the PHP builds, the VC++ runtime of
+// Windows, and the terminal.
+type machine struct {
+	root         string
+	path         string
+	lang         string
+	downloadsURL string
+
+	// windows is the VC++ runtime of the machine and its installer: one
+	// that serves every PHP when it is nil.
+	windows *vcWindows
+
+	// typed is what the user types in the terminal of stdin, or nil when
+	// stdin is no terminal.
+	typed *string
+}
+
+// productVersionFile is the file beside the php.exe of a test that holds
+// the product version a real php.exe has in its version resource. The
+// php.exe of a fake build is the fake PHP, the same for every patch, so
+// its patch cannot live inside it.
+const productVersionFile = "product-version.txt"
+
+// newMachine returns a machine whose phpv folder has a space and non-ASCII
+// letters in its path, with a version folder for each minor version of
+// patches, whose php.exe has that patch.
+func newMachine(t *testing.T, patches map[string]string) machine {
+	t.Helper()
+
+	root := filepath.Join(t.TempDir(), "phpv ñandú")
+
+	for minor, patch := range patches {
+		writePHP(t, filepath.Join(root, "versions", minor), patch)
+	}
+
+	return machine{root: root}
+}
+
+// writePHP writes a php.exe into dir whose patch is patch. An empty patch
+// leaves it without one, like a php.exe without a version resource.
+func writePHP(t *testing.T, dir, patch string) {
+	t.Helper()
+
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatalf("create %s: %v", dir, err)
+	}
+
+	files := map[string]string{"php.exe": "a php.exe"}
+	if patch != "" {
+		files[productVersionFile] = patch
+	}
+
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatalf("write %s in %s: %v", name, dir, err)
+		}
+	}
+}
+
+// readPatch reads the patch of the php.exe at path from the product
+// version file beside it. Without that file it fails, as
+// platform.ReadProductVersion does for a php.exe without a version
+// resource.
+func readPatch(path string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(path), productVersionFile))
+	if err != nil {
+		return "", err
+	}
+
+	return string(data), nil
+}
+
+// in returns the machine with phpv speaking lang.
+func (m machine) in(lang string) machine {
+	m.lang = lang
+
+	return m
+}
+
+// run runs phpv with args on the machine.
+func (m machine) run(args ...string) run {
+	env := map[string]string{"PHPV_HOME": m.root, "PATH": m.path, "PHPV_LANG": m.lang}
+
+	windows := m.windows
+	if windows == nil {
+		windows = &vcWindows{installed: platform.LinkerVersion{Major: 14, Minor: 44}}
+	}
+
+	deps := app.Deps{
+		Args:            args,
+		Stdin:           strings.NewReader(""),
+		Getenv:          func(name string) string { return env[name] },
+		ProductVersion:  readPatch,
+		CheckVCRuntime:  windows.checkVCRuntime,
+		VerifySignature: windows.verifySignature,
+		RunElevated:     windows.runElevated,
+		DownloadsURL:    m.downloadsURL,
+		VCRuntimeURL:    windows.url,
+		Download:        download.Options{Backoff: time.Millisecond},
+	}
+
+	if m.typed != nil {
+		deps.Stdin = strings.NewReader(*m.typed)
+		deps.StdinIsTerminal = true
+	}
+
+	return runDeps(deps)
+}
+
+func (m machine) current() string {
+	return filepath.Join(m.root, "current")
+}
+
+// activate points current at minor, as phpv use does.
+func (m machine) activate(t *testing.T, minor string) {
+	t.Helper()
+
+	if err := platform.SetJunction(m.current(), filepath.Join(m.root, "versions", minor)); err != nil {
+		t.Fatalf("activate %s: %v", minor, err)
+	}
+}
+
+// assertOutput fails unless the run of phpv args printed and exited as
+// want.
+func assertOutput(t *testing.T, args []string, got, want run) {
+	t.Helper()
+
+	if got != want {
+		t.Errorf("phpv %v = exit %d, stdout %q, stderr %q, want exit %d, stdout %q, stderr %q",
+			args, got.code, got.stdout, got.stderr, want.code, want.stdout, want.stderr)
+	}
+}
+
+// printed is a run that exits 0 with stdout and nothing on stderr.
+func printed(stdout string) run {
+	return run{stdout: stdout}
+}
+
+// failed is a run that exits with code and stderr, and prints nothing on
+// stdout.
+func failed(code int, stderr string) run {
+	return run{stderr: stderr, code: code}
+}
+
+// assertJSON fails unless phpv args exits with code and prints want as
+// JSON on stdout, and nothing on stderr: with --json, the warnings are
+// fields of the result.
+func assertJSON(t *testing.T, m machine, args []string, code int, want any) {
+	t.Helper()
+
+	got := m.run(append(args, "--json")...)
+
+	var document any
+	if err := json.Unmarshal([]byte(got.stdout), &document); err != nil {
+		t.Fatalf("phpv %v --json printed %q: %v", args, got.stdout, err)
+	}
+
+	if diff := cmp.Diff(want, document); got.code != code || got.stderr != "" || diff != "" {
+		t.Errorf("phpv %v --json = exit %d, stderr %q, want exit %d and nothing on stderr; (-want +got):\n%s",
+			args, got.code, got.stderr, code, diff)
+	}
+}
+
+// errorJSON is the --json document of an error with code.
+func errorJSON(code, message, hint string) map[string]any {
+	return map[string]any{"error": map[string]any{"code": code, "message": message, "hint": hint}}
+}
+
+func TestList_PrintsTheInstalledVersionsAndMarksTheActiveOne(t *testing.T) {
+	t.Parallel()
+
+	none := newMachine(t, nil)
+	one := newMachine(t, map[string]string{"8.5": "8.5.13"})
+	one.activate(t, "8.5")
+
+	two := newMachine(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+	two.activate(t, "8.4")
+
+	list := []string{"list"}
+	assertOutput(t, list, none.run(list...), printed("No PHP version is installed. Install one with phpv install 8.5.\n"))
+	assertOutput(t, list, none.in("es").run(list...), printed("No hay ninguna versión de PHP instalada. Instala una con phpv install 8.5.\n"))
+	assertOutput(t, list, one.run(list...), printed("* 8.5  8.5.13\n"))
+	assertOutput(t, list, two.in("es").run(list...), printed("* 8.4  8.4.16\n  8.5  8.5.13\n"))
+
+	assertJSON(t, none, list, 0, map[string]any{"versions": []any{}})
+	assertJSON(t, two, list, 0, map[string]any{"versions": []any{
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "active": true},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "active": false},
+	}})
+}
+
+func TestList_RemoteNamesTheUpdateOfAnOlderPatch(t *testing.T) {
+	t.Parallel()
+
+	server := phpbuildtest.NewServer(t,
+		phpbuildtest.Build{Version: "8.4.16", Compiler: "vs17"},
+		phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"},
+	)
+	m := newMachine(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"})
+	m.downloadsURL = server.URL
+
+	remote := []string{"list", "--remote"}
+	assertOutput(t, remote, m.run(remote...), printed("8.4  8.4.16  installed\n8.5  8.5.13  8.5.1 installed: run phpv update 8.5\n"))
+	assertOutput(t, remote, m.in("es").run(remote...), printed("8.4  8.4.16  instalada\n8.5  8.5.13  8.5.1 instalada: ejecuta phpv update 8.5\n"))
+
+	assertJSON(t, m, remote, 0, map[string]any{"versions": []any{
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16"},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1"},
+	}})
+}
+
+func TestList_RemoteReportsAFailedDownload(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, nil)
+	m.downloadsURL = phpbuildtest.NewServer(t).URL + "missing/"
+
+	remote := []string{"list", "--remote"}
+	assertOutput(t, remote, m.run(remote...), failed(1, "phpv: could not download "+m.downloadsURL+
+		". Check the internet connection, and the proxy in HTTPS_PROXY, then try again.\n"))
+	assertOutput(t, remote, m.in("es").run(remote...), failed(1, "phpv: no se pudo descargar "+m.downloadsURL+
+		". Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo.\n"))
+	assertJSON(t, m, remote, 1, errorJSON("download_failed", "could not download "+m.downloadsURL,
+		"Check the internet connection, and the proxy in HTTPS_PROXY, then try again"))
+}
+
+func TestCurrent_PrintsTheActivePatchOrSuggestsUse(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+	current := []string{"current"}
+
+	assertOutput(t, current, m.run(current...), failed(1, "phpv: no PHP version is active. Choose one with phpv use, like phpv use 8.5.\n"))
+	assertOutput(t, current, m.in("es").run(current...), failed(1, "phpv: ninguna versión de PHP está activa. Elige una con phpv use, como phpv use 8.5.\n"))
+	assertJSON(t, m, current, 1, errorJSON("no_active_version", "no PHP version is active",
+		"Choose one with phpv use, like phpv use 8.5"))
+
+	m.activate(t, "8.5")
+
+	assertOutput(t, current, m.run(current...), printed("8.5.13\n"))
+	assertOutput(t, current, m.in("es").run(current...), printed("8.5.13\n"))
+	assertJSON(t, m, current, 0, map[string]any{"minor": "8.5", "patch": "8.5.13"})
+}
+
+func TestUse_SwitchesTheActiveVersion(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+	m.activate(t, "8.4")
+	m.path = m.current()
+
+	assertOutput(t, []string{"use", "8.5"}, m.run("use", "8.5"), printed("Using PHP 8.5 (8.5.13).\n"))
+
+	target, err := platform.ReadJunction(m.current())
+	if want := filepath.Join(m.root, "versions", "8.5"); err != nil || filepath.Clean(target) != want {
+		t.Errorf("after phpv use 8.5, current points at %q, %v, want %q", target, err, want)
+	}
+
+	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
+	assertOutput(t, []string{"use", "8.4"}, m.in("es").run("use", "8.4"), printed("Usando PHP 8.4 (8.4.16).\n"))
+	assertJSON(t, m, []string{"use", "8.5"}, 0,
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "", "other_php": ""})
+}
+
+func TestUse_WarnsOnStderrWhenPHPInThePathIsNotTheActiveOne(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
+	other := filepath.Join(t.TempDir(), "other php")
+	writePHP(t, other, "7.4.33")
+
+	use := []string{"use", "8.5"}
+
+	assertOutput(t, use, m.run(use...), run{stdout: "Using PHP 8.5 (8.5.13).\n",
+		stderr: "No php.exe is in the PATH. Run phpv setup, then open a new terminal.\n"})
+	assertOutput(t, use, m.in("es").run(use...), run{stdout: "Usando PHP 8.5 (8.5.13).\n",
+		stderr: "No hay ningún php.exe en el PATH. Ejecuta phpv setup y abre una terminal nueva.\n"})
+	assertJSON(t, m, use, 0,
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "php_not_in_path", "other_php": ""})
+
+	m.path = other + string(os.PathListSeparator) + m.current()
+
+	assertOutput(t, use, m.run(use...), run{stdout: "Using PHP 8.5 (8.5.13).\n",
+		stderr: "The first php.exe in the PATH is not the active one: it is in " + other + ".\n"})
+	assertOutput(t, use, m.in("es").run(use...), run{stdout: "Usando PHP 8.5 (8.5.13).\n",
+		stderr: "El primer php.exe del PATH no es el de la versión activa: está en " + other + ".\n"})
+	assertJSON(t, m, use, 0,
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "other_php_first", "other_php": other})
+}
+
+func TestUse_NamesTheMinorVersionOnceWhenItsPatchCannotBeRead(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, map[string]string{"8.4": "8.4.16"})
+	writePHP(t, filepath.Join(m.root, "versions", "8.5"), "")
+	m.path = m.current()
+
+	use := []string{"use", "8.5"}
+	assertOutput(t, use, m.run(use...), printed("Using PHP 8.5.\n"))
+	assertOutput(t, use, m.in("es").run(use...), printed("Usando PHP 8.5.\n"))
+	assertJSON(t, m, use, 0, map[string]any{"minor": "8.5", "patch": "", "path_warning": "", "other_php": ""})
+	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5\n"))
+}
+
+func TestUse_RefusesAVersionThatIsNotInstalled(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, map[string]string{"8.4": "8.4.16"})
+	m.activate(t, "8.4")
+
+	use := []string{"use", "8.6"}
+	assertOutput(t, use, m.run(use...), failed(1, "phpv: PHP 8.6 is not installed. Install it with phpv install 8.6.\n"))
+	assertOutput(t, use, m.in("es").run(use...), failed(1, "phpv: PHP 8.6 no está instalada. Instálala con phpv install 8.6.\n"))
+	assertJSON(t, m, use, 1, errorJSON("version_not_installed", "PHP 8.6 is not installed", "Install it with phpv install 8.6"))
+	assertOutput(t, []string{"current"}, m.run("current"), printed("8.4.16\n"))
+}
+
+func TestUse_LeavesACurrentThatIsARealFolder(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
+	writePHP(t, m.current(), "a PHP that phpv did not install")
+
+	use := []string{"use", "8.5"}
+	assertOutput(t, use, m.run(use...), failed(1, "phpv: "+m.current()+
+		" is a real folder, not the link that phpv switches. Move that folder out of the phpv folder, then run the command again.\n"))
+	assertOutput(t, use, m.in("es").run(use...), failed(1, "phpv: "+m.current()+
+		" es una carpeta real, no el enlace que phpv cambia. Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n"))
+	assertJSON(t, m, use, 1, errorJSON("current_not_junction", m.current()+" is a real folder, not the link that phpv switches",
+		"Move that folder out of the phpv folder, then run the command again"))
+
+	if patch, err := readPatch(filepath.Join(m.current(), "php.exe")); err != nil || patch != "a PHP that phpv did not install" {
+		t.Errorf("phpv use changed the real current folder: %q, %v", patch, err)
+	}
+}
+
+func TestVersions_BadUsageExitsTwo(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
+
+	cases := []struct {
+		args   []string
+		stderr string
+		code   string
+	}{
+		{args: []string{"use", "8.5.13"}, code: "version_invalid",
+			stderr: "phpv: \"8.5.13\" is not a minor version of PHP. Give a minor version, like 8.5.\n"},
+		{args: []string{"use", "latest"}, code: "version_invalid",
+			stderr: "phpv: \"latest\" is not a minor version of PHP. Give a minor version, like 8.5.\n"},
+		{args: []string{"use"}, code: "usage",
+			stderr: "phpv: the number of arguments of \"phpv use\" must be 1. Run phpv use --help.\n"},
+		{args: []string{"list", "8.5"}, code: "usage",
+			stderr: "phpv: the number of arguments of \"phpv list\" must be 0. Run phpv list --help.\n"},
+		{args: []string{"current", "--remote"}, code: "usage",
+			stderr: "phpv: unknown flag \"--remote\". Run phpv current --help.\n"},
+		{args: []string{"install", "8.5.13"}, code: "version_invalid",
+			stderr: "phpv: \"8.5.13\" is not a minor version of PHP. Give a minor version, like 8.5.\n"},
+	}
+
+	for _, tc := range cases {
+		assertOutput(t, tc.args, m.run(tc.args...), failed(2, tc.stderr))
+
+		spanishRun := m.in("es").run(tc.args...)
+		if spanishRun.code != 2 || spanishRun.stderr == tc.stderr {
+			t.Errorf("phpv %v in Spanish = exit %d, stderr %q, want exit 2 in Spanish", tc.args, spanishRun.code, spanishRun.stderr)
+		}
+
+		got := m.run(append(tc.args, "--json")...)
+
+		var document struct {
+			Error struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		if err := json.Unmarshal([]byte(got.stdout), &document); err != nil || got.code != 2 || document.Error.Code != tc.code {
+			t.Errorf("phpv %v --json = exit %d, %q, %v, want exit 2 and code %q", tc.args, got.code, got.stdout, err, tc.code)
+		}
+	}
+
+	if _, err := os.Stat(m.current()); err == nil {
+		t.Errorf("a bad usage of phpv created %s", m.current())
+	}
+}
+
+func TestVersions_WithoutAPhpvFolderSaysWhatToSet(t *testing.T) {
+	t.Parallel()
+
+	// Neither PHPV_HOME nor LOCALAPPDATA is set.
+	var nowhere machine
+
+	message := "neither PHPV_HOME nor LOCALAPPDATA is set"
+	hint := "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
+	spanishMessage := "ni PHPV_HOME ni LOCALAPPDATA están definidas"
+	spanishHint := "Define PHPV_HOME con la carpeta donde phpv guarda sus versiones de PHP"
+
+	for _, args := range [][]string{{"list"}, {"list", "--remote"}, {"current"}, {"use", "8.5"}, {"install", "8.5"}} {
+		assertOutput(t, args, nowhere.run(args...), failed(1, "phpv: "+message+". "+hint+".\n"))
+		assertOutput(t, args, nowhere.in("es").run(args...), failed(1, "phpv: "+spanishMessage+". "+spanishHint+".\n"))
+		assertJSON(t, nowhere, args, 1, errorJSON("no_home", message, hint))
+	}
+}

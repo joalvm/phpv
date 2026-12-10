@@ -67,6 +67,51 @@ func TestPrint_ReturnsAFailedWrite(t *testing.T) {
 	}
 }
 
+func TestWarn_WritesOnStderrApartFromTheResult(t *testing.T) {
+	t.Parallel()
+
+	var stdout, stderr bytes.Buffer
+	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: english()})
+
+	if err := c.Print("Using PHP 8.5.13.", result{Version: "8.5.13"}); err != nil {
+		t.Fatalf("Print() error = %v", err)
+	}
+
+	if err := c.Warn("No php.exe is in the PATH."); err != nil {
+		t.Fatalf("Warn() error = %v", err)
+	}
+
+	if stdout.String() != "Using PHP 8.5.13.\n" || stderr.String() != "No php.exe is in the PATH.\n" {
+		t.Errorf("Print() then Warn() wrote stdout %q, stderr %q, want the result on stdout and the warning on stderr",
+			stdout.String(), stderr.String())
+	}
+}
+
+func TestWarn_JSONModeLeavesTheWarningToTheResult(t *testing.T) {
+	t.Parallel()
+
+	var stdout, stderr bytes.Buffer
+	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: english(), JSON: true})
+
+	if err := c.Warn("No php.exe is in the PATH."); err != nil {
+		t.Fatalf("Warn() error = %v", err)
+	}
+
+	if stdout.Len() != 0 || stderr.Len() != 0 {
+		t.Errorf("Warn() in JSON mode wrote stdout %q, stderr %q, want nothing", stdout.String(), stderr.String())
+	}
+}
+
+func TestWarn_ReturnsAFailedWrite(t *testing.T) {
+	t.Parallel()
+
+	c := New(Options{Stdout: &bytes.Buffer{}, Stderr: failingWriter{}, Translator: english()})
+
+	if err := c.Warn("text"); err == nil {
+		t.Error("Warn() on a failing stderr error = nil, want an error")
+	}
+}
+
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) {
@@ -106,30 +151,35 @@ func (f fakeTranslator) Text(key string, args ...any) string {
 }
 
 // english returns the texts that the tests map errors to: those of a fake
-// feature and of a bad usage, and the unexpected error of console.
+// feature and of a bad usage, and the unexpected error of console; and the
+// texts of a question.
 func english() fakeTranslator {
 	return fakeTranslator{
-		"fake.not_installed":      "PHP %s is not installed",
-		"fake.not_installed_hint": "Run phpv install %s",
-		"fake.active":             "PHP %s is the active version",
-		"fake.active_hint":        "Switch to another version first",
-		"fake.unknown_flag":       "unknown flag %s",
-		"fake.usage_hint":         "Run %s --help",
-		"console.unexpected":      "something unexpected happened",
-		"console.unexpected_hint": "Report it",
+		"fake.not_installed":       "PHP %s is not installed",
+		"fake.not_installed_hint":  "Run phpv install %s",
+		"fake.active":              "PHP %s is the active version",
+		"fake.active_hint":         "Switch to another version first",
+		"fake.unknown_flag":        "unknown flag %s",
+		"fake.usage_hint":          "Run %s --help",
+		"console.unexpected":       "something unexpected happened",
+		"console.unexpected_hint":  "Report it",
+		"console.question_choices": "[Y/n]",
+		"console.yes_words":        "y,yes",
 	}
 }
 
 // spanish returns the texts of english in Spanish.
 func spanish() fakeTranslator {
 	return fakeTranslator{
-		"fake.not_installed":      "PHP %s no está instalado",
-		"fake.not_installed_hint": "Ejecuta phpv install %s",
-		"fake.active":             "PHP %s es la versión activa",
-		"fake.active_hint":        "Cambia antes a otra versión",
-		"fake.unknown_flag":       "opción desconocida %s",
-		"fake.usage_hint":         "Ejecuta %s --help",
-		"console.unexpected":      "pasó algo inesperado",
-		"console.unexpected_hint": "Repórtalo",
+		"fake.not_installed":       "PHP %s no está instalado",
+		"fake.not_installed_hint":  "Ejecuta phpv install %s",
+		"fake.active":              "PHP %s es la versión activa",
+		"fake.active_hint":         "Cambia antes a otra versión",
+		"fake.unknown_flag":        "opción desconocida %s",
+		"fake.usage_hint":          "Ejecuta %s --help",
+		"console.unexpected":       "pasó algo inesperado",
+		"console.unexpected_hint":  "Repórtalo",
+		"console.question_choices": "[S/n]",
+		"console.yes_words":        "s, si, sí",
 	}
 }

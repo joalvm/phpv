@@ -1,0 +1,79 @@
+package versions
+
+import (
+	"errors"
+	"fmt"
+)
+
+// errNoActiveVersion reports that current points at no installed version:
+// it is missing, it is no link, or its target is no installed version.
+var errNoActiveVersion = errors.New("no version is active")
+
+// errNoVersions reports that phpv update has no installed version to
+// update.
+var errNoVersions = errors.New("no version is installed")
+
+// activeVersionError reports a version that phpv uninstall cannot remove
+// because current points at it.
+type activeVersionError struct {
+	minor string
+}
+
+// Error names the version.
+func (e *activeVersionError) Error() string {
+	return "PHP " + e.minor + " is the active version"
+}
+
+// notInstalledError reports a minor version that has no folder in
+// versions.
+type notInstalledError struct {
+	minor string
+}
+
+// Error names the version.
+func (e *notInstalledError) Error() string {
+	return "PHP " + e.minor + " is not installed"
+}
+
+// downloadError reports what phpv could not download, the index of the
+// PHP builds or a build, with the error of the download.
+type downloadError struct {
+	url string
+	err error
+}
+
+// Error names the URL and the cause.
+func (e *downloadError) Error() string {
+	return fmt.Sprintf("download %s: %v", e.url, e.err)
+}
+
+// Unwrap returns the error of the download.
+func (e *downloadError) Unwrap() error {
+	return e.err
+}
+
+// argumentsError reports a command given another number of arguments
+// than it takes.
+type argumentsError struct {
+	command string
+	want    int
+	got     int
+}
+
+// Error names the command and both numbers.
+func (e *argumentsError) Error() string {
+	return fmt.Sprintf("%s takes %d arguments, got %d", e.command, e.want, e.got)
+}
+
+// unsafeEntryError reports an entry of the zip of a build that phpv does
+// not extract: a name that leaves the staging folder, like ../php.exe, or
+// an entry that is neither a file nor a folder, like a link.
+type unsafeEntryError struct {
+	zip  string
+	name string
+}
+
+// Error names the zip and the entry.
+func (e *unsafeEntryError) Error() string {
+	return fmt.Sprintf("the zip %s holds %q, which leaves its folder or is no file", e.zip, e.name)
+}

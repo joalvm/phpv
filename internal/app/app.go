@@ -7,9 +7,14 @@ package app
 import (
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // Deps is what a run of phpv takes from the process. cmd/phpv fills it
@@ -21,11 +26,51 @@ type Deps struct {
 	Stdout io.Writer
 	Stderr io.Writer
 
+	// Stdin is where a question reads its answer.
+	Stdin io.Reader
+
+	// StdinIsTerminal reports that Stdin is a terminal, where someone can
+	// answer a question. cmd/phpv reads it with platform.IsTerminal; a
+	// test, which cannot make a terminal, sets it.
+	StdinIsTerminal bool
+
 	// Getenv reads one environment variable, like os.Getenv.
 	Getenv func(string) string
 
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
+
+	// ProductVersion reads the product version of an executable, like
+	// 8.5.13 for a php.exe. cmd/phpv passes platform.ReadProductVersion;
+	// a test, whose php.exe has no version resource, its own.
+	ProductVersion func(path string) (string, error)
+
+	// CheckVCRuntime compares the VC++ runtime that a php.exe needs with
+	// the one Windows has. cmd/phpv passes platform.CheckSystemVCRuntime;
+	// a test, its own, so a fake build needs no real runtime.
+	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
+
+	// VerifySignature checks that signer made the valid Authenticode
+	// signature of a file. cmd/phpv passes platform.VerifySignature; a
+	// test, its own.
+	VerifySignature func(path, signer string) error
+
+	// RunElevated runs a program as administrator and returns its exit
+	// code. cmd/phpv passes platform.RunElevated; a test, its own, so no
+	// test runs the real installer of the VC++ runtime.
+	RunElevated func(path string, args []string) (int, error)
+
+	// DownloadsURL is the base URL of the PHP builds. Empty means
+	// downloads.php.net; a test gives its fake server.
+	DownloadsURL string
+
+	// VCRuntimeURL is the URL of the installer of the VC++ runtime. Empty
+	// means Microsoft's; a test gives its fake server.
+	VCRuntimeURL string
+
+	// Download tunes every download. Its zero value holds the production
+	// timeouts and retries; a test sets their waits in milliseconds.
+	Download download.Options
 }
 
 // Run runs phpv once with deps and returns its exit code.
@@ -38,21 +83,62 @@ func Run(deps Deps) int {
 	}
 
 	translator := newTranslator(deps)
-	flags := readGlobalFlags(args)
-	out := console.New(console.Options{
-		Stdout:     deps.Stdout,
-		Stderr:     deps.Stderr,
-		Translator: translator,
-		JSON:       flags.json,
-		Verbose:    flags.verbose,
-	})
+	out := newConsole(deps, readGlobalFlags(args), translator)
 
-	root := newRoot(translator, out)
+	root := newRoot(translator, out, deps)
 	root.SetArgs(args)
 	root.SetOut(deps.Stdout)
 	root.SetErr(deps.Stderr)
 
-	return out.Report(root.Execute(), nil)
+	return out.Report(root.Execute(), errorTable())
+}
+
+// errorTable maps the errors that every command shares, like a phpv
+// folder that no variable names, and then the errors of each feature.
+func errorTable() console.Table {
+	shared := console.Table{
+		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
+	}
+
+	return slices.Concat(shared, versions.ErrorTable())
+}
+
+// versionsService returns what builds the Service of the version commands
+// from deps when one of them runs: the help and --version of phpv need no
+// phpv folder.
+func versionsService(deps Deps) func() (*versions.Service, error) {
+	return func() (*versions.Service, error) {
+		root, err := home.Resolve(deps.Getenv)
+		if err != nil {
+			return nil, err
+		}
+
+		return versions.New(home.New(root, home.Options{}), versions.Options{
+			ProductVersion:  deps.ProductVersion,
+			CheckVCRuntime:  deps.CheckVCRuntime,
+			VerifySignature: deps.VerifySignature,
+			RunElevated:     deps.RunElevated,
+			Client:          download.New(deps.Download),
+			DownloadsURL:    deps.DownloadsURL,
+			VCRuntimeURL:    deps.VCRuntimeURL,
+			SearchPath:      deps.Getenv("PATH"),
+		}), nil
+	}
+}
+
+// newConsole returns the console of one run: the streams of deps, and the
+// global flags, which cobra has not parsed yet.
+func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *console.Console {
+	return console.New(console.Options{
+		Stdout:          deps.Stdout,
+		Stderr:          deps.Stderr,
+		Stdin:           deps.Stdin,
+		StdinIsTerminal: deps.StdinIsTerminal,
+		Yes:             flags.yes,
+		Translator:      translator,
+		JSON:            flags.json,
+		Verbose:         flags.verbose,
+	})
 }
 
 // newTranslator builds the translator of the chosen language from the

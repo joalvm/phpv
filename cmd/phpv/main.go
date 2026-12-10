@@ -14,10 +14,16 @@ import (
 
 func main() {
 	os.Exit(app.Run(app.Deps{
-		Args:       os.Args[1:],
-		Stdout:     os.Stdout,
-		Stderr:     os.Stderr,
-		Getenv:     os.Getenv,
-		UILanguage: platform.UserUILanguage(),
+		Args:            os.Args[1:],
+		Stdout:          os.Stdout,
+		Stderr:          os.Stderr,
+		Stdin:           os.Stdin,
+		StdinIsTerminal: platform.IsTerminal(os.Stdin),
+		Getenv:          os.Getenv,
+		UILanguage:      platform.UserUILanguage(),
+		ProductVersion:  platform.ReadProductVersion,
+		CheckVCRuntime:  platform.CheckSystemVCRuntime,
+		VerifySignature: platform.VerifySignature,
+		RunElevated:     platform.RunElevated,
 	}))
 }

@@ -8,6 +8,8 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // Change is a batch of edits to one layer: the global layer, or the layer
@@ -349,7 +351,7 @@ func (s *Service) stageVersion(ctx context.Context, b build, global Layer, edite
 		return stagedIni{}, err
 	}
 
-	temp, err := b.stageIni(ctx, render(base, b.extDir(), merged))
+	temp, err := b.stageIni(ctx, render(base, merged))
 	if err != nil {
 		return stagedIni{}, err
 	}
@@ -379,7 +381,7 @@ func commit(staged []stagedIni) (ApplyResult, error) {
 	)
 
 	for _, next := range staged {
-		err := os.Rename(next.temp, next.build.iniPath())
+		err := platform.Rename(next.temp, next.build.iniPath())
 		if err != nil {
 			kept = append(kept, next.build.minor)
 			errs = append(errs, err, os.Remove(next.temp))

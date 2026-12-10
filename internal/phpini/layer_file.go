@@ -38,9 +38,16 @@ const (
 	settingsTable   = "settings"
 )
 
-// extensionDir is the directive that phpv sets itself, to the ext folder
-// of each version.
+// extensionDir is the directive that phpv sets itself, to extensionFolder.
 const extensionDir = "extension_dir"
+
+// extensionFolder is the extension_dir of every php.ini. PHP on Windows
+// looks for a relative one beside its php.exe, so one php.ini serves a
+// staging folder, versions\<minor> and current. An absolute path breaks a
+// phpv folder with letters beyond ASCII: PHP loads extensions through the
+// ANSI functions of Windows, which read the UTF-8 of php.ini as another
+// path.
+const extensionFolder = "ext"
 
 // byteOrderMark is the UTF-8 byte order mark that some Windows editors
 // write at the start of a file. A layer is read past it, and an edit keeps

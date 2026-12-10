@@ -1,0 +1,89 @@
+package versions
+
+import (
+	"context"
+	"errors"
+)
+
+// uninstallResult is what phpv uninstall did, as phpv uninstall --json
+// prints it.
+type uninstallResult struct {
+	Minor string `json:"minor"`
+
+	// Removed reports that the files of the version are gone. When a
+	// program still runs from them, the version is uninstalled all the
+	// same, and a later run removes them.
+	Removed bool `json:"removed"`
+
+	// aside is the folder that a later run removes, when Removed is
+	// false. Only the text output tells it.
+	aside string
+}
+
+// uninstall removes minor, as phpv uninstall says, with the lock of the
+// phpv folder held all along: it must be installed and not active, then
+// earlier runs are cleaned, its folder is set aside and removed. When
+// Windows does not let phpv move the folder, it returns a
+// *home.InUseError and changes nothing. The layer of the version stays,
+// so installing it again uses it.
+func (s *Service) uninstall(ctx context.Context, minor string) (result uninstallResult, err error) {
+	if _, err := s.home.VersionPath(minor); err != nil {
+		return uninstallResult{}, err
+	}
+
+	lock, err := s.home.Lock(ctx)
+	if err != nil {
+		return uninstallResult{}, err
+	}
+
+	defer func() { err = errors.Join(err, lock.Release()) }()
+
+	if err := s.checkRemovable(minor); err != nil {
+		return uninstallResult{}, err
+	}
+
+	if _, err := s.home.Clean(); err != nil {
+		return uninstallResult{}, err
+	}
+
+	aside, err := s.home.SetAside(minor)
+	if err != nil {
+		return uninstallResult{}, err
+	}
+
+	removed, err := aside.Remove()
+	if err != nil {
+		return uninstallResult{}, err
+	}
+
+	result = uninstallResult{Minor: minor, Removed: removed}
+	if !removed {
+		result.aside = aside.Path()
+	}
+
+	return result, nil
+}
+
+// checkRemovable returns an error unless minor is installed and is not
+// the active version, as phpv uninstall, step 1, says.
+func (s *Service) checkRemovable(minor string) error {
+	installed, err := s.isInstalled(minor)
+	if err != nil {
+		return err
+	}
+
+	if !installed {
+		return &notInstalledError{minor: minor}
+	}
+
+	active, err := s.activeVersion()
+
+	switch {
+	case err == nil && active == minor:
+		return &activeVersionError{minor: minor}
+	case err == nil, errors.Is(err, errNoActiveVersion):
+		return nil
+	default:
+		return err
+	}
+}

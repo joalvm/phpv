@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -35,14 +36,15 @@ const (
 )
 
 // startup loads the Zend extensions, then the extensions, as
-// php_ini_register_extensions does, then raises the errors that a test
-// forces with phpv_test.startup_error and phpv_test.deprecated.
-func (c config) startup() started {
+// php_ini_register_extensions does, with phpDir as the folder of php.exe,
+// then raises the errors that a test forces with phpv_test.startup_error
+// and phpv_test.deprecated.
+func (c config) startup(phpDir string) started {
 	s := started{modules: builtinModules(), zendModules: builtinZendModules()}
-	dir := c.value("extension_dir")
+	extDir := c.value("extension_dir")
 
 	for _, name := range c.zendExtensions {
-		if paths, found := find(dir, name); !found {
+		if paths, found := find(phpDir, extDir, name); !found {
 			s.raise("Warning", fmt.Sprintf("Failed loading Zend extension '%s' (tried: %s)", name, paths))
 
 			continue
@@ -53,7 +55,7 @@ func (c config) startup() started {
 	}
 
 	for _, name := range c.extensions {
-		if paths, found := find(dir, name); !found {
+		if paths, found := find(phpDir, extDir, name); !found {
 			s.raise("Warning", fmt.Sprintf("PHP Startup: Unable to load dynamic library '%s' (tried: %s)", name, paths))
 
 			continue
@@ -79,12 +81,19 @@ func (s *started) raise(kind, text string) {
 }
 
 // find looks for the DLL of name in dir as php_load_extension does: the
-// name as a file, then php_<name>.dll. When neither exists, it returns
-// the paths it tried, each with the message Windows gives PHP.
-func find(dir, name string) (string, bool) {
+// name as a file, then php_<name>.dll. Windows looks for a DLL by relative
+// path in the folder of the program first, so a relative dir is read in
+// phpDir, the folder of php.exe; the fake looks nowhere else. When neither
+// file exists, it returns the paths it tried, as PHP names them, each with
+// the message Windows gives PHP.
+func find(phpDir, dir, name string) (string, bool) {
 	paths := []string{join(dir, name), join(dir, "php_"+name+".dll")}
 
 	for _, path := range paths {
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(phpDir, path)
+		}
+
 		if info, err := os.Stat(path); err == nil && !info.IsDir() {
 			return "", true
 		}

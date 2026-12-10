@@ -28,7 +28,7 @@ func (h Home) Installed() ([]string, error) {
 	var minors []string
 
 	for _, entry := range entries {
-		if !entry.IsDir() || validateMinor(entry.Name()) != nil {
+		if !entry.IsDir() || ValidateMinor(entry.Name()) != nil {
 			continue
 		}
 
@@ -60,7 +60,7 @@ func (h Home) Active() (string, error) {
 	target = filepath.Clean(target)
 
 	minor := filepath.Base(target)
-	if validateMinor(minor) != nil || !sameFolder(filepath.Dir(target), h.VersionsDir()) {
+	if ValidateMinor(minor) != nil || !sameFolder(filepath.Dir(target), h.VersionsDir()) {
 		return "", &TargetError{Link: link, Target: target}
 	}
 

@@ -8,6 +8,7 @@ flag_version = "Show the version of phpv"
 
 flag_json = "Print the result, or the error, as JSON on stdout"
 flag_verbose = "Show the full chain of an error"
+flag_yes = "Answer yes to every question"
 
 # phpv prints an error as "phpv: <message>. <hint>.", so no message and no
 # hint ends with a period.
@@ -23,6 +24,10 @@ unknown_shell = "unknown shell %q"
 wrong_arguments = "the number of arguments of %q must be %d"
 # %s is the command, like phpv or phpv completion.
 usage_hint = "Run %s --help"
+
+# A command that works in the phpv folder, when no variable names it.
+no_home = "neither PHPV_HOME nor LOCALAPPDATA is set"
+no_home_hint = "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
 
 help_short = "Show the help of any command"
 help_long = "phpv help <command> shows the help of that command, the same as phpv <command> --help."

@@ -2,11 +2,11 @@ package phpini
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 
-	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // GenerateResult is what Generate did.
@@ -18,19 +18,14 @@ type GenerateResult struct {
 
 // Generate writes dir\php.ini for the PHP build of minor in dir, a staging
 // folder or the folder of an installed version, from the current layers.
-// Its extension_dir is the final folder, versions\<minor>\ext, but the
-// startup check runs on a copy whose extension_dir is dir\ext, so a staged
-// build is checked against its own DLLs (phpv install, step 4.4). That copy
-// is a .tmp- file of dir, removed after the check. When PHP does not start
-// cleanly with it, Generate writes no php.ini and returns a *CheckError.
-// The caller holds the lock, as install and update hold it for their whole
-// run.
+// Its extension_dir is ext, which PHP reads beside the php.exe of dir, so
+// a staged build is checked against its own DLLs, and the same php.ini
+// serves the version folder once the build takes its place (phpv install,
+// step 4). Generate writes the file to a .tmp- file of dir, checks it, and
+// renames it to php.ini. When PHP does not start cleanly with it, Generate
+// writes no php.ini and returns a *CheckError. The caller holds the lock,
+// as install and update hold it for their whole run.
 func (s *Service) Generate(ctx context.Context, minor, dir string) (GenerateResult, error) {
-	final, err := s.home.VersionPath(minor)
-	if err != nil {
-		return GenerateResult{}, err
-	}
-
 	global, version, err := s.readLayers(minor)
 	if err != nil {
 		return GenerateResult{}, err
@@ -43,17 +38,13 @@ func (s *Service) Generate(ctx context.Context, minor, dir string) (GenerateResu
 		return GenerateResult{}, err
 	}
 
-	checked, err := b.stageIni(ctx, render(base, b.extDir(), merged))
+	checked, err := b.stageIni(ctx, render(base, merged))
 	if err != nil {
 		return GenerateResult{}, err
 	}
 
-	if err := os.Remove(checked); err != nil {
-		return GenerateResult{}, fmt.Errorf("remove the checked copy of the php.ini of %s: %w", minor, err)
-	}
-
-	if err := home.WriteFile(b.iniPath(), render(base, filepath.Join(final, "ext"), merged)); err != nil {
-		return GenerateResult{}, err
+	if err := platform.Rename(checked, b.iniPath()); err != nil {
+		return GenerateResult{}, fmt.Errorf("write the php.ini of %s: %w", minor, errors.Join(err, os.Remove(checked)))
 	}
 
 	return GenerateResult{Skipped: merged.skipped}, nil

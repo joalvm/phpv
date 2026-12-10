@@ -63,17 +63,26 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 04, 05, 06.
 - **Status:** `done`
 
-### [ ] 08. Versions
+### [x] 08. Versions
 
-- **Delivers:** `phpv install`, `update`, `use`, `list`, `current` and `uninstall`, with a generated `php.ini` from the first install, and the offer to install the VC++ runtime when it is missing. Questions get their answer from `--yes` in scripts, and `--force` lets `update` overwrite a `php.ini` edited by hand. The real end-to-end tests start here, against downloads.php.net, every night.
+- **Delivers:** `phpv install`, `update`, `use`, `list`, `current` and `uninstall`, in `internal/versions`.
+  - **Install** downloads the latest patch of a minor version, checks its SHA-256 and every zip entry, and gives it a `php.ini` from the layers, checked with PHP before the folder takes its place. The first install writes the global layer and activates its version.
+  - **Update** moves each version to its latest patch while a `php.exe` of the old one still runs. It keeps the DLLs added by hand, stops on a hand-edited `php.ini` before any download unless `--force`, and tells what each new build skips.
+  - **Uninstall** removes a version that is not active, and keeps its layer.
+  - **Use, list and current** switch the `current` junction, warn when another `php.exe` comes first in the `PATH`, and list installed and published versions.
+  - **The VC++ runtime** is offered when a build needs a newer one. Its installer is checked for Microsoft's signature, then run elevated.
+  - **Every command** answers questions with `--yes` and asks nothing without a terminal. It prints results on stdout and warnings on stderr, and speaks English and Spanish, with `--json` and stable error codes.
+  - **`extension_dir`** is `ext`, so a phpv folder with letters beyond ASCII loads its extensions. A rename that an antivirus blocks for a moment is retried for 2 seconds.
+  - **Real end-to-end tests** install 7.4, 8.4 and 8.5 from downloads.php.net every night, with the zips cached between runs.
 - **For users:** everything the PowerShell phpv does with versions, in one binary.
 - **Needs:** 03, 07.
-- **Status:** `no plan`
+- **Status:** `done`
 
 ### [ ] 09. Extensions and settings
 
 - **Delivers:** `phpv ext list`, `enable`, `disable` and `reset`, and `phpv ini get`, `set`, `unset`, `list`, `edit`, `import` and `path`, for every version at once or for one with `--php`, and the matrix of layers as text, in color unless `--no-color` or `NO_COLOR` turns it off.
 - **For users:** turning an extension on in every version is one command, and a setting that breaks PHP never reaches `php.ini`.
+- **Also:** before `phpini` adds its commands, `console` owns the usage error of a wrong number of arguments and the on/off flags that hide `[=true|false]` in the help; `app` and `versions` each build their own today.
 - **Needs:** 08.
 - **Status:** `no plan`
 

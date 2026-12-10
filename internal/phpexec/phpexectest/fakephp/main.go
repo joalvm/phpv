@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -19,7 +20,22 @@ import (
 const settingsCall = "ini_get_all(null, false)"
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Getenv("PHP_INI_SCAN_DIR"), os.Stdout, os.Stderr))
+	exe, err := os.Executable()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "fakephp: %v\n", err)
+		os.Exit(1)
+	}
+
+	os.Exit(run(os.Args[1:], process{dir: filepath.Dir(exe), scanDir: os.Getenv("PHP_INI_SCAN_DIR")}, os.Stdout, os.Stderr))
+}
+
+// process is what PHP takes from the process it runs in.
+type process struct {
+	// dir is the folder of php.exe, where Windows looks first for a DLL
+	// that a relative path names.
+	dir string
+	// scanDir is PHP_INI_SCAN_DIR.
+	scanDir string
 }
 
 // invocation is what the command line asks of PHP.
@@ -32,12 +48,12 @@ type invocation struct {
 	code      string
 }
 
-// run answers args as PHP does, with scanDir as PHP_INI_SCAN_DIR, and
-// returns the exit code. A stream that fails exits with 1.
-func run(args []string, scanDir string, stdout, stderr io.Writer) int {
+// run answers args as PHP does in proc, and returns the exit code. A
+// stream that fails exits with 1.
+func run(args []string, proc process, stdout, stderr io.Writer) int {
 	var out, errs strings.Builder
 
-	code := answer(args, scanDir, &out, &errs)
+	code := answer(args, proc, &out, &errs)
 
 	if _, err := io.WriteString(stderr, errs.String()); err != nil {
 		return 1
@@ -53,7 +69,7 @@ func run(args []string, scanDir string, stdout, stderr io.Writer) int {
 // answer reads the configuration, starts as PHP starts, then prints the
 // modules or runs the code. Code the fake does not answer is a fatal
 // error, which exits PHP with 255.
-func answer(args []string, scanDir string, out, errs *strings.Builder) int {
+func answer(args []string, proc process, out, errs *strings.Builder) int {
 	inv, err := parseArgs(args)
 	if err != nil {
 		fmt.Fprintf(errs, "fakephp: %v\n", err)
@@ -61,8 +77,8 @@ func answer(args []string, scanDir string, out, errs *strings.Builder) int {
 		return 1
 	}
 
-	cfg := configure(inv, scanDir, errs)
-	started := cfg.startup()
+	cfg := configure(inv, proc.scanDir, errs)
+	started := cfg.startup(proc.dir)
 	report(started.messages, cfg, out, errs)
 
 	switch {

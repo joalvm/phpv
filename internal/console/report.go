@@ -15,6 +15,12 @@ const (
 // CodeUnexpected is the code of an error that no table maps.
 const CodeUnexpected = "unexpected"
 
+// ErrIncomplete ends a command that printed its result and must still
+// fail, like phpv update when a version keeps its old patch: the result
+// already says what the command could not do. Report prints nothing for
+// it and exits with ExitError.
+var ErrIncomplete = errors.New("the command could not do all it was asked")
+
 type errorDocument struct {
 	Error errorBody `json:"error"`
 }
@@ -35,13 +41,17 @@ type translator interface {
 // Report prints err as the user reads it and returns the exit code: 0
 // for nil, ExitUsage for bad usage, ExitError otherwise. A user error
 // already in the chain wins; then the first row of table that matches;
-// then the unexpected error.
+// then the unexpected error. ErrIncomplete prints nothing.
 //
 // A write that fails here has no stream left to report to, and the exit
 // code already says the command failed, so Report does not return it.
 func (c *Console) Report(err error, table Table) int {
 	if err == nil {
 		return ExitOK
+	}
+
+	if errors.Is(err, ErrIncomplete) {
+		return ExitError
 	}
 
 	user := userError(err, table)

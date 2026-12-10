@@ -1,6 +1,14 @@
-# Texts of the error that no command maps. phpv prints it as
-# "phpv: <unexpected>. <unexpected_hint>.", so neither text ends with a
-# period.
+# Texts of the console: the error that no command maps, and what a question
+# prints and reads.
 
+# phpv prints the error as "phpv: <unexpected>. <unexpected_hint>.", so
+# neither text ends with a period.
 unexpected = "algo salió mal y phpv no lo esperaba"
 unexpected_hint = "Vuelve a ejecutar el comando con --verbose y reporta lo que muestre como un issue de phpv en GitHub"
+
+# The choices that follow a question, like "Install it now? [Y/n]". Enter
+# answers yes, so the letter of yes is the capital one.
+question_choices = "[S/n]"
+# The words that answer yes to a question, separated by commas. Case does
+# not matter. Enter answers yes too, and anything else answers no.
+yes_words = "s,si,sí"

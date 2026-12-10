@@ -1,0 +1,266 @@
+package versions
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/platform"
+)
+
+// productVersionFile is the file beside the php.exe of a test that holds
+// the product version a real php.exe has in its version resource. The
+// php.exe of a fake build is the fake PHP, the same for every patch, so
+// its patch cannot live inside it.
+const productVersionFile = "product-version.txt"
+
+// newFolder returns a phpv folder whose path has a space and non-ASCII
+// letters, with a version folder for each minor version of patches,
+// whose php.exe has that patch. An empty patch leaves the folder without
+// php.exe.
+func newFolder(t *testing.T, patches map[string]string) home.Home {
+	t.Helper()
+
+	root := filepath.Join(t.TempDir(), "phpv ñandú")
+	h := home.New(root, home.Options{LockWait: 20 * time.Millisecond})
+
+	for minor, patch := range patches {
+		dir := filepath.Join(h.VersionsDir(), minor)
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatalf("create %s: %v", dir, err)
+		}
+
+		if patch != "" {
+			writeFile(t, filepath.Join(dir, "php.exe"), "a php.exe")
+			writeFile(t, filepath.Join(dir, productVersionFile), patch)
+		}
+	}
+
+	return h
+}
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatalf("write %s: %v", path, err)
+	}
+}
+
+// readPatch reads the patch of the php.exe at path from the product
+// version file beside it. Without that file, it fails, as
+// platform.ReadProductVersion does for a php.exe without a version
+// resource.
+func readPatch(path string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(path), productVersionFile))
+	if err != nil {
+		return "", err
+	}
+
+	return string(data), nil
+}
+
+// activate points current at the folder of minor, as phpv use does.
+func activate(t *testing.T, h home.Home, minor string) {
+	t.Helper()
+
+	if err := platform.SetJunction(h.CurrentPath(), filepath.Join(h.VersionsDir(), minor)); err != nil {
+		t.Fatalf("activate %s: %v", minor, err)
+	}
+}
+
+// brokenCurrent is a way current can point at no installed version.
+type brokenCurrent struct {
+	name string
+
+	// apply breaks current in h, where 8.3 is installed.
+	apply func(t *testing.T, h home.Home)
+}
+
+func brokenCurrents() []brokenCurrent {
+	return []brokenCurrent{
+		{name: "real_folder", apply: func(t *testing.T, h home.Home) {
+			t.Helper()
+
+			if err := os.Mkdir(h.CurrentPath(), 0o750); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "outside_versions", apply: func(t *testing.T, h home.Home) {
+			t.Helper()
+
+			if err := platform.SetJunction(h.CurrentPath(), t.TempDir()); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "removed_version", apply: func(t *testing.T, h home.Home) {
+			t.Helper()
+			activate(t, h, "8.3")
+
+			if err := os.RemoveAll(filepath.Join(h.VersionsDir(), "8.3")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	}
+}
+
+func TestList_SortsAsNumbersAndMarksTheActiveVersion(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"10.0": "10.0.1", "8.4": "8.4.16", "8.5": "8.5.13"})
+	activate(t, h, "8.5")
+
+	got, err := New(h, Options{ProductVersion: readPatch}).list()
+	if err != nil {
+		t.Fatalf("list() error = %v", err)
+	}
+
+	want := []installedVersion{
+		{Minor: "8.4", Patch: "8.4.16"},
+		{Minor: "8.5", Patch: "8.5.13", Active: true},
+		{Minor: "10.0", Patch: "10.0.1"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("list() (-want +got):\n%s", diff)
+	}
+}
+
+func TestList_NoVersionIsAnEmptyListThatJSONPrintsAsAnArray(t *testing.T) {
+	t.Parallel()
+
+	got, err := New(newFolder(t, nil), Options{ProductVersion: readPatch}).list()
+	if err != nil || got == nil || len(got) != 0 {
+		t.Errorf("list() of an empty folder = %#v, %v, want an empty, non-nil list", got, err)
+	}
+}
+
+func TestList_APatchThatCannotBeReadIsEmpty(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.5": ""})
+
+	got, err := New(h, Options{ProductVersion: readPatch}).list()
+	if diff := cmp.Diff([]installedVersion{{Minor: "8.5"}}, got); err != nil || diff != "" {
+		t.Errorf("list() of a version without php.exe error = %v, (-want +got):\n%s", err, diff)
+	}
+}
+
+func TestList_MarksNoVersionWhenCurrentPointsAtNone(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range brokenCurrents() {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := newFolder(t, map[string]string{"8.3": "8.3.28", "8.5": "8.5.13"})
+			tc.apply(t, h)
+
+			got, err := New(h, Options{ProductVersion: readPatch}).list()
+			if err != nil {
+				t.Fatalf("list() error = %v", err)
+			}
+
+			for _, version := range got {
+				if version.Active {
+					t.Errorf("list() marks %s active, want no active version", version.Minor)
+				}
+			}
+		})
+	}
+}
+
+func TestCurrent_ReturnsTheActiveVersionAndItsPatch(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+	activate(t, h, "8.4")
+
+	got, err := New(h, Options{ProductVersion: readPatch}).current()
+	if want := (installedVersion{Minor: "8.4", Patch: "8.4.16", Active: true}); err != nil || got != want {
+		t.Errorf("current() = %+v, %v, want %+v", got, err, want)
+	}
+}
+
+func TestCurrent_NoActiveVersion(t *testing.T) {
+	t.Parallel()
+
+	cases := append(brokenCurrents(), brokenCurrent{name: "no_current", apply: func(*testing.T, home.Home) {}})
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := newFolder(t, map[string]string{"8.3": "8.3.28", "8.5": "8.5.13"})
+			tc.apply(t, h)
+
+			got, err := New(h, Options{ProductVersion: readPatch}).current()
+			if !errors.Is(err, errNoActiveVersion) {
+				t.Errorf("current() = %+v, %v, want an error that matches errNoActiveVersion", got, err)
+			}
+		})
+	}
+}
+
+func TestPublished_ListsEachMinorVersionWithTheInstalledPatch(t *testing.T) {
+	t.Parallel()
+
+	server := phpbuildtest.NewServer(t,
+		phpbuildtest.Build{Version: "7.4.33", Compiler: "vc15", Archived: true},
+		phpbuildtest.Build{Version: "8.3.28", Compiler: "vs16"},
+		phpbuildtest.Build{Version: "8.4.16", Compiler: "vs17"},
+		phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"},
+	)
+	h := newFolder(t, map[string]string{"8.3": "", "8.4": "8.4.16", "8.5": "8.5.1"})
+	service := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), DownloadsURL: server.URL})
+
+	got, err := service.published(t.Context())
+	if err != nil {
+		t.Fatalf("published() error = %v", err)
+	}
+
+	want := []publishedVersion{
+		{Minor: "7.4", Patch: "7.4.33"},
+		{Minor: "8.3", Patch: "8.3.28", installed: true},
+		{Minor: "8.4", Patch: "8.4.16", InstalledPatch: "8.4.16", installed: true},
+		{Minor: "8.5", Patch: "8.5.13", InstalledPatch: "8.5.1", installed: true, outdated: true},
+	}
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(publishedVersion{})); diff != "" {
+		t.Errorf("published() (-want +got):\n%s", diff)
+	}
+}
+
+func TestPublished_AnIndexThatCannotBeReadIsADownloadError(t *testing.T) {
+	t.Parallel()
+
+	server := phpbuildtest.NewServer(t, phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"})
+	server.Fail("releases/", phpbuildtest.ServerError)
+
+	client := download.New(download.Options{Retries: -1})
+	service := New(newFolder(t, nil), Options{ProductVersion: readPatch, Client: client, DownloadsURL: server.URL})
+
+	got, err := service.published(t.Context())
+
+	failed, ok := errors.AsType[*downloadError](err)
+	if !ok || failed.url != server.URL {
+		t.Fatalf("published() = %v, %v, want a *downloadError for %s", got, err, server.URL)
+	}
+
+	if _, ok := errors.AsType[*download.StatusError](err); !ok {
+		t.Errorf("published() error = %v, want it to wrap the *download.StatusError", err)
+	}
+}
+
+func TestNew_ReadsTheBuildsOfDownloadsPHPNetByDefault(t *testing.T) {
+	t.Parallel()
+
+	if got := New(newFolder(t, nil), Options{}).downloadsURL; got != "https://downloads.php.net/~windows/" {
+		t.Errorf("New with no DownloadsURL reads the builds of %q, want downloads.php.net", got)
+	}
+}

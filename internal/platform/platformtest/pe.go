@@ -57,14 +57,17 @@ type PE struct {
 func WritePE(tb testing.TB, path string, p PE) {
 	tb.Helper()
 
-	if err := os.WriteFile(path, p.encode(filepath.Base(path)), 0o600); err != nil {
+	if err := os.WriteFile(path, p.Bytes(filepath.Base(path)), 0o600); err != nil {
 		tb.Fatalf("write the PE file %s: %v", path, err)
 	}
 }
 
-// encode returns the file: its headers, then its section, which holds the
-// body and, after it, the export table.
-func (p PE) encode(dllName string) []byte {
+// Bytes returns the file that p describes, named dllName, like
+// php_curl.dll, in its export table: what WritePE writes at a path with
+// that name. A test puts it where it writes no file, like inside the zip
+// of a fake build. The file holds its headers, then its section, which
+// holds the body and, after it, the export table.
+func (p PE) Bytes(dllName string) []byte {
 	section := append([]byte{0xc3}, slices.Repeat([]byte{0xcc}, bodySize-1)...)
 
 	var exports pe.DataDirectory

@@ -6,12 +6,19 @@ Usage:
 
 Commands:
   completion  Print the completion script of a shell
+  current     Print the active patch, like 8.5.13
   help        Show the help of any command
+  install     Install the latest patch of a version
+  list        List the installed versions, or the published ones
+  uninstall   Remove an installed version
+  update      Move installed versions to their latest patch
+  use         Switch the active version
 
 Flags:
   -h, --help      Show the help of a command
       --json      Print the result, or the error, as JSON on stdout
       --verbose   Show the full chain of an error
       --version   Show the version of phpv
+      --yes       Answer yes to every question
 
 Run phpv [command] --help for more about a command.

@@ -1,0 +1,84 @@
+// Package versions manages the versions of PHP in the phpv folder: it
+// installs the builds that downloads.php.net publishes, each with a
+// php.ini generated from the layers, lists the installed versions with
+// their patch and the published ones, tells the active version, and
+// switches it. It also offers the VC++ runtime that a version needs. Its
+// use cases never print: commands.go turns their results and errors into
+// what the user reads.
+package versions
+
+import (
+	"cmp"
+
+	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpbuild"
+	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
+)
+
+// Options holds what a Service takes from the system, so a test can
+// stand in for it.
+type Options struct {
+	// ProductVersion reads the product version of an executable, like
+	// 8.5.13 for a php.exe, as platform.ReadProductVersion does.
+	ProductVersion func(path string) (string, error)
+
+	// CheckVCRuntime compares the VC++ runtime that a php.exe needs with
+	// the one Windows has, as platform.CheckSystemVCRuntime does.
+	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
+
+	// VerifySignature checks that signer made the valid Authenticode
+	// signature of the file at path, as platform.VerifySignature does.
+	VerifySignature func(path, signer string) error
+
+	// RunElevated runs a program with args as administrator, waits until
+	// it ends, and returns its exit code, as platform.RunElevated does.
+	RunElevated func(path string, args []string) (int, error)
+
+	// Client downloads the index of the PHP builds, the builds and the
+	// installer of the VC++ runtime.
+	Client *download.Client
+
+	// DownloadsURL is the base URL of the PHP builds. Empty means
+	// phpbuild.DownloadsURL.
+	DownloadsURL string
+
+	// VCRuntimeURL is the URL of the installer of the VC++ runtime. Empty
+	// means Microsoft's permanent link to the latest one.
+	VCRuntimeURL string
+
+	// SearchPath is the PATH, as the environment of phpv holds it, where
+	// phpv use looks for the php.exe that a terminal runs.
+	SearchPath string
+}
+
+// Service runs the use cases of the version commands in one phpv folder.
+type Service struct {
+	home            home.Home
+	ini             *phpini.Service
+	productVersion  func(path string) (string, error)
+	checkRuntime    func(phpExe string) (platform.VCRuntime, error)
+	verifySignature func(path, signer string) error
+	runElevated     func(path string, args []string) (int, error)
+	client          *download.Client
+	downloadsURL    string
+	vcRuntimeURL    string
+	searchPath      string
+}
+
+// New returns the Service of the phpv folder of h.
+func New(h home.Home, opts Options) *Service {
+	return &Service{
+		home:            h,
+		ini:             phpini.New(h),
+		productVersion:  opts.ProductVersion,
+		checkRuntime:    opts.CheckVCRuntime,
+		verifySignature: opts.VerifySignature,
+		runElevated:     opts.RunElevated,
+		client:          opts.Client,
+		downloadsURL:    cmp.Or(opts.DownloadsURL, phpbuild.DownloadsURL),
+		vcRuntimeURL:    cmp.Or(opts.VCRuntimeURL, vcRedistURL),
+		searchPath:      opts.SearchPath,
+	}
+}

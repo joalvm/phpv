@@ -170,6 +170,28 @@ func TestCheckVCRuntime_PHPThatCannotBeReadIsAnError(t *testing.T) {
 	}
 }
 
+func TestCheckSystemVCRuntime_ComparesWithTheRuntimeOfTheSystemFolder(t *testing.T) {
+	t.Parallel()
+
+	phpExe, _ := writePHP(t, platformtest.PE{LinkerMajor: 14, LinkerMinor: 44})
+
+	got, err := CheckSystemVCRuntime(phpExe)
+
+	dir, dirErr := SystemDir()
+	if dirErr != nil {
+		if !errors.Is(err, errors.ErrUnsupported) {
+			t.Errorf("CheckSystemVCRuntime(%q) = %+v, %v, want an error that matches errors.ErrUnsupported", phpExe, got, err)
+		}
+
+		return
+	}
+
+	want, wantErr := CheckVCRuntime(phpExe, dir)
+	if err != nil || wantErr != nil || got != want {
+		t.Errorf("CheckSystemVCRuntime(%q) = %+v, %v, want %+v, %v, as CheckVCRuntime with %s", phpExe, got, err, want, wantErr, dir)
+	}
+}
+
 // writePHP writes a php.exe built by the linker of php in a folder with
 // spaces and non-ASCII letters, creates an empty system folder beside it,
 // and returns both paths.

@@ -63,6 +63,10 @@ func TestHome_PathsOfAMinorVersion(t *testing.T) {
 
 		assertBelow(t, root, version)
 		assertBelow(t, root, layer)
+
+		if err := ValidateMinor(minor); err != nil {
+			t.Errorf("ValidateMinor(%q) = %v, want nil", minor, err)
+		}
 	}
 }
 
@@ -145,7 +149,8 @@ func TestCompareMinor_SortsVersionsAsNumbers(t *testing.T) {
 	}
 }
 
-// minorPath is a method of Home that takes a minor version.
+// minorPath is a function of home that takes a minor version, and returns
+// a path or, like ValidateMinor, only its check.
 type minorPath struct {
 	name string
 	of   func(minor string) (string, error)
@@ -155,6 +160,7 @@ func minorPaths(h Home) []minorPath {
 	return []minorPath{
 		{name: "VersionPath", of: h.VersionPath},
 		{name: "LayerPath", of: h.LayerPath},
+		{name: "ValidateMinor", of: func(minor string) (string, error) { return "", ValidateMinor(minor) }},
 	}
 }
 

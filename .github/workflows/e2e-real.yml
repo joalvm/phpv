@@ -1,0 +1,79 @@
+# The real end-to-end tests: phpv installs, switches, updates and removes
+# the real PHP builds of downloads.php.net with the real system functions
+# of a Windows runner, so a change in downloads.php.net, or in what PHP
+# does with a generated php.ini, shows within a day. They download about
+# 100 MB, so they run every night, on demand, and on a push to main that
+# changes Go code, never in ci.yml. A workflow that a pull request adds
+# runs on demand only once it is on main.
+#
+# The zips of the builds stay in e2e-zips between runs. phpv checks each
+# one, cached or not, against the live sha256sum.txt, which is never
+# cached. The test leaves in the folder only the zips of a run that
+# passed, and drops the ones it used when it failed, so a zip rebuilt
+# under the same name comes fresh the next night. A run saves the folder
+# only when its zips changed, under a key of their hash and the run, and
+# the next run restores the newest.
+name: e2e-real
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "**.go"
+      - go.mod
+      - go.sum
+      - .github/workflows/e2e-real.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  e2e:
+    name: e2e (windows, real PHP)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Hashing this file too gives the job a Go cache of its own, apart
+      # from the test job of ci.yml, which hashes go.sum alone.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            .github/workflows/e2e-real.yml
+      - name: Restore the zips
+        id: zips
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: e2e-zips
+          key: e2e-zips-${{ github.run_id }}
+          restore-keys: e2e-zips-
+      # -count=1, because Go would reuse the result of a run that passed:
+      # it does not see what the test reads from the network.
+      - name: Test
+        env:
+          PHPV_E2E_ZIPS: ${{ github.workspace }}/e2e-zips
+        run: go test -tags e2e -count=1 -run '^TestRealPHP_' -v -timeout 25m ./internal/app
+      - name: Save the zips
+        if: >-
+          (success() || failure()) &&
+          !startsWith(steps.zips.outputs.cache-matched-key, format('e2e-zips-{0}-', hashFiles('e2e-zips/*.zip')))
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: e2e-zips
+          key: e2e-zips-${{ hashFiles('e2e-zips/*.zip') }}-${{ github.run_id }}

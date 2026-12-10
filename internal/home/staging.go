@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // Staging is the folder where install and update fill a version before it
@@ -67,7 +69,7 @@ func (s Staging) Commit() error {
 		return fmt.Errorf("remove the zip %s: %w", s.zip, err)
 	}
 
-	if err := os.Rename(s.dir, s.version); err != nil {
+	if err := platform.Rename(s.dir, s.version); err != nil {
 		return fmt.Errorf("put the staging folder %s in place: %w", s.dir, err)
 	}
 

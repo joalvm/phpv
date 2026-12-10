@@ -20,14 +20,24 @@ func extDir(t *testing.T, names ...string) string {
 	t.Helper()
 
 	dir := t.TempDir()
+	writeDLLs(t, dir, names...)
+
+	return dir
+}
+
+// writeDLLs writes a file for each name into dir, which it creates.
+func writeDLLs(t *testing.T, dir string, names ...string) {
+	t.Helper()
+
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatalf("create %s: %v", dir, err)
+	}
 
 	for _, name := range names {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("a fake DLL"), 0o600); err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}
 	}
-
-	return dir
 }
 
 // unableToLoad returns PHP's startup message for an extension= whose DLL
@@ -102,6 +112,26 @@ func TestRun_StartupWarningGoesWherePHPsRulesSendIt(t *testing.T) {
 				t.Errorf("php %q = %q, stderr %q, exit %d; want %q, stderr %q, exit 0", args, stdout, stderr, code, tc.stdout, tc.stderr)
 			}
 		})
+	}
+}
+
+func TestRun_RelativeExtensionDirIsBesidePHP(t *testing.T) {
+	t.Parallel()
+
+	// Windows looks for a DLL by relative path in the folder of php.exe
+	// first, whatever the current folder is.
+	phpDir := t.TempDir()
+	writeDLLs(t, filepath.Join(phpDir, "ext"), "php_curl.dll")
+	ini := writeIni(t, `extension_dir = "ext"`, "extension=curl", "extension=gd")
+	args := append(append([]string{"-c", ini}, checkFlags()...), "-m")
+
+	var stdout, stderr strings.Builder
+
+	code := run(args, process{dir: phpDir}, &stdout, &stderr)
+
+	want := "Warning: " + unableToLoad("ext", "gd") + " in Unknown on line 0\n"
+	if diff := cmp.Diff(want, stderr.String()); diff != "" || !strings.Contains(stdout.String(), "\ncurl\n") || code != 0 {
+		t.Errorf("php %q in %s = %q, exit %d, want curl listed; stderr (-want +got):\n%s", args, phpDir, stdout.String(), code, diff)
 	}
 }
 
