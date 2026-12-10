@@ -4,7 +4,7 @@ This document answers one question: what does the first release of phpv build, a
 
 phpv installs PHP versions on Windows, switches the active one, and manages each version's `php.ini` and Composer. This spec covers sub-project 1 of 5. The other four have their own specs later (see [Out of scope](#out-of-scope)).
 
-Status: design approved on 2026-12-09. Implementation not started.
+Status: design approved on 2026-12-09. It is built in the parts of [the plans index](../plans/README.md).
 
 ## Problem
 
@@ -105,7 +105,7 @@ CLI messages and the terminal UI are in English and Spanish. Code, commits, spec
 
 - **Discarded:** Spanish only. It is cheaper, but it reaches fewer people.
 - **Discarded:** English only. Spanish-speaking users would read the CLI in their second language.
-- **Review when:** someone asks for a third language.
+- **Review when:** someone offers a third language. [D14](#d14-texts-live-in-translation-files-one-folder-per-language) makes adding it a folder of files and one line in a list.
 
 ### D9. One global active version, through a junction
 
@@ -123,7 +123,7 @@ Releases ship through a Scoop bucket and an install script. See [Distribution](#
 
 ### D11. Feature-first packages
 
-Each user-facing capability owns one package, with its use cases, its commands and its messages: `versions`, `phpini`, `composer`, `setup`, `doctor`, `selfupdate`. Shared mechanics live in base packages below them, and imports only point down. See [Architecture](#architecture) and the `go-architecture` skill.
+Each user-facing capability owns one package, with its use cases, its commands and the keys of its messages: `versions`, `phpini`, `composer`, `setup`, `doctor`, `selfupdate`. The texts of those keys live in translation files ([D14](#d14-texts-live-in-translation-files-one-folder-per-language)). Shared mechanics live in base packages below them, and imports only point down. See [Architecture](#architecture) and the `go-architecture` skill.
 
 - **Why:** a reader finds code by feature first, then by use case. Small files named for one use case keep each one easy to read. Bourgon, Zien and Kennedy all group Go packages by domain ([research](../research/go-architecture-and-style.md#2-feature-first-versus-layer-first)).
 - **Discarded:** layers, like one `core` package for every use case plus `cli` and `tui` packages. A change to one feature then spreads across three packages, and `core` grows without limit.
@@ -149,6 +149,16 @@ Decided on 2026-12-09. Every contributor signs the CLA in `CLA.md` once, through
 - **Discarded:** copyright assignment. Contributors give up their own work, which keeps many of them away.
 - **Review when:** the CLA keeps contributors away, or the project moves to a foundation with its own agreement.
 
+### D14. Texts live in translation files, one folder per language
+
+Decided on 2026-12-09. Every text a user reads lives in a TOML file under `internal/i18n/locales/<language>/`, one file per package with texts, like `locales/es/app.toml`, and the binary embeds the folder. Code holds only keys. A list in `internal/i18n` names the languages phpv speaks. See [Messages and languages](#messages-and-languages).
+
+- **Why:** adding a language is copying `locales/en` to a new folder, translating it, and adding its code to the list. No package changes. A translator works in one folder of plain text with comments, and a test names every file and key still missing.
+- **Discarded:** Go maps in each feature, `messages_en.go` and `messages_es.go`, the first form of the catalogs. Every new language needs a Go file in every package, and code that registers it.
+- **Discarded:** a folder of translation files inside each feature, like `internal/versions/locales/es.toml`. It keeps each text beside its feature, but a new language needs one file in every feature folder, about nine.
+- **Discarded:** a translation library, like go-i18n, or gettext files. They bring plural rules and their own formats, at the cost of a dependency and of rewriting every text. phpv words its texts so that no number needs a plural form.
+- **Review when:** a text needs a plural form that its wording cannot avoid, or a translation platform needs another format.
+
 ## Architecture
 
 phpv is one Go binary, organized feature-first ([D11](#d11-feature-first-packages)): each capability owns one package with its use cases, its commands and its messages. Shared mechanics live in base packages below the features. The `go-architecture` skill holds the rules: what goes where, which package may import which, and how files split.
@@ -171,7 +181,7 @@ phpv/
 │   ├── phpexec/         base: runs php.exe: php -m, ini_get_all(), startup check, the launcher's PHP
 │   ├── platform/        base: junction, user PATH (registry), VC++ runtime, PE headers, UI language, editor
 │   ├── console/         base: text and --json output, questions, errors with hints, exit codes
-│   ├── i18n/            base: language choice and message lookup
+│   ├── i18n/            base: language choice, message lookup, the translation files in locales/
 │   └── conventions/     tests only: repository rules no linter covers
 ├── install.ps1
 ├── .golangci.yml
@@ -205,7 +215,7 @@ phpv/
 |---|---|---|---|
 | cobra, pflag | Commands, flags, help, shell completion. pflag's typed errors name a bad flag without reading English text. | The common Go CLI library. Writing completion for four shells by hand costs more. | Commands, flags, `completion`. |
 | Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The `phpv config` screen. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
-| go-toml v2 | Reads layer files. | Strict parser, no reflection tricks. | Decoding only. phpv edits layer files with its own line editor (see [Edits keep comments](#edits-keep-comments)). |
+| go-toml v2 | Reads layer files and translation files. | Strict parser, no reflection tricks. | Decoding only. phpv edits layer files with its own line editor (see [Edits keep comments](#edits-keep-comments)). |
 | go-cmp | Compares structs in tests. | One function, `cmp.Diff`, with readable diffs. | `cmp.Diff`. |
 | golangci-lint | Format, lint, size limits, import direction (depguard). | One runner and one config file for every linter and formatter. | The linters and limits of the `go-code-style` and `go-architecture` skills. |
 | govulncheck | Reports known vulnerabilities in the code paths phpv calls. | The Go team's own tool. | `./...` scan. |
@@ -216,7 +226,7 @@ phpv/
 | cosign | Signs `checksums.txt` without a stored key. | Keyless: GitHub Actions proves its identity through OIDC. | `sign-blob`. |
 | teatest | Tests the terminal UI with golden files. | From the Bubble Tea authors. | Final output and model state. |
 
-Message catalogs are plain Go maps, not a translation library. Two languages and a few plural cases do not need one.
+Translations are TOML files read with go-toml, not a translation library ([D14](#d14-texts-live-in-translation-files-one-folder-per-language)).
 
 golangci-lint, govulncheck, deadcode and actionlint run as Go tools: `go.mod` lists them with `tool` directives, and `go tool <name>` runs them. Their versions live in `go.mod`, so Dependabot updates them with every other dependency, and no one installs them by hand.
 
@@ -288,6 +298,129 @@ phpv composer update            download the latest stable composer.phar if newe
 - **No arguments.** `phpv` alone opens `phpv config` in an interactive terminal, and prints the help otherwise.
 - **Completion.** `phpv completion powershell|bash|zsh|fish`.
 - **Exit codes.** 0 success, 1 error, 2 bad usage.
+
+## Versions on disk
+
+What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps follow the PowerShell phpv, except where a step says otherwise.
+
+### Installed versions
+
+- A minor version is installed when `versions\<minor>` exists and its name is a minor version, like `8.5`. Other names, like `.tmp-8.5` or `.old-8.4-<random>`, are not versions.
+- The installed patch is the product version in the version resource of `php.exe`, read without running PHP, as the PowerShell phpv does. A missing VC++ runtime does not hide it.
+- The active version is the folder that `current` points to.
+
+### phpv install
+
+1. Check that the argument is a minor version, like `8.5`.
+2. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
+3. If `versions\<minor>` exists, say which patch is installed and suggest `phpv update <minor>`. Steps 6 to 8 still run, so an offer refused earlier comes back.
+4. Otherwise, find the latest patch of the minor version in the [release index](#the-release-index), and stage it:
+   1. Remove a staging folder `versions\.tmp-<minor>` that an interrupted run left.
+   2. Download the zip beside it, as `versions\.tmp-<minor>.zip`, and check its [checksum](#checksums).
+   3. Extract the zip into `versions\.tmp-<minor>`, and delete the zip.
+   4. Generate its `php.ini` from the layers, with `extension_dir` set to the final folder, `versions\<minor>\ext`. The PowerShell phpv wrote a fixed `php.ini` instead.
+
+   When a step fails, phpv removes the staging folder and the zip: nothing is left.
+5. Rename the staging folder to `versions\<minor>`.
+6. Check the [VC++ runtime](#the-vc-runtime), and offer to install it when it is missing or old.
+7. When no version is active, make this one active, as `phpv use` does.
+8. Offer Composer when `composer.phar` is missing ([Install and update](#install-and-update)).
+
+### phpv update
+
+1. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
+2. With a minor version, it must be installed; otherwise stop and suggest `phpv install <minor>`. Without one, update every installed version; with none installed, stop and suggest `phpv install`.
+3. Read the release index once.
+4. For each version: when its installed patch is the latest, say that it is up to date, and go on with the next version.
+5. Stage the new patch as `phpv install` does. Then copy into its `ext` folder every DLL of the old `ext` folder that the new build lacks, like a `php_xdebug.dll` added by hand, until sub-project 2 manages them. `php.ini` is generated from the layers, never copied.
+6. Set the old folder aside. A `php.exe` that runs from it keeps running. When Windows refuses, as when a terminal has its current folder inside it, remove the staging folder, report that this version keeps its patch and how to free its folder, and go on with the next version.
+7. Rename the staging folder to `versions\<minor>`.
+8. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
+9. Check the VC++ runtime again: a new patch can need a newer one.
+10. Without a minor version, update Composer too.
+
+The command ends with exit code 1 when any version kept its old patch.
+
+### phpv uninstall
+
+1. The version must be installed, and it must not be the active one: then stop, and suggest `phpv use` with another version first.
+2. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
+3. Set the version folder aside. When Windows refuses, stop: name the version, and suggest closing the terminals open in its folder.
+4. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
+5. Keep `config\<minor>.toml`: installing the version again uses it.
+
+### phpv use
+
+1. The version must be installed.
+2. When `current` exists and is not a junction, stop: it is a real folder, and phpv never removes a folder it did not create.
+3. Point `current` at `versions\<minor>`, in one step ([Junction](#junction)).
+4. Say which patch is active now.
+5. Warn when `php` in the `PATH` is not the active version. With no `php.exe` in the `PATH`, suggest `phpv setup` and a new terminal. When the first `php.exe` in the `PATH` is outside `current`, name its folder.
+
+### phpv list and phpv current
+
+- `phpv list` prints the installed versions, sorted as numbers, each with its patch, and `*` marks the active one. With none installed, it says so and suggests `phpv install 8.5`.
+- `phpv list --remote` prints the latest patch of each published minor version. It marks the installed ones, and for an installed version with an older patch it names the `phpv update` that brings the new one.
+- `phpv current` prints the active patch, like `8.5.13`. With no active version, it stops with exit code 1 and suggests `phpv use`.
+
+### Set-aside folders
+
+Windows lets a folder be renamed while a program runs from it, but not deleted. So phpv never deletes a version folder in place:
+
+1. Rename it to `versions\.old-<minor>-<random>`. A running `php.exe` keeps running from it.
+2. Delete its `.exe` files first. Windows refuses to delete the executable of a running process; then phpv stops there and leaves the rest of the folder intact for that process.
+3. Delete the rest of the folder.
+
+Every command that writes in `versions` first removes, the same way, the set-aside folders that no process uses anymore, and the staging folders and zips, `.tmp-*`, that an interrupted run left.
+
+## PHP builds
+
+phpv installs the builds that the PHP project publishes for Windows, NTS and x64, at `https://downloads.php.net/~windows/releases/`, as the PowerShell phpv does.
+
+### The release index
+
+1. Read two HTML listings: `releases/`, with the latest patch of each minor version still built, and `releases/archives/`, with earlier patches. On 2026-12-09, `releases/` listed 7.4 to 8.6, and `archives/` listed 183 NTS x64 builds, the current ones included.
+2. Find every file name of the form `php-<major>.<minor>.<patch>-nts-Win32-<compiler>-x64.zip`, where `<compiler>` is `vc` or `vs` and digits, like `vc15`, `vs16`, `vs17` or `vs18`. A later compiler of that form is accepted too. Debug packs, developer packs, thread-safe builds and 32-bit builds do not match.
+3. A patch listed in `releases/` comes from there. `archives/` adds only the patches that `releases/` lacks.
+4. When one patch has builds for two compilers, the higher compiler number wins. The PowerShell phpv took the first one listed.
+5. The latest patch of a minor version is the highest patch number, compared as numbers: 8.5.13 is newer than 8.5.9.
+6. A minor version with no build stops `phpv install` with an error that suggests `phpv list --remote`.
+
+### Checksums
+
+`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A build of `archives/` has no line, so its download depends on HTTPS only, as in the PowerShell phpv.
+
+## Windows platform
+
+### Junction
+
+`%PHPV_HOME%\current` is a junction ([D9](#d9-one-global-active-version-through-a-junction)). phpv creates it when it is missing. It points an existing junction at another version by rewriting its target in place, in one step, so `current` never disappears in between; the PowerShell phpv deleted it and created a new one. On other systems, until sub-project 4, a symbolic link has the same role, switched by renaming a new link over the old one, so the portable tests run everywhere.
+
+### The user PATH
+
+phpv adds folders at the front of the user `PATH` as the PowerShell phpv does, with one fix in step 3:
+
+1. Read the `Path` value of `HKCU\Environment` raw, without expanding its variables, like `%USERPROFILE%`.
+2. Split it at `;`, and drop the empty entries.
+3. Put each folder that is not in it yet at the front, in the order given. An entry names the same folder when it matches without case, without a trailing `\`, and with its variables expanded; the expansion is only for the comparison. The PowerShell phpv compared the raw text, so `%LOCALAPPDATA%\phpv\current` and its expanded form counted as two folders.
+4. Only when something changed, write the list back, joined with `;`, as `REG_EXPAND_SZ`, so the variables of the other entries stay unexpanded.
+5. Save `PHPV_HOME` as a user variable, the same way.
+6. Tell Windows that the environment changed, with a `WM_SETTINGCHANGE` broadcast for `Environment`, so new terminals and Explorer see the change. Open terminals keep their old `PATH`.
+
+Removing a folder, for the migration, follows the same steps and the same comparison.
+
+### The VC++ runtime
+
+Every PHP build needs the Microsoft Visual C++ Redistributable, and PHP refuses to start with a runtime older than its build needs. phpv checks it as the PowerShell phpv does, with the comparison PHP makes at startup:
+
+1. Read the linker version of `php.exe` from the optional header of its PE header, like 14.44.
+2. The runtime it needs has the same major version, and the minor version rounded down to its ten: 14.44 needs 14.40.
+3. Read the linker version of `vcruntime140.dll` in the Windows system folder, `System32` for a 64-bit phpv. When the file is missing, the runtime is not installed.
+4. The runtime is enough when its major version is the same and its minor version, rounded down to its ten, is not lower. So a 14.50 runtime serves a PHP linked with 14.51, and a 14.44 runtime does not.
+5. When the runtime is missing or old, say which version PHP needs and which one is installed, and ask to install it. Without a terminal and without `--yes`, the answer is no.
+6. On yes, download `https://aka.ms/vc14/vc_redist.x64.exe`, Microsoft's permanent link to the latest v14 x64 runtime, to a temporary file. Its Authenticode signature must be valid and from Microsoft Corporation; otherwise delete the file and stop without running it.
+7. Run it as administrator, which shows the UAC prompt, with `/install /passive /norestart`, and wait. Exit code 0 means installed; 3010, installed with a restart of Windows pending; 1638, a newer runtime was already there. Any other code, or a refused UAC prompt, is a failure.
+8. Delete the installer. When the runtime is still missing, warn that this PHP does not start without it, and give the download link.
 
 ## Configuration layers
 
@@ -395,7 +528,7 @@ After migration, `php -m` and `ini_get_all()` of every version must match the va
 
 ### Update
 
-`phpv update` no longer copies `php.ini`. It regenerates it from the new base and the layers. DLLs added by hand to `ext` are still copied to the new patch until sub-project 2 manages them. The rest works as in the PowerShell phpv: stage the new patch in a temporary folder, set the old folder aside, move the new one in, and remove the old one when no process uses it.
+`phpv update` no longer copies `php.ini`. It regenerates it from the new base and the layers. DLLs added by hand to `ext` are still copied to the new patch until sub-project 2 manages them. [phpv update](#phpv-update) has every step.
 
 ## Composer
 
@@ -465,23 +598,30 @@ phpv config                                       active: 8.5
 
 ## Messages and languages
 
-- Every message the user reads comes from its feature's catalogs, `messages_en.go` and `messages_es.go`, with the same keys, looked up through `internal/i18n`.
+- **Translation files.** Every text the user reads lives in `internal/i18n/locales/<language>/<package>.toml`, like `locales/es/versions.toml`, and the binary embeds the folder ([D14](#d14-texts-live-in-translation-files-one-folder-per-language)). A file holds flat `name = "text"` lines, strings only, and comments for the translator. Code reads a text by its key, `<package>.<name>`, like `versions.install_done`, through `internal/i18n`.
+- **Arguments.** A text takes its values through `fmt` verbs, like `%s` or `%d`, and may reorder them with explicit indexes, like `%[2]s`.
+- **Languages.** A list in `internal/i18n` names the languages phpv speaks, by their two-letter ISO 639-1 code: `en` and `es` ([D8](#d8-two-languages)). English comes first: it is the fallback, and the reference that every other language is checked against.
+- **Adding a language.** Copy `locales/en` to `locales/<code>`, translate every text, and add the code to the list. No other code changes. `README.md` and `README.es.md` list the new code beside `PHPV_LANG`.
+- **A test** checks every language of the list against English: the same files, the same keys, and the same arguments in each text. It fails, too, on a folder whose language is not in the list, and on a value that is not a string.
+- **Gaps.** A text missing in a language falls back to English. A key missing in English prints the key itself, so a gap shows in a test and never stops a command.
+- **No plural forms.** Texts are worded so that no number needs a plural form, like "versions installed: 3".
 - **Language choice,** first match wins:
-  1. `PHPV_LANG`, when it is `en` or `es`. Any other value is ignored.
-  2. The first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is not empty, in that order, as POSIX reads them. Git Bash sets `LANG`. A value that starts with `es` chooses Spanish; any other value chooses English.
-  3. The Windows user UI language: Spanish when it starts with `es`.
+  1. `PHPV_LANG`, when its language is in the list. Any other value is ignored.
+  2. The first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is not empty, in that order, as POSIX reads them. Git Bash sets `LANG`. Its language chooses itself when it is in the list; any other value chooses English.
+  3. The Windows user UI language, when its language is in the list.
   4. English.
+
+  The language of a value is its letters before the first `_`, `-`, `.` or `@`, in lowercase: `es_ES.UTF-8`, `es-MX` and `ES` are all `es`.
 - **Fixed parts.** `--json` output and its keys are always English, so scripts do not depend on the language. Command names and flags do not change with the language.
-- **A test** checks that both catalogs have the same keys and the same format verbs.
 
 ## Errors
 
 - **Format.** One line to stderr, `phpv: <what happened>. <what to do>.`, with exit code 1, or 2 for bad usage, like an unknown flag. With `--json`, the error is `{"error": {"code": "...", "message": "...", "hint": "..."}}` on stdout, the stream of every other `--json` output, so a script reads one stream. `code` is stable and English, like `version_active`; `message` and `hint` follow the language, so scripts decide by `code`.
 - **No partial state.** Versions, `php.ini`, `composer.phar` and `self-update` are written to a temporary path and renamed in one step. A `.tmp-*` or set-aside folder left by an interrupted run is removed on the next run.
-- **Lock.** Commands that write take `%PHPV_HOME%\.lock`. A second writer waits up to 10 seconds, then stops with a message that names the lock.
+- **Lock.** Commands that write take `%PHPV_HOME%\.lock`. A second writer waits up to 10 seconds, then stops with a message that names the lock. The lock is an exclusive lock on the file, and the system releases it when its process ends, even in a crash, so a lock never outlives its run.
 - **Network.** Every download has a timeout and up to 3 retries with backoff. Proxies come from `HTTPS_PROXY` and `NO_PROXY`.
-- **Checksums.** Builds on downloads.php.net are checked against `sha256sum.txt`. Builds in `archives/` have no published checksum, so their download depends on HTTPS only, as in the PowerShell phpv. Composer is checked against its `.sha256`.
-- **VC++ runtime.** Checked as in the PowerShell phpv: the linker version in `php.exe`'s PE header against the one in `vcruntime140.dll`. When it is missing or old, phpv offers to download Microsoft's installer, checks its Microsoft signature, and runs it.
+- **Checksums.** Builds are checked as [Checksums](#checksums) says. Composer is checked against its `.sha256`.
+- **VC++ runtime.** Checked, and offered when missing or old, as [The VC++ runtime](#the-vc-runtime) says.
 
 ## Distribution
 
@@ -509,12 +649,14 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
 
 | Level | What it covers | Where it runs |
 |---|---|---|
-| Unit | `phpini` merge, render, line editor and import; `phpbuild` index parsing from HTML fixtures; `composer.json` and `composer.lock` parsing; i18n catalogs; the terminal UI model with teatest. Table-driven tests and golden files. | Every OS. |
+| Unit | `phpini` merge, render, line editor and import; `phpbuild` index parsing from HTML fixtures; `composer.json` and `composer.lock` parsing; the translation files; the terminal UI model with teatest. Table-driven tests and golden files. | Every OS. |
 | Platform | Junction creation and replacement; `PATH` changes. The registry key is injectable, so tests write under a test key, never under the real `HKCU\Environment`. | Windows. |
 | Fast end-to-end | The root command, run in-process by the tests of `internal/app`, against a temporary `PHPV_HOME`, a fake `php.exe` built in Go, which answers `-m`, `-r` and `-c` from fixtures, and an `httptest` server that serves the release index and zips. | Every OS; a case that needs Windows behavior, like a junction, sits in a `_windows_test.go` file. |
 | Real end-to-end | Downloads PHP 8.4 and 8.5 from downloads.php.net, with a cache, and runs install, use, ext, ini, composer, update and migration. | Windows, on `main` and every night. |
 
-Coverage is reported on every run. CI fails if it drops under 85 % in any feature package or in `phpbuild`. The `go-testing` skill holds how tests are written.
+Coverage is reported on every run. CI fails if it drops under 85 % in any feature package or in `phpbuild`. The coverage comes from the same `go test -race` run on Windows: CI never runs the suite twice for it.
+
+Tests stay fast as phpv grows: a program that tests run, like phpv itself or the fake `php.exe`, is built once and reused, never once per test, and a wait that production counts in seconds is a parameter that a test sets in milliseconds. The `go-testing` skill holds how tests are written.
 
 ## CI and repository protection
 
@@ -522,10 +664,11 @@ Coverage is reported on every run. CI fails if it drops under 85 % in any featur
 
 - **`ci.yml`**, on every pull request and on demand (`workflow_dispatch`). Not on the push to `main`: the ruleset requires a branch up to date with `main` before it merges, so the pull request already tested the tree the squash lands.
   - lint: `go tool golangci-lint fmt --diff` with no output, `go vet`, `go tool golangci-lint run` for both `GOOS=windows` and `GOOS=linux`, each on a runner of that system because `go tool` builds a tool for `GOOS`, so every file behind a build tag is linted, `go tool deadcode -test ./...`, `go tool govulncheck ./...` and `go tool actionlint`;
-  - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests;
+  - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests and, once a gated package exists, the coverage gate, in one run;
   - the portable packages and a cross-compile on `ubuntu-latest` and `macos-latest`;
   - `goreleaser check` and a snapshot build, from the release plan on;
   - a final job named `ci` that passes only when every other job passed, and fails when one failed, was cancelled or was skipped. The ruleset on `main` requires this one name, so adding a job never touches the ruleset.
+  - **Caches.** Each job keeps a Go cache of its own: the lint jobs keep the tools that `go tool` builds, and the test jobs keep their test builds. With one cache per system, the job that saved it first decided its content for every job, and the lint jobs rebuilt golangci-lint, about a minute, on every run.
 - **`e2e-real.yml`**, on `main` and every night. It catches a change in downloads.php.net early.
 - **`release.yml`**, on a `v*` tag: GoReleaser, cosign and the Scoop bucket.
 - **`codeql.yml`**: CodeQL for Go, on pull requests and pushes to `main` that change Go code, and weekly. The push to `main` is no repeat: the alerts of `main` come only from an analysis of `main`.
@@ -613,6 +756,7 @@ These are pending until the first release:
 - [ ] `phpv ext sync` in a Laravel project turns on every `ext-*` of `composer.lock` that needs a DLL.
 - [ ] `phpv config` toggles cells, applies with `ctrl+s`, and writes nothing when a check fails.
 - [ ] Messages appear in Spanish with `PHPV_LANG=es` and in English with `PHPV_LANG=en`.
+- [ ] A copy of `locales/en` under a new language code, plus that code in the list of languages, makes phpv speak it, with no other change in the code.
 - [ ] Tag `v0.1.0` publishes both zips, `checksums.txt`, the cosign bundle, and the Scoop manifest.
 - [ ] The rulesets block a force push to `main` and a `v*` tag from anyone but the owner.
 - [ ] A direct push to `main` is rejected, the owner's included, and a pull request merges only with squash.

@@ -30,7 +30,7 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `phpexec` | base | Running a version's `php.exe`: `-m`, `ini_get_all()`, the startup check, and PHP with the console passed through, for the Composer launcher. |
 | `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime and its installer, PE headers, the user's UI language and editor. |
 | `console` | base | Text and `--json` output, questions, the error with its hint, exit codes. |
-| `i18n` | base | Language choice and message lookup. Each feature brings its own catalog. |
+| `i18n` | base | Language choice, message lookup, and the translation files of every package, in `locales/<language>/<package>.toml`. |
 | `conventions` | checks | Tests only: the repository's own rules that no linter covers, run by `go test ./...`. |
 
 The spec's Architecture section explains why each package exists. A new package or a new edge below needs a plan from the orchestrator (`plan-writing` skill).
@@ -85,16 +85,14 @@ internal/versions/
 ├── use.go             Use
 ├── remove.go          Uninstall and the set-aside cleanup it needs
 ├── errors.go          sentinel errors and error types of the package
-├── commands.go        cobra commands of the feature
-├── messages_en.go     English catalog of the feature
-└── messages_es.go     Spanish catalog of the feature
+└── commands.go        cobra commands of the feature
 ```
 
 - **`<package>.go`** holds the package doc comment, the main type and its constructor. A long package doc moves to `doc.go`.
 - **Use-case files** hold the logic and never import cobra, Bubble Tea or Lip Gloss. They take a `context.Context` first and return values and errors, never print.
 - **`commands.go`** turns flags into use-case calls and prints through `console`. It is the only file of a feature that imports cobra. When it outgrows the file limit, split it per command group: `commands_ext.go`, `commands_ini.go`.
 - **`errors.go`** holds the package's error contract: its sentinels and error types.
-- **`messages_en.go` and `messages_es.go`** return the feature's catalog from a function. `app` hands every catalog to `i18n`.
+- **Texts** live in `internal/i18n/locales/<language>/<package>.toml`, one file per package and language, like `locales/es/versions.toml`. The feature's code holds only their keys, `<package>.<name>`, and `app` builds the translator once and hands it down (spec D14).
 - **A screen** is a subpackage of its feature, like `phpini/screen`, split by concern: `model.go` (state, `New`, `Init`), `update.go`, `view.go`, `keys.go`, `styles.go`, `msgs.go`, and one file per tab as a child model (`extensions.go`, `settings.go`). Every I/O runs as a `tea.Cmd` that calls the feature.
 
 ## Inside a base package
