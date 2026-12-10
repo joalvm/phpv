@@ -35,7 +35,8 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Delivers:** the Windows pieces phpv stands on: a junction created or switched in one step, the user `PATH` changed without expanding its `%VARIABLES%`, a file lock between two phpv processes, the export table of a DLL, the linker version and the product version of an executable, and the VC++ runtime check.
 - **For users:** nothing to run yet. The versions part switches PHP with these pieces.
 - **Needs:** 01, 02, which starts `internal/platform`.
-- **Status:** `no plan`
+- **Plan:** [04-windows-platform.md](04-windows-platform.md)
+- **Status:** `planned`
 
 ### [ ] 05. PHPV_HOME
 
