@@ -1,0 +1,118 @@
+// Package phpexec runs php.exe: it reads the modules and the settings of
+// a PHP, and checks that PHP starts cleanly with a php.ini before phpv
+// writes it.
+package phpexec
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+)
+
+// settingsCode prints the JSON of every setting that PHP knows, with the
+// value it runs with.
+const settingsCode = "echo json_encode(ini_get_all(null, false));"
+
+// PHP runs one php.exe.
+type PHP struct {
+	exe string
+
+	// environ returns the environment that PHP starts from: phpv's own,
+	// except in tests.
+	environ func() []string
+}
+
+// New returns the PHP whose executable is at exe.
+func New(exe string) PHP {
+	return PHP{exe: exe, environ: os.Environ}
+}
+
+// Modules returns the names that php -m lists under [PHP Modules] and
+// [Zend Modules], as PHP prints them, sorted and without repeats. It runs
+// PHP with the php.ini at ini, or with none when ini is "".
+func (p PHP) Modules(ctx context.Context, ini string) ([]string, error) {
+	stdout, err := p.read(ctx, ini, "-m")
+	if err != nil {
+		return nil, err
+	}
+
+	names, err := parseModules(stdout)
+	if err != nil {
+		return nil, fmt.Errorf("read the modules that %s lists: %w", p.exe, err)
+	}
+
+	return names, nil
+}
+
+// Settings returns every setting that ini_get_all(null, false) reports,
+// with null as "". It runs PHP with the php.ini at ini, or with none when
+// ini is "". Like Modules, it passes no display flags with -d: they would
+// change the settings it reads.
+func (p PHP) Settings(ctx context.Context, ini string) (map[string]string, error) {
+	stdout, err := p.read(ctx, ini, "-r", settingsCode)
+	if err != nil {
+		return nil, err
+	}
+
+	settings, err := parseSettings(stdout)
+	if err != nil {
+		return nil, fmt.Errorf("read the settings that %s prints: %w", p.exe, err)
+	}
+
+	return settings, nil
+}
+
+// CheckStartup starts PHP with the php.ini at ini, or with none when ini
+// is "", with every startup error displayed on stderr and none logged,
+// and runs "echo 1;". It returns a *StartupError when a line that PHP
+// prints names a startup problem, a warning or a syntax error, or when
+// PHP does not print 1 and exit with 0. A deprecation alone passes.
+func (p PHP) CheckStartup(ctx context.Context, ini string) error {
+	flags := []string{
+		"-d", "display_startup_errors=1", "-d", "display_errors=stderr",
+		"-d", "error_reporting=-1", "-d", "log_errors=0", "-r", "echo 1;",
+	}
+
+	out, err := p.start(ctx, ini, flags...)
+	if err != nil {
+		return err
+	}
+
+	stdout := nonBlankLines(out.stdout)
+	lines := append(stdout, nonBlankLines(out.stderr)...)
+
+	if out.code != 0 || len(stdout) == 0 || stdout[len(stdout)-1] != "1" {
+		return &StartupError{Exe: p.exe, Ini: ini, Lines: lines, ExitCode: out.code}
+	}
+
+	var problems []string
+
+	for _, line := range lines {
+		if startupProblem(line) {
+			problems = append(problems, line)
+		}
+	}
+
+	if len(problems) > 0 {
+		return &StartupError{Exe: p.exe, Ini: ini, Lines: problems}
+	}
+
+	return nil
+}
+
+// read runs PHP with the php.ini at ini and args, and returns what it
+// printed on stdout. A PHP that exits with a code other than 0 is an
+// error, with what it printed on stderr.
+func (p PHP) read(ctx context.Context, ini string, args ...string) (string, error) {
+	out, err := p.start(ctx, ini, args...)
+	if err != nil {
+		return "", err
+	}
+
+	if out.code != 0 {
+		return "", fmt.Errorf("run %s: exit code %d: %s", p.exe, out.code, strings.TrimSpace(out.stderr))
+	}
+
+	return out.stdout, nil
+}

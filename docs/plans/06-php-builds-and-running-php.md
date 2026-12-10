@@ -163,7 +163,7 @@ tested internal/phpexec/phpexectest/build.go
 matches internal/phpexec/phpexectest/build.go /^func Build\(tb testing\.TB\) string/
 ```
 
-### [ ] Task 5: running PHP
+### [x] Task 5: running PHP
 
 **Goal:** phpv can read the modules and settings of a version, and check a `php.ini` by starting PHP with it, before anything is written.
 
