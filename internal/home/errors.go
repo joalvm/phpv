@@ -56,3 +56,22 @@ type TargetError struct {
 func (e *TargetError) Error() string {
 	return fmt.Sprintf("%s points to %s, which is not the folder of a phpv version", e.Link, e.Target)
 }
+
+// InUseError reports a version folder that Windows refused to set aside,
+// as when a terminal has its current folder inside it.
+type InUseError struct {
+	// Path is the version folder.
+	Path string
+	// Err is the error of the refused rename.
+	Err error
+}
+
+// Error names the folder.
+func (e *InUseError) Error() string {
+	return fmt.Sprintf("%s is in use: %v", e.Path, e.Err)
+}
+
+// Unwrap returns the error of the refused rename.
+func (e *InUseError) Unwrap() error {
+	return e.Err
+}

@@ -147,7 +147,7 @@ tested internal/home/staging.go
 matches internal/home/staging.go /^func \(\w+ Home\) NewStaging\(minor string\) \(Staging, error\)/
 ```
 
-### [ ] Task 5: set-aside folders and cleanup
+### [x] Task 5: set-aside folders and cleanup
 
 **Goal:** update and uninstall can take a version folder out of the way while a `php.exe` still runs from it, and every command removes what earlier runs left once no process uses it.
 
@@ -172,3 +172,5 @@ matches internal/home/clean.go /^func \(\w+ Home\) Clean\(\) \(\[\]string, error
 ```
 
 ## Debts
+
+- `Clean` looks only at `versions`, as task 5 asks, but the spec's Errors (No partial state) wants every `.tmp-*` that an interrupted run left removed on the next run: a `.tmp-<file>-<random>` that `WriteFile` leaves when its process is killed between the write and the rename, in `config`, beside `php.ini` in a version folder, or in `composer`, stays. Parts 07 and 10, which write there, or a wider `Clean`, decide who removes it.
