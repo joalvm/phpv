@@ -197,7 +197,7 @@ file internal/versions/unzip.go
 tested internal/versions/unzip.go
 ```
 
-### [ ] Task 5: update and uninstall
+### [x] Task 5: update and uninstall
 
 **Goal:** `phpv update` moves each version to its latest patch, even while a `php.exe` of the old patch runs, and `phpv uninstall` removes a version that is not active.
 

@@ -268,7 +268,7 @@ func installed(t *testing.T) func() (*Service, error) {
 
 // failures returns the ways the version commands fail.
 func failures() []failure {
-	return slices.Concat(useFailures(), installFailures())
+	return slices.Concat(useFailures(), installFailures(), updateFailures())
 }
 
 // useFailures returns the ways phpv list, current and use fail.

@@ -9,6 +9,21 @@ import (
 // it is missing, it is no link, or its target is no installed version.
 var errNoActiveVersion = errors.New("no version is active")
 
+// errNoVersions reports that phpv update has no installed version to
+// update.
+var errNoVersions = errors.New("no version is installed")
+
+// activeVersionError reports a version that phpv uninstall cannot remove
+// because current points at it.
+type activeVersionError struct {
+	minor string
+}
+
+// Error names the version.
+func (e *activeVersionError) Error() string {
+	return "PHP " + e.minor + " is the active version"
+}
+
 // notInstalledError reports a minor version that has no folder in
 // versions.
 type notInstalledError struct {

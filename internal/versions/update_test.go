@@ -1,0 +1,377 @@
+package versions
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
+)
+
+// latestBuilds returns the latest builds of 8.4 and 8.5 that the fake
+// downloads.php.net of the update tests publishes.
+func latestBuilds(t *testing.T) []phpbuildtest.Build {
+	t.Helper()
+
+	return []phpbuildtest.Build{fakeBuild(t, "8.4.16", "", commonDLLs()), fakeBuild(t, "8.5.13", "", commonDLLs())}
+}
+
+// outdatedFolder returns a phpv folder where 8.4.15 and 8.5.12 are
+// installed, 8.5 is active, and the global layer turns curl on, and the
+// Service of that folder, which updates from a fake downloads.php.net
+// that publishes builds.
+func outdatedFolder(t *testing.T, builds ...phpbuildtest.Build) (home.Home, *Service, *phpbuildtest.Server) {
+	t.Helper()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.15", "8.5": "8.5.12"})
+	activate(t, h, "8.5")
+	writeGlobalLayer(t, h, "[extensions]\ncurl = true\n")
+
+	server := phpbuildtest.NewServer(t, builds...)
+
+	return h, installer(h, server), server
+}
+
+// writeGlobalLayer writes text as the global layer of h.
+func writeGlobalLayer(t *testing.T, h home.Home, text string) {
+	t.Helper()
+
+	if err := os.MkdirAll(h.ConfigDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	writeFile(t, h.GlobalLayerPath(), text)
+}
+
+// recordURLs returns the downloading of an update that records each URL
+// in urls.
+func recordURLs(urls *[]string) func(string) error {
+	return func(url string) error {
+		*urls = append(*urls, url)
+
+		return nil
+	}
+}
+
+// updateOK runs update with opts and stops the test when it fails.
+func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
+	t.Helper()
+
+	if opts.downloading == nil {
+		opts.downloading = func(string) error { return nil }
+	}
+
+	result, err := s.update(t.Context(), opts)
+	if err != nil {
+		t.Fatalf("update(%+v) error = %v", opts, err)
+	}
+
+	return result
+}
+
+// assertResult compares an update result with want.
+func assertResult(t *testing.T, got, want updateResult) {
+	t.Helper()
+
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(versionUpdate{})); diff != "" {
+		t.Errorf("update (-want +got):\n%s", diff)
+	}
+}
+
+// assertPatch fails unless minor is installed in h with patch.
+func assertPatch(t *testing.T, h home.Home, minor, patch string) {
+	t.Helper()
+
+	dir := filepath.Join(h.VersionsDir(), minor)
+	if got, err := readPatch(filepath.Join(dir, "php.exe")); err != nil || got != patch {
+		t.Errorf("the patch of %s = %q, %v, want %q", minor, got, err, patch)
+	}
+}
+
+func TestUpdate_MovesEveryVersionToItsLatestPatch(t *testing.T) {
+	t.Parallel()
+
+	builds := latestBuilds(t)
+	h, s, server := outdatedFolder(t, builds...)
+
+	var urls []string
+
+	got := updateOK(t, s, updateOptions{downloading: recordURLs(&urls)})
+	assertResult(t, got, updateResult{Versions: []versionUpdate{
+		{Minor: "8.4", From: "8.4.15", To: "8.4.16", Status: statusUpdated},
+		{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusUpdated},
+	}})
+
+	if want := []string{server.URL + builds[0].Path(), server.URL + builds[1].Path()}; !cmp.Equal(urls, want) {
+		t.Errorf("update downloads %q, want %q", urls, want)
+	}
+
+	for _, minor := range []string{"8.4", "8.5"} {
+		dir := filepath.Join(h.VersionsDir(), minor)
+		ini := readText(t, filepath.Join(dir, "php.ini"))
+
+		if !strings.Contains(ini, "\nextension=curl\n") || !strings.Contains(ini, `extension_dir = "`+filepath.Join(dir, "ext")+`"`) {
+			t.Errorf("the php.ini of %s after update lacks curl or its extension_dir:\n%s", minor, ini)
+		}
+	}
+
+	assertPatch(t, h, "8.4", "8.4.16")
+	assertPatch(t, h, "8.5", "8.5.13")
+	assertCurrent(t, h, "8.5")
+	assertNothingLeft(t, h)
+}
+
+func TestUpdate_OfOneVersionLeavesTheOthers(t *testing.T) {
+	t.Parallel()
+
+	h, s, _ := outdatedFolder(t, latestBuilds(t)...)
+
+	got := updateOK(t, s, updateOptions{minor: "8.4"})
+	assertResult(t, got, updateResult{Versions: []versionUpdate{{Minor: "8.4", From: "8.4.15", To: "8.4.16", Status: statusUpdated}}})
+	assertPatch(t, h, "8.4", "8.4.16")
+	assertPatch(t, h, "8.5", "8.5.12")
+}
+
+func TestUpdate_LeavesAVersionWithoutANewerPatch(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "", "9.0": "9.0.1"})
+	writeFile(t, filepath.Join(h.VersionsDir(), "8.4", "php.ini"), "; my own php.ini\n")
+
+	builds := latestBuilds(t)
+
+	var urls []string
+
+	server := phpbuildtest.NewServer(t, builds...)
+	got := updateOK(t, installer(h, server), updateOptions{downloading: recordURLs(&urls)})
+
+	// 8.4 has the latest patch, and its php.ini, edited by hand, stops
+	// nothing. Nothing publishes 9.0. The patch of 8.5 cannot be read, so
+	// it can only get better.
+	assertResult(t, got, updateResult{Versions: []versionUpdate{
+		{Minor: "8.4", From: "8.4.16", To: "8.4.16", Status: statusCurrent},
+		{Minor: "8.5", From: "", To: "8.5.13", Status: statusUpdated},
+		{Minor: "9.0", From: "9.0.1", To: "9.0.1", Status: statusCurrent},
+	}})
+
+	if want := []string{server.URL + builds[1].Path()}; !cmp.Equal(urls, want) {
+		t.Errorf("update downloads %q, want %q", urls, want)
+	}
+
+	if ini := readText(t, filepath.Join(h.VersionsDir(), "8.4", "php.ini")); ini != "; my own php.ini\n" {
+		t.Errorf("update rewrote the php.ini of 8.4, which is up to date: %q", ini)
+	}
+}
+
+func TestUpdate_KeepsTheDLLsAddedByHandThatTheNewBuildLacks(t *testing.T) {
+	t.Parallel()
+
+	builds := latestBuilds(t)
+	h, s, _ := outdatedFolder(t, builds...)
+	ext := filepath.Join(h.VersionsDir(), "8.5", "ext")
+
+	if err := os.MkdirAll(ext, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	xdebug := platformtest.PE{Exports: []string{"zend_extension_entry"}}
+	platformtest.WritePE(t, filepath.Join(ext, "php_xdebug.dll"), xdebug)
+	writeFile(t, filepath.Join(ext, "php_curl.dll"), "the curl of 8.5.12")
+	writeFile(t, filepath.Join(ext, "notes.txt"), "no DLL")
+	writeLayer(t, h, "8.5", "[extensions]\nxdebug = true\n")
+
+	updateOK(t, s, updateOptions{minor: "8.5"})
+
+	newExt := filepath.Join(h.VersionsDir(), "8.5", "ext")
+	if got := readText(t, filepath.Join(newExt, "php_xdebug.dll")); got != string(xdebug.Bytes("php_xdebug.dll")) {
+		t.Errorf("update lost php_xdebug.dll, which the old ext folder held and the new build lacks")
+	}
+
+	if got := readText(t, filepath.Join(newExt, "php_curl.dll")); got != string(builds[1].Files["ext/php_curl.dll"]) {
+		t.Errorf("update replaced the php_curl.dll of the new build with the old one")
+	}
+
+	if _, err := os.Lstat(filepath.Join(newExt, "notes.txt")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("update copied notes.txt, which is no DLL: %v", err)
+	}
+
+	if ini := readText(t, filepath.Join(h.VersionsDir(), "8.5", "php.ini")); !strings.Contains(ini, "\nzend_extension=xdebug\n") {
+		t.Errorf("the php.ini of 8.5 does not load the xdebug added by hand:\n%s", ini)
+	}
+}
+
+func TestUpdate_StopsBeforeAnyDownloadOnAPHPIniEditedByHandUntilForced(t *testing.T) {
+	t.Parallel()
+
+	h, s, _ := outdatedFolder(t, latestBuilds(t)...)
+	ini := filepath.Join(h.VersionsDir(), "8.5", "php.ini")
+	writeFile(t, ini, "; my own php.ini\n")
+
+	_, err := s.update(t.Context(), updateOptions{downloading: noDownload(t)})
+
+	edited, ok := errors.AsType[*phpini.EditedError](err)
+	if want := []phpini.EditedFile{{Version: "8.5", Path: ini}}; !ok || !cmp.Equal(edited.Files, want) {
+		t.Fatalf("update with an edited php.ini of 8.5 error = %v, want a *phpini.EditedError of %v", err, want)
+	}
+
+	assertPatch(t, h, "8.4", "8.4.15")
+	assertPatch(t, h, "8.5", "8.5.12")
+
+	updateOK(t, s, updateOptions{force: true})
+	assertPatch(t, h, "8.5", "8.5.13")
+
+	if text, err := os.ReadFile(ini); err != nil || phpini.Edited(text) {
+		t.Errorf("the php.ini of 8.5 after a forced update is %q, %v, want one generated from the layers", text, err)
+	}
+}
+
+func TestUpdate_AcceptsThePHPIniThatInstallGenerated(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, nil)
+	installOK(t, installer(h, phpbuildtest.NewServer(t, fakeBuild(t, "8.5.12", "", commonDLLs()))), "8.5")
+
+	got := updateOK(t, installer(h, phpbuildtest.NewServer(t, latestBuilds(t)...)), updateOptions{})
+	assertResult(t, got, updateResult{Versions: []versionUpdate{{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusUpdated}}})
+	assertCurrent(t, h, "8.5")
+}
+
+func TestUpdate_RefusesWhatItCannotUpdate(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		patches map[string]string
+		minor   string
+		match   func(err error) bool
+	}{
+		{name: "not_installed", patches: map[string]string{"8.4": "8.4.15"}, minor: "8.5", match: func(err error) bool {
+			e, ok := errors.AsType[*notInstalledError](err)
+
+			return ok && e.minor == "8.5"
+		}},
+		{name: "none_installed", match: func(err error) bool { return errors.Is(err, errNoVersions) }},
+		{name: "not_a_minor_version", minor: "8.5.13", match: func(err error) bool {
+			_, ok := errors.AsType[*home.VersionError](err)
+
+			return ok
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := newFolder(t, tc.patches)
+			s := installer(h, phpbuildtest.NewServer(t, latestBuilds(t)...))
+
+			if _, err := s.update(t.Context(), updateOptions{minor: tc.minor, downloading: noDownload(t)}); !tc.match(err) {
+				t.Errorf("update(%q) error = %v", tc.minor, err)
+			}
+
+			assertNothingLeft(t, h)
+		})
+	}
+}
+
+func TestUpdate_KeepsTheOldPatchWhenTheNewOneFails(t *testing.T) {
+	t.Parallel()
+
+	broken := fakeBuild(t, "8.5.13", "phpv_test.startup_error = broken on purpose\n", commonDLLs())
+
+	tests := []struct {
+		name  string
+		build phpbuildtest.Build
+		fail  phpbuildtest.Failure
+		match func(err error) bool
+	}{
+		{name: "server_error", build: latestBuilds(t)[1], fail: phpbuildtest.ServerError, match: func(err error) bool {
+			_, ok := errors.AsType[*downloadError](err)
+
+			return ok
+		}},
+		{name: "php_does_not_start", build: broken, match: func(err error) bool {
+			_, ok := errors.AsType[*phpini.CheckError](err)
+
+			return ok
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h, s, server := outdatedFolder(t, tc.build)
+			if tc.fail != 0 {
+				server.Fail(tc.build.Path(), tc.fail)
+			}
+
+			if _, err := s.update(t.Context(), updateOptions{minor: "8.5", downloading: func(string) error { return nil }}); !tc.match(err) {
+				t.Errorf("update(8.5) of a new patch that fails as %s error = %v", tc.name, err)
+			}
+
+			assertPatch(t, h, "8.5", "8.5.12")
+			assertCurrent(t, h, "8.5")
+			assertNothingLeft(t, h)
+		})
+	}
+}
+
+func TestUpdate_ChangesNothingWithoutTheIndexOrTheLock(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.5": "8.5.12"})
+	server := phpbuildtest.NewServer(t)
+
+	unreachable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), DownloadsURL: server.URL + "missing/"})
+	if _, err := unreachable.update(t.Context(), updateOptions{downloading: noDownload(t)}); !isDownloadErrorOf(err, server.URL+"missing/") {
+		t.Errorf("update without an index error = %v, want a *downloadError of the index", err)
+	}
+
+	holder, err := h.Lock(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = holder.Release() })
+
+	if _, err := installer(h, server).update(t.Context(), updateOptions{downloading: noDownload(t)}); !isLocked(err) {
+		t.Errorf("update while another writer holds the lock error = %v, want a *home.LockedError", err)
+	}
+
+	assertPatch(t, h, "8.5", "8.5.12")
+}
+
+// isDownloadErrorOf reports whether err is a *downloadError of url.
+func isDownloadErrorOf(err error, url string) bool {
+	e, ok := errors.AsType[*downloadError](err)
+
+	return ok && e.url == url
+}
+
+func TestCopyMissingDLLs_ReportsANewExtFolderItCannotWrite(t *testing.T) {
+	t.Parallel()
+
+	if err := copyMissingDLLs(filepath.Join(t.TempDir(), "missing"), t.TempDir()); err != nil {
+		t.Errorf("copyMissingDLLs of a missing ext folder = %v, want nil: no DLL to keep", err)
+	}
+
+	old := t.TempDir()
+	writeFile(t, filepath.Join(old, "php_xdebug.dll"), "xdebug")
+
+	target := filepath.Join(t.TempDir(), "file")
+	writeFile(t, target, "a file where the new ext folder should be")
+
+	if err := copyMissingDLLs(old, target); err == nil {
+		t.Errorf("copyMissingDLLs into a file = nil, want an error")
+	}
+}

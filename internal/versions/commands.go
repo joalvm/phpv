@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -28,14 +29,14 @@ type commands struct {
 	service func() (*Service, error)
 }
 
-// Commands returns phpv list, current, use and install, with their texts
-// from texts and their results printed through out. service builds the
-// Service of a command when it runs, not before, so the help of phpv
-// needs no phpv folder.
+// Commands returns phpv list, current, use, install, update and
+// uninstall, with their texts from texts and their results printed
+// through out. service builds the Service of a command when it runs, not
+// before, so the help of phpv needs no phpv folder.
 func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
 	c := commands{texts: texts, out: out, service: service}
 
-	return []*cobra.Command{c.list(), c.current(), c.use(), c.install()}
+	return []*cobra.Command{c.list(), c.current(), c.use(), c.install(), c.update(), c.uninstall()}
 }
 
 // ErrorTable maps the errors of the version commands to the code, the
@@ -69,6 +70,19 @@ func ErrorTable() console.Table {
 		}),
 		console.Typed(func(e *phpini.MissingDLLError) console.UserError {
 			return userError("missing_dll", []any{e.Version, e.Extension}, e.Extension, e.Version)
+		}),
+		console.Sentinel(errNoVersions, userError("no_versions", nil)),
+		console.Typed(func(e *phpini.EditedError) console.UserError {
+			versions := make([]string, 0, len(e.Files))
+			for _, file := range e.Files {
+				versions = append(versions, file.Version)
+			}
+
+			return userError("php_ini_edited", []any{strings.Join(versions, ", ")})
+		}),
+		console.Typed(func(e *activeVersionError) console.UserError { return userError("version_active", []any{e.minor}) }),
+		console.Typed(func(e *home.InUseError) console.UserError {
+			return userError("version_in_use", []any{filepath.Base(e.Path)}, e.Path)
 		}),
 	}
 }
@@ -157,16 +171,21 @@ func (c commands) list() *cobra.Command {
 		}),
 	}
 
-	// pflag shows a bool flag as --remote[=true|false] in the help, and a
-	// bool func as --remote, which still takes --remote=false.
-	cmd.Flags().BoolFunc("remote", c.texts.Text("versions.flag_remote"), func(value string) error {
-		on, err := strconv.ParseBool(value)
-		remote = on
+	onOffFlag(cmd, "remote", c.texts.Text("versions.flag_remote"), &remote)
+
+	return cmd
+}
+
+// onOffFlag adds to cmd the flag --name, which sets value. pflag shows a
+// bool flag as --name[=true|false] in the help, and a bool func as
+// --name, which still takes --name=false.
+func onOffFlag(cmd *cobra.Command, name, usage string, value *bool) {
+	cmd.Flags().BoolFunc(name, usage, func(text string) error {
+		on, err := strconv.ParseBool(text)
+		*value = on
 
 		return err
 	})
-
-	return cmd
 }
 
 func (c commands) printInstalled(s *Service) error {

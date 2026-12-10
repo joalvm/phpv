@@ -186,3 +186,19 @@ func TestReport_VerboseAddsTheChainOnStderr(t *testing.T) {
 		t.Errorf("Report() verbose JSON stdout = %q, want the same document as without it, %q", loud.stdout, quiet.stdout)
 	}
 }
+
+func TestReport_IncompleteLeavesTheResultAloneAndExitsWithOne(t *testing.T) {
+	t.Parallel()
+
+	err := fmt.Errorf("update: %w", ErrIncomplete)
+
+	for _, opts := range []Options{
+		{Translator: english()},
+		{Translator: english(), JSON: true},
+		{Translator: english(), Verbose: true},
+	} {
+		if got := runReport(t, opts, err); got != (reportRun{code: ExitError}) {
+			t.Errorf("Report(%v) with %+v = %+v, want exit %d and nothing printed", err, opts, got, ExitError)
+		}
+	}
+}

@@ -10,6 +10,8 @@ Commands:
   help        Show the help of any command
   install     Install the latest patch of a version
   list        List the installed versions, or the published ones
+  uninstall   Remove an installed version
+  update      Move installed versions to their latest patch
   use         Switch the active version
 
 Flags:

@@ -1,4 +1,5 @@
-# Texts of the version commands: phpv list, current, use and install.
+# Texts of the version commands: phpv list, current, use, install, update
+# and uninstall.
 
 list_short = "List the installed versions, or the published ones"
 list_long = "phpv list prints each installed minor version of PHP with its patch, and * marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, marks the installed ones, and names the phpv update that brings a newer patch."
@@ -12,6 +13,13 @@ use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active o
 
 install_short = "Install the latest patch of a version"
 install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one."
+
+update_short = "Move installed versions to their latest patch"
+update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, and the command ends with exit code 1."
+flag_force = "Overwrite a php.ini edited by hand"
+
+uninstall_short = "Remove an installed version"
+uninstall_long = "phpv uninstall 8.4 removes PHP 8.4, which must not be the active version. Its layer, config\\8.4.toml, stays, so installing the version again uses it. A program that still runs from its folder keeps its files until a later phpv command removes them."
 
 # What phpv list prints when no version is installed.
 list_none = "No PHP version is installed. Install one with phpv install 8.5."
@@ -44,6 +52,20 @@ install_active = "PHP %s is the active version now."
 # The first %s is the minor version, like 8.5, and the other two the
 # extension, like intl.
 notice_missing_dll = "PHP %s skips %s, which the global layer turns on: its build has no php_%s.dll."
+
+# The first %s is the minor version, like 8.5, and the second its patch.
+update_current = "PHP %s is up to date: %s."
+# The minor version, then the old patch and the new one.
+update_done = "Updated PHP %s from %s to %s."
+# The minor version, whose old patch phpv cannot read, then the new one.
+update_done_minor = "Updated PHP %s to %s."
+# The minor version, its patch, the folder that a terminal or a program
+# holds, and the minor version again.
+update_kept = "PHP %s keeps %s, because a terminal or a program works in %s. Close it, then run phpv update %s again."
+# %s is the folder of an old patch that a running program still uses.
+aside_later = "A running program still uses %s, so phpv removes it on a later run."
+# %s is the minor version, like 8.4.
+uninstall_done = "Removed PHP %s."
 
 # phpv prints an error as "phpv: <message>. <hint>.", so no message and no
 # hint ends with a period.
@@ -94,3 +116,18 @@ php_startup_failed_hint = "Fix what PHP names in the global layer or in the laye
 # xdebug; the hint, the extension and the minor version.
 missing_dll = "PHP %s has no php_%s.dll, which the layer of that version turns on"
 missing_dll_hint = "Turn %s off in the layer of PHP %s, then run the command again"
+
+no_versions = "no PHP version is installed"
+no_versions_hint = "Install one with phpv install 8.5"
+
+# %s is each minor version whose php.ini was edited, like 8.4, 8.5.
+php_ini_edited = "someone edited the php.ini of PHP %s by hand"
+php_ini_edited_hint = "Run the command again with --force to overwrite the edits"
+
+# %s is the minor version, like 8.5.
+version_active = "PHP %s is the active version"
+version_active_hint = "Make another version active with phpv use, then run the command again"
+
+# The message takes the minor version, like 8.4, and the hint its folder.
+version_in_use = "PHP %s is in use, so Windows does not let phpv move its folder"
+version_in_use_hint = "Close the terminals and programs open in %s, then run the command again"
