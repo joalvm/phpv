@@ -1,0 +1,15 @@
+phpv installs the official PHP builds for Windows and switches the active version through one folder in the PATH. It generates each version's php.ini from layers, a global one and one per version, so a setting written once reaches every version. Composer always runs with the active PHP.
+
+Usage:
+  phpv [flags]
+  phpv [command]
+
+Commands:
+  completion  Print the completion script of a shell
+  help        Show the help of any command
+
+Flags:
+  -h, --help[=true|false]      Show the help of a command
+      --version[=true|false]   Show the version of phpv
+
+Run phpv [command] --help for more about a command.

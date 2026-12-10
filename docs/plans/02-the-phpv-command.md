@@ -177,7 +177,7 @@ contains internal/console/messages_es.go "console.unexpected_hint"
 matches internal/console/testdata /"hint"/
 ```
 
-### [ ] Task 3: The root command
+### [x] Task 3: The root command
 
 - **Goal:** `phpv` builds and runs, and prints its help, its version and its completion scripts in the chosen language.
 - **Delivery:**
