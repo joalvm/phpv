@@ -59,7 +59,7 @@ Out of scope: downloading or unzipping a build (parts 06 and 08); rendering `php
 
 ## Tasks
 
-### [ ] Task 1: the home and its paths
+### [x] Task 1: the home and its paths
 
 **Goal:** phpv knows its root folder from the environment, and the path of every file it keeps there, with every minor version checked.
 
