@@ -30,12 +30,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 02.
 - **Status:** `done`
 
-### [ ] 04. Windows platform
+### [x] 04. Windows platform
 
-- **Delivers:** the Windows pieces phpv stands on: a junction created or switched in one step, the user `PATH` changed without expanding its `%VARIABLES%`, a file lock between two phpv processes, the export table of a DLL, the linker version and the product version of an executable, and the VC++ runtime check.
+- **Delivers:** the Windows pieces phpv stands on, in `internal/platform`: a junction created, or switched by rewriting its target in place, so it never goes missing; the user `PATH` read raw, changed only when a folder is missing or present, compared without case, trailing `\` or expanded variables, written as `REG_EXPAND_SZ`, and announced to Windows with `WM_SETTINGCHANGE`; a file lock between processes that waits until a context ends and dies with its process; the linker version and the export table of a PE file, on every system; the product version of an executable; the system folder; and the VC++ runtime check. `platformtest.WritePE` builds PE files for tests, so no binary enters the repository. Other systems get a symbolic link, `flock` and `errors.ErrUnsupported` behind the same functions.
 - **For users:** nothing to run yet. The versions part switches PHP with these pieces.
 - **Needs:** 01, 02, which starts `internal/platform`.
-- **Status:** `no plan`
+- **Status:** `done`
 
 ### [ ] 05. PHPV_HOME
 
