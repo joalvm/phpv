@@ -662,13 +662,13 @@ Tests stay fast as phpv grows: a program that tests run, like phpv itself or the
 
 ### Workflows
 
-- **`ci.yml`**, on every pull request and on demand (`workflow_dispatch`). Not on the push to `main`: the ruleset requires a branch up to date with `main` before it merges, so the pull request already tested the tree the squash lands.
+- **`ci.yml`**, on every pull request and on demand (`workflow_dispatch`). On the push to `main` only when `go.mod` or `go.sum` changes: the ruleset requires a branch up to date with `main` before it merges, so the pull request already tested the tree the squash lands, and that one run exists for the caches below.
   - lint: `go tool golangci-lint fmt --diff` with no output, `go vet`, `go tool golangci-lint run` for both `GOOS=windows` and `GOOS=linux`, each on a runner of that system because `go tool` builds a tool for `GOOS`, so every file behind a build tag is linted, `go tool deadcode -test ./...`, `go tool govulncheck ./...` and `go tool actionlint`;
   - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests and, once a gated package exists, the coverage gate, in one run;
   - the portable packages and a cross-compile on `ubuntu-latest` and `macos-latest`;
   - `goreleaser check` and a snapshot build, from the release plan on;
   - a final job named `ci` that passes only when every other job passed, and fails when one failed, was cancelled or was skipped. The ruleset on `main` requires this one name, so adding a job never touches the ruleset.
-  - **Caches.** Each job keeps a Go cache of its own: the lint jobs keep the tools that `go tool` builds, and the test jobs keep their test builds. With one cache per system, the job that saved it first decided its content for every job, and the lint jobs rebuilt golangci-lint, about a minute, on every run.
+  - **Caches.** Each job keeps a Go cache of its own, keyed on the dependency files: the lint jobs keep the tools that `go tool` builds, and the test jobs keep their test builds. With one cache per system, the job that saved it first decided its content for every job, and the lint jobs rebuilt golangci-lint, about a minute, on every run. A pull request restores the caches of `main`, but the caches it saves stay in its own scope, so the run on `main` after a change of `go.mod` or `go.sum` is the one that saves the caches every later pull request restores.
 - **`e2e-real.yml`**, on `main` and every night. It catches a change in downloads.php.net early.
 - **`release.yml`**, on a `v*` tag: GoReleaser, cosign and the Scoop bucket.
 - **`codeql.yml`**: CodeQL for Go, on pull requests and pushes to `main` that change Go code, and weekly. The push to `main` is no repeat: the alerts of `main` come only from an analysis of `main`.
