@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -42,13 +43,14 @@ func parseFixtures(t *testing.T) Index {
 }
 
 // build returns the NTS x64 build of version and compiler, as a file of
-// folder under testBase, with sum.
+// folder under testBase, with sum. The file name writes the compiler as
+// given, and the build keeps it in lowercase.
 func build(t *testing.T, folder, version, compiler, sum string) Build {
 	t.Helper()
 
 	file := "php-" + version + "-nts-Win32-" + compiler + "-x64.zip"
 
-	return Build{Version: mustVersion(t, version), Compiler: compiler, File: file, URL: testBase + folder + file, SHA256: sum}
+	return Build{Version: mustVersion(t, version), Compiler: strings.ToLower(compiler), File: file, URL: testBase + folder + file, SHA256: sum}
 }
 
 func TestParse_RealListingsGiveTheLatestPatchOfEachMinorVersion(t *testing.T) {
@@ -57,6 +59,8 @@ func TestParse_RealListingsGiveTheLatestPatchOfEachMinorVersion(t *testing.T) {
 	const releases = "releases/"
 
 	want := []Build{
+		build(t, "releases/archives/", "7.0.33", "VC14", ""),
+		build(t, "releases/archives/", "7.3.33", "VC15", ""),
 		build(t, releases, "7.4.33", "vc15", "14ae3250d4447c8ccfc4c45a70d90adfbcd61e728d85f0be56a7ddf8f9c8aace"),
 		build(t, releases, "8.0.30", "vs16", "dfb70498ffa2c617f2f655a155564697e3c9cca41709938fd1a5997d1d5b0785"),
 		build(t, releases, "8.1.34", "vs16", "9cfe246cb144076c16f5913a3ef88a474c3dd7e60f0f0c8bb95faf68674016cc"),
@@ -115,8 +119,23 @@ func TestParse_PicksTheBuildOfEachPatch(t *testing.T) {
 		},
 		{
 			name:     "compiler_compared_as_number",
-			releases: "php-8.5.13-nts-Win32-vs9-x64.zip php-8.5.13-nts-Win32-vc15-x64.zip",
-			want:     build(t, "releases/", "8.5.13", "vc15", ""),
+			releases: "php-8.5.13-nts-Win32-vs100-x64.zip php-8.5.13-nts-Win32-vs17-x64.zip",
+			want:     build(t, "releases/", "8.5.13", "vs100", ""),
+		},
+		{
+			name:     "uppercase_compiler",
+			releases: "php-8.5.13-nts-Win32-VS17-x64.zip",
+			want:     build(t, "releases/", "8.5.13", "VS17", ""),
+		},
+		{
+			name:     "mixed_case_compiler",
+			archives: "php-7.3.33-nts-Win32-Vc15-x64.zip",
+			want:     build(t, "releases/archives/", "7.3.33", "Vc15", ""),
+		},
+		{
+			name:     "oldest_compiler",
+			archives: "php-7.0.33-nts-Win32-VC14-x64.zip",
+			want:     build(t, "releases/archives/", "7.0.33", "VC14", ""),
 		},
 		{
 			name:     "releases_wins_over_a_higher_compiler_in_archives",
@@ -172,9 +191,12 @@ func TestParse_IgnoresWhatIsNotAnNTSx64Build(t *testing.T) {
 		{name: "software_bill_of_materials", file: "php-8.5.13-nts-Win32-vs17-x64.zip.cdx.json"},
 		{name: "longer_extension", file: "php-8.5.13-nts-Win32-vs17-x64.zip.sha256"},
 		{name: "republished_build", file: "php-8.5.12-1-nts-Win32-vs17-x64.zip"},
+		{name: "republished_build_with_an_uppercase_compiler", file: "php-7.3.33-1-nts-Win32-VC15-x64.zip"},
 		{name: "development_build", file: "php-8.5.0-dev-nts-Win32-vs17-x64.zip"},
 		{name: "release_candidate", file: "php-8.6.0RC1-nts-Win32-vs18-x64.zip"},
-		{name: "uppercase_compiler", file: "php-7.3.33-nts-Win32-VC15-x64.zip"},
+		{name: "compiler_older_than_vc14", file: "php-5.6.40-nts-Win32-VC11-x64.zip"},
+		{name: "lowercase_compiler_older_than_vc14", file: "php-5.6.40-nts-Win32-vc11-x64.zip"},
+		{name: "compiler_one_short_of_vc14", file: "php-8.5.13-nts-Win32-vs13-x64.zip"},
 		{name: "compiler_without_number", file: "php-8.5.13-nts-Win32-vs-x64.zip"},
 		{name: "other_compiler", file: "php-8.5.13-nts-Win32-gcc14-x64.zip"},
 		{name: "longer_prefix", file: "xphp-8.5.13-nts-Win32-vs17-x64.zip"},
@@ -300,14 +322,29 @@ func TestIndex_FindReturnsTheLatestBuildOfAMinorVersion(t *testing.T) {
 	}
 }
 
+func TestIndex_FindReturnsAnArchivedBuildWithItsCompilerInLowercase(t *testing.T) {
+	t.Parallel()
+
+	got, err := parseFixtures(t).Find("7.3")
+	if err != nil {
+		t.Fatalf("Find(7.3) error = %v", err)
+	}
+
+	if got.File != "php-7.3.33-nts-Win32-VC15-x64.zip" || got.Compiler != "vc15" {
+		t.Errorf("Find(7.3) = %+v, want php-7.3.33-nts-Win32-VC15-x64.zip with the compiler vc15", got)
+	}
+}
+
 func TestIndex_FindWithoutABuild(t *testing.T) {
 	t.Parallel()
 
 	index := parseFixtures(t)
 
-	_, err := index.Find("8.9")
-	if noBuild, ok := errors.AsType[*NoBuildError](err); !ok || noBuild.Minor != "8.9" {
-		t.Errorf("Find(8.9) error = %v, want a *NoBuildError for 8.9", err)
+	for _, minor := range []string{"8.9", "5.6"} {
+		_, err := index.Find(minor)
+		if noBuild, ok := errors.AsType[*NoBuildError](err); !ok || noBuild.Minor != minor {
+			t.Errorf("Find(%s) error = %v, want a *NoBuildError for %s", minor, err, minor)
+		}
 	}
 
 	if _, err := (Index{}).Find("8.5"); err == nil {

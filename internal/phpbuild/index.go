@@ -19,9 +19,11 @@ var (
 	namePattern = regexp.MustCompile(`[\w.-]+`)
 
 	// buildPattern matches the whole name of a build phpv installs: NTS,
-	// x64, and a compiler of vc or vs and its number. Debug packs,
-	// developer packs, thread-safe and 32-bit builds have other names.
-	buildPattern = regexp.MustCompile(`^php-(\d+\.\d+\.\d+)-nts-Win32-(v[cs](\d+))-x64\.zip$`)
+	// x64, and a compiler of vc or vs and its number, in any case:
+	// archives/ writes VC14 and VC15 for PHP 7.0 to 7.3. Debug packs,
+	// developer packs, thread-safe, 32-bit and republished builds have
+	// other names.
+	buildPattern = regexp.MustCompile(`^php-(\d+\.\d+\.\d+)-nts-Win32-((?i:v[cs])(\d+))-x64\.zip$`)
 
 	// sumPattern matches a line of sha256sum.txt: a SHA-256, and the name
 	// of its file marked as binary.
@@ -30,12 +32,18 @@ var (
 	minorPattern = regexp.MustCompile(`^\d+\.\d+$`)
 )
 
+// oldestCompiler is the number of the oldest compiler phpv installs the
+// builds of, vc14. PHP 5.5 and 5.6, built with VC11, need the VC++ 2012
+// runtime, which phpv does not check.
+const oldestCompiler = 14
+
 // Build is a zip of PHP for Windows, NTS and x64, as downloads.php.net
 // publishes it.
 type Build struct {
 	Version Version
 
-	// Compiler is the Visual C++ compiler the build comes from, like vs17.
+	// Compiler is the Visual C++ compiler the build comes from, like vs17,
+	// in lowercase whatever the case of the file name.
 	Compiler string
 
 	// File is the name of the zip, like php-8.5.13-nts-Win32-vs17-x64.zip.
@@ -191,7 +199,8 @@ func listed(listing string, folder *url.URL, sums map[string]string) map[Version
 
 // parseBuild reads the version and the compiler of a build from its file
 // name, and reports whether name is a build phpv installs. A number too
-// large for an int names no build phpv can compare.
+// large for an int names no build phpv can compare, and a compiler older
+// than vc14 no build phpv installs.
 func parseBuild(name string) (candidate, bool) {
 	parts := buildPattern.FindStringSubmatch(name)
 	if parts == nil {
@@ -204,11 +213,11 @@ func parseBuild(name string) (candidate, bool) {
 	}
 
 	compiler, err := strconv.Atoi(parts[3])
-	if err != nil {
+	if err != nil || compiler < oldestCompiler {
 		return candidate{}, false
 	}
 
-	return candidate{build: Build{Version: version, Compiler: parts[2], File: name}, compiler: compiler}, true
+	return candidate{build: Build{Version: version, Compiler: strings.ToLower(parts[2]), File: name}, compiler: compiler}, true
 }
 
 // latestOfEachMinor keeps the highest patch of each minor version, sorted

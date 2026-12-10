@@ -205,7 +205,7 @@ matches .github/workflows/ci.yml /go test -race -cover/
 contains .github/workflows/ci.yml "85"
 ```
 
-### [ ] Task 7: archived builds of PHP 7.0 to 7.3
+### [x] Task 7: archived builds of PHP 7.0 to 7.3
 
 **Goal:** the index finds the archived builds of PHP 7.0 to 7.3, whose names write the compiler in uppercase, as the PowerShell phpv did, and still leaves out PHP 5.5 and 5.6.
 
