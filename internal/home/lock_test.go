@@ -3,7 +3,6 @@ package home
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -109,9 +108,7 @@ func TestHome_LockFailsWhenTheRootIsAFile(t *testing.T) {
 	t.Parallel()
 
 	root := filepath.Join(t.TempDir(), "phpv")
-	if err := os.WriteFile(root, []byte("not a folder"), 0o600); err != nil {
-		t.Fatalf("write %s: %v", root, err)
-	}
+	writeTestFile(t, root, "not a folder")
 
 	h := New(root, Options{LockWait: testLockWait})
 
@@ -126,9 +123,7 @@ func TestHome_LockFailsWhenTheRootIsAFile(t *testing.T) {
 		t.Errorf("Lock with the root %s a file error = %v, want no *LockedError", root, err)
 	}
 
-	if _, err := os.Stat(h.LockPath()); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("Stat(%q) after a failed Lock error = %v, want it missing", h.LockPath(), err)
-	}
+	assertContent(t, root, "not a folder")
 }
 
 func TestLock_ReleaseTwiceIsAnError(t *testing.T) {
