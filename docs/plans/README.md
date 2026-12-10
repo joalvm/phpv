@@ -9,13 +9,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 
 ## Parts
 
-### [ ] 01. Toolchain and gates
+### [x] 01. Toolchain and gates
 
-- **Delivers:** the Go module, with every development tool pinned in it, and the checks that guard every change: format, lint with the size and architecture rules of the skills, the repository conventions, unused code, vulnerabilities, workflow files, and CI on Windows, Linux and macOS. Dependabot and a weekly workflow keep Go and every module at their latest version.
+- **Delivers:** the Go module, with golangci-lint, govulncheck, deadcode and actionlint pinned in it as tools, and the checks that guard every change: format, lint with the size, complexity, error and architecture rules of the skills, the repository conventions in `internal/conventions`, unused code, vulnerabilities and workflow files. CI runs them on Windows, Linux and macOS and ends in the `ci` job that the ruleset on `main` requires. CodeQL scans the Windows build, and Dependabot and `go-version.yml` keep Go, every module and every action at their latest version.
 - **For users:** nothing to run yet. Every later part is checked from its first line.
-- **Plan:** [01-toolchain-and-gates.md](01-toolchain-and-gates.md)
 - **Needs:** nothing.
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [ ] 02. The phpv command, in two languages
 

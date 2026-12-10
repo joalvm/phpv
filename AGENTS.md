@@ -2,7 +2,7 @@
 
 phpv is a Go CLI for Windows. It installs official PHP builds, switches the active version through a junction, and generates each version's `php.ini` from TOML layers: a global layer and one per version. It ships as one binary, with a Composer launcher that always runs the right PHP and a `phpv config` terminal screen. The repository is public, at `github.com/joalvm/phpv`, under Apache-2.0.
 
-**Status:** the design of the first release is approved, and its parts are indexed in `docs/plans/README.md`. There is no Go code yet: the part in progress is the first one that is not `done`.
+**Status:** the design of the first release is approved, and its parts are indexed in `docs/plans/README.md`. The part in progress is the first one that is not `done`.
 
 ## Where things are
 
@@ -52,7 +52,7 @@ ln -s ../skills .agents/skills
 
 ## Checks
 
-Plan 01 creates `go.mod`, with golangci-lint, govulncheck, deadcode and actionlint as tool directives, `.golangci.yml`, and `internal/conventions`. From then on:
+`go.mod` pins golangci-lint, govulncheck, deadcode and actionlint as tools, `.golangci.yml` turns the rules of the skills into lint findings, and `internal/conventions` holds the rules no linter covers.
 
 | Check | Command |
 |---|---|
@@ -68,6 +68,7 @@ Plan 01 creates `go.mod`, with golangci-lint, govulncheck, deadcode and actionli
 
 - **Touched checks:** format, lint, vet and tests, limited to the packages you changed, like `./internal/phpini/...`.
 - **Full checks:** every row, over `./...`.
+- Lint checks the `GOOS` of your machine. `go tool` builds a tool for `GOOS`, so a tool built for another system does not start: CI lints `windows` and `linux`, each on a runner of that system.
 - CI also runs the race detector and the real end-to-end tests (`go-testing` skill).
 
 ## Rules for every change
