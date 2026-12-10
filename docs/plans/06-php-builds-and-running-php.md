@@ -112,7 +112,7 @@ matches internal/phpbuild/index.go /^func \(\w+ Index\) Find\(minor string\) \(B
 file internal/phpbuild/testdata/sha256sum.txt
 ```
 
-### [ ] Task 3: the fake downloads.php.net and fetching the index
+### [x] Task 3: the fake downloads.php.net and fetching the index
 
 **Goal:** phpv reads the real index through the download client, and every later test can install from a fake downloads.php.net instead of the real one.
 

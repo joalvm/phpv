@@ -81,15 +81,31 @@ type candidate struct {
 // archives/ adds only the patches that releases/ lacks. Of two builds of
 // one patch, the higher compiler wins.
 func Parse(releases, archives, sums, baseURL string) (Index, error) {
+	base, err := parseBase(baseURL)
+	if err != nil {
+		return Index{}, err
+	}
+
+	return parse(releases, archives, sums, base)
+}
+
+// parseBase reads the base URL of the builds, which must be absolute: the
+// URL of every build hangs from it.
+func parseBase(baseURL string) (*url.URL, error) {
 	base, err := url.Parse(baseURL)
 	if err != nil {
-		return Index{}, fmt.Errorf("parse the base URL of the builds: %w", err)
+		return nil, fmt.Errorf("parse the base URL of the builds: %w", err)
 	}
 
 	if !base.IsAbs() || base.Host == "" {
-		return Index{}, fmt.Errorf("parse the base URL of the builds: %q is not an absolute URL", baseURL)
+		return nil, fmt.Errorf("parse the base URL of the builds: %q is not an absolute URL", baseURL)
 	}
 
+	return base, nil
+}
+
+// parse reads the index once Parse or Fetch has read its base URL.
+func parse(releases, archives, sums string, base *url.URL) (Index, error) {
 	checksums, err := parseSums(sums)
 	if err != nil {
 		return Index{}, err
