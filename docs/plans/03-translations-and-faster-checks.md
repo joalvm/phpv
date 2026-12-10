@@ -125,7 +125,7 @@ no-file internal/console/messages_en.go
 no-file internal/console/messages_es.go
 ```
 
-### [ ] Task 3: the language choice reads the list
+### [x] Task 3: the language choice reads the list
 
 **Goal:** `Choose` picks any language of the list, so adding a language to the list makes phpv choose it with no other change.
 

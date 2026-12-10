@@ -121,7 +121,9 @@ func TestNew_ReadsEveryLanguageOfTheList(t *testing.T) {
 		}
 	}
 
-	if _, err := New("fr"); !errors.Is(err, errUnknownLanguage) {
-		t.Errorf("New(fr) error = %v, want errUnknownLanguage", err)
+	// Every code of the list is in lowercase, so EN stays outside it
+	// whatever language phpv learns.
+	if _, err := New("EN"); !errors.Is(err, errUnknownLanguage) {
+		t.Errorf("New(EN) error = %v, want errUnknownLanguage", err)
 	}
 }

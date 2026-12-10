@@ -17,12 +17,10 @@ import (
 // Lang is a language phpv speaks, by its two-letter ISO 639-1 code.
 type Lang string
 
-// The languages phpv names in code. English is the fallback of every text
-// another language lacks.
-const (
-	English Lang = "en"
-	Spanish Lang = "es"
-)
+// English is the one language phpv names in code: the first of the list,
+// the fallback of every text another language lacks, and the reference
+// that every other language is checked against.
+const English Lang = "en"
 
 // errUnknownLanguage is the error of New for a language that is not in
 // the list of languages phpv speaks.
