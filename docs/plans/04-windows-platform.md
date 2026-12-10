@@ -63,7 +63,7 @@ Out of scope: downloading and running the VC++ installer, with its signature che
 
 ## Tasks
 
-### [ ] Task 1: the junction
+### [x] Task 1: the junction
 
 **Goal:** phpv can point a junction at a version folder, and switch it to another, without the link ever missing.
 
