@@ -1,5 +1,5 @@
 # Texts of the version commands: phpv list, current, use, install, update
-# and uninstall.
+# and uninstall, with the offer of the VC++ runtime of install and update.
 
 list_short = "List the installed versions, or the published ones"
 list_long = "phpv list prints each installed minor version of PHP with its patch, and * marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, marks the installed ones, and names the phpv update that brings a newer patch."
@@ -12,10 +12,10 @@ use_short = "Switch the active version"
 use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active one for every terminal, the IDE and Composer at once. Terminals that are open switch too. phpv warns when php in the PATH is not the active version."
 
 install_short = "Install the latest patch of a version"
-install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one."
+install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one. When Windows lacks the Visual C++ Redistributable that PHP needs, phpv offers to install it."
 
 update_short = "Move installed versions to their latest patch"
-update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, and the command ends with exit code 1."
+update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it."
 flag_force = "Overwrite a php.ini edited by hand"
 
 uninstall_short = "Remove an installed version"
@@ -39,7 +39,8 @@ use_not_in_path = "No php.exe is in the PATH. Run phpv setup, then open a new te
 # %s is the folder of the first php.exe in the PATH.
 use_other_first = "The first php.exe in the PATH is not the active one: it is in %s."
 
-# %s is the URL of the build that phpv downloads.
+# %s is the URL of the build, or of the installer of the VC++ runtime,
+# that phpv downloads.
 install_download = "Downloading %s."
 # The first %s is the installed patch, like 8.5.13, and the second the
 # folder of the version.
@@ -66,6 +67,23 @@ update_kept = "PHP %s keeps %s, because a terminal or a program works in %s. Clo
 aside_later = "A running program still uses %s, so phpv removes it on a later run."
 # %s is the minor version, like 8.4.
 uninstall_done = "Removed PHP %s."
+
+# The first %s is the minor version, like 8.5, and the second the VC++
+# runtime it needs, like 14.40.
+vc_missing = "PHP %s needs the Visual C++ Redistributable %s or newer, and Windows has none."
+# The minor version, like 8.5, the VC++ runtime it needs, like 14.40, and
+# the one Windows has, like 14.38.
+vc_old = "PHP %s needs the Visual C++ Redistributable %s or newer, and Windows has %s."
+vc_question = "Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights."
+# What the installer of the VC++ runtime came to.
+vc_installed = "Installed the Visual C++ Redistributable."
+vc_restart = "Installed the Visual C++ Redistributable. Restart Windows to finish."
+vc_newer = "Windows already has a newer Visual C++ Redistributable."
+vc_failed = "phpv could not install the Visual C++ Redistributable."
+vc_bad_signature = "The installer of the Visual C++ Redistributable is not signed by Microsoft Corporation, so phpv deleted it without running it."
+# The minor version, like 8.5, and the URL of the installer of the VC++
+# runtime.
+vc_warning = "PHP %s does not start without the Visual C++ Redistributable. Install it from %s."
 
 # phpv prints an error as "phpv: <message>. <hint>.", so no message and no
 # hint ends with a period.

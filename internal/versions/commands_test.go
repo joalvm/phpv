@@ -28,9 +28,17 @@ type commandRun struct {
 }
 
 // runCommand runs a version command the way app runs it: under the phpv
-// root command, with the console in the mode that --json chooses, and
-// every error reported through ErrorTable.
+// root command, with the console in the mode that --json and --yes
+// choose, stdin no terminal, and every error reported through ErrorTable.
 func runCommand(t *testing.T, lang i18n.Lang, service func() (*Service, error), args ...string) commandRun {
+	t.Helper()
+
+	return runInTerminal(t, lang, nil, service, args...)
+}
+
+// runInTerminal is runCommand with stdin a terminal where the user types
+// typed, or no terminal when typed is nil.
+func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (*Service, error), args ...string) commandRun {
 	t.Helper()
 
 	translator, err := i18n.New(lang)
@@ -40,15 +48,25 @@ func runCommand(t *testing.T, lang i18n.Lang, service func() (*Service, error), 
 
 	var stdout, stderr bytes.Buffer
 
-	out := console.New(console.Options{
+	opts := console.Options{
 		Stdout:     &stdout,
 		Stderr:     &stderr,
+		Stdin:      strings.NewReader(""),
+		Yes:        slices.Contains(args, "--yes"),
 		Translator: translator,
 		JSON:       slices.Contains(args, "--json"),
-	})
+	}
+
+	if typed != nil {
+		opts.Stdin = strings.NewReader(*typed)
+		opts.StdinIsTerminal = true
+	}
+
+	out := console.New(opts)
 
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
+	root.PersistentFlags().Bool("yes", false, "")
 	root.AddCommand(Commands(translator, out, service)...)
 	root.SetArgs(args)
 

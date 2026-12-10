@@ -38,6 +38,10 @@ type installResult struct {
 
 	Notices []notice `json:"notices"`
 
+	// VCRuntime is the VC++ runtime that the version needs, and what the
+	// offer to install it came to.
+	VCRuntime vcRuntimeResult `json:"vc_runtime"`
+
 	// activated reports that this install made the version the active
 	// one. Only the text output tells it.
 	activated bool

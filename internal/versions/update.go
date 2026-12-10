@@ -45,6 +45,21 @@ type updateOptions struct {
 // updateResult is what phpv update did, as phpv update --json prints it.
 type updateResult struct {
 	Versions []versionUpdate `json:"versions"`
+
+	// VCRuntime is the VC++ runtime that the versions need, and what the
+	// offer to install it came to.
+	VCRuntime vcRuntimeResult `json:"vc_runtime"`
+}
+
+// minors returns each version that phpv update looked at, the versions
+// whose VC++ runtime it checks: a new patch can need a newer one.
+func (r updateResult) minors() []string {
+	minors := make([]string, 0, len(r.Versions))
+	for _, update := range r.Versions {
+		minors = append(minors, update.Minor)
+	}
+
+	return minors
 }
 
 // kept reports whether a version kept its old patch, which ends phpv

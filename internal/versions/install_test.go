@@ -167,7 +167,7 @@ func TestInstall_FirstVersionGetsTheGlobalLayerItsPHPIniAndCurrent(t *testing.T)
 		Minor: "8.5", Patch: "8.5.13", Path: dir, Active: true,
 		Notices: []notice{{Code: noticeMissingDLL, Extension: "intl"}}, activated: true,
 	}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(installResult{})); diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(installResult{}, vcRuntimeResult{})); diff != "" {
 		t.Errorf("install(8.5) (-want +got):\n%s", diff)
 	}
 
@@ -272,7 +272,7 @@ func TestInstall_AnInstalledVersionReportsItsPatchAndBecomesActiveWhenNoneIs(t *
 			want.Minor, want.Patch, want.Path, want.AlreadyInstalled = "8.5", "8.5.1", filepath.Join(h.VersionsDir(), "8.5"), true
 			want.Notices = []notice{}
 
-			if diff := cmp.Diff(want, got, cmp.AllowUnexported(installResult{})); diff != "" {
+			if diff := cmp.Diff(want, got, cmp.AllowUnexported(installResult{}, vcRuntimeResult{})); diff != "" {
 				t.Errorf("install(8.5) of an installed version (-want +got):\n%s", diff)
 			}
 		})

@@ -216,7 +216,7 @@ file internal/versions/remove.go
 tested internal/versions/remove.go
 ```
 
-### [ ] Task 6: the VC++ runtime offer
+### [x] Task 6: the VC++ runtime offer
 
 **Goal:** install and update tell the user when the VC++ runtime is missing or too old for the build, and install it with their consent, as The VC++ runtime says.
 
@@ -262,3 +262,4 @@ contains internal/app/e2e_real_test.go "//go:build e2e"
 ## Debts
 
 - A layer file that phpv cannot read, a `*phpini.LayerError`, has no error code in the spec, so `phpv install` reports it as `unexpected`.
+- On Windows, renaming a staging folder to its version right after its `php.exe` ran failed once with "access denied" in a local run of the `versions` tests, and did not come back in six more runs; `home.Staging.Commit` does not retry, so a real install or update could fail the same way.

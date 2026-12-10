@@ -51,10 +51,13 @@ func TestCommands_UpdateAsJSONPrintsOneDocument(t *testing.T) {
 	h, _, server := outdatedFolder(t, latestBuilds(t)...)
 
 	got := runCommand(t, i18n.English, installService(h, server), "update", "--json")
-	want := map[string]any{"versions": []any{
-		map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "updated"},
-		map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated"},
-	}}
+	want := map[string]any{
+		"versions": []any{
+			map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "updated"},
+			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated"},
+		},
+		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""},
+	}
 
 	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.code != 0 || got.stderr != "" {
 		t.Errorf("phpv update --json = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)

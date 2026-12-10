@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,12 +17,21 @@ import (
 )
 
 // machine is what a run of a version command finds: the phpv folder, the
-// PATH, the language and the base URL of the PHP builds.
+// PATH, the language, the base URL of the PHP builds, the VC++ runtime of
+// Windows, and the terminal.
 type machine struct {
 	root         string
 	path         string
 	lang         string
 	downloadsURL string
+
+	// windows is the VC++ runtime of the machine and its installer: one
+	// that serves every PHP when it is nil.
+	windows *vcWindows
+
+	// typed is what the user types in the terminal of stdin, or nil when
+	// stdin is no terminal.
+	typed *string
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -90,13 +100,30 @@ func (m machine) in(lang string) machine {
 func (m machine) run(args ...string) run {
 	env := map[string]string{"PHPV_HOME": m.root, "PATH": m.path, "PHPV_LANG": m.lang}
 
-	return runDeps(app.Deps{
-		Args:           args,
-		Getenv:         func(name string) string { return env[name] },
-		ProductVersion: readPatch,
-		DownloadsURL:   m.downloadsURL,
-		Download:       download.Options{Backoff: time.Millisecond},
-	})
+	windows := m.windows
+	if windows == nil {
+		windows = &vcWindows{installed: platform.LinkerVersion{Major: 14, Minor: 44}}
+	}
+
+	deps := app.Deps{
+		Args:            args,
+		Stdin:           strings.NewReader(""),
+		Getenv:          func(name string) string { return env[name] },
+		ProductVersion:  readPatch,
+		CheckVCRuntime:  windows.checkVCRuntime,
+		VerifySignature: windows.verifySignature,
+		RunElevated:     windows.runElevated,
+		DownloadsURL:    m.downloadsURL,
+		VCRuntimeURL:    windows.url,
+		Download:        download.Options{Backoff: time.Millisecond},
+	}
+
+	if m.typed != nil {
+		deps.Stdin = strings.NewReader(*m.typed)
+		deps.StdinIsTerminal = true
+	}
+
+	return runDeps(deps)
 }
 
 func (m machine) current() string {

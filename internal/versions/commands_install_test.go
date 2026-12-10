@@ -14,10 +14,12 @@ import (
 )
 
 // installService returns what builds a Service of h that downloads from
-// server, with retries that wait a millisecond.
+// server, with retries that wait a millisecond, on a machine whose VC++
+// runtime serves every PHP.
 func installService(h home.Home, server *phpbuildtest.Server) func() (*Service, error) {
 	return serviceOf(h, Options{
 		ProductVersion: readPatch,
+		CheckVCRuntime: enoughRuntime,
 		Client:         download.New(download.Options{Backoff: time.Millisecond}),
 		DownloadsURL:   server.URL,
 	})
@@ -56,11 +58,12 @@ func TestCommands_InstallAsJSONHoldsTheNoticesAndPrintsNothingElse(t *testing.T)
 	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))
 	service := installService(h, server)
 	dir := filepath.Join(h.VersionsDir(), "8.5")
+	enough := map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""}
 
 	results := []map[string]any{
 		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": false, "active": true,
-			"notices": []any{map[string]any{"code": "missing_dll", "extension": "intl"}}},
-		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": true, "active": true, "notices": []any{}},
+			"notices": []any{map[string]any{"code": "missing_dll", "extension": "intl"}}, "vc_runtime": enough},
+		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": true, "active": true, "notices": []any{}, "vc_runtime": enough},
 	}
 
 	for _, want := range results {

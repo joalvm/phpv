@@ -13,6 +13,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -44,9 +45,28 @@ type Deps struct {
 	// a test, whose php.exe has no version resource, its own.
 	ProductVersion func(path string) (string, error)
 
+	// CheckVCRuntime compares the VC++ runtime that a php.exe needs with
+	// the one Windows has. cmd/phpv passes platform.CheckSystemVCRuntime;
+	// a test, its own, so a fake build needs no real runtime.
+	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
+
+	// VerifySignature checks that signer made the valid Authenticode
+	// signature of a file. cmd/phpv passes platform.VerifySignature; a
+	// test, its own.
+	VerifySignature func(path, signer string) error
+
+	// RunElevated runs a program as administrator and returns its exit
+	// code. cmd/phpv passes platform.RunElevated; a test, its own, so no
+	// test runs the real installer of the VC++ runtime.
+	RunElevated func(path string, args []string) (int, error)
+
 	// DownloadsURL is the base URL of the PHP builds. Empty means
 	// downloads.php.net; a test gives its fake server.
 	DownloadsURL string
+
+	// VCRuntimeURL is the URL of the installer of the VC++ runtime. Empty
+	// means Microsoft's; a test gives its fake server.
+	VCRuntimeURL string
 
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
@@ -94,10 +114,14 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 		}
 
 		return versions.New(home.New(root, home.Options{}), versions.Options{
-			ProductVersion: deps.ProductVersion,
-			Client:         download.New(deps.Download),
-			DownloadsURL:   deps.DownloadsURL,
-			SearchPath:     deps.Getenv("PATH"),
+			ProductVersion:  deps.ProductVersion,
+			CheckVCRuntime:  deps.CheckVCRuntime,
+			VerifySignature: deps.VerifySignature,
+			RunElevated:     deps.RunElevated,
+			Client:          download.New(deps.Download),
+			DownloadsURL:    deps.DownloadsURL,
+			VCRuntimeURL:    deps.VCRuntimeURL,
+			SearchPath:      deps.Getenv("PATH"),
 		}), nil
 	}
 }

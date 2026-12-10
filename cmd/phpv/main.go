@@ -22,5 +22,8 @@ func main() {
 		Getenv:          os.Getenv,
 		UILanguage:      platform.UserUILanguage(),
 		ProductVersion:  platform.ReadProductVersion,
+		CheckVCRuntime:  platform.CheckSystemVCRuntime,
+		VerifySignature: platform.VerifySignature,
+		RunElevated:     platform.RunElevated,
 	}))
 }

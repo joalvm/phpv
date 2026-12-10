@@ -33,6 +33,11 @@ func (c commands) update() *cobra.Command {
 				return err
 			}
 
+			result.VCRuntime, err = c.offerVCRuntime(ctx, s, result.minors())
+			if err != nil {
+				return err
+			}
+
 			if err := c.out.Print(c.updateText(result), result); err != nil {
 				return err
 			}

@@ -24,6 +24,13 @@ func (c commands) install() *cobra.Command {
 				return err
 			}
 
+			// A version installed already gets the offer too, so an offer
+			// refused before comes back.
+			result.VCRuntime, err = c.offerVCRuntime(ctx, s, []string{result.Minor})
+			if err != nil {
+				return err
+			}
+
 			return c.out.Print(c.installText(result), result)
 		}),
 	}

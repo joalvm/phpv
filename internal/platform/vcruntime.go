@@ -50,6 +50,18 @@ func CheckVCRuntime(phpExe, systemDir string) (VCRuntime, error) {
 	}, nil
 }
 
+// CheckSystemVCRuntime is CheckVCRuntime with the Windows system folder,
+// where Windows keeps the runtime that every program loads. Outside
+// Windows it returns an error that matches errors.ErrUnsupported.
+func CheckSystemVCRuntime(phpExe string) (VCRuntime, error) {
+	dir, err := SystemDir()
+	if err != nil {
+		return VCRuntime{}, fmt.Errorf("check the VC++ runtime: %w", err)
+	}
+
+	return CheckVCRuntime(phpExe, dir)
+}
+
 // roundDown returns v with its minor version rounded down to its ten, the
 // precision at which PHP compares a runtime with its build: 14.44 becomes
 // 14.40.

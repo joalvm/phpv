@@ -82,7 +82,7 @@ func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 func assertResult(t *testing.T, got, want updateResult) {
 	t.Helper()
 
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(versionUpdate{})); diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{})); diff != "" {
 		t.Errorf("update (-want +got):\n%s", diff)
 	}
 }
