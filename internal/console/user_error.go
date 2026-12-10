@@ -3,8 +3,8 @@ package console
 import "errors"
 
 // UserError is an error as the user reads it: a stable English code for
-// scripts, a message and a hint from the catalogs with their arguments,
-// and whether it is bad usage. It is an error too, so a command returns
+// scripts, the keys of a message and a hint with their arguments, and
+// whether it is bad usage. It is an error too, so a command returns
 // it through cobra and Report finds it in the chain.
 type UserError struct {
 	Code        string

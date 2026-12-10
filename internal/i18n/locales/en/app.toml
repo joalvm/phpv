@@ -1,0 +1,53 @@
+# Texts of the phpv command: its help, its flags and its usage errors.
+
+root_short = "Install PHP on Windows, switch versions and generate each php.ini"
+root_long = "phpv installs the official PHP builds for Windows and switches the active version through one folder in the PATH. It generates each version's php.ini from layers, a global one and one per version, so a setting written once reaches every version. Composer always runs with the active PHP."
+
+flag_help = "Show the help of a command"
+flag_version = "Show the version of phpv"
+
+flag_json = "Print the result, or the error, as JSON on stdout"
+flag_verbose = "Show the full chain of an error"
+
+# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
+# hint ends with a period.
+unknown_command = "unknown command %q"
+unknown_flag = "unknown flag %q"
+flag_needs_value = "the flag %q needs a value"
+# The first %q is the value the user gave, and the second the flag, like
+# --json.
+invalid_flag_value = "%q is not a valid value for %q"
+unknown_shell = "unknown shell %q"
+# %q is the command, like phpv completion, and %d the number of arguments
+# it takes.
+wrong_arguments = "the number of arguments of %q must be %d"
+# %s is the command, like phpv or phpv completion.
+usage_hint = "Run %s --help"
+
+help_short = "Show the help of any command"
+help_long = "phpv help <command> shows the help of that command, the same as phpv <command> --help."
+
+completion_short = "Print the completion script of a shell"
+# The indented lines are commands: keep them as they are.
+completion_long = """
+Print the script that completes the commands and flags of phpv in PowerShell, bash, zsh or fish.
+
+PowerShell, in your profile:
+  phpv completion powershell | Out-String | Invoke-Expression
+
+bash, in ~/.bashrc:
+  source <(phpv completion bash)
+
+zsh, in ~/.zshrc, after compinit:
+  source <(phpv completion zsh)
+
+fish, in ~/.config/fish/config.fish:
+  phpv completion fish | source"""
+
+usage_title = "Usage"
+commands_title = "Commands"
+flags_title = "Flags"
+global_flags_title = "Global flags"
+# %s is the command, like phpv. [command] stays in English, as in the usage
+# line above it.
+more_help = "Run %s [command] --help for more about a command"

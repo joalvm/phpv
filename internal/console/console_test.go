@@ -3,11 +3,10 @@ package console
 import (
 	"bytes"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/joalvm/phpv/internal/i18n"
 )
 
 func TestMain(m *testing.M) {
@@ -25,7 +24,7 @@ func TestPrint_TextModeWritesTheTextAndANewline(t *testing.T) {
 	t.Parallel()
 
 	var stdout, stderr bytes.Buffer
-	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: testTranslator(t, i18n.English)})
+	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: english()})
 
 	if err := c.Print("PHP 8.5.1 <active> & ready", result{Version: "8.5.1"}); err != nil {
 		t.Fatalf("Print() error = %v", err)
@@ -42,7 +41,7 @@ func TestPrint_JSONModeWritesOneDocument(t *testing.T) {
 	t.Parallel()
 
 	var stdout, stderr bytes.Buffer
-	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: testTranslator(t, i18n.English), JSON: true})
+	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: english(), JSON: true})
 
 	value := result{Version: "8.5.1", Active: true, Tags: []string{"nts", "x64 <vs17>"}}
 	if err := c.Print("PHP 8.5.1", value); err != nil {
@@ -60,7 +59,7 @@ func TestPrint_ReturnsAFailedWrite(t *testing.T) {
 	t.Parallel()
 
 	for _, mode := range []bool{false, true} {
-		c := New(Options{Stdout: failingWriter{}, Stderr: failingWriter{}, Translator: testTranslator(t, i18n.English), JSON: mode})
+		c := New(Options{Stdout: failingWriter{}, Stderr: failingWriter{}, Translator: english(), JSON: mode})
 
 		if err := c.Print("text", result{}); err == nil {
 			t.Errorf("Print() with JSON %v on a failing stdout error = nil, want an error", mode)
@@ -97,34 +96,40 @@ func assertGolden(t *testing.T, got []byte) {
 	}
 }
 
-// testTranslator returns a translator with the catalogs of console and of
-// a fake feature that the tests map errors to.
-func testTranslator(t *testing.T, lang i18n.Lang) *i18n.Translator {
-	t.Helper()
+// fakeTranslator gives the texts of one language from a map, so the tests
+// of console never depend on the translation files of phpv.
+type fakeTranslator map[string]string
 
-	feature := i18n.Pair{
-		EN: i18n.Catalog{
-			"versions.not_installed":      "PHP %s is not installed",
-			"versions.not_installed_hint": "Run phpv install %s",
-			"versions.active":             "PHP %s is the active version",
-			"versions.active_hint":        "Switch to another version first",
-			"app.unknown_flag":            "unknown flag %s",
-			"app.usage_hint":              "Run %s --help",
-		},
-		ES: i18n.Catalog{
-			"versions.not_installed":      "PHP %s no está instalado",
-			"versions.not_installed_hint": "Ejecuta phpv install %s",
-			"versions.active":             "PHP %s es la versión activa",
-			"versions.active_hint":        "Cambia antes a otra versión",
-			"app.unknown_flag":            "opción desconocida %s",
-			"app.usage_hint":              "Ejecuta %s --help",
-		},
+// Text formats the text of key with args.
+func (f fakeTranslator) Text(key string, args ...any) string {
+	return fmt.Sprintf(f[key], args...)
+}
+
+// english returns the texts that the tests map errors to: those of a fake
+// feature and of a bad usage, and the unexpected error of console.
+func english() fakeTranslator {
+	return fakeTranslator{
+		"fake.not_installed":      "PHP %s is not installed",
+		"fake.not_installed_hint": "Run phpv install %s",
+		"fake.active":             "PHP %s is the active version",
+		"fake.active_hint":        "Switch to another version first",
+		"fake.unknown_flag":       "unknown flag %s",
+		"fake.usage_hint":         "Run %s --help",
+		"console.unexpected":      "something unexpected happened",
+		"console.unexpected_hint": "Report it",
 	}
+}
 
-	tr, err := i18n.NewTranslator(lang, feature, i18n.Pair{EN: MessagesEN(), ES: MessagesES()})
-	if err != nil {
-		t.Fatalf("NewTranslator() error = %v", err)
+// spanish returns the texts of english in Spanish.
+func spanish() fakeTranslator {
+	return fakeTranslator{
+		"fake.not_installed":      "PHP %s no está instalado",
+		"fake.not_installed_hint": "Ejecuta phpv install %s",
+		"fake.active":             "PHP %s es la versión activa",
+		"fake.active_hint":        "Cambia antes a otra versión",
+		"fake.unknown_flag":       "opción desconocida %s",
+		"fake.usage_hint":         "Ejecuta %s --help",
+		"console.unexpected":      "pasó algo inesperado",
+		"console.unexpected_hint": "Repórtalo",
 	}
-
-	return tr
 }

@@ -23,12 +23,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 01.
 - **Status:** `done`
 
-### [ ] 03. Translations as files, faster checks
+### [x] 03. Translations as files, faster checks
 
-- **Delivers:** every text of phpv in TOML translation files under `internal/i18n/locales/<language>/`, embedded in the binary, with the list of languages in `internal/i18n` and a test that checks every language against English. Tests build a program once instead of once per test, and each CI job keeps a Go cache of its own, so the lint jobs stop rebuilding their tools on every run.
+- **Delivers:** every text of phpv in TOML translation files, `internal/i18n/locales/<language>/<package>.toml`, embedded in the binary. `internal/i18n` holds the list of languages, English first as the fallback and the reference, and `i18n.New` builds the translator of one language from its files. A test checks every language of the list against English: the same files, the same keys and the same arguments in each text, and no folder outside the list. The language choice reads the list. `console` takes any translator, so its tests keep texts of their own. The tests of `cmd/phpv` build phpv once, and each CI job keeps a Go cache of its own, saved by one run on `main` when `go.mod` or `go.sum` changes: the format step of a lint job went from about a minute to a few seconds.
 - **For users:** nothing changes on screen. A new language is a folder of files and one line in a list, with no other code.
 - **Needs:** 02.
-- **Status:** `no plan`
+- **Status:** `done`
 
 ### [ ] 04. Windows platform
 
