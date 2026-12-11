@@ -10,6 +10,10 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 )
 
+// Name is the name of the command of the feature. phpv doctor only reads, so
+// the app runs nothing that writes before it.
+const Name = "doctor"
+
 // commands builds the cobra commands of the feature.
 type commands struct {
 	texts *i18n.Translator
@@ -35,7 +39,7 @@ func Commands(texts *i18n.Translator, out *console.Console, service func() (*Ser
 
 func (c commands) doctor() *cobra.Command {
 	return &cobra.Command{
-		Use:   "doctor",
+		Use:   Name,
 		Short: c.texts.Text("doctor.doctor_short"),
 		Long:  c.texts.Text("doctor.doctor_long"),
 		Args: func(cmd *cobra.Command, args []string) error {

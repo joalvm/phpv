@@ -3,9 +3,9 @@ package doctor
 // launcher checks that the copy of the Composer launcher in the bin folder
 // is there, and is the one of the phpv that runs. It is skipped when this
 // phpv is no release: the version of a build that is not a release names no
-// launcher to compare, and phpv never refreshes its copy either. A copy that
-// phpv could not refresh at the start of this run, because Composer was
-// running from it, shows here as stale.
+// launcher to compare, and phpv never refreshes its copy either. phpv does
+// not refresh the launcher before phpv doctor, which changes nothing, so a
+// stale copy shows here as stale.
 func (s *Service) launcher() Result {
 	const id = "launcher"
 

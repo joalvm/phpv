@@ -56,9 +56,10 @@ func withFakePHP(t *testing.T, m machine, minor string) string {
 // environment of a user of its own and a count of the broadcasts. Its
 // version 8.5 is active, runs the fake PHP, and has the php.ini that phpv
 // wrote; its launcher is in the bin folder with the version file of its
-// phpv, which is a release, and its Windows has the VC++ runtime 14.44. No
-// program runs as launcher, so the launcher is never refreshed before the
-// command, and what the machine holds is what the doctor reads.
+// phpv, which is a release, and its Windows has the VC++ runtime 14.44. It
+// has no program path, which turns off the refresh of the launcher that
+// runs before every command but the doctor: a test of the doctor that must
+// see the refresh sets one (see staleDoctor).
 func doctorMachine(t *testing.T) (machine, *platformtest.UserEnvKey, *atomic.Int32) {
 	t.Helper()
 
@@ -275,6 +276,18 @@ func invalidProjectDoctor(t *testing.T) machine {
 	return withProject(t, healthyDoctor(t), `{"require": `)
 }
 
+// staleDoctor is a machine whose launcher is of an older phpv than the one
+// that runs, and whose program path is a file that would replace it: a
+// command that refreshes the launcher before it runs leaves the launcher
+// of this phpv in bin.
+func staleDoctor(t *testing.T) machine {
+	t.Helper()
+
+	m := healthyDoctor(t)
+
+	return m.runningFrom(staleLauncher(t, m, "v0.1.0"), doctorRelease)
+}
+
 // doctorKind is a machine whose report the goldens hold, and the exit code
 // of phpv doctor on it.
 type doctorKind struct {
@@ -327,6 +340,7 @@ func doctorKinds() map[string]doctorKind {
 		"project_ok":      {machine: loadedProjectDoctor, code: 0},
 		"project_missing": {machine: missingProjectDoctor, code: 1},
 		"project_invalid": {machine: invalidProjectDoctor, code: 1},
+		"stale_launcher":  {machine: staleDoctor, code: 1},
 	}
 }
 
@@ -491,6 +505,30 @@ func phpvFolder(t *testing.T, root string) map[string]string {
 	return found
 }
 
+func TestDoctor_NoSpellingOfItRefreshesTheLauncher(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range [][]string{
+		{"doctor"},
+		{"doctor", "--json"},
+		{"--no-color", "doctor"},
+		{"--verbose", "--json", "doctor", "--no-color"},
+		{"--yes=false", "doctor"},
+	} {
+		t.Run(strings.Join(args, "_"), func(t *testing.T) {
+			t.Parallel()
+
+			m := staleDoctor(t)
+
+			if got := m.run(args...); got.code != 1 {
+				t.Fatalf("phpv %v = %+v, want exit 1, the problem of the launcher", args, got)
+			}
+
+			assertLauncherState(t, m, "old launcher", "v0.1.0")
+		})
+	}
+}
+
 func TestDoctor_ChangesNothing(t *testing.T) {
 	t.Parallel()
 
@@ -498,6 +536,9 @@ func TestDoctor_ChangesNothing(t *testing.T) {
 	xampp := filepath.Join(filepath.Dir(m.root), "xampp", "php")
 	writePHP(t, xampp, "7.4.33")
 
+	// The launcher is stale and a program path is set, so a refresh before
+	// the command would replace composer.exe and its version file.
+	m = m.runningFrom(staleLauncher(t, m, "v0.1.0"), doctorRelease)
 	m.path = xampp + ";" + m.current()
 	withProject(t, m, `{"require": {"ext-redis": "*"}}`)
 

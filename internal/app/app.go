@@ -157,7 +157,9 @@ func Run(deps Deps) int {
 		explainDoubleClick(translator)
 	}
 
-	refreshLauncher(deps, out)
+	if !readsOnly(args) {
+		refreshLauncher(deps, out)
+	}
 
 	root := newRoot(translator, out, deps)
 	root.SetArgs(args)

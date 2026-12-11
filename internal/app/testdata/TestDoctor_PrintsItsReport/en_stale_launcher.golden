@@ -1,0 +1,8 @@
+ok       PHP runs from <root>/current/php.exe.
+ok       Composer runs from <root>/bin/composer.exe.
+problem  The Composer launcher is not the one of this phpv: <root>/bin/.launcher-version holds "v0.1.0", and this phpv is v0.2.0.
+         Run phpv setup, with Composer closed.
+ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
+ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
+ok       No php.ini was edited by hand.
+skipped  The working folder has neither composer.json nor composer.lock.
