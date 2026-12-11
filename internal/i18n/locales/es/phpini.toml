@@ -3,8 +3,8 @@
 # errors of every command that writes a layer or generates a php.ini,
 # install and update included.
 
-ext_short = "Activa o desactiva extensiones"
-ext_long = "phpv ext muestra qué extensiones carga PHP en cada capa, y las cambia, en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
+ext_short = "Lista las extensiones y cambia lo que dice cada capa de ellas"
+ext_long = "phpv ext list muestra qué extensiones activa o desactiva cada capa y qué versiones las tienen. phpv ext enable y phpv ext disable lo cambian en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. phpv ext reset saca una extensión de la capa, de modo que vuelve a seguir la capa más débil. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
 flag_php = "Limita el comando a esta versión `menor`, como 8.5"
 flag_force = "Sobrescribe un php.ini editado a mano"
 flag_changed = "Solo las directivas que fija una capa"
@@ -27,8 +27,8 @@ cell_off = "desactivada"
 cell_inherit = "·"
 cell_missing = "falta"
 
-ini_short = "Lee y cambia los ajustes de PHP"
-ini_long = "phpv ini lee los ajustes de PHP y los cambia, en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
+ini_short = "Lee, cambia, edita e importa ajustes de PHP"
+ini_long = "phpv ini lee los ajustes de PHP y los cambia, en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. phpv ini get imprime el valor que PHP usa para una directiva, phpv ini list imprime cada ajuste por capa y phpv ini path dice dónde están las capas y el php.ini. phpv ini set y phpv ini unset cambian una directiva, y phpv ini edit abre una capa en un editor de texto. phpv ini import mueve a la capa de su versión las ediciones que alguien hizo a mano en un php.ini. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba o phpv ini import conserve sus ediciones."
 
 ini_get_short = "Imprime el valor que PHP usa para una directiva"
 ini_get_long = "phpv ini get memory_limit pregunta a PHP, en la versión activa o, con --php, en esa versión, qué valor usa, e indica qué capa lo fija: la capa de esa versión, la capa global o la base, que es el php.ini-development de la compilación. Una directiva que ninguna capa fija y que PHP no conoce termina con el código de salida 1."

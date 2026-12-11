@@ -7,9 +7,9 @@ Usage:
 Commands:
   completion  Print the completion script of a shell
   current     Print the active patch, like 8.5.13
-  ext         Turn extensions on or off
+  ext         List extensions and change what each layer says of them
   help        Show the help of any command
-  ini         Read and change PHP settings
+  ini         Read, change, edit and import PHP settings
   install     Install the latest patch of a version
   list        List the installed versions, or the published ones
   uninstall   Remove an installed version

@@ -1,4 +1,4 @@
-phpv ext muestra qué extensiones carga PHP en cada capa, y las cambia, en la capa global, config\global.toml, o, con --php, en la capa de una versión, como config\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba.
+phpv ext list muestra qué extensiones activa o desactiva cada capa y qué versiones las tienen. phpv ext enable y phpv ext disable lo cambian en la capa global, config\global.toml, o, con --php, en la capa de una versión, como config\8.5.toml. phpv ext reset saca una extensión de la capa, de modo que vuelve a seguir la capa más débil. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba.
 
 Uso:
   phpv ext [command]

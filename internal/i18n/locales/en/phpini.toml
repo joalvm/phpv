@@ -3,8 +3,8 @@
 # errors of every command that writes a layer or generates a php.ini,
 # install and update included.
 
-ext_short = "Turn extensions on or off"
-ext_long = "phpv ext shows which extensions PHP loads in each layer, and changes them, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
+ext_short = "List extensions and change what each layer says of them"
+ext_long = "phpv ext list shows which extensions each layer turns on or off, and which versions have them. phpv ext enable and phpv ext disable change that in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. phpv ext reset takes an extension out of the layer, so it follows the weaker layer again. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
 flag_php = "Limit the command to this `minor` version, like 8.5"
 flag_force = "Overwrite a php.ini edited by hand"
 flag_changed = "Only the directives that a layer sets"
@@ -27,8 +27,8 @@ cell_off = "off"
 cell_inherit = "·"
 cell_missing = "missing"
 
-ini_short = "Read and change PHP settings"
-ini_long = "phpv ini reads the settings of PHP and changes them, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
+ini_short = "Read, change, edit and import PHP settings"
+ini_long = "phpv ini reads the settings of PHP and changes them, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. phpv ini get prints the value that PHP uses for a directive, phpv ini list prints every setting by layer, and phpv ini path says where the layers and the php.ini are. phpv ini set and phpv ini unset change one directive, and phpv ini edit opens a layer in a text editor. phpv ini import moves the edits that someone made by hand in a php.ini into the layer of its version. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it or phpv ini import keeps its edits."
 
 ini_get_short = "Print the value PHP uses for a directive"
 ini_get_long = "phpv ini get memory_limit asks PHP, in the active version or, with --php, in that version, which value it uses, and tells which layer sets it: the layer of that version, the global layer, or the base, which is the php.ini-development of the build. A directive that no layer sets and PHP does not know stops with exit code 1."

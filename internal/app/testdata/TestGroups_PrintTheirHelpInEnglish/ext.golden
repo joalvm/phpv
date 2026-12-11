@@ -1,0 +1,22 @@
+phpv ext list shows which extensions each layer turns on or off, and which versions have them. phpv ext enable and phpv ext disable change that in the global layer, config\global.toml, or, with --php, in the layer of one version, like config\8.5.toml. phpv ext reset takes an extension out of the layer, so it follows the weaker layer again. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it.
+
+Usage:
+  phpv ext [command]
+
+Commands:
+  disable     Turn extensions off
+  enable      Turn extensions on
+  list        List the extensions of every layer
+  reset       Make extensions follow the weaker layer again
+
+Flags:
+      --php minor   Limit the command to this minor version, like 8.5
+
+Global flags:
+  -h, --help       Show the help of a command
+      --json       Print the result, or the error, as JSON on stdout
+      --no-color   Print without color, as does a NO_COLOR variable that is not empty
+      --verbose    Show the full chain of an error
+      --yes        Answer yes to every question
+
+Run phpv ext [command] --help for more about a command.

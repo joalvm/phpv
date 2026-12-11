@@ -85,3 +85,37 @@ func TestGroups_PrintTheirHelpWhenNoWordFollows(t *testing.T) {
 		}
 	}
 }
+
+func TestGroups_PrintTheirHelpInEnglish(t *testing.T) {
+	t.Parallel()
+
+	for _, group := range []string{"ext", "ini"} {
+		t.Run(group, func(t *testing.T) {
+			t.Parallel()
+
+			got := runPhpv(t, nil, group, "--help")
+			if got.code != 0 || got.stderr != "" {
+				t.Errorf("phpv %s --help = exit %d, stderr %q, want exit 0 and nothing on stderr", group, got.code, got.stderr)
+			}
+
+			assertGolden(t, got.stdout)
+		})
+	}
+}
+
+func TestGroups_PrintTheirHelpInSpanish(t *testing.T) {
+	t.Parallel()
+
+	for _, group := range []string{"ext", "ini"} {
+		t.Run(group, func(t *testing.T) {
+			t.Parallel()
+
+			got := runPhpv(t, spanish(), group, "--help")
+			if got.code != 0 || got.stderr != "" {
+				t.Errorf("phpv %s --help in Spanish = exit %d, stderr %q, want exit 0 and nothing on stderr", group, got.code, got.stderr)
+			}
+
+			assertGolden(t, got.stdout)
+		})
+	}
+}

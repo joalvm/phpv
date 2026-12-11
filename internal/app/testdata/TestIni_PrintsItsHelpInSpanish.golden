@@ -1,4 +1,4 @@
-phpv ini lee los ajustes de PHP y los cambia, en la capa global, config\global.toml, o, con --php, en la capa de una versión, como config\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba.
+phpv ini lee los ajustes de PHP y los cambia, en la capa global, config\global.toml, o, con --php, en la capa de una versión, como config\8.5.toml. phpv ini get imprime el valor que PHP usa para una directiva, phpv ini list imprime cada ajuste por capa y phpv ini path dice dónde están las capas y el php.ini. phpv ini set y phpv ini unset cambian una directiva, y phpv ini edit abre una capa en un editor de texto. phpv ini import mueve a la capa de su versión las ediciones que alguien hizo a mano en un php.ini. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba o phpv ini import conserve sus ediciones.
 
 Uso:
   phpv ini [command]

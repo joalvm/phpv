@@ -7,9 +7,9 @@ Uso:
 Comandos:
   completion  Imprime el script de autocompletado de una shell
   current     Imprime el parche activo, como 8.5.13
-  ext         Activa o desactiva extensiones
+  ext         Lista las extensiones y cambia lo que dice cada capa de ellas
   help        Muestra la ayuda de cualquier comando
-  ini         Lee y cambia los ajustes de PHP
+  ini         Lee, cambia, edita e importa ajustes de PHP
   install     Instala el último parche de una versión
   list        Lista las versiones instaladas, o las publicadas
   uninstall   Elimina una versión instalada
