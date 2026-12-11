@@ -149,7 +149,7 @@ El comando `composer` que instala phpv corre siempre con el PHP activo de phpv, 
 phpv doctor
 ```
 
-Córrelo cuando algo no cuadre. Te dice qué está mal y qué hacer.
+Córrelo cuando algo no cuadre. Te dice qué está mal y qué hacer. Solo lee, así que puedes correrlo cuando quieras, y termina con el código 1 cuando encuentra un problema.
 
 ## Cómo funciona la configuración
 

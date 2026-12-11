@@ -149,7 +149,7 @@ The `composer` command that phpv installs always runs with phpv's active PHP, ev
 phpv doctor
 ```
 
-Run it when something feels off. It tells you what is wrong and what to do.
+Run it when something feels off. It tells you what is wrong and what to do. It only reads, so it is safe to run at any time, and it exits with code 1 when it finds a problem.
 
 ## How configuration works
 

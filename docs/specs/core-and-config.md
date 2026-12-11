@@ -253,20 +253,22 @@ Commands take a minor version, like `8.5`, never a patch.
 
 `phpv doctor` runs the checks below, in this order. It prints one line per check: its result, `ok`, `problem` or `skipped`, and what it found. A problem adds a line that says how to fix it.
 
-- **Read only.** It changes nothing, takes no lock and downloads nothing.
+- **Read only.** It changes nothing, takes no lock and downloads nothing. The launcher refresh that runs before other commands does not run before it, so a stale launcher shows in its report.
 - **Exit code.** It exits 1 when a check finds a problem, after the whole report and with no error line, and 0 otherwise.
 - **`--json`.** The report is the output, with `--json` too.
 - **A check that cannot run** is a problem with the error's message, so one broken check never hides the others.
 
 | Check | `id` | A problem when | The fix it names | Skipped when |
 |---|---|---|---|---|
-| PHP in the `PATH` | `php_in_path` | The first `php` program that the terminal's `PATH` finds, as `phpv setup` finds them, is not `%PHPV_HOME%\current\php.exe`, or there is none. | For another PHP: remove its folder from the `PATH`, or uninstall it; the system `PATH` needs an administrator. For none: open a new terminal when the user `PATH` already holds `current`, and run `phpv setup` otherwise. | No version is active. |
+| PHP in the `PATH` | `php_in_path` | The first `php` program that the terminal's `PATH` finds, as `phpv setup` finds them, is not `%PHPV_HOME%\current\php.exe`, or there is none. | For another PHP: remove its folder from the `PATH`, or uninstall it; the system `PATH` needs an administrator. For none: open a new terminal when the user `PATH` already holds `current`, and run `phpv setup` otherwise. For an entry of phpv that Windows did not expand: write it in full in the user `PATH`, then open a new terminal. | No version is active. |
 | Composer in the `PATH` | `composer_in_path` | The first `composer` program is not `%PHPV_HOME%\bin\composer.exe`. | As for PHP. Composer-Setup puts its `composer.bat` in the system `PATH`, and its uninstaller removes it. | `bin\composer.exe` does not exist. |
 | The launcher | `launcher` | `bin\composer.exe` does not exist, or `bin\.launcher-version` differs from phpv's version. | Run `phpv setup`, with Composer closed. | phpv's version is not a release ([The launcher](#the-launcher)). |
 | VC++ runtime | `vc_runtime` | An installed version needs a newer runtime than the installed one, or none is installed. | Install the runtime from Microsoft's link. | No version is installed. |
 | The `php.ini` that PHP reads | `php_ini_read` | `php --ini` of the active version, run as a shell runs it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files. | Another file: unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
 | Edited `php.ini` | `php_ini_edited` | The `php.ini` of an installed version was edited by hand. | `phpv ini import` keeps the edits in a layer; `--force` on the next change discards them. | No version is installed. |
-| The project's extensions | `project_extensions` | The `composer.json` or `composer.lock` of the working folder asks for an `ext-*` that `php -m` of the active version, run as a shell runs it, does not list. | `phpv ext sync` turns on the ones whose DLL the build has; the others need PECL. | No version is active, or the folder has neither file. |
+| The project's extensions | `project_extensions` | The `composer.json` or `composer.lock` of the working folder asks for an `ext-*` that `php -m` of the active version, run as a shell runs it, does not list. | `phpv ext sync` turns on the ones whose DLL the build has; the others need PECL. | The folder has neither file, or no version is active. A file that cannot be read is a problem even then. |
+
+Both `PATH` checks read the terminal's `PATH` as a shell does: each entry as it is written, so an entry that still holds `%VAR%` text finds nothing. When phpv's `current` or `bin` is in the `PATH` only through such an entry, the check names that entry. A path that reaches phpv's own `php.exe` or `composer.exe` under another spelling, like an 8.3 short name, counts as phpv's.
 
 `PHPRC` and `PHP_INI_SCAN_DIR` reach every PHP that a terminal runs, `composer` included, and phpv leaves them in place when it runs PHP as a shell does. So phpv does not remove them: `php_ini_read` names them when they change what PHP reads.
 
@@ -597,7 +599,7 @@ After the migration, `php -m` and `ini_get_all()` of every version match the val
 - **Errors.** Without `current\php.exe`, the launcher stops with exit code 1 and says that no PHP version is active, with `phpv use` as the way out. Without `composer.phar`, it stops with exit code 1 and names `phpv composer install`. Both read like every phpv error, in the user's language, as text: the launcher has no `--json`.
 - **Ctrl+C.** The launcher ignores Ctrl+C and lets PHP handle it, so Composer stops cleanly and no "Terminate batch job" question appears. Go's `os/signal` documents that a Windows program that calls `Notify` for `os.Interrupt` does not exit on Ctrl+C (pkg.go.dev/os/signal, section Windows).
 - **Every shell.** cmd, PowerShell and Git Bash all find `composer.exe`.
-- **Stale copy.** Before every command, phpv compares `bin\.launcher-version` with its own version, and copies itself again as `phpv setup` does when they differ. It does nothing when `bin\composer.exe` does not exist, when phpv runs as the launcher, or when its own version is not a release: a release is exactly `vMAJOR.MINOR.PATCH`, as `phpv --version` prints it in a build from a tag, so a pseudo-version or `(devel)` is not. A copy that fails, because Composer is running, is tried again at the next command and never stops the command; `phpv doctor` reports a stale launcher. So a Scoop upgrade refreshes the launcher on the next `phpv` command.
+- **Stale copy.** Before every command, phpv compares `bin\.launcher-version` with its own version, and copies itself again as `phpv setup` does when they differ. It does nothing when `bin\composer.exe` does not exist, when phpv runs as the launcher, when the command is `phpv doctor`, which changes nothing, or when its own version is not a release: a release is exactly `vMAJOR.MINOR.PATCH`, as `phpv --version` prints it in a build from a tag, so a pseudo-version or `(devel)` is not. A copy that fails, because Composer is running, is tried again at the next command and never stops the command; `phpv doctor` reports a stale launcher. So a Scoop upgrade refreshes the launcher on the next `phpv` command.
 
 ### Install and update
 
@@ -720,7 +722,7 @@ It ends by saying that terminals opened before it keep the old `PATH`.
 ### Self-update
 
 - **Installed by Scoop:** the executable path is under `scoop\apps\phpv\`. `phpv self-update` prints `scoop update phpv` and stops.
-- **Installed by the script:** it downloads the latest release and checks it against `checksums.txt`. Windows does not let a running executable be overwritten, so phpv renames itself to `phpv.exe.old`, writes the new one, and refreshes `composer.exe`. The next run deletes `phpv.exe.old`.
+- **Installed by the script:** it downloads the latest release and checks it against `checksums.txt`. Windows does not let a running executable be overwritten, so phpv renames itself to `phpv.exe.old`, writes the new one, and refreshes `composer.exe`. The next run deletes `phpv.exe.old`, unless it is `phpv doctor`, which changes nothing.
 
 ## Testing
 
