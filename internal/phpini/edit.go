@@ -211,8 +211,8 @@ func (s *Service) editRounds(ctx context.Context, req EditRequest, c editCopy) (
 }
 
 // roundOutcome is the outcome of one round: how the edit ended, or the
-// problem of the copy, a *LayerError or a *CheckError, which the user may
-// fix.
+// problem of the copy, a *LayerError, a *MissingDLLError or a *CheckError,
+// which the user may fix.
 type roundOutcome struct {
 	result  EditResult
 	problem error
@@ -259,14 +259,21 @@ func (s *Service) editRound(ctx context.Context, req EditRequest, c editCopy) (r
 }
 
 // applyCopy makes text, the saved copy, the layer, with every step of
-// Writing safely. PHP that does not start with the new php.ini is a
-// problem of the copy; every other error stops the edit.
+// Writing safely. PHP that does not start with the new php.ini, and an
+// extension that the copy turns on for its own version when the version
+// lacks its DLL, are problems of the copy; every other error stops the
+// edit. An edit that wrote nothing returns no result: only a failed rename
+// leaves the layer written.
 func (s *Service) applyCopy(ctx context.Context, req EditRequest, c editCopy, text []byte, layer Layer) (roundOutcome, error) {
 	change := Change{Version: req.Version, Edits: []Edit{replaceText(text)}}
 
 	applied, err := s.apply(ctx, change, ApplyOptions{Force: req.Force})
-	if _, startup := errors.AsType[*CheckError](err); startup {
+	if isCopyProblem(err, req.Version) {
 		return problemOutcome(err)
+	}
+
+	if _, renamed := errors.AsType[*RenameError](err); err != nil && !renamed {
+		return roundOutcome{}, err
 	}
 
 	writing := newWriting(req.Version)
@@ -274,4 +281,19 @@ func (s *Service) applyCopy(ctx context.Context, req EditRequest, c editCopy, te
 	writing.addVersions(applied)
 
 	return roundOutcome{result: EditResult{Outcome: EditApplied, Writing: writing}}, err
+}
+
+// isCopyProblem reports whether err, which applying the copy of the layer
+// of version gave, is a problem that the user may fix in the copy: PHP
+// that does not start, or a DLL that the version lacks for an extension
+// that its own layer turns on. The global layer never gives the second: it
+// skips what a version lacks, so a missing DLL belongs to another layer.
+func isCopyProblem(err error, version string) bool {
+	if _, startup := errors.AsType[*CheckError](err); startup {
+		return true
+	}
+
+	missing, ok := errors.AsType[*MissingDLLError](err)
+
+	return ok && version != "" && missing.Version == version
 }
