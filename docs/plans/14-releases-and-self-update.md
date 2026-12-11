@@ -269,7 +269,7 @@ contains internal/installscript/install.ps1 "PROCESSOR_ARCHITEW6432"
 contains internal/installscript/install.ps1 "checksums.txt"
 ```
 
-### [ ] Task 4: the release
+### [x] Task 4: the release
 
 **Goal.** Pushing a tag `vX.Y.Z` publishes the release, and every pull request proves that the release still builds.
 
@@ -385,3 +385,9 @@ matches internal/setup /json:"old_files/
 - Task 3, finding: Windows PowerShell 5.1 started with the `PSModulePath` of this machine's own session could not find `Get-FileHash`; the tests drop that variable, so each shell builds its own.
 - Task 3, finding: the line that turns on TLS 1.2 has no test, since the fake server speaks plain HTTP; its mutant survives.
 - Task 3, finding: `irm ... | iex` runs a script that the server sends as `application/octet-stream`, as GitHub does for a release asset, in both shells; checked against a local server.
+- Task 4, choice: the version check is `.github/scripts/check-version.sh`, which a post-build hook of `.goreleaser.yaml` runs on every `phpv.exe`: a release must carry the tag as its module version, a snapshot any version but `(devel)`. A script file keeps the shell out of the YAML, and `.github/scripts/` is not in the Pieces table.
+- Task 4, choice: `ci.yml` runs `goreleaser release --snapshot --clean --skip=sign`, since GoReleaser v2.20.6 skips announce, publish and validate in a snapshot but still signs, and `release-check` has no cosign; it then checks that each zip holds `LICENSE`, `NOTICE` and `phpv.exe` and that `checksums.txt` names both and matches them.
+- Task 4, choice: `release.github` names `joalvm/phpv` in `.goreleaser.yaml`, so the release and the Scoop URL never depend on the remote of the clone that builds; `release.yml` runs setup-go without a cache, so a release never builds from a cache another run saved.
+- Task 4, choice: the `scoops` section of GoReleaser v2.20.6 has no field for the notes of a manifest, so the manifest's `post_install` prints the line that says to run `phpv setup`.
+- Task 4, finding: the release job fails at the Scoop step until the secret `SCOOP_BUCKET_TOKEN` exists in the repository, which the owner creates; nothing here creates it.
+- Task 4, finding: Docker Desktop on this machine started no new container (`docker run` stayed in Created), so GoReleaser v2.20.6 ran from its Windows release, checked against its `checksums.txt`: `goreleaser check` passed with no notice, a snapshot and a tagged build in a scratch clone gave both zips and `v0.1.1` as the module version, and a `-buildvcs=false` mutant made the hook fail in both modes with `(devel)`; the mutant was not shown in a second run of `ci.yml`, since one run was allowed.

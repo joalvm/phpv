@@ -162,9 +162,58 @@ jobs:
             GOOS="${target%/*}" GOARCH="${target#*/}" go build ./...
           done
 
+  # The release, built as a snapshot: GoReleaser checks its config, builds
+  # both zips and the checksums, and runs the version check of every
+  # phpv.exe, which fails when a binary carries no module version. It signs
+  # and publishes nothing, and needs no secret. The Go cache has a key of its
+  # own: go.sum alone is the key of test-portable, on the same system.
+  release-check:
+    name: release check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            .goreleaser.yaml
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: v2.20.6
+          args: check
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: v2.20.6
+          args: release --snapshot --clean --skip=sign
+      - name: Check the snapshot
+        run: |
+          for arch in amd64 arm64; do
+            zips=(dist/phpv_*_windows_"${arch}".zip)
+            zip="${zips[0]}"
+            if [ ! -f "$zip" ]; then
+              echo "::error::the snapshot has no zip for $arch"
+              exit 1
+            fi
+            files="$(unzip -Z1 "$zip" | sort | tr '\n' ' ')"
+            if [ "$files" != "LICENSE NOTICE phpv.exe " ]; then
+              echo "::error::$zip holds: $files"
+              exit 1
+            fi
+            if ! grep -q "  $(basename "$zip")\$" dist/checksums.txt; then
+              echo "::error::checksums.txt does not name $zip"
+              exit 1
+            fi
+          done
+          (cd dist && sha256sum --check --strict checksums.txt)
+
   ci:
     if: always()
-    needs: [lint, test-windows, test-portable]
+    needs: [lint, test-windows, test-portable, release-check]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
