@@ -9,11 +9,12 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
-const (
-	// vcRedistURL is Microsoft's permanent link to the installer of the
-	// latest VC++ runtime of version 14, for x64.
-	vcRedistURL = "https://aka.ms/vc14/vc_redist.x64.exe"
+// VCRedistURL is Microsoft's permanent link to the installer of the latest
+// VC++ runtime of version 14, for x64: the URL that a Service takes when
+// Options.VCRuntimeURL is empty, and that phpv doctor gives too.
+const VCRedistURL = "https://aka.ms/vc14/vc_redist.x64.exe"
 
+const (
 	// vcRedistName is the file the installer is downloaded to. Windows
 	// runs a file as a program by its .exe extension.
 	vcRedistName = "vc_redist.x64.exe"

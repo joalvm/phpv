@@ -17,7 +17,25 @@
       "items": [
         "<tmp>/ProgramData/ComposerSetup/bin/composer.bat"
       ]
+    },
+    {
+      "id": "launcher",
+      "status": "problem",
+      "message": "The Composer launcher is not the one of this phpv: <root>/bin/.launcher-version holds /"v0.1.0/", and this phpv is v0.2.0",
+      "hint": "Run phpv setup, with Composer closed",
+      "items": [
+        "<root>/bin/composer.exe"
+      ]
+    },
+    {
+      "id": "vc_runtime",
+      "status": "problem",
+      "message": "Windows has the Visual C++ Redistributable 14.30, and PHP needs 14.40 or newer in these versions: 8.5",
+      "hint": "Install the latest Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe",
+      "items": [
+        "8.5"
+      ]
     }
   ],
-  "problems": 2
+  "problems": 4
 }

@@ -13,6 +13,20 @@
       "message": "Composer runs from <root>/bin/composer.exe",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "launcher",
+      "status": "ok",
+      "message": "The Composer launcher is the one of phpv v0.2.0",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "vc_runtime",
+      "status": "ok",
+      "message": "The Visual C++ Redistributable 14.44 serves every installed PHP",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 0

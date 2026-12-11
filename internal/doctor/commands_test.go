@@ -92,7 +92,9 @@ func TestCommands_AServiceThatCannotBeBuiltIsAnUnexpectedError(t *testing.T) {
 func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 	t.Parallel()
 
+	// A build that is no release has no launcher to compare.
 	f := newFixture(t)
+	f.options.Version = "(devel)"
 	service := func() (*Service, error) { return f.service(), nil }
 
 	tests := []struct {
@@ -102,12 +104,18 @@ func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 	}{
 		{
 			name: "english", lang: i18n.English,
-			want: "skipped  No PHP version is active.\nskipped  The Composer launcher is not installed.\n",
+			want: "skipped  No PHP version is active.\n" +
+				"skipped  The Composer launcher is not installed.\n" +
+				"skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.\n" +
+				"skipped  No PHP version is installed.\n",
 		},
 		{
 			// The words are padded to the longest of the language, problema.
 			name: "spanish", lang: "es",
-			want: "omitido   Ninguna versión de PHP está activa.\nomitido   El lanzador de Composer no está instalado.\n",
+			want: "omitido   Ninguna versión de PHP está activa.\n" +
+				"omitido   El lanzador de Composer no está instalado.\n" +
+				"omitido   La versión de este phpv, (devel), no es un release, así que no se compara el lanzador.\n" +
+				"omitido   Ninguna versión de PHP está instalada.\n",
 		},
 	}
 
@@ -127,6 +135,7 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 	t.Parallel()
 
 	f := newFixture(t)
+	f.options.Version = "(devel)"
 	// A current that is a real folder is not the link that phpv switches.
 	writeFiles(t, f.home.CurrentPath(), "php.exe")
 
@@ -142,14 +151,18 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 			name: "english", lang: i18n.English,
 			want: "problem  " + current + " is a real folder, not the link that phpv switches.\n" +
 				"         Move that folder out of the phpv folder, then run the command again.\n" +
-				"skipped  The Composer launcher is not installed.\n",
+				"skipped  The Composer launcher is not installed.\n" +
+				"skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.\n" +
+				"skipped  No PHP version is installed.\n",
 		},
 		{
 			// The status word is padded to the longest word of the language.
 			name: "spanish", lang: "es",
 			want: "problema  " + current + " es una carpeta real, no el enlace que phpv cambia.\n" +
 				"          Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n" +
-				"omitido   El lanzador de Composer no está instalado.\n",
+				"omitido   El lanzador de Composer no está instalado.\n" +
+				"omitido   La versión de este phpv, (devel), no es un release, así que no se compara el lanzador.\n" +
+				"omitido   Ninguna versión de PHP está instalada.\n",
 		},
 	}
 
@@ -191,6 +204,7 @@ func TestCommands_PrintsTheDocumentInEnglishWhateverTheLanguage(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
+	f.options.Version = "(devel)"
 	writeFiles(t, f.home.CurrentPath(), "php.exe")
 
 	service := func() (*Service, error) { return f.service(), nil }
@@ -209,6 +223,20 @@ func TestCommands_PrintsTheDocumentInEnglishWhateverTheLanguage(t *testing.T) {
       "id": "composer_in_path",
       "status": "skipped",
       "message": "The Composer launcher is not installed",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "launcher",
+      "status": "skipped",
+      "message": "The version of this phpv, (devel), is not a release, so the launcher is not compared",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "vc_runtime",
+      "status": "skipped",
+      "message": "No PHP version is installed",
       "hint": "",
       "items": []
     }

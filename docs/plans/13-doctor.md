@@ -169,7 +169,7 @@ file internal/i18n/locales/es/doctor.toml
 matches internal/app /doctor\.Commands\(/
 ```
 
-### [ ] Task 2: the launcher and the VC++ runtime
+### [x] Task 2: the launcher and the VC++ runtime
 
 **Goal.** `phpv doctor` names a missing or stale Composer launcher, and the installed versions that cannot start for lack of the VC++ runtime.
 

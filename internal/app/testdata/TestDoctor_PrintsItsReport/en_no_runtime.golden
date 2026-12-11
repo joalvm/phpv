@@ -1,0 +1,5 @@
+ok       PHP runs from <root>/current/php.exe.
+ok       Composer runs from <root>/bin/composer.exe.
+ok       The Composer launcher is the one of phpv v0.2.0.
+problem  Windows has no Visual C++ Redistributable, and PHP needs 14.40 or newer in these versions: 8.5.
+         Install the latest Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe.

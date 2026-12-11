@@ -1,3 +1,5 @@
 problema  <root>/current es una carpeta real, no el enlace que phpv cambia.
           Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.
 omitido   El lanzador de Composer no está instalado.
+omitido   La versión de este phpv, (devel), no es un release, así que no se compara el lanzador.
+ok        El Visual C++ Redistributable 14.44 sirve a todas las versiones de PHP instaladas.

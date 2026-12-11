@@ -59,13 +59,8 @@ func (s *Service) RefreshLauncher(exe, version string) (bool, error) {
 		return false, nil
 	}
 
-	present, err := exists(s.home.LauncherPath())
-	if err != nil || !present {
-		return false, err
-	}
-
-	held, err := s.launcherVersion()
-	if err != nil || held == version {
+	state, err := s.LauncherState(version)
+	if err != nil || !state.Stale {
 		return false, err
 	}
 

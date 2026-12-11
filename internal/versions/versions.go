@@ -84,7 +84,7 @@ func New(h home.Home, opts Options) *Service {
 		runElevated:     opts.RunElevated,
 		client:          opts.Client,
 		downloadsURL:    cmp.Or(opts.DownloadsURL, phpbuild.DownloadsURL),
-		vcRuntimeURL:    cmp.Or(opts.VCRuntimeURL, vcRedistURL),
+		vcRuntimeURL:    cmp.Or(opts.VCRuntimeURL, VCRedistURL),
 		searchPath:      opts.SearchPath,
 		composer:        opts.Composer,
 	}

@@ -14,6 +14,9 @@ skipped = "omitido"
 # The reasons for a skipped check.
 no_active_version = "Ninguna versión de PHP está activa"
 no_launcher = "El lanzador de Composer no está instalado"
+no_versions = "Ninguna versión de PHP está instalada"
+# %s is the version of this phpv, like (devel).
+not_a_release = "La versión de este phpv, %s, no es un release, así que no se compara el lanzador"
 
 # %s is the path of the php.exe of the active version, the one that this
 # terminal runs.
@@ -40,3 +43,26 @@ composer_in_path_other_hint = "Quita la carpeta de ese Composer del PATH, o desi
 composer_in_path_none = "El PATH de esta terminal no encuentra el Composer de phpv: %s"
 composer_in_path_none_new_terminal = "El PATH del usuario ya tiene la carpeta bin de phpv: abre una terminal nueva"
 composer_in_path_none_setup = "Ejecuta phpv setup y abre una terminal nueva"
+
+# %s is the version of this phpv, like v0.2.0, which wrote the launcher.
+launcher_ok = "El lanzador de Composer es el de phpv %s"
+# %s is the path of composer.exe, which does not exist.
+launcher_missing = "El lanzador de Composer no existe: %s"
+# The first %s is the path of the file that says which phpv wrote the
+# launcher, the second the text that file holds between double quotes, empty
+# when the file does not exist, and the third the version of this phpv, like
+# v0.2.0.
+launcher_stale = "El lanzador de Composer no es el de este phpv: %s contiene %q, y este phpv es %s"
+launcher_hint = "Ejecuta phpv setup, con Composer cerrado"
+
+# %s is the VC++ runtime that Windows has, like 14.44, which serves every PHP.
+vc_runtime_ok = "El Visual C++ Redistributable %s sirve a todas las versiones de PHP instaladas"
+# The runtime that Windows has, like 14.38, the newest runtime that the
+# versions need, like 14.40, and the minor versions that need a newer one than
+# Windows has, like 8.4, 8.5, separated by commas.
+vc_runtime_old = "Windows tiene el Visual C++ Redistributable %s, y PHP necesita el %s o posterior en estas versiones: %s"
+# The newest runtime that the versions need, like 14.40, and the minor
+# versions that need one, like 8.4, 8.5, separated by commas.
+vc_runtime_missing = "Windows no tiene ningún Visual C++ Redistributable, y PHP necesita el %s o posterior en estas versiones: %s"
+# %s is the URL of the installer of the VC++ runtime.
+vc_runtime_hint = "Instala el último Visual C++ Redistributable desde %s"

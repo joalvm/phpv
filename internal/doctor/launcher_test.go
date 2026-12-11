@@ -1,0 +1,139 @@
+package doctor
+
+import (
+	"os"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
+
+// putLauncher writes the launcher in the bin folder of the fixture, and its
+// version file when version is not empty.
+func (f fixture) putLauncher(t *testing.T, version string) {
+	t.Helper()
+
+	writeFiles(t, f.home.BinDir(), "composer.exe")
+
+	if version == "" {
+		return
+	}
+
+	if err := os.WriteFile(f.home.LauncherVersionPath(), []byte(version), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLauncher_IsOkWhenTheCopyIsTheOneOfThisPhpv(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	f.putLauncher(t, phpvVersion)
+
+	want := Result{ID: "launcher", Status: StatusOK, Message: Text{Key: "doctor.launcher_ok", Args: []any{phpvVersion}}}
+	if diff := cmp.Diff(want, f.service().launcher()); diff != "" {
+		t.Errorf("launcher over a current copy (-want +got):\n%s", diff)
+	}
+}
+
+func TestLauncher_NamesAMissingLauncher(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	path := f.home.LauncherPath()
+
+	want := Result{
+		ID: "launcher", Status: StatusProblem,
+		Message: Text{Key: "doctor.launcher_missing", Args: []any{path}},
+		Hint:    Text{Key: "doctor.launcher_hint"},
+		Items:   []string{path},
+	}
+	if diff := cmp.Diff(want, f.service().launcher()); diff != "" {
+		t.Errorf("launcher without composer.exe (-want +got):\n%s", diff)
+	}
+}
+
+func TestLauncher_NamesAStaleLauncher(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		held string
+	}{
+		{name: "an_older_phpv", held: "v0.1.0"},
+		{name: "a_newer_phpv", held: "v0.3.0"},
+		{name: "no_version_file", held: ""},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := newFixture(t)
+			f.putLauncher(t, tc.held)
+
+			want := Result{
+				ID: "launcher", Status: StatusProblem,
+				Message: Text{Key: "doctor.launcher_stale", Args: []any{f.home.LauncherVersionPath(), tc.held, phpvVersion}},
+				Hint:    Text{Key: "doctor.launcher_hint"},
+				Items:   []string{f.home.LauncherPath()},
+			}
+			if diff := cmp.Diff(want, f.service().launcher()); diff != "" {
+				t.Errorf("launcher over a copy of %q (-want +got):\n%s", tc.held, diff)
+			}
+		})
+	}
+}
+
+func TestLauncher_IsSkippedForAPhpvThatIsNoRelease(t *testing.T) {
+	t.Parallel()
+
+	versions := []string{"(devel)", "v0.2.1-0.20261211093000-3f2a9c1d4e5b", "v0.2.0-rc.1", ""}
+
+	for _, version := range versions {
+		t.Run("version_"+version, func(t *testing.T) {
+			t.Parallel()
+
+			// Neither a missing copy nor a stale one is a problem of a build
+			// that has no release to compare.
+			for _, held := range []string{"", "v0.1.0"} {
+				f := newFixture(t)
+				f.options.Version = version
+
+				if held != "" {
+					f.putLauncher(t, held)
+				}
+
+				want := Result{ID: "launcher", Status: StatusSkipped, Message: Text{Key: "doctor.not_a_release", Args: []any{version}}}
+				if diff := cmp.Diff(want, f.service().launcher()); diff != "" {
+					t.Errorf("launcher of phpv %q over a copy of %q (-want +got):\n%s", version, held, diff)
+				}
+			}
+		})
+	}
+}
+
+func TestLauncher_ACopyThatCannotBeReadIsAProblemAndTheNextCheckStillRuns(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	f.putLauncher(t, "")
+
+	// A folder where the version file belongs: reading it fails for another
+	// reason than a missing file.
+	if err := os.Mkdir(f.home.LauncherVersionPath(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	f.activate(t, "8.5", "php.exe")
+
+	got := f.service().Run()
+
+	check := result(t, got, "launcher")
+	if check.Status != StatusProblem || check.Err == nil {
+		t.Errorf("launcher over an unreadable version file = %+v, want a problem with its error", check)
+	}
+
+	if next := result(t, got, "vc_runtime"); next.Status != StatusOK {
+		t.Errorf("vc_runtime after a launcher that failed = %+v, want it to run and be ok", next)
+	}
+}

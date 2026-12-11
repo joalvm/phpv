@@ -1,2 +1,4 @@
 skipped  No PHP version is active.
 skipped  The Composer launcher is not installed.
+skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.
+skipped  No PHP version is installed.

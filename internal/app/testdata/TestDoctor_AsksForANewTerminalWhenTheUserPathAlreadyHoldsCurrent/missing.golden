@@ -2,3 +2,5 @@ problem  The PATH of this terminal does not find the PHP of phpv: <root>/current
          Run phpv setup, then open a new terminal.
 problem  The PATH of this terminal does not find the Composer of phpv: <root>/bin/composer.exe.
          Run phpv setup, then open a new terminal.
+ok       The Composer launcher is the one of phpv v0.2.0.
+ok       The Visual C++ Redistributable 14.44 serves every installed PHP.

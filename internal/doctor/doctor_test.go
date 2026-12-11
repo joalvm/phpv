@@ -8,9 +8,14 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/composer"
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform"
 )
+
+// phpvVersion is the version of the phpv that a test runs, a release.
+const phpvVersion = "v0.2.0"
 
 // fixture is a phpv folder of a test and the options of a Service over it.
 type fixture struct {
@@ -21,17 +26,31 @@ type fixture struct {
 
 // newFixture returns a fixture whose phpv folder has a space and non-ASCII
 // letters in its path, and whose process environment is empty: its PATH
-// finds no program, and its user environment is that of no key.
+// finds no program, and its user environment is that of no key. Its phpv is
+// a release, and its Windows has a VC++ runtime that serves every PHP.
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 
-	f := fixture{
-		home: home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{}),
-		env:  map[string]string{},
+	h := home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{})
+	f := fixture{home: h, env: map[string]string{}}
+	f.options = Options{
+		Getenv:         func(name string) string { return f.env[name] },
+		Version:        phpvVersion,
+		Composer:       composer.New(h, download.New(download.Options{}), ""),
+		CheckVCRuntime: serveEveryPHP,
 	}
-	f.options = Options{Getenv: func(name string) string { return f.env[name] }}
 
 	return f
+}
+
+// serveEveryPHP stands in for a Windows whose VC++ runtime 14.44 serves the
+// PHP 14.40 needs.
+func serveEveryPHP(string) (platform.VCRuntime, error) {
+	return platform.VCRuntime{
+		Needed:    platform.LinkerVersion{Major: 14, Minor: 40},
+		Installed: platform.LinkerVersion{Major: 14, Minor: 44},
+		Enough:    true,
+	}, nil
 }
 
 // service returns the Service of the fixture.
@@ -114,27 +133,37 @@ func TestRun_RunsEveryCheckInTheOrderOfTheSpec(t *testing.T) {
 		ids = append(ids, check.ID)
 	}
 
-	want := []string{"php_in_path", "composer_in_path"}
+	want := []string{"php_in_path", "composer_in_path", "launcher", "vc_runtime"}
 	if diff := cmp.Diff(want, ids); diff != "" {
 		t.Errorf("the ids of Run() (-want +got):\n%s", diff)
 	}
 }
 
-func TestRun_SkipsTheChecksThatNeedAnActiveVersionOrALauncher(t *testing.T) {
+func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 	t.Parallel()
 
-	got := newFixture(t).service().Run()
+	f := newFixture(t)
+	got := f.service().Run()
 
+	// The launcher check is no skip here: the phpv of this run is a release,
+	// and its launcher does not exist.
 	want := []Result{
 		{ID: "php_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "composer_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_launcher"}},
+		{
+			ID: "launcher", Status: StatusProblem,
+			Message: Text{Key: "doctor.launcher_missing", Args: []any{f.home.LauncherPath()}},
+			Hint:    Text{Key: "doctor.launcher_hint"},
+			Items:   []string{f.home.LauncherPath()},
+		},
+		{ID: "vc_runtime", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 	}
 	if diff := cmp.Diff(want, got.Checks); diff != "" {
 		t.Errorf("Run() on an empty phpv folder (-want +got):\n%s", diff)
 	}
 
-	if got.Problems() != 0 {
-		t.Errorf("Run().Problems() on an empty phpv folder = %d, want 0", got.Problems())
+	if got.Problems() != 1 {
+		t.Errorf("Run().Problems() on an empty phpv folder = %d, want 1: the launcher", got.Problems())
 	}
 }
 
@@ -142,6 +171,7 @@ func TestRun_ACheckThatCannotRunIsAProblemWithItsError(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
+	f.options.Version = "(devel)"
 	// A current that is a real folder is not the link that phpv switches:
 	// no check can tell which version is active.
 	writeFiles(t, f.home.CurrentPath(), "php.exe")

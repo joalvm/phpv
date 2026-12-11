@@ -2,3 +2,7 @@ problema  Otro PHP se ejecuta antes que el de phpv: <tmp>/xampp/php/php.exe.
           Quita la carpeta de ese PHP del PATH, o desinstala ese PHP; cambiar el PATH del sistema requiere un administrador.
 problema  Otro Composer se ejecuta antes que el de phpv: <tmp>/ProgramData/ComposerSetup/bin/composer.bat.
           Quita la carpeta de ese Composer del PATH, o desinstálalo; cambiar el PATH del sistema requiere un administrador. Composer-Setup pone su composer.bat en el PATH del sistema, y su desinstalador lo quita.
+problema  El lanzador de Composer no es el de este phpv: <root>/bin/.launcher-version contiene "v0.1.0", y este phpv es v0.2.0.
+          Ejecuta phpv setup, con Composer cerrado.
+problema  Windows tiene el Visual C++ Redistributable 14.30, y PHP necesita el 14.40 o posterior en estas versiones: 8.5.
+          Instala el último Visual C++ Redistributable desde https://aka.ms/vc14/vc_redist.x64.exe.

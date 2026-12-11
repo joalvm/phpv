@@ -7,7 +7,12 @@
 package doctor
 
 import (
+	"cmp"
+
+	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // Options is what a Service takes from the process that runs phpv, so a
@@ -21,6 +26,23 @@ type Options struct {
 	// user environment: platform.UserEnvironmentKey in production, a
 	// throwaway key in tests. Empty means no user environment to read.
 	UserEnvKey string
+
+	// Version is the version of this phpv, as phpv --version prints it: the
+	// version that the copy of the launcher is compared with.
+	Version string
+
+	// Composer reads the state of the launcher. The checks download nothing,
+	// so it needs no more than the phpv folder.
+	Composer *composer.Service
+
+	// CheckVCRuntime compares the VC++ runtime that a php.exe needs with the
+	// one Windows has, as platform.CheckSystemVCRuntime does.
+	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
+
+	// VCRuntimeURL is the URL of the installer of the VC++ runtime, which the
+	// hint of a runtime that is missing or old gives. Empty means Microsoft's
+	// permanent link to the latest one.
+	VCRuntimeURL string
 }
 
 // Service runs the checks of phpv doctor over one phpv folder.
@@ -31,6 +53,8 @@ type Service struct {
 
 // New returns the Service of the phpv folder of h.
 func New(h home.Home, opts Options) *Service {
+	opts.VCRuntimeURL = cmp.Or(opts.VCRuntimeURL, versions.VCRedistURL)
+
 	return &Service{home: h, opts: opts}
 }
 
@@ -42,5 +66,7 @@ func (s *Service) Run() Report {
 	return Report{Checks: []Result{
 		s.phpInPath(),
 		s.composerInPath(),
+		s.launcher(),
+		s.vcRuntime(),
 	}}
 }

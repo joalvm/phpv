@@ -13,6 +13,20 @@
       "message": "The Composer launcher is not installed",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "launcher",
+      "status": "skipped",
+      "message": "The version of this phpv, (devel), is not a release, so the launcher is not compared",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "vc_runtime",
+      "status": "ok",
+      "message": "The Visual C++ Redistributable 14.44 serves every installed PHP",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 1

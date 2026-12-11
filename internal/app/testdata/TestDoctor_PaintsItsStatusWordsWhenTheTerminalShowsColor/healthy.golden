@@ -1,2 +1,4 @@
 [32mok     [0m  PHP runs from <root>/current/php.exe.
 [32mok     [0m  Composer runs from <root>/bin/composer.exe.
+[32mok     [0m  The Composer launcher is the one of phpv v0.2.0.
+[32mok     [0m  The Visual C++ Redistributable 14.44 serves every installed PHP.

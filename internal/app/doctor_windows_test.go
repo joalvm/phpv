@@ -8,23 +8,36 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
+// doctorRelease is the version of the phpv that a doctor machine runs, a
+// release, so the check of the launcher compares it.
+const doctorRelease = "v0.2.0"
+
 // doctorMachine returns a machine for phpv doctor, with the user
 // environment of a user of its own and a count of the broadcasts. Its
-// version 8.5 is active, and its launcher is in the bin folder.
+// version 8.5 is active, its launcher is in the bin folder with the version
+// file of its phpv, which is a release, and its Windows has the VC++ runtime
+// 14.44. No program runs as launcher, so the launcher is never refreshed
+// before the command, and what the machine holds is what the doctor reads.
 func doctorMachine(t *testing.T) (machine, *platformtest.UserEnvKey, *atomic.Int32) {
 	t.Helper()
 
 	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
 	m.activate(t, "8.5")
+	m.phpvVersion = doctorRelease
 
 	if err := os.MkdirAll(filepath.Join(m.root, "bin"), 0o750); err != nil {
 		t.Fatal(err)
 	}
 
 	if err := os.WriteFile(filepath.Join(m.root, "bin", "composer.exe"), []byte("the launcher"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(m.root, "bin", ".launcher-version"), []byte(doctorRelease), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -55,11 +68,18 @@ func healthyDoctor(t *testing.T) machine {
 }
 
 // troubledDoctor is a machine whose terminal finds another PHP and another
-// Composer before those of phpv.
+// Composer before those of phpv, whose launcher is of an older phpv, and
+// whose Windows has a VC++ runtime older than the one PHP needs.
 func troubledDoctor(t *testing.T) machine {
 	t.Helper()
 
 	m, _, _ := doctorMachine(t)
+	m.windows = &vcWindows{installed: platform.LinkerVersion{Major: 14, Minor: 30}}
+
+	if err := os.WriteFile(filepath.Join(m.root, "bin", ".launcher-version"), []byte("v0.1.0"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
 	xampp := filepath.Join(filepath.Dir(m.root), "xampp", "php")
 	composerSetup := filepath.Join(filepath.Dir(m.root), "ProgramData", "ComposerSetup", "bin")
 
@@ -85,19 +105,43 @@ type doctorKind struct {
 	code    int
 }
 
-// emptyDoctor is a machine with no version and no launcher: every check is
-// skipped.
+// emptyDoctor is a machine with no version and no launcher, whose phpv is no
+// release: every check is skipped.
 func emptyDoctor(t *testing.T) machine {
 	t.Helper()
 
 	return newMachine(t, nil)
 }
 
+// freshDoctor is a machine with no version and no launcher, whose phpv is a
+// release: its launcher is missing.
+func freshDoctor(t *testing.T) machine {
+	t.Helper()
+
+	m := newMachine(t, nil)
+	m.phpvVersion = doctorRelease
+
+	return m
+}
+
+// noRuntimeDoctor is a machine with a version installed and a Windows that
+// has no VC++ runtime.
+func noRuntimeDoctor(t *testing.T) machine {
+	t.Helper()
+
+	m := healthyDoctor(t)
+	m.windows = &vcWindows{}
+
+	return m
+}
+
 func doctorKinds() map[string]doctorKind {
 	return map[string]doctorKind{
-		"healthy":  {machine: healthyDoctor, code: 0},
-		"troubled": {machine: troubledDoctor, code: 1},
-		"empty":    {machine: emptyDoctor, code: 0},
+		"healthy":    {machine: healthyDoctor, code: 0},
+		"troubled":   {machine: troubledDoctor, code: 1},
+		"empty":      {machine: emptyDoctor, code: 0},
+		"fresh":      {machine: freshDoctor, code: 1},
+		"no_runtime": {machine: noRuntimeDoctor, code: 1},
 	}
 }
 

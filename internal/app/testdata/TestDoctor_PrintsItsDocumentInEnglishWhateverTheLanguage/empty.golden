@@ -13,6 +13,20 @@
       "message": "The Composer launcher is not installed",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "launcher",
+      "status": "skipped",
+      "message": "The version of this phpv, (devel), is not a release, so the launcher is not compared",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "vc_runtime",
+      "status": "skipped",
+      "message": "No PHP version is installed",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 0
