@@ -558,14 +558,14 @@ A TOML library loses comments and order when it writes. phpv therefore reads lay
 | Composer launchers | `composer\composer.bat`, `composer\composer` | Deleted: step 5. |
 | User `PATH` | `%PHPV_HOME%\current`; the folder of the old command; `%PHPV_HOME%\composer` | `current` stays. The other two leave: step 4. |
 | User variable `PHPV_HOME` | Set by the old setup | Kept. |
-| The old script | Outside `PHPV_HOME` | Never touched: phpv names its folder and says it can be deleted. |
+| The old script | Its own folder, usually outside `PHPV_HOME` | Never touched: phpv names its folder and says it can be deleted. When that folder is `PHPV_HOME` or holds it, phpv names the files `phpv.ps1` and `phpv.cmd` instead: it never calls a folder that holds its own files deletable. |
 
 Each step runs only for what it finds:
 
 1. Import, as [Import](#import) says and without writing yet, every installed version whose `php.ini` has no `phpv-hash` line.
 2. While `config\global.toml` does not exist, every directive or extension with the same value in every imported version goes to the global layer, and the rest stays in each version layer. So the global layer gets the extensions the PowerShell phpv turned on, and a hand-added extension in one version stays in that version's layer. When `config\global.toml` exists, every value stays in its version layer.
-3. Back up each imported `php.ini` as `php.ini.phpv-bak`, and regenerate every installed version, as [Writing safely](#writing-safely) says, in one change of every layer: nothing is written, no backup included, unless PHP starts with every new `php.ini`.
-4. Remove from the user `PATH` the folder of the old command and `%PHPV_HOME%\composer`, as [The user PATH](#the-user-path) says.
+3. Back up each imported `php.ini` as `php.ini.phpv-bak`, and regenerate every installed version, as [Writing safely](#writing-safely) says, in one change of every layer: nothing is written, no backup included, unless PHP starts with every new `php.ini`. A `php.ini` with a `phpv-hash` line that someone edited by hand stops the migration before anything is written, and the hint says to keep the edits with `phpv ini import` and run `phpv setup` again: `phpv setup` has no `--force`.
+4. Remove from the user `PATH` the folder of the old command and `%PHPV_HOME%\composer`, as [The user PATH](#the-user-path) says. phpv's own `bin` and `current` never leave, even when the old command sits in `bin`.
 5. Delete `composer\composer.bat` and `composer\composer`.
 
 After the migration, `php -m` and `ini_get_all()` of every version match the values before it. A second `phpv setup` recognizes nothing, and migrates nothing.

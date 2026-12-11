@@ -56,6 +56,8 @@ scoop install phpv
 phpv setup
 ```
 
+`phpv setup` puts phpv and the active PHP first in your user `PATH`, and adds the `composer` command. Running it again changes nothing that is already in place.
+
 Or with the install script, in PowerShell:
 
 ```powershell
