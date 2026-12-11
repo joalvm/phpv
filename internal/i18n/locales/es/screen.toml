@@ -53,3 +53,7 @@ key_quit_now = "salir ya y descartar los cambios pendientes"
 # Asked in the line under the grid when q is pressed with changes that are
 # not applied. %d is how many.
 quit_pending = "cambios pendientes: %d. Pulsa q otra vez para descartarlos y salir"
+
+# Added to the line under the grid while changes are not applied. %d is how
+# many. Keep the key names.
+pending = "cambios pendientes: %d   ctrl+s: aplicar   esc: descartar"

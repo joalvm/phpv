@@ -68,7 +68,8 @@ func (m model) active() string {
 }
 
 // tabs returns the line of the tabs: the current one between brackets, and
-// the search hint at the right.
+// the search of the tab at the right: its hint, or the text being typed or
+// kept.
 func (m model) tabs() string {
 	names := []string{m.text("screen.tab_extensions"), m.text("screen.tab_settings")}
 
@@ -82,7 +83,7 @@ func (m model) tabs() string {
 		labels = append(labels, label)
 	}
 
-	return m.spread(strings.Join(labels, " "), m.text("screen.search_hint"))
+	return m.spread(strings.Join(labels, " "), m.position().search.view(m.text("screen.search_hint")))
 }
 
 // spread returns left and right on one line, right at the right edge of
@@ -109,24 +110,24 @@ func (m model) body() []string {
 	return m.grid()
 }
 
-// grid returns the head of the grid of the current tab: the name of the
-// first column, the global layer and each installed version, and on
-// Settings the value of the active version.
+// grid returns the grid of the current tab: its head, and the rows from
+// the first one drawn, as many as fit, with the cursor between brackets.
 func (m model) grid() []string {
-	titles := []string{m.text("screen.column_extension"), m.text("screen.column_global")}
-	versions := m.extensions.Versions
+	pos := m.position()
+	data := m.data(m.tab)
+	lay := layoutOf(data, m.width, pos.left, m.painter())
+	lines := []string{lay.head()}
 
-	if m.tab == tabSettings {
-		titles = []string{m.text("screen.column_directive"), m.text("screen.column_global")}
-		versions = m.settings.Versions
+	for i := pos.top; i < min(pos.top+m.rowRoom(), len(data.visible)); i++ {
+		cursor := -1
+		if i == pos.row {
+			cursor = pos.col
+		}
+
+		lines = append(lines, lay.line(data.row(i), cursor))
 	}
 
-	titles = append(titles, versions...)
-	if m.tab == tabSettings && m.settings.EffectiveVersion != nil {
-		titles = append(titles, m.text("screen.column_effective", *m.settings.EffectiveVersion))
-	}
-
-	return []string{strings.Repeat(" ", margin) + strings.Join(titles, gap)}
+	return lines
 }
 
 // helpLines returns the list of keys: its title, a blank line, and a line
@@ -156,9 +157,9 @@ func (m model) helpLines() []string {
 	return lines
 }
 
-// footer returns the lines under the grid: a blank line and then the basic
-// keys of the tab, or the question of a q with changes pending, wrapped to
-// the width of the terminal.
+// footer returns the lines under the grid: a blank line, then the basic
+// keys of the tab, or the question of a q with changes pending, and under
+// them how many changes are pending, wrapped to the width of the terminal.
 func (m model) footer() []string {
 	text := m.text("screen.footer_extensions")
 
@@ -169,10 +170,19 @@ func (m model) footer() []string {
 		text = m.text("screen.footer_settings")
 	}
 
-	wrapped := lipgloss.Wrap(text, max(m.width-2*margin, 1), " ")
+	lines := append([]string{""}, m.wrapped(text)...)
+	if len(m.pending) > 0 && !m.confirmQuit {
+		lines = append(lines, m.wrapped(m.text("screen.pending", len(m.pending)))...)
+	}
 
-	lines := []string{""}
-	for line := range strings.SplitSeq(wrapped, "\n") {
+	return lines
+}
+
+// wrapped returns text in lines that fit the terminal between the margins.
+func (m model) wrapped(text string) []string {
+	var lines []string
+
+	for line := range strings.SplitSeq(lipgloss.Wrap(text, max(m.width-2*margin, 1), " "), "\n") {
 		lines = append(lines, strings.Repeat(" ", margin)+line)
 	}
 

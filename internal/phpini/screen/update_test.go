@@ -49,7 +49,7 @@ func loadedModel(t *testing.T, lang i18n.Lang, versions []string, active string)
 // layer.
 func withPending(m model, n int) model {
 	for _, name := range []string{"gd", "xdebug", "opcache"}[:n] {
-		m.pending[cellKey{tab: tabExtensions, layer: "global", name: name}] = struct{}{}
+		m.pending[cellKey{tab: tabExtensions, layer: "global", name: name}] = pendingCell{state: phpini.ExtensionOn}
 	}
 
 	return m
@@ -216,5 +216,22 @@ func TestUpdate_TheSpinnerTurnsOnlyWhileItReads(t *testing.T) {
 				t.Errorf("a tick returns another tick = %v, want %v", got, test.wantTick)
 			}
 		})
+	}
+}
+
+func TestUpdate_NoKeyChangesTheGridWhileTheListOfKeysIsOpen(t *testing.T) {
+	t.Parallel()
+
+	got, _ := play(t, screenOf(t, english(t), twoVersions(), 80, 12), "?", "space", "down", "right", "tab", "/", "x")
+
+	pos := got.position()
+	if !got.showHelp || got.tab != tabExtensions || len(got.pending) != 0 || pos.row != 0 || pos.col != 0 || pos.search.typing {
+		t.Errorf("after keys on the open list: help = %v, tab = %v, pending = %d, row = %d, column = %d, typing = %v; want the list open and nothing else changed",
+			got.showHelp, got.tab, len(got.pending), pos.row, pos.col, pos.search.typing)
+	}
+
+	got, _ = play(t, got, "esc", "space")
+	if got.showHelp || len(got.pending) != 1 {
+		t.Errorf("after esc and space: help = %v, pending = %d, want the list closed and one change", got.showHelp, len(got.pending))
 	}
 }

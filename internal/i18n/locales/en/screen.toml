@@ -53,3 +53,7 @@ key_quit_now = "quit at once and drop the pending changes"
 # Asked in the line under the grid when q is pressed with changes that are
 # not applied. %d is how many.
 quit_pending = "pending changes: %d. Press q again to drop them and quit"
+
+# Added to the line under the grid while changes are not applied. %d is how
+# many. Keep the key names.
+pending = "pending changes: %d   ctrl+s: apply   esc: drop"

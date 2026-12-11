@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 )
@@ -135,5 +137,31 @@ func TestRun_EndsWhenItsContextEnds(t *testing.T) {
 
 	if err := Run(ctx, options(t, service, i18n.English)); err == nil {
 		t.Error("Run with a context that ended error = nil, want the reason it stopped")
+	}
+}
+
+func TestScreen_ChangesCellsAndSearchesThroughTheProgram(t *testing.T) {
+	t.Parallel()
+
+	tm := startScreen(t, i18n.English, 80, 12)
+
+	// gd on in the global layer; opcache on in 8.4; a search that is typed
+	// and dropped; then q twice, the second one to leave with the changes.
+	for _, name := range []string{"space", "right", "down", "space", "/", "x", "esc", "q", "q"} {
+		tm.Send(press(name))
+	}
+
+	final := finish(t, tm)
+
+	want := map[cellKey]pendingCell{
+		{tab: tabExtensions, layer: "global", name: "gd"}:   {state: phpini.ExtensionOn},
+		{tab: tabExtensions, layer: "8.4", name: "opcache"}: {state: phpini.ExtensionOn},
+	}
+	if diff := cmp.Diff(want, final.pending, cmp.AllowUnexported(cellKey{}, pendingCell{})); diff != "" {
+		t.Errorf("the changes pending when the screen ended (-want +got):\n%s", diff)
+	}
+
+	if text := final.position().search.text(); text != "" {
+		t.Errorf("the filter when the screen ended is %q, want none", text)
 	}
 }

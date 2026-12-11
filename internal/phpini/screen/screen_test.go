@@ -150,24 +150,37 @@ func startScreen(t *testing.T, lang i18n.Lang, width, height int) *teatest.TestM
 }
 
 // press returns the key press of name: a letter or a sign as itself, and
-// tab, esc, delete, space and ctrl+c, ctrl+s by their names.
+// a named key, like tab or ctrl+c, by its name.
 func press(name string) tea.KeyPressMsg {
-	switch name {
-	case "tab":
-		return tea.KeyPressMsg{Code: tea.KeyTab}
-	case "esc":
-		return tea.KeyPressMsg{Code: tea.KeyEscape}
-	case "delete":
-		return tea.KeyPressMsg{Code: tea.KeyDelete}
-	case "space":
-		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
-	case "ctrl+c":
-		return tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
-	case "ctrl+s":
-		return tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}
+	named := map[string]tea.KeyPressMsg{
+		"tab":       {Code: tea.KeyTab},
+		"esc":       {Code: tea.KeyEscape},
+		"enter":     {Code: tea.KeyEnter},
+		"backspace": {Code: tea.KeyBackspace},
+		"delete":    {Code: tea.KeyDelete},
+		"space":     {Code: tea.KeySpace, Text: " "},
+		"up":        {Code: tea.KeyUp},
+		"down":      {Code: tea.KeyDown},
+		"left":      {Code: tea.KeyLeft},
+		"right":     {Code: tea.KeyRight},
+		"pgup":      {Code: tea.KeyPgUp},
+		"pgdown":    {Code: tea.KeyPgDown},
+		"home":      {Code: tea.KeyHome},
+		"end":       {Code: tea.KeyEnd},
+		"ctrl+c":    {Code: 'c', Mod: tea.ModCtrl},
+		"ctrl+s":    {Code: 's', Mod: tea.ModCtrl},
+	}
+
+	if msg, found := named[name]; found {
+		return msg
 	}
 
 	return tea.KeyPressMsg{Code: []rune(name)[0], Text: name}
+}
+
+// windowSize returns the message that tells the screen its new size.
+func windowSize(width, height int) tea.WindowSizeMsg {
+	return tea.WindowSizeMsg{Width: width, Height: height}
 }
 
 // finish waits for the screen to end and returns its last model.

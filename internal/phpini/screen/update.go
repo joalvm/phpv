@@ -12,6 +12,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+
+		return m.fit(), nil
 	case tea.InterruptMsg:
 		return m, tea.Quit
 	case spinner.TickMsg:
@@ -51,31 +53,48 @@ func (m model) read(msg loadedMsg) (tea.Model, tea.Cmd) {
 	m.extensions = msg.extensions
 	m.settings = msg.settings
 
-	return m, nil
+	return m.fit(), nil
 }
 
 // press applies a key. ctrl+c quits at once, and q quits too, after asking
-// when changes are pending; any other key cancels that question.
+// when changes are pending; any other key cancels that question. While the
+// user types a filter, every key but ctrl+c belongs to the filter.
 func (m model) press(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.quitNow):
 		return m, tea.Quit
+	case m.position().search.typing:
+		return m.typed(msg), nil
 	case key.Matches(msg, m.keys.quit):
 		return m.quit()
 	}
 
 	m.confirmQuit = false
 
+	return m.command(msg).fit(), nil
+}
+
+// command applies a key that is no question about quitting and no part of
+// a filter being typed. While the list of keys is open, only ? and esc
+// work, so no key changes what the list hides.
+func (m model) command(msg tea.KeyPressMsg) model {
 	switch {
 	case key.Matches(msg, m.keys.help):
 		m.showHelp = !m.showHelp
 	case key.Matches(msg, m.keys.esc):
 		m = m.escape()
+	case m.showHelp:
 	case key.Matches(msg, m.keys.tab):
 		m.tab = m.otherTab()
+	case key.Matches(msg, m.keys.space):
+		m = m.cycle()
+	case key.Matches(msg, m.keys.search):
+		m = m.openSearch()
+	default:
+		m = m.navigate(msg)
 	}
 
-	return m, nil
+	return m
 }
 
 // quit quits when nothing is pending or the user was already asked, and
@@ -90,16 +109,21 @@ func (m model) quit() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// escape closes the list of keys when it is open, and otherwise drops
-// every pending change.
+// escape closes the list of keys when it is open, then the filter of the
+// tab when it has one, and otherwise drops every pending change of both
+// tabs.
 func (m model) escape() model {
-	if m.showHelp {
+	pos := m.positions[m.tab]
+
+	switch {
+	case m.showHelp:
 		m.showHelp = false
-
-		return m
+	case pos.search.active():
+		pos.search, pos.row, pos.top = pos.search.clear(), 0, 0
+		m.positions[m.tab] = pos
+	default:
+		clear(m.pending)
 	}
-
-	clear(m.pending)
 
 	return m
 }

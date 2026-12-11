@@ -43,10 +43,14 @@ func TestView_WithNoVersionHasTheGlobalColumnAlone(t *testing.T) {
 
 	got := loadedModel(t, i18n.English, nil, "").View().Content
 
-	for _, want := range []string{"no active version", "[Extensions]", "extension   global"} {
+	for _, want := range []string{"no active version", "[Extensions]"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the frame with no version installed lacks %q:\n%s", want, got)
 		}
+	}
+
+	if columns := strings.Fields(head(got)); len(columns) != 2 || columns[0] != "extension" || columns[1] != "global" {
+		t.Errorf("the head with no version installed is %q, want the extension and global columns", columns)
 	}
 
 	if strings.Contains(got, "8.") {

@@ -87,9 +87,12 @@ type model struct {
 	extensions phpini.ExtensionMatrix
 	settings   phpini.SettingMatrix
 
+	// positions holds the cursor and the scroll of each tab, by tab.
+	positions [2]position
+
 	// pending holds the cells that the user changed and no apply has
 	// written.
-	pending map[cellKey]struct{}
+	pending map[cellKey]pendingCell
 
 	// confirmQuit is true after q asked to drop the pending changes.
 	confirmQuit bool
@@ -112,7 +115,9 @@ func newModel(ctx context.Context, opts Options) model {
 		spinner: spinner.New(),
 		width:   defaultWidth,
 		height:  defaultHeight,
-		pending: map[cellKey]struct{}{},
+		pending: map[cellKey]pendingCell{},
+
+		positions: [2]position{{search: newSearch()}, {search: newSearch()}},
 	}
 }
 

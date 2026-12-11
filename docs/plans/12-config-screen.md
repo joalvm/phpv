@@ -168,7 +168,7 @@ matches internal/app/app.go /StdoutIsTerminal/
 matches internal/i18n/locales/en/app.toml /^no_terminal = /
 ```
 
-### [ ] Task 3: the Extensions tab
+### [x] Task 3: the Extensions tab
 
 **Goal.** The Extensions tab shows every extension against the global layer and each version, and its cells cycle under the spec's rules, pending until applied.
 
@@ -265,3 +265,11 @@ file internal/app/e2e_real_config_test.go
 - Task 2: `Options.Errors` is carried, as the plan says, but nothing reads it until the footer shows the error of a change (task 5); the error of a failed read on opening leaves through `Run` and prints from `app`. `model.pending` and `cellKey` are the smallest state that makes `q` ask first and `esc` drop; tasks 3 and 4 shape what a pending change holds.
 - Task 2: `phpv` alone and `phpv config` read `--json` from the arguments with `readGlobalFlags`, the same read that builds the console, so the screen and the console agree on it; `phpv --json` on two terminals prints the help.
 - Task 2: `app.config_long` and the Spanish texts of `screen.toml` are mine; the plan names the keys only.
+- Task 3: the grid, the cursor and the filter sit in three files that the plan's Pieces table does not name, `grid.go` (columns, widths, head and rows), `cursor.go` (the position of each tab, the keys that move it, the scroll) and `search.go` (the filter), so that `extensions.go` holds only the rules of Extensions and the Settings tab of task 4 reuses the other three. The tests of the cursor sit in `cursor_test.go`, those of the grid and the layout in `grid_test.go`, and those of the filter in `search_test.go`.
+- Task 3: `textinput` pulls in `github.com/atotto/clipboard` v0.1.4, its latest version, as an indirect module.
+- Task 3: the cursor is the cell between brackets, `[on]`, with or without color. Columns that are out of sight show `<` and `>` in the head only, as the `‹` and `›` signs next to the first and the last version in view. The widths hold the widest word of each column over every row, filtered or not, plus a slot for the mark, so a filter or a change moves no column.
+- Task 3: the search keeps its text and caret in a `textinput`, and the header draws `/ text_` itself, with the `_` at the caret, because the input's own `View` carries escape codes and a blinking cursor. While the user types, `enter` keeps the filter, `esc` drops it, `up`, `down`, `pgup` and `pgdown` still move between rows, `tab` does nothing, `q` is a letter, and `ctrl+c` quits. A kept filter is closed by `esc` before `esc` drops the pending changes, which reads the spec's "closes an open search" before "otherwise drops". A search belongs to its tab.
+- Task 3: while the list of keys is open only `?` and `esc` work, so no key changes a cell that the list hides. The spec does not say.
+- Task 3: the pending count is a second footer line, `pending changes: N   ctrl+s: apply   esc: drop`, that shows below the keys of the tab; `ctrl+s` is bound in task 5, and the `?` list already names it since task 2. The question of a `q` with changes pending replaces that line.
+- Task 3: a version cell whose build has no DLL cycles off, inherit, off, so a layer that says on for a DLL that went away goes off with the first `space` and cannot go back to on; the global cell cycles all three states.
+- Task 3: the color golden spells each escape character as `<ESC>` so a diff of it can be read. `settingsData` in `grid.go` holds only the head of Settings until task 4 moves it into `settings.go`. `TestLayout_KeepsTheTailColumnAtTheRight` and `TestStyleOf_NoToneAddsNothing` came after the code, to cover the tail column that task 4 fills and a branch that `paint` never reaches.
