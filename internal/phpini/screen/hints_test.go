@@ -61,8 +61,8 @@ func hintCases() []hintCase {
 		{
 			"hint_missing_dll",
 			&phpini.MissingDLLError{Version: "8.5", Extension: "opcache"},
-			[]string{"PHP 8.5 has no php_opcache.dll", "Press space on opcache in the column of PHP 8.5 until its cell shows ·, then press ctrl+s again"},
-			[]string{"Pulsa space en opcache, en la columna de PHP 8.5, hasta que su celda muestre ·, y pulsa ctrl+s otra vez"},
+			[]string{"PHP 8.5 has no php_opcache.dll", "Press space on opcache in the column of PHP 8.5 until its cell shows missing with a *, which leaves it out of that layer, then press ctrl+s again"},
+			[]string{"Pulsa space en opcache, en la columna de PHP 8.5, hasta que su celda muestre falta con un *, que la deja fuera de esa capa, y pulsa ctrl+s otra vez"},
 		},
 		{
 			"hint_not_installed",
@@ -265,12 +265,14 @@ func TestHints_AVersionThatWentAwayLeavesTheScreenAfterEscAndCtrlS(t *testing.T)
 	}
 }
 
-func TestHints_ADLLThatAVersionLacksCanBeSetToInheritWithSpace(t *testing.T) {
-	t.Parallel()
+// opcacheOnWithoutItsDLL returns a screen that has read a phpv folder whose
+// layer of 8.5 turns opcache on, although 8.5 has no php_opcache.dll, and
+// the path of that layer.
+func opcacheOnWithoutItsDLL(t *testing.T, lang i18n.Lang) (model, string) {
+	t.Helper()
 
 	h, service := newService(t)
 
-	// 8.5 has no php_opcache.dll, and its layer turns it on all the same.
 	path, err := h.LayerPath("8.5")
 	if err != nil {
 		t.Fatalf("LayerPath(8.5) error = %v", err)
@@ -284,21 +286,65 @@ func TestHints_ADLLThatAVersionLacksCanBeSetToInheritWithSpace(t *testing.T) {
 		t.Fatalf("write the layer of 8.5: %v", err)
 	}
 
-	m := playAndSettle(t, loadedFrom(t, options(t, service, i18n.English)), "ctrl+s")
+	return loadedFrom(t, options(t, service, lang)), path
+}
 
-	frame := strings.Join(strings.Fields(m.View().Content), " ")
-	if !strings.Contains(frame, "Press space on opcache in the column of PHP 8.5 until its cell shows ·, then press ctrl+s again") {
-		t.Fatalf("the footer for an extension without its DLL is:\n%s", frame)
+// TestHints_ADLLThatAVersionLacksCanBeSetToInheritWithSpace follows the hint
+// for an extension that a version has no DLL of: its cell has to show what
+// the hint names after the presses of space, and then the apply works.
+func TestHints_ADLLThatAVersionLacksCanBeSetToInheritWithSpace(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		lang i18n.Lang
+		hint string
+		cell string
+	}{
+		{i18n.English, "Press space on opcache in the column of PHP 8.5 until its cell shows missing with a *", "missing"},
+		{"es", "Pulsa space en opcache, en la columna de PHP 8.5, hasta que su celda muestre falta con un *", "falta"},
 	}
 
-	// What the hint says: search opcache, go to the column of 8.5, and
-	// press space until the cell inherits.
-	m = playAndSettle(t, m, "/", "o", "p", "c", "a", "c", "h", "e", "enter", "right", "right", "space", "space", "ctrl+s")
-	if frame := m.View().Content; len(m.pending) != 0 || !strings.Contains(frame, "Applied. php.ini regenerated: 8.5") {
-		t.Errorf("after the cell was set to inherit, %d changes are pending and the footer is:\n%s", len(m.pending), frame)
-	}
+	for _, test := range tests {
+		t.Run(string(test.lang), func(t *testing.T) {
+			t.Parallel()
 
-	if text, err := os.ReadFile(path); err != nil || strings.Contains(string(text), "opcache") {
-		t.Errorf("the layer of 8.5 = %q, %v, want opcache gone", text, err)
+			m, path := opcacheOnWithoutItsDLL(t, test.lang)
+
+			m = playAndSettle(t, m, "ctrl+s")
+			if frame := strings.Join(strings.Fields(m.View().Content), " "); !strings.Contains(frame, test.hint) {
+				t.Fatalf("the footer for an extension without its DLL lacks %q:\n%s", test.hint, frame)
+			}
+
+			// What the hint says: search opcache, go to the column of 8.5,
+			// and press space until the cell shows what the hint names.
+			m = playAndSettle(t, m, "/", "o", "p", "c", "a", "c", "h", "e", "enter", "right", "right")
+			assertCell(t, m, test.cell, "before any space")
+
+			m = playAndSettle(t, m, "space")
+			assertCell(t, m, m.text("phpini.cell_off")+"*", "after one space")
+
+			m = playAndSettle(t, m, "space")
+			assertCell(t, m, test.cell+"*", "after two spaces")
+
+			m = playAndSettle(t, m, "ctrl+s")
+			if frame := m.View().Content; len(m.pending) != 0 || !strings.Contains(frame, m.text("screen.applied", "8.5")) {
+				t.Errorf("after the cell showed what the hint names, %d changes are pending and the footer is:\n%s", len(m.pending), frame)
+			}
+
+			if text, err := os.ReadFile(path); err != nil || strings.Contains(string(text), "opcache") {
+				t.Errorf("the layer of 8.5 = %q, %v, want opcache gone", text, err)
+			}
+		})
+	}
+}
+
+// assertCell checks the cell of opcache in the column of 8.5, the last of
+// its row.
+func assertCell(t *testing.T, m model, want, when string) {
+	t.Helper()
+
+	cells := cellsOf(m.View().Content, "opcache")
+	if len(cells) != 3 || cells[2] != want {
+		t.Errorf("the cells of opcache %s = %q, want the last one to show %q", when, cells, want)
 	}
 }

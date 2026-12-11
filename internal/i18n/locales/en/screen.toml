@@ -77,15 +77,16 @@ nothing_changed = "Nothing regenerated: no php.ini is missing or behind the laye
 # loses the pending changes. They name what to do in the screen. Only
 # hint_edited names commands, as the screen can neither keep the edits of a
 # php.ini nor overwrite them. Keep the key and command names. hint_check
-# takes the minor version, and hint_missing_dll the extension and then the
-# minor version. hint_retry is the hint of every other error, which error_chain
-# follows.
+# takes the minor version, and hint_missing_dll the extension, the minor
+# version and the word that a cell shows when its version has no DLL, which
+# is cell_missing of phpini.toml. hint_retry is the hint of every other
+# error, which error_chain follows.
 hint_edited = "Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them"
 hint_not_renamed = "The layer already holds the change. Close the programs that use that PHP, then press ctrl+s again to write the php.ini"
 hint_locked = "Wait until it ends, then press ctrl+s again"
 hint_check = "Change what PHP names in the global column or in the column of PHP %s, then press ctrl+s again"
 hint_layer_invalid = "Fix the layer file, or move it away, then press ctrl+s again"
-hint_missing_dll = "Press space on %s in the column of PHP %s until its cell shows ·, then press ctrl+s again"
+hint_missing_dll = "Press space on %s in the column of PHP %s until its cell shows %s with a *, which leaves it out of that layer, then press ctrl+s again"
 hint_not_installed = "Press esc to drop the changes, then ctrl+s to read the installed versions again"
 hint_php_failed = "Run the php.exe of that version by hand to see what it prints, or install the version again, then press ctrl+s again"
 hint_retry = "Press ctrl+s to try again, and if it fails again, report what the error chain says as an issue of phpv on GitHub"

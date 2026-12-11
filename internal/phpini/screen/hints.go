@@ -16,6 +16,11 @@ type hint struct {
 	args []any
 }
 
+// cellText is an argument of a hint that names what a cell of the grid
+// shows: the key of the text of that cell, which the screen words in its
+// language.
+type cellText string
+
 // hinted returns the rule that gives the hint of an error of type E, found
 // anywhere in the chain of the error it reads.
 func hinted[E error](of func(E) hint) func(error) (hint, bool) {
@@ -50,7 +55,7 @@ func screenHint(err error) (hint, bool) {
 		hinted(func(e *phpini.CheckError) hint { return hint{"screen.hint_check", []any{e.Version}} }),
 		hinted(func(*phpini.LayerError) hint { return plain("hint_layer_invalid") }),
 		hinted(func(e *phpini.MissingDLLError) hint {
-			return hint{"screen.hint_missing_dll", []any{e.Extension, e.Version}}
+			return hint{"screen.hint_missing_dll", []any{e.Extension, e.Version, cellText("phpini.cell_missing")}}
 		}),
 		hinted(func(*phpini.NotInstalledError) hint { return plain("hint_not_installed") }),
 		hinted(func(*phpini.PHPError) hint { return plain("hint_php_failed") }),
@@ -73,7 +78,16 @@ func (m model) failure(err error) status {
 	message, _ := console.New(console.Options{Translator: m.opts.Translator}).Describe(err, m.opts.Errors)
 
 	if given, found := screenHint(err); found {
-		return status{text: message + ". " + m.text(given.key, given.args...) + ".", tone: toneBad}
+		args := make([]any, 0, len(given.args))
+		for _, arg := range given.args {
+			if cell, ok := arg.(cellText); ok {
+				arg = m.text(string(cell))
+			}
+
+			args = append(args, arg)
+		}
+
+		return status{text: message + ". " + m.text(given.key, args...) + ".", tone: toneBad}
 	}
 
 	chain := strings.ReplaceAll(err.Error(), "\n", "; ")
