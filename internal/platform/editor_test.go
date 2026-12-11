@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // editorHelperArg asks the test binary, started again, to behave as a text
@@ -27,16 +29,22 @@ const editorWait = 30 * time.Second
 
 // TestEditor_HelperProcess is no test on its own: the tests of Editor start
 // the test binary again to run it as a text editor, or as any program an
-// editor can be.
+// editor can be. The words after editorHelperArg are the mode, the folder
+// for its coverage, and the arguments of the mode.
 func TestEditor_HelperProcess(t *testing.T) {
 	t.Parallel()
 
 	args := flag.Args()
-	if len(args) < 2 || args[0] != editorHelperArg {
+	if len(args) < 3 || args[0] != editorHelperArg {
 		return
 	}
 
-	os.Exit(runEditorHelper(args[1], args[2:]))
+	if err := platformtest.OwnCoverage(args[2]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+
+	os.Exit(runEditorHelper(args[1], args[3:]))
 }
 
 // runEditorHelper behaves as the program of a mode, and returns its exit
@@ -104,9 +112,12 @@ func waitForFile(path string) bool {
 
 // helperCommand returns the command line, as EDITOR holds it, of the test
 // binary run as the program of mode, with args after it. A word with a
-// space goes in double quotes, which only Windows reads.
-func helperCommand(exe, mode string, args ...string) string {
-	words := append([]string{exe, "-test.run=^TestEditor_HelperProcess$", "--", editorHelperArg, mode}, args...)
+// space goes in double quotes, which only Windows reads. The program gets a
+// coverage folder of its own: see platformtest.OwnCoverage.
+func helperCommand(t *testing.T, exe, mode string, args ...string) string {
+	t.Helper()
+
+	words := append([]string{exe, "-test.run=^TestEditor_HelperProcess$", "--", editorHelperArg, mode, t.TempDir()}, args...)
 
 	for i, word := range words {
 		if strings.Contains(word, " ") {
@@ -156,7 +167,7 @@ func TestEditor_OpenRunsTheProgramWithItsArgumentsAndTheFileLast(t *testing.T) {
 	out := filepath.Join(dir, "recorded.txt")
 	file := filepath.Join(dir, "global.toml")
 
-	editor := Editor{Command: helperCommand(testBinary(t), "record", out, "--wait", "second")}
+	editor := Editor{Command: helperCommand(t, testBinary(t), "record", out, "--wait", "second")}
 
 	if err := editor.Open(t.Context(), file); err != nil {
 		t.Fatalf("Open(%q) error = %v", file, err)
@@ -191,7 +202,7 @@ func TestEditor_OpenGivesTheProgramTheStreams(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
 	editor := Editor{
-		Command: helperCommand(testBinary(t), "say"),
+		Command: helperCommand(t, testBinary(t), "say"),
 		Stdin:   stdin,
 		Stdout:  &stdout,
 		Stderr:  &stderr,
@@ -213,7 +224,7 @@ func TestEditor_OpenLeavesTheInputThatIsNoFileToPhpv(t *testing.T) {
 
 	var stdout bytes.Buffer
 
-	editor := Editor{Command: helperCommand(testBinary(t), "say"), Stdin: typed, Stdout: &stdout}
+	editor := Editor{Command: helperCommand(t, testBinary(t), "say"), Stdin: typed, Stdout: &stdout}
 
 	if err := editor.Open(t.Context(), filepath.Join(t.TempDir(), "global.toml")); err != nil {
 		t.Fatalf("Open() error = %v", err)
@@ -228,7 +239,7 @@ func TestEditor_OpenReportsAProgramThatExitsWithAnError(t *testing.T) {
 	t.Parallel()
 
 	exe := testBinary(t)
-	editor := Editor{Command: helperCommand(exe, "exit")}
+	editor := Editor{Command: helperCommand(t, exe, "exit")}
 
 	err := editor.Open(t.Context(), filepath.Join(t.TempDir(), "global.toml"))
 
@@ -247,7 +258,7 @@ func TestEditor_OpenReportsAProgramThatDoesNotStart(t *testing.T) {
 	t.Parallel()
 
 	program := filepath.Join(t.TempDir(), "no-such-editor")
-	editor := Editor{Command: helperCommand(program, "record")}
+	editor := Editor{Command: helperCommand(t, program, "record")}
 
 	err := editor.Open(t.Context(), filepath.Join(t.TempDir(), "global.toml"))
 
@@ -276,8 +287,10 @@ func TestStartWithoutWaiting_ReturnsBeforeTheProgramEnds(t *testing.T) {
 
 	dir := t.TempDir()
 
+	// The program is let go, so it may still run when the test ends: no
+	// folder of the test can hold its coverage, and it writes none.
 	err := startWithoutWaiting(t.Context(), testBinary(t),
-		"-test.run=^TestEditor_HelperProcess$", "--", editorHelperArg, "wait", dir)
+		"-test.run=^TestEditor_HelperProcess$", "--", editorHelperArg, "wait", "", dir)
 	if err != nil {
 		t.Fatalf("startWithoutWaiting() error = %v", err)
 	}

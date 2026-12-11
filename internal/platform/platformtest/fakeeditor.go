@@ -154,9 +154,16 @@ func (e FakeEditor) Release(tb testing.TB) {
 }
 
 // runFakeEditor is one run of the fake editor on file, with the state in
-// dir. It returns the exit code.
+// dir. It returns the exit code. Its coverage goes to a folder of its own
+// in dir, so that runs of the fake editor that overlap, in the tests of
+// this package or of any other, never write to the same folder.
 func runFakeEditor(dir, file string) int {
-	if err := fakeEdit(dir, file); err != nil {
+	err := OwnCoverage(filepath.Join(dir, "cover-"+strconv.Itoa(os.Getpid())))
+	if err == nil {
+		err = fakeEdit(dir, file)
+	}
+
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "fake editor:", err)
 
 		return 2

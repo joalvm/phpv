@@ -94,6 +94,9 @@ func startHelper(t *testing.T, program, dir string) *exec.Cmd {
 	helper := exec.CommandContext(t.Context(), program, "-test.run=^TestHome_HelperProcess$", "--", holdArg)
 	helper.Dir = dir
 	helper.Stderr = &stderr
+	// A copy of the test binary writes its coverage to the folder it
+	// inherits when it exits: give it one of its own.
+	helper.Env = append(os.Environ(), "GOCOVERDIR="+t.TempDir())
 
 	// The helper reads its input until it is killed, so it runs for as
 	// long as this pipe stays open.

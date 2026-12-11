@@ -74,7 +74,7 @@ func TestEditor_OpenRunsAProgramWhosePathHasSpaces(t *testing.T) {
 	out := filepath.Join(dir, "recorded file.txt")
 	file := filepath.Join(dir, "8.4.toml")
 
-	editor := Editor{Command: helperCommand(program, "record", out, "-n", "two words")}
+	editor := Editor{Command: helperCommand(t, program, "record", out, "-n", "two words")}
 
 	if err := editor.Open(t.Context(), file); err != nil {
 		t.Fatalf("Open(%q) with the program %q error = %v", file, program, err)
