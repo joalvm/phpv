@@ -22,6 +22,17 @@ new_terminal = "Terminals that were open before keep the old PATH. Open a new te
 # is the minor version, like 8.5, whose php.ini the PowerShell phpv wrote;
 # the second is the path of the file that keeps that old php.ini.
 migrated_version = "The php.ini of PHP %s now comes from the layers of phpv. The old php.ini is saved as %s."
+# One line for each entry of a php.ini that the migration left out of the
+# layers: the first %s is the minor version, like 8.5, and the second the
+# directive, the extension or the path that stays out. Each text says why.
+# extension_dir has no line, since every PowerShell php.ini sets it and phpv
+# sets it itself.
+left_out_removed = "left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove"
+left_out_path = "left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions"
+left_out_section = "left out of the layer of PHP %s: %s, in a [PATH] or [HOST] section, which a layer cannot hold"
+left_out_value = "left out of the layer of PHP %s: %s, whose value has a double quote, a line break or ${, which no layer can hold"
+left_out_name = "left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -"
+left_out_dll_missing = "left out of the layer of PHP %s: %s, an extension whose DLL this version does not have"
 # %s is the names, separated by commas, of the extensions and settings that
 # went to the global layer because every migrated version had them with the
 # same value.

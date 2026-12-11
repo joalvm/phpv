@@ -140,6 +140,7 @@ func (c commands) migrationLines(result Result) []string {
 		}
 
 		lines = append(lines, c.texts.Text("setup.migrated_version", version.Version, backup))
+		lines = append(lines, c.leftOutLines(version)...)
 	}
 
 	if names := changedNames(migration.Global); names != "" {
@@ -156,6 +157,24 @@ func (c commands) migrationLines(result Result) []string {
 
 	if migration.OldScript != nil {
 		lines = append(lines, c.texts.Text("setup.old_script", *migration.OldScript))
+	}
+
+	return lines
+}
+
+// leftOutLines names each entry of the php.ini of a version that the
+// import left out of the layers, with its reason, as phpv ini import does.
+// extension_dir has no line: every PowerShell php.ini sets it, and phpv sets
+// it itself.
+func (c commands) leftOutLines(version phpini.ImportedVersion) []string {
+	var lines []string
+
+	for _, out := range version.LeftOut {
+		if out.Reason == phpini.LeftOutReserved {
+			continue
+		}
+
+		lines = append(lines, c.texts.Text("setup.left_out_"+string(out.Reason), version.Version, out.Name))
 	}
 
 	return lines
