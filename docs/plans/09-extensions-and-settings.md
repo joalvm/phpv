@@ -295,7 +295,7 @@ matches cmd/phpv/main.go /StdoutColor/
 matches internal/phpini/commands_ext.go /"list/
 ```
 
-### [ ] Task 4: phpv ini get, set, unset and path
+### [x] Task 4: phpv ini get, set, unset and path
 
 **Goal.** `phpv ini set <directive> <value>` and `phpv ini unset <directive>` change a directive in a layer, `phpv ini get <directive>` prints the value PHP uses and the layer that sets it, and `phpv ini path` prints where the layers and `php.ini` are; each takes `--php <minor>`, and `set` and `unset` take `--force`.
 

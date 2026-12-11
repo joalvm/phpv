@@ -9,6 +9,7 @@ Comandos:
   current     Imprime el parche activo, como 8.5.13
   ext         Activa o desactiva extensiones
   help        Muestra la ayuda de cualquier comando
+  ini         Lee y cambia los ajustes de PHP
   install     Instala el último parche de una versión
   list        Lista las versiones instaladas, o las publicadas
   uninstall   Elimina una versión instalada

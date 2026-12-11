@@ -9,6 +9,7 @@ Commands:
   current     Print the active patch, like 8.5.13
   ext         Turn extensions on or off
   help        Show the help of any command
+  ini         Read and change PHP settings
   install     Install the latest patch of a version
   list        List the installed versions, or the published ones
   uninstall   Remove an installed version

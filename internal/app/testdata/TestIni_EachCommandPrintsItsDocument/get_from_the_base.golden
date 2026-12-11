@@ -1,0 +1,7 @@
+{
+  "directive": "post_max_size",
+  "version": "8.5",
+  "value": "8M",
+  "layer": "base",
+  "known": true
+}

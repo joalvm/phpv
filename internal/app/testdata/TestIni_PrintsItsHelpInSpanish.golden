@@ -1,0 +1,22 @@
+phpv ini lee los ajustes de PHP y los cambia, en la capa global, config\global.toml, o, con --php, en la capa de una versión, como config\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba.
+
+Uso:
+  phpv ini [command]
+
+Comandos:
+  get         Imprime el valor que PHP usa para una directiva
+  path        Imprime dónde están las capas y el php.ini
+  set         Fija una directiva en una capa
+  unset       Quita una directiva de una capa
+
+Opciones:
+      --php menor   Limita el comando a esta versión menor, como 8.5
+
+Opciones globales:
+  -h, --help       Muestra la ayuda de un comando
+      --json       Imprime el resultado, o el error, como JSON en stdout
+      --no-color   Imprime sin color, igual que una variable NO_COLOR que no esté vacía
+      --verbose    Muestra la cadena completa de un error
+      --yes        Responde que sí a todas las preguntas
+
+Ejecuta phpv ini [command] --help para saber más de un comando.

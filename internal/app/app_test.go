@@ -79,13 +79,18 @@ func TestRun_NilArgumentsNeverReadTheProcess(t *testing.T) {
 }
 
 // assertGolden compares got with testdata/<TestName>.golden, and rewrites
-// the file instead when the tests run with -update.
+// the file instead when the tests run with -update. A subtest has its file
+// in the folder of its test.
 func assertGolden(t *testing.T, got string) {
 	t.Helper()
 
 	name := filepath.Join("testdata", t.Name()+".golden")
 
 	if flag.Lookup("update").Value.String() == "true" {
+		if err := os.MkdirAll(filepath.Dir(name), 0o750); err != nil {
+			t.Fatalf("create the folder of %s: %v", name, err)
+		}
+
 		if err := os.WriteFile(name, []byte(got), 0o600); err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}

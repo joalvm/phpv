@@ -147,6 +147,23 @@ func TestRun_SettingsTakeTheIniThenTheOverrides(t *testing.T) {
 	}
 }
 
+func TestRun_SettingsOfAModuleAppearOnlyWhenPHPLoadsIt(t *testing.T) {
+	t.Parallel()
+
+	dir := extDir(t, "php_gd.dll")
+	ini := writeIni(t, "extension_dir = "+dir, "extension = gd")
+
+	if value, listed := settings(t, "", "-n")["gd.jpeg_ignore_warning"]; listed {
+		t.Errorf("php -n lists gd.jpeg_ignore_warning = %s, want it unlisted while gd is not loaded", text(value))
+	}
+
+	got := settings(t, "", "-c", ini)
+
+	if value, listed := got["gd.jpeg_ignore_warning"]; !listed || text(value) != "1" {
+		t.Errorf("php -c %s setting gd.jpeg_ignore_warning = %s, listed %v; want 1 once gd is loaded", ini, text(value), listed)
+	}
+}
+
 func TestRun_BadUsage(t *testing.T) {
 	t.Parallel()
 

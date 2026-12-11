@@ -162,6 +162,49 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			es: "phpv: el php.ini de PHP 8.4, 8.5 no se pudo reemplazar, así que conserva su contenido anterior. " +
 				"La capa ya tiene el cambio. Cierra los programas que usan ese PHP y cambia la capa de nuevo para escribir el php.ini.\n",
 		},
+		{
+			name: "value_invalid",
+			err:  &ValueError{Directive: "error_log", Err: ErrDoubleQuote},
+			code: "value_invalid", exit: 2,
+			en: "phpv: the value of error_log cannot be used: a value cannot hold a double quote. " +
+				"Give the value on one line, without a double quote.\n",
+			es: "phpv: el valor de error_log no se puede usar: un valor no puede tener comillas dobles. " +
+				"Da el valor en una sola línea, sin comillas dobles.\n",
+		},
+		{
+			name: "extension_dir_reserved",
+			err:  &ReservedError{Directive: "extension_dir"},
+			code: "extension_dir_reserved", exit: 1,
+			en: "phpv: extension_dir is set by phpv itself, so no layer can change it. " +
+				"Each version loads its extensions from the ext folder beside its php.exe.\n",
+			es: "phpv: phpv fija extension_dir por su cuenta, así que ninguna capa puede cambiarla. " +
+				"Cada versión carga sus extensiones de la carpeta ext junto a su php.exe.\n",
+		},
+		{
+			name: "no_active_version",
+			err:  &NoActiveVersionError{},
+			code: "no_active_version", exit: 1,
+			en: "phpv: no PHP version is active. Choose one with phpv use, like phpv use 8.5, or name a version with --php.\n",
+			es: "phpv: ninguna versión de PHP está activa. Elige una con phpv use, como phpv use 8.5, o indica una versión con --php.\n",
+		},
+		{
+			name: "directive_unknown",
+			err:  &UnknownDirectiveError{Directive: "nosuch.directive", Version: "8.5"},
+			code: "directive_unknown", exit: 1,
+			en: "phpv: no layer sets nosuch.directive and PHP 8.5 does not know it. " +
+				"Check the spelling, or turn on the extension that adds the directive.\n",
+			es: "phpv: ninguna capa fija nosuch.directive y PHP 8.5 no la conoce. " +
+				"Revisa la ortografía, o activa la extensión que añade la directiva.\n",
+		},
+		{
+			name: "php_failed",
+			err:  &PHPError{Version: "8.5", Err: errors.New("exec format error")},
+			code: "php_failed", exit: 1,
+			en: "phpv: PHP 8.5 did not run to read its settings. " +
+				"Run the php.exe of that version by hand to see what it prints, or install the version again.\n",
+			es: "phpv: PHP 8.5 no se ejecutó para leer sus ajustes. " +
+				"Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo.\n",
+		},
 	}
 
 	for _, tc := range tests {

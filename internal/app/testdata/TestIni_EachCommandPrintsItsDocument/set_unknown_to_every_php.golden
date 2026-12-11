@@ -1,0 +1,25 @@
+{
+  "layer": "8.5",
+  "changed": [
+    {
+      "kind": "setting",
+      "name": "nosuch.directive",
+      "value": "1"
+    }
+  ],
+  "unchanged": [],
+  "versions": [
+    {
+      "version": "8.5",
+      "written": true,
+      "skipped": []
+    }
+  ],
+  "notices": [
+    {
+      "code": "directive_unknown",
+      "name": "nosuch.directive",
+      "version": "8.5"
+    }
+  ]
+}

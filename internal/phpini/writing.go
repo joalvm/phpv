@@ -13,6 +13,10 @@ const (
 	// NoticeDLLMissing is an extension turned off in the layer of a
 	// version whose build has no DLL for it.
 	NoticeDLLMissing = "dll_missing"
+	// NoticeDirectiveUnknown is a directive set in a layer that no PHP the
+	// change reaches knows. The layer gets it all the same, as an
+	// extension that is not on yet may add it.
+	NoticeDirectiveUnknown = "directive_unknown"
 )
 
 // globalLayerName is the layer of a Writing that is the global one.
@@ -61,11 +65,12 @@ type RegeneratedVersion struct {
 
 // Notice is something a writing command tells the user next to its result.
 type Notice struct {
-	// Code is NoticeDLLMissing.
+	// Code is NoticeDLLMissing or NoticeDirectiveUnknown.
 	Code string `json:"code"`
 	// Name is the extension or directive the notice is about.
 	Name string `json:"name"`
-	// Version is the minor version the notice is about.
+	// Version is the minor version the notice is about, or "" when it is
+	// about the global layer, as a notice of an unknown directive is.
 	Version string `json:"version"`
 }
 

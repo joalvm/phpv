@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -87,7 +88,7 @@ func answer(args []string, proc process, out, errs *strings.Builder) int {
 	case inv.code == "echo 1;":
 		out.WriteString("1")
 	case strings.Contains(inv.code, settingsCall):
-		printSettings(out, cfg)
+		printSettings(out, cfg, started)
 	default:
 		fmt.Fprintf(errs, "fakephp: no answer for -r %q\n", inv.code)
 
@@ -165,10 +166,15 @@ func sortedWithoutCase(names []string) []string {
 }
 
 // printSettings prints the JSON of ini_get_all(null, false): every setting
-// PHP knows, with the value it read or its default. A directive PHP does
-// not know is not a setting, whatever the ini says.
-func printSettings(out *strings.Builder, cfg config) {
+// PHP knows, with the value it read or its default, those of the modules
+// it loaded included. A directive PHP does not know is not a setting,
+// whatever the ini says.
+func printSettings(out *strings.Builder, cfg config, started started) {
 	settings := defaultSettings()
+
+	for _, module := range started.modules {
+		maps.Copy(settings, moduleSettings()[module])
+	}
 
 	for name := range settings {
 		if value, found := cfg.directives[name]; found {

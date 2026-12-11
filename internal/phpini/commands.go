@@ -30,14 +30,15 @@ type commands struct {
 	service func() (*Service, error)
 }
 
-// Commands returns the groups of commands that change the layers: ext,
-// with enable, disable and reset. Their texts come from texts and their
-// results go through out. service builds the Service of a command when it
-// runs, not before, so the help of phpv needs no phpv folder.
+// Commands returns the groups of commands that read and change the
+// layers: ext, for the extensions, and ini, for the settings. Their texts
+// come from texts and their results go through out. service builds the
+// Service of a command when it runs, not before, so the help of phpv needs
+// no phpv folder.
 func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
 	c := commands{texts: texts, out: out, service: service}
 
-	return []*cobra.Command{c.ext()}
+	return []*cobra.Command{c.ext(), c.ini()}
 }
 
 // ErrorTable maps the errors of phpini to the code, the message and the
@@ -76,6 +77,24 @@ func ErrorTable() console.Table {
 		}),
 		console.Typed(func(e *RenameError) console.UserError {
 			return userError("php_ini_not_renamed", []any{strings.Join(e.Versions, ", ")})
+		}),
+		console.Typed(func(e *ValueError) console.UserError {
+			user := userError("value_invalid", []any{e.Directive, ruleText(e.Err)})
+			user.BadUsage = true
+
+			return user
+		}),
+		console.Typed(func(e *ReservedError) console.UserError {
+			return userError("extension_dir_reserved", []any{e.Directive})
+		}),
+		console.Typed(func(*NoActiveVersionError) console.UserError {
+			return userError("no_active_version", nil)
+		}),
+		console.Typed(func(e *UnknownDirectiveError) console.UserError {
+			return userError("directive_unknown", []any{e.Directive, e.Version})
+		}),
+		console.Typed(func(e *PHPError) console.UserError {
+			return userError("php_failed", []any{e.Version})
 		}),
 	}
 }
@@ -205,12 +224,22 @@ func (c commands) printNotices(w Writing) error {
 	}
 
 	for _, notice := range w.Notices {
-		if err := c.out.Warn(c.texts.Text("phpini.notice_"+notice.Code, notice.Version, notice.Name)); err != nil {
+		if err := c.out.Warn(c.noticeText(notice)); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// noticeText says notice in the user's language. A notice of an unknown
+// directive names only the directive; the others name the version first.
+func (c commands) noticeText(notice Notice) string {
+	if notice.Code == NoticeDirectiveUnknown {
+		return c.texts.Text("phpini.notice_"+notice.Code, notice.Name)
+	}
+
+	return c.texts.Text("phpini.notice_"+notice.Code, notice.Version, notice.Name)
 }
 
 // layerText says the layer of a Writing in a sentence.
@@ -224,10 +253,12 @@ func (c commands) layerText(layer string) string {
 
 // changedLine says one change in layer, as layerText says it.
 func (c commands) changedLine(changed ChangedName, layer string) string {
-	value := ""
-	if changed.Value != nil {
-		value = *changed.Value
+	switch {
+	case changed.Value == nil:
+		return c.texts.Text("phpini.changed_inherit", changed.Name, layer)
+	case changed.Kind == KindSetting:
+		return c.texts.Text("phpini.changed_setting", changed.Name, *changed.Value, layer)
 	}
 
-	return c.texts.Text("phpini.changed_"+value, changed.Name, layer)
+	return c.texts.Text("phpini.changed_"+*changed.Value, changed.Name, layer)
 }

@@ -1,6 +1,7 @@
 # Texts of the extension and setting commands: phpv ext list, enable,
-# disable and reset, and the errors of every command that writes a layer or
-# generates a php.ini, install and update included.
+# disable and reset, phpv ini get, set, unset and path, and the errors of
+# every command that writes a layer or generates a php.ini, install and
+# update included.
 
 ext_short = "Turn extensions on or off"
 ext_long = "phpv ext shows which extensions PHP loads in each layer, and changes them, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
@@ -20,6 +21,21 @@ cell_off = "off"
 cell_inherit = "·"
 cell_missing = "missing"
 
+ini_short = "Read and change PHP settings"
+ini_long = "phpv ini reads the settings of PHP and changes them, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
+
+ini_get_short = "Print the value PHP uses for a directive"
+ini_get_long = "phpv ini get memory_limit asks PHP, in the active version or, with --php, in that version, which value it uses, and tells which layer sets it: the layer of that version, the global layer, or the base, which is the php.ini-development of the build. A directive that no layer sets and PHP does not know stops with exit code 1."
+
+ini_set_short = "Set a directive in a layer"
+ini_set_long = "phpv ini set memory_limit 512M gives memory_limit that value in the global layer. With --php 8.5, it changes the layer of that version alone. The value is written as typed, the empty one included, and it cannot hold a line break or a double quote. phpv sets extension_dir itself. A directive that no PHP knows is written all the same, with a notice, as an extension that is not on yet may add it."
+
+ini_unset_short = "Take a directive out of a layer"
+ini_unset_long = "phpv ini unset memory_limit takes the directive out of the global layer, so it follows the base. With --php 8.5, it takes it out of the layer of that version, so it follows the global layer."
+
+ini_path_short = "Print where the layers and the php.ini are"
+ini_path_long = "phpv ini path prints the path of the global layer and, for the active version or, with --php, for that version, the paths of its layer and of its php.ini."
+
 ext_enable_short = "Turn extensions on"
 ext_enable_long = "phpv ext enable gd turns gd on in the global layer, so every installed version that has php_gd.dll loads it. With --php 8.5, it turns gd on in the layer of that version, which must have php_gd.dll. A name that no installed version has as a DLL stops the command before it writes anything."
 
@@ -34,14 +50,31 @@ layer_global = "the global layer"
 # %s is the minor version, like 8.5.
 layer_version = "the layer of PHP %s"
 
-# In each text, the first %s is the extension, like gd, and the second the
-# layer, as layer_global or layer_version say it.
+# In each text, the first %s is the extension, like gd, or the directive,
+# like memory_limit, and the last the layer, as layer_global or
+# layer_version say it. changed_setting has the value in between.
 changed_on = "%s: on in %s"
 changed_off = "%s: off in %s"
 changed_inherit = "%s: inherits again in %s"
+changed_setting = "%s: set to \"%s\" in %s"
 unchanged = "%s: unchanged in %s"
 # %s is each minor version whose php.ini was written, like 8.4, 8.5.
 regenerated = "php.ini regenerated: %s"
+
+# The base of a directive that no layer sets, as the layer of a sentence like
+# "set by the global layer".
+layer_base = "the base php.ini of the build"
+
+# The first %s is the directive, like memory_limit, the second its value
+# and the third the layer that sets it, as layer_global, layer_version or
+# layer_base say it.
+get_value = "%s = %s (set by %s)"
+
+# Each path with its name. In path_version_layer and path_php_ini, the
+# first %s is the minor version, like 8.5, and the second the path.
+path_global_layer = "global layer: %s"
+path_version_layer = "layer of PHP %s: %s"
+path_php_ini = "php.ini of PHP %s: %s"
 
 # The first %s is the minor version, like 8.5, and the other two the
 # extension, like opcache.
@@ -49,6 +82,12 @@ notice_skipped = "PHP %s skips %s, which the global layer turns on: its build ha
 # The first %s is the minor version, like 8.5, and the second the
 # extension, like opcache.
 notice_dll_missing = "PHP %s has no php_%s.dll: its layer turns the extension off all the same."
+
+# The first %s is the minor version, like 8.5, and the second the directive,
+# like memory_limit, which a layer sets and that PHP does not know.
+notice_unknown_to_php = "PHP %s does not know %s, which a layer sets: PHP does not use it until an extension that adds it is on."
+# %s is the directive. No PHP that the change reaches knows it.
+notice_directive_unknown = "No PHP that this change reaches knows %s: phpv writes it all the same, as an extension that is not on yet may add it."
 
 # What a layer file breaks, as the end of layer_invalid. Each one reads
 # after a colon.
@@ -103,3 +142,24 @@ php_ini_edited_hint = "Keep the edits with phpv ini import, or run the command a
 # %s is each minor version that kept its old php.ini, like 8.4, 8.5.
 php_ini_not_renamed = "the php.ini of PHP %s could not be replaced, so it keeps its old content"
 php_ini_not_renamed_hint = "The layer already holds the change. Close the programs that use that PHP, then change the layer again to write the php.ini"
+
+# The first %s is the directive, like memory_limit, and the second the rule
+# the value breaks, as a rule_ text says it.
+value_invalid = "the value of %s cannot be used: %s"
+value_invalid_hint = "Give the value on one line, without a double quote"
+
+# %s is the directive, like extension_dir.
+extension_dir_reserved = "%s is set by phpv itself, so no layer can change it"
+extension_dir_reserved_hint = "Each version loads its extensions from the ext folder beside its php.exe"
+
+no_active_version = "no PHP version is active"
+no_active_version_hint = "Choose one with phpv use, like phpv use 8.5, or name a version with --php"
+
+# The first %s is the directive, like memory_limit, and the second the
+# minor version, like 8.5, whose PHP does not know it.
+directive_unknown = "no layer sets %s and PHP %s does not know it"
+directive_unknown_hint = "Check the spelling, or turn on the extension that adds the directive"
+
+# %s is the minor version, like 8.5.
+php_failed = "PHP %s did not run to read its settings"
+php_failed_hint = "Run the php.exe of that version by hand to see what it prints, or install the version again"

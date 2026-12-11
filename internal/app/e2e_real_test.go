@@ -151,6 +151,135 @@ func TestRealPHP_ExtensionsTurnOnAndOffInTheLayersThatCarryThem(t *testing.T) {
 	assertGD(t, root, map[string]bool{"7.4": false, "8.4": false, "8.5": true})
 }
 
+// TestRealPHP_SettingsKeepTheCommentsAndOrderOfTheLayerFile does not call
+// t.Parallel, for the reason of the test above.
+func TestRealPHP_SettingsKeepTheCommentsAndOrderOfTheLayerFile(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv José")
+	layerFile := filepath.Join(root, "config", "global.toml")
+	layer := commentedLayer()
+
+	if err := os.MkdirAll(filepath.Dir(layerFile), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(layerFile, []byte(layer), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	installRealVersions(t, phpv, root)
+
+	// A directive of the layer changes where it is, and a new one goes at
+	// the end of its table, with every comment and every other line as it
+	// was.
+	for _, args := range [][]string{{"ini", "set", "memory_limit", "512M"}, {"ini", "set", "post_max_size", "20M"}} {
+		if got := phpv(args...); got.code != 0 {
+			t.Fatalf("phpv %s = exit %d, stderr %q, want exit 0", strings.Join(args, " "), got.code, got.stderr)
+		}
+	}
+
+	want := strings.Replace(layer, `memory_limit = "128M"`, `memory_limit = "512M"`, 1) + "post_max_size = \"20M\"\n"
+	if got, err := os.ReadFile(layerFile); err != nil || string(got) != want {
+		t.Errorf("the global layer after phpv ini set = %q, %v, want %q", got, err, want)
+	}
+
+	assertDocument(t, phpv, []string{"ini", "set", "memory_limit", "1G", "--php", "8.4"}, map[string]any{
+		"layer":     "8.4",
+		"changed":   []any{map[string]any{"kind": "setting", "name": "memory_limit", "value": "1G"}},
+		"unchanged": []any{},
+		"versions":  []any{map[string]any{"version": "8.4", "written": true, "skipped": []any{}}},
+		"notices":   []any{},
+	})
+
+	assertMemoryLimits(t, root, map[string]string{"8.4": "1G", "8.5": "512M", "7.4": "512M"})
+}
+
+// assertMemoryLimits fails the test unless PHP of each minor in root, with
+// its php.ini, reads memory_limit as want says and post_max_size as 20M.
+func assertMemoryLimits(t *testing.T, root string, want map[string]string) {
+	t.Helper()
+
+	for minor, memory := range want {
+		folder := filepath.Join(root, "versions", minor)
+
+		settings, err := phpexec.New(filepath.Join(folder, "php.exe")).Settings(t.Context(), filepath.Join(folder, "php.ini"))
+		if err != nil {
+			t.Fatalf("read the settings of PHP in %s: %v", folder, err)
+		}
+
+		if settings["memory_limit"] != memory || settings["post_max_size"] != "20M" {
+			t.Errorf("PHP %s reads memory_limit = %q and post_max_size = %q, want %q and %q",
+				minor, settings["memory_limit"], settings["post_max_size"], memory, "20M")
+		}
+	}
+}
+
+// TestRealPHP_ASettingThatBreaksPHPsStartupChangesNothing does not call
+// t.Parallel, for the reason of the test above.
+func TestRealPHP_ASettingThatBreaksPHPsStartupChangesNothing(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv José")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	installRealVersions(t, phpv, root)
+
+	before := map[string]string{"global.toml": readText(t, filepath.Join(root, "config", "global.toml"))}
+	for _, minor := range []string{"7.4", "8.4", "8.5"} {
+		before[minor] = readText(t, filepath.Join(root, "versions", minor, "php.ini"))
+	}
+
+	// date.timezone with a zone that does not exist makes PHP print a
+	// warning of its startup, and start all the same.
+	got := phpv("ini", "set", "date.timezone", "Foo/Bar")
+	if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, "PHP Startup") ||
+		!strings.Contains(got.stderr, "Invalid date.timezone value 'Foo/Bar'") {
+		t.Errorf("phpv ini set date.timezone Foo/Bar = %+v, want exit 1 and the PHP Startup line of PHP", got)
+	}
+
+	after := map[string]string{"global.toml": readText(t, filepath.Join(root, "config", "global.toml"))}
+	for _, minor := range []string{"7.4", "8.4", "8.5"} {
+		after[minor] = readText(t, filepath.Join(root, "versions", minor, "php.ini"))
+	}
+
+	if diff := cmp.Diff(before, after); diff != "" {
+		t.Errorf("the global layer and the php.ini of each version after a phpv ini set that PHP refused (-want +got):\n%s", diff)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "config", "8.5.toml")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("stat of a layer of 8.5 after a phpv ini set that PHP refused = %v, want none", err)
+	}
+}
+
+// commentedLayer returns a global layer that holds the extensions and the
+// settings of writeRealLayer, with comments of its own, and memory_limit as
+// its first setting.
+func commentedLayer() string {
+	var layer strings.Builder
+
+	layer.WriteString("# The layer of every PHP of mine.\n\n[extensions]\n# the ones I always need\n")
+
+	for _, extension := range realExtensions() {
+		fmt.Fprintf(&layer, "%s = true\n", extension)
+	}
+
+	layer.WriteString("\n[settings]\n# how much memory a script may use\nmemory_limit = \"128M\" # per script\n" + realSettings)
+
+	return layer.String()
+}
+
+// readText returns the text of the file name, and fails the test when it
+// cannot read it.
+func readText(t *testing.T, name string) string {
+	t.Helper()
+
+	data, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(data)
+}
+
 // installRealVersions installs 8.4, which phpv makes active, 8.5 and 7.4,
 // and returns the patch of each.
 func installRealVersions(t *testing.T, phpv func(args ...string) run, root string) map[string]string {
