@@ -131,6 +131,54 @@ func TestReadIni_ReadsAConditionalSectionApart(t *testing.T) {
 	}
 }
 
+func TestReadIni_TellsAConditionalSectionByItsFirstFourCharacters(t *testing.T) {
+	t.Parallel()
+
+	// PHP tells a section of a path or a host by the first four characters
+	// of its header, in any case: it needs no =, and it skips no space
+	// before them. A directive of an ordinary section applies everywhere.
+	tests := []struct {
+		header      string
+		conditional bool
+	}{
+		{header: `PATH=C:\www`, conditional: true},
+		{header: `path=C:\www`, conditional: true},
+		{header: "HOST=a.test", conditional: true},
+		{header: "HoSt=a.test", conditional: true},
+		{header: "PATHOLOGY", conditional: true},
+		{header: "hostile", conditional: true},
+		{header: "PATH", conditional: true},
+		{header: `PAT`},
+		{header: "HOS"},
+		{header: "PHP"},
+		{header: "Date"},
+		{header: "Other PATH=x"},
+		{header: ` PATH=C:\www`},
+		{header: "\tHOST=a.test"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.header, func(t *testing.T) {
+			t.Parallel()
+
+			got := readIni([]byte("[" + tc.header + "]\nmemory_limit = 2G\n"))
+
+			if tc.conditional {
+				want := []conditionalEntry{{section: tc.header, name: "memory_limit", value: "2G"}}
+				if diff := cmp.Diff(want, got.conditional, cmp.AllowUnexported(conditionalEntry{})); diff != "" || len(got.directives) != 0 {
+					t.Errorf("readIni([%s]) = directives %v, conditional (-want +got):\n%s", tc.header, got.directives, diff)
+				}
+
+				return
+			}
+
+			if want := map[string]string{"memory_limit": "2G"}; !cmp.Equal(want, got.directives) || len(got.conditional) != 0 {
+				t.Errorf("readIni([%s]) = directives %v, conditional %v, want an ordinary section: memory_limit applies everywhere", tc.header, got.directives, got.conditional)
+			}
+		})
+	}
+}
+
 func TestReadIni_ReadsWhatAGeneratedPHPIniSays(t *testing.T) {
 	t.Parallel()
 

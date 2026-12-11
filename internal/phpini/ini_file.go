@@ -90,10 +90,13 @@ func readIni(text []byte) iniFile {
 
 // conditionalSection returns header when it opens a section that PHP
 // applies only to a path or a host, as [PATH=C:\www] and [HOST=a.test] do,
-// in any case, and "" for every other section.
+// and "" for every other section. PHP tells them by the first four
+// characters of the header, in any case, with no "=" needed and no space
+// skipped before them: [PATHOLOGY] and [hostile] are conditional, and
+// [ PATH=C:\www] is an ordinary section, whose entries apply everywhere.
+// Checked with PHP 7.4.33, 8.4.28 and 8.5.13 on 2026-12-10.
 func conditionalSection(header string) string {
-	upper := strings.ToUpper(strings.TrimSpace(header))
-	if strings.HasPrefix(upper, "PATH") || strings.HasPrefix(upper, "HOST") {
+	if len(header) >= 4 && (strings.EqualFold(header[:4], "PATH") || strings.EqualFold(header[:4], "HOST")) {
 		return header
 	}
 
