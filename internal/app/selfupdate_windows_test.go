@@ -5,7 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
@@ -16,11 +17,15 @@ func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
 			t.Parallel()
 
 			m, _, exe := releaseMachine(t, "v0.1.0", "v0.1.1")
-			holdOpen(t, withLauncher(t, m, "v0.1.0"))
+			launcher := withLauncher(t, m, "v0.1.0")
 
-			start := time.Now()
+			// A run that waits the two seconds of production finds the
+			// launcher free after the trap's delay and copies it, which is
+			// the failure.
+			disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(launcher), holdOpen(t, launcher))
 			got := m.in(lang).run("self-update")
-			assertWithinBusyWait(t, start, "phpv self-update with the launcher in use")
+
+			disarm()
 
 			if got.code != 0 || got.stderr != "" {
 				t.Errorf("phpv self-update with the launcher in use = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
@@ -41,11 +46,10 @@ func TestSelfUpdate_ALauncherInUseIsNoCopyInTheDocumentAndTheVerboseRunSaysWhy(t
 
 	m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
 	launcher := withLauncher(t, m, "v0.1.0")
-	holdOpen(t, launcher)
-
-	start := time.Now()
+	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(launcher), holdOpen(t, launcher))
 	got := m.run("self-update", "--json", "--verbose")
-	assertWithinBusyWait(t, start, "phpv self-update --json with the launcher in use")
+
+	disarm()
 
 	if got.code != 0 || !strings.Contains(got.stderr, "could not copy the new phpv as the Composer launcher") || !strings.Contains(got.stderr, launcher) {
 		t.Errorf("phpv self-update --json --verbose with the launcher in use = exit %d, stderr %q, want exit 0 and the reason on stderr", got.code, got.stderr)

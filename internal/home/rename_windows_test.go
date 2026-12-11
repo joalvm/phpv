@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // heldFile writes a file that holds "old" in a folder of its own and holds
@@ -40,8 +41,11 @@ func TestHome_RenameWaitsForAHeldFileAsLongAsTheBusyWaitOfTheHome(t *testing.T) 
 func TestHome_RenameGivesUpWhenTheBusyWaitEndsAndLeavesTheFile(t *testing.T) {
 	t.Parallel()
 
-	from, to, _ := heldFile(t)
-	start := time.Now()
+	from, to, release := heldFile(t)
+
+	// A rename that waits the two seconds of production finds the file
+	// free after the trap's delay and succeeds, which is the failure.
+	defer platformtest.TrapLongWait(release)()
 
 	err := New(t.TempDir(), Options{BusyWait: 50 * time.Millisecond}).Rename(from, to)
 	if !platform.IsBusy(err) {
@@ -52,10 +56,5 @@ func TestHome_RenameGivesUpWhenTheBusyWaitEndsAndLeavesTheFile(t *testing.T) {
 
 	if _, err := os.Stat(to); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("stat %q after a refused rename = %v, want no file", to, err)
-	}
-
-	// The production wait is two seconds: a wait of 50 ms ends well before.
-	if elapsed := time.Since(start); elapsed > time.Second {
-		t.Errorf("Rename(%q) took %v with a busy wait of 50ms, want it to end with the wait", from, elapsed)
 	}
 }

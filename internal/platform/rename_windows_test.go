@@ -122,15 +122,16 @@ func TestRenameWithin_DoesNotWaitOnAnotherError(t *testing.T) {
 	t.Parallel()
 
 	missing := filepath.Join(t.TempDir(), "missing")
-	start := time.Now()
+
+	// A rename that waited on this error would find the file once it
+	// appears, and succeed: that is the failure. No clock tells that it
+	// did not wait.
+	appears := time.AfterFunc(1500*time.Millisecond, func() { _ = os.WriteFile(missing, nil, 0o600) })
+	defer appears.Stop()
 
 	err := RenameWithin(missing, missing+"-renamed", 10*time.Second)
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("renameWithin of a missing file error = %v, want one that matches fs.ErrNotExist", err)
-	}
-
-	if elapsed := time.Since(start); elapsed > 5*time.Second {
-		t.Errorf("renameWithin of a missing file took %v, want no wait", elapsed)
 	}
 }
 

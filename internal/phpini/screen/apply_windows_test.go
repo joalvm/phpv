@@ -6,9 +6,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T) {
@@ -27,13 +28,12 @@ func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T
 	key, change := gdOnGlobally()
 	m.pending[key] = change
 
-	start := time.Now()
+	// An apply that waits the two seconds of production finds the php.ini
+	// free after the trap's delay and replaces it, which is the failure.
+	disarm := platformtest.TrapLongWaitOnTemp(versionFolder(t, h, "8.4"), release)
 	m = playAndSettle(t, m, "ctrl+s")
 
-	// The php.ini gets testBusyWait, not the two seconds of production.
-	if elapsed := time.Since(start); elapsed >= time.Second {
-		t.Errorf("ctrl+s with the php.ini of 8.4 held open took %v, want milliseconds: a busy file gets %v in a test", elapsed, testBusyWait)
-	}
+	disarm()
 
 	frame := strings.Join(strings.Fields(m.View().Content), " ")
 	if !strings.Contains(frame, "the php.ini of PHP 8.4 could not be replaced") || !strings.Contains(frame, "press ctrl+s again") {

@@ -5,7 +5,6 @@ import (
 	"os"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -277,15 +276,14 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	holdOpen(t, f.home.LauncherPath())
+	release := holdOpen(t, f.home.LauncherPath())
 
-	start := time.Now()
+	// A run that waits the two seconds of production finds composer.exe
+	// free after the trap's delay and replaces it, which is the failure.
+	disarm := platformtest.TrapLongWaitOnTemp(f.home.BinDir(), release)
 	got, err := f.service().Run(t.Context())
 
-	// The launcher gets testBusyWait, not the two seconds of production.
-	if elapsed := time.Since(start); elapsed >= time.Second {
-		t.Errorf("Run() with a composer.exe in use took %v, want milliseconds: a busy file gets %v in a test", elapsed, testBusyWait)
-	}
+	disarm()
 
 	if err == nil {
 		t.Fatalf("Run() with a composer.exe in use error = nil, want an error")

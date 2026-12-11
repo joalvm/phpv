@@ -7,11 +7,12 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"golang.org/x/sys/windows"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestApplyChanges_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
@@ -25,12 +26,14 @@ func TestApplyChanges_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 
 	// A program that reads php.ini, like PHP at startup, opens it without
 	// delete sharing, and Windows refuses to replace a file open that way.
-	holdOpen(t, ini)
+	release := holdOpen(t, ini)
 
-	start := time.Now()
+	// A Service that waits the two seconds of production finds the php.ini
+	// free after the trap's delay and replaces it, which is the failure.
+	disarm := platformtest.TrapLongWaitOnTemp(versionFolder(t, h, "8.4"), release)
 	got, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
 
-	assertWithinBusyWait(t, start, "ApplyChanges(gd on) with the php.ini of 8.4 held open")
+	disarm()
 
 	renameErr, ok := errors.AsType[*RenameError](err)
 	if !ok {

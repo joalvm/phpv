@@ -11,6 +11,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // holdOpen opens path for reading, sharing reads and writes but not
@@ -74,11 +75,15 @@ func TestFile_ADestinationThatStaysBusyIsAReplaceErrorThatKeepsItAfterTheWait(t 
 	t.Parallel()
 
 	server, _ := serve(t, text(t, "a new build"))
-	dest, dir, _ := busyDestination(t)
+	dest, dir, release := busyDestination(t)
 
 	opts := fast()
 	opts.BusyWait = 50 * time.Millisecond
-	start := time.Now()
+
+	// A download that waits the two seconds of production finds the
+	// destination free after the trap's delay and replaces it, which is the
+	// failure.
+	defer platformtest.TrapLongWaitOnTemp(dir, release)()
 
 	err := New(opts).File(t.Context(), server.URL, dest, "")
 
@@ -89,10 +94,5 @@ func TestFile_ADestinationThatStaysBusyIsAReplaceErrorThatKeepsItAfterTheWait(t 
 
 	if diff := cmp.Diff(map[string]string{"php.zip": "an old build"}, files(t, dir)); diff != "" {
 		t.Errorf("File(%s, %q) left (-want +got):\n%s", server.URL, dest, diff)
-	}
-
-	// The production wait is two seconds: a wait of 50 ms ends well before.
-	if elapsed := time.Since(start); elapsed > time.Second {
-		t.Errorf("File(%s, %q) took %v with a busy wait of %v, want it to end with the wait", server.URL, dest, elapsed, opts.BusyWait)
 	}
 }

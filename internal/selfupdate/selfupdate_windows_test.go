@@ -10,10 +10,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // holdArg asks the test binary, started again, to run until it is killed.
@@ -74,15 +77,14 @@ func TestRun_AnUpdateIsDoneWhenComposerKeepsTheLauncherInUse(t *testing.T) {
 	t.Parallel()
 
 	u := newUpdate(t, "v0.1.0", "v0.1.1").withLauncher(t, "v0.1.0")
-	holdOpen(t, u.home.LauncherPath())
+	release := holdOpen(t, u.home.LauncherPath())
 
-	start := time.Now()
+	// A run that waits the two seconds of production finds the launcher
+	// free after the trap's delay and copies it, which is the failure.
+	disarm := platformtest.TrapLongWaitOnTemp(u.home.BinDir(), release)
 	got, err := u.run(t)
 
-	// The launcher gets testBusyWait, not the two seconds of production.
-	if elapsed := time.Since(start); elapsed >= time.Second {
-		t.Errorf("Run() with a launcher in use took %v, want milliseconds: a busy file gets %v in a test", elapsed, testBusyWait)
-	}
+	disarm()
 
 	want := Result{Current: "v0.1.0", Latest: ptr("v0.1.1"), Updated: true, launcherLater: true}
 	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreLauncherErr()); err != nil || diff != "" {
@@ -224,9 +226,10 @@ func programSize(t *testing.T) int64 {
 	return info.Size()
 }
 
-// holdOpen opens the file at path until the test ends: Windows refuses to
-// rename or delete a file that is open this way.
-func holdOpen(t *testing.T, path string) {
+// holdOpen opens the file at path until the test ends or the function it
+// returns is called: Windows refuses to rename or delete a file that is
+// open this way.
+func holdOpen(t *testing.T, path string) (release func()) {
 	t.Helper()
 
 	file, err := os.Open(path)
@@ -234,5 +237,8 @@ func holdOpen(t *testing.T, path string) {
 		t.Fatalf("open %s: %v", path, err)
 	}
 
-	t.Cleanup(func() { _ = file.Close() })
+	release = sync.OnceFunc(func() { _ = file.Close() })
+	t.Cleanup(release)
+
+	return release
 }

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -238,14 +237,15 @@ func TestSetup_AComposerInUseStopsItWithItsCode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	holdOpen(t, launcher)
-
 	// Windows keeps the file in use for as long as a rename retries, so
 	// the test runs phpv once, with the document, which holds the code and
-	// the text.
-	start := time.Now()
+	// the text. A run that waits the two seconds of production finds
+	// composer.exe free after the trap's delay and replaces it, which is
+	// the failure.
+	disarm := platformtest.TrapLongWaitOnTemp(bin, holdOpen(t, launcher))
 	got := m.run("setup", "--json")
-	assertWithinBusyWait(t, start, "phpv setup --json with composer.exe in use")
+
+	disarm()
 
 	if got.code != 1 || got.stderr != "" || !strings.Contains(got.stdout, `"code": "launcher_in_use"`) ||
 		!strings.Contains(got.stdout, "because Composer is running") {

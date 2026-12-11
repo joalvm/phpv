@@ -3,7 +3,6 @@ package phpini
 import (
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -17,12 +16,14 @@ func TestGenerate_APHPIniThatStaysHeldFailsAfterTheBusyWaitAndLeavesNoTemporaryF
 	ini := filepath.Join(dir, "php.ini")
 
 	writeFile(t, ini, []byte("[PHP]\n"))
-	holdOpen(t, ini)
+	release := holdOpen(t, ini)
 
-	start := time.Now()
+	// A Generate that waits the two seconds of production finds the php.ini
+	// free after the trap's delay and replaces it, which is the failure.
+	disarm := platformtest.TrapLongWaitOnTemp(dir, release)
 	_, err := s.Generate(t.Context(), "8.5", dir)
 
-	assertWithinBusyWait(t, start, "Generate(8.5) over a php.ini that stays held open")
+	disarm()
 
 	if !platform.IsBusy(err) {
 		t.Fatalf("Generate(8.5, %s) over a php.ini that stays held open error = %v, want the busy error of the rename", dir, err)

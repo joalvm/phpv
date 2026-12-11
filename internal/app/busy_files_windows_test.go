@@ -5,7 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestUse_AnotherPhpvCopyingTheLauncherDoesNotStopTheCommand(t *testing.T) {
@@ -42,12 +43,14 @@ func TestIni_APhpIniThatStaysHeldFailsAfterTheBusyWaitOfTheRun(t *testing.T) {
 
 	m := extMachine(t)
 	before := m.iniOf(t, "8.4")
-	holdOpen(t, filepath.Join(m.version("8.4"), "php.ini"))
+	release := holdOpen(t, filepath.Join(m.version("8.4"), "php.ini"))
 
-	start := time.Now()
+	// A run that waits the two seconds of production finds the php.ini
+	// free after the trap's delay and replaces it, which is the failure.
+	disarm := platformtest.TrapLongWaitOnTemp(m.version("8.4"), release)
 	got := m.run("ini", "set", "memory_limit", "512M")
 
-	assertWithinBusyWait(t, start, "phpv ini set with the php.ini of 8.4 held open")
+	disarm()
 
 	if got.code != 1 || !strings.Contains(got.stderr, "8.4") {
 		t.Errorf("phpv ini set with the php.ini of 8.4 held open = exit %d, stderr %q, want exit 1 and a message that names 8.4", got.code, got.stderr)
