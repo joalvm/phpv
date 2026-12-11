@@ -300,7 +300,9 @@ func assertFails(t *testing.T, m machine, exe string, tc failureCase) {
 		t.Errorf("phpv self-update --json = exit %d, stderr %q, want exit 1 and nothing on stderr", got.code, got.stderr)
 	}
 
-	assertGolden(t, strings.ReplaceAll(got.stdout, m.releasesURL, "<url>"))
+	// The architecture is the one of the machine that runs the test.
+	document := strings.ReplaceAll(strings.ReplaceAll(got.stdout, m.releasesURL, "<url>"), runtime.GOARCH, "<arch>")
+	assertGolden(t, document)
 
 	if data, err := os.ReadFile(exe); err != nil || string(data) != oldPhpv {
 		t.Errorf("phpv.exe holds %q, %v after a failed update, want %q", data, err, oldPhpv)

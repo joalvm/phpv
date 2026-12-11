@@ -1,7 +1,7 @@
 {
   "error": {
     "code": "checksum_mismatch",
-    "message": "<url>/download/v0.1.1/phpv_0.1.1_windows_amd64.zip does not match its SHA-256 checksum",
+    "message": "<url>/download/v0.1.1/phpv_0.1.1_windows_<arch>.zip does not match its SHA-256 checksum",
     "hint": "Run the command again, and if it fails again, check that no proxy changes the downloads"
   }
 }
