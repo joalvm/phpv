@@ -599,7 +599,7 @@ After the migration, `php -m` and `ini_get_all()` of every version match the val
 - **Errors.** Without `current\php.exe`, the launcher stops with exit code 1 and says that no PHP version is active, with `phpv use` as the way out. Without `composer.phar`, it stops with exit code 1 and names `phpv composer install`. Both read like every phpv error, in the user's language, as text: the launcher has no `--json`.
 - **Ctrl+C.** The launcher ignores Ctrl+C and lets PHP handle it, so Composer stops cleanly and no "Terminate batch job" question appears. Go's `os/signal` documents that a Windows program that calls `Notify` for `os.Interrupt` does not exit on Ctrl+C (pkg.go.dev/os/signal, section Windows).
 - **Every shell.** cmd, PowerShell and Git Bash all find `composer.exe`.
-- **Stale copy.** Before every command, phpv compares `bin\.launcher-version` with its own version, and copies itself again as `phpv setup` does when they differ. It does nothing when `bin\composer.exe` does not exist, when phpv runs as the launcher, when the command is `phpv doctor`, which changes nothing, or when its own version is not a release: a release is exactly `vMAJOR.MINOR.PATCH`, as `phpv --version` prints it in a build from a tag, so a pseudo-version or `(devel)` is not. A copy that fails, because Composer is running, is tried again at the next command and never stops the command; `phpv doctor` reports a stale launcher. So a Scoop upgrade refreshes the launcher on the next `phpv` command.
+- **Stale copy.** Before a command runs, phpv compares `bin\.launcher-version` with its own version, and copies itself again as `phpv setup` does when they differ. It does nothing when `bin\composer.exe` does not exist, when phpv runs as the launcher, when the command is `phpv setup`, which copies the launcher itself, or `phpv doctor`, which changes nothing, or when its own version is not a release: a release is exactly `vMAJOR.MINOR.PATCH` with no leading zero, as `phpv --version` prints it in a build from a tag, so a pseudo-version or `(devel)` is not. The `--help` flag, an error in the flags or the arguments, and the text of a double click stop before the command runs, so they refresh nothing. A copy that fails, because Composer is running, is tried again at the next command and never stops the command; `phpv doctor` reports a stale launcher. So a Scoop upgrade refreshes the launcher on the next `phpv` command.
 
 ### Install and update
 
@@ -699,7 +699,7 @@ phpv config                                       active: 8.5
 
 ### Releases
 
-A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at `v0.1.0`.
+A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at `v0.1.0`. Only a tag that is a release, exactly `vMAJOR.MINOR.PATCH` with no leading zero, publishes: the release job stops any other `v*` tag, like `v0.1.0-rc.1`, before it publishes anything.
 
 - GoReleaser builds `phpv.exe` from the tag for Windows on `amd64` and `arm64`, and publishes:
   - `phpv_<version>_windows_amd64.zip` and `phpv_<version>_windows_arm64.zip`, each with `phpv.exe`, `LICENSE` and `NOTICE`, where `<version>` is the tag without its `v`;
@@ -709,7 +709,7 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
 - Linux and macOS binaries are compiled in CI but published only after sub-project 4.
 - The `phpv.exe` of a release carries the tag as its module version, which `phpv --version` prints. A release whose binary does not fails before it publishes anything, and the snapshot build of every pull request fails when its binary carries no version.
 - The changelog comes from Conventional Commits: `feat` under Features, `fix` under Fixes, and the rest under Other.
-- GoReleaser writes the Scoop manifest to the `bucket` folder of `github.com/joalvm/scoop-bucket`, with a fine-grained token limited to that repository and kept in the secret `SCOOP_BUCKET_TOKEN`. The manifest's notes say to run `phpv setup`.
+- GoReleaser writes the Scoop manifest to the `bucket` folder of `github.com/joalvm/scoop-bucket`, with a fine-grained token limited to that repository and kept in the secret `SCOOP_BUCKET_TOKEN`. When Scoop installs phpv, the manifest prints a line that says to run `phpv setup`: the Scoop manifest of GoReleaser has no field for notes.
 
 ### Install
 
