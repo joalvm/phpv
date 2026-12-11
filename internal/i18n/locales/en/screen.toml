@@ -58,6 +58,21 @@ key_quit_now = "quit at once and drop the pending changes"
 # not applied. %d is how many.
 quit_pending = "pending changes: %d. Press q again to drop them and quit"
 
+# Shown beside the spinner while ctrl+s applies the pending changes.
+applying = "Applying the changes"
+
+# What ctrl+s tells in the line under the grid when it ends. %s is the
+# versions whose php.ini it regenerated, like 8.4, 8.5. nothing_changed is
+# said when no php.ini needed regenerating.
+applied = "Applied. php.ini regenerated: %s"
+nothing_changed = "Nothing to apply: every php.ini already matches the layers"
+
+# The hints of three errors, in place of the ones of the command line, which
+# tell the user to run the command again. Keep the key and command names.
+hint_edited = "Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them"
+hint_not_renamed = "The layer already holds the change. Close the programs that use that PHP, then press ctrl+s again to write the php.ini"
+hint_locked = "Wait until it ends, then press ctrl+s again"
+
 # Added to the line under the grid while changes are not applied. %d is how
 # many. Keep the key names.
 pending = "pending changes: %d   ctrl+s: apply   esc: drop"

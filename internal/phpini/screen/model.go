@@ -97,6 +97,10 @@ type model struct {
 	// edit is the text input over a cell of Settings, when one is open.
 	edit editor
 
+	// applying is true from ctrl+s until the layers are read again, and
+	// the spinner turns meanwhile.
+	applying bool
+
 	// confirmQuit is true after q asked to drop the pending changes.
 	confirmQuit bool
 

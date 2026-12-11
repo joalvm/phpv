@@ -20,6 +20,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.tick(msg)
 	case loadedMsg:
 		return m.read(msg)
+	case applyMsg:
+		return m.applied(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg)
 	case tea.PasteMsg:
@@ -29,9 +31,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// tick turns the spinner, while the layers are being read.
+// tick turns the spinner, while the layers are being read or the changes
+// applied.
 func (m model) tick(msg spinner.TickMsg) (tea.Model, tea.Cmd) {
-	if m.loaded {
+	if m.loaded && !m.applying {
 		return m, nil
 	}
 
@@ -42,13 +45,25 @@ func (m model) tick(msg spinner.TickMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-// read takes the layers that were read. An error ends the screen: Run
-// returns it, and the command prints it as any other error.
+// read takes the layers that were read. On opening, an error ends the
+// screen: Run returns it, and the command prints it as any other error.
+// After an apply, which wrote every pending change, the pending changes
+// clear, and an error shows in the footer and ends nothing.
 func (m model) read(msg loadedMsg) (tea.Model, tea.Cmd) {
-	if msg.err != nil {
+	if msg.err != nil && !m.loaded {
 		m.err = msg.err
 
 		return m, tea.Quit
+	}
+
+	m.applying = false
+
+	clear(m.pending)
+
+	if msg.err != nil {
+		m.status = m.failure(msg.err)
+
+		return m.fit(), nil
 	}
 
 	m.loaded = true
@@ -61,8 +76,14 @@ func (m model) read(msg loadedMsg) (tea.Model, tea.Cmd) {
 // press applies a key. ctrl+c quits at once, and q quits too, after asking
 // when changes are pending; any other key cancels that question. While the
 // user edits a cell or types a filter, every key but ctrl+c belongs to
-// that. The reason of a refusal lasts until the next key.
+// that, and while the changes apply, no other key does anything. The
+// reason of a refusal, or the result of an apply, lasts until the next
+// key.
 func (m model) press(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.applying && !key.Matches(msg, m.keys.quitNow) {
+		return m, nil
+	}
+
 	m.status = status{}
 
 	switch {
@@ -77,6 +98,10 @@ func (m model) press(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 
 	m.confirmQuit = false
+
+	if key.Matches(msg, m.keys.apply) && !m.showHelp {
+		return m.startApply()
+	}
 
 	return m.command(msg).fit(), nil
 }

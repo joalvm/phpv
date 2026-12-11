@@ -140,13 +140,26 @@ func startScreen(t *testing.T, lang i18n.Lang, width, height int) *teatest.TestM
 	t.Helper()
 
 	_, service := newService(t)
-	opts := options(t, service, lang)
-	tm := teatest.NewTestModel(t, New(context.Background(), opts), teatest.WithInitialTermSize(width, height))
 
-	head := opts.Translator.Text("screen.column_extension")
-	teatest.WaitFor(t, tm.Output(), func(out []byte) bool { return bytes.Contains(out, []byte(head)) }, teatest.WithDuration(testWait))
+	return startProgram(t, options(t, service, lang), width, height)
+}
+
+// startProgram starts a screen with opts in a terminal of width by height,
+// and returns it once it shows the grid.
+func startProgram(t *testing.T, opts Options, width, height int) *teatest.TestModel {
+	t.Helper()
+
+	tm := teatest.NewTestModel(t, New(context.Background(), opts), teatest.WithInitialTermSize(width, height))
+	waitFor(t, tm, opts.Translator.Text("screen.column_extension"))
 
 	return tm
+}
+
+// waitFor waits until the output of the program holds text.
+func waitFor(t *testing.T, tm *teatest.TestModel, text string) {
+	t.Helper()
+
+	teatest.WaitFor(t, tm.Output(), func(out []byte) bool { return bytes.Contains(out, []byte(text)) }, teatest.WithDuration(testWait))
 }
 
 // press returns the key press of name: a letter or a sign as itself, and
@@ -181,6 +194,19 @@ func press(name string) tea.KeyPressMsg {
 // windowSize returns the message that tells the screen its new size.
 func windowSize(width, height int) tea.WindowSizeMsg {
 	return tea.WindowSizeMsg{Width: width, Height: height}
+}
+
+// waitInOrder waits until the output of the program holds first and, after
+// it, then. A screen that shows a result and, once it is done, its keys
+// again, is ready for more keys only after the second.
+func waitInOrder(t *testing.T, tm *teatest.TestModel, first, then string) {
+	t.Helper()
+
+	teatest.WaitFor(t, tm.Output(), func(out []byte) bool {
+		at := bytes.Index(out, []byte(first))
+
+		return at >= 0 && bytes.Contains(out[at:], []byte(then))
+	}, teatest.WithDuration(testWait))
 }
 
 // finish waits for the screen to end and returns its last model.

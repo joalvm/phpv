@@ -41,6 +41,10 @@ func (m model) frame() string {
 	}
 
 	lines = append(lines, footer...)
+	if m.height > 0 && len(lines) > m.height {
+		lines = lines[len(lines)-m.height:]
+	}
+
 	for i, line := range lines {
 		lines[i] = lipgloss.NewStyle().MaxWidth(m.width).Render(strings.TrimRight(line, " "))
 	}
@@ -158,13 +162,20 @@ func (m model) helpLines() []string {
 }
 
 // footer returns the lines under the grid: a blank line, then the basic
-// keys of the tab, or the question of a q with changes pending, then how
-// many changes are pending, and last the status, wrapped to the width of
-// the terminal.
+// keys of the tab, or the question of a q with changes pending, or the
+// spinner while the changes apply, then how many changes are pending, and
+// last the status, wrapped to the width of the terminal.
 func (m model) footer() []string {
-	lines := append([]string{""}, m.wrapped(m.keysText(), toneNone)...)
-	if len(m.pending) > 0 && !m.confirmQuit {
+	lines := []string{""}
+
+	switch {
+	case m.applying:
+		lines = append(lines, m.wrapped(m.spinner.View()+" "+m.text("screen.applying"), toneNone)...)
+	case len(m.pending) > 0 && !m.confirmQuit:
+		lines = append(lines, m.wrapped(m.keysText(), toneNone)...)
 		lines = append(lines, m.wrapped(m.text("screen.pending", len(m.pending)), toneNone)...)
+	default:
+		lines = append(lines, m.wrapped(m.keysText(), toneNone)...)
 	}
 
 	if m.status.text != "" {

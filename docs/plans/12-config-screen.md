@@ -224,7 +224,7 @@ tested internal/phpini/screen/settings.go
 matches internal/i18n/locales/en/screen.toml /^edit_double_quote = /
 ```
 
-### [ ] Task 5: apply with ctrl+s
+### [x] Task 5: apply with ctrl+s
 
 **Goal.** `ctrl+s` applies every pending change of both tabs in one step, and the screen tells what came of it.
 
@@ -282,3 +282,12 @@ file internal/app/e2e_real_config_test.go
 - Task 4: `footer_edit` and `footer_search` are mine: the line of keys under the grid changes while an edit or a search is open, so the user sees which keys still work. `status` is the line under the keys that says why a key was refused or what came of it, and it clears at the next key; task 5 uses it for the result of an apply.
 - Task 4: `delete` on a cell that already inherits changes nothing, and on one that a pending change gave a value, it makes the cell inherit again, so it is no change when the layer inherits too. `enter` and `delete` do nothing on Extensions, nor while the list of keys is open.
 - Task 4: in the full run that closed this task, `TestIniEdit_EachErrorHasItsExitCodeAndText/version_not_installed` (`internal/app/ini_edit_test.go:344`) failed once, after a 10 second wait for the lock of its phpv folder, while the other packages ran; alone and with its whole package it passed. It belongs to part 09 and was left as it is.
+- Task 5: while an apply runs every key but `ctrl+c` is dropped, not queued, and so is a paste. The spinner and its text stay under the grid until the layers are read again, not only until `ApplyChanges` returns, so the keys come back with the new grid.
+- Task 5: the pending changes clear when the read after the apply ends, not when the apply returns. A read that fails after a good apply therefore clears them and shows the error of the read, with the screen as it was.
+- Task 5: `ctrl+s` does nothing while an edit or a search is open, since those keys go to the text, and while the list of keys is open, which only `?` and `esc` close. The spec does not say.
+- Task 5: the footer of a failure reads `message. hint.`, the text `console.Describe` gives for the command line without its `phpv: ` prefix, in red. For `php_ini_edited`, `php_ini_not_renamed` and the lock, the hint of the screen (`hint_edited`, `hint_not_renamed`, `hint_locked`) replaces the one of the command line. `phpini.ErrorTable()` does not map `*home.LockedError`, which only `versions.ErrorTable` does, so the screen shows that message when `app` passes its whole table, as it does; with `phpini.ErrorTable()` alone the error reads as an unexpected one, with its hint of the screen.
+- Task 5: a change reaches `ApplyChanges` as one `phpini.Change` per touched layer, the global layer first and then each version in the order of the columns; the edits of a layer are ordered by tab and name. A cell that a pending change turns back to inherit is a `RemoveExtension` or a `RemoveSetting`.
+- Task 5: the success line is `Applied. php.ini regenerated: 8.4, 8.5` and the one for no change `Nothing to apply: every php.ini already matches the layers`; the extensions that a build skips for lack of a DLL are not named there, as the screen shows them in their cell. The failed rename keeps the pending changes only until the read, because the layers already hold them.
+- Task 5: a footer taller than the terminal keeps its last lines, the status of the apply, and the body gives up rows first.
+- Task 5: the real end-to-end tests install the same three builds as the others, so the shared folder of cached zips is not trimmed, and they run through `screen.New` at 200 by 30 so that a long line of PHP wraps little. The one of the failed check reads the `PHP Startup` line from the output of the program and not from its last frame, because the key that quits clears the line. `internal/app/app_test.go` declares `-update` only when teatest has not, as the import of teatest in the end-to-end file declares it first.
+- Task 5: the test of the failed rename holds `php.ini` open with `FILE_SHARE_READ|FILE_SHARE_WRITE` and no delete sharing, and takes about 2 seconds, the time that `ApplyChanges` retries a rename. The screen was never driven on a real console by hand: its tests are teatest and in-process, and the real end-to-end tests run it through teatest as well.

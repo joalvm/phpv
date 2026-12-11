@@ -16,7 +16,12 @@ func TestMain(m *testing.M) {
 	// again.
 	platformtest.RunIfFakeEditor()
 
-	flag.Bool("update", false, "rewrite the golden files of the tests")
+	// teatest, which the real tests of the screen import, declares the same
+	// flag.
+	if flag.Lookup("update") == nil {
+		flag.Bool("update", false, "rewrite the golden files of the tests")
+	}
+
 	m.Run()
 }
 

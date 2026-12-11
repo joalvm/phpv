@@ -58,6 +58,21 @@ key_quit_now = "salir ya y descartar los cambios pendientes"
 # not applied. %d is how many.
 quit_pending = "cambios pendientes: %d. Pulsa q otra vez para descartarlos y salir"
 
+# Shown beside the spinner while ctrl+s applies the pending changes.
+applying = "Aplicando los cambios"
+
+# What ctrl+s tells in the line under the grid when it ends. %s is the
+# versions whose php.ini it regenerated, like 8.4, 8.5. nothing_changed is
+# said when no php.ini needed regenerating.
+applied = "Aplicado. php.ini regenerado: %s"
+nothing_changed = "Nada que aplicar: cada php.ini ya coincide con las capas"
+
+# The hints of three errors, in place of the ones of the command line, which
+# tell the user to run the command again. Keep the key and command names.
+hint_edited = "Conserva las ediciones con phpv ini import, o abre la pantalla otra vez con phpv config --force para sobrescribirlas"
+hint_not_renamed = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y pulsa ctrl+s otra vez para escribir el php.ini"
+hint_locked = "Espera a que termine y pulsa ctrl+s otra vez"
+
 # Added to the line under the grid while changes are not applied. %d is how
 # many. Keep the key names.
 pending = "cambios pendientes: %d   ctrl+s: aplicar   esc: descartar"

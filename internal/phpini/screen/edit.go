@@ -145,6 +145,10 @@ func (m model) keepEdit() model {
 // pasted applies a paste: into the editor while it is open, which refuses a
 // text with a line break, and into the filter while it is typed.
 func (m model) pasted(msg tea.PasteMsg) model {
+	if m.applying {
+		return m
+	}
+
 	m.status = status{}
 
 	switch {
