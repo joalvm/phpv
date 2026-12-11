@@ -40,9 +40,21 @@ func Build(tb testing.TB) string {
 
 // fakePHP returns the path of the fake PHP under root, and builds it there
 // first when no build of its source is there yet. It builds in a temp
-// folder of its own and moves the result into place, so no test runs half
-// a build, and builds that run at the same time each move a whole fake.
+// folder of its own and puts the result in place with a hard link, which
+// fails when the name is taken: the first whole build that lands is the
+// one every process uses, and a fake in place is never replaced. No test
+// runs half a build, and none reads a file that a later build replaces,
+// which Windows refuses to do while a process reads it.
 func fakePHP(ctx context.Context, root string) (string, error) {
+	return buildFake(ctx, root, compile)
+}
+
+// compiler builds the fake PHP from files into the folder work.
+type compiler func(ctx context.Context, files map[string][]byte, work string) error
+
+// buildFake is fakePHP with the compiler that builds the fake, so a test
+// decides when a build ends.
+func buildFake(ctx context.Context, root string, build compiler) (string, error) {
 	files, err := sources()
 	if err != nil {
 		return "", err
@@ -66,15 +78,15 @@ func fakePHP(ctx context.Context, root string) (string, error) {
 
 	defer func() { _ = os.RemoveAll(work) }()
 
-	if err := compile(ctx, files, work); err != nil {
+	if err := build(ctx, files, work); err != nil {
 		return "", err
 	}
 
-	// On Windows, a fake that a test is running cannot be replaced. It
+	// A build that lost the race finds the name taken. The fake there
 	// comes from the same source, so it serves as well as this build.
-	if err := os.Rename(filepath.Join(work, executable), exe); err != nil {
+	if err := os.Link(filepath.Join(work, executable), exe); err != nil {
 		if _, statErr := os.Stat(exe); statErr != nil {
-			return "", fmt.Errorf("move the fake PHP into place: %w", err)
+			return "", fmt.Errorf("put the fake PHP in place with a hard link: %w", err)
 		}
 	}
 
