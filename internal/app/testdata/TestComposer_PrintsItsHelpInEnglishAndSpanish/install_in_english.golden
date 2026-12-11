@@ -1,0 +1,11 @@
+phpv composer install downloads the newest stable release of Composer from getcomposer.org, checks it against the SHA-256 checksum that getcomposer.org publishes, and writes composer\composer.phar in the phpv folder. When composer.phar is there already, phpv says so and downloads nothing.
+
+Usage:
+  phpv composer install [flags]
+
+Global flags:
+  -h, --help       Show the help of a command
+      --json       Print the result, or the error, as JSON on stdout
+      --no-color   Print without color, as does a NO_COLOR variable that is not empty
+      --verbose    Show the full chain of an error
+      --yes        Answer yes to every question

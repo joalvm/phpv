@@ -121,7 +121,7 @@ The `--json` result of `phpv composer update`:
 
 ## Tasks
 
-### [ ] Task 1: the release list and phpv composer install
+### [x] Task 1: the release list and phpv composer install
 
 **Goal.** `phpv composer install` downloads the newest stable Composer into `composer.phar`, checked against its checksum, and downloads nothing when the file is there.
 
@@ -324,3 +324,5 @@ matches internal/app/e2e_real_composer_test.go /"sync"/
 ```
 
 ## Debts
+
+- Task 1 needs the rule of a version without suffix and the choice of the highest version, which the plan puts in `version.go` of task 2. `internal/composer/releases.go` holds `versionNumbers` and `newer` until task 2 builds `version.go` and moves them there.

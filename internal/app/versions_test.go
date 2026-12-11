@@ -19,13 +19,14 @@ import (
 )
 
 // machine is what a run of a version command finds: the phpv folder, the
-// PATH, the language, the base URL of the PHP builds, the VC++ runtime of
-// Windows, and the terminal.
+// PATH, the language, the base URLs of the PHP builds and of Composer, the
+// VC++ runtime of Windows, and the terminal.
 type machine struct {
 	root         string
 	path         string
 	lang         string
 	downloadsURL string
+	composerURL  string
 
 	// windows is the VC++ runtime of the machine and its installer: one
 	// that serves every PHP when it is nil.
@@ -143,6 +144,7 @@ func (m machine) run(args ...string) run {
 		VerifySignature: windows.verifySignature,
 		RunElevated:     windows.runElevated,
 		DownloadsURL:    m.downloadsURL,
+		ComposerURL:     m.composerURL,
 		VCRuntimeURL:    windows.url,
 		Download:        download.Options{Backoff: time.Millisecond},
 	}

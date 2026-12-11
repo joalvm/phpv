@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "checksum_mismatch",
+    "message": "<url>/download/2.11.4/composer.phar does not match its SHA-256 checksum",
+    "hint": "Run the command again, and if it fails again, check that no proxy changes the downloads"
+  }
+}

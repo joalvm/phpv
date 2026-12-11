@@ -9,6 +9,7 @@ import (
 	"io"
 	"slices"
 
+	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
@@ -74,6 +75,11 @@ type Deps struct {
 	// means Microsoft's; a test gives its fake server.
 	VCRuntimeURL string
 
+	// ComposerURL is the base URL of getcomposer.org, where the release
+	// list and the files of Composer sit. Empty means getcomposer.org; a
+	// test gives its fake server.
+	ComposerURL string
+
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
 	Download download.Options
@@ -102,13 +108,27 @@ func Run(deps Deps) int {
 // errorTable maps the errors that every command shares, like a phpv
 // folder that no variable names, and then the errors of each feature.
 // phpini comes after versions, whose rows read an error of the phpv
-// folder or of a version name first.
+// folder or of a version name first, and composer comes last, after the
+// rows of versions for a lock and a checksum that read right for it too.
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 	}
 
-	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable())
+	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
+}
+
+// composerService returns what builds the Service of the composer commands
+// from deps when one of them runs.
+func composerService(deps Deps) func() (*composer.Service, error) {
+	return func() (*composer.Service, error) {
+		root, err := home.Resolve(deps.Getenv)
+		if err != nil {
+			return nil, err
+		}
+
+		return composer.New(home.New(root, home.Options{}), download.New(deps.Download), deps.ComposerURL), nil
+	}
 }
 
 // phpiniService returns what builds the Service of the ext and ini

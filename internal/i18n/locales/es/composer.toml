@@ -1,0 +1,25 @@
+# Texts of the composer commands: phpv composer install, with the
+# release list and the checksums of getcomposer.org that it reads.
+
+composer_short = "Gestiona el composer.phar que phpv mantiene"
+composer_long = "phpv composer gestiona el composer.phar que phpv guarda en la carpeta de phpv: phpv composer install descarga la última versión estable de Composer cuando falta composer.phar."
+
+composer_install_short = "Descarga composer.phar si falta"
+composer_install_long = "phpv composer install descarga la última versión estable de Composer desde getcomposer.org, la comprueba con la suma SHA-256 que getcomposer.org publica y escribe composer\\composer.phar en la carpeta de phpv. Si composer.phar ya está, phpv lo dice y no descarga nada."
+
+# %s is the URL of the file of Composer that phpv downloads.
+downloading = "Descargando %s."
+# The first %s is the release installed, like 2.11.4, and the second the
+# path of composer.phar.
+install_done = "Composer %s instalado en %s."
+# %s is the path of the composer.phar that is there.
+install_present = "Composer ya está instalado en %s. Ejecuta phpv composer update para obtener su última versión."
+
+# %s is the URL of the release list, or of a checksum, that breaks the
+# rules of the release list.
+composer_releases_invalid = "%s no es lo que getcomposer.org publica para sus versiones"
+composer_releases_invalid_hint = "Vuelve a intentarlo más tarde y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"
+
+# %s is the URL that phpv could not download.
+download_failed = "no se pudo descargar %s"
+download_failed_hint = "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"

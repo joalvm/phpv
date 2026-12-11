@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "download_failed",
+    "message": "could not download <url>/download/2.11.4/composer.phar",
+    "hint": "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
+  }
+}

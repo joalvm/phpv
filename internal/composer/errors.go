@@ -1,0 +1,33 @@
+package composer
+
+import "fmt"
+
+// downloadError reports what phpv could not download from getcomposer.org,
+// the release list, a checksum or a file, with the error of the download.
+type downloadError struct {
+	url string
+	err error
+}
+
+// Error names the URL and the cause.
+func (e *downloadError) Error() string {
+	return fmt.Sprintf("download %s: %v", e.url, e.err)
+}
+
+// Unwrap returns the error of the download, so a checksum that does not
+// match still reads as one.
+func (e *downloadError) Unwrap() error {
+	return e.err
+}
+
+// releasesError reports a release list or a checksum that breaks the rules
+// of the release list: what getcomposer.org sent is not what phpv reads.
+type releasesError struct {
+	url    string
+	reason string
+}
+
+// Error names the URL and what is wrong with it.
+func (e *releasesError) Error() string {
+	return fmt.Sprintf("%s breaks the rules of the release list: %s", e.url, e.reason)
+}
