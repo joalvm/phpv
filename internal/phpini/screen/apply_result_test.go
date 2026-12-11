@@ -2,6 +2,7 @@ package screen
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -56,7 +57,7 @@ func TestApply_WithNothingPendingOverAHandEditedPHPIniClaimsNoMatch(t *testing.T
 		t.Errorf("the footer over a hand-edited php.ini claims it matches the layers:\n%s", frame)
 	}
 
-	ini := versionFolder(t, h, "8.5") + `\php.ini`
+	ini := filepath.Join(versionFolder(t, h, "8.5"), "php.ini")
 	if text, err := os.ReadFile(ini); err != nil || !strings.Contains(string(text), "; mine") {
 		t.Errorf("the php.ini of 8.5 = %q, %v, want the hand edit kept", text, err)
 	}
