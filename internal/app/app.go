@@ -120,6 +120,12 @@ type Deps struct {
 	// counter. phpv setup stops without it.
 	Broadcast func() error
 
+	// ExplainDoubleClick makes a run give cobra the text that a double click
+	// on phpv.exe shows. cobra keeps that text in package variables, which
+	// only the real process may write: a test leaves it false, so its
+	// parallel runs share no variable. cmd/phpv sets it.
+	ExplainDoubleClick bool
+
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
 	Download download.Options
@@ -141,6 +147,10 @@ func Run(deps Deps) int {
 
 	translator := newTranslator(deps)
 	out := newConsole(deps, readGlobalFlags(args), translator)
+
+	if deps.ExplainDoubleClick {
+		explainDoubleClick(translator)
+	}
 
 	refreshLauncher(deps, out)
 

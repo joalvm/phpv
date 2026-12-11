@@ -226,7 +226,7 @@ matches internal/i18n/locales/en/setup.toml /^old_script = /
 file internal/app/e2e_real_setup_test.go
 ```
 
-### [ ] Task 5: a double click on phpv.exe
+### [x] Task 5: a double click on phpv.exe
 
 **Goal.** Started from Explorer, phpv says in the user's language that it is a command-line tool, and names `phpv setup` and `phpv --help`.
 
@@ -271,3 +271,6 @@ matches internal/app /MousetrapHelpText/
 - Task 4, open reading: any artifact starts `Migrate`, which acts on every `php.ini` without a `phpv-hash` line, as step 1 of the spec says, so a machine with only the old `PATH` entry imports the `php.ini` files that carry the PowerShell block.
 - Task 4, open reading: the real end-to-end test installs phpv in an ASCII folder. PHP reads the absolute `extension_dir` of the PowerShell `php.ini` through the ANSI functions, so in a folder like `phpv José` it would load no extension before the migration, and the test would compare nothing. It compares `php -m` and `ini_get_all()` of each version except `extension_dir`, which phpv sets to `ext` and a layer cannot change.
 - Task 4, open reading: `realPHPVIn` of the real end-to-end helpers takes optional changes to `app.Deps`, so the test sets the throwaway key, the running binary and the broadcast counter without a second helper.
+- Task 5, open reading: `app.Deps.ExplainDoubleClick` is new, and `cmd/phpv` sets it. cobra keeps the text of a double click in package variables that its own hook reads in every run on Windows, so a run that wrote them would race with the parallel runs of the tests under `go test -race`. Only a run with the field set writes them, and the tests that set it do not call `t.Parallel`. cobra still detects Explorer, prints the text and exits, so no command, `phpv setup` included, runs on a double click.
+- Task 5, open reading: the text of the key `app.mousetrap` holds no final line break, and `explainDoubleClick` adds the one that cobra does not. `MousetrapDisplayDuration` is set to five seconds, which is also cobra's default, so the spec's figure does not depend on it.
+- Task 5, not run: no gcc on the machine of this part, so the race detector never ran here, and the double click itself, which needs Explorer, was not exercised: tests check what cobra receives.
