@@ -251,13 +251,24 @@ phpv self-update                update phpv itself; see Distribution
 
 Commands take a minor version, like `8.5`, never a patch.
 
-`phpv doctor` reports:
+`phpv doctor` runs the checks below, in this order. It prints one line per check: its result, `ok`, `problem` or `skipped`, and what it found. A problem adds a line that says how to fix it.
 
-- another `php.exe` or `composer` earlier in the `PATH`;
-- a missing or old VC++ runtime;
-- a `php.ini` that was edited by hand;
-- a stale `composer.exe` launcher;
-- `ext-*` that the project in the current folder needs and the active version does not load.
+- **Read only.** It changes nothing, takes no lock and downloads nothing.
+- **Exit code.** It exits 1 when a check finds a problem, after the whole report and with no error line, and 0 otherwise.
+- **`--json`.** The report is the output, with `--json` too.
+- **A check that cannot run** is a problem with the error's message, so one broken check never hides the others.
+
+| Check | `id` | A problem when | The fix it names | Skipped when |
+|---|---|---|---|---|
+| PHP in the `PATH` | `php_in_path` | The first `php` program that the terminal's `PATH` finds, as `phpv setup` finds them, is not `%PHPV_HOME%\current\php.exe`, or there is none. | For another PHP: remove its folder from the `PATH`, or uninstall it; the system `PATH` needs an administrator. For none: open a new terminal when the user `PATH` already holds `current`, and run `phpv setup` otherwise. | No version is active. |
+| Composer in the `PATH` | `composer_in_path` | The first `composer` program is not `%PHPV_HOME%\bin\composer.exe`. | As for PHP. Composer-Setup puts its `composer.bat` in the system `PATH`, and its uninstaller removes it. | `bin\composer.exe` does not exist. |
+| The launcher | `launcher` | `bin\composer.exe` does not exist, or `bin\.launcher-version` differs from phpv's version. | Run `phpv setup`, with Composer closed. | phpv's version is not a release ([The launcher](#the-launcher)). |
+| VC++ runtime | `vc_runtime` | An installed version needs a newer runtime than the installed one, or none is installed. | Install the runtime from Microsoft's link. | No version is installed. |
+| The `php.ini` that PHP reads | `php_ini_read` | `php --ini` of the active version, run as a shell runs it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files. | Another file: unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
+| Edited `php.ini` | `php_ini_edited` | The `php.ini` of an installed version was edited by hand. | `phpv ini import` keeps the edits in a layer; `--force` on the next change discards them. | No version is installed. |
+| The project's extensions | `project_extensions` | The `composer.json` or `composer.lock` of the working folder asks for an `ext-*` that `php -m` of the active version, run as a shell runs it, does not list. | `phpv ext sync` turns on the ones whose DLL the build has; the others need PECL. | No version is active, or the folder has neither file. |
+
+`PHPRC` and `PHP_INI_SCAN_DIR` reach every PHP that a terminal runs, `composer` included, and phpv leaves them in place when it runs PHP as a shell does. So phpv does not remove them: `php_ini_read` names them when they change what PHP reads.
 
 ### Extensions
 

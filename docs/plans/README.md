@@ -110,9 +110,9 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 
 - **Delivers:** `phpv doctor`, which reports another `php.exe` or `composer` earlier in the `PATH`, a missing or old VC++ runtime, a `php.ini` edited by hand, a stale launcher, and the extensions the current project needs and the active version lacks.
 - **For users:** one command explains why PHP or Composer misbehaves.
+- **Plan:** [13-doctor.md](13-doctor.md)
 - **Needs:** 11.
-- **Status:** `no plan`
-- **Before its plan:** the spec says whether `phpv doctor` reports `PHPRC` and `PHP_INI_SCAN_DIR`, which make `php` and `composer` read another `php.ini`.
+- **Status:** `planned`
 - **Also:** the text of `php_failed` names the settings of PHP, though `phpv ext sync` reads its modules: it names both. The fake PHP builds Zend OPcache in for every build, so no fast test turns opcache on as a DLL: a build can leave it out. `phpini.Service.Apply` has only test callers since `ApplyChanges`: it goes, and its tests move to `ApplyChanges`. A quoted entry of the user `PATH`, like `"C:\phpv\bin"`, does not count as the same folder as the unquoted one, so `phpv setup` adds a duplicate: the doctor's reading of `PATH` and the setup's comparison agree on quotes.
 
 ### [ ] 14. Releases and self-update
