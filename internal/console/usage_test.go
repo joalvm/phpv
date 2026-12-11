@@ -84,6 +84,85 @@ func TestArguments_RejectOtherCounts(t *testing.T) {
 	}
 }
 
+func TestGroupArguments_AcceptsNoWordAndRefusesTheFirstOne(t *testing.T) {
+	t.Parallel()
+
+	if err := GroupArguments("phpv ext", nil); err != nil {
+		t.Errorf("GroupArguments(phpv ext, no words) = %v, want nil", err)
+	}
+
+	want := UserError{
+		Code:        "usage",
+		MessageKey:  "console.unknown_command",
+		MessageArgs: []any{"enabel", "phpv ext"},
+		HintKey:     "console.usage_hint",
+		HintArgs:    []any{"phpv ext --help"},
+		BadUsage:    true,
+	}
+
+	for _, words := range [][]string{{"enabel"}, {"enabel", "gd"}} {
+		user, ok := errors.AsType[*UserError](GroupArguments("phpv ext", words))
+		if !ok {
+			t.Fatalf("GroupArguments(phpv ext, %v) = nil, want a *UserError", words)
+		}
+
+		if user.Cause == nil || user.Cause.Error() != `"phpv ext" has no command "enabel"` {
+			t.Errorf("GroupArguments(phpv ext, %v) cause = %v, want an English error naming the group and the word", words, user.Cause)
+		}
+
+		want.Cause = user.Cause
+
+		if diff := cmp.Diff(want, *user, cmpopts.EquateErrors()); diff != "" {
+			t.Errorf("GroupArguments(phpv ext, %v) (-want +got):\n%s", words, diff)
+		}
+	}
+}
+
+func TestReport_AnUnknownCommandOfAGroup(t *testing.T) {
+	t.Parallel()
+
+	err := GroupArguments("phpv ext", []string{"enabel", "gd"})
+
+	tests := []struct {
+		name    string
+		texts   fakeTranslator
+		message string
+		hint    string
+	}{
+		{name: "english", texts: english(), message: `unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help"},
+		{name: "spanish", texts: spanish(), message: `comando desconocido "enabel" en "phpv ext"`, hint: "Ejecuta phpv ext --help"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name+"_as_text", func(t *testing.T) {
+			t.Parallel()
+
+			got := runReport(t, Options{Translator: tc.texts}, err)
+
+			want := reportRun{stderr: "phpv: " + tc.message + ". " + tc.hint + ".\n", code: ExitUsage}
+			if diff := cmp.Diff(want, got, cmp.AllowUnexported(reportRun{})); diff != "" {
+				t.Errorf("Report(unknown command) (-want +got):\n%s", diff)
+			}
+		})
+
+		t.Run(tc.name+"_as_json", func(t *testing.T) {
+			t.Parallel()
+
+			got := runReport(t, Options{Translator: tc.texts, JSON: true}, err)
+
+			var document map[string]map[string]string
+			if jsonErr := json.Unmarshal([]byte(got.stdout), &document); jsonErr != nil || got.code != ExitUsage || got.stderr != "" {
+				t.Fatalf("Report(unknown command) = exit %d, stdout %q, stderr %q: %v", got.code, got.stdout, got.stderr, jsonErr)
+			}
+
+			want := map[string]map[string]string{"error": {"code": "usage", "message": tc.message, "hint": tc.hint}}
+			if diff := cmp.Diff(want, document); diff != "" {
+				t.Errorf("Report(unknown command) JSON document (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestUsageError_KeepsTheCauseAndTheHint(t *testing.T) {
 	t.Parallel()
 

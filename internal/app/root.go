@@ -124,9 +124,11 @@ func shells() map[string]func(*cobra.Command, io.Writer) error {
 
 // usageTemplate is cobra's usage template with its headings in the user's
 // language. The text of more_help takes the command path as a template
-// action, so cobra fills it for each command.
+// action, so cobra fills it for each command. A group of commands runs to
+// print its help and to refuse a word that is none of its commands, so it
+// shows no line of its own: only phpv itself does, with its commands.
 func usageTemplate(translator *i18n.Translator) string {
-	return translator.Text("app.usage_title") + `:{{if .Runnable}}
+	return translator.Text("app.usage_title") + `:{{if (and .Runnable (or (not .HasParent) (not .HasAvailableSubCommands)))}}
   {{.UseLine}}{{end}}{{if .HasAvailableSubCommands}}
   {{.CommandPath}} [command]{{end}}{{if .HasAvailableSubCommands}}
 

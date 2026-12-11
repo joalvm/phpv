@@ -22,6 +22,7 @@ func (c commands) ini() *cobra.Command {
 		Use:   "ini",
 		Short: c.texts.Text("phpini.ini_short"),
 		Long:  c.texts.Text("phpini.ini_long"),
+		RunE:  runGroup,
 	}
 
 	cmd.PersistentFlags().String(flagPHP, "", c.texts.Text("phpini.flag_php"))

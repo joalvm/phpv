@@ -14,6 +14,7 @@ func (c commands) ext() *cobra.Command {
 		Use:   "ext",
 		Short: c.texts.Text("phpini.ext_short"),
 		Long:  c.texts.Text("phpini.ext_long"),
+		RunE:  runGroup,
 	}
 
 	cmd.PersistentFlags().String(flagPHP, "", c.texts.Text("phpini.flag_php"))

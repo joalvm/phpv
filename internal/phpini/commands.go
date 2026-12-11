@@ -23,6 +23,17 @@ const (
 	flagForce = "force"
 )
 
+// runGroup is what a group of commands, ext or ini, runs: it prints its
+// help when no word follows it, and reports the word that is none of its
+// commands as a bad usage otherwise.
+func runGroup(cmd *cobra.Command, args []string) error {
+	if err := console.GroupArguments(cmd.CommandPath(), args); err != nil {
+		return err
+	}
+
+	return cmd.Help()
+}
+
 // commands builds the cobra commands of the feature.
 type commands struct {
 	texts *i18n.Translator
