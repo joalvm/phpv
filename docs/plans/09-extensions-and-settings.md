@@ -422,7 +422,7 @@ matches internal/app/ini_test.go /EDITOR/
 matches internal/i18n/locales/en/phpini.toml /^no_editor = /
 ```
 
-### [ ] Task 7: phpv ini import
+### [x] Task 7: phpv ini import
 
 **Goal.** `phpv ini import [--php <minor>]` moves the hand edits of `php.ini` into the version layer, as the spec's Import says, so the next command regenerates without losing them.
 

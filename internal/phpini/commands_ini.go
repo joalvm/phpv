@@ -32,6 +32,7 @@ func (c commands) ini() *cobra.Command {
 		c.iniPaths(),
 		c.listSettings(),
 		c.editLayer(),
+		c.importHandEdits(),
 	)
 
 	return cmd
@@ -234,56 +235,6 @@ func (c commands) listSettings() *cobra.Command {
 	return cmd
 }
 
-// settingGrid returns matrix as the table that phpv ini list prints: the
-// header, then a row for each directive, with a column for the global
-// layer, one for each version and, when a version gives the effective
-// value, one for it.
-func (c commands) settingGrid(matrix SettingMatrix) string {
-	titles := []string{c.texts.Text("phpini.header_directive"), c.texts.Text("phpini.header_global")}
-	titles = append(titles, matrix.Versions...)
-
-	if matrix.EffectiveVersion != nil {
-		titles = append(titles, c.texts.Text("phpini.header_effective", *matrix.EffectiveVersion))
-	}
-
-	header := make([]console.Cell, 0, len(titles))
-	for _, title := range titles {
-		header = append(header, console.Cell{Text: title, Tone: console.ToneStrong})
-	}
-
-	rows := [][]console.Cell{header}
-
-	for _, row := range matrix.Settings {
-		cells := []console.Cell{{Text: row.Directive}, c.valueCell(row.Global)}
-
-		for _, version := range matrix.Versions {
-			cells = append(cells, c.valueCell(row.Layers[version]))
-		}
-
-		if matrix.EffectiveVersion != nil {
-			cells = append(cells, c.valueCell(row.Effective))
-		}
-
-		rows = append(rows, cells)
-	}
-
-	return c.out.Grid(rows)
-}
-
-// valueCell returns the cell of a value, which is nil when the layer
-// inherits or the PHP does not know the directive. The empty value reads
-// as "".
-func (c commands) valueCell(value *string) console.Cell {
-	switch {
-	case value == nil:
-		return console.Cell{Text: c.texts.Text("phpini.cell_inherit"), Tone: console.ToneFaint}
-	case *value == "":
-		return console.Cell{Text: `""`}
-	}
-
-	return console.Cell{Text: *value}
-}
-
 // editLayer returns phpv ini edit, which opens a copy of a layer in the
 // text editor of the user and applies it.
 func (c commands) editLayer() *cobra.Command {
@@ -321,43 +272,33 @@ func (c commands) editLayer() *cobra.Command {
 	return cmd
 }
 
-// printEdit prints how an edit ended: what it changed, when it applied the
-// copy, and otherwise that nothing was written.
-func (c commands) printEdit(result EditResult) error {
-	if result.Outcome == EditApplied {
-		return c.printWriting(result.Writing)
+// importHandEdits returns phpv ini import, which moves the hand edits of
+// php.ini into the layer of its version.
+func (c commands) importHandEdits() *cobra.Command {
+	return &cobra.Command{
+		Use:   "import",
+		Short: c.texts.Text("phpini.ini_import_short"),
+		Long:  c.texts.Text("phpini.ini_import_long"),
+		Args: func(cmd *cobra.Command, args []string) error {
+			return console.ExactArguments(cmd.CommandPath(), 0, len(args))
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			version, err := target(cmd)
+			if err != nil {
+				return err
+			}
+
+			s, err := c.service()
+			if err != nil {
+				return err
+			}
+
+			result, err := s.Import(cmd.Context(), ImportRequest{Version: version})
+			if err != nil {
+				return err
+			}
+
+			return c.printImport(result)
+		},
 	}
-
-	return c.out.Print(c.texts.Text("phpini.edit_"+string(result.Outcome)), result.Writing)
-}
-
-// consoleDialogue is the Dialogue of phpv ini edit: its questions go
-// through the console.
-type consoleDialogue struct {
-	commands
-}
-
-// Interactive reports whether a question reaches the user.
-func (d consoleDialogue) Interactive() bool {
-	return d.out.Interactive()
-}
-
-// Saved asks whether the user saved the copy.
-func (d consoleDialogue) Saved() (bool, error) {
-	return d.out.Ask(d.texts.Text("phpini.edit_apply"))
-}
-
-// Again says why the copy cannot be applied, and asks whether to open it
-// again. Where no question reaches the user it says nothing: the error
-// that stops the command says it.
-func (d consoleDialogue) Again(problem error) (bool, error) {
-	if !d.out.Interactive() {
-		return false, nil
-	}
-
-	if err := d.out.Explain(problem, ErrorTable()); err != nil {
-		return false, err
-	}
-
-	return d.out.Ask(d.texts.Text("phpini.edit_again"))
 }

@@ -371,6 +371,47 @@ func TestIni_AHandEditedPHPIniStopsTheCommandUntilForced(t *testing.T) {
 	assertOutput(t, forced, m.run(forced...), printed("memory_limit: set to \"512M\" in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))
 }
 
+func TestIni_ImportMovesTheHandEditsIntoTheLayerAndSavesTheOldPHPIni(t *testing.T) {
+	t.Parallel()
+
+	m, edited := handEditedMachine(t)
+
+	backup := filepath.Join(m.version("8.4"), "php.ini.phpv-bak")
+	want := "moved into the layer of PHP 8.4: gd = true\n" +
+		"moved into the layer of PHP 8.4: zip = false\n" +
+		"moved into the layer of PHP 8.4: memory_limit = \"512M\"\n" +
+		"left out of the layer of PHP 8.4: C:\\php\\ext\\php_y.dll, an extension given by its path, where a layer names extensions\n" +
+		"the old php.ini of PHP 8.4 is saved as " + backup + "\n"
+
+	args := []string{"ini", "import"}
+	assertOutput(t, args, m.run(args...), printed(want))
+
+	if got, err := os.ReadFile(backup); err != nil || string(got) != edited {
+		t.Errorf("the php.ini.phpv-bak of 8.4 = %q, %v, want the php.ini as it was edited: %q", got, err, edited)
+	}
+
+	layer := m.layerText(t, "8.4")
+	for _, line := range []string{"gd = true", "zip = false", "memory_limit = \"512M\""} {
+		if !strings.Contains(layer, line) {
+			t.Errorf("the layer of 8.4 after phpv ini import = %q, want %q", layer, line)
+		}
+	}
+
+	ini := m.iniOf(t, "8.4")
+	if !strings.Contains(ini, "\nextension=gd\n") || strings.Contains(ini, "extension=zip") || !strings.Contains(ini, "\nmemory_limit = 512M\n") {
+		t.Errorf("the php.ini of 8.4 after phpv ini import = %q, want gd on, zip off and memory_limit = 512M", ini)
+	}
+
+	if _, err := os.Stat(filepath.Join(m.version("8.5"), "php.ini.phpv-bak")); err == nil {
+		t.Errorf("the php.ini of 8.5 has a backup, but it had no hand edit")
+	}
+
+	set := []string{"ini", "set", "memory_limit", "1G"}
+	if got := m.run(set...); got.code != 0 {
+		t.Errorf("phpv ini set after phpv ini import = %+v, want exit 0: the hand edit no longer blocks", got)
+	}
+}
+
 func TestIni_PrintsItsHelpInEnglish(t *testing.T) {
 	t.Parallel()
 

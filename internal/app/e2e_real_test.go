@@ -250,6 +250,102 @@ func TestRealPHP_ASettingThatBreaksPHPsStartupChangesNothing(t *testing.T) {
 	}
 }
 
+// TestRealPHP_AHandEditBlocksRegenerationUntilImportOrForce does not call
+// t.Parallel, for the reason of the test above.
+func TestRealPHP_AHandEditBlocksRegenerationUntilImportOrForce(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv José")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	installRealVersions(t, phpv, root)
+
+	ini := func(minor string) string { return filepath.Join(root, "versions", minor, "php.ini") }
+	edited := readText(t, ini("8.5")) + "extension=gd\nmemory_limit = 333M\n"
+
+	if err := os.WriteFile(ini("8.5"), []byte(edited), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// The hand edit stops a change, and leaves the php.ini as it is.
+	got := phpv("ini", "set", "post_max_size", "20M")
+	if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, "someone edited the php.ini of PHP 8.5 by hand") ||
+		!strings.Contains(got.stderr, "phpv ini import") || readText(t, ini("8.5")) != edited {
+		t.Errorf("phpv ini set post_max_size 20M after a hand edit = %+v, want exit 1 and the php.ini as it was edited", got)
+	}
+
+	assertImportKeepsTheEdits(t, phpv, root, edited)
+
+	if got := phpv("ini", "set", "post_max_size", "20M"); got.code != 0 {
+		t.Errorf("phpv ini set post_max_size 20M after phpv ini import = %+v, want exit 0", got)
+	}
+
+	assertForceOverwritesAHandEdit(t, phpv, root)
+}
+
+// assertForceOverwritesAHandEdit edits the php.ini of 8.4 by hand, runs a
+// change with --force, and fails the test unless the php.ini of 8.4 no
+// longer holds the edit.
+func assertForceOverwritesAHandEdit(t *testing.T, phpv func(args ...string) run, root string) {
+	t.Helper()
+
+	ini := filepath.Join(root, "versions", "8.4", "php.ini")
+	if err := os.WriteFile(ini, []byte(readText(t, ini)+"memory_limit = 444M\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := phpv("ini", "set", "post_max_size", "30M", "--force"); got.code != 0 {
+		t.Fatalf("phpv ini set post_max_size 30M --force = %+v, want exit 0", got)
+	}
+
+	if got := settingOf(t, root, "8.4", "memory_limit"); got == "444M" {
+		t.Errorf("PHP 8.4 reads the hand-edited memory_limit %q after --force, want phpv to have overwritten it", got)
+	}
+}
+
+// assertImportKeepsTheEdits runs phpv ini import after the hand edit of the
+// php.ini of 8.5, which edited holds, and fails the test unless PHP lists gd
+// and reads the hand-edited memory_limit, and the backup holds the edited
+// file.
+func assertImportKeepsTheEdits(t *testing.T, phpv func(args ...string) run, root, edited string) {
+	t.Helper()
+
+	backup := filepath.Join(root, "versions", "8.5", "php.ini.phpv-bak")
+	assertDocument(t, phpv, []string{"ini", "import"}, map[string]any{"versions": []any{map[string]any{
+		"version": "8.5",
+		"imported": []any{
+			map[string]any{"kind": "extension", "name": "gd", "value": "on"},
+			map[string]any{"kind": "setting", "name": "memory_limit", "value": "333M"},
+		},
+		"left_out": []any{},
+		"backup":   backup,
+		"written":  true,
+	}}})
+	assertGD(t, root, map[string]bool{"7.4": false, "8.4": false, "8.5": true})
+
+	if got := settingOf(t, root, "8.5", "memory_limit"); got != "333M" {
+		t.Errorf("PHP 8.5 reads memory_limit = %q after phpv ini import, want the hand-edited 333M", got)
+	}
+
+	if got := readText(t, backup); got != edited {
+		t.Errorf("php.ini.phpv-bak of 8.5 = %q, want the php.ini as it was edited: %q", got, edited)
+	}
+}
+
+// settingOf returns the value that the PHP of minor in root, with its
+// php.ini, reads for directive.
+func settingOf(t *testing.T, root, minor, directive string) string {
+	t.Helper()
+
+	folder := filepath.Join(root, "versions", minor)
+
+	settings, err := phpexec.New(filepath.Join(folder, "php.exe")).Settings(t.Context(), filepath.Join(folder, "php.ini"))
+	if err != nil {
+		t.Fatalf("read the settings of PHP in %s: %v", folder, err)
+	}
+
+	return settings[directive]
+}
+
 // commentedLayer returns a global layer that holds the extensions and the
 // settings of writeRealLayer, with comments of its own, and memory_limit as
 // its first setting.
@@ -475,86 +571,5 @@ func assertRuntimeServes(t *testing.T, command string, value any) {
 
 	if !version.MatchString(needed) || !version.MatchString(installed) || vc["enough"] != true || vc["outcome"] != "" {
 		t.Errorf("phpv %s --json has the vc_runtime %v, want the runtime that PHP needs, the one Windows has, enough and no outcome", command, value)
-	}
-}
-
-// assertRemote checks phpv list --remote: the installed versions with
-// their patch, and the latest patch of each, which for 7.4, out of
-// support, is its last one.
-func assertRemote(t *testing.T, phpv func(args ...string) run, patches map[string]string) {
-	t.Helper()
-
-	got := map[string]any{}
-
-	entries, _ := runJSON(t, phpv, "list", "--remote")["versions"].([]any)
-	for _, entry := range entries {
-		fields, _ := entry.(map[string]any)
-		if minor, _ := fields["minor"].(string); minor == "7.4" || minor == "8.4" || minor == "8.5" {
-			got[minor] = entry
-		}
-	}
-
-	want := map[string]any{
-		"7.4": map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": patches["7.4"]},
-		"8.4": map[string]any{"minor": "8.4", "patch": patches["8.4"], "installed_patch": patches["8.4"]},
-		"8.5": map[string]any{"minor": "8.5", "patch": patches["8.5"], "installed_patch": patches["8.5"]},
-	}
-
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("phpv list --remote --json, its 7.4, 8.4 and 8.5 (-want +got):\n%s", diff)
-	}
-}
-
-// assertUpToDate checks that phpv update finds every version at the patch
-// that phpv install just put in place.
-func assertUpToDate(t *testing.T, phpv func(args ...string) run, patches map[string]string) {
-	t.Helper()
-
-	got := runJSON(t, phpv, "update")
-	assertRuntimeServes(t, "update", got["vc_runtime"])
-
-	want := map[string]any{
-		"versions": []any{
-			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current", "notices": []any{}, "aside_later": ""},
-		},
-		"vc_runtime": got["vc_runtime"],
-	}
-
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("phpv update --json (-want +got):\n%s", diff)
-	}
-}
-
-// assertPHPReadsTheLayer runs the php.exe of a folder of PHP minor with
-// its php.ini through phpexec: php -m must list each extension of the
-// global layer, and PHP must read each setting as readBack says.
-func assertPHPReadsTheLayer(t *testing.T, folder, minor string) {
-	t.Helper()
-
-	php := phpexec.New(filepath.Join(folder, "php.exe"))
-	ini := filepath.Join(folder, "php.ini")
-
-	modules, err := php.Modules(t.Context(), ini)
-	if err != nil {
-		t.Fatalf("php -m in %s: %v", folder, err)
-	}
-
-	for _, extension := range realExtensions() {
-		if !slices.Contains(modules, extension) {
-			t.Errorf("php -m in %s lists %v, without %s", folder, modules, extension)
-		}
-	}
-
-	settings, err := php.Settings(t.Context(), ini)
-	if err != nil {
-		t.Fatalf("read the settings of PHP in %s: %v", folder, err)
-	}
-
-	for directive, want := range readBack(minor) {
-		if got := settings[directive]; got != want {
-			t.Errorf("PHP in %s reads %s as %q, want %q", folder, directive, got, want)
-		}
 	}
 }

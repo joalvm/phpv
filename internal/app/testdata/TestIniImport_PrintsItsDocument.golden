@@ -1,0 +1,32 @@
+{
+  "versions": [
+    {
+      "version": "8.4",
+      "imported": [
+        {
+          "kind": "extension",
+          "name": "gd",
+          "value": "on"
+        },
+        {
+          "kind": "extension",
+          "name": "zip",
+          "value": "off"
+        },
+        {
+          "kind": "setting",
+          "name": "memory_limit",
+          "value": "512M"
+        }
+      ],
+      "left_out": [
+        {
+          "name": "C:/php/ext/php_y.dll",
+          "reason": "path"
+        }
+      ],
+      "backup": "<root>/versions/8.4/php.ini.phpv-bak",
+      "written": true
+    }
+  ]
+}

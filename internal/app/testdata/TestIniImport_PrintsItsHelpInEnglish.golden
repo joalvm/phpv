@@ -1,0 +1,12 @@
+phpv ini import reads the php.ini of every installed version that someone edited by hand, or, with --php 8.5, the one of that version, and compares it with the php.ini that phpv renders now from the layers. A directive that is new or has another value goes into the layer of that version with its value, an extension that appears goes in as on, and one that disappears as off. phpv keeps out extension_dir, which it sets itself, a directive that the edit removed, an extension given by its path, an entry of a [PATH] or [HOST] section, a value with a double quote, a line break or ${, and a name that the layer format refuses, and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and writes a new one from the layers, after PHP starts cleanly with every new php.ini.
+
+Usage:
+  phpv ini import [flags]
+
+Global flags:
+  -h, --help        Show the help of a command
+      --json        Print the result, or the error, as JSON on stdout
+      --no-color    Print without color, as does a NO_COLOR variable that is not empty
+      --php minor   Limit the command to this minor version, like 8.5
+      --verbose     Show the full chain of an error
+      --yes         Answer yes to every question

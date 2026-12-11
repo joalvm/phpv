@@ -1,0 +1,130 @@
+package phpini
+
+import (
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
+
+func TestDiffIni_SaysWhatTheCurrentPHPIniAddsToTheRenderedOne(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		current      string
+		rendered     string
+		wantImported []ChangedName
+		wantLeftOut  []LeftOut
+	}{
+		{name: "equal_files", current: "a = 1\nextension=gd\n", rendered: "a = 1\nextension=gd\n"},
+		{
+			name:         "a_new_directive_and_a_changed_one",
+			current:      "a = 1\nb = 3\n",
+			rendered:     "a = 1\nb = 2\n",
+			wantImported: []ChangedName{{Kind: KindSetting, Name: "b", Value: new("3")}},
+		},
+		{
+			name:         "an_extension_that_appears_and_one_that_disappears",
+			current:      "extension=gd\n",
+			rendered:     "extension=zip\n",
+			wantImported: []ChangedName{{Kind: KindExtension, Name: "gd", Value: new("on")}, {Kind: KindExtension, Name: "zip", Value: new("off")}},
+		},
+		{
+			name:         "two_names_for_one_extension_are_no_difference",
+			current:      "extension=php_gd.dll\n",
+			rendered:     "extension=gd\n",
+			wantImported: nil,
+		},
+		{
+			name:        "an_extension_name_the_layer_refuses",
+			current:     "extension=a b\n",
+			wantLeftOut: []LeftOut{{Name: "a b", Reason: LeftOutName}},
+		},
+		{
+			name:         "extension_dir_by_hand_stays_out_and_no_extension_dir_says_nothing",
+			current:      "extension_dir = \"C:\\php\\ext\"\n",
+			rendered:     "extension_dir = \"ext\"\n",
+			wantImported: nil,
+			wantLeftOut:  []LeftOut{{Name: "extension_dir", Reason: LeftOutReserved}},
+		},
+		{name: "a_php_ini_with_no_extension_dir", current: "a = 1\n", rendered: "a = 1\nextension_dir = \"ext\"\n"},
+		{
+			name:        "a_directive_the_edit_removed",
+			current:     "a = 1\n",
+			rendered:    "a = 1\nb = 2\n",
+			wantLeftOut: []LeftOut{{Name: "b", Reason: LeftOutRemoved}},
+		},
+		{
+			name:        "a_path_the_rendered_file_lacks_and_one_it_has",
+			current:     "extension=C:\\a.dll\nextension=C:\\b.dll\n",
+			rendered:    "extension=C:\\a.dll\n",
+			wantLeftOut: []LeftOut{{Name: `C:\b.dll`, Reason: LeftOutPath}},
+		},
+		{
+			name:        "a_conditional_entry_once_for_each_name_and_none_the_rendered_file_has",
+			current:     "[PATH=A]\nx = 1\ny = 1\n[PATH=B]\nx = 2\n",
+			rendered:    "[PATH=A]\ny = 1\n",
+			wantLeftOut: []LeftOut{{Name: "x", Reason: LeftOutSection}},
+		},
+		{
+			name:        "values_no_layer_holds",
+			current:     "q = \"a\\\"b\"\nv = \"${HOME}\"\nok = \"$HOME\"\n",
+			wantLeftOut: []LeftOut{{Name: "q", Reason: LeftOutValue}, {Name: "v", Reason: LeftOutValue}},
+			wantImported: []ChangedName{
+				{Kind: KindSetting, Name: "ok", Value: new("$HOME")},
+			},
+		},
+		{
+			name:        "left_out_sorted_by_name",
+			current:     "[PATH=A]\nz = 1\n",
+			rendered:    "m = 1\nextension_dir = \"ext\"\n",
+			wantLeftOut: []LeftOut{{Name: "m", Reason: LeftOutRemoved}, {Name: "z", Reason: LeftOutSection}},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := diffIni(readIni([]byte(tc.current)), readIni([]byte(tc.rendered)))
+
+			if len(got.imported) == 0 && len(tc.wantImported) == 0 {
+				got.imported = nil
+			}
+
+			if len(got.leftOut) == 0 && len(tc.wantLeftOut) == 0 {
+				got.leftOut = nil
+			}
+
+			if diff := cmp.Diff(tc.wantImported, got.imported); diff != "" {
+				t.Errorf("diffIni(%q, %q) imported (-want +got):\n%s", tc.current, tc.rendered, diff)
+			}
+
+			if diff := cmp.Diff(tc.wantLeftOut, got.leftOut); diff != "" {
+				t.Errorf("diffIni(%q, %q) left out (-want +got):\n%s", tc.current, tc.rendered, diff)
+			}
+		})
+	}
+}
+
+func TestIsLayerValue_RefusesWhatNoLayerHolds(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		value string
+		want  bool
+	}{
+		{value: "", want: true},
+		{value: `C:\php\$x and $HOME`, want: true},
+		{value: `a"b`, want: false},
+		{value: "a\nb", want: false},
+		{value: "a\rb", want: false},
+		{value: "${HOME}", want: false},
+	}
+
+	for _, tc := range tests {
+		if got := isLayerValue(tc.value); got != tc.want {
+			t.Errorf("isLayerValue(%q) = %t, want %t", tc.value, got, tc.want)
+		}
+	}
+}

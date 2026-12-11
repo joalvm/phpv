@@ -6,6 +6,7 @@ Uso:
 Comandos:
   edit        Edita una capa en un editor de texto
   get         Imprime el valor que PHP usa para una directiva
+  import      Mueve las ediciones a mano de php.ini a la capa
   list        Imprime la matriz de ajustes
   path        Imprime dónde están las capas y el php.ini
   set         Fija una directiva en una capa

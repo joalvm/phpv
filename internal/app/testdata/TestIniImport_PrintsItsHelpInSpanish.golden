@@ -1,0 +1,12 @@
+phpv ini import lee el php.ini de cada versión instalada que alguien editó a mano, o, con --php 8.5, el de esa versión, y lo compara con el php.ini que phpv renderiza ahora desde las capas. Una directiva nueva o con otro valor pasa a la capa de esa versión con su valor, una extensión que aparece pasa como on y la que desaparece como off. phpv deja fuera extension_dir, que fija por su cuenta, una directiva que la edición quitó, una extensión dada por su ruta, una entrada de una sección [PATH] o [HOST], un valor con comillas dobles, un salto de línea o ${, y un nombre que el formato de capa rechaza, y dice por qué. Guarda el php.ini anterior como php.ini.phpv-bak a su lado y escribe uno nuevo desde las capas, después de que PHP arranque sin avisos con cada php.ini nuevo.
+
+Uso:
+  phpv ini import [flags]
+
+Opciones globales:
+  -h, --help        Muestra la ayuda de un comando
+      --json        Imprime el resultado, o el error, como JSON en stdout
+      --no-color    Imprime sin color, igual que una variable NO_COLOR que no esté vacía
+      --php menor   Limita el comando a esta versión menor, como 8.5
+      --verbose     Muestra la cadena completa de un error
+      --yes         Responde que sí a todas las preguntas
