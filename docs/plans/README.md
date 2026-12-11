@@ -96,10 +96,9 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 
 - **Delivers:** `phpv setup`, which puts phpv and the active version in the user `PATH` and copies the Composer launcher, and copies it again on the next phpv command when `bin\.launcher-version` differs from phpv's version, and the migration from the PowerShell phpv, which moves every hand edit into layers and retires the old command.
 - **For users:** a new machine, or an existing PowerShell phpv, is ready with one command.
-- **Needs:** 10.
-- **Status:** `no plan`
-- **Before its plan:** the spec lists the folders and files of a PowerShell phpv installation that the migration finds, keeps or removes, and says how the migration recognizes one once `config\` exists: install, and every `ext` and `ini` command, create `config\global.toml` on their first write.
-- **Also:** started from Explorer instead of a terminal, `phpv.exe` shows cobra's English `MousetrapHelpText`. This part decides what phpv says there, from the translation files.
+- **Plan:** [11-setup-and-migration.md](11-setup-and-migration.md)
+- **Needs:** 10, 12. The migration changes every layer in one step, which the screen's part builds.
+- **Status:** `planned`
 
 ### [x] 12. Configuration screen
 
