@@ -21,7 +21,7 @@ func TestRefuse_MakesOneFakePHPExitWhereAnotherRuns(t *testing.T) {
 		}
 	}
 
-	Refuse(t, refusing, 3221225781, "first line", "second line")
+	Refuse(t, refusing, 53, "first line", "second line")
 
 	run := func(folder string) (string, int) {
 		cmd := exec.CommandContext(t.Context(), filepath.Join(folder, filepath.Base(fake)), "-n", "-m")
@@ -42,8 +42,8 @@ func TestRefuse_MakesOneFakePHPExitWhereAnotherRuns(t *testing.T) {
 		return stderr.String(), 0
 	}
 
-	if stderr, code := run(refusing); stderr != "first line\nsecond line\n" || code != 3221225781 {
-		t.Errorf("php -n -m after Refuse = stderr %q, exit %d; want the two lines and exit 3221225781", stderr, code)
+	if stderr, code := run(refusing); stderr != "first line\nsecond line\n" || code != 53 {
+		t.Errorf("php -n -m after Refuse = stderr %q, exit %d; want the two lines and exit 53", stderr, code)
 	}
 
 	if stderr, code := run(plain); stderr != "" || code != 0 {

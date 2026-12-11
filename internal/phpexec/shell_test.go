@@ -126,7 +126,7 @@ func TestPHP_LoadedIniFailsWithAStartupErrorWhenPHPDoesNotStart(t *testing.T) {
 		lines []string
 	}{
 		{name: "with_its_lines", code: 1, lines: []string{"VCRUNTIME140.dll was not found", "try again"}},
-		{name: "with_no_line", code: 3221225781},
+		{name: "with_no_line", code: 53},
 	}
 
 	for _, tc := range tests {
