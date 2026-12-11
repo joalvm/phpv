@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+
+	"github.com/joalvm/phpv/internal/download"
 )
 
 // InstallResult is the document of phpv composer install, and what the
@@ -93,10 +95,21 @@ func (s *Service) store(ctx context.Context, r release, sum string, downloading 
 	}
 
 	if err := s.client.File(ctx, url, s.home.ComposerPharPath(), sum); err != nil {
-		return &downloadError{url: url, err: err}
+		return storeError(url, s.home.ComposerPharPath(), err)
 	}
 
 	return nil
+}
+
+// storeError says why the file at url did not become composer.phar: it
+// was downloaded and checked and could not take its place, so a Composer
+// that runs may hold composer.phar, or it was not downloaded.
+func storeError(url, path string, err error) error {
+	if _, replace := errors.AsType[*download.ReplaceError](err); replace {
+		return &inUseError{path: path, err: err}
+	}
+
+	return &downloadError{url: url, err: err}
 }
 
 // exists reports whether something is at path.

@@ -61,6 +61,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *releasesError) console.UserError {
 			return userError("composer_releases_invalid", []any{e.url})
 		}),
+		console.Typed(func(e *inUseError) console.UserError {
+			return userError("composer_in_use", []any{e.path})
+		}),
 		console.Typed(func(e *downloadError) console.UserError {
 			return userError("download_failed", []any{e.url})
 		}),

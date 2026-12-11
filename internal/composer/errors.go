@@ -48,6 +48,24 @@ func (e *downloadError) Unwrap() error {
 	return e.err
 }
 
+// inUseError reports a composer.phar that a file already downloaded and
+// checked could not replace, which on Windows is a Composer that runs. The
+// file at path is as it was.
+type inUseError struct {
+	path string
+	err  error
+}
+
+// Error names composer.phar and the cause.
+func (e *inUseError) Error() string {
+	return fmt.Sprintf("replace %s: %v", e.path, e.err)
+}
+
+// Unwrap returns the error of the rename.
+func (e *inUseError) Unwrap() error {
+	return e.err
+}
+
 // releasesError reports a release list or a checksum that breaks the rules
 // of the release list: what getcomposer.org sent is not what phpv reads.
 type releasesError struct {

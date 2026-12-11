@@ -35,6 +35,11 @@ composer_releases_invalid_hint = "Vuelve a intentarlo más tarde y, si falla de 
 download_failed = "no se pudo descargar %s"
 download_failed_hint = "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"
 
+# %s es la ruta de composer.phar, que un archivo ya descargado y
+# comprobado no pudo reemplazar.
+composer_in_use = "%s está en uso, así que el archivo nuevo no puede ocupar su lugar: puede que Composer se esté ejecutando"
+composer_in_use_hint = "Cierra Composer y ejecuta el mismo comando otra vez"
+
 composer_not_installed = "Composer no está instalado"
 composer_not_installed_hint = "Instálalo con phpv composer install"
 
