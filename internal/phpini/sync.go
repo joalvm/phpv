@@ -62,7 +62,9 @@ type SyncResult struct {
 // The targets are req.Version, which must be installed, or every installed
 // version; with none installed it returns a *NoVersionsError. A PHP that
 // does not run is a *PHPError. With req.DryRun, nothing is written: the
-// result holds the changes that SetExtensions would make, and no version.
+// result holds the changes that SetExtensions would make, and no version,
+// and a php.ini that someone edited by hand stops it with an *EditedError,
+// unless req.Force, as it stops the real run.
 // A failed rename returns the result, with Written false for the versions
 // that kept their old php.ini, and the *RenameError.
 func (s *Service) SyncExtensions(ctx context.Context, req SyncRequest) (SyncResult, error) {
@@ -121,9 +123,11 @@ func (s *Service) syncWriting(ctx context.Context, req SyncRequest, enable []str
 
 // wouldEnable returns the Writing that setExtensions would return for req,
 // without a version and without writing a thing, not even the first global
-// layer.
+// layer. It stops where setExtensions stops: a php.ini that someone edited
+// by hand is an *EditedError, unless req.Force, when the change has a name
+// to turn on.
 func (s *Service) wouldEnable(req ExtensionRequest) (Writing, error) {
-	path, _, err := s.target(req.Version)
+	path, targets, err := s.target(req.Version)
 	if err != nil {
 		return Writing{}, err
 	}
@@ -138,7 +142,13 @@ func (s *Service) wouldEnable(req ExtensionRequest) (Writing, error) {
 		return Writing{}, err
 	}
 
-	writing, _ := diffExtensions(layer, req, req.Names)
+	writing, edits := diffExtensions(layer, req, req.Names)
+
+	if len(edits) > 0 && !req.Force {
+		if err := checkHandEdits(targets); err != nil {
+			return Writing{}, err
+		}
+	}
 
 	return writing, nil
 }

@@ -104,6 +104,47 @@ func TestExtSync_DryRunSaysWhatWouldChangeAndWritesNothing(t *testing.T) {
 	}
 }
 
+func TestExtSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	m.writeProject(t, laravelLike())
+
+	ini := filepath.Join(m.version("8.4"), "php.ini")
+	if err := os.WriteFile(ini, []byte("; my own php.ini\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	before := m.iniOf(t, "8.4") + m.iniOf(t, "8.5")
+	layer, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dryRun := []string{"ext", "sync", "--dry-run"}
+	assertOutput(t, dryRun, m.run(dryRun...), failed(1, "phpv: someone edited the php.ini of PHP 8.4 by hand. "+
+		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
+	assertJSON(t, m, dryRun, 1, errorJSON("php_ini_edited", "someone edited the php.ini of PHP 8.4 by hand",
+		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
+
+	forced := []string{"ext", "sync", "--dry-run", "--force"}
+	assertOutput(t, forced, m.run(forced...), run{
+		stdout: "gd: on in the global layer\n" +
+			"intl: unchanged in the global layer\n" +
+			"built in, no DLL needed: ctype, json\n" +
+			"Dry run: nothing was written\n",
+		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
+	})
+
+	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
+		t.Errorf("the php.ini files after phpv ext sync --dry-run = %q, want them as they were: %q", after, before)
+	}
+
+	if after, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml")); err != nil || string(after) != string(layer) {
+		t.Errorf("the global layer after phpv ext sync --dry-run = %q, %v, want it as it was: %q", after, err, layer)
+	}
+}
+
 func TestExtSync_ARequirementWithNothingToTurnOnSaysSo(t *testing.T) {
 	t.Parallel()
 

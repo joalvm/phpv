@@ -314,6 +314,68 @@ func TestSyncExtensions_AHandEditedPHPIniStopsItUnlessForced(t *testing.T) {
 	}
 }
 
+func TestSyncExtensions_DryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
+	t.Parallel()
+
+	both := syncBuild{dlls: []string{"gd", "redis"}}
+	h, s := newSyncService(t, map[string]syncBuild{"8.4": both, "8.5": both})
+	setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "gd"))
+
+	wantErr := editByHand(t, h, map[string]func([]byte) []byte{
+		"8.4": func(text []byte) []byte { return append(text, "\n; edited by hand\n"...) },
+	})
+	before := snapshot(t, h.Root())
+
+	req := SyncRequest{Names: []string{"gd", "redis"}, DryRun: true}
+
+	_, err := s.SyncExtensions(t.Context(), req)
+	if edited, ok := errors.AsType[*EditedError](err); !ok || !cmp.Equal(edited, wantErr) {
+		t.Fatalf("SyncExtensions(gd redis, dry run) with a php.ini edited by hand error = %v, want %v", err, wantErr)
+	}
+
+	assertNothingWritten(t, h, before)
+
+	req.Force = true
+
+	got := syncOK(t, s, req)
+
+	want := nothingToSync("")
+	want.DryRun = true
+	want.Changed = []ChangedName{changedExtension("redis", "on")}
+	want.Unchanged = []string{"gd"}
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("SyncExtensions(gd redis, dry run, force) with a php.ini edited by hand (-want +got):\n%s", diff)
+	}
+
+	assertNothingWritten(t, h, before)
+}
+
+func TestSyncExtensions_DryRunOfNamesAlreadyOnIgnoresAHandEditedPHPIniAsTheRealRunDoes(t *testing.T) {
+	t.Parallel()
+
+	both := syncBuild{dlls: []string{"gd"}}
+	h, s := newSyncService(t, map[string]syncBuild{"8.4": both, "8.5": both})
+	setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "gd"))
+
+	_ = editByHand(t, h, map[string]func([]byte) []byte{
+		"8.4": func(text []byte) []byte { return append(text, "\n; edited by hand\n"...) },
+	})
+	before := snapshot(t, h.Root())
+
+	got := syncOK(t, s, SyncRequest{Names: []string{"gd"}, DryRun: true})
+
+	if len(got.Changed) != 0 || !cmp.Equal(got.Unchanged, []string{"gd"}) {
+		t.Errorf("SyncExtensions(gd, dry run) with gd on and a php.ini edited by hand changed %v, left %v, want gd left", got.Changed, got.Unchanged)
+	}
+
+	assertNothingWritten(t, h, before)
+
+	// The real run leaves that php.ini as it is, with no error.
+	syncOK(t, s, SyncRequest{Names: []string{"gd"}})
+	assertNothingWritten(t, h, before)
+}
+
 func TestSyncExtensions_WithNoVersionInstalledIsAnErrorThatWritesNothing(t *testing.T) {
 	t.Parallel()
 
