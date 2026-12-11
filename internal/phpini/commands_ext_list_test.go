@@ -90,6 +90,78 @@ func TestExtCommands_ListPrintsTheTableInBothLanguages(t *testing.T) {
 	}
 }
 
+func TestExtCommands_ListShowsWhatALayerSaysUnlessItTurnsOnWhatTheVersionLacks(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	// 8.5 has no DLL of opcache, and no version has one of legacy or
+	// nothing. A layer that turns an extension off says off even then; a
+	// layer that turns on what is not there, as when a DLL goes after the
+	// layer was written, and a layer that says nothing, read missing.
+	writeLayerFile(t, h, "8.5", "[extensions]\nopcache = false\nlegacy = false\nnothing = true\n")
+
+	tests := []struct {
+		name string
+		lang i18n.Lang
+		want string
+	}{
+		{
+			name: "english",
+			lang: "en",
+			want: "extension  global  8.4      8.5\n" +
+				"gd         ·       ·        ·\n" +
+				"legacy     ·       missing  off\n" +
+				"nothing    ·       missing  missing\n" +
+				"opcache    ·       ·        off\n" +
+				"xdebug     ·       ·        ·\n",
+		},
+		{
+			name: "spanish",
+			lang: "es",
+			want: "extensión  global  8.4    8.5\n" +
+				"gd         ·       ·      ·\n" +
+				"legacy     ·       falta  desactivada\n" +
+				"nothing    ·       falta  falta\n" +
+				"opcache    ·       ·      desactivada\n" +
+				"xdebug     ·       ·      ·\n",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := runCommand(t, tc.lang, s, "ext", "list")
+			if diff := cmp.Diff(ran(tc.want, ""), got, cmp.AllowUnexported(commandRun{})); diff != "" {
+				t.Errorf("phpv ext list (-want +got):\n%s", diff)
+			}
+		})
+	}
+
+	// The document keeps saying what each layer says and what each version
+	// does with it: the version has no DLL whatever the layer says.
+	matrix, err := s.ExtensionMatrix("8.5")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string][2]string{}
+	for _, row := range matrix.Extensions {
+		got[row.Name] = [2]string{string(row.Layers["8.5"]), string(row.Effective["8.5"])}
+	}
+
+	want := map[string][2]string{
+		"gd":      {"inherit", "off"},
+		"legacy":  {"off", "missing"},
+		"nothing": {"on", "missing"},
+		"opcache": {"off", "missing"},
+		"xdebug":  {"inherit", "off"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("ExtensionMatrix(8.5) layers and effective states (-want +got):\n%s", diff)
+	}
+}
+
 func TestExtCommands_ListPrintsTheVersionOfPHPAlone(t *testing.T) {
 	t.Parallel()
 

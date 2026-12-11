@@ -78,17 +78,26 @@ func (c commands) extensionGrid(matrix ExtensionMatrix) string {
 		cells := []console.Cell{{Text: row.Name}, c.stateCell(row.Global)}
 
 		for _, version := range matrix.Versions {
-			if row.Effective[version] == EffectiveMissing {
-				cells = append(cells, console.Cell{Text: c.texts.Text("phpini.cell_missing"), Tone: console.ToneWarning})
-			} else {
-				cells = append(cells, c.stateCell(row.Layers[version]))
-			}
+			cells = append(cells, c.versionCell(row, version))
 		}
 
 		rows = append(rows, cells)
 	}
 
 	return c.out.Grid(rows)
+}
+
+// versionCell returns the cell of version in row: missing when the version
+// has no DLL of the extension and its layer does not turn it off, and what
+// its layer says otherwise. A layer that turns off what the version lacks
+// says off, which is true; one that turns on a DLL that went away says
+// missing, which is what the user has to know.
+func (c commands) versionCell(row ExtensionRow, version string) console.Cell {
+	if row.Effective[version] == EffectiveMissing && row.Layers[version] != ExtensionOff {
+		return console.Cell{Text: c.texts.Text("phpini.cell_missing"), Tone: console.ToneWarning}
+	}
+
+	return c.stateCell(row.Layers[version])
 }
 
 // stateCell returns the cell of a layer that says state of an extension.

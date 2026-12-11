@@ -10,7 +10,7 @@ flag_force = "Overwrite a php.ini edited by hand"
 flag_changed = "Only the directives that a layer sets"
 
 ext_list_short = "List the extensions of every layer"
-ext_list_long = "phpv ext list prints one row for each extension that an installed version has as a DLL or that a layer names. The global column and each version column show what that layer says: on, off, or · when it leaves the choice to the layer below. A version column shows missing for an extension that the version has no DLL for. With --php 8.5, it shows the global layer and that version alone. With --json, it prints the same table as one document, which also tells whether each version loads each extension."
+ext_list_long = "phpv ext list prints one row for each extension that an installed version has as a DLL or that a layer names. The global column and each version column show what that layer says: on, off, or · when it leaves the choice to the layer below. A version column shows missing for an extension that the version has no DLL for, unless its layer turns the extension off. With --php 8.5, it shows the global layer and that version alone. With --json, it prints the same table as one document, which also tells whether each version loads each extension."
 
 # The headers of the tables of phpv ext list and phpv ini list. The %s of
 # header_effective is the minor version, like 8.5.

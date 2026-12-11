@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -194,4 +196,29 @@ func TestExtList_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			assertOutput(t, tc.args, m.run(tc.args...), tc.want)
 		})
 	}
+}
+
+func TestExtList_ALayerThatTurnsOffWhatItsVersionLacksSaysOff(t *testing.T) {
+	t.Parallel()
+
+	// 8.5 has no php_opcache.dll, and its layer turns opcache off. A DLL
+	// that goes after a layer turned an extension on reads missing: the
+	// layer of 8.5 is written by hand to say so for nothing.
+	m := listMachine(t)
+
+	if got := m.run("ext", "disable", "opcache", "--php", "8.5"); got.code != 0 {
+		t.Fatalf("phpv ext disable opcache --php 8.5 = exit %d, stderr %q, want exit 0", got.code, got.stderr)
+	}
+
+	layer := filepath.Join(m.root, "config", "8.5.toml")
+	if err := os.WriteFile(layer, []byte("[extensions]\ngd = false\nnothing = true\nopcache = false\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got := m.run("ext", "list")
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv ext list = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
 }

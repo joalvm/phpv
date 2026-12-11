@@ -10,7 +10,7 @@ flag_force = "Sobrescribe un php.ini editado a mano"
 flag_changed = "Solo las directivas que fija una capa"
 
 ext_list_short = "Lista las extensiones de cada capa"
-ext_list_long = "phpv ext list imprime una fila por cada extensión que una versión instalada tiene como DLL o que una capa nombra. La columna global y la de cada versión muestran lo que dice esa capa: activada, desactivada, o · cuando deja la decisión a la capa inferior. La columna de una versión muestra falta para una extensión de la que la versión no tiene DLL. Con --php 8.5, muestra la capa global y esa versión solamente. Con --json, imprime la misma tabla como un documento, que además dice si cada versión carga cada extensión."
+ext_list_long = "phpv ext list imprime una fila por cada extensión que una versión instalada tiene como DLL o que una capa nombra. La columna global y la de cada versión muestran lo que dice esa capa: activada, desactivada, o · cuando deja la decisión a la capa inferior. La columna de una versión muestra falta para una extensión de la que la versión no tiene DLL, salvo que su capa la desactive. Con --php 8.5, muestra la capa global y esa versión solamente. Con --json, imprime la misma tabla como un documento, que además dice si cada versión carga cada extensión."
 
 # The headers of the tables of phpv ext list and phpv ini list. The %s of
 # header_effective is the minor version, like 8.5.
