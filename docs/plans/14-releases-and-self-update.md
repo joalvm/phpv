@@ -220,7 +220,7 @@ matches internal/app /selfupdate\.Commands\(/
 matches cmd/phpv/main.go /ReleasesURL/
 ```
 
-### [ ] Task 3: the install script
+### [x] Task 3: the install script
 
 **Goal.** `irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex` installs the newest phpv and sets up the machine.
 
@@ -376,3 +376,12 @@ matches internal/setup /json:"old_files/
 - Task 2, finding: a write that fails beside the executable, like a phpv under Program Files without rights, has no row in the table and reads as an unexpected error with exit 1.
 - Task 2, finding: the test that keeps the permissions of the old phpv.exe runs only on Linux and macOS, so its mutant (a fixed 0600) was not run on this Windows machine; CI runs it.
 - Task 2, finding: the tests with a launcher in use wait 2 s on the busy rename of `platform.Rename` until Task 5 turns the wait into a parameter.
+- Task 3, choice: `internal/installscript/doc.go` gives the folder a package of its own, so `go test` finds the tests; no Go code imports it, and `.goreleaser.yaml` publishes `install.ps1` from there.
+- Task 3, choice: the stand-in `phpv.exe` is the program `internal/installscript/testdata/standin`, which `TestMain` builds once with `go build` and passes by an environment variable; it also has a `hold` mode that stays open, so a test can replace a phpv.exe that runs.
+- Task 3, choice: the test files are `install_windows_test.go`, `failures_windows_test.go` and `scenario_windows_test.go` (the shells, the fake release and the checks), plus `install_test.go`, which reads the script on every system: it must be plain ASCII and never call `exit`.
+- Task 3, choice: the script runs in a script block (`& { ... }`), so its settings and variables leave no trace in the shell of the caller; a function in it turns a failed download into one line that names the URL; if `phpv.exe` cannot be overwritten because it runs, it renames the old one to `phpv.exe.old`, as `phpv self-update` does, and the next phpv command deletes it.
+- Task 3, choice: the tests run the script in Windows PowerShell and in PowerShell 7 (a machine without PowerShell 7 skips it), and in the 32-bit Windows PowerShell for the case of `PROCESSOR_ARCHITEW6432` (a machine without it skips that test), always with `Invoke-Expression` and never with `-File`.
+- Task 3, finding: Windows moves `PROCESSOR_ARCHITEW6432` into `PROCESSOR_ARCHITECTURE` when it starts a 64-bit process, so the test cannot set both for a 64-bit shell; the precedence is tested only in the 32-bit Windows PowerShell, where Windows sets both, and the 64-bit shells test `AMD64`, `ARM64` and `x86` through `PROCESSOR_ARCHITECTURE` alone.
+- Task 3, finding: Windows PowerShell 5.1 started with the `PSModulePath` of this machine's own session could not find `Get-FileHash`; the tests drop that variable, so each shell builds its own.
+- Task 3, finding: the line that turns on TLS 1.2 has no test, since the fake server speaks plain HTTP; its mutant survives.
+- Task 3, finding: `irm ... | iex` runs a script that the server sends as `application/octet-stream`, as GitHub does for a release asset, in both shells; checked against a local server.
