@@ -1,6 +1,7 @@
 package phpexec
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -243,5 +244,137 @@ func TestPHP_LeavesOutTheIniVariablesOfItsEnvironment(t *testing.T) {
 	got, err := php.Settings(t.Context(), ini)
 	if err != nil || got["memory_limit"] != "128M" {
 		t.Errorf("Settings with PHP_INI_SCAN_DIR at a broken ini: memory_limit = %q, %v; want the default 128M", got["memory_limit"], err)
+	}
+}
+
+// writeScript writes lines into a new script file for the fake PHP, which
+// runs one directive on each line, and returns its path.
+func writeScript(t *testing.T, lines ...string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "composer.phar")
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+		t.Fatalf("write %s: %v", path, err)
+	}
+
+	return path
+}
+
+func TestPHP_ScriptReturnsWhatTheFilePrintsOnStdout(t *testing.T) {
+	t.Parallel()
+
+	script := writeScript(t, "stdout Composer version 2.11.4 2026-12-10", "stderr a notice", "stdout a second line")
+
+	got, err := New(phpexectest.Build(t)).Script(t.Context(), "", script)
+	if err != nil {
+		t.Fatalf("Script of %s: %v", script, err)
+	}
+
+	if want := "Composer version 2.11.4 2026-12-10\na second line\n"; got != want {
+		t.Errorf("Script of %s = %q, want %q: stderr is not part of it", script, got, want)
+	}
+}
+
+func TestPHP_ScriptPassesItsArgumentsToTheFile(t *testing.T) {
+	t.Parallel()
+
+	script := writeScript(t, "args")
+
+	got, err := New(phpexectest.Build(t)).Script(t.Context(), "", script, "--version", "--no-ansi", "a b", "-n")
+	if err != nil {
+		t.Fatalf("Script of %s with arguments: %v", script, err)
+	}
+
+	if want := "--version\n--no-ansi\na b\n-n\n"; got != want {
+		t.Errorf("Script of %s with arguments = %q, want each argument on a line, one that looks like a PHP option included: %q", script, got, want)
+	}
+}
+
+func TestPHP_ScriptRunsWithTheIniOrWithNone(t *testing.T) {
+	t.Parallel()
+
+	script := writeScript(t, "setting memory_limit")
+	ini := writeIni(t, "memory_limit = 256M")
+	php := New(phpexectest.Build(t))
+
+	tests := []struct {
+		name string
+		ini  string
+		want string
+	}{
+		{name: "with_an_ini", ini: ini, want: "256M\n"},
+		{name: "without_an_ini", ini: "", want: "128M\n"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := php.Script(t.Context(), tc.ini, script)
+			if err != nil || got != tc.want {
+				t.Errorf("Script of %s with ini %q = %q, %v; want %q", script, tc.ini, got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestPHP_ScriptLeavesOutTheIniVariablesOfItsEnvironment(t *testing.T) {
+	t.Parallel()
+
+	script := writeScript(t, "env PHPRC", "env PHP_INI_SCAN_DIR", "env PHPV_OTHER")
+
+	php := New(phpexectest.Build(t))
+	php.environ = func() []string {
+		return append(os.Environ(), "PHPRC=C:\\php", "phprc=C:\\lower", "PHP_INI_SCAN_DIR=C:\\scan", "PHPV_OTHER=kept")
+	}
+
+	got, err := php.Script(t.Context(), "", script)
+	if err != nil {
+		t.Fatalf("Script of %s: %v", script, err)
+	}
+
+	if want := "PHPRC is not set\nPHP_INI_SCAN_DIR is not set\nPHPV_OTHER=kept\n"; got != want {
+		t.Errorf("Script of %s with PHPRC and PHP_INI_SCAN_DIR in its environment = %q, want %q", script, got, want)
+	}
+}
+
+func TestPHP_ScriptFailsWithWhatPHPPrintedOnStderrWhenItExitsWithACode(t *testing.T) {
+	t.Parallel()
+
+	script := writeScript(t, "stdout half an answer", "stderr Composer needs PHP 7.2.5", "exit 3")
+	exe := phpexectest.Build(t)
+
+	got, err := New(exe).Script(t.Context(), "", script)
+
+	if got != "" || err == nil || !strings.Contains(err.Error(), "exit code 3") || !strings.Contains(err.Error(), "Composer needs PHP 7.2.5") ||
+		!strings.Contains(err.Error(), exe) {
+		t.Errorf("Script of a file that exits with 3 = %q, %v; want no output, and an error with the exit code, stderr and the path of PHP", got, err)
+	}
+}
+
+func TestPHP_ScriptFailsWhenPHPCannotRunTheFile(t *testing.T) {
+	t.Parallel()
+
+	missing := filepath.Join(t.TempDir(), "missing.phar")
+
+	if got, err := New(phpexectest.Build(t)).Script(t.Context(), "", missing); err == nil || got != "" {
+		t.Errorf("Script of %s = %q, %v; want an error: PHP could not open the file", missing, got, err)
+	}
+
+	if got, err := New(filepath.Join(t.TempDir(), "php.exe")).Script(t.Context(), "", missing); err == nil || got != "" {
+		t.Errorf("Script with no php.exe = %q, %v; want an error: PHP does not start", got, err)
+	}
+}
+
+func TestPHP_ScriptStopsWhenItsContextEnds(t *testing.T) {
+	t.Parallel()
+
+	script := writeScript(t, "wait "+filepath.Join(t.TempDir(), "never"))
+	ctx, cancel := context.WithCancel(t.Context())
+
+	cancel()
+
+	if _, err := New(phpexectest.Build(t)).Script(ctx, "", script); !errors.Is(err, context.Canceled) {
+		t.Errorf("Script with a canceled context = %v, want an error that wraps context.Canceled", err)
 	}
 }

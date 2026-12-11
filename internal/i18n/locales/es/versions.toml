@@ -12,10 +12,10 @@ use_short = "Cambia la versión activa"
 use_long = "phpv use 8.5 hace que PHP 8.5, una versión menor instalada, sea la activa en todas las terminales, el IDE y Composer a la vez. Las terminales abiertas también cambian. phpv avisa cuando php en el PATH no es la versión activa."
 
 install_short = "Instala el último parche de una versión"
-install_long = "phpv install 8.5 descarga de downloads.php.net la última compilación de PHP 8.5, comprueba su suma SHA-256 y genera su php.ini a partir de las capas: la global, config\\global.toml, y la de la versión, config\\8.5.toml. Cuando no hay ninguna versión activa, PHP 8.5 pasa a ser la activa. Cuando a Windows le falta el Visual C++ Redistributable que PHP necesita, phpv ofrece instalarlo."
+install_long = "phpv install 8.5 descarga de downloads.php.net la última compilación de PHP 8.5, comprueba su suma SHA-256 y genera su php.ini a partir de las capas: la global, config\\global.toml, y la de la versión, config\\8.5.toml. Cuando no hay ninguna versión activa, PHP 8.5 pasa a ser la activa. Cuando a Windows le falta el Visual C++ Redistributable que PHP necesita, phpv ofrece instalarlo. Cuando falta composer.phar, phpv ofrece instalar también Composer: --yes acepta, y sin terminal o con --json phpv no pregunta y solo lo instala con --yes."
 
 update_short = "Lleva las versiones instaladas a su último parche"
-update_long = "phpv update 8.5 lleva PHP 8.5 al último parche que publica downloads.php.net, y phpv update solo lleva todas las versiones instaladas. El parche nuevo recibe su php.ini a partir de las capas y conserva cada DLL que tiene la carpeta ext del anterior y que falta en la compilación nueva. Un php.ini editado a mano detiene la actualización antes de cualquier descarga, salvo que --force lo sobrescriba. Una versión cuya carpeta retiene una terminal o un programa se queda en su parche, y el comando termina con el código de salida 1. Cuando a Windows le falta el Visual C++ Redistributable que una versión necesita, phpv ofrece instalarlo."
+update_long = "phpv update 8.5 lleva PHP 8.5 al último parche que publica downloads.php.net, y phpv update solo lleva todas las versiones instaladas. El parche nuevo recibe su php.ini a partir de las capas y conserva cada DLL que tiene la carpeta ext del anterior y que falta en la compilación nueva. Un php.ini editado a mano detiene la actualización antes de cualquier descarga, salvo que --force lo sobrescriba. Una versión cuya carpeta retiene una terminal o un programa se queda en su parche, y el comando termina con el código de salida 1. Cuando a Windows le falta el Visual C++ Redistributable que una versión necesita, phpv ofrece instalarlo. Sin versión, phpv también actualiza composer.phar cuando existe, como hace phpv composer update; si esa actualización falla, solo avisa."
 flag_force = "Sobrescribe un php.ini editado a mano"
 
 uninstall_short = "Elimina una versión instalada"
@@ -88,6 +88,22 @@ vc_bad_signature = "El instalador del Visual C++ Redistributable no está firmad
 # The minor version, like 8.5, and the URL of the installer of the VC++
 # runtime.
 vc_warning = "PHP %s no arranca sin el Visual C++ Redistributable. Instálalo desde %s."
+
+# What phpv install and phpv update do with Composer. The question is asked
+# in a terminal, after the one about the VC++ runtime.
+composer_question = "Composer no está instalado; ¿instalarlo ahora?"
+# %s is the release installed, like 2.11.4.
+composer_installed = "Composer %s instalado."
+# The version that composer.phar was, like 2.10.1, then the one it is now.
+composer_updated = "Composer actualizado de %s a %s."
+# %s is the version that composer.phar is now, over a composer.phar whose
+# version phpv could not read.
+composer_replaced = "composer.phar sustituido por Composer %s, porque phpv no pudo leer su versión."
+# %s is the version of Composer, the newest of its line.
+composer_up_to_date = "Composer %s está al día."
+# A line that says why comes before it. %s is the command that tries again:
+# install or update, as phpv composer takes them, not translated.
+composer_failed = "phpv dejó Composer como estaba. Ejecuta phpv composer %s para intentarlo de nuevo."
 
 # phpv prints an error as "phpv: <message>. <hint>.", so no message and no
 # hint ends with a period.

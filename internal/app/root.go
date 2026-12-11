@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
@@ -53,7 +54,8 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.AddCommand(newCompletionCommand(translator))
 	root.AddCommand(newConfigCommand(translator, deps))
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
-	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps))...)
+	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps), deps.Getwd)...)
+	root.AddCommand(composer.Commands(translator, out, composerService(deps))...)
 
 	return root
 }

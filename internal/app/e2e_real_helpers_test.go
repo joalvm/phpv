@@ -54,6 +54,7 @@ func assertUpToDate(t *testing.T, phpv func(args ...string) run, patches map[str
 			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current", "notices": []any{}, "aside_later": ""},
 		},
 		"vc_runtime": got["vc_runtime"],
+		"composer":   map[string]any{"outcome": "absent", "from": "", "to": ""},
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {

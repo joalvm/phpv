@@ -19,13 +19,18 @@ import (
 )
 
 // machine is what a run of a version command finds: the phpv folder, the
-// PATH, the language, the base URL of the PHP builds, the VC++ runtime of
-// Windows, and the terminal.
+// PATH, the language, the base URLs of the PHP builds and of Composer, the
+// VC++ runtime of Windows, and the terminal.
 type machine struct {
 	root         string
 	path         string
 	lang         string
 	downloadsURL string
+	composerURL  string
+
+	// project is the working folder of the run, where the files of a
+	// Composer project go.
+	project string
 
 	// windows is the VC++ runtime of the machine and its installer: one
 	// that serves every PHP when it is nil.
@@ -40,6 +45,10 @@ type machine struct {
 
 	// env holds variables of the run beyond those that every run has.
 	env map[string]string
+
+	// executable is the path of the running program, or "" for one that
+	// phpv does not know.
+	executable string
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -60,7 +69,7 @@ func newMachine(t *testing.T, patches map[string]string) machine {
 		writePHP(t, filepath.Join(root, "versions", minor), patch)
 	}
 
-	return machine{root: root}
+	return machine{root: root, project: t.TempDir()}
 }
 
 // writePHP writes a php.exe into dir whose patch is patch. An empty patch
@@ -111,6 +120,14 @@ func (m machine) colored() machine {
 	return m
 }
 
+// startedAs returns the machine with the program that runs named name, in
+// the bin folder of the phpv folder, as the launcher is.
+func (m machine) startedAs(name string) machine {
+	m.executable = filepath.Join(m.root, "bin", name)
+
+	return m
+}
+
 // withEnv returns the machine with the variable name set to value.
 func (m machine) withEnv(name, value string) machine {
 	m.env = maps.Clone(m.env)
@@ -143,6 +160,9 @@ func (m machine) run(args ...string) run {
 		VerifySignature: windows.verifySignature,
 		RunElevated:     windows.runElevated,
 		DownloadsURL:    m.downloadsURL,
+		ComposerURL:     m.composerURL,
+		Executable:      m.executable,
+		Getwd:           func() (string, error) { return m.project, nil },
 		VCRuntimeURL:    windows.url,
 		Download:        download.Options{Backoff: time.Millisecond},
 	}

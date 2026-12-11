@@ -471,6 +471,14 @@ func writeRealLayer(t *testing.T, root string) {
 func realPHPV(t *testing.T, root, downloadsURL string) func(args ...string) run {
 	t.Helper()
 
+	return realPHPVIn(t, root, downloadsURL, t.TempDir())
+}
+
+// realPHPVIn is realPHPV with project as the working folder of every run,
+// where phpv ext sync reads the files of a Composer project.
+func realPHPVIn(t *testing.T, root, downloadsURL, project string) func(args ...string) run {
+	t.Helper()
+
 	env := map[string]string{"PHPV_HOME": root, "PATH": filepath.Join(root, "current"), "PHPV_LANG": "en"}
 
 	return func(args ...string) run {
@@ -487,6 +495,7 @@ func realPHPV(t *testing.T, root, downloadsURL string) func(args ...string) run 
 				return 0, errors.New("the real end-to-end tests never run a program as administrator")
 			},
 			DownloadsURL: downloadsURL,
+			Getwd:        func() (string, error) { return project, nil },
 		})
 	}
 }
@@ -536,6 +545,7 @@ func installReal(t *testing.T, phpv func(args ...string) run, root, minor string
 	want := map[string]any{
 		"minor": minor, "patch": patch, "path": filepath.Join(root, "versions", minor),
 		"already_installed": false, "active": active, "notices": notices, "vc_runtime": got["vc_runtime"],
+		"composer": map[string]any{"outcome": "refused", "version": ""},
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {

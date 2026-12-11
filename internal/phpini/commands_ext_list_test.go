@@ -27,7 +27,7 @@ func runPaintedCommand(t *testing.T, s *Service, args ...string) commandRun {
 	out := console.New(console.Options{Stdout: &stdout, Stderr: &stderr, Translator: translator, Color: true})
 
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
-	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil })...)
+	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil }, func() (string, error) { return "", nil })...)
 	root.SetArgs(args)
 	root.SetOut(&stdout)
 	root.SetErr(&stderr)

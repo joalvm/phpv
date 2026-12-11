@@ -66,6 +66,7 @@ func TestCommands_InstallOffersTheVCRuntimeThatWindowsLacks(t *testing.T) {
 
 			h := newFolder(t, map[string]string{"8.5": "8.5.13"})
 			activate(t, h, "8.5")
+			writePhar(t, h, "a phar, so phpv offers no Composer")
 
 			url, _ := installerServer(t)
 			w := &tc.windows
@@ -118,6 +119,7 @@ func TestCommands_VCRuntimeIsAFieldOfTheJSONResult(t *testing.T) {
 
 			h := newFolder(t, map[string]string{"8.5": "8.5.13"})
 			activate(t, h, "8.5")
+			writePhar(t, h, "a phar, so phpv offers no Composer")
 
 			url, _ := installerServer(t)
 			w := &fakeWindows{}

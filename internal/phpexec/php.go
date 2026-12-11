@@ -63,6 +63,17 @@ func (p PHP) Settings(ctx context.Context, ini string) (map[string]string, error
 	return settings, nil
 }
 
+// Script runs the PHP file at script with args, which PHP hands to the
+// file whatever they look like, and returns what it printed on stdout. It
+// runs PHP with the php.ini at ini, or with none when ini is "". Like
+// Modules, it leaves out PHPRC and PHP_INI_SCAN_DIR from PHP's
+// environment, so the php.ini it reads is the one it is given. A PHP that
+// exits with a code other than 0 is an error, with what it printed on
+// stderr.
+func (p PHP) Script(ctx context.Context, ini, script string, args ...string) (string, error) {
+	return p.read(ctx, ini, append([]string{script}, args...)...)
+}
+
 // CheckStartup starts PHP with the php.ini at ini, or with none when ini
 // is "", with every startup error displayed on stderr and none logged,
 // and runs "echo 1;". It returns a *StartupError when a line that PHP

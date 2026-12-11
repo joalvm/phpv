@@ -1,0 +1,59 @@
+# Texts of the composer commands: phpv composer install and update, with
+# the release list and the checksums of getcomposer.org that they read.
+
+composer_short = "Manage the composer.phar that phpv keeps"
+composer_long = "phpv composer gets and updates the composer.phar that phpv keeps in the phpv folder: phpv composer install downloads the newest stable release of Composer when composer.phar is missing, and phpv composer update brings it to the newest release of its line."
+
+composer_install_short = "Download composer.phar when it is missing"
+composer_install_long = "phpv composer install downloads the newest stable release of Composer from getcomposer.org, checks it against the SHA-256 checksum that getcomposer.org publishes, and writes composer\\composer.phar in the phpv folder. When composer.phar is there already, phpv says so and downloads nothing."
+
+composer_update_short = "Update composer.phar to the newest release of its line"
+composer_update_long = "phpv composer update asks the Composer that is installed for its version, and downloads the newest stable release of its line from getcomposer.org when that release is newer, so a Composer 2.2 LTS stays on 2.2. When phpv cannot read the version, it downloads the newest stable release, unless composer.phar is that release already. Without composer.phar, it stops and names phpv composer install."
+
+# %s is the URL of the file of Composer that phpv downloads.
+downloading = "Downloading %s."
+# The first %s is the release installed, like 2.11.4, and the second the
+# path of composer.phar.
+install_done = "Installed Composer %s in %s."
+# %s is the path of the composer.phar that is there.
+install_present = "Composer is already installed in %s. Run phpv composer update to get its newest release."
+# The first %s is the version that composer.phar was, like 2.10.1, and the
+# second the version it is now.
+update_done = "Updated Composer from %s to %s."
+# %s is the version that composer.phar is now, over a composer.phar whose
+# version phpv could not read.
+update_replaced = "Replaced composer.phar, whose version phpv could not read, with Composer %s."
+# %s is the version that composer.phar is, the newest of its line.
+up_to_date = "Composer %s is up to date."
+
+# %s is the URL of the release list, or of a checksum, that breaks the
+# rules of the release list.
+composer_releases_invalid = "%s is not what getcomposer.org publishes for its releases"
+composer_releases_invalid_hint = "Try again later, and if it fails again, check that no proxy changes the downloads"
+
+# %s is the URL that phpv could not download.
+download_failed = "could not download %s"
+download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
+
+# %s is the path of composer.phar, which a file already downloaded and
+# checked could not replace.
+composer_in_use = "%s is in use, so the new file cannot take its place: Composer may be running"
+composer_in_use_hint = "Close Composer, then run the same command again"
+
+composer_not_installed = "Composer is not installed"
+composer_not_installed_hint = "Install it with phpv composer install"
+
+no_active_version = "no PHP version is active"
+no_active_version_hint = "Choose one with phpv use, like phpv use 8.5"
+
+# %s is the path of the php.exe of the active version.
+php_failed = "%s did not start"
+php_failed_hint = "Run it by hand to see what it prints, or install that version again with phpv install"
+
+# %s is the folder where phpv looked for composer.json and composer.lock.
+composer_json_missing = "no composer.json or composer.lock in %s"
+composer_json_missing_hint = "Run the command in the folder of a PHP project"
+
+# %s is the file that is not valid JSON: composer.json or composer.lock.
+composer_json_invalid = "%s is not valid JSON"
+composer_json_invalid_hint = "Fix the file, or run composer validate to see what is wrong with it"

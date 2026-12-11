@@ -226,3 +226,44 @@ func TestFile_MissingFolderIsANotExistError(t *testing.T) {
 		t.Errorf("File(%s, %q) error = %v, want fs.ErrNotExist", server.URL, dest, err)
 	}
 }
+
+func TestFile_AFileThatCannotTakeItsPlaceIsAReplaceErrorAndLeavesTheDestinationAsItWas(t *testing.T) {
+	t.Parallel()
+
+	server, _ := serve(t, text(t, "a build"))
+	dir := t.TempDir()
+
+	// A folder is something no file replaces, on any system.
+	dest := filepath.Join(dir, "php.zip")
+	if err := os.Mkdir(dest, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	err := New(fast()).File(t.Context(), server.URL, dest, "")
+
+	replace, ok := errors.AsType[*ReplaceError](err)
+	if !ok || replace.URL != server.URL || replace.Dest != dest || replace.Err == nil {
+		t.Fatalf("File(%s, %q) error = %v, want a *ReplaceError of that URL and destination", server.URL, dest, err)
+	}
+
+	if diff := cmp.Diff([]string{"php.zip"}, names(t, dir)); diff != "" {
+		t.Errorf("File(%s, %q) left (-want +got):\n%s", server.URL, dest, diff)
+	}
+}
+
+func TestFile_AFailureBeforeTheRenameIsNoReplaceError(t *testing.T) {
+	t.Parallel()
+
+	server, _ := serve(t, text(t, "a build"))
+	dest := filepath.Join(t.TempDir(), "php.zip")
+
+	err := New(fast()).File(t.Context(), server.URL, dest, sha("another build"))
+	if _, ok := errors.AsType[*ReplaceError](err); ok || err == nil {
+		t.Errorf("File(%s, %q) with a wrong sum error = %v, want an error that is no *ReplaceError", server.URL, dest, err)
+	}
+
+	missing := filepath.Join(t.TempDir(), "missing", "php.zip")
+	if _, ok := errors.AsType[*ReplaceError](New(fast()).File(t.Context(), server.URL, missing, "")); ok {
+		t.Errorf("File(%s, %q) in a missing folder, want an error that is no *ReplaceError", server.URL, missing)
+	}
+}

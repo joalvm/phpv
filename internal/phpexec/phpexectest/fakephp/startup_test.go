@@ -226,3 +226,30 @@ func TestRun_ForcedTextsTakeTheirLastValue(t *testing.T) {
 		t.Errorf("php %q stderr = %q, want %q: the last value wins, and an empty text raises nothing", args, stderr, want)
 	}
 }
+
+func TestRun_ModulesListTheOnesThatAFileBesideThePHPBuildsIn(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, builtInFile), []byte("redis\n\nZend Foo\n"), 0o600); err != nil {
+		t.Fatalf("write %s: %v", builtInFile, err)
+	}
+
+	var stdout, stderr strings.Builder
+
+	code := run([]string{"-n", "-m"}, process{dir: dir}, &stdout, &stderr)
+
+	if code != 0 || stderr.String() != "" {
+		t.Fatalf("php -n -m = exit %d, stderr %q, want exit 0 and nothing on stderr", code, stderr.String())
+	}
+
+	for _, line := range []string{"\nredis\n", "\nZend Foo\n", "\nCore\n"} {
+		if !strings.Contains(stdout.String(), line) {
+			t.Errorf("php -n -m = %q, want it to list %q", stdout.String(), strings.TrimSpace(line))
+		}
+	}
+
+	if strings.Contains(stdout.String(), "\n\n\n") {
+		t.Errorf("php -n -m = %q, want no blank line for the blank line of the file", stdout.String())
+	}
+}

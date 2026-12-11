@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "composer_releases_invalid",
+    "message": "<url>/versions is not what getcomposer.org publishes for its releases",
+    "hint": "Try again later, and if it fails again, check that no proxy changes the downloads"
+  }
+}

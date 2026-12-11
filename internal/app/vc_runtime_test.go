@@ -105,6 +105,12 @@ func servedRuntime() map[string]any {
 	return map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""}
 }
 
+// presentComposer is composer in --json on a machine that has a
+// composer.phar, so phpv install asks nothing about Composer.
+func presentComposer() map[string]any {
+	return map[string]any{"outcome": "present", "version": ""}
+}
+
 // typed returns what the user types in a terminal.
 func typed(text string) *string {
 	return &text
@@ -118,6 +124,9 @@ func lackingRuntime(t *testing.T, w vcWindows) machine {
 	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
 	m.activate(t, "8.5")
 	m.windows = newVCWindows(t, w)
+
+	// With a composer.phar there, phpv install has no Composer to offer.
+	writePharOf(t, m, "a composer.phar, so that phpv offers no Composer")
 
 	return m
 }
@@ -169,7 +178,7 @@ func TestVCRuntime_EnoughAsksNothing(t *testing.T) {
 
 	assertJSON(t, m, install, 0, map[string]any{
 		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "notices": []any{},
-		"vc_runtime": servedRuntime(),
+		"vc_runtime": servedRuntime(), "composer": presentComposer(),
 	})
 
 	if m.windows.sent.Load() != 0 || len(m.windows.runs) != 0 {
@@ -221,11 +230,13 @@ func TestVCRuntime_FirstInstallOffersItAndHoldsTheOutcomeInJSON(t *testing.T) {
 
 	m, _ := newMachine(t, nil).serve(t, fakeBuild(t, "8.5.13", ""))
 	m.windows = newVCWindows(t, vcWindows{exitCode: 3010})
+	writePharOf(t, m, "a composer.phar, so that phpv offers no Composer")
 
 	assertJSON(t, m, []string{"install", "8.5", "--yes"}, 0, map[string]any{
 		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "active": true,
 		"notices":    []any{map[string]any{"code": "missing_dll", "extension": "intl"}},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.50", "enough": true, "outcome": "restart_pending"},
+		"composer":   presentComposer(),
 	})
 
 	assertInstallerRan(t, m.windows, 1)
@@ -277,6 +288,7 @@ func TestVCRuntime_WithoutATerminalOrYesNothingIsAskedOrInstalled(t *testing.T) 
 	assertJSON(t, m, install, 0, map[string]any{
 		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "notices": []any{},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "", "enough": false, "outcome": "refused"},
+		"composer":   presentComposer(),
 	})
 
 	if m.windows.sent.Load() != 0 || len(m.windows.runs) != 0 {

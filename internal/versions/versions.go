@@ -2,14 +2,15 @@
 // installs the builds that downloads.php.net publishes, each with a
 // php.ini generated from the layers, lists the installed versions with
 // their patch and the published ones, tells the active version, and
-// switches it. It also offers the VC++ runtime that a version needs. Its
-// use cases never print: commands.go turns their results and errors into
-// what the user reads.
+// switches it. It also offers the VC++ runtime that a version needs, and
+// offers and updates Composer with the versions. Its use cases never print:
+// commands.go turns their results and errors into what the user reads.
 package versions
 
 import (
 	"cmp"
 
+	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -51,6 +52,10 @@ type Options struct {
 	// SearchPath is the PATH, as the environment of phpv holds it, where
 	// phpv use looks for the php.exe that a terminal runs.
 	SearchPath string
+
+	// Composer installs and updates the composer.phar that phpv install
+	// offers and phpv update updates.
+	Composer *composer.Service
 }
 
 // Service runs the use cases of the version commands in one phpv folder.
@@ -65,6 +70,7 @@ type Service struct {
 	downloadsURL    string
 	vcRuntimeURL    string
 	searchPath      string
+	composer        *composer.Service
 }
 
 // New returns the Service of the phpv folder of h.
@@ -80,5 +86,6 @@ func New(h home.Home, opts Options) *Service {
 		downloadsURL:    cmp.Or(opts.DownloadsURL, phpbuild.DownloadsURL),
 		vcRuntimeURL:    cmp.Or(opts.VCRuntimeURL, vcRedistURL),
 		searchPath:      opts.SearchPath,
+		composer:        opts.Composer,
 	}
 }

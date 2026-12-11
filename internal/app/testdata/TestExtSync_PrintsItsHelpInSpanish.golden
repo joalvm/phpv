@@ -1,0 +1,16 @@
+phpv ext sync lee composer.json y composer.lock de la carpeta actual, y activa toda ext-* que el proyecto pide y que PHP no trae integrada, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión. Una extensión que toda versión de destino trae integrada no necesita DLL, así que sync la deja fuera. Una extensión para la que una versión no tiene DLL necesita PECL, que phpv aún no instala: sync dice qué versiones no la tienen, y el código de salida sigue en 0. Con --dry-run no se escribe nada y el resultado dice qué cambiaría. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba.
+
+Uso:
+  phpv ext sync [flags]
+
+Opciones:
+      --dry-run   No escribe nada: dice qué cambiaría el comando
+      --force     Sobrescribe un php.ini editado a mano
+
+Opciones globales:
+  -h, --help        Muestra la ayuda de un comando
+      --json        Imprime el resultado, o el error, como JSON en stdout
+      --no-color    Imprime sin color, igual que una variable NO_COLOR que no esté vacía
+      --php menor   Limita el comando a esta versión menor, como 8.5
+      --verbose     Muestra la cadena completa de un error
+      --yes         Responde que sí a todas las preguntas

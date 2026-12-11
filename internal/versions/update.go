@@ -50,6 +50,9 @@ type updateResult struct {
 	// VCRuntime is the VC++ runtime that the versions need, and what the
 	// offer to install it came to.
 	VCRuntime vcRuntimeResult `json:"vc_runtime"`
+
+	// Composer is what the update of composer.phar came to.
+	Composer composerUpdateResult `json:"composer"`
 }
 
 // minors returns each version that phpv update looked at, the versions

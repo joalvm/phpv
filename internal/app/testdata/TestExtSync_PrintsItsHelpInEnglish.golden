@@ -1,0 +1,16 @@
+phpv ext sync reads composer.json and composer.lock in the current folder, and turns on every ext-* that the project requires and that PHP does not build in, as phpv ext enable does: in the global layer, or, with --php 8.5, in the layer of that version. An extension that every target version builds in needs no DLL, so sync leaves it out. An extension that a version has no DLL for needs PECL, which phpv does not install yet: sync says which versions lack it, and the exit code stays 0. With --dry-run, nothing is written and the result says what would change. A php.ini edited by hand stops the change, unless --force overwrites it.
+
+Usage:
+  phpv ext sync [flags]
+
+Flags:
+      --dry-run   Write nothing: say what the command would change
+      --force     Overwrite a php.ini edited by hand
+
+Global flags:
+  -h, --help        Show the help of a command
+      --json        Print the result, or the error, as JSON on stdout
+      --no-color    Print without color, as does a NO_COLOR variable that is not empty
+      --php minor   Limit the command to this minor version, like 8.5
+      --verbose     Show the full chain of an error
+      --yes         Answer yes to every question
