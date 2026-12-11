@@ -37,3 +37,10 @@ download_failed_hint = "Revisa la conexión a internet y el proxy de HTTPS_PROXY
 
 composer_not_installed = "Composer no está instalado"
 composer_not_installed_hint = "Instálalo con phpv composer install"
+
+no_active_version = "ninguna versión de PHP está activa"
+no_active_version_hint = "Elige una con phpv use, como phpv use 8.5"
+
+# %s is the path of the php.exe of the active version.
+php_failed = "%s no arrancó"
+php_failed_hint = "Ejecútalo a mano para ver qué imprime, o instala esa versión de nuevo con phpv install"

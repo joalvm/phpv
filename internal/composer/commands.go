@@ -54,6 +54,10 @@ func Commands(texts *i18n.Translator, out *console.Console, service func() (*Ser
 func ErrorTable() console.Table {
 	return console.Table{
 		console.Sentinel(ErrNotInstalled, userError("composer_not_installed", nil)),
+		console.Sentinel(ErrNoActiveVersion, userError("no_active_version", nil)),
+		console.Typed(func(e *phpFailedError) console.UserError {
+			return userError("php_failed", []any{e.exe})
+		}),
 		console.Typed(func(e *releasesError) console.UserError {
 			return userError("composer_releases_invalid", []any{e.url})
 		}),

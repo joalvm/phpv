@@ -15,7 +15,7 @@ func (m machine) pharPath() string {
 	return filepath.Join(m.root, "composer", "composer.phar")
 }
 
-// withActivePHP makes the fake PHP the php.exe of version minor of m, and
+// withActivePHP makes the fake PHP the PHP of version minor of m, and
 // activates it, as phpv use does. It links the fake, never copies it: a
 // program that is written and run at once fails with "text file busy" on
 // Linux.
@@ -27,7 +27,9 @@ func withActivePHP(t *testing.T, m machine, minor string) machine {
 		t.Fatal(err)
 	}
 
-	if err := os.Link(phpexectest.Build(t), filepath.Join(folder, "php.exe")); err != nil {
+	fake := phpexectest.Build(t)
+
+	if err := os.Link(fake, filepath.Join(folder, filepath.Base(fake))); err != nil {
 		t.Fatalf("link the fake PHP into %s: %v", folder, err)
 	}
 

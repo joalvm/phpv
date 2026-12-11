@@ -28,6 +28,11 @@ type Deps struct {
 	Stdout io.Writer
 	Stderr io.Writer
 
+	// Executable is the path of the running program, or empty when it is
+	// unknown. cmd/phpv reads it with os.Executable. A program that is
+	// named composer is the launcher of Composer, not phpv.
+	Executable string
+
 	// Stdin is where a question reads its answer.
 	Stdin io.Reader
 
@@ -85,8 +90,13 @@ type Deps struct {
 	Download download.Options
 }
 
-// Run runs phpv once with deps and returns its exit code.
+// Run runs phpv once with deps and returns its exit code. Started under
+// the name composer, it runs the launcher of Composer instead.
 func Run(deps Deps) int {
+	if isLauncher(deps.Executable) {
+		return launch(deps)
+	}
+
 	// cobra reads os.Args when it gets nil, so no arguments are an empty
 	// slice.
 	args := deps.Args

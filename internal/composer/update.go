@@ -102,10 +102,9 @@ func (s *Service) update(ctx context.Context, downloading func(url string) error
 // is active, when PHP or Composer fails, or when what Composer prints
 // holds no version. Only a context that ends is an error.
 func (s *Service) installed(ctx context.Context) (version, error) {
-	dir := s.home.CurrentPath()
-	php := phpexec.New(filepath.Join(dir, "php.exe"))
+	php := phpexec.New(s.activePHP())
 
-	out, err := php.Script(ctx, filepath.Join(dir, "php.ini"), s.home.ComposerPharPath(), "--version", "--no-ansi")
+	out, err := php.Script(ctx, filepath.Join(s.home.CurrentPath(), "php.ini"), s.home.ComposerPharPath(), "--version", "--no-ansi")
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return version{}, fmt.Errorf("read the version of composer.phar: %w", ctxErr)

@@ -205,7 +205,7 @@ matches internal/i18n/locales/es/composer.toml /^up_to_date = /
 matches internal/app/e2e_real_composer_test.go /"update"/
 ```
 
-### [ ] Task 3: the launcher
+### [x] Task 3: the launcher
 
 **Goal.** The phpv binary, started under the name `composer`, runs `composer.phar` with the active PHP, passes every argument and the console through, and returns Composer's exit code.
 
@@ -327,3 +327,6 @@ matches internal/app/e2e_real_composer_test.go /"sync"/
 
 - The fake PHP of `phpexectest` has one directive that the plan does not list, `setting <name>`, which prints the value of a setting as PHP runs with the `php.ini` it was given. A test of `PHP.Script` and of `Service.Update` reads a value through it to show that the `php.ini` reached PHP, which `stdout` alone cannot show.
 - `Service.Update` compares the SHA-256 of `composer.phar` with the checksum of the target only when it could not read the installed version. A readable version that is older than the target cannot be the target's file, and one that is not older stops before the checksum is asked for, so the request list of an update that finds Composer up to date holds the release list alone. The outcome is the one of the spec's three steps. The `from` of that update is the installed version, which can be newer than `to`, like a release candidate of the next version.
+- `internal/composer` names the PHP of the active version with `phpName`, `php.exe` on Windows and `php` on other systems, for the launcher as the plan says, and for `Service.Update` too, which the plan of task 2 names `php.exe` for every system: one package runs one PHP by one name. The tests make the fake PHP active under that name.
+- The launcher tests of `internal/app` sit in `composer_launcher_test.go`, not in `composer_test.go`, which would pass its size limit. `cmd/phpv/main_test.go` links the binary as `composer`, with a hard link, where the plan says copy: a program that a test writes and runs at once fails with "text file busy" on Linux, and a link opens nothing for writing.
+- The real end-to-end test of the launcher runs `composer --version --no-ansi`: a Composer that reads no terminal colors its words all the same, and the test reads them.

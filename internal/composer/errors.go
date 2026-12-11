@@ -9,6 +9,27 @@ import (
 // folder, for a command that needs it.
 var ErrNotInstalled = errors.New("composer.phar is not installed")
 
+// ErrNoActiveVersion reports that no PHP version is active: the folder
+// of the active version has no PHP to run Composer with.
+var ErrNoActiveVersion = errors.New("no PHP version is active")
+
+// phpFailedError reports the PHP of the active version that did not start,
+// or that stopped before it ended, with the error of the run.
+type phpFailedError struct {
+	exe string
+	err error
+}
+
+// Error names the PHP and the cause.
+func (e *phpFailedError) Error() string {
+	return fmt.Sprintf("run %s: %v", e.exe, e.err)
+}
+
+// Unwrap returns the error of the run.
+func (e *phpFailedError) Unwrap() error {
+	return e.err
+}
+
 // downloadError reports what phpv could not download from getcomposer.org,
 // the release list, a checksum or a file, with the error of the download.
 type downloadError struct {

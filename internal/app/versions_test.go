@@ -41,6 +41,10 @@ type machine struct {
 
 	// env holds variables of the run beyond those that every run has.
 	env map[string]string
+
+	// executable is the path of the running program, or "" for one that
+	// phpv does not know.
+	executable string
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -112,6 +116,14 @@ func (m machine) colored() machine {
 	return m
 }
 
+// startedAs returns the machine with the program that runs named name, in
+// the bin folder of the phpv folder, as the launcher is.
+func (m machine) startedAs(name string) machine {
+	m.executable = filepath.Join(m.root, "bin", name)
+
+	return m
+}
+
 // withEnv returns the machine with the variable name set to value.
 func (m machine) withEnv(name, value string) machine {
 	m.env = maps.Clone(m.env)
@@ -145,6 +157,7 @@ func (m machine) run(args ...string) run {
 		RunElevated:     windows.runElevated,
 		DownloadsURL:    m.downloadsURL,
 		ComposerURL:     m.composerURL,
+		Executable:      m.executable,
 		VCRuntimeURL:    windows.url,
 		Download:        download.Options{Backoff: time.Millisecond},
 	}

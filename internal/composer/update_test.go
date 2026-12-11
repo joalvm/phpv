@@ -35,7 +35,7 @@ func versionLines(version string) []string {
 	return []string{"stdout Composer version " + version + " 2026-12-10 12:00:00", "stdout PHP version 8.5.13 (cli) (built: Dec 10 2026)"}
 }
 
-// linkPHP makes the fake PHP the active php.exe of h, with a php.ini beside
+// linkPHP makes the fake PHP the active php of h, with a php.ini beside
 // it when ini is not empty. It links the fake, never copies it: a program
 // that is written and run at once fails with "text file busy" on Linux.
 func linkPHP(t *testing.T, h home.Home, ini string) {
@@ -45,8 +45,8 @@ func linkPHP(t *testing.T, h home.Home, ini string) {
 		t.Fatal(err)
 	}
 
-	if err := os.Link(phpexectest.Build(t), filepath.Join(h.CurrentPath(), "php.exe")); err != nil {
-		t.Fatalf("link the fake PHP as the active php.exe: %v", err)
+	if err := os.Link(phpexectest.Build(t), filepath.Join(h.CurrentPath(), phpName)); err != nil {
+		t.Fatalf("link the fake PHP as the active php: %v", err)
 	}
 
 	if ini == "" {
@@ -208,7 +208,7 @@ func activate(t *testing.T, h home.Home, kind string) {
 			t.Fatal(err)
 		}
 
-		if err := os.WriteFile(filepath.Join(h.CurrentPath(), "php.exe"), []byte("not a program"), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(h.CurrentPath(), phpName), []byte("not a program"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
