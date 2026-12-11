@@ -32,7 +32,8 @@ func memoryLimit() Change {
 	return Change{Edits: []Edit{SetSetting{Directive: "memory_limit", Value: "512M"}}}
 }
 
-// applyOK runs Apply, and stops the test when it fails.
+// applyOK runs Apply, which is ApplyChanges of one change, and stops the
+// test when it fails.
 func applyOK(t *testing.T, s *Service, change Change, opts ApplyOptions) ApplyResult {
 	t.Helper()
 

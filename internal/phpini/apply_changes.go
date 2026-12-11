@@ -1,0 +1,219 @@
+package phpini
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"slices"
+
+	"github.com/joalvm/phpv/internal/home"
+)
+
+// apply runs the steps of Writing safely that follow the lock.
+func (s *Service) apply(ctx context.Context, changes []Change, opts ApplyOptions) (ApplyResult, error) {
+	edited, err := s.editLayers(changes)
+	if err != nil {
+		return ApplyResult{}, err
+	}
+
+	versions, err := s.toRegenerate(edited, opts.Force)
+	if err != nil || (len(versions) == 0 && !edited.changed()) {
+		return ApplyResult{}, err
+	}
+
+	return s.regenerate(ctx, versions, edited, opts)
+}
+
+// regenerate removes what an interrupted run left, as every command that
+// writes in versions does (Set-aside folders; the set-aside folders that a
+// program still runs from wait for a later run), then stages the php.ini of
+// each of versions from the layers as edited, checks them, and only then
+// writes the layers and renames the php.ini files in place (Writing safely,
+// steps 3 to 7).
+func (s *Service) regenerate(ctx context.Context, versions []build, edited editedLayers, opts ApplyOptions) (ApplyResult, error) {
+	if _, err := s.home.Clean(); err != nil {
+		return ApplyResult{}, err
+	}
+
+	if !opts.Force {
+		if err := checkHandEdits(versions); err != nil {
+			return ApplyResult{}, err
+		}
+	}
+
+	staged, err := s.stage(ctx, versions, edited)
+	if err != nil {
+		return ApplyResult{}, err
+	}
+
+	if err := edited.write(); err != nil {
+		return ApplyResult{}, errors.Join(err, removeStaged(staged))
+	}
+
+	return commit(staged)
+}
+
+// toRegenerate returns the versions that a call regenerates, sorted as
+// numbers: every version that a layer with edits reaches, and, of the
+// versions that only layers left as they are reach, those whose php.ini
+// refresh regenerates.
+func (s *Service) toRegenerate(edited editedLayers, force bool) ([]build, error) {
+	var written, left []build
+
+	for _, layer := range edited {
+		if layer.changed() {
+			written = append(written, layer.reach...)
+		} else {
+			left = append(left, layer.reach...)
+		}
+	}
+
+	written = uniqueBuilds(written)
+	left = slices.DeleteFunc(uniqueBuilds(left), func(b build) bool { return slices.Contains(written, b) })
+
+	stale, err := s.staleVersions(left, force)
+	if err != nil {
+		return nil, err
+	}
+
+	return uniqueBuilds(append(written, stale...)), nil
+}
+
+// uniqueBuilds returns builds sorted as numbers, each version once.
+func uniqueBuilds(builds []build) []build {
+	slices.SortFunc(builds, func(a, b build) int { return home.CompareMinor(a.minor, b.minor) })
+
+	return slices.Compact(builds)
+}
+
+// editedLayer is the layer file that changes edit, with the changes made in
+// memory (Writing safely, step 2).
+type editedLayer struct {
+	// path is the layer file.
+	path string
+	// old is its text before the changes, and text its text after them.
+	old, text []byte
+	// layer is what text says.
+	layer Layer
+	// reach is the versions that the layer affects.
+	reach []build
+}
+
+// editedLayers are the layer files that the changes of a call edit, one
+// each, in the order of their first change.
+type editedLayers []editedLayer
+
+// editLayers makes the changes in memory: those of one layer join into one
+// change, and each layer is read, edited and read again as a layer. A call
+// with no change edits the global layer with no edit, which reaches every
+// installed version.
+func (s *Service) editLayers(changes []Change) (editedLayers, error) {
+	var edited editedLayers
+
+	for _, change := range joinChanges(changes) {
+		path, reach, err := s.target(change.Version)
+		if err != nil {
+			return nil, err
+		}
+
+		layer, err := editLayer(path, change)
+		if err != nil {
+			return nil, err
+		}
+
+		layer.reach = reach
+		edited = append(edited, layer)
+	}
+
+	return edited, nil
+}
+
+// joinChanges returns one change for each layer that changes edit, in the
+// order of their first change, with the edits of the layer in the order
+// given. No change gives a change to the global layer with no edit.
+func joinChanges(changes []Change) []Change {
+	if len(changes) == 0 {
+		return []Change{{}}
+	}
+
+	var joined []Change
+
+	for _, change := range changes {
+		i := slices.IndexFunc(joined, func(j Change) bool { return j.Version == change.Version })
+		if i < 0 {
+			joined = append(joined, Change{Version: change.Version, Edits: slices.Clone(change.Edits)})
+
+			continue
+		}
+
+		joined[i].Edits = append(joined[i].Edits, change.Edits...)
+	}
+
+	return joined
+}
+
+// editLayer reads the layer file at path, makes each edit of change to its
+// text, and reads the result as a layer, all in memory.
+func editLayer(path string, change Change) (editedLayer, error) {
+	old, err := readLayerText(path)
+	if err != nil {
+		return editedLayer{}, err
+	}
+
+	text, err := change.edit(path, old)
+	if err != nil {
+		return editedLayer{}, err
+	}
+
+	layer, err := parseLayer(path, text)
+	if err != nil {
+		return editedLayer{}, err
+	}
+
+	return editedLayer{path: path, old: old, text: text, layer: layer}, nil
+}
+
+// changed reports whether the edits left the text of l other than it was.
+func (l editedLayer) changed() bool {
+	return !bytes.Equal(l.text, l.old)
+}
+
+// changed reports whether the edits changed any layer.
+func (e editedLayers) changed() bool {
+	return slices.ContainsFunc(e, editedLayer.changed)
+}
+
+// read returns the layer of the file at path: for a file that the changes
+// edit, the layer as the edits leave it, and for every other file, the
+// layer as the file holds it.
+func (e editedLayers) read(path string) (Layer, error) {
+	for _, layer := range e {
+		if layer.path == path {
+			return layer.layer, nil
+		}
+	}
+
+	return ReadLayer(path)
+}
+
+// write writes the text of l as its layer file in one step, unless the
+// edits left the text as it was.
+func (l editedLayer) write() error {
+	if !l.changed() {
+		return nil
+	}
+
+	return writeLayerText(l.path, l.text)
+}
+
+// write writes each layer that the edits changed, one after the other. It
+// stops at the first that fails.
+func (e editedLayers) write() error {
+	for _, layer := range e {
+		if err := layer.write(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

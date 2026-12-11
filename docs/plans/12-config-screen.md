@@ -89,7 +89,7 @@ Read before the first task:
 
 ## Tasks
 
-### [ ] Task 1: one change for several layers
+### [x] Task 1: one change for several layers
 
 **Goal.** `phpini` applies edits of several layers as one change, so the screen checks each affected version once and writes all or nothing.
 
@@ -255,3 +255,8 @@ file internal/app/e2e_real_config_test.go
 ```
 
 ## Debts
+
+- Task 1: `internal/phpini/apply_test.go` sits at 389 of the 400 code lines a test file may hold, so the tests of `ApplyChanges` live in `internal/phpini/apply_changes_test.go`, beside `apply_changes.go`; the plan's check line for `apply_test.go` matches a mention of `ApplyChanges` in the doc comment of its `applyOK` helper.
+- Task 1: the fake PHP did not count its runs, which the plan's tests need. `fakephp/runlog.go` makes it append one line of arguments to `phpv-fakephp-runs.log` beside `php.exe`, only when a test created that file, and `phpexectest.WatchRuns` creates it and reads it back. The `snapshot` helper of `phpini_test.go` skips that file. A source change gives the fake a new hash folder in `%TEMP%`, so no existing build is replaced.
+- Task 1: `ApplyChanges` joins the layers it edits and writes them one after the other. If a later layer cannot be written, the earlier ones stay written and no `php.ini` changes; the same call again finishes the job. No rollback, because a failure there needs a disk that fails between two writes, which no test can cause on Windows.
+- Task 1: `home.Clean()` now runs after the layers are edited in memory, in the write phase, not before them. A change that fails to parse no longer clears set-aside folders first.

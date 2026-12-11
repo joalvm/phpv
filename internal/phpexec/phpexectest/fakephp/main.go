@@ -69,8 +69,15 @@ func run(args []string, proc process, stdout, stderr io.Writer) int {
 
 // answer reads the configuration, starts as PHP starts, then prints the
 // modules or runs the code. Code the fake does not answer is a fatal
-// error, which exits PHP with 255.
+// error, which exits PHP with 255. A test that counts the runs has the
+// fake note each one first (see logRun).
 func answer(args []string, proc process, out, errs *strings.Builder) int {
+	if err := logRun(proc.dir, args); err != nil {
+		fmt.Fprintf(errs, "fakephp: %v\n", err)
+
+		return 1
+	}
+
 	inv, err := parseArgs(args)
 	if err != nil {
 		fmt.Fprintf(errs, "fakephp: %v\n", err)

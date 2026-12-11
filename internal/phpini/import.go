@@ -289,7 +289,7 @@ func (s *Service) stageImports(ctx context.Context, items []importItem, global L
 			continue
 		}
 
-		next, err := s.stageVersion(ctx, item.target.build, global, item.layer)
+		next, err := s.stageVersion(ctx, item.target.build, global, editedLayers{item.layer})
 		if err != nil {
 			return nil, errors.Join(err, removeStaged(staged))
 		}
