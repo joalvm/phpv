@@ -201,9 +201,9 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "php_failed",
 			err:  &PHPError{Version: "8.5", Err: errors.New("exec format error")},
 			code: "php_failed", exit: 1,
-			en: "phpv: PHP 8.5 did not run to read its settings. " +
+			en: "phpv: PHP 8.5 did not run to read its modules and settings. " +
 				"Run the php.exe of that version by hand to see what it prints, or install the version again.\n",
-			es: "phpv: PHP 8.5 no se ejecutó para leer sus ajustes. " +
+			es: "phpv: PHP 8.5 no se ejecutó para leer sus módulos y ajustes. " +
 				"Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo.\n",
 		},
 		{

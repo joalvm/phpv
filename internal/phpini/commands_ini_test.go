@@ -313,7 +313,7 @@ func TestIniCommands_APHPThatDoesNotRunNamesItsVersion(t *testing.T) {
 	writeFile(t, exe, []byte("this is no program"))
 
 	want := commandRun{
-		stderr: "phpv: PHP 8.4 did not run to read its settings. " +
+		stderr: "phpv: PHP 8.4 did not run to read its modules and settings. " +
 			"Run the php.exe of that version by hand to see what it prints, or install the version again.\n",
 		code: 1,
 	}

@@ -4,3 +4,4 @@
 [32mok     [0m  The Visual C++ Redistributable 14.44 serves every installed PHP.
 [32mok     [0m  PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
 [32mok     [0m  No php.ini was edited by hand.
+[2mskipped[0m  The working folder has neither composer.json nor composer.lock.

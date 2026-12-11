@@ -15,6 +15,7 @@ skipped = "skipped"
 no_active_version = "No PHP version is active"
 no_launcher = "The Composer launcher is not installed"
 no_versions = "No PHP version is installed"
+no_project = "The working folder has neither composer.json nor composer.lock"
 # %s is the version of this phpv, like (devel).
 not_a_release = "The version of this phpv, %s, is not a release, so the launcher is not compared"
 
@@ -97,3 +98,22 @@ php_ini_edited_ok = "No php.ini was edited by hand"
 # separated by commas.
 php_ini_edited = "The php.ini of these versions was edited by hand: %s"
 php_ini_edited_hint = "Run phpv ini import to keep the edits in a layer; the next change that rewrites a php.ini needs --force, which discards them"
+
+# %s is the active minor version, like 8.5. It also serves a project that asks
+# for no extension.
+project_extensions_ok = "PHP %s loads every extension that the project asks for"
+# The first %s is the active minor version, like 8.5, and the second the
+# extensions of the project that it does not load and has a DLL for, like
+# mbstring, separated by commas.
+project_extensions_missing = "PHP %s does not load these extensions of the project: %s"
+project_extensions_sync_hint = "Run phpv ext sync to turn them on"
+# The first %s is the active minor version, like 8.5, and the second the
+# extensions of the project that it does not load and has no DLL for, like
+# redis, separated by commas.
+project_extensions_pecl = "PHP %s has no DLL for these extensions of the project: %s"
+project_extensions_pecl_hint = "They need PECL, which phpv does not install yet: put the php_<name>.dll of each in the ext folder of that version, then run phpv ext sync"
+# The first %s is the active minor version, like 8.5, the second the extensions
+# that it does not load and has a DLL for, and the third those that it does not
+# load and has no DLL for, each separated by commas.
+project_extensions_both = "PHP %s does not load these extensions of the project: %s; and it has no DLL for these: %s"
+project_extensions_both_hint = "Run phpv ext sync to turn on the first ones; the others need PECL, which phpv does not install yet"

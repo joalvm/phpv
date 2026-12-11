@@ -41,3 +41,35 @@ func TestBuildIn_MakesOneFakePHPListModulesThatAnotherLacks(t *testing.T) {
 		}
 	}
 }
+
+func TestLeaveOut_MakesOneFakePHPLackAModuleThatAnotherHas(t *testing.T) {
+	t.Parallel()
+
+	fake := Build(t)
+	plain, lacking := t.TempDir(), t.TempDir()
+
+	for _, folder := range []string{plain, lacking} {
+		if err := os.Link(fake, filepath.Join(folder, filepath.Base(fake))); err != nil {
+			t.Fatalf("link the fake PHP into %s: %v", folder, err)
+		}
+	}
+
+	LeaveOut(t, lacking, "Zend OPcache")
+
+	listed := func(folder string) string {
+		out, err := exec.CommandContext(t.Context(), filepath.Join(folder, filepath.Base(fake)), "-n", "-m").Output()
+		if err != nil {
+			t.Fatalf("php -n -m in %s: %v", folder, err)
+		}
+
+		return string(out)
+	}
+
+	if got := listed(plain); !strings.Contains(got, "\nZend OPcache\n") {
+		t.Errorf("php -n -m of a fake with no LeaveOut = %q, want it to list Zend OPcache", got)
+	}
+
+	if got := listed(lacking); strings.Contains(got, "OPcache") || !strings.Contains(got, "\nCore\n") {
+		t.Errorf("php -n -m after LeaveOut(Zend OPcache) = %q, want it without Zend OPcache and with Core", got)
+	}
+}

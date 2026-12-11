@@ -6,3 +6,4 @@ ok        El Visual C++ Redistributable 14.44 sirve a todas las versiones de PHP
 problema  <root>/current es una carpeta real, no el enlace que phpv cambia.
           Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.
 ok        Ningún php.ini se editó a mano.
+omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.

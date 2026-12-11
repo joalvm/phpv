@@ -5,3 +5,4 @@ ok        El Visual C++ Redistributable 14.44 sirve a todas las versiones de PHP
 problema  PHP también procesa estos archivos .ini: <tmp>/scan/10-redis.ini, <tmp>/scan/20-xdebug.ini.
           PHP busca en <tmp>/scan: borra la variable de entorno PHP_INI_SCAN_DIR.
 ok        Ningún php.ini se editó a mano.
+omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.

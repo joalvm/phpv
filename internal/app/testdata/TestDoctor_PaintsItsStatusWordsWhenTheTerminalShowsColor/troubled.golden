@@ -10,3 +10,4 @@
          PHPRC is set to <tmp>/xampp/php, so PHP reads the php.ini there: unset PHPRC.
 [31mproblem[0m  The php.ini of these versions was edited by hand: 8.5.
          Run phpv ini import to keep the edits in a layer; the next change that rewrites a php.ini needs --force, which discards them.
+[2mskipped[0m  The working folder has neither composer.json nor composer.lock.

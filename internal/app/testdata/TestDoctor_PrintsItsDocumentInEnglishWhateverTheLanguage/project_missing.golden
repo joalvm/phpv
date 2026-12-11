@@ -1,0 +1,57 @@
+{
+  "checks": [
+    {
+      "id": "php_in_path",
+      "status": "ok",
+      "message": "PHP runs from <root>/current/php.exe",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "composer_in_path",
+      "status": "ok",
+      "message": "Composer runs from <root>/bin/composer.exe",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "launcher",
+      "status": "ok",
+      "message": "The Composer launcher is the one of phpv v0.2.0",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "vc_runtime",
+      "status": "ok",
+      "message": "The Visual C++ Redistributable 14.44 serves every installed PHP",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_read",
+      "status": "ok",
+      "message": "PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "ok",
+      "message": "No php.ini was edited by hand",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "project_extensions",
+      "status": "problem",
+      "message": "PHP 8.5 does not load these extensions of the project: mbstring; and it has no DLL for these: redis",
+      "hint": "Run phpv ext sync to turn on the first ones; the others need PECL, which phpv does not install yet",
+      "items": [
+        "mbstring",
+        "redis"
+      ]
+    }
+  ],
+  "problems": 1
+}

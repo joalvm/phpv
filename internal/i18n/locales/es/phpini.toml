@@ -230,7 +230,7 @@ directive_unknown = "ninguna capa fija %s y PHP %s no la conoce"
 directive_unknown_hint = "Revisa la ortografía, o activa la extensión que añade la directiva"
 
 # %s is the minor version, like 8.5.
-php_failed = "PHP %s no se ejecutó para leer sus ajustes"
+php_failed = "PHP %s no se ejecutó para leer sus módulos y ajustes"
 php_failed_hint = "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo"
 
 no_editor = "no hay un editor de texto en el que abrir la capa"

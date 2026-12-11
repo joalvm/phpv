@@ -225,6 +225,56 @@ func silentDoctor(t *testing.T) machine {
 	return m
 }
 
+// withProject writes manifest as the composer.json of the working folder of
+// the machine, and the files of dlls as DLLs of the ext folder of its active
+// version.
+func withProject(t *testing.T, m machine, manifest string, dlls ...string) machine {
+	t.Helper()
+
+	if err := os.WriteFile(filepath.Join(m.project, "composer.json"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	ext := filepath.Join(m.root, "versions", "8.5", "ext")
+	if err := os.MkdirAll(ext, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range dlls {
+		if err := os.WriteFile(filepath.Join(ext, "php_"+name+".dll"), []byte("a DLL"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return m
+}
+
+// loadedProjectDoctor is a machine whose working folder is a project that
+// asks for extensions that its PHP loads: one built in, and opcache, which
+// PHP lists as Zend OPcache.
+func loadedProjectDoctor(t *testing.T) machine {
+	t.Helper()
+
+	return withProject(t, healthyDoctor(t), `{"require": {"php": ">=8.2", "ext-json": "*", "ext-zend-opcache": "*"}}`)
+}
+
+// missingProjectDoctor is a machine whose working folder is a project that
+// asks for an extension that its PHP loads, one that has its DLL and one
+// that has none.
+func missingProjectDoctor(t *testing.T) machine {
+	t.Helper()
+
+	return withProject(t, healthyDoctor(t), `{"require": {"ext-json": "*", "ext-mbstring": "*", "ext-redis": "*"}}`, "mbstring")
+}
+
+// invalidProjectDoctor is a machine whose working folder holds a composer.json
+// that is no JSON.
+func invalidProjectDoctor(t *testing.T) machine {
+	t.Helper()
+
+	return withProject(t, healthyDoctor(t), `{"require": `)
+}
+
 // doctorKind is a machine whose report the goldens hold, and the exit code
 // of phpv doctor on it.
 type doctorKind struct {
@@ -264,16 +314,19 @@ func noRuntimeDoctor(t *testing.T) machine {
 
 func doctorKinds() map[string]doctorKind {
 	return map[string]doctorKind{
-		"healthy":      {machine: healthyDoctor, code: 0},
-		"troubled":     {machine: troubledDoctor, code: 1},
-		"empty":        {machine: emptyDoctor, code: 0},
-		"fresh":        {machine: freshDoctor, code: 1},
-		"no_runtime":   {machine: noRuntimeDoctor, code: 1},
-		"registry":     {machine: registryDoctor, code: 1},
-		"scanning":     {machine: scanningDoctor, code: 1},
-		"no_ini":       {machine: noIniDoctor, code: 1},
-		"not_starting": {machine: notStartingDoctor, code: 1},
-		"silent":       {machine: silentDoctor, code: 1},
+		"healthy":         {machine: healthyDoctor, code: 0},
+		"troubled":        {machine: troubledDoctor, code: 1},
+		"empty":           {machine: emptyDoctor, code: 0},
+		"fresh":           {machine: freshDoctor, code: 1},
+		"no_runtime":      {machine: noRuntimeDoctor, code: 1},
+		"registry":        {machine: registryDoctor, code: 1},
+		"scanning":        {machine: scanningDoctor, code: 1},
+		"no_ini":          {machine: noIniDoctor, code: 1},
+		"not_starting":    {machine: notStartingDoctor, code: 1},
+		"silent":          {machine: silentDoctor, code: 1},
+		"project_ok":      {machine: loadedProjectDoctor, code: 0},
+		"project_missing": {machine: missingProjectDoctor, code: 1},
+		"project_invalid": {machine: invalidProjectDoctor, code: 1},
 	}
 }
 
@@ -446,6 +499,7 @@ func TestDoctor_ChangesNothing(t *testing.T) {
 	writePHP(t, xampp, "7.4.33")
 
 	m.path = xampp + ";" + m.current()
+	withProject(t, m, `{"require": {"ext-redis": "*"}}`)
 
 	runs := phpexectest.WatchRuns(t, filepath.Join(m.root, "versions", "8.5"))
 
@@ -463,9 +517,10 @@ func TestDoctor_ChangesNothing(t *testing.T) {
 		t.Errorf("the phpv folder after phpv doctor (-before +after):\n%s", diff)
 	}
 
-	// PHP only reports the files it reads, once for each run of the doctor:
-	// with no -c or -d, it writes nothing, and it checks nothing else.
-	if diff := cmp.Diff([]string{"--ini", "--ini"}, runs()); diff != "" {
+	// PHP only reports the files it reads and the modules it loads, for each
+	// run of the doctor: with no -c or -d, it writes nothing, and it checks
+	// nothing else.
+	if diff := cmp.Diff([]string{"--ini", "-m", "--ini", "-m"}, runs()); diff != "" {
 		t.Errorf("the runs of PHP by phpv doctor, twice (-want +got):\n%s", diff)
 	}
 

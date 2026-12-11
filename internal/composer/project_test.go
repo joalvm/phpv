@@ -156,9 +156,9 @@ func TestProjectExtensions_NeitherFileIsAnErrorThatNamesTheFolder(t *testing.T) 
 
 	_, err := ProjectExtensions(dir)
 
-	missing, ok := errors.AsType[*projectMissingError](err)
+	missing, ok := errors.AsType[*ProjectMissingError](err)
 	if !ok || missing.dir != dir {
-		t.Errorf("ProjectExtensions(a folder with neither file) error = %v, want a *projectMissingError for %s", err, dir)
+		t.Errorf("ProjectExtensions(a folder with neither file) error = %v, want a *ProjectMissingError for %s", err, dir)
 	}
 }
 
@@ -201,7 +201,7 @@ func TestProjectExtensions_AFileThatCannotBeReadIsNeitherMissingNorInvalid(t *te
 	}
 
 	_, err := ProjectExtensions(dir)
-	if _, missing := errors.AsType[*projectMissingError](err); err == nil || missing {
+	if _, missing := errors.AsType[*ProjectMissingError](err); err == nil || missing {
 		t.Errorf("ProjectExtensions(composer.json is a folder) error = %v, want an error that is not a missing project", err)
 	}
 

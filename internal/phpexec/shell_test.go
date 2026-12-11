@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -174,6 +175,84 @@ func TestPHP_LoadedIniStopsWhenItsContextEnds(t *testing.T) {
 
 	if _, err := php.LoadedIni(ctx); !errors.Is(err, context.Canceled) {
 		t.Errorf("LoadedIni with a canceled context = %v, want an error that wraps context.Canceled", err)
+	}
+}
+
+func TestPHP_LoadedModulesListsTheModulesThatAShellLoads(t *testing.T) {
+	t.Parallel()
+
+	php, dir := placeFake(t)
+	ext := t.TempDir()
+	writeFile(t, ext, "php_curl.dll")
+	writeFile(t, dir, "php.ini", "extension_dir = "+ext, "extension = curl")
+	phpexectest.BuildIn(t, dir, "redis")
+	phpexectest.LeaveOut(t, dir, "Zend OPcache")
+
+	got, err := php.LoadedModules(t.Context())
+	if err != nil {
+		t.Fatalf("LoadedModules with a php.ini that turns curl on: %v", err)
+	}
+
+	for _, module := range []string{"Core", "curl", "redis"} {
+		if !slices.Contains(got, module) {
+			t.Errorf("LoadedModules() = %q, want it to list %s", got, module)
+		}
+	}
+
+	if slices.Contains(got, "Zend OPcache") || !slices.IsSorted(got) {
+		t.Errorf("LoadedModules() = %q, want it sorted and without Zend OPcache, which this build lacks", got)
+	}
+
+	// The extension comes from the php.ini beside php.exe, which PHP reads
+	// for a shell but not for the settings that phpv writes: those run with
+	// -n.
+	if plain, err := php.Modules(t.Context(), ""); err != nil || slices.Contains(plain, "curl") {
+		t.Errorf("Modules(\"\") = %q, %v, want a list without curl: only a shell reads the php.ini", plain, err)
+	}
+}
+
+func TestPHP_LoadedModulesFailsWithAStartupErrorWhenPHPDoesNotStart(t *testing.T) {
+	t.Parallel()
+
+	php, dir := placeFake(t)
+	phpexectest.Refuse(t, dir, 1, "VCRUNTIME140.dll was not found")
+
+	got, err := php.LoadedModules(t.Context())
+
+	startup, ok := errors.AsType[*StartupError](err)
+	if !ok {
+		t.Fatalf("LoadedModules of a PHP that exits with 1 = %q, %v; want a *StartupError", got, err)
+	}
+
+	want := StartupError{Exe: php.exe, Shell: true, Lines: []string{"VCRUNTIME140.dll was not found"}, ExitCode: 1}
+	if diff := cmp.Diff(want, *startup); diff != "" || got != nil {
+		t.Errorf("LoadedModules of a PHP that exits with 1: modules %q, error (-want +got):\n%s", got, diff)
+	}
+}
+
+func TestPHP_LoadedModulesFailsWithAPlainErrorWhenPHPCannotRun(t *testing.T) {
+	t.Parallel()
+
+	php, dir := placeFake(t)
+	if err := os.Remove(filepath.Join(dir, "php.exe")); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := php.LoadedModules(t.Context())
+	if _, startup := errors.AsType[*StartupError](err); err == nil || startup {
+		t.Errorf("LoadedModules with no php.exe = %v, want an error that is no *StartupError: PHP did not run", err)
+	}
+}
+
+func TestPHP_LoadedModulesFailsWithAPlainErrorWhenPHPExitsWith0AndPrintsNoList(t *testing.T) {
+	t.Parallel()
+
+	php, dir := placeFake(t)
+	phpexectest.Refuse(t, dir, 0)
+
+	got, err := php.LoadedModules(t.Context())
+	if _, startup := errors.AsType[*StartupError](err); err == nil || startup {
+		t.Errorf("LoadedModules of a PHP that exits with 0 and prints nothing = %q, %v, want an error that is no *StartupError", got, err)
 	}
 }
 

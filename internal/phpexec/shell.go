@@ -38,23 +38,56 @@ type LoadedIni struct {
 // code other than 0 is a *StartupError, with what it printed. PHP prints
 // the paths in the ANSI code page of Windows: they come back as UTF-8.
 func (p PHP) LoadedIni(ctx context.Context) (LoadedIni, error) {
-	out, err := p.shell(ctx, "--ini")
+	stdout, err := p.shellStdout(ctx, "--ini")
 	if err != nil {
 		return LoadedIni{}, err
 	}
 
-	if out.code != 0 {
-		lines := append(nonBlankLines(platform.FromANSI(out.stdout)), nonBlankLines(platform.FromANSI(out.stderr))...)
-
-		return LoadedIni{}, &StartupError{Exe: p.exe, Shell: true, Lines: lines, ExitCode: out.code}
-	}
-
-	loaded, err := parseLoadedIni(platform.FromANSI(out.stdout))
+	loaded, err := parseLoadedIni(stdout)
 	if err != nil {
 		return LoadedIni{}, fmt.Errorf("read the files that %s loads: %w", p.exe, err)
 	}
 
 	return loaded, nil
+}
+
+// LoadedModules runs php -m as a shell runs PHP, like LoadedIni does, so it
+// lists the modules that PHP loads for a user, with the php.ini and the
+// extensions that a terminal gives it, not for phpv. It returns the names as
+// PHP prints them, sorted and without repeats, like Modules. A PHP that
+// exits with a code other than 0 is a *StartupError, with what it printed.
+func (p PHP) LoadedModules(ctx context.Context) ([]string, error) {
+	stdout, err := p.shellStdout(ctx, "-m")
+	if err != nil {
+		return nil, err
+	}
+
+	names, err := parseModules(stdout)
+	if err != nil {
+		return nil, fmt.Errorf("read the modules that %s loads: %w", p.exe, err)
+	}
+
+	return names, nil
+}
+
+// shellStdout runs PHP with args as a shell runs it, and returns what it
+// printed on stdout, as UTF-8. A PHP that exits with a code other than 0 is
+// a *StartupError, with every line that it printed.
+func (p PHP) shellStdout(ctx context.Context, args ...string) (string, error) {
+	out, err := p.shell(ctx, args...)
+	if err != nil {
+		return "", err
+	}
+
+	stdout, stderr := platform.FromANSI(out.stdout), platform.FromANSI(out.stderr)
+
+	if out.code != 0 {
+		lines := append(nonBlankLines(stdout), nonBlankLines(stderr)...)
+
+		return "", &StartupError{Exe: p.exe, Shell: true, Lines: lines, ExitCode: out.code}
+	}
+
+	return stdout, nil
 }
 
 // parseLoadedIni reads the output of php --ini. A line that comes before

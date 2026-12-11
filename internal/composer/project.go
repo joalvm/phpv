@@ -40,7 +40,7 @@ func ProjectExtensions(dir string) ([]string, error) {
 	}
 
 	if !hasManifest && !hasLock {
-		return nil, &projectMissingError{dir: dir}
+		return nil, &ProjectMissingError{dir: dir}
 	}
 
 	keys := slices.Concat(

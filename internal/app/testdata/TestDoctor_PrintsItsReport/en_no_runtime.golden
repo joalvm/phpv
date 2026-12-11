@@ -5,3 +5,4 @@ problem  Windows has no Visual C++ Redistributable, and PHP needs 14.40 or newer
          Install the latest Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe.
 ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
 ok       No php.ini was edited by hand.
+skipped  The working folder has neither composer.json nor composer.lock.

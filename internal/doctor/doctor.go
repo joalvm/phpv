@@ -29,6 +29,11 @@ type Options struct {
 	// means os.Environ.
 	Environ func() []string
 
+	// Getwd returns the working folder, where the check of the project's
+	// extensions reads composer.json and composer.lock: os.Getwd in
+	// production. Nil means os.Getwd.
+	Getwd func() (string, error)
+
 	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds the
 	// user environment: platform.UserEnvironmentKey in production, a
 	// throwaway key in tests. Empty means no user environment to read.
@@ -66,6 +71,10 @@ func New(h home.Home, opts Options) *Service {
 		opts.Environ = os.Environ
 	}
 
+	if opts.Getwd == nil {
+		opts.Getwd = os.Getwd
+	}
+
 	return &Service{home: h, opts: opts}
 }
 
@@ -81,5 +90,6 @@ func (s *Service) Run(ctx context.Context) Report {
 		s.vcRuntime(),
 		s.phpIniRead(ctx),
 		s.phpIniEdited(),
+		s.projectExtensions(ctx),
 	}}
 }

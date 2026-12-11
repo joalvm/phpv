@@ -53,6 +53,13 @@
       "items": [
         "<root>/versions/8.5/php.ini"
       ]
+    },
+    {
+      "id": "project_extensions",
+      "status": "skipped",
+      "message": "The working folder has neither composer.json nor composer.lock",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 6

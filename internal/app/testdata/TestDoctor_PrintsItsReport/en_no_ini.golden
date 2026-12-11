@@ -5,3 +5,4 @@ ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
 problem  PHP reads no php.ini; the one of phpv would be <root>/versions/8.5/php.ini.
          Run phpv config and press ctrl+s: it writes the php.ini of every version.
 ok       No php.ini was edited by hand.
+skipped  The working folder has neither composer.json nor composer.lock.

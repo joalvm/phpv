@@ -321,10 +321,10 @@ func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
 	}
 
 	set := []string{"ini", "set", "memory_limit", "512M"}
-	want := failed(1, "phpv: PHP 8.5 did not run to read its settings. "+
+	want := failed(1, "phpv: PHP 8.5 did not run to read its modules and settings. "+
 		"Run the php.exe of that version by hand to see what it prints, or install the version again.\n")
 	assertOutput(t, set, m.run(set...), want)
-	assertJSON(t, m, set, 1, errorJSON("php_failed", "PHP 8.5 did not run to read its settings",
+	assertJSON(t, m, set, 1, errorJSON("php_failed", "PHP 8.5 did not run to read its modules and settings",
 		"Run the php.exe of that version by hand to see what it prints, or install the version again"))
 
 	list := []string{"ini", "list", "--changed"}

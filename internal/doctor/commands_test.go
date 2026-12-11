@@ -109,7 +109,8 @@ func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 				"skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.\n" +
 				"skipped  No PHP version is installed.\n" +
 				"skipped  No PHP version is active.\n" +
-				"skipped  No PHP version is installed.\n",
+				"skipped  No PHP version is installed.\n" +
+				"skipped  The working folder has neither composer.json nor composer.lock.\n",
 		},
 		{
 			// The words are padded to the longest of the language, problema.
@@ -119,7 +120,8 @@ func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 				"omitido   La versión de este phpv, (devel), no es un release, así que no se compara el lanzador.\n" +
 				"omitido   Ninguna versión de PHP está instalada.\n" +
 				"omitido   Ninguna versión de PHP está activa.\n" +
-				"omitido   Ninguna versión de PHP está instalada.\n",
+				"omitido   Ninguna versión de PHP está instalada.\n" +
+				"omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.\n",
 		},
 	}
 
@@ -160,7 +162,8 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 				"skipped  No PHP version is installed.\n" +
 				"problem  " + current + " is a real folder, not the link that phpv switches.\n" +
 				"         Move that folder out of the phpv folder, then run the command again.\n" +
-				"skipped  No PHP version is installed.\n",
+				"skipped  No PHP version is installed.\n" +
+				"skipped  The working folder has neither composer.json nor composer.lock.\n",
 		},
 		{
 			// The status word is padded to the longest word of the language.
@@ -172,7 +175,8 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 				"omitido   Ninguna versión de PHP está instalada.\n" +
 				"problema  " + current + " es una carpeta real, no el enlace que phpv cambia.\n" +
 				"          Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n" +
-				"omitido   Ninguna versión de PHP está instalada.\n",
+				"omitido   Ninguna versión de PHP está instalada.\n" +
+				"omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.\n",
 		},
 	}
 
@@ -261,6 +265,13 @@ func TestCommands_PrintsTheDocumentInEnglishWhateverTheLanguage(t *testing.T) {
       "id": "php_ini_edited",
       "status": "skipped",
       "message": "No PHP version is installed",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "project_extensions",
+      "status": "skipped",
+      "message": "The working folder has neither composer.json nor composer.lock",
       "hint": "",
       "items": []
     }

@@ -5,3 +5,4 @@ problema  El lanzador de Composer no existe: <root>/bin/composer.exe.
 omitido   Ninguna versión de PHP está instalada.
 omitido   Ninguna versión de PHP está activa.
 omitido   Ninguna versión de PHP está instalada.
+omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.

@@ -15,6 +15,7 @@ skipped = "omitido"
 no_active_version = "Ninguna versión de PHP está activa"
 no_launcher = "El lanzador de Composer no está instalado"
 no_versions = "Ninguna versión de PHP está instalada"
+no_project = "La carpeta de trabajo no tiene composer.json ni composer.lock"
 # %s is the version of this phpv, like (devel).
 not_a_release = "La versión de este phpv, %s, no es un release, así que no se compara el lanzador"
 
@@ -97,3 +98,22 @@ php_ini_edited_ok = "Ningún php.ini se editó a mano"
 # separated by commas.
 php_ini_edited = "El php.ini de estas versiones se editó a mano: %s"
 php_ini_edited_hint = "Ejecuta phpv ini import para conservar los cambios en una capa; el siguiente cambio que reescriba un php.ini necesita --force, que los descarta"
+
+# %s is the active minor version, like 8.5. It also serves a project that asks
+# for no extension.
+project_extensions_ok = "PHP %s carga todas las extensiones que pide el proyecto"
+# The first %s is the active minor version, like 8.5, and the second the
+# extensions of the project that it does not load and has a DLL for, like
+# mbstring, separated by commas.
+project_extensions_missing = "PHP %s no carga estas extensiones del proyecto: %s"
+project_extensions_sync_hint = "Ejecuta phpv ext sync para activarlas"
+# The first %s is the active minor version, like 8.5, and the second the
+# extensions of the project that it does not load and has no DLL for, like
+# redis, separated by commas.
+project_extensions_pecl = "PHP %s no tiene DLL para estas extensiones del proyecto: %s"
+project_extensions_pecl_hint = "Necesitan PECL, que phpv aún no instala: pon el php_<nombre>.dll de cada una en la carpeta ext de esa versión y ejecuta phpv ext sync"
+# The first %s is the active minor version, like 8.5, the second the extensions
+# that it does not load and has a DLL for, and the third those that it does not
+# load and has no DLL for, each separated by commas.
+project_extensions_both = "PHP %s no carga estas extensiones del proyecto: %s; y no tiene DLL para estas: %s"
+project_extensions_both_hint = "Ejecuta phpv ext sync para activar las primeras; las otras necesitan PECL, que phpv aún no instala"

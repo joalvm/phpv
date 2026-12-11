@@ -5,3 +5,4 @@ ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
 problem  The PHP of version 8.5 does not start: The code execution cannot proceed because VCRUNTIME140.dll was not found.
          Run php --version in a terminal to see why, and check the Visual C++ Redistributable.
 ok       No php.ini was edited by hand.
+skipped  The working folder has neither composer.json nor composer.lock.

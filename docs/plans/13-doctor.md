@@ -280,7 +280,7 @@ tested internal/doctor/php_ini.go
 file internal/app/e2e_real_doctor_test.go
 ```
 
-### [ ] Task 4: the project's extensions
+### [x] Task 4: the project's extensions
 
 **Goal.** `phpv doctor`, run in a project's folder, names the `ext-*` that the project asks for and the active PHP does not load. It says which ones `phpv ext sync` turns on, and which ones need PECL.
 
