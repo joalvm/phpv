@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,37 @@ func changeOneCell(t *testing.T, m machine, args ...string) *session {
 	s.waitFor("pending changes: 1")
 
 	return s
+}
+
+// TestSession_WaitForFindsAPhraseWhereverTheFooterWraps checks that a wait
+// finds a phrase of the footer whichever word the line of the footer
+// breaks after: with a line break, with the cursor moved to the next line
+// and nothing between the words, or with the indent of the next line.
+func TestSession_WaitForFindsAPhraseWhereverTheFooterWraps(t *testing.T) {
+	t.Parallel()
+
+	const phrase = "Wait until it ends, then press ctrl+s"
+
+	words := strings.Fields(phrase)
+	for cut := 1; cut < len(words); cut++ {
+		first, rest := strings.Join(words[:cut], " "), strings.Join(words[cut:], " ")
+
+		for name, between := range map[string]string{
+			"line_break":    "\r\n ",
+			"cursor_moved":  "\x1b[24;2H",
+			"nothing":       "",
+			"two_line_ends": "\n\n",
+		} {
+			t.Run(fmt.Sprintf("%s_after_%d_words", name, cut), func(t *testing.T) {
+				t.Parallel()
+
+				stdout := &syncBuffer{}
+				_, _ = stdout.Write([]byte("another phpv holds the lock C:\\phpv\\.lock. " + first + between + rest + " again.\r\n"))
+
+				(&session{t: t, stdout: stdout, stderr: &syncBuffer{}}).waitFor(phrase)
+			})
+		}
+	}
 }
 
 func TestConfig_WithForceCtrlSOverwritesAPHPIniThatSomeoneEditedByHand(t *testing.T) {

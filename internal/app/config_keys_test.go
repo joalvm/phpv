@@ -160,16 +160,27 @@ func (s *session) press(keys ...string) {
 	}
 }
 
+// withoutSpace returns text without any white space. A screen wraps its
+// footer where its width falls, which depends on the length of a path in
+// it, so a phrase that the footer holds can break inside it, at a line
+// break or at none that a terminal would show.
+func withoutSpace(text string) string {
+	return strings.Join(strings.Fields(text), "")
+}
+
 // waitFor returns once the screen has shown text, without its escape
-// sequences, and stops the test when it never does. While it waits, it
-// types the size of the terminal again, as the program may have missed it.
+// sequences, wherever its lines wrap, and stops the test when it never
+// does. While it waits, it types the size of the terminal again, as the
+// program may have missed it.
 func (s *session) waitFor(text string) {
 	s.t.Helper()
 
 	deadline := time.Now().Add(sessionWait)
 	resize := time.Now().Add(resizeEvery)
 
-	for !strings.Contains(withoutEscapes(s.stdout.String()), text) {
+	want := withoutSpace(text)
+
+	for !strings.Contains(withoutSpace(withoutEscapes(s.stdout.String())), want) {
 		if time.Now().After(deadline) {
 			s.t.Fatalf("the screen never showed %q; it showed:\n%s\nstderr: %q", text, withoutEscapes(s.stdout.String()), s.stderr.String())
 		}
