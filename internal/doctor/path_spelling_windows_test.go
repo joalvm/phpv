@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"golang.org/x/sys/windows"
 
 	"github.com/joalvm/phpv/internal/home"
 )
@@ -101,5 +102,63 @@ func TestInPath_IsOkWhenTheEntryInFullComesBesideTheUnexpandedOne(t *testing.T) 
 	got := result(t, f.service().Run(t.Context()), "php_in_path")
 	if got.Status != StatusOK {
 		t.Errorf("php_in_path over an unexpanded entry and the entry in full = %+v, want ok", got)
+	}
+}
+
+// shortPath returns the 8.3 spelling of path, or skips the test when the
+// volume gives its folders no short names.
+func shortPath(t *testing.T, path string) string {
+	t.Helper()
+
+	long, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	size, err := windows.GetShortPathName(long, nil, 0)
+	if err != nil {
+		t.Fatalf("GetShortPathName of %s: %v", path, err)
+	}
+
+	buffer := make([]uint16, size)
+	if _, err := windows.GetShortPathName(long, &buffer[0], size); err != nil {
+		t.Fatalf("GetShortPathName of %s: %v", path, err)
+	}
+
+	short := windows.UTF16ToString(buffer)
+	if short == path {
+		t.Skipf("the volume of %s gives no short name to its folders", path)
+	}
+
+	return short
+}
+
+func TestInPath_CountsAnotherSpellingOfTheFileOfPhpvAsPhpvs(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	dir := f.activateFake(t, "8.5")
+	launcher := writeFiles(t, f.home.BinDir(), "composer.exe")[0]
+
+	tests := []struct {
+		name string
+		id   string
+		path string
+		want string
+	}{
+		{name: "php_by_the_folder_of_its_version", id: "php_in_path", path: dir, want: filepath.Join(f.home.CurrentPath(), "php.exe")},
+		{name: "php_by_a_short_name", id: "php_in_path", path: shortPath(t, f.home.CurrentPath()), want: filepath.Join(f.home.CurrentPath(), "php.exe")},
+		{name: "composer_by_a_short_name", id: "composer_in_path", path: shortPath(t, f.home.BinDir()), want: launcher},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			want := Result{ID: tc.id, Status: StatusOK, Message: Text{Key: "doctor." + tc.id + "_ok", Args: []any{tc.want}}}
+			if diff := cmp.Diff(want, result(t, f.withPath(tc.path).service().Run(t.Context()), tc.id)); diff != "" {
+				t.Errorf("%s over PATH %q, another spelling of the folder of phpv (-want +got):\n%s", tc.id, tc.path, diff)
+			}
+		})
 	}
 }

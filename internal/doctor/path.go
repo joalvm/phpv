@@ -126,11 +126,13 @@ func (s *Service) userPathHolds(dir string) (bool, error) {
 }
 
 // programsBefore returns the programs of found that come before want, in
-// order, and whether want is in found at all. The paths compare as the
-// system compares paths.
+// order, and whether want is in found at all. A path is want when the
+// system compares it as the same path, or when it is the same file, as one
+// that spells a folder of phpv with its 8.3 names, or by the folder of the
+// version that current points to.
 func programsBefore(found []string, want string) (before []string, present bool) {
 	for i, path := range found {
-		if rel, err := filepath.Rel(want, path); err != nil || rel != "." {
+		if !sameProgram(path, want) {
 			continue
 		}
 
@@ -142,6 +144,23 @@ func programsBefore(found []string, want string) (before []string, present bool)
 	}
 
 	return nil, false
+}
+
+// sameProgram reports whether a and b are the same file: the system compares
+// their paths as equal, or they are one file under two spellings.
+func sameProgram(a, b string) bool {
+	if rel, err := filepath.Rel(b, a); err == nil && rel == "." {
+		return true
+	}
+
+	infoA, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+
+	infoB, err := os.Stat(b)
+
+	return err == nil && os.SameFile(infoA, infoB)
 }
 
 // isFile reports whether path is a file, through any link.
