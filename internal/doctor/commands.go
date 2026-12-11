@@ -41,13 +41,13 @@ func (c commands) doctor() *cobra.Command {
 		Args: func(cmd *cobra.Command, args []string) error {
 			return console.ExactArguments(cmd.CommandPath(), 0, len(args))
 		},
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			s, err := c.service()
 			if err != nil {
 				return err
 			}
 
-			return c.print(s.Run())
+			return c.print(s.Run(cmd.Context()))
 		},
 	}
 }

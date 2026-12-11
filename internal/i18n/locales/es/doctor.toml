@@ -66,3 +66,34 @@ vc_runtime_old = "Windows tiene el Visual C++ Redistributable %s, y PHP necesita
 vc_runtime_missing = "Windows no tiene ningún Visual C++ Redistributable, y PHP necesita el %s o posterior en estas versiones: %s"
 # %s is the URL of the installer of the VC++ runtime.
 vc_runtime_hint = "Instala el último Visual C++ Redistributable desde %s"
+
+# %s is the php.ini of phpv for the active version, which PHP reads.
+php_ini_read_ok = "PHP lee el php.ini de phpv: %s"
+# The first %s is the php.ini that PHP reads, and the second the php.ini of
+# phpv for the active version, which it does not read.
+php_ini_read_other = "PHP lee %s, no el php.ini de phpv: %s"
+# %s is the value of the environment variable PHPRC, the folder where PHP looks
+# first for its php.ini.
+php_ini_read_phprc_hint = "PHPRC vale %s, así que PHP lee el php.ini de esa carpeta: borra la variable PHPRC"
+php_ini_read_registry_hint = "PHPRC no está definida, así que el valor IniFilePath de HKEY_LOCAL_MACHINE\\SOFTWARE\\PHP puede nombrar la carpeta de ese php.ini: borra ese valor"
+# %s is the php.ini of phpv for the active version, which does not exist.
+php_ini_read_none = "PHP no lee ningún php.ini; el de phpv sería %s"
+php_ini_read_none_hint = "Ejecuta phpv config y pulsa ctrl+s: escribe el php.ini de cada versión"
+# %s is the .ini files that PHP parses besides its php.ini, in the order it
+# reads them, separated by commas.
+php_ini_read_scan = "PHP también procesa estos archivos .ini: %s"
+# %s is the folders that PHP_INI_SCAN_DIR names, or the ones that PHP scans.
+php_ini_read_scan_hint = "PHP busca en %s: borra la variable de entorno PHP_INI_SCAN_DIR"
+# The first %s is the active minor version, like 8.5, and the second the lines
+# that PHP printed, separated by semicolons.
+php_not_starting = "El PHP de la versión %s no arranca: %s"
+# The first %s is the active minor version, like 8.5, and the second the code
+# that PHP exited with, in hexadecimal, like C0000135, when it printed nothing.
+php_not_starting_code = "El PHP de la versión %s no arranca: no imprimió nada y terminó con el código 0x%X"
+php_not_starting_hint = "Ejecuta php --version en una terminal para ver por qué, y revisa el Visual C++ Redistributable"
+
+php_ini_edited_ok = "Ningún php.ini se editó a mano"
+# %s is the minor versions whose php.ini was edited by hand, like 8.4, 8.5,
+# separated by commas.
+php_ini_edited = "El php.ini de estas versiones se editó a mano: %s"
+php_ini_edited_hint = "Ejecuta phpv ini import para conservar los cambios en una capa; el siguiente cambio que reescriba un php.ini necesita --force, que los descarta"

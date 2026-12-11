@@ -1,0 +1,7 @@
+ok       PHP runs from <root>/current/php.exe.
+ok       Composer runs from <root>/bin/composer.exe.
+ok       The Composer launcher is the one of phpv v0.2.0.
+ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
+problem  The PHP of version 8.5 does not start: it printed nothing and exited with the code 0xC0000135.
+         Run php --version in a terminal to see why, and check the Visual C++ Redistributable.
+ok       No php.ini was edited by hand.

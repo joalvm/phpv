@@ -21,6 +21,11 @@ func TestStartupError_Error(t *testing.T) {
 			want: `start C:\php\php.exe with no php.ini: Warning: a`,
 		},
 		{
+			name: "as_a_shell_starts_it",
+			err:  StartupError{Exe: `C:\php\php.exe`, Shell: true, Lines: []string{"Warning: a"}},
+			want: `start C:\php\php.exe with the php.ini that it finds: Warning: a`,
+		},
+		{
 			name: "no_output",
 			err:  StartupError{Exe: `C:\php\php.exe`, Ini: `C:\php\php.ini`, ExitCode: -1073741819},
 			want: `start C:\php\php.exe with C:\php\php.ini: PHP printed nothing and exited with code -1073741819`,

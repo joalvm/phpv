@@ -1,0 +1,7 @@
+ok        PHP se ejecuta desde <root>/current/php.exe.
+ok        Composer se ejecuta desde <root>/bin/composer.exe.
+ok        El lanzador de Composer es el de phpv v0.2.0.
+ok        El Visual C++ Redistributable 14.44 sirve a todas las versiones de PHP instaladas.
+problema  PHP también procesa estos archivos .ini: <tmp>/scan/10-redis.ini, <tmp>/scan/20-xdebug.ini.
+          PHP busca en <tmp>/scan: borra la variable de entorno PHP_INI_SCAN_DIR.
+ok        Ningún php.ini se editó a mano.

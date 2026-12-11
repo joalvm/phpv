@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -19,20 +20,23 @@ type config struct {
 	directives     map[string]string
 	extensions     []string
 	zendExtensions []string
+
+	// loaded is the php.ini that PHP read, empty when it read none, and
+	// scanned the other files it parsed, in the order it parsed them.
+	loaded  string
+	scanned []string
 }
 
 // configure reads what PHP reads for inv, in PHP's order, so a later value
-// wins: the php.ini of -c and the files of PHP_INI_SCAN_DIR, both skipped
-// with -n, then the -d entries (php_init_config in main/php_ini.c).
-func configure(inv invocation, scanDir string, errs *strings.Builder) config {
+// wins: the php.ini of -c, or the one that PHP finds (findIni), and the
+// files of PHP_INI_SCAN_DIR, both skipped with -n, then the -d entries
+// (php_init_config in main/php_ini.c).
+func configure(inv invocation, proc process, errs *strings.Builder) config {
 	cfg := config{directives: map[string]string{}}
 
 	if !inv.noIni {
-		if inv.ini != "" {
-			cfg.readIni(inv.ini, errs)
-		}
-
-		cfg.readScanDir(scanDir, errs)
+		cfg.readIni(cmp.Or(inv.ini, findIni(proc)), errs)
+		cfg.readScanDir(proc.scanDir, errs)
 	}
 
 	cfg.read(overrideText(inv.overrides), "Unknown", errs)
@@ -40,14 +44,21 @@ func configure(inv invocation, scanDir string, errs *strings.Builder) config {
 	return cfg
 }
 
-// readIni reads the php.ini that -c names, by its absolute path, as PHP
-// names it. PHP starts with its defaults when it cannot read that file.
+// readIni reads the php.ini at path, by its absolute path, as PHP names it,
+// and does nothing for an empty path. PHP starts with its defaults when it
+// cannot read that file.
 func (c *config) readIni(path string, errs *strings.Builder) {
+	if path == "" {
+		return
+	}
+
 	if abs, err := filepath.Abs(path); err == nil {
 		path = abs
 	}
 
-	c.readFile(path, errs)
+	if c.readFile(path, errs) {
+		c.loaded = path
+	}
 }
 
 // readScanDir reads the *.ini files of each folder of PHP_INI_SCAN_DIR in
@@ -62,21 +73,28 @@ func (c *config) readScanDir(scanDir string, errs *strings.Builder) {
 		}
 
 		for _, entry := range entries {
-			if entry.Type().IsRegular() && strings.HasSuffix(entry.Name(), ".ini") {
-				c.readFile(join(dir, entry.Name()), errs)
+			if !entry.Type().IsRegular() || !strings.HasSuffix(entry.Name(), ".ini") {
+				continue
+			}
+
+			if file := join(dir, entry.Name()); c.readFile(file, errs) {
+				c.scanned = append(c.scanned, file)
 			}
 		}
 	}
 }
 
-// readFile reads the ini file at path, when PHP can read it.
-func (c *config) readFile(path string, errs *strings.Builder) {
+// readFile reads the ini file at path, and reports whether PHP could read
+// it.
+func (c *config) readFile(path string, errs *strings.Builder) bool {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return
+		return false
 	}
 
 	c.read(string(data), path, errs)
+
+	return true
 }
 
 // overrideText returns the ini text that PHP's CLI makes of the -d

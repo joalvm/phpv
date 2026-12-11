@@ -27,7 +27,21 @@
       "message": "The Visual C++ Redistributable 14.44 serves every installed PHP",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "php_ini_read",
+      "status": "problem",
+      "message": "<root>/current is a real folder, not the link that phpv switches",
+      "hint": "Move that folder out of the phpv folder, then run the command again",
+      "items": []
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "ok",
+      "message": "No php.ini was edited by hand",
+      "hint": "",
+      "items": []
     }
   ],
-  "problems": 1
+  "problems": 2
 }

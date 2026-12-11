@@ -8,6 +8,8 @@ package doctor
 
 import (
 	"cmp"
+	"context"
+	"os"
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/home"
@@ -21,6 +23,11 @@ type Options struct {
 	// Getenv reads the environment of the running process, whose PATH is the
 	// one that a terminal gives the programs it runs.
 	Getenv func(string) string
+
+	// Environ returns the environment that PHP starts from, and where the
+	// checks read PHPRC and PHP_INI_SCAN_DIR: os.Environ in production. Nil
+	// means os.Environ.
+	Environ func() []string
 
 	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds the
 	// user environment: platform.UserEnvironmentKey in production, a
@@ -55,18 +62,24 @@ type Service struct {
 func New(h home.Home, opts Options) *Service {
 	opts.VCRuntimeURL = cmp.Or(opts.VCRuntimeURL, versions.VCRedistURL)
 
+	if opts.Environ == nil {
+		opts.Environ = os.Environ
+	}
+
 	return &Service{home: h, opts: opts}
 }
 
 // Run runs every check, in the order of the spec, and returns their report.
 // A check that cannot run is a problem of the report, never an error, so one
-// broken check hides none of the others. Run changes nothing: it takes no
-// lock and writes no file.
-func (s *Service) Run() Report {
+// broken check hides none of the others. ctx stops the checks that run PHP.
+// Run changes nothing: it takes no lock and writes no file.
+func (s *Service) Run(ctx context.Context) Report {
 	return Report{Checks: []Result{
 		s.phpInPath(),
 		s.composerInPath(),
 		s.launcher(),
 		s.vcRuntime(),
+		s.phpIniRead(ctx),
+		s.phpIniEdited(),
 	}}
 }

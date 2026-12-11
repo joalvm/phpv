@@ -66,6 +66,11 @@ type Deps struct {
 	// Getenv reads one environment variable, like os.Getenv.
 	Getenv func(string) string
 
+	// Environ returns the whole environment, like os.Environ. phpv doctor
+	// starts PHP from it, and reads PHPRC and PHP_INI_SCAN_DIR in it. Nil
+	// means os.Environ.
+	Environ func() []string
+
 	// LockWait is how long ext, ini and config wait for another phpv to
 	// release the lock of the phpv folder; zero is the wait that the home
 	// package defaults to. cmd/phpv leaves it zero; a test sets it in

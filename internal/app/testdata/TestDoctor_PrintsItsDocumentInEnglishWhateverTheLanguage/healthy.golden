@@ -27,6 +27,20 @@
       "message": "The Visual C++ Redistributable 14.44 serves every installed PHP",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "php_ini_read",
+      "status": "ok",
+      "message": "PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "ok",
+      "message": "No php.ini was edited by hand",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 0

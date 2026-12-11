@@ -20,6 +20,7 @@ func doctorService(deps Deps) func() (*doctor.Service, error) {
 
 		return doctor.New(h, doctor.Options{
 			Getenv:         deps.Getenv,
+			Environ:        deps.Environ,
 			UserEnvKey:     deps.UserEnvKey,
 			Version:        deps.version(),
 			Composer:       composer.New(h, download.New(deps.Download), deps.ComposerURL),

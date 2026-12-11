@@ -1,13 +1,17 @@
 package app_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -16,18 +20,53 @@ import (
 // release, so the check of the launcher compares it.
 const doctorRelease = "v0.2.0"
 
+// generatedIni returns a php.ini as phpv writes it: the body, then the line
+// that holds the SHA-256 of everything but that line.
+func generatedIni(body string) string {
+	sum := sha256.Sum256([]byte(body))
+
+	return body + "; phpv-hash: " + hex.EncodeToString(sum[:]) + "\n"
+}
+
+// withFakePHP makes the php.exe of the version minor of the machine the fake
+// PHP, which answers php --ini, and gives the version the php.ini that phpv
+// wrote for it. It returns the folder of the version.
+func withFakePHP(t *testing.T, m machine, minor string) string {
+	t.Helper()
+
+	dir := filepath.Join(m.root, "versions", minor)
+	exe := filepath.Join(dir, "php.exe")
+
+	if err := os.Remove(exe); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Link(phpexectest.Build(t), exe); err != nil {
+		t.Fatalf("link the fake PHP into %s: %v", dir, err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "php.ini"), []byte(generatedIni("memory_limit = 1G\n")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return dir
+}
+
 // doctorMachine returns a machine for phpv doctor, with the user
 // environment of a user of its own and a count of the broadcasts. Its
-// version 8.5 is active, its launcher is in the bin folder with the version
-// file of its phpv, which is a release, and its Windows has the VC++ runtime
-// 14.44. No program runs as launcher, so the launcher is never refreshed
-// before the command, and what the machine holds is what the doctor reads.
+// version 8.5 is active, runs the fake PHP, and has the php.ini that phpv
+// wrote; its launcher is in the bin folder with the version file of its
+// phpv, which is a release, and its Windows has the VC++ runtime 14.44. No
+// program runs as launcher, so the launcher is never refreshed before the
+// command, and what the machine holds is what the doctor reads.
 func doctorMachine(t *testing.T) (machine, *platformtest.UserEnvKey, *atomic.Int32) {
 	t.Helper()
 
 	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
 	m.activate(t, "8.5")
 	m.phpvVersion = doctorRelease
+
+	withFakePHP(t, m, "8.5")
 
 	if err := os.MkdirAll(filepath.Join(m.root, "bin"), 0o750); err != nil {
 		t.Fatal(err)
@@ -68,13 +107,20 @@ func healthyDoctor(t *testing.T) machine {
 }
 
 // troubledDoctor is a machine whose terminal finds another PHP and another
-// Composer before those of phpv, whose launcher is of an older phpv, and
-// whose Windows has a VC++ runtime older than the one PHP needs.
+// Composer before those of phpv, whose launcher is of an older phpv, whose
+// Windows has a VC++ runtime older than the one PHP needs, whose PHPRC points
+// PHP to the php.ini of the other PHP, and whose php.ini of phpv was edited
+// by hand.
 func troubledDoctor(t *testing.T) machine {
 	t.Helper()
 
 	m, _, _ := doctorMachine(t)
 	m.windows = &vcWindows{installed: platform.LinkerVersion{Major: 14, Minor: 30}}
+
+	edited := filepath.Join(m.root, "versions", "8.5", "php.ini")
+	if err := os.WriteFile(edited, []byte("memory_limit = 9G\n"+generatedIni("memory_limit = 1G\n")), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	if err := os.WriteFile(filepath.Join(m.root, "bin", ".launcher-version"), []byte("v0.1.0"), 0o600); err != nil {
 		t.Fatal(err)
@@ -85,6 +131,10 @@ func troubledDoctor(t *testing.T) machine {
 
 	writePHP(t, xampp, "7.4.33")
 
+	if err := os.WriteFile(filepath.Join(xampp, "php.ini"), []byte("memory_limit = 2G\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
 	if err := os.MkdirAll(composerSetup, 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -94,6 +144,83 @@ func troubledDoctor(t *testing.T) machine {
 	}
 
 	m.path = xampp + ";" + composerSetup + ";" + filepath.Join(m.root, "bin") + ";" + m.current()
+
+	return m.withEnv("PHPRC", xampp)
+}
+
+// registryDoctor is a machine whose PHP reads the php.ini of a folder that
+// the registry names, with no PHPRC set.
+func registryDoctor(t *testing.T) machine {
+	t.Helper()
+
+	m := healthyDoctor(t)
+	folder := filepath.Join(filepath.Dir(m.root), "registry php")
+
+	if err := os.MkdirAll(folder, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(folder, "php.ini"), []byte("memory_limit = 2G\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	name, value, _ := strings.Cut(phpexectest.IniFilePath(folder), "=")
+
+	return m.withEnv(name, value)
+}
+
+// scanningDoctor is a machine whose PHP parses two more .ini files, from the
+// folder that PHP_INI_SCAN_DIR names.
+func scanningDoctor(t *testing.T) machine {
+	t.Helper()
+
+	m := healthyDoctor(t)
+	scan := filepath.Join(filepath.Dir(m.root), "scan")
+
+	if err := os.MkdirAll(scan, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"10-redis.ini", "20-xdebug.ini"} {
+		if err := os.WriteFile(filepath.Join(scan, name), []byte("memory_limit = 2G\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return m.withEnv("PHP_INI_SCAN_DIR", scan)
+}
+
+// noIniDoctor is a machine whose active version has no php.ini, so PHP
+// reads none.
+func noIniDoctor(t *testing.T) machine {
+	t.Helper()
+
+	m := healthyDoctor(t)
+
+	if err := os.Remove(filepath.Join(m.root, "versions", "8.5", "php.ini")); err != nil {
+		t.Fatal(err)
+	}
+
+	return m
+}
+
+// notStartingDoctor is a machine whose PHP does not start, and says why.
+func notStartingDoctor(t *testing.T) machine {
+	t.Helper()
+
+	m := healthyDoctor(t)
+	phpexectest.Refuse(t, filepath.Join(m.root, "versions", "8.5"), 1, "The code execution cannot proceed because VCRUNTIME140.dll was not found")
+
+	return m
+}
+
+// silentDoctor is a machine whose PHP does not start, and prints nothing:
+// only its exit code says why.
+func silentDoctor(t *testing.T) machine {
+	t.Helper()
+
+	m := healthyDoctor(t)
+	phpexectest.Refuse(t, filepath.Join(m.root, "versions", "8.5"), 3221225781)
 
 	return m
 }
@@ -137,11 +264,16 @@ func noRuntimeDoctor(t *testing.T) machine {
 
 func doctorKinds() map[string]doctorKind {
 	return map[string]doctorKind{
-		"healthy":    {machine: healthyDoctor, code: 0},
-		"troubled":   {machine: troubledDoctor, code: 1},
-		"empty":      {machine: emptyDoctor, code: 0},
-		"fresh":      {machine: freshDoctor, code: 1},
-		"no_runtime": {machine: noRuntimeDoctor, code: 1},
+		"healthy":      {machine: healthyDoctor, code: 0},
+		"troubled":     {machine: troubledDoctor, code: 1},
+		"empty":        {machine: emptyDoctor, code: 0},
+		"fresh":        {machine: freshDoctor, code: 1},
+		"no_runtime":   {machine: noRuntimeDoctor, code: 1},
+		"registry":     {machine: registryDoctor, code: 1},
+		"scanning":     {machine: scanningDoctor, code: 1},
+		"no_ini":       {machine: noIniDoctor, code: 1},
+		"not_starting": {machine: notStartingDoctor, code: 1},
+		"silent":       {machine: silentDoctor, code: 1},
 	}
 }
 
@@ -269,6 +401,43 @@ func TestDoctor_AsksForANewTerminalWhenTheUserPathAlreadyHoldsCurrent(t *testing
 	}
 }
 
+// phpvFolder returns what the phpv folder root holds: the text of each file,
+// and a marker for each folder or junction, by path below root. The log of
+// the runs of PHP is the test's own file: it grows with each run, so the
+// snapshot leaves it out.
+func phpvFolder(t *testing.T, root string) map[string]string {
+	t.Helper()
+
+	found := map[string]string{}
+
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		rel, _ := filepath.Rel(root, path)
+		if entry.Name() == phpexectest.RunLog {
+			return nil
+		}
+
+		if entry.IsDir() || entry.Type()&os.ModeIrregular != 0 {
+			found[rel] = "folder or junction"
+
+			return nil
+		}
+
+		data, err := os.ReadFile(path)
+		found[rel] = string(data)
+
+		return err
+	})
+	if err != nil {
+		t.Fatalf("read %s: %v", root, err)
+	}
+
+	return found
+}
+
 func TestDoctor_ChangesNothing(t *testing.T) {
 	t.Parallel()
 
@@ -278,32 +447,9 @@ func TestDoctor_ChangesNothing(t *testing.T) {
 
 	m.path = xampp + ";" + m.current()
 
-	files := func() map[string]string {
-		found := map[string]string{}
+	runs := phpexectest.WatchRuns(t, filepath.Join(m.root, "versions", "8.5"))
 
-		err := filepath.WalkDir(m.root, func(path string, entry os.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-
-			rel, _ := filepath.Rel(m.root, path)
-			if entry.IsDir() || entry.Type()&os.ModeIrregular != 0 {
-				found[rel] = "folder or junction"
-
-				return nil
-			}
-
-			data, err := os.ReadFile(path)
-			found[rel] = string(data)
-
-			return err
-		})
-		if err != nil {
-			t.Fatalf("read %s: %v", m.root, err)
-		}
-
-		return found
-	}
+	files := func() map[string]string { return phpvFolder(t, m.root) }
 
 	beforeFiles, beforeKey := files(), key.Snapshot()
 
@@ -315,6 +461,12 @@ func TestDoctor_ChangesNothing(t *testing.T) {
 
 	if diff := cmp.Diff(beforeFiles, files()); diff != "" {
 		t.Errorf("the phpv folder after phpv doctor (-before +after):\n%s", diff)
+	}
+
+	// PHP only reports the files it reads, once for each run of the doctor:
+	// with no -c or -d, it writes nothing, and it checks nothing else.
+	if diff := cmp.Diff([]string{"--ini", "--ini"}, runs()); diff != "" {
+		t.Errorf("the runs of PHP by phpv doctor, twice (-want +got):\n%s", diff)
 	}
 
 	if diff := cmp.Diff(beforeKey, key.Snapshot()); diff != "" || broadcasts.Load() != 0 {

@@ -31,6 +31,7 @@ func main() {
 		StdoutIsTerminal:   platform.IsTerminal(os.Stdout),
 		StdoutColor:        platform.EnableColor(os.Stdout),
 		Getenv:             os.Getenv,
+		Environ:            os.Environ,
 		UILanguage:         platform.UserUILanguage(),
 		ProductVersion:     platform.ReadProductVersion,
 		CheckVCRuntime:     platform.CheckSystemVCRuntime,

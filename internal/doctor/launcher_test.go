@@ -126,7 +126,7 @@ func TestLauncher_ACopyThatCannotBeReadIsAProblemAndTheNextCheckStillRuns(t *tes
 
 	f.activate(t, "8.5", "php.exe")
 
-	got := f.service().Run()
+	got := f.service().Run(t.Context())
 
 	check := result(t, got, "launcher")
 	if check.Status != StatusProblem || check.Err == nil {

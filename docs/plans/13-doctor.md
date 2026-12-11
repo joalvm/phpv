@@ -220,7 +220,7 @@ tested internal/doctor/runtime.go
 matches internal/i18n/locales/en/doctor.toml /^vc_runtime_hint = /
 ```
 
-### [ ] Task 3: the php.ini that PHP reads
+### [x] Task 3: the php.ini that PHP reads
 
 **Goal.** `phpv doctor` names a `php.ini` that PHP reads in place of phpv's, the extra files it parses, and the `php.ini` files edited by hand.
 

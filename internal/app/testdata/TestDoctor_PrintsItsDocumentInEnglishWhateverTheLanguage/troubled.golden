@@ -35,7 +35,25 @@
       "items": [
         "8.5"
       ]
+    },
+    {
+      "id": "php_ini_read",
+      "status": "problem",
+      "message": "PHP reads <tmp>/xampp/php/php.ini, not the php.ini of phpv: <root>/versions/8.5/php.ini",
+      "hint": "PHPRC is set to <tmp>/xampp/php, so PHP reads the php.ini there: unset PHPRC",
+      "items": [
+        "<tmp>/xampp/php/php.ini"
+      ]
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "problem",
+      "message": "The php.ini of these versions was edited by hand: 8.5",
+      "hint": "Run phpv ini import to keep the edits in a layer; the next change that rewrites a php.ini needs --force, which discards them",
+      "items": [
+        "<root>/versions/8.5/php.ini"
+      ]
     }
   ],
-  "problems": 4
+  "problems": 6
 }

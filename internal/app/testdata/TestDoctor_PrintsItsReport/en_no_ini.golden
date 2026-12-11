@@ -1,0 +1,7 @@
+ok       PHP runs from <root>/current/php.exe.
+ok       Composer runs from <root>/bin/composer.exe.
+ok       The Composer launcher is the one of phpv v0.2.0.
+ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
+problem  PHP reads no php.ini; the one of phpv would be <root>/versions/8.5/php.ini.
+         Run phpv config and press ctrl+s: it writes the php.ini of every version.
+ok       No php.ini was edited by hand.

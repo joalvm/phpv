@@ -6,3 +6,7 @@ problema  El lanzador de Composer no es el de este phpv: <root>/bin/.launcher-ve
           Ejecuta phpv setup, con Composer cerrado.
 problema  Windows tiene el Visual C++ Redistributable 14.30, y PHP necesita el 14.40 o posterior en estas versiones: 8.5.
           Instala el último Visual C++ Redistributable desde https://aka.ms/vc14/vc_redist.x64.exe.
+problema  PHP lee <tmp>/xampp/php/php.ini, no el php.ini de phpv: <root>/versions/8.5/php.ini.
+          PHPRC vale <tmp>/xampp/php, así que PHP lee el php.ini de esa carpeta: borra la variable PHPRC.
+problema  El php.ini de estas versiones se editó a mano: 8.5.
+          Ejecuta phpv ini import para conservar los cambios en una capa; el siguiente cambio que reescriba un php.ini necesita --force, que los descarta.

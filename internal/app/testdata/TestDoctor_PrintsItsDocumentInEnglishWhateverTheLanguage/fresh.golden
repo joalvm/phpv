@@ -29,6 +29,20 @@
       "message": "No PHP version is installed",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "php_ini_read",
+      "status": "skipped",
+      "message": "No PHP version is active",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "skipped",
+      "message": "No PHP version is installed",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 1

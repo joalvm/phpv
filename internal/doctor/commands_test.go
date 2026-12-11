@@ -107,6 +107,8 @@ func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 			want: "skipped  No PHP version is active.\n" +
 				"skipped  The Composer launcher is not installed.\n" +
 				"skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.\n" +
+				"skipped  No PHP version is installed.\n" +
+				"skipped  No PHP version is active.\n" +
 				"skipped  No PHP version is installed.\n",
 		},
 		{
@@ -115,6 +117,8 @@ func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 			want: "omitido   Ninguna versión de PHP está activa.\n" +
 				"omitido   El lanzador de Composer no está instalado.\n" +
 				"omitido   La versión de este phpv, (devel), no es un release, así que no se compara el lanzador.\n" +
+				"omitido   Ninguna versión de PHP está instalada.\n" +
+				"omitido   Ninguna versión de PHP está activa.\n" +
 				"omitido   Ninguna versión de PHP está instalada.\n",
 		},
 	}
@@ -153,6 +157,9 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 				"         Move that folder out of the phpv folder, then run the command again.\n" +
 				"skipped  The Composer launcher is not installed.\n" +
 				"skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.\n" +
+				"skipped  No PHP version is installed.\n" +
+				"problem  " + current + " is a real folder, not the link that phpv switches.\n" +
+				"         Move that folder out of the phpv folder, then run the command again.\n" +
 				"skipped  No PHP version is installed.\n",
 		},
 		{
@@ -162,6 +169,9 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 				"          Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n" +
 				"omitido   El lanzador de Composer no está instalado.\n" +
 				"omitido   La versión de este phpv, (devel), no es un release, así que no se compara el lanzador.\n" +
+				"omitido   Ninguna versión de PHP está instalada.\n" +
+				"problema  " + current + " es una carpeta real, no el enlace que phpv cambia.\n" +
+				"          Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n" +
 				"omitido   Ninguna versión de PHP está instalada.\n",
 		},
 	}
@@ -239,9 +249,23 @@ func TestCommands_PrintsTheDocumentInEnglishWhateverTheLanguage(t *testing.T) {
       "message": "No PHP version is installed",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "php_ini_read",
+      "status": "problem",
+      "message": "` + current + ` is a real folder, not the link that phpv switches",
+      "hint": "Move that folder out of the phpv folder, then run the command again",
+      "items": []
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "skipped",
+      "message": "No PHP version is installed",
+      "hint": "",
+      "items": []
     }
   ],
-  "problems": 1
+  "problems": 2
 }
 `
 

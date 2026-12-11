@@ -11,6 +11,7 @@ import (
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -26,8 +27,9 @@ type fixture struct {
 
 // newFixture returns a fixture whose phpv folder has a space and non-ASCII
 // letters in its path, and whose process environment is empty: its PATH
-// finds no program, and its user environment is that of no key. Its phpv is
-// a release, and its Windows has a VC++ runtime that serves every PHP.
+// finds no program, the PHP that it starts has no PHPRC, and its user
+// environment is that of no key. Its phpv is a release, and its Windows has
+// a VC++ runtime that serves every PHP.
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 
@@ -35,6 +37,7 @@ func newFixture(t *testing.T) fixture {
 	f := fixture{home: h, env: map[string]string{}}
 	f.options = Options{
 		Getenv:         func(name string) string { return f.env[name] },
+		Environ:        func() []string { return []string{"PHPV_TESTING=1"} },
 		Version:        phpvVersion,
 		Composer:       composer.New(h, download.New(download.Options{}), ""),
 		CheckVCRuntime: serveEveryPHP,
@@ -85,6 +88,34 @@ func (f fixture) activate(t *testing.T, minor string, names ...string) {
 	}
 }
 
+// activateFake makes minor an installed, active version whose php.exe is the
+// fake PHP, and returns the folder of the version.
+func (f fixture) activateFake(t *testing.T, minor string) string {
+	t.Helper()
+
+	f.activate(t, minor)
+
+	dir, err := f.home.VersionPath(minor)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Link(phpexectest.Build(t), filepath.Join(dir, "php.exe")); err != nil {
+		t.Fatalf("link the fake PHP into %s: %v", dir, err)
+	}
+
+	return dir
+}
+
+// withEnviron returns the fixture whose PHP starts with the variables vars,
+// each as name=value, besides one that keeps the environment from being empty.
+func (f fixture) withEnviron(vars ...string) fixture {
+	environ := append([]string{"PHPV_TESTING=1"}, vars...)
+	f.options.Environ = func() []string { return environ }
+
+	return f
+}
+
 // writeFiles writes each file of names inside dir, and returns their paths.
 func writeFiles(t *testing.T, dir string, names ...string) []string {
 	t.Helper()
@@ -126,14 +157,14 @@ func result(t *testing.T, report Report, id string) Result {
 func TestRun_RunsEveryCheckInTheOrderOfTheSpec(t *testing.T) {
 	t.Parallel()
 
-	got := newFixture(t).service().Run()
+	got := newFixture(t).service().Run(t.Context())
 
 	ids := make([]string, 0, len(got.Checks))
 	for _, check := range got.Checks {
 		ids = append(ids, check.ID)
 	}
 
-	want := []string{"php_in_path", "composer_in_path", "launcher", "vc_runtime"}
+	want := []string{"php_in_path", "composer_in_path", "launcher", "vc_runtime", "php_ini_read", "php_ini_edited"}
 	if diff := cmp.Diff(want, ids); diff != "" {
 		t.Errorf("the ids of Run() (-want +got):\n%s", diff)
 	}
@@ -143,7 +174,7 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
-	got := f.service().Run()
+	got := f.service().Run(t.Context())
 
 	// The launcher check is no skip here: the phpv of this run is a release,
 	// and its launcher does not exist.
@@ -157,6 +188,8 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 			Items:   []string{f.home.LauncherPath()},
 		},
 		{ID: "vc_runtime", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
+		{ID: "php_ini_read", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
+		{ID: "php_ini_edited", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 	}
 	if diff := cmp.Diff(want, got.Checks); diff != "" {
 		t.Errorf("Run() on an empty phpv folder (-want +got):\n%s", diff)
@@ -176,7 +209,7 @@ func TestRun_ACheckThatCannotRunIsAProblemWithItsError(t *testing.T) {
 	// no check can tell which version is active.
 	writeFiles(t, f.home.CurrentPath(), "php.exe")
 
-	got := f.service().Run()
+	got := f.service().Run(t.Context())
 
 	check := result(t, got, "php_in_path")
 	if _, ok := errors.AsType[*platform.NotJunctionError](check.Err); !ok || check.Status != StatusProblem {
@@ -187,8 +220,9 @@ func TestRun_ACheckThatCannotRunIsAProblemWithItsError(t *testing.T) {
 		t.Errorf("composer_in_path did not run after a check that failed")
 	}
 
-	if got.Problems() != 1 {
-		t.Errorf("Run().Problems() = %d, want 1: the check that failed", got.Problems())
+	// php_ini_read reads the same current.
+	if got.Problems() != 2 {
+		t.Errorf("Run().Problems() = %d, want 2: the checks that failed", got.Problems())
 	}
 }
 
@@ -215,13 +249,14 @@ func TestRun_ChangesNothingInThePhpvFolder(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
-	f.activate(t, "8.5", "php.exe")
+	dir := f.activateFake(t, "8.5")
+	writeFiles(t, dir, "php.ini")
 	writeFiles(t, f.home.BinDir(), "composer.exe")
 	writeFiles(t, filepath.Join(f.home.Root(), "other"), "php.exe")
 	f.env["PATH"] = filepath.Join(f.home.Root(), "other")
 
 	before := snapshot(t, f.home.Root())
-	f.service().Run()
+	f.service().Run(t.Context())
 
 	if diff := cmp.Diff(before, snapshot(t, f.home.Root())); diff != "" {
 		t.Errorf("the phpv folder after Run() (-before +after):\n%s", diff)
