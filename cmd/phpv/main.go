@@ -39,6 +39,7 @@ func main() {
 		RunElevated:        platform.RunElevated,
 		UserEnvKey:         platform.UserEnvironmentKey,
 		Broadcast:          platform.BroadcastEnvironmentChange,
+		ReleasesURL:        "https://github.com/joalvm/phpv/releases",
 		ExplainDoubleClick: true,
 	}))
 }

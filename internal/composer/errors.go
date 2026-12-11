@@ -125,3 +125,12 @@ func (e *launcherInUseError) Error() string {
 func (e *launcherInUseError) Unwrap() error {
 	return e.err
 }
+
+// IsLauncherInUse reports whether err, or an error it wraps, is a launcher
+// that Windows refused to replace because a Composer runs from it, which
+// the next command of phpv copies again.
+func IsLauncherInUse(err error) bool {
+	_, ok := errors.AsType[*launcherInUseError](err)
+
+	return ok
+}

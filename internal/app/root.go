@@ -15,6 +15,7 @@ import (
 	"github.com/joalvm/phpv/internal/doctor"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/selfupdate"
 	"github.com/joalvm/phpv/internal/setup"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -61,6 +62,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.AddCommand(composer.Commands(translator, out, composerService(deps))...)
 	root.AddCommand(setup.Commands(translator, out, setupService(deps))...)
 	root.AddCommand(doctor.Commands(translator, out, doctorService(deps), errorTable())...)
+	root.AddCommand(selfupdate.Commands(translator, out, selfupdateService(deps))...)
 
 	return root
 }

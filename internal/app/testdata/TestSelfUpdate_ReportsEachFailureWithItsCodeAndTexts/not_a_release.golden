@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "not_a_release",
+    "message": "this phpv is (devel), which is not a release, so it cannot tell which release is newer",
+    "hint": "Install phpv with the install script or with Scoop, then run phpv self-update"
+  }
+}

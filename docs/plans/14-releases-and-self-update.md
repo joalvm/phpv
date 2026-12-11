@@ -130,7 +130,7 @@ matches internal/app /buildinfo\.Version\(\)/
 matches .golangci.yml /internal\/buildinfo/
 ```
 
-### [ ] Task 2: phpv self-update
+### [x] Task 2: phpv self-update
 
 **Goal.** `phpv self-update` replaces a script-installed phpv with the newest release, and tells a Scoop user what to run.
 
@@ -365,3 +365,14 @@ matches internal/setup /json:"old_files/
 ```
 
 ## Debts
+
+- Task 2, choice: `internal/selfupdate/selfupdatetest` holds the fake page of releases (checksums.txt, the redirect of `latest`, the zips, failures) and the zip builders; the Pieces table does not name it, and `selfupdate`, `app` and the install script tests share it, so the format of the release files has one owner.
+- Task 2, choice: `composer.IsLauncherInUse` is exported, so `selfupdate` tells a launcher in use from any other launcher error without the unexported type.
+- Task 2, choice: `selfupdate.download_failed` and its hint are keys beyond the list of the plan, for a `checksums.txt` or a zip that cannot be downloaded; a zip whose sum does not match reads as `versions.checksum_mismatch`, which comes first in `errorTable()`.
+- Task 2, choice: `findZip` skips every line whose version is no plain release (a pre-release, a leading zero), since it can never be newer, so a release that lists only such zips reads as `no_release_build`.
+- Task 2, choice: `phpv_in_use` covers every error that deletes `phpv.exe.old` except a missing file, since Windows gives no error that tells a running program from another refusal.
+- Task 2, choice: a launcher copy that fails after the swap never fails the update; only a launcher in use adds the second line, and any other error goes to `--verbose`.
+- Task 2, choice: without a phpv folder (no `PHPV_HOME`) the update runs and refreshes no launcher; the text of a phpv newer than the latest release names its own version.
+- Task 2, finding: a write that fails beside the executable, like a phpv under Program Files without rights, has no row in the table and reads as an unexpected error with exit 1.
+- Task 2, finding: the test that keeps the permissions of the old phpv.exe runs only on Linux and macOS, so its mutant (a fixed 0600) was not run on this Windows machine; CI runs it.
+- Task 2, finding: the tests with a launcher in use wait 2 s on the busy rename of `platform.Rename` until Task 5 turns the wait into a parameter.

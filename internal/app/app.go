@@ -17,6 +17,7 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/selfupdate"
 	"github.com/joalvm/phpv/internal/setup"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -131,6 +132,12 @@ type Deps struct {
 	// parallel runs share no variable. cmd/phpv sets it.
 	ExplainDoubleClick bool
 
+	// ReleasesURL is the URL of the releases of phpv, where phpv
+	// self-update reads the latest checksums.txt and downloads the zip.
+	// cmd/phpv gives the releases of phpv on GitHub; a test gives its fake
+	// server. Without one, phpv self-update has nothing to read.
+	ReleasesURL string
+
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
 	Download download.Options
@@ -158,6 +165,7 @@ func Run(deps Deps) int {
 	}
 
 	if !readsOnly(args) {
+		cleanOldPhpv(deps, out)
 		refreshLauncher(deps, out)
 	}
 
@@ -174,15 +182,16 @@ func Run(deps Deps) int {
 // phpini comes after versions, whose rows read an error of the phpv
 // folder or of a version name first, and composer comes after them, with the
 // rows of versions for a lock and a checksum that read right for it too.
-// setup comes last: the launcher that Windows keeps in use is a composer
-// error.
+// setup comes next: the launcher that Windows keeps in use is a composer
+// error. selfupdate comes last: a download whose sum does not match reads
+// as a versions error before it.
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 		console.Sentinel(errNoTerminal, console.UserError{Code: "no_terminal", MessageKey: "app.no_terminal", HintKey: "app.no_terminal_hint"}),
 	}
 
-	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable())
+	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable(), selfupdate.ErrorTable())
 }
 
 // composerService returns what builds the Service of the composer commands
