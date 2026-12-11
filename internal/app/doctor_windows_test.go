@@ -505,16 +505,23 @@ func phpvFolder(t *testing.T, root string) map[string]string {
 	return found
 }
 
-func TestDoctor_NoSpellingOfItRefreshesTheLauncher(t *testing.T) {
-	t.Parallel()
-
-	for _, args := range [][]string{
+// doctorSpellings returns the ways to write phpv doctor: with flags before
+// it and after it, and with a flag that takes a value, which a command
+// that reads only must not mistake for another command.
+func doctorSpellings() [][]string {
+	return [][]string{
 		{"doctor"},
 		{"doctor", "--json"},
 		{"--no-color", "doctor"},
 		{"--verbose", "--json", "doctor", "--no-color"},
 		{"--yes=false", "doctor"},
-	} {
+	}
+}
+
+func TestDoctor_NoSpellingOfItRefreshesTheLauncher(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range doctorSpellings() {
 		t.Run(strings.Join(args, "_"), func(t *testing.T) {
 			t.Parallel()
 
@@ -525,6 +532,39 @@ func TestDoctor_NoSpellingOfItRefreshesTheLauncher(t *testing.T) {
 			}
 
 			assertLauncherState(t, m, "old launcher", "v0.1.0")
+		})
+	}
+}
+
+func TestDoctor_NoSpellingOfItDeletesTheOldPhpvThatAnyOtherCommandDeletes(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range doctorSpellings() {
+		t.Run(strings.Join(args, "_"), func(t *testing.T) {
+			t.Parallel()
+
+			m := staleDoctor(t)
+			old := m.executable + ".old"
+
+			if err := os.WriteFile(old, []byte(oldPhpv), 0o700); err != nil {
+				t.Fatal(err)
+			}
+
+			if got := m.run(args...); got.code != 1 {
+				t.Fatalf("phpv %v = %+v, want exit 1, the problem of the launcher", args, got)
+			}
+
+			if data, err := os.ReadFile(old); err != nil || string(data) != oldPhpv {
+				t.Errorf("phpv.exe.old after phpv %v = %q, %v, want it kept: the doctor changes nothing", args, data, err)
+			}
+
+			// The same file goes with any other command, so the doctor keeps
+			// it because it reads only, and not because nothing deletes it.
+			m.run("list")
+
+			if _, err := os.Stat(old); !os.IsNotExist(err) {
+				t.Errorf("stat phpv.exe.old after phpv list = %v, want the file deleted", err)
+			}
 		})
 	}
 }
