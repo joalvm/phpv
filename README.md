@@ -103,9 +103,12 @@ phpv ext sync                      turn on what this project's composer.json and
 phpv ini get memory_limit                       the effective value, and which layer sets it
 phpv ini set memory_limit 512M                  in every version
 phpv ini set max_execution_time 120 --php 8.5   only in 8.5
-phpv ini unset max_execution_time --php 8.5
+phpv ini unset max_execution_time --php 8.5     let 8.5 follow the global layer again
 phpv ini list --changed                         every setting a layer changes
-phpv ini edit                                   open the global layer in your editor
+phpv ini list memory                            the settings whose name holds "memory"
+phpv ini edit                                   open the global layer in $EDITOR, or Notepad
+phpv ini import                                 move hand edits of php.ini into a layer
+phpv ini path                                   where the layers and php.ini are
 ```
 
 ### The config screen
@@ -160,9 +163,9 @@ pdo_mysql = false
 memory_limit = "-1"
 ```
 
-Commands change the global layer unless you add `--php <version>`. You can edit the layer files by hand too, and phpv keeps your comments.
+Commands change the global layer unless you add `--php <version>`. You can edit the layer files by hand too, and phpv keeps your comments. `phpv ini edit` opens one for you, and checks it before it saves.
 
-Edited `php.ini` directly? phpv notices and does not overwrite your changes. Run `phpv ini import` to move them into a layer.
+Edited `php.ini` directly? phpv notices and does not overwrite your changes. Run `phpv ini import` to move them into a layer, or add `--force` to a command to overwrite them.
 
 ## Set up your IDE
 
@@ -177,7 +180,8 @@ Point your IDE to `current\php.exe` inside phpv's folder, as a full path like `C
 |---|---|
 | `PHPV_HOME` | Where phpv keeps everything. Default: `%LOCALAPPDATA%\phpv`. |
 | `PHPV_LANG` | `en` or `es`. Default: your system's language. |
-| `NO_COLOR` | Turns color off. |
+| `EDITOR` | The text editor of `phpv ini edit`, with its arguments. Default: Notepad. |
+| `NO_COLOR` | Turns color off, as does `--no-color`. |
 | `HTTPS_PROXY`, `NO_PROXY` | Proxy for downloads. |
 
 Every command takes `--json`, for scripts: a command that reads prints its data, one that writes prints what changed, and an error prints a stable `code`.

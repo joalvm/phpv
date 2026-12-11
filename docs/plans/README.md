@@ -78,13 +78,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 03, 07.
 - **Status:** `done`
 
-### [ ] 09. Extensions and settings
+### [x] 09. Extensions and settings
 
-- **Delivers:** `phpv ext list`, `enable`, `disable` and `reset`, and `phpv ini get`, `set`, `unset`, `list`, `edit`, `import` and `path`, for every version at once or for one with `--php`, and the matrix of layers as text, in color unless `--no-color` or `NO_COLOR` turns it off.
+- **Delivers:** `phpv ext list`, `enable`, `disable` and `reset`, and `phpv ini get`, `set`, `unset`, `list`, `edit`, `import` and `path`, for every version at once or for one with `--php`, and the matrix of layers as text, in color unless `--no-color` or `NO_COLOR` turns it off. Running a command again finishes a `php.ini` that it could not replace.
 - **For users:** turning an extension on in every version is one command, and a setting that breaks PHP never reaches `php.ini`.
-- **Plan:** [09-extensions-and-settings.md](09-extensions-and-settings.md)
 - **Needs:** 08.
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [ ] 10. Composer
 
@@ -109,6 +108,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 09.
 - **Status:** `no plan`
 - **Before its plan:** question Q6 of the spec is answered: teatest with the latest Bubble Tea, or tests through the model only.
+- **Also:** `platform.EnableColor` gets tests that run without an attached console, the path where the console refuses virtual terminal processing included.
 
 ### [ ] 13. Doctor
 
