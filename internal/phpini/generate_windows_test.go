@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -19,8 +20,12 @@ func TestGenerate_APHPIniThatStaysHeldFailsAfterTheBusyWaitAndLeavesNoTemporaryF
 	release := holdOpen(t, ini)
 
 	// A Generate that waits the two seconds of production finds the php.ini
-	// free after the trap's delay and replaces it, which is the failure.
-	disarm := platformtest.TrapLongWaitOnTemp(dir, release)
+	// free after the trap's delay and replaces it, which is the failure. The
+	// delay starts when PHP checks the new php.ini, which comes before the
+	// rename.
+	phpexectest.WatchRuns(t, dir)
+
+	disarm := platformtest.TrapLongWaitOnRun(dir, filepath.Join(dir, phpexectest.RunLog), release)
 	_, err := s.Generate(t.Context(), "8.5", dir)
 
 	disarm()

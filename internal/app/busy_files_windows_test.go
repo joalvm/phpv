@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -46,8 +47,13 @@ func TestIni_APhpIniThatStaysHeldFailsAfterTheBusyWaitOfTheRun(t *testing.T) {
 	release := holdOpen(t, filepath.Join(m.version("8.4"), "php.ini"))
 
 	// A run that waits the two seconds of production finds the php.ini
-	// free after the trap's delay and replaces it, which is the failure.
-	disarm := platformtest.TrapLongWaitOnTemp(m.version("8.4"), release)
+	// free after the trap's delay and replaces it, which is the failure. The
+	// delay starts when PHP checks the php.ini of 8.5, the last of the
+	// stages, which comes before the rename of the php.ini of 8.4.
+	last := m.version("8.5")
+	phpexectest.WatchRuns(t, last)
+
+	disarm := platformtest.TrapLongWaitOnRun(last, filepath.Join(last, phpexectest.RunLog), release)
 	got := m.run("ini", "set", "memory_limit", "512M")
 
 	disarm()

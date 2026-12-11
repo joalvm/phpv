@@ -212,3 +212,122 @@ func TestTrapLongWait_DisarmedAtOnceReleasesNothing(t *testing.T) {
 		t.Error("a TrapLongWait disarmed at once released the file, want it held")
 	}
 }
+
+func TestTrapLongWaitOnRun_StartsItsDelayWhenTheProgramRunsAfterTheTempEntry(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	log := filepath.Join(dir, "runs.log")
+	released := make(chan time.Time, 1)
+
+	if err := os.WriteFile(log, []byte("a run before the temporary file\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	disarm := TrapLongWaitOnRun(dir, log, func() { released <- time.Now() })
+	defer disarm()
+
+	// The temporary file alone does not start the delay: the program that
+	// the call runs next may take as long as it wants to start.
+	if err := os.WriteFile(filepath.Join(dir, ".tmp-php.ini-K3LQ7A"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	time.Sleep(BusyTrapDelay + 4*busyTrapPoll)
+
+	select {
+	case <-released:
+		t.Fatal("the trap released the file before the program ran, want it held")
+	default:
+	}
+
+	start := time.Now()
+	appendTo(t, log, "-c .tmp-php.ini-K3LQ7A\n")
+
+	select {
+	case at := <-released:
+		if at.Sub(start) < BusyTrapDelay {
+			t.Errorf("the trap released %v after the run, want at least %v", at.Sub(start), BusyTrapDelay)
+		}
+	case <-time.After(within):
+		t.Fatalf("the trap released nothing in %v after the program ran", within)
+	}
+}
+
+func TestTrapLongWaitOnRun_ReleasesNothingForARunThatCameBeforeTheTempEntry(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	log := filepath.Join(dir, "runs.log")
+
+	var released atomic.Bool
+
+	disarm := TrapLongWaitOnRun(dir, log, func() { released.Store(true) })
+
+	// A program that ran before the call wrote its temporary file is not the
+	// program that the call runs after it.
+	appendTo(t, log, "-m\n")
+	time.Sleep(4 * busyTrapPoll)
+
+	if err := os.WriteFile(filepath.Join(dir, ".tmp-php.ini-K3LQ7A"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	time.Sleep(4 * busyTrapPoll)
+	disarm()
+
+	if released.Load() {
+		t.Error("the trap released the file for a run that came before the temporary file, want it held")
+	}
+}
+
+func TestWaitForRun_StopsWhenAskedBeforeAndAfterTheTempEntry(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	log := filepath.Join(dir, "runs.log")
+
+	for _, temp := range []bool{false, true} {
+		if temp {
+			if err := os.WriteFile(filepath.Join(dir, ".tmp-php.ini-K3LQ7A"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		stop := make(chan struct{})
+		found := make(chan bool, 1)
+
+		go func() { found <- waitForRun(dir, log, stop) }()
+
+		time.Sleep(4 * busyTrapPoll)
+		close(stop)
+
+		select {
+		case got := <-found:
+			if got {
+				t.Errorf("waitForRun with a temporary file = %v and no run, want false after stop", temp)
+			}
+		case <-time.After(within):
+			t.Fatalf("waitForRun did not stop in %v after stop closed, with a temporary file = %v", within, temp)
+		}
+	}
+}
+
+// appendTo appends text to the file at path, which it creates when it is not
+// there.
+func appendTo(t *testing.T, path, text string) {
+	t.Helper()
+
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := file.WriteString(text); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+}

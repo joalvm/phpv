@@ -12,6 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"golang.org/x/sys/windows"
 
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -29,8 +30,13 @@ func TestApplyChanges_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 	release := holdOpen(t, ini)
 
 	// A Service that waits the two seconds of production finds the php.ini
-	// free after the trap's delay and replaces it, which is the failure.
-	disarm := platformtest.TrapLongWaitOnTemp(versionFolder(t, h, "8.4"), release)
+	// free after the trap's delay and replaces it, which is the failure. The
+	// delay starts when PHP checks the php.ini of 8.5, the last of the
+	// stages, which comes before the rename of the php.ini of 8.4.
+	last := versionFolder(t, h, "8.5")
+	phpexectest.WatchRuns(t, last)
+
+	disarm := platformtest.TrapLongWaitOnRun(last, filepath.Join(last, phpexectest.RunLog), release)
 	got, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
 
 	disarm()
