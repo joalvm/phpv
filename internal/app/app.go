@@ -34,6 +34,11 @@ type Deps struct {
 	// named composer is the launcher of Composer, not phpv.
 	Executable string
 
+	// Version is the version that phpv --version prints, and that the
+	// launcher takes. Empty means the version go build stamped in the
+	// binary; a test gives its own, since a test binary has none.
+	Version string
+
 	// Getwd returns the working folder, where phpv ext sync reads the
 	// files of a Composer project. cmd/phpv passes os.Getwd; a test, the
 	// folder of its project.
@@ -123,6 +128,8 @@ func Run(deps Deps) int {
 
 	translator := newTranslator(deps)
 	out := newConsole(deps, readGlobalFlags(args), translator)
+
+	refreshLauncher(deps, out)
 
 	root := newRoot(translator, out, deps)
 	root.SetArgs(args)

@@ -41,6 +41,18 @@ func (h Home) BinDir() string {
 	return filepath.Join(h.root, "bin")
 }
 
+// LauncherPath returns the path of composer.exe, the copy of the phpv
+// binary that starts Composer.
+func (h Home) LauncherPath() string {
+	return filepath.Join(h.BinDir(), "composer.exe")
+}
+
+// LauncherVersionPath returns the path of the file that holds the version
+// of the phpv binary that composer.exe was copied from.
+func (h Home) LauncherVersionPath() string {
+	return filepath.Join(h.BinDir(), ".launcher-version")
+}
+
 // ComposerDir returns the folder of composer.phar.
 func (h Home) ComposerDir() string {
 	return filepath.Join(h.root, "composer")

@@ -95,7 +95,7 @@ Read before the first task:
 
 ## Tasks
 
-### [ ] Task 1: the launcher copy and its refresh
+### [x] Task 1: the launcher copy and its refresh
 
 **Goal.** phpv can copy itself as the Composer launcher with its version, and every command refreshes a stale copy.
 
@@ -249,3 +249,8 @@ matches internal/app /MousetrapHelpText/
 ```
 
 ## Debts
+
+- Task 1, open reading: the version of `phpv --version` is now `Deps.Version`, and empty takes the build version, because a test binary has none and the refresh needs a release to be tested. `cmd/phpv/main.go` leaves it empty.
+- Task 1, open reading: the paths of `bin\composer.exe` and `bin\.launcher-version` are `home.Home.LauncherPath` and `LauncherVersionPath`, since `home` owns the paths of the tree.
+- Task 1, open reading: the `--verbose` line of a refresh that fails goes through a new `console.Console.Trace`, because only `console` prints. It is English, prefixed `phpv: `, and needs no translation key.
+- Task 1, finding outside the scope: at the baseline, `TestText_TimeoutsCutAnAttemptAndAreRetried/headers_never_sent` of `internal/download` failed once on the shared machine and passed alone.

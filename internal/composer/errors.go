@@ -106,3 +106,20 @@ func (e *projectInvalidError) Error() string {
 func (e *projectInvalidError) Unwrap() error {
 	return e.err
 }
+
+// launcherInUseError reports a bin\composer.exe that Windows refused to
+// replace, because a Composer runs from it, with the error of the rename.
+type launcherInUseError struct {
+	path string
+	err  error
+}
+
+// Error names the file and the cause.
+func (e *launcherInUseError) Error() string {
+	return fmt.Sprintf("replace %s: %v", e.path, e.err)
+}
+
+// Unwrap returns the error of the rename.
+func (e *launcherInUseError) Unwrap() error {
+	return e.err
+}

@@ -26,6 +26,8 @@ func TestHome_PathsOfTheTree(t *testing.T) {
 		{name: "config", got: h.ConfigDir(), want: filepath.Join(root, "config")},
 		{name: "global_layer", got: h.GlobalLayerPath(), want: filepath.Join(root, "config", "global.toml")},
 		{name: "bin", got: h.BinDir(), want: filepath.Join(root, "bin")},
+		{name: "launcher", got: h.LauncherPath(), want: filepath.Join(root, "bin", "composer.exe")},
+		{name: "launcher_version", got: h.LauncherVersionPath(), want: filepath.Join(root, "bin", ".launcher-version")},
 		{name: "composer", got: h.ComposerDir(), want: filepath.Join(root, "composer")},
 		{name: "composer_phar", got: h.ComposerPharPath(), want: filepath.Join(root, "composer", "composer.phar")},
 		{name: "lock", got: h.LockPath(), want: filepath.Join(root, ".lock")},
