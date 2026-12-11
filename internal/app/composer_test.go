@@ -29,7 +29,7 @@ func composerMachine(t *testing.T) (machine, *composertest.Server) {
 func pharOf(t *testing.T, m machine) string {
 	t.Helper()
 
-	data, err := os.ReadFile(m.root + `\composer\composer.phar`)
+	data, err := os.ReadFile(m.pharPath())
 	if err != nil {
 		t.Fatalf("read composer.phar: %v", err)
 	}
@@ -41,13 +41,7 @@ func pharOf(t *testing.T, m machine) string {
 func writePhar(t *testing.T, m machine) {
 	t.Helper()
 
-	if err := os.MkdirAll(m.root+`\composer`, 0o750); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := os.WriteFile(m.root+`\composer\composer.phar`, []byte("a composer.phar of the user"), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	writePharOf(t, m, "a composer.phar of the user")
 }
 
 func TestComposerInstall_PrintsWhatItInstalled(t *testing.T) {
@@ -57,7 +51,7 @@ func TestComposerInstall_PrintsWhatItInstalled(t *testing.T) {
 	spanishMachine, _ := composerMachine(t)
 
 	file := server.URL + "/download/2.11.4/composer.phar"
-	phar := english.root + `\composer\composer.phar`
+	phar := english.pharPath()
 
 	assertOutput(t, []string{"composer", "install"}, english.run("composer", "install"),
 		run{stdout: "Installed Composer 2.11.4 in " + phar + ".\n", stderr: "Downloading " + file + ".\n"})
@@ -67,7 +61,7 @@ func TestComposerInstall_PrintsWhatItInstalled(t *testing.T) {
 	}
 
 	spanishFile := spanishMachine.composerURL + "/download/2.11.4/composer.phar"
-	spanishPhar := spanishMachine.root + `\composer\composer.phar`
+	spanishPhar := spanishMachine.pharPath()
 
 	assertOutput(t, []string{"composer", "install"}, spanishMachine.in("es").run("composer", "install"),
 		run{stdout: "Composer 2.11.4 instalado en " + spanishPhar + ".\n", stderr: "Descargando " + spanishFile + ".\n"})
@@ -79,7 +73,7 @@ func TestComposerInstall_SaysThatComposerIsThereAndDownloadsNothing(t *testing.T
 	m, server := composerMachine(t)
 	writePhar(t, m)
 
-	phar := m.root + `\composer\composer.phar`
+	phar := m.pharPath()
 
 	assertOutput(t, []string{"composer", "install"}, m.run("composer", "install"),
 		printed("Composer is already installed in "+phar+". Run phpv composer update to get its newest release.\n"))
@@ -198,7 +192,7 @@ func TestComposerInstall_ReportsEachFailureWithItsCodeAndTexts(t *testing.T) {
 			assertOutput(t, args, m.run(args...), failed(1, told+"phpv: "+strings.Replace(tc.english, "%s", url, 1)+"\n"))
 			assertOutput(t, args, m.in("es").run(args...), failed(1, toldSpanish+"phpv: "+strings.Replace(tc.spanish, "%s", url, 1)+"\n"))
 
-			if _, err := os.Lstat(m.root + `\composer\composer.phar`); err == nil {
+			if _, err := os.Lstat(m.pharPath()); err == nil {
 				t.Errorf("composer.phar exists after a failed install, want it missing")
 			}
 
