@@ -52,11 +52,13 @@
     # Windows holds a file for a moment while a virus scanner reads it, and
     # refuses to move it meanwhile. A move that fails is tried again for about
     # a second and a half before it counts as failed, and then it throws its
-    # error.
-    function Move-Retried($from, $to, [switch]$Force) {
+    # error. It never overwrites: Move-Item -Force deletes the file it
+    # replaces before it moves, so a move that fails after that leaves
+    # nothing, and no move of this script takes it.
+    function Move-Retried($from, $to) {
         for ($try = 1; ; $try++) {
             try {
-                Move-Item -LiteralPath $from -Destination $to -Force:$Force
+                Move-Item -LiteralPath $from -Destination $to -ErrorAction Stop
                 return
             }
             catch {
@@ -140,34 +142,36 @@
                 Move-Retried $fresh $target
             }
             else {
+                # The old phpv.exe is never deleted or overwritten while the
+                # new file is not in place. Windows does not let a phpv.exe
+                # that runs be overwritten, but lets it be renamed, so it is
+                # renamed to phpv.exe.old, which the next phpv command
+                # deletes. It comes back if the new file cannot take its
+                # place. A phpv.exe.old that an earlier update left is no
+                # more than a leftover; one that runs stays, and stops this.
+                $old = "$target.old"
+                Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue
+                Move-Retried $target $old
+
                 try {
-                    Move-Retried $fresh $target -Force
+                    Move-Retried $fresh $target
                 }
                 catch {
-                    # Windows does not let a phpv.exe that runs be overwritten,
-                    # but lets it be renamed. The next phpv command deletes
-                    # the old file. Until the new file is in place, the old
-                    # one is not touched, and it comes back if the new one
-                    # cannot take its place.
-                    $old = "$target.old"
-                    Move-Retried $target $old -Force
+                    $failure = $_
 
                     try {
-                        Move-Retried $fresh $target
+                        Move-Retried $old $target
                     }
                     catch {
-                        $failure = $_
-
-                        try {
-                            Move-Retried $old $target -Force
-                        }
-                        catch {
-                            throw "phpv.exe could not be replaced, and the old one could not be put back: it is at $old. Rename it to phpv.exe. $($failure.Exception.Message)"
-                        }
-
-                        throw $failure
+                        throw "phpv.exe could not be replaced, and the old one could not be put back: it is at $old. Rename it to phpv.exe. $($failure.Exception.Message)"
                     }
+
+                    throw $failure
                 }
+
+                # An old phpv.exe that no program runs goes now; one that
+                # runs stays for the next phpv command.
+                Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue
             }
         }
         finally {

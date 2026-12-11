@@ -20,16 +20,18 @@ func TestInstall_ANewFileThatWindowsHoldsForAMomentIsMovedAgain(t *testing.T) {
 		s := newScenario(t, sh, zipsOf(t, "amd64"))
 		s.installPhpv(t, []byte(older))
 
-		// A virus scanner reads the new file for a moment: three moves fail.
-		out := s.runWithMoveFaults(t, moves{fresh: 3})
+		// A virus scanner reads the new file for a moment: three moves fail,
+		// with the old phpv.exe already set aside.
+		out := s.runWithMoveFaults(t, moves{aside: 3})
 
 		assertInstalled(t, out)
 
-		if diff := cmp.Diff(times("FRESH", 3), injected(t, out)); diff != "" {
+		if diff := cmp.Diff(times("ASIDE", 3), injected(t, out)); diff != "" {
 			t.Errorf("moves that failed (-want +got):\n%s", diff)
 		}
 
-		// The old phpv.exe was never moved away: nothing is left beside it.
+		// No program runs the old phpv.exe, so the script deletes it once
+		// the new one is in place: nothing is left beside it.
 		want := map[string]string{
 			"bin/phpv.exe": phpvOf(t, "amd64"),
 			"php.toml":     "memory_limit = '1G'\n",
