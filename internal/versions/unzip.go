@@ -4,11 +4,12 @@ import (
 	"archive/zip"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // unzip extracts the zip at path, the build of a version, into dir, its
@@ -77,7 +78,9 @@ func extract(file *zip.File, path string) error {
 }
 
 // writeEntry copies the content of file into a new file at path. A file
-// already there is an error: no entry writes over another.
+// already there is an error: no entry writes over another. Any entry may
+// be a program that runs next, so each one goes through
+// platform.CreateFile.
 func writeEntry(file *zip.File, path string) (err error) {
 	content, err := file.Open()
 	if err != nil {
@@ -86,16 +89,7 @@ func writeEntry(file *zip.File, path string) (err error) {
 
 	defer func() { err = errors.Join(err, content.Close()) }()
 
-	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, permission(path))
-	if err != nil {
-		return err
-	}
-
-	if _, err := io.Copy(out, content); err != nil {
-		return errors.Join(err, out.Close())
-	}
-
-	return out.Close()
+	return platform.CreateFile(path, permission(path), content)
 }
 
 // permission returns the permission of a file of a build. A program, a

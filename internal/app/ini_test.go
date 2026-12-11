@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -311,7 +312,11 @@ func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
 	before := m.layerText(t, "")
 
 	exe := filepath.Join(m.version("8.5"), "php.exe")
-	if err := os.WriteFile(exe, []byte("this is no program"), 0o700); err != nil {
+	if err := os.Remove(exe); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := platform.CreateFile(exe, 0o700, strings.NewReader("this is no program")); err != nil {
 		t.Fatal(err)
 	}
 
