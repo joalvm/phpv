@@ -99,9 +99,7 @@ func machineWithAStaleIni(t *testing.T) machine {
 	m := extMachine(t)
 	old := m.iniOf(t, "8.4")
 
-	if got := m.run("ext", "enable", "gd"); got.code != 0 {
-		t.Fatalf("phpv ext enable gd = %+v, want exit 0", got)
-	}
+	m.succeed(t, "ext", "enable", "gd")
 
 	if err := os.WriteFile(filepath.Join(m.version("8.4"), "php.ini"), []byte(old), 0o600); err != nil {
 		t.Fatalf("restore the php.ini of 8.4: %v", err)

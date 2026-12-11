@@ -118,9 +118,7 @@ func TestIni_GetNamesTheLayerThatSetsTheValue(t *testing.T) {
 		{"ini", "set", "post_max_size", "30M", "--php", "8.5"},
 		{"ini", "set", "nosuch.directive", "1"},
 	} {
-		if got := m.run(args...); got.code != 0 {
-			t.Fatalf("phpv %v = %+v, want exit 0", args, got)
-		}
+		m.succeed(t, args...)
 	}
 
 	tests := []struct {
@@ -450,9 +448,7 @@ func TestIni_ListNamesTheEffectiveVersionOfItsDocument(t *testing.T) {
 
 	m := extMachine(t)
 
-	if got := m.run("ini", "set", "memory_limit", "1G", "--php", "8.5"); got.code != 0 {
-		t.Fatalf("phpv ini set memory_limit 1G --php 8.5 = %+v, want exit 0", got)
-	}
+	m.succeed(t, "ini", "set", "memory_limit", "1G", "--php", "8.5")
 
 	// The first global layer sets memory_limit to -1, and 8.4 is the active
 	// version.

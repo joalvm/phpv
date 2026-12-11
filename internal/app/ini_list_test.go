@@ -18,9 +18,7 @@ func settingsMachine(t *testing.T) machine {
 		{"ini", "set", "post_max_size", "30M", "--php", "8.5"},
 		{"ini", "set", "nosuch.directive", "1"},
 	} {
-		if got := m.run(args...); got.code != 0 {
-			t.Fatalf("phpv %v = %+v, want exit 0", args, got)
-		}
+		m.succeed(t, args...)
 	}
 
 	return m

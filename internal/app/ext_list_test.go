@@ -16,9 +16,7 @@ func listMachine(t *testing.T) machine {
 	m := extMachine(t)
 
 	for _, args := range [][]string{{"ext", "enable", "gd"}, {"ext", "disable", "gd", "--php", "8.5"}} {
-		if got := m.run(args...); got.code != 0 {
-			t.Fatalf("phpv %v = %+v, want exit 0", args, got)
-		}
+		m.succeed(t, args...)
 	}
 
 	return m
@@ -206,9 +204,7 @@ func TestExtList_ALayerThatTurnsOffWhatItsVersionLacksSaysOff(t *testing.T) {
 	// layer of 8.5 is written by hand to say so for nothing.
 	m := listMachine(t)
 
-	if got := m.run("ext", "disable", "opcache", "--php", "8.5"); got.code != 0 {
-		t.Fatalf("phpv ext disable opcache --php 8.5 = exit %d, stderr %q, want exit 0", got.code, got.stderr)
-	}
+	m.succeed(t, "ext", "disable", "opcache", "--php", "8.5")
 
 	layer := filepath.Join(m.root, "config", "8.5.toml")
 	if err := os.WriteFile(layer, []byte("[extensions]\ngd = false\nnothing = true\nopcache = false\n"), 0o600); err != nil {

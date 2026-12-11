@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -152,6 +153,18 @@ func (m machine) run(args ...string) run {
 	}
 
 	return runDeps(deps)
+}
+
+// succeed runs phpv with args on the machine, and stops the test unless
+// phpv exits with 0. It adds --verbose, so a command that a test needs
+// for its setup and that fails prints its full error chain, not only the
+// line that phpv shows a user.
+func (m machine) succeed(t *testing.T, args ...string) {
+	t.Helper()
+
+	if got := m.run(append(slices.Clone(args), "--verbose")...); got.code != 0 {
+		t.Fatalf("phpv %s --verbose = %+v, want exit 0", strings.Join(args, " "), got)
+	}
 }
 
 func (m machine) current() string {

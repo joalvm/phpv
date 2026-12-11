@@ -109,9 +109,7 @@ func TestInstall_ASecondVersionLeavesTheActiveOne(t *testing.T) {
 
 	m, _ := newMachine(t, nil).in("es").serve(t, fakeBuild(t, "8.4.16", ""), fakeBuild(t, "8.5.13", ""))
 
-	if got := m.run("install", "8.4"); got.code != 0 {
-		t.Fatalf("phpv install 8.4 = %+v, want exit 0", got)
-	}
+	m.succeed(t, "install", "8.4")
 
 	got := m.run("install", "8.5")
 	if want := "PHP 8.5.13 instalada en " + m.version("8.5") + ".\n"; got.code != 0 || got.stdout != want {

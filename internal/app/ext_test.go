@@ -40,9 +40,7 @@ func extMachine(t *testing.T) machine {
 	m, _ := newMachine(t, nil).serve(t, extBuild(t, "8.4.16", "opcache"), extBuild(t, "8.5.13"))
 
 	for _, minor := range []string{"8.4", "8.5"} {
-		if got := m.run("install", minor); got.code != 0 {
-			t.Fatalf("phpv install %s = %+v, want exit 0", minor, got)
-		}
+		m.succeed(t, "install", minor)
 	}
 
 	return m
@@ -83,9 +81,7 @@ func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
 
 	m := extMachine(t)
 
-	if got := m.run("ext", "enable", "gd"); got.code != 0 {
-		t.Fatalf("phpv ext enable gd = %+v, want exit 0", got)
-	}
+	m.succeed(t, "ext", "enable", "gd")
 
 	disable := []string{"ext", "disable", "gd", "--php", "8.5"}
 	assertOutput(t, disable, m.run(disable...), printed("gd: off in the layer of PHP 8.5\nphp.ini regenerated: 8.5\n"))
