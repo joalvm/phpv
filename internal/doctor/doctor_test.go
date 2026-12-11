@@ -66,16 +66,6 @@ func (f fixture) service() *Service {
 	return New(f.home, f.options)
 }
 
-// withPath returns the fixture whose terminal has the PATH path and no
-// other variable.
-func (f fixture) withPath(path string) fixture {
-	env := map[string]string{"PATH": path}
-	f.env = env
-	f.options.Getenv = func(name string) string { return env[name] }
-
-	return f
-}
-
 // activate makes minor an installed, active version, with the files that
 // names gives its folder.
 func (f fixture) activate(t *testing.T, minor string, names ...string) {
@@ -110,15 +100,6 @@ func (f fixture) activateFake(t *testing.T, minor string) string {
 	}
 
 	return dir
-}
-
-// withEnviron returns the fixture whose PHP starts with the variables vars,
-// each as name=value, besides one that keeps the environment from being empty.
-func (f fixture) withEnviron(vars ...string) fixture {
-	environ := append([]string{"PHPV_TESTING=1"}, vars...)
-	f.options.Environ = func() []string { return environ }
-
-	return f
 }
 
 // writeFiles writes each file of names inside dir, and returns their paths.
