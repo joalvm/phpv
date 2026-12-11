@@ -304,7 +304,7 @@ phpv composer update            download the latest stable composer.phar if newe
 
 - **Scope.** `ext` and `ini` change the global layer. `--php 8.4` changes the 8.4 layer instead. The flag is `--php`, not `--version`, because `phpv --version` prints phpv's own version.
 - **Target version.** `--php` must name an installed version: a value that is not a minor version is bad usage, exit code 2, and a version that is not installed stops with exit code 1. With `--php`, turning off an extension that the version lacks writes `false` and prints a notice, because it is harmless. Turning one on follows [Rendering php.ini](#rendering-phpini). Turning on an extension that no installed version has stops with exit code 1, so a typo never reaches a layer; with no version installed, the global layer takes any name.
-- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on every command that regenerates `php.ini`, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. A question reads one line: Enter or a yes word of the language answers yes, and anything else, or the end of input, answers no. Without a terminal on stdin, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. Color shows only on a terminal: `--no-color` turns it off, as does a `NO_COLOR` environment variable that is not empty. `--verbose` shows the full error chain and PHP's output.
+- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on `phpv update` and on every command that changes a layer, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. A question reads one line: Enter or a yes word of the language answers yes, and anything else, or the end of input, answers no. Without a terminal on stdin, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. Color shows only on a terminal: `--no-color` turns it off, as does a `NO_COLOR` environment variable that is not empty. `--verbose` shows the full error chain and PHP's output.
 - **Streams.** The result of a command goes to stdout. Questions, warnings and notices go to stderr, so a script that reads stdout gets only the result. With `--json`, warnings and notices are fields of the result.
 - **No arguments.** `phpv` alone opens `phpv config` in an interactive terminal, and prints the help otherwise.
 - **Completion.** `phpv completion powershell|bash|zsh|fish`.
@@ -348,7 +348,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
 7. Rename the staging folder to `versions\<minor>`. When that rename fails, put the old folder back, remove the staging folder, and report that this version keeps its patch.
 8. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
 9. Check the VC++ runtime again: a new patch can need a newer one.
-10. Without a minor version, update Composer too.
+10. Without a minor version, update Composer too, when `composer.phar` exists, as [Install and update](#install-and-update) says.
 
 The command ends with exit code 1 when any version kept its old patch.
 
@@ -560,27 +560,39 @@ After migration, `php -m` and `ini_get_all()` of every version must match the va
 
 ### The launcher
 
-`phpv setup` copies the phpv binary to `%PHPV_HOME%\bin\composer.exe`. When the binary starts under the name `composer`, it runs `<PHP> %PHPV_HOME%\composer\composer.phar <arguments>`, passes the console through, and returns Composer's exit code.
+`phpv setup` copies the phpv binary to `%PHPV_HOME%\bin\composer.exe`. The binary is the launcher when the name of its executable, without `.exe` and without case, is `composer`. The launcher reads none of its arguments: it runs `<PHP> %PHPV_HOME%\composer\composer.phar <arguments>`, passes the console through, and returns Composer's exit code.
 
 - **The right PHP.** The launcher never searches the `PATH` for `php`. In this spec it uses `%PHPV_HOME%\current\php.exe` by absolute path. Sub-project 3 makes the same launcher read `.php-version`.
-- **Ctrl+C.** The launcher ignores Ctrl+C and lets PHP handle it, so Composer stops cleanly and no "Terminate batch job" question appears.
+- **As a shell runs it.** PHP gets the launcher's environment unchanged, and reads its `php.ini` as it does when `php` runs from a shell, so `composer` and `php` behave alike. Only phpv's own runs of PHP, which check a `php.ini`, leave out `PHPRC` and `PHP_INI_SCAN_DIR`.
+- **The console.** PHP gets the console of the launcher, so Composer's colors and questions work.
+- **Errors.** Without `current\php.exe`, the launcher stops with exit code 1 and says that no PHP version is active, with `phpv use` as the way out. Without `composer.phar`, it stops with exit code 1 and names `phpv composer install`. Both read like every phpv error, in the user's language, as text: the launcher has no `--json`.
+- **Ctrl+C.** The launcher ignores Ctrl+C and lets PHP handle it, so Composer stops cleanly and no "Terminate batch job" question appears. Go's `os/signal` documents that a Windows program that calls `Notify` for `os.Interrupt` does not exit on Ctrl+C (pkg.go.dev/os/signal, section Windows).
 - **Every shell.** cmd, PowerShell and Git Bash all find `composer.exe`.
 - **Stale copy.** phpv writes its own version to `bin\.launcher-version`. On every run, phpv compares the file with its own version, and copies itself again if they differ. So a Scoop upgrade refreshes the launcher on the next `phpv` command, and `phpv doctor` reports a stale launcher.
 
 ### Install and update
 
-- `phpv composer install` downloads `https://getcomposer.org/download/latest-stable/composer.phar` and checks it against the published `.sha256`. `phpv install` offers it when it is missing.
-- `phpv composer update` reads `https://getcomposer.org/versions`, compares the latest stable version with the installed one, and downloads it only if newer.
-- Both write to a temporary file and rename it in one atomic step.
-- `phpv update` without a version also updates Composer.
+Composer lists its releases at `https://getcomposer.org/versions`: a JSON object whose `stable` array holds the newest release of each supported line, each with its `version` and its `path`, like `/download/2.11.4/composer.phar`. The checksum of a release is at its path plus `.sha256sum`, as `<SHA-256>  composer.phar`. On 2026-12-10, `stable` held 2.11.4 and the LTS line 2.2.34, and a `.sha256` file existed only for the `latest-*` paths.
+
+- **`phpv composer install`.** When `composer.phar` exists, it says so with its path, names `phpv composer update`, and downloads nothing. Otherwise it reads the release list, takes the highest version in `stable`, downloads its file, checks it against its checksum, and writes `%PHPV_HOME%\composer\composer.phar`.
+- **`phpv composer update`.** Without `composer.phar`, it stops with exit code 1 and names `phpv composer install`. Otherwise:
+  1. Read the installed version: run the active PHP, with its `php.ini`, on `composer.phar --version --no-ansi`, and take the version from the stdout line `Composer version <version> ...`, which Composer's `Application::getLongVersion` prints. The version is unknown when no version is active, when PHP or Composer fails, or when it is not `MAJOR.MINOR.PATCH` with an optional `-` suffix.
+  2. Choose the target in `stable`: the release with the installed version's major and minor, so a user who chose the LTS line with `composer self-update --2.2` stays on it. Otherwise, or when the version is unknown, the highest version.
+  3. Composer is up to date when the installed version is the target's or newer, where a version with a suffix, like `2.12.0-RC1`, is older than the same version without one; or when the SHA-256 of `composer.phar` is the target's checksum. Otherwise, download the target as install does, and replace the file.
+
+  So a preview newer than the latest stable stays, a damaged `composer.phar` is replaced, and a snapshot, whose version is a commit, becomes the latest stable.
+- **Writing.** Both commands hold the lock of the phpv folder, write beside `composer.phar`, and rename it in one atomic step once its checksum matches.
+- **`phpv install`** offers Composer when `composer.phar` is missing, after the VC++ runtime. Yes installs it as `phpv composer install` does. With no terminal, or with `--json`, it asks nothing and installs only with `--yes`. A failure prints a warning and never changes the exit code.
+- **`phpv update`** without a version also updates Composer, as `phpv composer update` does, when `composer.phar` exists. A failure prints a warning and never changes the exit code.
 - `composer self-update` keeps working, because the phar is writable.
 
 ### `phpv ext sync`
 
-1. Read `ext-*` from `require` and `require-dev` in `composer.json`, and from `platform`, `platform-dev` and each package's `require` in `composer.lock`.
-2. Drop the ones the version loads without a DLL, like `json`, `ctype` or `tokenizer`, using `php -m`.
-3. Turn on the rest in the global layer, or in a version layer with `--php`. `--dry-run` only prints the changes.
-4. For an extension with no DLL in the build, print "not in the build: needs PECL". Sub-project 2 installs those.
+1. Read the project in the current folder: the `ext-*` keys of `require` and `require-dev` in `composer.json`, and of `platform`, `platform-dev` and the `require` of each package in `packages` and `packages-dev` in `composer.lock`. One of the two files may be missing; with neither, stop with exit code 1. A file that is not valid JSON stops with exit code 1 and names the file. A name is the key without `ext-`, in lowercase; `zend-opcache` is `opcache`, the name of its DLL.
+2. The target versions are the `--php` version, or every installed version for the global layer. With no version installed, stop with exit code 1 and suggest `phpv install`.
+3. A name is built into a version when `php -n -m` of that version lists it, read as Composer names extensions: in lowercase, with spaces as `-`. A name built into every target version is dropped, like `json`, `ctype` or `tokenizer`.
+4. Every other name with a DLL in some target version is turned on, as `phpv ext enable` does: in the global layer, or in the `--php` version's layer, names already on included, so running `ext sync` again finishes a `php.ini` that a failed rename left. `--dry-run` writes nothing and prints what would change.
+5. For each target version where a name is neither built in nor has a DLL, print "not in the build: needs PECL", with the version. Sub-project 2 installs those. They do not change the exit code.
 
 ### Another Composer in the PATH
 
@@ -719,7 +731,7 @@ Tests stay fast as phpv grows: a program that tests run, like phpv itself or the
 - **Q2. Per-project version (sub-project 3).** PHP launchers in `%PHPV_HOME%\bin`, which read `.php-version`, or a shell hook that changes the `PATH` on `cd`? It affects D9.
 - **Q3. Linux and macOS builds (sub-project 4).** php.net publishes no binaries for them. Options: static-php-cli, which builds extensions in and conflicts with `ext enable`; building from source; or system packages and Homebrew.
 - **Q4. Authenticode signing.** An unsigned Go binary can trigger SmartScreen or a false positive in Defender. A certificate costs money. Scoop mostly avoids the problem.
-- **Q5. Composer 2.2 LTS (sub-project 5).** Until then, the launcher stops with a clear message when the active PHP is too old for the latest Composer.
+- **Q5. Composer 2.2 LTS (sub-project 5).** Until then, phpv installs the latest stable release. On a PHP older than 7.2.5, Composer itself stops with a clear message, which the launcher passes through: "Composer 2.3.0 dropped support for PHP <7.2.5 … use Composer 2.2 LTS via "composer self-update --2.2"" (`bin/composer`, checked 2026-12-10). A 2.2 chosen that way stays on its line with `phpv composer update`.
 - **Q6. teatest and Bubble Tea v2.** teatest v2 is experimental, and on 2026-12-09 its `go.mod` still required a Bubble Tea v2 release candidate. The plan of the screen checks whether it works with the latest Bubble Tea, or tests the screen through its model's `Update` and `View` only.
 
 ## Glossary
