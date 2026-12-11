@@ -182,7 +182,7 @@ php_ini_edited_hint = "Keep the edits with phpv ini import, or run the command a
 
 # %s is each minor version that kept its old php.ini, like 8.4, 8.5.
 php_ini_not_renamed = "the php.ini of PHP %s could not be replaced, so it keeps its old content"
-php_ini_not_renamed_hint = "The layer already holds the change. Close the programs that use that PHP, then change the layer again to write the php.ini"
+php_ini_not_renamed_hint = "The layer already holds the change. Close the programs that use that PHP, then run the same command again to write the php.ini"
 
 # The first %s is the directive, like memory_limit, and the second the rule
 # the value breaks, as a rule_ text says it.

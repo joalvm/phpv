@@ -87,8 +87,12 @@ func (s *Service) setExtensions(ctx context.Context, req ExtensionRequest, names
 	}
 
 	writing, edits, err := s.planExtensions(req, names, path)
-	if err != nil || len(edits) == 0 {
+	if err != nil {
 		return writing, err
+	}
+
+	if len(edits) == 0 {
+		return s.refreshed(ctx, writing, req.Version)
 	}
 
 	if req.State == ExtensionOff && req.Version != "" {

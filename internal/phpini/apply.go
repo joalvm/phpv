@@ -80,6 +80,9 @@ func (e RemoveSetting) edit(path string, text []byte) ([]byte, error) {
 type ApplyOptions struct {
 	// Force overwrites a php.ini that was edited by hand, as --force asks.
 	Force bool
+	// only, when it is not nil, is the versions that Apply regenerates:
+	// refresh has already chosen them.
+	only []build
 }
 
 // ApplyResult is what Apply did in each version that the change affects.
@@ -144,6 +147,10 @@ func (s *Service) apply(ctx context.Context, change Change, opts ApplyOptions) (
 	path, versions, err := s.target(change.Version)
 	if err != nil {
 		return ApplyResult{}, err
+	}
+
+	if opts.only != nil {
+		versions = opts.only
 	}
 
 	edited, err := editLayer(path, change)

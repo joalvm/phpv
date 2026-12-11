@@ -159,9 +159,9 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			err:  &RenameError{Versions: []string{"8.4", "8.5"}, Err: errors.New("access denied")},
 			code: "php_ini_not_renamed", exit: 1,
 			en: "phpv: the php.ini of PHP 8.4, 8.5 could not be replaced, so it keeps its old content. " +
-				"The layer already holds the change. Close the programs that use that PHP, then change the layer again to write the php.ini.\n",
+				"The layer already holds the change. Close the programs that use that PHP, then run the same command again to write the php.ini.\n",
 			es: "phpv: el php.ini de PHP 8.4, 8.5 no se pudo reemplazar, así que conserva su contenido anterior. " +
-				"La capa ya tiene el cambio. Cierra los programas que usan ese PHP y cambia la capa de nuevo para escribir el php.ini.\n",
+				"La capa ya tiene el cambio. Cierra los programas que usan ese PHP y ejecuta el mismo comando de nuevo para escribir el php.ini.\n",
 		},
 		{
 			name: "value_invalid",

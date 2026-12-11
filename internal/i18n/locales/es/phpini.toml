@@ -182,7 +182,7 @@ php_ini_edited_hint = "Conserva las ediciones con phpv ini import, o vuelve a ej
 
 # %s is each minor version that kept its old php.ini, like 8.4, 8.5.
 php_ini_not_renamed = "el php.ini de PHP %s no se pudo reemplazar, así que conserva su contenido anterior"
-php_ini_not_renamed_hint = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y cambia la capa de nuevo para escribir el php.ini"
+php_ini_not_renamed_hint = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y ejecuta el mismo comando de nuevo para escribir el php.ini"
 
 # The first %s is the directive, like memory_limit, and the second the rule
 # the value breaks, as a rule_ text says it.

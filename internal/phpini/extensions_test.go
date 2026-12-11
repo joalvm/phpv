@@ -173,8 +173,10 @@ func TestSetExtensions_AnUnchangedNameWritesNothing(t *testing.T) {
 			h, s := newTestService(t)
 			applyOK(t, s, memoryLimit(), ApplyOptions{})
 
+			// The php.ini match the layer, so there is nothing to finish.
 			if tc.layer != "" {
 				putLayer(t, h.GlobalLayerPath(), tc.layer)
+				applyOK(t, s, Change{}, ApplyOptions{})
 			}
 
 			before := snapshot(t, h.Root())
