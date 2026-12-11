@@ -62,7 +62,7 @@ func (s *Service) Install(ctx context.Context, downloading func(url string) erro
 		return InstallResult{}, err
 	}
 
-	return InstallResult{Version: latest.version, Path: path}, nil
+	return InstallResult{Version: latest.version.String(), Path: path}, nil
 }
 
 // put downloads the file of r into composer.phar, which a rename puts in
@@ -76,6 +76,12 @@ func (s *Service) put(ctx context.Context, r release, downloading func(url strin
 		return err
 	}
 
+	return s.store(ctx, r, sum, downloading)
+}
+
+// store is put for a caller that read the checksum of r already: sum is
+// the SHA-256 that the downloaded file must have.
+func (s *Service) store(ctx context.Context, r release, sum string, downloading func(url string) error) error {
 	url := s.baseURL + r.path
 
 	if err := downloading(url); err != nil {

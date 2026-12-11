@@ -1,6 +1,13 @@
 package composer
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
+
+// ErrNotInstalled reports that composer.phar is missing from the phpv
+// folder, for a command that needs it.
+var ErrNotInstalled = errors.New("composer.phar is not installed")
 
 // downloadError reports what phpv could not download from getcomposer.org,
 // the release list, a checksum or a file, with the error of the download.

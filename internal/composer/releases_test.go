@@ -57,7 +57,7 @@ func TestLatest_TakesTheHighestStableVersionWhateverItsPlace(t *testing.T) {
 				t.Fatalf("latest() error = %v, want none", err)
 			}
 
-			if got.version != tc.want {
+			if got.version.String() != tc.want {
 				t.Errorf("latest().version = %s, want %s", got.version, tc.want)
 			}
 		})
@@ -93,7 +93,7 @@ func TestLatest_LeavesOutTheOtherArraysOfTheList(t *testing.T) {
 		t.Fatalf("latest() error = %v, want none", err)
 	}
 
-	if got.version != "2.11.4" {
+	if got.version.String() != "2.11.4" {
 		t.Errorf("latest().version = %s, want 2.11.4, the highest of stable", got.version)
 	}
 }
@@ -129,8 +129,8 @@ func TestLatest_LeavesOutTheEntriesThatBreakTheRules(t *testing.T) {
 		t.Fatalf("latest() error = %v, want none", err)
 	}
 
-	want := release{version: "2.2.34", path: "/download/2.2.34/composer.phar"}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(release{})); diff != "" {
+	want := release{version: versionOf(t, "2.2.34"), path: "/download/2.2.34/composer.phar"}
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(release{}, version{})); diff != "" {
 		t.Errorf("latest() (-want +got):\n%s", diff)
 	}
 }
@@ -219,7 +219,7 @@ func TestChecksum_ReadsTheFirstFieldOfTheFile(t *testing.T) {
 			server := composertest.NewServer(t, release)
 			server.Serve(release.URLPath()+".sha256sum", tc.body)
 
-			got, err := newService(newHome(t), server.URL).checksum(t.Context(), toRelease(release))
+			got, err := newService(newHome(t), server.URL).checksum(t.Context(), toRelease(t, release))
 			if err != nil {
 				t.Fatalf("checksum() error = %v, want none", err)
 			}
@@ -255,7 +255,7 @@ func TestChecksum_RejectsATextWhoseFirstFieldIsNoSum(t *testing.T) {
 			server := composertest.NewServer(t, release)
 			server.Serve(release.URLPath()+".sha256sum", tc.body)
 
-			_, err := newService(newHome(t), server.URL).checksum(t.Context(), toRelease(release))
+			_, err := newService(newHome(t), server.URL).checksum(t.Context(), toRelease(t, release))
 
 			invalid, ok := errors.AsType[*releasesError](err)
 			if !ok {
@@ -276,7 +276,7 @@ func TestChecksum_ReportsADownloadThatFailed(t *testing.T) {
 	server := composertest.NewServer(t, release)
 	server.Fail(release.URLPath()+".sha256sum", composertest.ServerError)
 
-	_, err := newService(newHome(t), server.URL).checksum(t.Context(), toRelease(release))
+	_, err := newService(newHome(t), server.URL).checksum(t.Context(), toRelease(t, release))
 
 	failed, ok := errors.AsType[*downloadError](err)
 	if !ok {
@@ -290,6 +290,8 @@ func TestChecksum_ReportsADownloadThatFailed(t *testing.T) {
 
 // toRelease returns the release that Service reads from the entry of the
 // fake release r.
-func toRelease(r composertest.Release) release {
-	return release{version: r.Version, path: r.URLPath()}
+func toRelease(t *testing.T, r composertest.Release) release {
+	t.Helper()
+
+	return release{version: versionOf(t, r.Version), path: r.URLPath()}
 }

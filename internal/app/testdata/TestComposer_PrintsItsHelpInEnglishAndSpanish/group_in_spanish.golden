@@ -1,10 +1,11 @@
-phpv composer gestiona el composer.phar que phpv guarda en la carpeta de phpv: phpv composer install descarga la última versión estable de Composer cuando falta composer.phar.
+phpv composer gestiona el composer.phar que phpv guarda en la carpeta de phpv: phpv composer install descarga la última versión estable de Composer cuando falta composer.phar, y phpv composer update lo lleva a la última versión de su línea.
 
 Uso:
   phpv composer [command]
 
 Comandos:
   install     Descarga composer.phar si falta
+  update      Actualiza composer.phar a la última versión de su línea
 
 Opciones globales:
   -h, --help       Muestra la ayuda de un comando

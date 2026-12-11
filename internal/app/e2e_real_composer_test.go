@@ -63,6 +63,42 @@ func TestRealPHP_ComposerInstallWritesComposerPharAndReportsItPresentAfterwards(
 	}
 }
 
+// TestRealPHP_ComposerUpdateReadsTheVersionFromTheRealComposerWithTheRealPHP
+// does not call t.Parallel: it installs a real PHP, so it shares the folder
+// of cached zips with the other real tests, and two of them cannot fill or
+// tidy it at once.
+func TestRealPHP_ComposerUpdateReadsTheVersionFromTheRealComposerWithTheRealPHP(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv ñandú")
+	phar := filepath.Join(root, "composer", "composer.phar")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	patch := installReal(t, phpv, root, "8.5", true)
+
+	installed := runJSON(t, phpv, "composer", "install")
+	version, _ := installed["version"].(string)
+
+	if version == "" {
+		t.Fatalf("phpv composer install --json = %v, want the version it installed", installed)
+	}
+
+	written := readPhar(t, phar)
+
+	// phpv reads the version from the real Composer, which the real PHP
+	// runs: it finds the Composer that it just installed up to date.
+	updated := runJSON(t, phpv, "composer", "update")
+	t.Logf("phpv composer update, with PHP %s, read Composer %v", patch, updated["from"])
+
+	want := map[string]any{"from": version, "to": version, "updated": false, "path": phar}
+	if diff := cmp.Diff(want, updated); diff != "" {
+		t.Errorf("phpv composer update --json (-want +got):\n%s", diff)
+	}
+
+	if !bytes.Equal(readPhar(t, phar), written) {
+		t.Errorf("composer.phar changed by phpv composer update, want it as phpv composer install wrote it")
+	}
+}
+
 // readPhar returns the content of the composer.phar at path, which must be
 // a Composer: a PHP script that is big enough.
 func readPhar(t *testing.T, path string) []byte {

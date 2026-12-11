@@ -165,7 +165,7 @@ matches internal/app/app.go /ComposerURL/
 file internal/app/e2e_real_composer_test.go
 ```
 
-### [ ] Task 2: phpv composer update
+### [x] Task 2: phpv composer update
 
 **Goal.** `phpv composer update` replaces `composer.phar` with the newest release of its line when that release is newer, and learns the installed version by asking Composer.
 
@@ -325,4 +325,5 @@ matches internal/app/e2e_real_composer_test.go /"sync"/
 
 ## Debts
 
-- Task 1 needs the rule of a version without suffix and the choice of the highest version, which the plan puts in `version.go` of task 2. `internal/composer/releases.go` holds `versionNumbers` and `newer` until task 2 builds `version.go` and moves them there.
+- The fake PHP of `phpexectest` has one directive that the plan does not list, `setting <name>`, which prints the value of a setting as PHP runs with the `php.ini` it was given. A test of `PHP.Script` and of `Service.Update` reads a value through it to show that the `php.ini` reached PHP, which `stdout` alone cannot show.
+- `Service.Update` compares the SHA-256 of `composer.phar` with the checksum of the target only when it could not read the installed version. A readable version that is older than the target cannot be the target's file, and one that is not older stops before the checksum is asked for, so the request list of an update that finds Composer up to date holds the release list alone. The outcome is the one of the spec's three steps. The `from` of that update is the installed version, which can be newer than `to`, like a release candidate of the next version.

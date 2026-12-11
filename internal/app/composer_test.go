@@ -289,6 +289,8 @@ func TestComposer_PrintsItsHelpInEnglishAndSpanish(t *testing.T) {
 		{name: "group_in_spanish", env: spanish(), args: []string{"composer", "--help"}},
 		{name: "install_in_english", args: []string{"composer", "install", "--help"}},
 		{name: "install_in_spanish", env: spanish(), args: []string{"composer", "install", "--help"}},
+		{name: "update_in_english", args: []string{"composer", "update", "--help"}},
+		{name: "update_in_spanish", env: spanish(), args: []string{"composer", "update", "--help"}},
 	}
 
 	for _, tc := range tests {

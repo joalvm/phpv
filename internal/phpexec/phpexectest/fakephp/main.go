@@ -1,8 +1,9 @@
 // Command fakephp answers like php.exe of PHP 8.5.13 NTS x64, as run on
 // 2026-12-10, for what phpv's tests ask of PHP: -n, -c and -d to set it
-// up, -m for its modules, and -r with "echo 1;" or with the JSON of
-// ini_get_all(null, false). Package phpexectest builds it once for every
-// test binary.
+// up, -m for its modules, -r with "echo 1;" or with the JSON of
+// ini_get_all(null, false), and a script file, whose lines tell it what to
+// do (script.go). Package phpexectest builds it once for every test
+// binary.
 package main
 
 import (
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // settingsCall is the call in the code of -r that asks for the settings.
@@ -27,7 +29,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	os.Exit(run(os.Args[1:], process{dir: filepath.Dir(exe), scanDir: os.Getenv("PHP_INI_SCAN_DIR")}, os.Stdout, os.Stderr))
+	proc := process{
+		dir:     filepath.Dir(exe),
+		scanDir: os.Getenv("PHP_INI_SCAN_DIR"),
+		stdin:   os.Stdin,
+		env:     os.LookupEnv,
+	}
+
+	os.Exit(run(os.Args[1:], proc, os.Stdout, os.Stderr))
 }
 
 // process is what PHP takes from the process it runs in.
@@ -37,6 +46,14 @@ type process struct {
 	dir string
 	// scanDir is PHP_INI_SCAN_DIR.
 	scanDir string
+	// stdin is what a script reads, or nothing when it is nil.
+	stdin io.Reader
+	// env looks up an environment variable for a script, which finds none
+	// when env is nil.
+	env func(name string) (string, bool)
+	// patience is how long a script waits for a file before it gives up,
+	// or defaultPatience when it is zero.
+	patience time.Duration
 }
 
 // invocation is what the command line asks of PHP.
@@ -45,17 +62,41 @@ type invocation struct {
 	ini       string
 	overrides []string
 	modules   bool
-	script    bool
-	code      string
+
+	// inline reports that -r gave code to run, which is in code.
+	inline bool
+	code   string
+
+	// file is the script file that PHP runs, and args the arguments that
+	// follow it: PHP gives them to the script, whatever they look like.
+	file string
+	args []string
 }
 
 // run answers args as PHP does in proc, and returns the exit code. A
-// stream that fails exits with 1.
+// stream that fails exits with 1. What -m and -r print is held back until
+// the end, so a stream that fails prints nothing of it; a script prints
+// as it goes, like PHP, since a test reads its first lines while it waits.
 func run(args []string, proc process, stdout, stderr io.Writer) int {
 	var out, errs strings.Builder
 
-	code := answer(args, proc, &out, &errs)
+	inv, err := parseArgs(args)
+	if err != nil {
+		fmt.Fprintf(&errs, "fakephp: %v\n", err)
 
+		return deliver(1, &out, &errs, stdout, stderr)
+	}
+
+	if inv.file != "" {
+		return runScript(inv, proc, stdout, stderr)
+	}
+
+	return deliver(answer(inv, proc, &out, &errs), &out, &errs, stdout, stderr)
+}
+
+// deliver writes what a run printed, errors first, and returns code, or 1
+// when a stream fails.
+func deliver(code int, out, errs *strings.Builder, stdout, stderr io.Writer) int {
 	if _, err := io.WriteString(stderr, errs.String()); err != nil {
 		return 1
 	}
@@ -70,14 +111,7 @@ func run(args []string, proc process, stdout, stderr io.Writer) int {
 // answer reads the configuration, starts as PHP starts, then prints the
 // modules or runs the code. Code the fake does not answer is a fatal
 // error, which exits PHP with 255.
-func answer(args []string, proc process, out, errs *strings.Builder) int {
-	inv, err := parseArgs(args)
-	if err != nil {
-		fmt.Fprintf(errs, "fakephp: %v\n", err)
-
-		return 1
-	}
-
+func answer(inv invocation, proc process, out, errs *strings.Builder) int {
 	cfg := configure(inv, proc.scanDir, errs)
 	started := cfg.startup(proc.dir)
 	report(started.messages, cfg, out, errs)
@@ -117,15 +151,35 @@ func parseArgs(args []string) (invocation, error) {
 			inv.take(args[i], args[i+1])
 			i++
 		default:
-			return invocation{}, fmt.Errorf("unknown option %q", args[i])
+			if strings.HasPrefix(args[i], "-") {
+				return invocation{}, fmt.Errorf("unknown option %q", args[i])
+			}
+
+			inv.file, inv.args = args[i], args[i+1:]
+
+			return inv, inv.validate()
 		}
 	}
 
-	if inv.modules == inv.script {
-		return invocation{}, errors.New("give either -m or -r")
+	return inv, inv.validate()
+}
+
+// validate checks that the command line asks for exactly one of the
+// modules, the code of -r and a script file.
+func (inv invocation) validate() error {
+	asked := 0
+
+	for _, given := range []bool{inv.modules, inv.inline, inv.file != ""} {
+		if given {
+			asked++
+		}
 	}
 
-	return inv, nil
+	if asked != 1 {
+		return errors.New("give one of -m, -r or a script file")
+	}
+
+	return nil
 }
 
 // take keeps the value of -c, -d or -r.
@@ -136,7 +190,7 @@ func (inv *invocation) take(option, value string) {
 	case "-d":
 		inv.overrides = append(inv.overrides, value)
 	default:
-		inv.script, inv.code = true, value
+		inv.inline, inv.code = true, value
 	}
 }
 

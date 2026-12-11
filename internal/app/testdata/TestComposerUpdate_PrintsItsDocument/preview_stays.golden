@@ -1,0 +1,6 @@
+{
+  "from": "2.12.0-RC1",
+  "to": "2.11.4",
+  "updated": false,
+  "path": "<root>/composer/composer.phar"
+}
