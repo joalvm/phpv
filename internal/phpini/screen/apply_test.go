@@ -356,9 +356,14 @@ func TestApply_ATeaProgramAppliesWithCtrlS(t *testing.T) {
 		tm.Send(press(name))
 	}
 
-	// The keys come back when the layers are read again, and not before.
-	waitInOrder(t, tm, "regenerated", "q: quit")
-	tm.Send(press("q"))
+	// The keys come back when the layers are read again, and a key that
+	// comes sooner is dropped. The terminal draws the result and the keys in
+	// the order that its frames come, which a fast machine merges into one,
+	// so the test sends q until the screen quits.
+	waitFor(t, tm, "regenerated")
+
+	stop := quitWhenKeysReturn(tm)
+	defer stop()
 
 	if final := finish(t, tm); len(final.pending) != 0 || final.err != nil {
 		t.Errorf("after the apply %d changes are pending and the error is %v, want none and nil", len(final.pending), final.err)

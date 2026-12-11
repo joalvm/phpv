@@ -6,6 +6,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -200,17 +201,35 @@ func windowSize(width, height int) tea.WindowSizeMsg {
 	return tea.WindowSizeMsg{Width: width, Height: height}
 }
 
-// waitInOrder waits until the output of the program holds first and, after
-// it, then. A screen that shows a result and, once it is done, its keys
-// again, is ready for more keys only after the second.
-func waitInOrder(t *testing.T, tm *teatest.TestModel, first, then string) {
-	t.Helper()
+// quitWhenKeysReturn sends q to the program every few milliseconds until
+// the function it returns runs. A screen that applies changes drops the keys
+// it gets meanwhile, so the first q that it keeps is the first after its
+// keys came back.
+func quitWhenKeysReturn(tm *teatest.TestModel) (stop func()) {
+	done := make(chan struct{})
+	ended := make(chan struct{})
 
-	teatest.WaitFor(t, tm.Output(), func(out []byte) bool {
-		at := bytes.Index(out, []byte(first))
+	go func() {
+		defer close(ended)
 
-		return at >= 0 && bytes.Contains(out[at:], []byte(then))
-	}, teatest.WithDuration(testWait))
+		ticker := time.NewTicker(10 * time.Millisecond)
+		defer ticker.Stop()
+
+		for {
+			tm.Send(press("q"))
+
+			select {
+			case <-ticker.C:
+			case <-done:
+				return
+			}
+		}
+	}()
+
+	return sync.OnceFunc(func() {
+		close(done)
+		<-ended
+	})
 }
 
 // finish waits for the screen to end and returns its last model.
