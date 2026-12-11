@@ -47,7 +47,7 @@ func runCommand(t *testing.T, lang i18n.Lang, s *Service, args ...string) comman
 
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
-	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil })...)
+	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil }, func() (string, error) { return "", nil })...)
 	root.SetArgs(args)
 	root.SetOut(&stdout)
 	root.SetErr(&stderr)

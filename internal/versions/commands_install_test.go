@@ -91,11 +91,12 @@ func TestCommands_InstallAsJSONHoldsTheNoticesAndPrintsNothingElse(t *testing.T)
 	service := installService(h, server)
 	dir := filepath.Join(h.VersionsDir(), "8.5")
 	enough := map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""}
+	refused := map[string]any{"outcome": "refused", "version": ""}
 
 	results := []map[string]any{
 		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": false, "active": true,
-			"notices": []any{map[string]any{"code": "missing_dll", "extension": "intl"}}, "vc_runtime": enough},
-		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": true, "active": true, "notices": []any{}, "vc_runtime": enough},
+			"notices": []any{map[string]any{"code": "missing_dll", "extension": "intl"}}, "vc_runtime": enough, "composer": refused},
+		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": true, "active": true, "notices": []any{}, "vc_runtime": enough, "composer": refused},
 	}
 
 	for _, want := range results {

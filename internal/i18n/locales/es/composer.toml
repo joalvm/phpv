@@ -1,0 +1,59 @@
+# Texts of the composer commands: phpv composer install and update, with
+# the release list and the checksums of getcomposer.org that they read.
+
+composer_short = "Gestiona el composer.phar que phpv mantiene"
+composer_long = "phpv composer gestiona el composer.phar que phpv guarda en la carpeta de phpv: phpv composer install descarga la última versión estable de Composer cuando falta composer.phar, y phpv composer update lo lleva a la última versión de su línea."
+
+composer_install_short = "Descarga composer.phar si falta"
+composer_install_long = "phpv composer install descarga la última versión estable de Composer desde getcomposer.org, la comprueba con la suma SHA-256 que getcomposer.org publica y escribe composer\\composer.phar en la carpeta de phpv. Si composer.phar ya está, phpv lo dice y no descarga nada."
+
+composer_update_short = "Actualiza composer.phar a la última versión de su línea"
+composer_update_long = "phpv composer update pregunta su versión al Composer instalado y descarga desde getcomposer.org la última versión estable de su línea cuando es más nueva, de modo que un Composer 2.2 LTS se queda en 2.2. Si phpv no puede leer la versión, descarga la última versión estable, salvo que composer.phar ya sea esa versión. Sin composer.phar, se detiene y nombra phpv composer install."
+
+# %s is the URL of the file of Composer that phpv downloads.
+downloading = "Descargando %s."
+# The first %s is the release installed, like 2.11.4, and the second the
+# path of composer.phar.
+install_done = "Composer %s instalado en %s."
+# %s is the path of the composer.phar that is there.
+install_present = "Composer ya está instalado en %s. Ejecuta phpv composer update para obtener su última versión."
+# The first %s is the version that composer.phar was, like 2.10.1, and the
+# second the version it is now.
+update_done = "Composer actualizado de %s a %s."
+# %s is the version that composer.phar is now, over a composer.phar whose
+# version phpv could not read.
+update_replaced = "composer.phar sustituido por Composer %s, porque phpv no pudo leer su versión."
+# %s is the version that composer.phar is, the newest of its line.
+up_to_date = "Composer %s está al día."
+
+# %s is the URL of the release list, or of a checksum, that breaks the
+# rules of the release list.
+composer_releases_invalid = "%s no es lo que getcomposer.org publica para sus versiones"
+composer_releases_invalid_hint = "Vuelve a intentarlo más tarde y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"
+
+# %s is the URL that phpv could not download.
+download_failed = "no se pudo descargar %s"
+download_failed_hint = "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"
+
+# %s es la ruta de composer.phar, que un archivo ya descargado y
+# comprobado no pudo reemplazar.
+composer_in_use = "%s está en uso, así que el archivo nuevo no puede ocupar su lugar: puede que Composer se esté ejecutando"
+composer_in_use_hint = "Cierra Composer y ejecuta el mismo comando otra vez"
+
+composer_not_installed = "Composer no está instalado"
+composer_not_installed_hint = "Instálalo con phpv composer install"
+
+no_active_version = "ninguna versión de PHP está activa"
+no_active_version_hint = "Elige una con phpv use, como phpv use 8.5"
+
+# %s is the path of the php.exe of the active version.
+php_failed = "%s no arrancó"
+php_failed_hint = "Ejecútalo a mano para ver qué imprime, o instala esa versión de nuevo con phpv install"
+
+# %s is the folder where phpv looked for composer.json and composer.lock.
+composer_json_missing = "no hay composer.json ni composer.lock en %s"
+composer_json_missing_hint = "Ejecuta el comando en la carpeta de un proyecto PHP"
+
+# %s is the file that is not valid JSON: composer.json or composer.lock.
+composer_json_invalid = "%s no es JSON válido"
+composer_json_invalid_hint = "Corrige el archivo, o ejecuta composer validate para ver qué le pasa"

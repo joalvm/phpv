@@ -1,6 +1,9 @@
 package download
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestErrors_NameTheURLAndWhatWentWrong(t *testing.T) {
 	t.Parallel()
@@ -21,6 +24,11 @@ func TestErrors_NameTheURLAndWhatWentWrong(t *testing.T) {
 			name: "checksum",
 			err:  &ChecksumError{URL: address, Expected: "aa11", Actual: "bb22"},
 			want: "sha256 of " + address + " is bb22, want aa11",
+		},
+		{
+			name: "replace",
+			err:  &ReplaceError{URL: address, Dest: "composer.phar", Err: errors.New("rename a b: the file is in use")},
+			want: "save " + address + ": rename a b: the file is in use",
 		},
 	}
 

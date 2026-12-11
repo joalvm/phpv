@@ -57,6 +57,7 @@ func TestCommands_UpdateAsJSONPrintsOneDocument(t *testing.T) {
 			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "notices": []any{}, "aside_later": ""},
 		},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""},
+		"composer":   map[string]any{"outcome": "absent", "from": "", "to": ""},
 	}
 
 	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.code != 0 || got.stderr != "" {

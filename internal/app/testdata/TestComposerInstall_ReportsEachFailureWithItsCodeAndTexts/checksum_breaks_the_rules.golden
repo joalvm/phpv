@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "composer_releases_invalid",
+    "message": "<url>/download/2.11.4/composer.phar.sha256sum is not what getcomposer.org publishes for its releases",
+    "hint": "Try again later, and if it fails again, check that no proxy changes the downloads"
+  }
+}

@@ -9,6 +9,7 @@ import (
 	"io"
 	"slices"
 
+	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
@@ -26,6 +27,16 @@ type Deps struct {
 	Args   []string
 	Stdout io.Writer
 	Stderr io.Writer
+
+	// Executable is the path of the running program, or empty when it is
+	// unknown. cmd/phpv reads it with os.Executable. A program that is
+	// named composer is the launcher of Composer, not phpv.
+	Executable string
+
+	// Getwd returns the working folder, where phpv ext sync reads the
+	// files of a Composer project. cmd/phpv passes os.Getwd; a test, the
+	// folder of its project.
+	Getwd func() (string, error)
 
 	// Stdin is where a question reads its answer.
 	Stdin io.Reader
@@ -74,13 +85,23 @@ type Deps struct {
 	// means Microsoft's; a test gives its fake server.
 	VCRuntimeURL string
 
+	// ComposerURL is the base URL of getcomposer.org, where the release
+	// list and the files of Composer sit. Empty means getcomposer.org; a
+	// test gives its fake server.
+	ComposerURL string
+
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
 	Download download.Options
 }
 
-// Run runs phpv once with deps and returns its exit code.
+// Run runs phpv once with deps and returns its exit code. Started under
+// the name composer, it runs the launcher of Composer instead.
 func Run(deps Deps) int {
+	if isLauncher(deps.Executable) {
+		return launch(deps)
+	}
+
 	// cobra reads os.Args when it gets nil, so no arguments are an empty
 	// slice.
 	args := deps.Args
@@ -102,13 +123,27 @@ func Run(deps Deps) int {
 // errorTable maps the errors that every command shares, like a phpv
 // folder that no variable names, and then the errors of each feature.
 // phpini comes after versions, whose rows read an error of the phpv
-// folder or of a version name first.
+// folder or of a version name first, and composer comes last, after the
+// rows of versions for a lock and a checksum that read right for it too.
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 	}
 
-	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable())
+	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
+}
+
+// composerService returns what builds the Service of the composer commands
+// from deps when one of them runs.
+func composerService(deps Deps) func() (*composer.Service, error) {
+	return func() (*composer.Service, error) {
+		root, err := home.Resolve(deps.Getenv)
+		if err != nil {
+			return nil, err
+		}
+
+		return composer.New(home.New(root, home.Options{}), download.New(deps.Download), deps.ComposerURL), nil
+	}
 }
 
 // phpiniService returns what builds the Service of the ext and ini
@@ -137,15 +172,19 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			return nil, err
 		}
 
-		return versions.New(home.New(root, home.Options{}), versions.Options{
+		h := home.New(root, home.Options{})
+		client := download.New(deps.Download)
+
+		return versions.New(h, versions.Options{
 			ProductVersion:  deps.ProductVersion,
 			CheckVCRuntime:  deps.CheckVCRuntime,
 			VerifySignature: deps.VerifySignature,
 			RunElevated:     deps.RunElevated,
-			Client:          download.New(deps.Download),
+			Client:          client,
 			DownloadsURL:    deps.DownloadsURL,
 			VCRuntimeURL:    deps.VCRuntimeURL,
 			SearchPath:      deps.Getenv("PATH"),
+			Composer:        composer.New(h, client, deps.ComposerURL),
 		}), nil
 	}
 }

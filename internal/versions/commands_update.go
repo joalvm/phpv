@@ -38,6 +38,11 @@ func (c commands) update() *cobra.Command {
 				return err
 			}
 
+			result.Composer, err = c.updateComposer(ctx, s, opts.minor)
+			if err != nil {
+				return err
+			}
+
 			if err := c.out.Print(c.updateText(result), result); err != nil {
 				return err
 			}
@@ -88,12 +93,16 @@ func (c commands) warnUpdated(result updateResult) error {
 
 // updateText returns what phpv update prints on stdout: one line per
 // version, up to date, updated from one patch to the other, or kept on
-// its patch with how to free its folder.
+// its patch with how to free its folder, then the line of Composer.
 func (c commands) updateText(result updateResult) string {
 	lines := make([]string, 0, len(result.Versions))
 
 	for _, update := range result.Versions {
 		lines = append(lines, c.updateLine(update))
+	}
+
+	if line := c.composerUpdateLine(result.Composer); line != "" {
+		lines = append(lines, line)
 	}
 
 	return strings.Join(lines, "\n")

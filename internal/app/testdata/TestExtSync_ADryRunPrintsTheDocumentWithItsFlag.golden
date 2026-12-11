@@ -1,0 +1,31 @@
+{
+  "layer": "8.5",
+  "changed": [
+    {
+      "kind": "extension",
+      "name": "gd",
+      "value": "on"
+    },
+    {
+      "kind": "extension",
+      "name": "intl",
+      "value": "on"
+    }
+  ],
+  "unchanged": [],
+  "versions": [],
+  "notices": [],
+  "dry_run": true,
+  "built_in": [
+    "ctype",
+    "json"
+  ],
+  "needs_pecl": [
+    {
+      "name": "redis",
+      "versions": [
+        "8.5"
+      ]
+    }
+  ]
+}

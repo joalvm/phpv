@@ -42,6 +42,9 @@ type installResult struct {
 	// offer to install it came to.
 	VCRuntime vcRuntimeResult `json:"vc_runtime"`
 
+	// Composer is what the offer to install Composer came to.
+	Composer composerInstallResult `json:"composer"`
+
 	// activated reports that this install made the version the active
 	// one. Only the text output tells it.
 	activated bool

@@ -4,9 +4,11 @@
 # install and update included.
 
 ext_short = "List extensions and change what each layer says of them"
-ext_long = "phpv ext list shows which extensions each layer turns on or off, and which versions have them. phpv ext enable and phpv ext disable change that in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. phpv ext reset takes an extension out of the layer, so it follows the weaker layer again. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
+ext_long = "phpv ext list shows which extensions each layer turns on or off, and which versions have them. phpv ext enable and phpv ext disable change that in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. phpv ext reset takes an extension out of the layer, so it follows the weaker layer again. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it. phpv ext sync turns on what the Composer files of a project require."
 flag_php = "Limit the command to this `minor` version, like 8.5"
 flag_force = "Overwrite a php.ini edited by hand"
+# The flag of phpv ext sync that writes nothing.
+flag_dry_run = "Write nothing: say what the command would change"
 flag_changed = "Only the directives that a layer sets"
 
 ext_list_short = "List the extensions of every layer"
@@ -59,6 +61,9 @@ ext_disable_long = "phpv ext disable gd turns gd off in the global layer. With -
 ext_reset_short = "Make extensions follow the weaker layer again"
 ext_reset_long = "phpv ext reset gd takes gd out of the layer, so it follows the layer below: the global layer, for the layer of a version, and the DLLs that the build has, for the global layer."
 
+ext_sync_short = "Turn on the extensions that a project requires"
+ext_sync_long = "phpv ext sync reads composer.json and composer.lock in the current folder, and turns on every ext-* that the project requires and that PHP does not build in, as phpv ext enable does: in the global layer, or, with --php 8.5, in the layer of that version. An extension that every target version builds in needs no DLL, so sync leaves it out. An extension that a version has no DLL for needs PECL, which phpv does not install yet: sync says which versions lack it, and the exit code stays 0. With --dry-run, nothing is written and the result says what would change. A php.ini edited by hand stops the change, unless --force overwrites it."
+
 # What a writing command says of the layer it changed.
 layer_global = "the global layer"
 # %s is the minor version, like 8.5.
@@ -74,6 +79,15 @@ changed_setting = "%s: set to \"%s\" in %s"
 unchanged = "%s: unchanged in %s"
 # %s is each minor version whose php.ini was written, like 8.4, 8.5.
 regenerated = "php.ini regenerated: %s"
+
+# The lines of phpv ext sync after the changes. sync_none is the whole
+# result when the project requires no extension, and sync_nothing when it
+# requires some but none is left to turn on. %s of sync_built_in is the
+# extensions, like ctype, json, that every target version builds in.
+sync_none = "The project requires no extension"
+sync_built_in = "built in, no DLL needed: %s"
+sync_dry_run = "Dry run: nothing was written"
+sync_nothing = "No extension to turn on"
 
 # The base of a directive that no layer sets, as the layer of a sentence like
 # "set by the global layer".
@@ -96,6 +110,9 @@ notice_skipped = "PHP %s skips %s, which the global layer turns on: its build ha
 # The first %s is the minor version, like 8.5, and the second the
 # extension, like opcache.
 notice_dll_missing = "PHP %s has no php_%s.dll: its layer turns the extension off all the same."
+# The first %s is the extension, like redis, and the second the minor
+# versions, like 8.4, 8.5, whose build neither builds it in nor has its DLL.
+notice_needs_pecl = "%s is not in the build of PHP %s: it needs PECL, which phpv does not install yet"
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.
@@ -202,6 +219,9 @@ extension_dir_reserved_hint = "Each version loads its extensions from the ext fo
 
 no_active_version = "no PHP version is active"
 no_active_version_hint = "Choose one with phpv use, like phpv use 8.5, or name a version with --php"
+
+no_versions = "no PHP version is installed"
+no_versions_hint = "Install one with phpv install, like phpv install 8.5"
 
 # The first %s is the directive, like memory_limit, and the second the
 # minor version, like 8.5, whose PHP does not know it.

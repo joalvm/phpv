@@ -37,6 +37,11 @@ func (c commands) install() *cobra.Command {
 				return err
 			}
 
+			result.Composer, err = c.offerComposer(ctx, s)
+			if err != nil {
+				return err
+			}
+
 			return c.out.Print(c.installText(result), result)
 		}),
 	}
@@ -62,7 +67,8 @@ func (c commands) warnNotices(minor string, notices []notice) error {
 
 // installText returns what phpv install prints on stdout: the patch it
 // installed and its folder, or the patch installed already with the phpv
-// update that brings a newer one, then the version that became active.
+// update that brings a newer one, then the version that became active,
+// then the Composer it installed.
 func (c commands) installText(result installResult) string {
 	line := c.texts.Text("versions.install_done", result.Patch, result.Path)
 	if result.AlreadyInstalled {
@@ -72,6 +78,10 @@ func (c commands) installText(result installResult) string {
 	lines := []string{line}
 	if result.activated {
 		lines = append(lines, c.texts.Text("versions.install_active", result.Minor))
+	}
+
+	if line := c.composerInstallLine(result.Composer); line != "" {
+		lines = append(lines, line)
 	}
 
 	return strings.Join(lines, "\n")

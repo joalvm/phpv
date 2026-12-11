@@ -1,0 +1,40 @@
+{
+  "layer": "global",
+  "changed": [
+    {
+      "kind": "extension",
+      "name": "gd",
+      "value": "on"
+    }
+  ],
+  "unchanged": [
+    "intl"
+  ],
+  "versions": [
+    {
+      "version": "8.4",
+      "written": true,
+      "skipped": []
+    },
+    {
+      "version": "8.5",
+      "written": true,
+      "skipped": []
+    }
+  ],
+  "notices": [],
+  "dry_run": false,
+  "built_in": [
+    "ctype",
+    "json"
+  ],
+  "needs_pecl": [
+    {
+      "name": "redis",
+      "versions": [
+        "8.4",
+        "8.5"
+      ]
+    }
+  ]
+}

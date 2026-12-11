@@ -2,9 +2,12 @@ package phpini
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 )
 
@@ -23,6 +26,7 @@ func (c commands) ext() *cobra.Command {
 		c.setExtensions("enable", ExtensionOn),
 		c.setExtensions("disable", ExtensionOff),
 		c.setExtensions("reset", ExtensionInherit),
+		c.syncExtensions(),
 	)
 
 	return cmd
@@ -162,4 +166,107 @@ func (c commands) printAfter(ctx context.Context, write func(context.Context) (W
 	}
 
 	return c.printWriting(writing)
+}
+
+// syncExtensions returns phpv ext sync, which turns on the extensions that
+// the Composer files of the working folder require.
+func (c commands) syncExtensions() *cobra.Command {
+	var force, dryRun *bool
+
+	cmd := &cobra.Command{
+		Use:   "sync",
+		Short: c.texts.Text("phpini.ext_sync_short"),
+		Long:  c.texts.Text("phpini.ext_sync_long"),
+		Args: func(cmd *cobra.Command, args []string) error {
+			return console.ExactArguments(cmd.CommandPath(), 0, len(args))
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return c.runSync(cmd, SyncRequest{Force: *force, DryRun: *dryRun})
+		},
+	}
+
+	force = c.addForce(cmd)
+	dryRun = new(bool)
+	console.AddSwitch(cmd.Flags(), dryRun, flagDryRun, "", c.texts.Text("phpini.flag_dry_run"))
+
+	return cmd
+}
+
+// runSync reads the project in the working folder, syncs its extensions in
+// the layer that --php names, and prints what it did.
+func (c commands) runSync(cmd *cobra.Command, req SyncRequest) error {
+	version, err := target(cmd)
+	if err != nil {
+		return err
+	}
+
+	dir, err := c.getwd()
+	if err != nil {
+		return fmt.Errorf("read the working folder: %w", err)
+	}
+
+	names, err := composer.ProjectExtensions(dir)
+	if err != nil {
+		return err
+	}
+
+	s, err := c.service()
+	if err != nil {
+		return err
+	}
+
+	req.Version, req.Names = version, names
+
+	result, err := s.SyncExtensions(cmd.Context(), req)
+	if err != nil {
+		return err
+	}
+
+	return c.printSync(result, len(names))
+}
+
+// printSync prints what a sync did, or result as its document with --json:
+// the lines of the writing, the names built in and whether it was a dry
+// run, and then, on stderr, what the sync could not turn on. required is
+// how many extensions the project requires.
+func (c commands) printSync(result SyncResult, required int) error {
+	lines := c.writingLines(result.Writing)
+
+	if len(result.BuiltIn) > 0 {
+		lines = append(lines, c.texts.Text("phpini.sync_built_in", strings.Join(result.BuiltIn, ", ")))
+	}
+
+	if len(lines) == 0 {
+		lines = append(lines, c.syncEmptyLine(required))
+	}
+
+	if result.DryRun {
+		lines = append(lines, c.texts.Text("phpini.sync_dry_run"))
+	}
+
+	if err := c.out.Print(strings.Join(lines, "\n"), result); err != nil {
+		return err
+	}
+
+	if err := c.printNotices(result.Writing); err != nil {
+		return err
+	}
+
+	for _, pecl := range result.NeedsPECL {
+		if err := c.out.Warn(c.texts.Text("phpini.notice_needs_pecl", pecl.Name, strings.Join(pecl.Versions, ", "))); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// syncEmptyLine says why a sync turned nothing on and left nothing out:
+// the project requires no extension, or none of them is left to turn on.
+func (c commands) syncEmptyLine(required int) string {
+	if required == 0 {
+		return c.texts.Text("phpini.sync_none")
+	}
+
+	return c.texts.Text("phpini.sync_nothing")
 }

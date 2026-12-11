@@ -1,0 +1,17 @@
+phpv composer gets and updates the composer.phar that phpv keeps in the phpv folder: phpv composer install downloads the newest stable release of Composer when composer.phar is missing, and phpv composer update brings it to the newest release of its line.
+
+Usage:
+  phpv composer [command]
+
+Commands:
+  install     Download composer.phar when it is missing
+  update      Update composer.phar to the newest release of its line
+
+Global flags:
+  -h, --help       Show the help of a command
+      --json       Print the result, or the error, as JSON on stdout
+      --no-color   Print without color, as does a NO_COLOR variable that is not empty
+      --verbose    Show the full chain of an error
+      --yes        Answer yes to every question
+
+Run phpv composer [command] --help for more about a command.

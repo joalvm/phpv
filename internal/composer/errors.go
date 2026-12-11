@@ -1,0 +1,108 @@
+package composer
+
+import (
+	"errors"
+	"fmt"
+)
+
+// ErrNotInstalled reports that composer.phar is missing from the phpv
+// folder, for a command that needs it.
+var ErrNotInstalled = errors.New("composer.phar is not installed")
+
+// ErrNoActiveVersion reports that no PHP version is active: the folder
+// of the active version has no PHP to run Composer with.
+var ErrNoActiveVersion = errors.New("no PHP version is active")
+
+// phpFailedError reports the PHP of the active version that did not start,
+// or that stopped before it ended, with the error of the run.
+type phpFailedError struct {
+	exe string
+	err error
+}
+
+// Error names the PHP and the cause.
+func (e *phpFailedError) Error() string {
+	return fmt.Sprintf("run %s: %v", e.exe, e.err)
+}
+
+// Unwrap returns the error of the run.
+func (e *phpFailedError) Unwrap() error {
+	return e.err
+}
+
+// downloadError reports what phpv could not download from getcomposer.org,
+// the release list, a checksum or a file, with the error of the download.
+type downloadError struct {
+	url string
+	err error
+}
+
+// Error names the URL and the cause.
+func (e *downloadError) Error() string {
+	return fmt.Sprintf("download %s: %v", e.url, e.err)
+}
+
+// Unwrap returns the error of the download, so a checksum that does not
+// match still reads as one.
+func (e *downloadError) Unwrap() error {
+	return e.err
+}
+
+// inUseError reports a composer.phar that a file already downloaded and
+// checked could not replace, which on Windows is a Composer that runs. The
+// file at path is as it was.
+type inUseError struct {
+	path string
+	err  error
+}
+
+// Error names composer.phar and the cause.
+func (e *inUseError) Error() string {
+	return fmt.Sprintf("replace %s: %v", e.path, e.err)
+}
+
+// Unwrap returns the error of the rename.
+func (e *inUseError) Unwrap() error {
+	return e.err
+}
+
+// releasesError reports a release list or a checksum that breaks the rules
+// of the release list: what getcomposer.org sent is not what phpv reads.
+type releasesError struct {
+	url    string
+	reason string
+}
+
+// Error names the URL and what is wrong with it.
+func (e *releasesError) Error() string {
+	return fmt.Sprintf("%s breaks the rules of the release list: %s", e.url, e.reason)
+}
+
+// projectMissingError reports a folder with neither composer.json nor
+// composer.lock, which names the extensions of a project.
+type projectMissingError struct {
+	dir string
+}
+
+// Error names the folder.
+func (e *projectMissingError) Error() string {
+	return fmt.Sprintf("%s holds neither composer.json nor composer.lock", e.dir)
+}
+
+// projectInvalidError reports a file of a project that is not valid JSON:
+// file is its name, composer.json or composer.lock, and err what the
+// decoder said.
+type projectInvalidError struct {
+	file string
+	err  error
+}
+
+// Error names the file and the cause.
+func (e *projectInvalidError) Error() string {
+	return fmt.Sprintf("%s is not valid JSON: %v", e.file, e.err)
+}
+
+// Unwrap returns the error of the decoder.
+func (e *projectInvalidError) Unwrap() error {
+	return e.err
+}

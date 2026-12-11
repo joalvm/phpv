@@ -6,6 +6,7 @@ Usage:
 
 Commands:
   completion  Print the completion script of a shell
+  composer    Manage the composer.phar that phpv keeps
   current     Print the active patch, like 8.5.13
   ext         List extensions and change what each layer says of them
   help        Show the help of any command

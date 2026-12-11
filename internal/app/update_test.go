@@ -47,6 +47,7 @@ func TestUpdate_MovesOneVersionThenEveryVersion(t *testing.T) {
 			map[string]any{"minor": "8.5", "from": "8.5.13", "to": "8.5.13", "status": "current", "notices": []any{}, "aside_later": ""},
 		},
 		"vc_runtime": servedRuntime(),
+		"composer":   map[string]any{"outcome": "absent", "from": "", "to": ""},
 	})
 }
 

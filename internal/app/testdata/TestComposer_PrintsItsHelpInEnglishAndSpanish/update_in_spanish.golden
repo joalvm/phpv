@@ -1,0 +1,11 @@
+phpv composer update pregunta su versión al Composer instalado y descarga desde getcomposer.org la última versión estable de su línea cuando es más nueva, de modo que un Composer 2.2 LTS se queda en 2.2. Si phpv no puede leer la versión, descarga la última versión estable, salvo que composer.phar ya sea esa versión. Sin composer.phar, se detiene y nombra phpv composer install.
+
+Uso:
+  phpv composer update [flags]
+
+Opciones globales:
+  -h, --help       Muestra la ayuda de un comando
+      --json       Imprime el resultado, o el error, como JSON en stdout
+      --no-color   Imprime sin color, igual que una variable NO_COLOR que no esté vacía
+      --verbose    Muestra la cadena completa de un error
+      --yes        Responde que sí a todas las preguntas

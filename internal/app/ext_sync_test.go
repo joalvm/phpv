@@ -1,0 +1,285 @@
+package app_test
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// writeProject writes the files of a Composer project, by name, in the working
+// folder of the machine.
+func (m machine) writeProject(t *testing.T, files map[string]string) {
+	t.Helper()
+
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(m.project, name), []byte(content), 0o600); err != nil {
+			t.Fatalf("write %s in the project: %v", name, err)
+		}
+	}
+}
+
+// laravelLike are the files of a project that asks for gd, which the builds
+// have as a DLL, ctype and json, which PHP builds in, and redis, which no
+// build has.
+func laravelLike() map[string]string {
+	return map[string]string{
+		"composer.json": `{"require": {"php": "^8.2", "ext-gd": "*", "ext-json": "*"}, "require-dev": {"ext-redis": "*"}}`,
+		"composer.lock": `{"platform": {"ext-ctype": "*"}, "packages": [{"name": "a/b", "require": {"ext-intl": "*"}}]}`,
+	}
+}
+
+func TestExtSync_TurnsOnWhatTheProjectRequiresAndSaysWhatNeedsPECL(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	m.writeProject(t, laravelLike())
+
+	sync := []string{"ext", "sync"}
+	assertOutput(t, sync, m.run(sync...), run{
+		stdout: "gd: on in the global layer\n" +
+			"intl: unchanged in the global layer\n" +
+			"php.ini regenerated: 8.4, 8.5\n" +
+			"built in, no DLL needed: ctype, json\n",
+		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
+	})
+
+	for _, minor := range []string{"8.4", "8.5"} {
+		if ini := m.iniOf(t, minor); !strings.Contains(ini, "\nextension=gd\n") {
+			t.Errorf("the php.ini of %s after phpv ext sync = %q, want gd on", minor, ini)
+		}
+	}
+
+	again := m.in("es").run(sync...)
+	assertOutput(t, sync, again, run{
+		stdout: "gd: sin cambios en la capa global\n" +
+			"intl: sin cambios en la capa global\n" +
+			"integradas, sin DLL: ctype, json\n",
+		stderr: "redis no está en la compilación de PHP 8.4, 8.5: necesita PECL, que phpv aún no instala\n",
+	})
+}
+
+func TestExtSync_WithPHPSyncsTheLayerOfThatVersion(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	m.writeProject(t, map[string]string{"composer.json": `{"require": {"ext-gd": "*", "ext-intl": "*"}}`})
+
+	sync := []string{"ext", "sync", "--php", "8.4"}
+	assertOutput(t, sync, m.run(sync...), printed("gd: on in the layer of PHP 8.4\nintl: on in the layer of PHP 8.4\nphp.ini regenerated: 8.4\n"))
+
+	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=gd\n") {
+		t.Errorf("the php.ini of 8.5 after phpv ext sync --php 8.4 = %q, want it as it was, with no gd", ini)
+	}
+}
+
+func TestExtSync_DryRunSaysWhatWouldChangeAndWritesNothing(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	m.writeProject(t, laravelLike())
+
+	before := m.iniOf(t, "8.4") + m.iniOf(t, "8.5")
+	layer, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sync := []string{"ext", "sync", "--dry-run"}
+	assertOutput(t, sync, m.run(sync...), run{
+		stdout: "gd: on in the global layer\n" +
+			"intl: unchanged in the global layer\n" +
+			"built in, no DLL needed: ctype, json\n" +
+			"Dry run: nothing was written\n",
+		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
+	})
+
+	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
+		t.Errorf("the php.ini files after phpv ext sync --dry-run = %q, want them as they were: %q", after, before)
+	}
+
+	if after, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml")); err != nil || string(after) != string(layer) {
+		t.Errorf("the global layer after phpv ext sync --dry-run = %q, %v, want it as it was: %q", after, err, layer)
+	}
+}
+
+func TestExtSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	m.writeProject(t, laravelLike())
+
+	ini := filepath.Join(m.version("8.4"), "php.ini")
+	if err := os.WriteFile(ini, []byte("; my own php.ini\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	before := m.iniOf(t, "8.4") + m.iniOf(t, "8.5")
+	layer, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dryRun := []string{"ext", "sync", "--dry-run"}
+	assertOutput(t, dryRun, m.run(dryRun...), failed(1, "phpv: someone edited the php.ini of PHP 8.4 by hand. "+
+		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
+	assertJSON(t, m, dryRun, 1, errorJSON("php_ini_edited", "someone edited the php.ini of PHP 8.4 by hand",
+		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
+
+	forced := []string{"ext", "sync", "--dry-run", "--force"}
+	assertOutput(t, forced, m.run(forced...), run{
+		stdout: "gd: on in the global layer\n" +
+			"intl: unchanged in the global layer\n" +
+			"built in, no DLL needed: ctype, json\n" +
+			"Dry run: nothing was written\n",
+		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
+	})
+
+	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
+		t.Errorf("the php.ini files after phpv ext sync --dry-run = %q, want them as they were: %q", after, before)
+	}
+
+	if after, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml")); err != nil || string(after) != string(layer) {
+		t.Errorf("the global layer after phpv ext sync --dry-run = %q, %v, want it as it was: %q", after, err, layer)
+	}
+}
+
+func TestExtSync_ARequirementWithNothingToTurnOnSaysSo(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+
+	m.writeProject(t, map[string]string{"composer.json": `{"require": {"ext-redis": "*"}}`})
+
+	sync := []string{"ext", "sync"}
+	assertOutput(t, sync, m.run(sync...), run{
+		stdout: "No extension to turn on\n",
+		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
+	})
+
+	m.writeProject(t, map[string]string{"composer.json": `{"require": {"php": "^8.2"}}`})
+	assertOutput(t, sync, m.in("es").run(sync...), printed("El proyecto no pide ninguna extensión\n"))
+}
+
+func TestExtSync_PrintsTheResultAsADocument(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	m.writeProject(t, laravelLike())
+
+	got := m.run("ext", "sync", "--json")
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv ext sync --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+}
+
+func TestExtSync_ADryRunPrintsTheDocumentWithItsFlag(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	m.writeProject(t, laravelLike())
+
+	got := m.run("ext", "sync", "--php", "8.5", "--dry-run", "--json")
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv ext sync --php 8.5 --dry-run --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+}
+
+func TestExtSync_EachErrorHasItsExitCodeAndText(t *testing.T) {
+	t.Parallel()
+
+	empty := extMachine(t)
+
+	notJSON := extMachine(t)
+	notJSON.writeProject(t, map[string]string{"composer.lock": "{"})
+
+	noVersion := newMachine(t, nil)
+	noVersion.writeProject(t, laravelLike())
+
+	installed := extMachine(t)
+	installed.writeProject(t, laravelLike())
+
+	tests := []struct {
+		name    string
+		machine machine
+		args    []string
+		want    run
+	}{
+		{
+			name:    "no_project",
+			machine: empty,
+			args:    []string{"ext", "sync"},
+			want: failed(1, fmt.Sprintf("phpv: no composer.json or composer.lock in %s. "+
+				"Run the command in the folder of a PHP project.\n", empty.project)),
+		},
+		{
+			name:    "invalid_json",
+			machine: notJSON,
+			args:    []string{"ext", "sync"},
+			want: failed(1, "phpv: composer.lock is not valid JSON. "+
+				"Fix the file, or run composer validate to see what is wrong with it.\n"),
+		},
+		{
+			name:    "no_version_installed",
+			machine: noVersion,
+			args:    []string{"ext", "sync"},
+			want:    failed(1, "phpv: no PHP version is installed. Install one with phpv install, like phpv install 8.5.\n"),
+		},
+		{
+			name:    "version_not_installed",
+			machine: installed,
+			args:    []string{"ext", "sync", "--php", "8.3"},
+			want:    failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+		},
+		{
+			name:    "an_argument",
+			machine: empty,
+			args:    []string{"ext", "sync", "gd"},
+			want:    failed(2, "phpv: the number of arguments of \"phpv ext sync\" must be 0. Run phpv ext sync --help.\n"),
+		},
+		{
+			name:    "unknown_flag",
+			machine: empty,
+			args:    []string{"ext", "sync", "--nope"},
+			want:    failed(2, "phpv: unknown flag \"--nope\". Run phpv ext sync --help.\n"),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assertOutput(t, tc.args, tc.machine.run(tc.args...), tc.want)
+		})
+	}
+
+	assertJSON(t, notJSON, []string{"ext", "sync"}, 1, errorJSON("composer_json_invalid", "composer.lock is not valid JSON",
+		"Fix the file, or run composer validate to see what is wrong with it"))
+}
+
+func TestExtSync_PrintsItsHelpInEnglish(t *testing.T) {
+	t.Parallel()
+
+	got := runPhpv(t, nil, "ext", "sync", "--help")
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv ext sync --help = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+}
+
+func TestExtSync_PrintsItsHelpInSpanish(t *testing.T) {
+	t.Parallel()
+
+	got := runPhpv(t, spanish(), "ext", "sync", "--help")
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv ext sync --help = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+}

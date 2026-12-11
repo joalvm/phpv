@@ -13,8 +13,17 @@ import (
 )
 
 func main() {
+	// A program that cannot tell where it runs from is phpv, as no name
+	// says otherwise.
+	executable, err := os.Executable()
+	if err != nil {
+		executable = ""
+	}
+
 	os.Exit(app.Run(app.Deps{
 		Args:            os.Args[1:],
+		Executable:      executable,
+		Getwd:           os.Getwd,
 		Stdout:          os.Stdout,
 		Stderr:          os.Stderr,
 		Stdin:           os.Stdin,
