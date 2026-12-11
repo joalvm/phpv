@@ -35,6 +35,11 @@ type Deps struct {
 	// test, which cannot make a terminal, sets it.
 	StdinIsTerminal bool
 
+	// StdoutColor reports that Stdout shows color, which a run still
+	// turns off for --json, --no-color and a NO_COLOR with a value.
+	// cmd/phpv reads it with platform.EnableColor; a test sets it.
+	StdoutColor bool
+
 	// Getenv reads one environment variable, like os.Getenv.
 	Getenv func(string) string
 
@@ -153,8 +158,16 @@ func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *cons
 		Yes:             flags.yes,
 		Translator:      translator,
 		JSON:            flags.json,
+		Color:           showColor(deps, flags),
 		Verbose:         flags.verbose,
 	})
+}
+
+// showColor reports whether the console of a run paints: stdout shows
+// color, the run asks for no JSON and no --no-color, and NO_COLOR has no
+// value. A NO_COLOR that is empty leaves color on, as no-color.org says.
+func showColor(deps Deps, flags globalFlags) bool {
+	return deps.StdoutColor && !flags.json && !flags.noColor && deps.Getenv("NO_COLOR") == ""
 }
 
 // newTranslator builds the translator of the chosen language from the

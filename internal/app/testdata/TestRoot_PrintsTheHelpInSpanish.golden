@@ -16,10 +16,11 @@ Comandos:
   use         Cambia la versión activa
 
 Opciones:
-  -h, --help      Muestra la ayuda de un comando
-      --json      Imprime el resultado, o el error, como JSON en stdout
-      --verbose   Muestra la cadena completa de un error
-      --version   Muestra la versión de phpv
-      --yes       Responde que sí a todas las preguntas
+  -h, --help       Muestra la ayuda de un comando
+      --json       Imprime el resultado, o el error, como JSON en stdout
+      --no-color   Imprime sin color, igual que una variable NO_COLOR que no esté vacía
+      --verbose    Muestra la cadena completa de un error
+      --version    Muestra la versión de phpv
+      --yes        Responde que sí a todas las preguntas
 
 Ejecuta phpv [command] --help para saber más de un comando.

@@ -16,10 +16,11 @@ Commands:
   use         Switch the active version
 
 Flags:
-  -h, --help      Show the help of a command
-      --json      Print the result, or the error, as JSON on stdout
-      --verbose   Show the full chain of an error
-      --version   Show the version of phpv
-      --yes       Answer yes to every question
+  -h, --help       Show the help of a command
+      --json       Print the result, or the error, as JSON on stdout
+      --no-color   Print without color, as does a NO_COLOR variable that is not empty
+      --verbose    Show the full chain of an error
+      --version    Show the version of phpv
+      --yes        Answer yes to every question
 
 Run phpv [command] --help for more about a command.

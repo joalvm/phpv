@@ -234,7 +234,7 @@ no-match internal/versions/commands.go /phpini\.(CheckError|MissingDLLError|Edit
 matches internal/app/e2e_real_test.go /"enable"/
 ```
 
-### [ ] Task 3: phpv ext list, the grid and color
+### [x] Task 3: phpv ext list, the grid and color
 
 **Goal.** `phpv ext list [--php <minor>]` prints the matrix of extensions as the spec's bullets of the matrix say, in color on a terminal, and as a JSON document.
 

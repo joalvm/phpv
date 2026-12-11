@@ -9,6 +9,7 @@ Flags:
 Global flags:
   -h, --help        Show the help of a command
       --json        Print the result, or the error, as JSON on stdout
-      --php minor   Change the layer of this minor version, like 8.5, instead of the global layer
+      --no-color    Print without color, as does a NO_COLOR variable that is not empty
+      --php minor   Limit the command to this minor version, like 8.5
       --verbose     Show the full chain of an error
       --yes         Answer yes to every question

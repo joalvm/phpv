@@ -1,11 +1,24 @@
-# Texts of the extension and setting commands: phpv ext enable, disable
-# and reset, and the errors of every command that writes a layer or
+# Texts of the extension and setting commands: phpv ext list, enable,
+# disable and reset, and the errors of every command that writes a layer or
 # generates a php.ini, install and update included.
 
 ext_short = "Activa o desactiva extensiones"
-ext_long = "phpv ext cambia qué extensiones carga PHP, en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
-flag_php = "Cambia la capa de esta versión `menor`, como 8.5, en lugar de la capa global"
+ext_long = "phpv ext muestra qué extensiones carga PHP en cada capa, y las cambia, en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
+flag_php = "Limita el comando a esta versión `menor`, como 8.5"
 flag_force = "Sobrescribe un php.ini editado a mano"
+
+ext_list_short = "Lista las extensiones de cada capa"
+ext_list_long = "phpv ext list imprime una fila por cada extensión que una versión instalada tiene como DLL o que una capa nombra. La columna global y la de cada versión muestran lo que dice esa capa: activada, desactivada, o · cuando deja la decisión a la capa inferior. La columna de una versión muestra falta para una extensión de la que la versión no tiene DLL. Con --php 8.5, muestra la capa global y esa versión solamente. Con --json, imprime la misma tabla como un documento, que además dice si cada versión carga cada extensión."
+
+# The header of the table of phpv ext list.
+header_extension = "extensión"
+header_global = "global"
+# The cells of that table: what a layer says of an extension, and a version
+# that has no DLL for it. Keep · as it is.
+cell_on = "activada"
+cell_off = "desactivada"
+cell_inherit = "·"
+cell_missing = "falta"
 
 ext_enable_short = "Activa extensiones"
 ext_enable_long = "phpv ext enable gd activa gd en la capa global, así que toda versión instalada que tenga php_gd.dll la carga. Con --php 8.5, la activa en la capa de esa versión, que debe tener php_gd.dll. Un nombre que ninguna versión instalada tiene como DLL detiene el comando antes de escribir nada."

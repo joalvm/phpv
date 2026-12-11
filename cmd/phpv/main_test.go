@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -40,6 +42,25 @@ func TestMain_ExitCodes(t *testing.T) {
 		exitErr, ok := errors.AsType[*exec.ExitError](err)
 		if !ok || exitErr.ExitCode() != 2 {
 			t.Errorf("phpv --bogus error = %v, want exit code 2", err)
+		}
+	})
+
+	t.Run("piped_stdout_prints_no_color", func(t *testing.T) {
+		t.Parallel()
+
+		cmd := exec.CommandContext(t.Context(), bin, "ext", "list")
+		cmd.Env = append(cmd.Environ(), "PHPV_HOME="+t.TempDir(), "PHPV_LANG=en", "NO_COLOR=")
+
+		var stdout bytes.Buffer
+
+		cmd.Stdout = &stdout
+
+		if err := cmd.Run(); err != nil {
+			t.Fatalf("phpv ext list: %v", err)
+		}
+
+		if got := stdout.String(); got != "extension  global\n" || strings.Contains(got, "\x1b") {
+			t.Errorf("phpv ext list piped = %q, want the header with no escape byte", got)
 		}
 	})
 }

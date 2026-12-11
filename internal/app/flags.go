@@ -13,23 +13,25 @@ import (
 // globalFlags are the flags every command takes.
 type globalFlags struct {
 	json    bool
+	noColor bool
 	verbose bool
 	yes     bool
 }
 
-// addGlobalFlags declares --json, --verbose and --yes on root, for every
-// command and for the help. Their values come from readGlobalFlags.
+// addGlobalFlags declares --json, --no-color, --verbose and --yes on root,
+// for every command and for the help. Their values come from readGlobalFlags.
 func addGlobalFlags(root *cobra.Command, translator *i18n.Translator) {
 	console.AddSwitch(root.PersistentFlags(), new(bool), "json", "", translator.Text("app.flag_json"))
+	console.AddSwitch(root.PersistentFlags(), new(bool), "no-color", "", translator.Text("app.flag_no_color"))
 	console.AddSwitch(root.PersistentFlags(), new(bool), "verbose", "", translator.Text("app.flag_verbose"))
 	console.AddSwitch(root.PersistentFlags(), new(bool), "yes", "", translator.Text("app.flag_yes"))
 }
 
-// readGlobalFlags reads --json, --verbose and --yes from args, up to --,
-// before cobra parses them: the console of the run takes them when it is
-// built, so even a usage error prints in the mode they choose. The last
-// one wins, as in pflag. A value that does not parse counts as false
-// here: cobra reports it as a usage error.
+// readGlobalFlags reads --json, --no-color, --verbose and --yes from args,
+// up to --, before cobra parses them: the console of the run takes them
+// when it is built, so even a usage error prints in the mode they choose.
+// The last one wins, as in pflag. A value that does not parse counts as
+// false here: cobra reports it as a usage error.
 func readGlobalFlags(args []string) globalFlags {
 	var flags globalFlags
 
@@ -44,6 +46,8 @@ func readGlobalFlags(args []string) globalFlags {
 		switch name {
 		case "--json":
 			flags.json = on
+		case "--no-color":
+			flags.noColor = on
 		case "--verbose":
 			flags.verbose = on
 		case "--yes":

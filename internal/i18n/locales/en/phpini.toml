@@ -1,11 +1,24 @@
-# Texts of the extension and setting commands: phpv ext enable, disable
-# and reset, and the errors of every command that writes a layer or
+# Texts of the extension and setting commands: phpv ext list, enable,
+# disable and reset, and the errors of every command that writes a layer or
 # generates a php.ini, install and update included.
 
 ext_short = "Turn extensions on or off"
-ext_long = "phpv ext changes which extensions PHP loads, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
-flag_php = "Change the layer of this `minor` version, like 8.5, instead of the global layer"
+ext_long = "phpv ext shows which extensions PHP loads in each layer, and changes them, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
+flag_php = "Limit the command to this `minor` version, like 8.5"
 flag_force = "Overwrite a php.ini edited by hand"
+
+ext_list_short = "List the extensions of every layer"
+ext_list_long = "phpv ext list prints one row for each extension that an installed version has as a DLL or that a layer names. The global column and each version column show what that layer says: on, off, or · when it leaves the choice to the layer below. A version column shows missing for an extension that the version has no DLL for. With --php 8.5, it shows the global layer and that version alone. With --json, it prints the same table as one document, which also tells whether each version loads each extension."
+
+# The header of the table of phpv ext list.
+header_extension = "extension"
+header_global = "global"
+# The cells of that table: what a layer says of an extension, and a version
+# that has no DLL for it. Keep · as it is.
+cell_on = "on"
+cell_off = "off"
+cell_inherit = "·"
+cell_missing = "missing"
 
 ext_enable_short = "Turn extensions on"
 ext_enable_long = "phpv ext enable gd turns gd on in the global layer, so every installed version that has php_gd.dll loads it. With --php 8.5, it turns gd on in the layer of that version, which must have php_gd.dll. A name that no installed version has as a DLL stops the command before it writes anything."

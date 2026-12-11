@@ -7,6 +7,7 @@ flag_help = "Show the help of a command"
 flag_version = "Show the version of phpv"
 
 flag_json = "Print the result, or the error, as JSON on stdout"
+flag_no_color = "Print without color, as does a NO_COLOR variable that is not empty"
 flag_verbose = "Show the full chain of an error"
 flag_yes = "Answer yes to every question"
 

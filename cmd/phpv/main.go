@@ -19,6 +19,7 @@ func main() {
 		Stderr:          os.Stderr,
 		Stdin:           os.Stdin,
 		StdinIsTerminal: platform.IsTerminal(os.Stdin),
+		StdoutColor:     platform.EnableColor(os.Stdout),
 		Getenv:          os.Getenv,
 		UILanguage:      platform.UserUILanguage(),
 		ProductVersion:  platform.ReadProductVersion,

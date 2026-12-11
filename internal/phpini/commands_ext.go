@@ -18,12 +18,89 @@ func (c commands) ext() *cobra.Command {
 
 	cmd.PersistentFlags().String(flagPHP, "", c.texts.Text("phpini.flag_php"))
 	cmd.AddCommand(
+		c.listExtensions(),
 		c.setExtensions("enable", ExtensionOn),
 		c.setExtensions("disable", ExtensionOff),
 		c.setExtensions("reset", ExtensionInherit),
 	)
 
 	return cmd
+}
+
+// listExtensions returns phpv ext list, which prints the matrix of
+// extensions as a table, or as one document with --json.
+func (c commands) listExtensions() *cobra.Command {
+	return &cobra.Command{
+		Use:   "list",
+		Short: c.texts.Text("phpini.ext_list_short"),
+		Long:  c.texts.Text("phpini.ext_list_long"),
+		Args: func(cmd *cobra.Command, args []string) error {
+			return console.ExactArguments(cmd.CommandPath(), 0, len(args))
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			version, err := target(cmd)
+			if err != nil {
+				return err
+			}
+
+			s, err := c.service()
+			if err != nil {
+				return err
+			}
+
+			matrix, err := s.ExtensionMatrix(version)
+			if err != nil {
+				return err
+			}
+
+			return c.out.Print(c.extensionGrid(matrix), matrix)
+		},
+	}
+}
+
+// extensionGrid returns matrix as the table that phpv ext list prints:
+// the header, then a row for each extension, with a column for the global
+// layer and one for each version.
+func (c commands) extensionGrid(matrix ExtensionMatrix) string {
+	header := []console.Cell{
+		{Text: c.texts.Text("phpini.header_extension"), Tone: console.ToneStrong},
+		{Text: c.texts.Text("phpini.header_global"), Tone: console.ToneStrong},
+	}
+
+	for _, version := range matrix.Versions {
+		header = append(header, console.Cell{Text: version, Tone: console.ToneStrong})
+	}
+
+	rows := [][]console.Cell{header}
+
+	for _, row := range matrix.Extensions {
+		cells := []console.Cell{{Text: row.Name}, c.stateCell(row.Global)}
+
+		for _, version := range matrix.Versions {
+			if row.Effective[version] == EffectiveMissing {
+				cells = append(cells, console.Cell{Text: c.texts.Text("phpini.cell_missing"), Tone: console.ToneWarning})
+			} else {
+				cells = append(cells, c.stateCell(row.Layers[version]))
+			}
+		}
+
+		rows = append(rows, cells)
+	}
+
+	return c.out.Grid(rows)
+}
+
+// stateCell returns the cell of a layer that says state of an extension.
+func (c commands) stateCell(state ExtensionState) console.Cell {
+	switch state {
+	case ExtensionOn:
+		return console.Cell{Text: c.texts.Text("phpini.cell_on"), Tone: console.ToneGood}
+	case ExtensionOff:
+		return console.Cell{Text: c.texts.Text("phpini.cell_off"), Tone: console.ToneBad}
+	case ExtensionInherit:
+	}
+
+	return console.Cell{Text: c.texts.Text("phpini.cell_inherit"), Tone: console.ToneFaint}
 }
 
 // setExtensions returns phpv ext <name>, which puts the extensions that

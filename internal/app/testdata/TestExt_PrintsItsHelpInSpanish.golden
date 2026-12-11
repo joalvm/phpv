@@ -1,4 +1,4 @@
-phpv ext cambia qué extensiones carga PHP, en la capa global, config\global.toml, o, con --php, en la capa de una versión, como config\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba.
+phpv ext muestra qué extensiones carga PHP en cada capa, y las cambia, en la capa global, config\global.toml, o, con --php, en la capa de una versión, como config\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba.
 
 Uso:
   phpv ext [command]
@@ -6,15 +6,17 @@ Uso:
 Comandos:
   disable     Desactiva extensiones
   enable      Activa extensiones
+  list        Lista las extensiones de cada capa
   reset       Hace que las extensiones vuelvan a seguir la capa más débil
 
 Opciones:
-      --php menor   Cambia la capa de esta versión menor, como 8.5, en lugar de la capa global
+      --php menor   Limita el comando a esta versión menor, como 8.5
 
 Opciones globales:
-  -h, --help      Muestra la ayuda de un comando
-      --json      Imprime el resultado, o el error, como JSON en stdout
-      --verbose   Muestra la cadena completa de un error
-      --yes       Responde que sí a todas las preguntas
+  -h, --help       Muestra la ayuda de un comando
+      --json       Imprime el resultado, o el error, como JSON en stdout
+      --no-color   Imprime sin color, igual que una variable NO_COLOR que no esté vacía
+      --verbose    Muestra la cadena completa de un error
+      --yes        Responde que sí a todas las preguntas
 
 Ejecuta phpv ext [command] --help para saber más de un comando.
