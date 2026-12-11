@@ -52,21 +52,6 @@ func (m model) data(t tab) gridData {
 	return m.extensionData()
 }
 
-// settingsData returns the head of the Settings tab: the directive column,
-// the global layer, each version and the value of the active one.
-func (m model) settingsData() gridData {
-	data := gridData{
-		titles:   [2]string{m.text("screen.column_directive"), m.text("screen.column_global")},
-		versions: m.settings.Versions,
-	}
-
-	if m.settings.EffectiveVersion != nil {
-		data.tail = m.text("screen.column_effective", *m.settings.EffectiveVersion)
-	}
-
-	return data
-}
-
 // painter returns the painter of the screen: with color when the options
 // say so.
 func (m model) painter() painter {

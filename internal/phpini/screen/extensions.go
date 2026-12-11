@@ -7,9 +7,11 @@ import "github.com/joalvm/phpv/internal/phpini"
 const globalLayer = "global"
 
 // pendingCell is a change that no apply has written: the state that an
-// extension cell says once it is applied.
+// extension cell says once it is applied, or the value that a setting cell
+// has, which is nil when it inherits.
 type pendingCell struct {
 	state phpini.ExtensionState
+	value *string
 }
 
 // extensionData returns the Extensions tab: every extension in the order

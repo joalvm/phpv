@@ -158,32 +158,46 @@ func (m model) helpLines() []string {
 }
 
 // footer returns the lines under the grid: a blank line, then the basic
-// keys of the tab, or the question of a q with changes pending, and under
-// them how many changes are pending, wrapped to the width of the terminal.
+// keys of the tab, or the question of a q with changes pending, then how
+// many changes are pending, and last the status, wrapped to the width of
+// the terminal.
 func (m model) footer() []string {
-	text := m.text("screen.footer_extensions")
-
-	switch {
-	case m.confirmQuit:
-		text = m.text("screen.quit_pending", len(m.pending))
-	case m.tab == tabSettings:
-		text = m.text("screen.footer_settings")
+	lines := append([]string{""}, m.wrapped(m.keysText(), toneNone)...)
+	if len(m.pending) > 0 && !m.confirmQuit {
+		lines = append(lines, m.wrapped(m.text("screen.pending", len(m.pending)), toneNone)...)
 	}
 
-	lines := append([]string{""}, m.wrapped(text)...)
-	if len(m.pending) > 0 && !m.confirmQuit {
-		lines = append(lines, m.wrapped(m.text("screen.pending", len(m.pending)))...)
+	if m.status.text != "" {
+		lines = append(lines, m.wrapped(m.status.text, m.status.tone)...)
 	}
 
 	return lines
 }
 
-// wrapped returns text in lines that fit the terminal between the margins.
-func (m model) wrapped(text string) []string {
+// keysText returns the line of keys under the grid: the ones that work
+// now.
+func (m model) keysText() string {
+	switch {
+	case m.confirmQuit:
+		return m.text("screen.quit_pending", len(m.pending))
+	case m.edit.open:
+		return m.text("screen.footer_edit")
+	case m.position().search.typing:
+		return m.text("screen.footer_search")
+	case m.tab == tabSettings:
+		return m.text("screen.footer_settings")
+	}
+
+	return m.text("screen.footer_extensions")
+}
+
+// wrapped returns text in lines that fit the terminal between the margins,
+// each painted in tone t.
+func (m model) wrapped(text string, t tone) []string {
 	var lines []string
 
 	for line := range strings.SplitSeq(lipgloss.Wrap(text, max(m.width-2*margin, 1), " "), "\n") {
-		lines = append(lines, strings.Repeat(" ", margin)+line)
+		lines = append(lines, strings.Repeat(" ", margin)+m.painter().paint(line, t))
 	}
 
 	return lines

@@ -200,6 +200,9 @@ type SettingRow struct {
 	// Effective is the value that the PHP of the effective version uses,
 	// or nil when it does not know the directive.
 	Effective *string `json:"effective"`
+	// Known is true when the PHP of at least one column version knows the
+	// directive. It is left out of the document of phpv ini list.
+	Known bool `json:"-"`
 }
 
 // SettingMatrixRequest says which matrix of settings to read.
@@ -312,6 +315,12 @@ func settingRows(req SettingMatrixRequest, global Layer, columns []settingColumn
 		if effective != nil {
 			row.Effective = valueOf(effective.php, name)
 		}
+
+		row.Known = slices.ContainsFunc(columns, func(col settingColumn) bool {
+			_, found := col.php[name]
+
+			return found
+		})
 
 		rows = append(rows, row)
 	}

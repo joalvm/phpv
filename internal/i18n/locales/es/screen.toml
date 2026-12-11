@@ -31,6 +31,10 @@ loading = "Leyendo las capas y el PHP de cada versión"
 # like space and tab, as they are: they are the names on the keyboard.
 footer_extensions = "space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir"
 footer_settings = "enter: editar   delete: heredar   tab: extensiones   ?: ayuda   q: salir"
+# The keys of an edit and of a search, in the line under the grid while one
+# is open.
+footer_edit = "enter: conservar   esc: descartar   ctrl+c: salir"
+footer_search = "enter: conservar   esc: borrar   ctrl+c: salir"
 
 # The list that ? opens: its title, then what each key does. The key
 # names are drawn by the screen, to the left of each text.
@@ -57,3 +61,11 @@ quit_pending = "cambios pendientes: %d. Pulsa q otra vez para descartarlos y sal
 # Added to the line under the grid while changes are not applied. %d is how
 # many. Keep the key names.
 pending = "cambios pendientes: %d   ctrl+s: aplicar   esc: descartar"
+
+# Why a value of the Settings tab is refused, in the line under the grid,
+# and the notice of a value that is kept. They are those of phpv ini set.
+edit_line_break = "Un valor no puede tener un salto de línea."
+edit_double_quote = "Un valor no puede tener comillas dobles."
+edit_extension_dir = "phpv fija extension_dir por su cuenta, así que ninguna capa puede cambiarlo."
+# %s is the directive, like pcov.enabled.
+notice_directive_unknown = "Ningún PHP instalado conoce %s. El valor se conserva de todos modos: una extensión que aún no está activa puede añadirla."

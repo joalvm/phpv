@@ -61,8 +61,8 @@ func (s search) clear() search {
 	return s
 }
 
-// edit applies a key to the text.
-func (s search) edit(msg tea.KeyPressMsg) search {
+// edit applies a key or a paste to the text.
+func (s search) edit(msg tea.Msg) search {
 	s.input, _ = s.input.Update(msg)
 
 	return s
@@ -114,12 +114,23 @@ func (m model) typed(msg tea.KeyPressMsg) model {
 	case "up", "down", "pgup", "pgdown":
 		return m.navigate(msg)
 	default:
-		before := pos.search.text()
+		return m.typeInto(msg)
+	}
 
-		pos.search = pos.search.edit(msg)
-		if pos.search.text() != before {
-			pos.row, pos.top = 0, 0
-		}
+	m.positions[m.tab] = pos
+
+	return m.fit()
+}
+
+// typeInto applies a key or a paste to the text of the filter. A change of
+// the text sends the cursor to the first row.
+func (m model) typeInto(msg tea.Msg) model {
+	pos := m.positions[m.tab]
+	before := pos.search.text()
+
+	pos.search = pos.search.edit(msg)
+	if pos.search.text() != before {
+		pos.row, pos.top = 0, 0
 	}
 
 	m.positions[m.tab] = pos

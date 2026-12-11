@@ -22,6 +22,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.read(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg)
+	case tea.PasteMsg:
+		return m.pasted(msg).fit(), nil
 	}
 
 	return m, nil
@@ -58,11 +60,16 @@ func (m model) read(msg loadedMsg) (tea.Model, tea.Cmd) {
 
 // press applies a key. ctrl+c quits at once, and q quits too, after asking
 // when changes are pending; any other key cancels that question. While the
-// user types a filter, every key but ctrl+c belongs to the filter.
+// user edits a cell or types a filter, every key but ctrl+c belongs to
+// that. The reason of a refusal lasts until the next key.
 func (m model) press(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	m.status = status{}
+
 	switch {
 	case key.Matches(msg, m.keys.quitNow):
 		return m, tea.Quit
+	case m.edit.open:
+		return m.edited(msg).fit(), nil
 	case m.position().search.typing:
 		return m.typed(msg), nil
 	case key.Matches(msg, m.keys.quit):
@@ -88,6 +95,10 @@ func (m model) command(msg tea.KeyPressMsg) model {
 		m.tab = m.otherTab()
 	case key.Matches(msg, m.keys.space):
 		m = m.cycle()
+	case key.Matches(msg, m.keys.enter):
+		m = m.editCell()
+	case key.Matches(msg, m.keys.inherit):
+		m = m.inheritCell()
 	case key.Matches(msg, m.keys.search):
 		m = m.openSearch()
 	default:

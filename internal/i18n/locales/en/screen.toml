@@ -31,6 +31,10 @@ loading = "Reading the layers and the PHP of each version"
 # like space and tab, as they are: they are the names on the keyboard.
 footer_extensions = "space: on / off / inherit   tab: settings   ?: help   q: quit"
 footer_settings = "enter: edit   delete: inherit   tab: extensions   ?: help   q: quit"
+# The keys of an edit and of a search, in the line under the grid while one
+# is open.
+footer_edit = "enter: keep   esc: drop   ctrl+c: quit"
+footer_search = "enter: keep   esc: clear   ctrl+c: quit"
 
 # The list that ? opens: its title, then what each key does. The key
 # names are drawn by the screen, to the left of each text.
@@ -57,3 +61,11 @@ quit_pending = "pending changes: %d. Press q again to drop them and quit"
 # Added to the line under the grid while changes are not applied. %d is how
 # many. Keep the key names.
 pending = "pending changes: %d   ctrl+s: apply   esc: drop"
+
+# Why a value of the Settings tab is refused, in the line under the grid,
+# and the notice of a value that is kept. They are those of phpv ini set.
+edit_line_break = "A value cannot hold a line break."
+edit_double_quote = "A value cannot hold a double quote."
+edit_extension_dir = "phpv sets extension_dir itself, so no layer can change it."
+# %s is the directive, like pcov.enabled.
+notice_directive_unknown = "No installed PHP knows %s. The value is kept all the same: an extension that is not on yet may add it."

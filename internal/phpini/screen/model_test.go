@@ -165,3 +165,28 @@ func TestScreen_ChangesCellsAndSearchesThroughTheProgram(t *testing.T) {
 		t.Errorf("the filter when the screen ended is %q, want none", text)
 	}
 }
+
+func TestScreen_EditsASettingThroughTheProgram(t *testing.T) {
+	t.Parallel()
+
+	tm := startScreen(t, i18n.English, 80, 12)
+
+	// On Settings, search date.timezone, which no layer sets yet; edit it
+	// in the global layer with a text that holds a / and a q, which belong
+	// to the input; then leave.
+	keys := []string{"tab", "/", "d", "a", "t", "e", "enter", "enter", "q", "/", "y", "enter", "q", "q"}
+	for _, name := range keys {
+		tm.Send(press(name))
+	}
+
+	final := finish(t, tm)
+
+	value := "q/y"
+	want := map[cellKey]pendingCell{
+		{tab: tabSettings, layer: "global", name: "date.timezone"}: {value: &value},
+	}
+
+	if diff := cmp.Diff(want, final.pending, cmp.AllowUnexported(cellKey{}, pendingCell{})); diff != "" {
+		t.Errorf("the changes pending when the screen ended (-want +got):\n%s", diff)
+	}
+}

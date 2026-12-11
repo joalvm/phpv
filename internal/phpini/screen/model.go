@@ -94,8 +94,15 @@ type model struct {
 	// written.
 	pending map[cellKey]pendingCell
 
+	// edit is the text input over a cell of Settings, when one is open.
+	edit editor
+
 	// confirmQuit is true after q asked to drop the pending changes.
 	confirmQuit bool
+
+	// status is the line under the keys that says why a key was refused,
+	// or what came of it, until the next key.
+	status status
 
 	// err is the error that ended the screen, which Run returns.
 	err error
@@ -116,6 +123,7 @@ func newModel(ctx context.Context, opts Options) model {
 		width:   defaultWidth,
 		height:  defaultHeight,
 		pending: map[cellKey]pendingCell{},
+		edit:    newEditor(),
 
 		positions: [2]position{{search: newSearch()}, {search: newSearch()}},
 	}

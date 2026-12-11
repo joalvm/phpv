@@ -1,0 +1,12 @@
+ phpv config                                                        active: 8.5
+  Extensions  [Settings]                                               / search
+
+ directive            global   8.4    8.5    effective 8.5
+ max_execution_time  [·]       ·      120    120
+ memory_limit         512M     ·      ·      512M
+ pcov.enabled         ·        ·      0      ·
+
+
+
+
+ enter: edit   delete: inherit   tab: extensions   ?: help   q: quit
