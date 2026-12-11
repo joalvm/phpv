@@ -1,0 +1,11 @@
+phpv doctor ejecuta sus comprobaciones en orden e imprime una línea por cada una: ok, problema u omitido, y lo que encontró. Un problema agrega una línea que dice cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP y si un php.ini se editó a mano; y qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso.
+
+Uso:
+  phpv doctor [flags]
+
+Opciones globales:
+  -h, --help       Muestra la ayuda de un comando
+      --json       Imprime el resultado, o el error, como JSON en stdout
+      --no-color   Imprime sin color, igual que una variable NO_COLOR que no esté vacía
+      --verbose    Muestra la cadena completa de un error
+      --yes        Responde que sí a todas las preguntas

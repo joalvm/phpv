@@ -1,0 +1,8 @@
+ok        PHP se ejecuta desde <root>/current/php.exe.
+ok        Composer se ejecuta desde <root>/bin/composer.exe.
+ok        El lanzador de Composer es el de phpv v0.2.0.
+ok        El Visual C++ Redistributable 14.44 sirve a todas las versiones de PHP instaladas.
+problema  El PHP de la versión 8.5 no arranca: no imprimió nada y terminó con el código 0xC0000135.
+          Ejecuta php --version en una terminal para ver por qué, y revisa el Visual C++ Redistributable.
+ok        Ningún php.ini se editó a mano.
+omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.

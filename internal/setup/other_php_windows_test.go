@@ -64,3 +64,28 @@ func TestRun_ReportsEveryOtherPHPOfThePathOutsideThePhpvFolder(t *testing.T) {
 		t.Errorf("Run() OtherPHP (-want +got):\n%s", diff)
 	}
 }
+
+func TestRun_DoesNotReportAPHPThatOnlyAnUnexpandedEntryOfThePathFinds(t *testing.T) {
+	t.Parallel()
+
+	key := platformtest.NewUserEnvKey(t)
+	f := newFixture(t, key.Subkey)
+	other := t.TempDir()
+
+	hidden := writeFiles(t, filepath.Join(other, "xampp", "php"), "php.exe")
+	laragon := writeFiles(t, filepath.Join(other, "laragon"), "php.exe")
+
+	// A shell does not expand %PHPV_TEST_OTHER%, so it does not find the PHP
+	// of xampp, even though the variable is defined.
+	f.env["PHPV_TEST_OTHER"] = other
+	f.env["PATH"] = `%PHPV_TEST_OTHER%\xampp\php;` + filepath.Dir(laragon[0])
+
+	got, err := f.service().Run(t.Context())
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+
+	if diff := cmp.Diff([]string{laragon[0]}, got.OtherPHP); diff != "" {
+		t.Errorf("Run() OtherPHP with the PHP of %s behind an unexpanded entry (-want +got):\n%s", hidden[0], diff)
+	}
+}

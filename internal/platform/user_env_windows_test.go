@@ -97,6 +97,10 @@ func TestPrependPath_WritesNothingWhenTheFolderIsThere(t *testing.T) {
 		{name: "trailing_backslash", path: `C:\Windows;C:\phpv\bin\`, dir: `C:\phpv\bin`},
 		{name: "written_with_a_variable", path: `C:\Windows;%TEMP%\x`, dir: `C:\Temp\x`},
 		{name: "non_ASCII_letters_in_other_case", path: `C:\PROGRAM FILES\PHPV ÑANDÚ\BIN`, dir: `C:\Program Files\phpv ñandú\bin`},
+		{name: "entry_between_double_quotes", path: `C:\Windows;"C:\phpv\bin"`, dir: `C:\phpv\bin`},
+		{name: "quoted_entry_with_spaces", path: `C:\Windows;"C:\Program Files\phpv\bin"`, dir: `C:\Program Files\phpv\bin`},
+		{name: "folder_given_between_double_quotes", path: `C:\Windows;C:\phpv\bin`, dir: `"C:\phpv\bin"`},
+		{name: "quoted_entry_with_a_variable", path: `C:\Windows;"%TEMP%\x"`, dir: `C:\Temp\x`},
 	}
 
 	for _, tc := range tests {
@@ -190,6 +194,74 @@ func TestRemoveFromPath_MissingFolderWritesNothing(t *testing.T) {
 	bare, _ := throwawayUserEnv(t)
 	if written, err := bare.RemoveFromPath(`C:\phpv\bin`); err != nil || written {
 		t.Errorf("RemoveFromPath on a key with no Path = %v, %v, want false, nil", written, err)
+	}
+}
+
+func TestRemoveFromPath_TakesOutAQuotedEntry(t *testing.T) {
+	t.Parallel()
+
+	env, key := throwawayUserEnv(t)
+	setValue(t, key, pathValue, `"C:\phpv\bin";C:\Windows;"C:\phpv\current"`, registry.SZ)
+
+	if written, err := env.RemoveFromPath(`C:\phpv\bin`, `C:\phpv\current`); err != nil || !written {
+		t.Fatalf("RemoveFromPath = %v, %v, want true, nil", written, err)
+	}
+
+	assertValue(t, key, pathValue, `C:\Windows`, registry.EXPAND_SZ)
+}
+
+func TestHasPathFolder_ReadsTheUserPathAsPrependPathDoes(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		path string
+		dir  string
+		want bool
+	}{
+		{name: "same_text", path: `C:\Windows;C:\phpv\current`, dir: `C:\phpv\current`, want: true},
+		{name: "other_case_and_trailing_backslash", path: `C:\Windows;C:\PHPV\CURRENT\`, dir: `C:\phpv\current`, want: true},
+		{name: "between_double_quotes", path: `C:\Windows;"C:\phpv\current"`, dir: `C:\phpv\current`, want: true},
+		{name: "written_with_a_variable", path: `C:\Windows;%TEMP%\phpv\current`, dir: `C:\Temp\phpv\current`, want: true},
+		{name: "another_folder", path: `C:\Windows;C:\phpv\bin`, dir: `C:\phpv\current`, want: false},
+		{name: "a_folder_that_only_starts_the_same", path: `C:\phpv\current2`, dir: `C:\phpv\current`, want: false},
+		{name: "empty_path", path: ``, dir: `C:\phpv\current`, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			env, key := throwawayUserEnv(t)
+			setValue(t, key, pathValue, tc.path, registry.SZ)
+
+			got, err := env.HasPathFolder(tc.dir)
+			if err != nil || got != tc.want {
+				t.Errorf("HasPathFolder(%q) on %q = %v, %v, want %v, nil", tc.dir, tc.path, got, err, tc.want)
+			}
+
+			assertValue(t, key, pathValue, tc.path, registry.SZ)
+		})
+	}
+}
+
+func TestHasPathFolder_KeyWithoutPathHasNoFolder(t *testing.T) {
+	t.Parallel()
+
+	env, _ := throwawayUserEnv(t)
+
+	if got, err := env.HasPathFolder(`C:\phpv\current`); err != nil || got {
+		t.Errorf("HasPathFolder on a key with no Path = %v, %v, want false, nil", got, err)
+	}
+}
+
+func TestHasPathFolder_MissingKeyIsAnError(t *testing.T) {
+	t.Parallel()
+
+	env := NewUserEnv(`Software\phpv-test-` + rand.Text())
+
+	if _, err := env.HasPathFolder(`C:\phpv\current`); err == nil {
+		t.Errorf("HasPathFolder on a missing key error = nil, want an error")
 	}
 }
 

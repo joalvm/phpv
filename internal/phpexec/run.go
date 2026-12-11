@@ -27,8 +27,21 @@ func (p PHP) start(ctx context.Context, ini string, args ...string) (output, err
 		flags = []string{"-c", ini}
 	}
 
-	cmd := exec.CommandContext(ctx, p.exe, append(flags, args...)...)
-	cmd.Env = withoutIniVariables(p.environ())
+	return p.capture(ctx, withoutIniVariables(p.environ()), append(flags, args...)...)
+}
+
+// shell runs PHP with args alone, as a shell runs it: no -n and no -c, and
+// phpv's environment unchanged, PHPRC and PHP_INI_SCAN_DIR included, so PHP
+// reads its php.ini as it does for a user. Its error is that of start.
+func (p PHP) shell(ctx context.Context, args ...string) (output, error) {
+	return p.capture(ctx, p.environ(), args...)
+}
+
+// capture runs PHP with args in the environment environ, and returns what
+// it printed. Its error is that of start.
+func (p PHP) capture(ctx context.Context, environ []string, args ...string) (output, error) {
+	cmd := exec.CommandContext(ctx, p.exe, args...)
+	cmd.Env = environ
 
 	var stdout, stderr strings.Builder
 

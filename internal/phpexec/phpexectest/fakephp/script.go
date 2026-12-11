@@ -46,7 +46,7 @@ type session struct {
 func runScript(inv invocation, proc process, stdout, stderr io.Writer) int {
 	var out, errs strings.Builder
 
-	cfg := configure(inv, proc.scanDir, &errs)
+	cfg := configure(inv, proc, &errs)
 	report(cfg.startup(proc.dir).messages, cfg, &out, &errs)
 
 	if deliver(0, &out, &errs, stdout, stderr) != 0 {

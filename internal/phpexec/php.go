@@ -25,7 +25,14 @@ type PHP struct {
 
 // New returns the PHP whose executable is at exe.
 func New(exe string) PHP {
-	return PHP{exe: exe, environ: os.Environ}
+	return NewWithEnviron(exe, os.Environ)
+}
+
+// NewWithEnviron returns the PHP whose executable is at exe and that starts
+// from the environment that environ returns, like os.Environ does for New.
+// phpv doctor uses it, so that PHP and the check read one environment.
+func NewWithEnviron(exe string, environ func() []string) PHP {
+	return PHP{exe: exe, environ: environ}
 }
 
 // Modules returns the names that php -m lists under [PHP Modules] and

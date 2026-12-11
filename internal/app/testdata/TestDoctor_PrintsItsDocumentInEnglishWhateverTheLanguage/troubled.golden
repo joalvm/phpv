@@ -1,0 +1,66 @@
+{
+  "checks": [
+    {
+      "id": "php_in_path",
+      "status": "problem",
+      "message": "Another PHP runs before the one of phpv: <tmp>/xampp/php/php.exe",
+      "hint": "Remove the folder of that PHP from the PATH, or uninstall that PHP; the system PATH needs an administrator to change it",
+      "items": [
+        "<tmp>/xampp/php/php.exe"
+      ]
+    },
+    {
+      "id": "composer_in_path",
+      "status": "problem",
+      "message": "Another Composer runs before the one of phpv: <tmp>/ProgramData/ComposerSetup/bin/composer.bat",
+      "hint": "Remove the folder of that Composer from the PATH, or uninstall it; the system PATH needs an administrator to change it. Composer-Setup puts its composer.bat in the system PATH, and its uninstaller removes it",
+      "items": [
+        "<tmp>/ProgramData/ComposerSetup/bin/composer.bat"
+      ]
+    },
+    {
+      "id": "launcher",
+      "status": "problem",
+      "message": "The Composer launcher is not the one of this phpv: <root>/bin/.launcher-version holds /"v0.1.0/", and this phpv is v0.2.0",
+      "hint": "Run phpv setup, with Composer closed",
+      "items": [
+        "<root>/bin/composer.exe"
+      ]
+    },
+    {
+      "id": "vc_runtime",
+      "status": "problem",
+      "message": "Windows has the Visual C++ Redistributable 14.30, and PHP needs 14.40 or newer in these versions: 8.5",
+      "hint": "Install the latest Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe",
+      "items": [
+        "8.5"
+      ]
+    },
+    {
+      "id": "php_ini_read",
+      "status": "problem",
+      "message": "PHP reads <tmp>/xampp/php/php.ini, not the php.ini of phpv: <root>/versions/8.5/php.ini",
+      "hint": "PHPRC is set to <tmp>/xampp/php, so PHP reads the php.ini there: unset PHPRC",
+      "items": [
+        "<tmp>/xampp/php/php.ini"
+      ]
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "problem",
+      "message": "The php.ini of these versions was edited by hand: 8.5",
+      "hint": "Run phpv ini import to keep the edits in a layer; the next change that rewrites a php.ini needs --force, which discards them",
+      "items": [
+        "<root>/versions/8.5/php.ini"
+      ]
+    },
+    {
+      "id": "project_extensions",
+      "status": "skipped",
+      "message": "The working folder has neither composer.json nor composer.lock",
+      "hint": "",
+      "items": []
+    }
+  ],
+  "problems": 6
+}

@@ -1,0 +1,95 @@
+// Package doctor reports why PHP or Composer may not run as phpv sets them
+// up: what runs before them in the PATH of a terminal, the Composer
+// launcher, the VC++ runtime, the php.ini that PHP reads, and the
+// extensions that the project in the working folder asks for. It only
+// reads. Its use case never prints: commands.go turns its report into the
+// lines and the document that the user reads.
+package doctor
+
+import (
+	"cmp"
+	"context"
+	"os"
+
+	"github.com/joalvm/phpv/internal/composer"
+	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/versions"
+)
+
+// Options is what a Service takes from the process that runs phpv, so a
+// test can stand in for it.
+type Options struct {
+	// Getenv reads the environment of the running process, whose PATH is the
+	// one that a terminal gives the programs it runs.
+	Getenv func(string) string
+
+	// Environ returns the environment that PHP starts from, and where the
+	// checks read PHPRC and PHP_INI_SCAN_DIR: os.Environ in production. Nil
+	// means os.Environ.
+	Environ func() []string
+
+	// Getwd returns the working folder, where the check of the project's
+	// extensions reads composer.json and composer.lock: os.Getwd in
+	// production. Nil means os.Getwd.
+	Getwd func() (string, error)
+
+	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds the
+	// user environment: platform.UserEnvironmentKey in production, a
+	// throwaway key in tests. Empty means no user environment to read.
+	UserEnvKey string
+
+	// Version is the version of this phpv, as phpv --version prints it: the
+	// version that the copy of the launcher is compared with.
+	Version string
+
+	// Composer reads the state of the launcher. The checks download nothing,
+	// so it needs no more than the phpv folder.
+	Composer *composer.Service
+
+	// CheckVCRuntime compares the VC++ runtime that a php.exe needs with the
+	// one Windows has, as platform.CheckSystemVCRuntime does.
+	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
+
+	// VCRuntimeURL is the URL of the installer of the VC++ runtime, which the
+	// hint of a runtime that is missing or old gives. Empty means Microsoft's
+	// permanent link to the latest one.
+	VCRuntimeURL string
+}
+
+// Service runs the checks of phpv doctor over one phpv folder.
+type Service struct {
+	home home.Home
+	opts Options
+}
+
+// New returns the Service of the phpv folder of h.
+func New(h home.Home, opts Options) *Service {
+	opts.VCRuntimeURL = cmp.Or(opts.VCRuntimeURL, versions.VCRedistURL)
+
+	if opts.Environ == nil {
+		opts.Environ = os.Environ
+	}
+
+	if opts.Getwd == nil {
+		opts.Getwd = os.Getwd
+	}
+
+	return &Service{home: h, opts: opts}
+}
+
+// Run runs every check, in the order of the spec, and returns their report.
+// A check that cannot run is a problem of the report, never an error, so one
+// broken check hides none of the others. ctx stops the checks that run PHP.
+// Run changes nothing: it takes no lock and writes no file.
+func (s *Service) Run(ctx context.Context) Report {
+	return Report{Checks: []Result{
+		s.phpInPath(),
+		s.composerInPath(),
+		s.launcher(),
+		s.vcRuntime(),
+		s.phpIniRead(ctx),
+		s.phpIniEdited(),
+		s.projectExtensions(ctx),
+	}}
+}

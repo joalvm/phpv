@@ -1,0 +1,54 @@
+{
+  "checks": [
+    {
+      "id": "php_in_path",
+      "status": "ok",
+      "message": "PHP runs from <root>/current/php.exe",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "composer_in_path",
+      "status": "ok",
+      "message": "Composer runs from <root>/bin/composer.exe",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "launcher",
+      "status": "ok",
+      "message": "The Composer launcher is the one of phpv v0.2.0",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "vc_runtime",
+      "status": "ok",
+      "message": "The Visual C++ Redistributable 14.44 serves every installed PHP",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_read",
+      "status": "ok",
+      "message": "PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "ok",
+      "message": "No php.ini was edited by hand",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "project_extensions",
+      "status": "skipped",
+      "message": "The working folder has neither composer.json nor composer.lock",
+      "hint": "",
+      "items": []
+    }
+  ],
+  "problems": 0
+}

@@ -9,6 +9,7 @@ Comandos:
   composer    Gestiona el composer.phar que phpv mantiene
   config      Abre la pantalla que muestra cada capa y la cambia
   current     Imprime el parche activo, como 8.5.13
+  doctor      Informa de lo que impide que PHP o Composer funcionen bien
   ext         Lista las extensiones y cambia lo que dice cada capa de ellas
   help        Muestra la ayuda de cualquier comando
   ini         Lee, cambia, edita e importa ajustes de PHP

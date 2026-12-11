@@ -1,0 +1,56 @@
+{
+  "checks": [
+    {
+      "id": "php_in_path",
+      "status": "skipped",
+      "message": "No PHP version is active",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "composer_in_path",
+      "status": "skipped",
+      "message": "The Composer launcher is not installed",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "launcher",
+      "status": "problem",
+      "message": "The Composer launcher does not exist: <root>/bin/composer.exe",
+      "hint": "Run phpv setup, with Composer closed",
+      "items": [
+        "<root>/bin/composer.exe"
+      ]
+    },
+    {
+      "id": "vc_runtime",
+      "status": "skipped",
+      "message": "No PHP version is installed",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_read",
+      "status": "skipped",
+      "message": "No PHP version is active",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "skipped",
+      "message": "No PHP version is installed",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "project_extensions",
+      "status": "skipped",
+      "message": "The working folder has neither composer.json nor composer.lock",
+      "hint": "",
+      "items": []
+    }
+  ],
+  "problems": 1
+}

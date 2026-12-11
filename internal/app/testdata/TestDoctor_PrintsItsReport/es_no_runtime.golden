@@ -1,0 +1,8 @@
+ok        PHP se ejecuta desde <root>/current/php.exe.
+ok        Composer se ejecuta desde <root>/bin/composer.exe.
+ok        El lanzador de Composer es el de phpv v0.2.0.
+problema  Windows no tiene ningún Visual C++ Redistributable, y PHP necesita el 14.40 o posterior en estas versiones: 8.5.
+          Instala el último Visual C++ Redistributable desde https://aka.ms/vc14/vc_redist.x64.exe.
+ok        PHP lee el php.ini de phpv: <root>/versions/8.5/php.ini.
+ok        Ningún php.ini se editó a mano.
+omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.

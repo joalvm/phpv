@@ -1,9 +1,9 @@
 // Command fakephp answers like php.exe of PHP 8.5.13 NTS x64, as run on
 // 2026-12-10, for what phpv's tests ask of PHP: -n, -c and -d to set it
-// up, -m for its modules, -r with "echo 1;" or with the JSON of
-// ini_get_all(null, false), and a script file, whose lines tell it what to
-// do (script.go). Package phpexectest builds it once for every test
-// binary.
+// up, -m for its modules, --ini for the files it reads, -r with "echo 1;"
+// or with the JSON of ini_get_all(null, false), and a script file, whose
+// lines tell it what to do (script.go). Package phpexectest builds it once
+// for every test binary.
 package main
 
 import (
@@ -32,6 +32,8 @@ func main() {
 	proc := process{
 		dir:     filepath.Dir(exe),
 		scanDir: os.Getenv("PHP_INI_SCAN_DIR"),
+		phprc:   os.Getenv("PHPRC"),
+		iniPath: os.Getenv(iniPathVariable),
 		stdin:   os.Stdin,
 		env:     os.LookupEnv,
 	}
@@ -46,6 +48,11 @@ type process struct {
 	dir string
 	// scanDir is PHP_INI_SCAN_DIR.
 	scanDir string
+	// phprc is PHPRC, the folder where PHP looks first for its php.ini.
+	phprc string
+	// iniPath is the folder that stands for the registry value IniFilePath,
+	// where PHP looks after PHPRC: a test cannot write the registry.
+	iniPath string
 	// stdin is what a script reads, or nothing when it is nil.
 	stdin io.Reader
 	// env looks up an environment variable for a script, which finds none
@@ -62,6 +69,7 @@ type invocation struct {
 	ini       string
 	overrides []string
 	modules   bool
+	showIni   bool
 
 	// inline reports that -r gave code to run, which is in code.
 	inline bool
@@ -85,6 +93,12 @@ func run(args []string, proc process, stdout, stderr io.Writer) int {
 		fmt.Fprintf(&errs, "fakephp: %v\n", err)
 
 		return deliver(1, &out, &errs, stdout, stderr)
+	}
+
+	if code, text, refused := refusal(proc.dir); refused {
+		errs.WriteString(text)
+
+		return deliver(code, &out, &errs, stdout, stderr)
 	}
 
 	inv, err := parseArgs(args)
@@ -116,16 +130,18 @@ func deliver(code int, out, errs *strings.Builder, stdout, stderr io.Writer) int
 }
 
 // answer reads the configuration, starts as PHP starts, then prints the
-// modules or runs the code. Code the fake does not answer is a fatal
+// modules or the files it read, or runs the code. Code the fake does not answer is a fatal
 // error, which exits PHP with 255.
 func answer(inv invocation, proc process, out, errs *strings.Builder) int {
-	cfg := configure(inv, proc.scanDir, errs)
+	cfg := configure(inv, proc, errs)
 	started := cfg.startup(proc.dir)
 	report(started.messages, cfg, out, errs)
 
 	switch {
 	case inv.modules:
 		printModules(out, started)
+	case inv.showIni:
+		printIni(out, inv, proc, cfg)
 	case inv.code == "echo 1;":
 		out.WriteString("1")
 	case strings.Contains(inv.code, settingsCall):
@@ -150,6 +166,8 @@ func parseArgs(args []string) (invocation, error) {
 			inv.noIni = true
 		case "-m":
 			inv.modules = true
+		case "--ini":
+			inv.showIni = true
 		case "-c", "-d", "-r":
 			if i+1 == len(args) {
 				return invocation{}, fmt.Errorf("option %s needs a value", args[i])
@@ -172,18 +190,18 @@ func parseArgs(args []string) (invocation, error) {
 }
 
 // validate checks that the command line asks for exactly one of the
-// modules, the code of -r and a script file.
+// modules, the files of --ini, the code of -r and a script file.
 func (inv invocation) validate() error {
 	asked := 0
 
-	for _, given := range []bool{inv.modules, inv.inline, inv.file != ""} {
+	for _, given := range []bool{inv.modules, inv.showIni, inv.inline, inv.file != ""} {
 		if given {
 			asked++
 		}
 	}
 
 	if asked != 1 {
-		return errors.New("give one of -m, -r or a script file")
+		return errors.New("give one of -m, --ini, -r or a script file")
 	}
 
 	return nil

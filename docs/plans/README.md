@@ -106,14 +106,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 09.
 - **Status:** `done`
 
-### [ ] 13. Doctor
+### [x] 13. Doctor
 
 - **Delivers:** `phpv doctor`, which reports another `php.exe` or `composer` earlier in the `PATH`, a missing or old VC++ runtime, a `php.ini` edited by hand, a stale launcher, and the extensions the current project needs and the active version lacks.
 - **For users:** one command explains why PHP or Composer misbehaves.
 - **Needs:** 11.
-- **Status:** `no plan`
-- **Before its plan:** the spec says whether `phpv doctor` reports `PHPRC` and `PHP_INI_SCAN_DIR`, which make `php` and `composer` read another `php.ini`.
-- **Also:** the text of `php_failed` names the settings of PHP, though `phpv ext sync` reads its modules: it names both. The fake PHP builds Zend OPcache in for every build, so no fast test turns opcache on as a DLL: a build can leave it out. `phpini.Service.Apply` has only test callers since `ApplyChanges`: it goes, and its tests move to `ApplyChanges`. A quoted entry of the user `PATH`, like `"C:\phpv\bin"`, does not count as the same folder as the unquoted one, so `phpv setup` adds a duplicate: the doctor's reading of `PATH` and the setup's comparison agree on quotes.
+- **Status:** `done`
 
 ### [ ] 14. Releases and self-update
 
@@ -121,10 +119,11 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **For users:** `scoop install phpv`, or one line of PowerShell, installs phpv; one command keeps it current.
 - **Needs:** 12, 13.
 - **Status:** `no plan`
-- **Also:** every download renames its file through the retries of busy files, and no test of `download` shows it: the download of `phpv self-update` adds one. `TestText_TimeoutsCutAnAttemptAndAreRetried/headers_never_sent` of `download` failed once on a loaded machine and passed alone. The refresh of the Composer launcher also runs before `phpv setup` and before the text of a double click: setup then reports `copied: false` for a launcher this same run copied, waits twice for a busy launcher, and a double click copies the binary. The launcher copy takes no lock, so its temporary file in `bin` can make `home.Clean` of another phpv fail, and a temporary file that vanished reads as `launcher_in_use`. Tests that hold `composer.exe` or `composer.phar` open wait the full 2 seconds of a busy rename: they set that wait in milliseconds. When the old script shares the folder of phpv, `phpv setup --json` keeps `old_script` null and does not list the two old files that the text names: the document lists them.
+- **Also:** every download renames its file through the retries of busy files, and no test of `download` shows it: the download of `phpv self-update` adds one. `TestText_TimeoutsCutAnAttemptAndAreRetried/headers_never_sent` of `download` failed once on a loaded machine and passed alone. The refresh of the Composer launcher also runs before `phpv setup` and before the text of a double click: setup then reports `copied: false` for a launcher this same run copied, waits twice for a busy launcher, and a double click copies the binary. The launcher copy takes no lock, so its temporary file in `bin` can make `home.Clean` of another phpv fail, and a temporary file that vanished reads as `launcher_in_use`. Tests that hold `composer.exe` or `composer.phar` open wait the full 2 seconds of a busy rename: they set that wait in milliseconds. When the old script shares the folder of phpv, `phpv setup --json` keeps `old_script` null and does not list the two old files that the text names: the document lists them. `phpv doctor` changes nothing, so the deletion of `phpv.exe.old` does not run before it, as the launcher refresh does not.
 
 ## After the first release
 
 Work that waits for `v0.1.0`, with no plan of its own:
 
 - [ ] **CLA Assistant.** Link it to the repository with the text of `CLA.md`, and allow `dependabot[bot]` and `github-actions[bot]`, so a contributor's pull request asks for the signature ([spec D13](../specs/core-and-config.md#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)). Until then, the owner merges no pull request from another author.
+- [ ] **Doctor follow-ups.** `php_ini_read` names a `php-cli.ini` beside `php.exe`, which PHP reads before `php.ini`, instead of the registry's `IniFilePath`. `project_extensions` gives PHP's own reason for an extension whose DLL is on but does not load, like `pdo_firebird` without `fbclient.dll`, and tells a DLL by its exports, as `phpv ext sync` does. The doctor starts PHP once for both PHP checks, not twice. A `;` inside a quoted `PATH` entry stays part of the folder. `phpv setup` tells phpv's own PHP by its file, as the doctor does, so an 8.3 short name of it is not another PHP. A `PATH` entry for `versions\<active>` reaches the same `php.exe` as `current`, so `php_in_path` says `ok`, though that entry pins one version past `phpv use`: it is a problem, and an `ok` names the path that the terminal runs. `PHPError.Error()` names modules and settings, as its text does. Fast tests show that a `PHP_INI_SCAN_DIR` with no `.ini` file is `ok`, and that `php --ini` printed in the ANSI code page reads right.

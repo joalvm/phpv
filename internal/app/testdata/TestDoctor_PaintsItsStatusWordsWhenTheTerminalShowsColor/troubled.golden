@@ -1,0 +1,13 @@
+[31mproblem[0m  Another PHP runs before the one of phpv: <tmp>/xampp/php/php.exe.
+         Remove the folder of that PHP from the PATH, or uninstall that PHP; the system PATH needs an administrator to change it.
+[31mproblem[0m  Another Composer runs before the one of phpv: <tmp>/ProgramData/ComposerSetup/bin/composer.bat.
+         Remove the folder of that Composer from the PATH, or uninstall it; the system PATH needs an administrator to change it. Composer-Setup puts its composer.bat in the system PATH, and its uninstaller removes it.
+[31mproblem[0m  The Composer launcher is not the one of this phpv: <root>/bin/.launcher-version holds "v0.1.0", and this phpv is v0.2.0.
+         Run phpv setup, with Composer closed.
+[31mproblem[0m  Windows has the Visual C++ Redistributable 14.30, and PHP needs 14.40 or newer in these versions: 8.5.
+         Install the latest Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe.
+[31mproblem[0m  PHP reads <tmp>/xampp/php/php.ini, not the php.ini of phpv: <root>/versions/8.5/php.ini.
+         PHPRC is set to <tmp>/xampp/php, so PHP reads the php.ini there: unset PHPRC.
+[31mproblem[0m  The php.ini of these versions was edited by hand: 8.5.
+         Run phpv ini import to keep the edits in a layer; the next change that rewrites a php.ini needs --force, which discards them.
+[2mskipped[0m  The working folder has neither composer.json nor composer.lock.

@@ -1,0 +1,8 @@
+skipped  No PHP version is active.
+skipped  The Composer launcher is not installed.
+problem  The Composer launcher does not exist: <root>/bin/composer.exe.
+         Run phpv setup, with Composer closed.
+skipped  No PHP version is installed.
+skipped  No PHP version is active.
+skipped  No PHP version is installed.
+skipped  The working folder has neither composer.json nor composer.lock.

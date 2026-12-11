@@ -1,0 +1,9 @@
+problem  The PATH of this terminal does not find the PHP of phpv: <root>/current/php.exe.
+         The user PATH already has the current folder of phpv: open a new terminal.
+problem  The PATH of this terminal does not find the Composer of phpv: <root>/bin/composer.exe.
+         The user PATH already has the bin folder of phpv: open a new terminal.
+ok       The Composer launcher is the one of phpv v0.2.0.
+ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
+ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
+ok       No php.ini was edited by hand.
+skipped  The working folder has neither composer.json nor composer.lock.

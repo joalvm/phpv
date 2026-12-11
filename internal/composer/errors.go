@@ -78,14 +78,16 @@ func (e *releasesError) Error() string {
 	return fmt.Sprintf("%s breaks the rules of the release list: %s", e.url, e.reason)
 }
 
-// projectMissingError reports a folder with neither composer.json nor
-// composer.lock, which names the extensions of a project.
-type projectMissingError struct {
+// ProjectMissingError reports a folder with neither composer.json nor
+// composer.lock, which names the extensions of a project. It is exported so
+// that phpv doctor can tell a folder that is no project from a project that
+// cannot be read.
+type ProjectMissingError struct {
 	dir string
 }
 
 // Error names the folder.
-func (e *projectMissingError) Error() string {
+func (e *ProjectMissingError) Error() string {
 	return fmt.Sprintf("%s holds neither composer.json nor composer.lock", e.dir)
 }
 

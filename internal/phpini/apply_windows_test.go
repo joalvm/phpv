@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func TestApply_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
+func TestApplyChanges_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -26,11 +26,11 @@ func TestApply_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 	// delete sharing, and Windows refuses to replace a file open that way.
 	holdOpen(t, ini)
 
-	got, err := s.Apply(t.Context(), gdOn(), ApplyOptions{})
+	got, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
 
 	renameErr, ok := errors.AsType[*RenameError](err)
 	if !ok {
-		t.Fatalf("Apply(gd on) error = %v, want a *RenameError", err)
+		t.Fatalf("ApplyChanges(gd on) error = %v, want a *RenameError", err)
 	}
 
 	if diff := cmp.Diff([]string{"8.4"}, renameErr.Versions); diff != "" {
@@ -39,7 +39,7 @@ func TestApply_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 
 	want := ApplyResult{Versions: []VersionResult{{Version: "8.4"}, {Version: "8.5", Written: true}}}
 	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
-		t.Errorf("Apply(gd on) result (-want +got):\n%s", diff)
+		t.Errorf("ApplyChanges(gd on) result (-want +got):\n%s", diff)
 	}
 
 	if layer := string(readFile(t, h.GlobalLayerPath())); !strings.Contains(layer, "gd = true") {
@@ -57,7 +57,7 @@ func TestApply_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 	assertNoTempFiles(t, versionFolder(t, h, "8.4"))
 }
 
-func TestApply_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
+func TestApplyChanges_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -67,16 +67,16 @@ func TestApply_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
 
 	before := snapshot(t, h.Root())
 
-	if _, err := s.Apply(t.Context(), gdOn(), ApplyOptions{}); err == nil {
-		t.Errorf("Apply(gd on) while the global layer is held open error = nil, want an error")
+	if _, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{}); err == nil {
+		t.Errorf("ApplyChanges(gd on) while the global layer is held open error = nil, want an error")
 	}
 
 	if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
-		t.Errorf("Apply(gd on) changed the files (-before +after):\n%s", diff)
+		t.Errorf("ApplyChanges(gd on) changed the files (-before +after):\n%s", diff)
 	}
 }
 
-func TestApply_StopsWhenALeftoverCannotBeRemoved(t *testing.T) {
+func TestApplyChanges_StopsWhenALeftoverCannotBeRemoved(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -88,12 +88,12 @@ func TestApply_StopsWhenALeftoverCannotBeRemoved(t *testing.T) {
 
 	before := snapshot(t, h.Root())
 
-	if _, err := s.Apply(t.Context(), gdOn(), ApplyOptions{}); err == nil {
-		t.Errorf("Apply(gd on) with a leftover held open error = nil, want the error of the cleanup")
+	if _, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{}); err == nil {
+		t.Errorf("ApplyChanges(gd on) with a leftover held open error = nil, want the error of the cleanup")
 	}
 
 	if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
-		t.Errorf("Apply(gd on) changed the files (-before +after):\n%s", diff)
+		t.Errorf("ApplyChanges(gd on) changed the files (-before +after):\n%s", diff)
 	}
 }
 

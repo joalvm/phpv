@@ -229,7 +229,7 @@ directive_unknown = "no layer sets %s and PHP %s does not know it"
 directive_unknown_hint = "Check the spelling, or turn on the extension that adds the directive"
 
 # %s is the minor version, like 8.5.
-php_failed = "PHP %s did not run to read its settings"
+php_failed = "PHP %s did not run to read its modules and settings"
 php_failed_hint = "Run the php.exe of that version by hand to see what it prints, or install the version again"
 
 no_editor = "there is no text editor to open the layer in"

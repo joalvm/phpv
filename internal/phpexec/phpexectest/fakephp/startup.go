@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -23,6 +24,11 @@ type message struct {
 // PHP 8.5.13. Each build of a test is the same program, so this file is
 // what tells one build from another.
 const builtInFile = "fakephp-built-in.txt"
+
+// leftOutFile is the name of the file beside php.exe whose lines are the
+// modules of PHP 8.5.13 that a test leaves out of that PHP, like Zend
+// OPcache for a build where opcache is a DLL.
+const leftOutFile = "fakephp-left-out.txt"
 
 // started is what PHP has once it starts: the modules it loaded and the
 // errors it raised on the way.
@@ -46,7 +52,12 @@ const (
 // then raises the errors that a test forces with phpv_test.startup_error
 // and phpv_test.deprecated.
 func (c config) startup(phpDir string) started {
-	s := started{modules: append(builtinModules(), readBuiltIn(phpDir)...), zendModules: builtinZendModules()}
+	leftOut := readModules(phpDir, leftOutFile)
+
+	s := started{
+		modules:     append(without(builtinModules(), leftOut), readModules(phpDir, builtInFile)...),
+		zendModules: without(builtinZendModules(), leftOut),
+	}
 	extDir := c.value("extension_dir")
 
 	for _, name := range c.zendExtensions {
@@ -209,10 +220,15 @@ func number(value string) int {
 	return n
 }
 
-// readBuiltIn returns the modules that the file builtInFile in phpDir
+// without returns names but for the ones that left lists.
+func without(names, left []string) []string {
+	return slices.DeleteFunc(slices.Clone(names), func(name string) bool { return slices.Contains(left, name) })
+}
+
+// readModules returns the modules that the file called name in phpDir
 // lists, one on each line, and none when the file is missing.
-func readBuiltIn(phpDir string) []string {
-	data, err := os.ReadFile(filepath.Join(phpDir, builtInFile))
+func readModules(phpDir, name string) []string {
+	data, err := os.ReadFile(filepath.Join(phpDir, name))
 	if err != nil {
 		return nil
 	}
@@ -220,8 +236,8 @@ func readBuiltIn(phpDir string) []string {
 	var modules []string
 
 	for _, line := range strings.Split(string(data), "\n") {
-		if name := strings.TrimSpace(line); name != "" {
-			modules = append(modules, name)
+		if module := strings.TrimSpace(line); module != "" {
+			modules = append(modules, module)
 		}
 	}
 

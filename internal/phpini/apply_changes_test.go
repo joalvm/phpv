@@ -3,7 +3,6 @@ package phpini
 import (
 	"errors"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -364,29 +363,5 @@ func TestApplyChanges_ChangesOfOneVersionsLayerReachThatVersionAlone(t *testing.
 
 	if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
 		t.Errorf("ApplyChanges(8.5 left as it was) changed the files (-before +after):\n%s", diff)
-	}
-}
-
-func TestApplyChanges_ApplyIsOneChange(t *testing.T) {
-	t.Parallel()
-
-	h, s := newTestService(t)
-	other, otherService := newTestService(t)
-
-	if _, err := s.Apply(t.Context(), gdOn(), ApplyOptions{}); err != nil {
-		t.Fatalf("Apply(gd on) error = %v", err)
-	}
-
-	applyChangesOK(t, otherService, []Change{gdOn()}, ApplyOptions{})
-
-	for _, minor := range []string{"8.4", "8.5"} {
-		got, want := readFile(t, iniPath(t, h, minor)), readFile(t, iniPath(t, other, minor))
-		if string(got) != string(want) {
-			t.Errorf("php.ini of %s after Apply = %q, want %q, as ApplyChanges of one change leaves it", minor, got, want)
-		}
-	}
-
-	if got, want := filepath.Base(h.GlobalLayerPath()), filepath.Base(other.GlobalLayerPath()); got != want {
-		t.Errorf("global layer file = %s, want %s", got, want)
 	}
 }

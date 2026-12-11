@@ -1,0 +1,8 @@
+omitido   Ninguna versión de PHP está activa.
+omitido   El lanzador de Composer no está instalado.
+problema  El lanzador de Composer no existe: <root>/bin/composer.exe.
+          Ejecuta phpv setup, con Composer cerrado.
+omitido   Ninguna versión de PHP está instalada.
+omitido   Ninguna versión de PHP está activa.
+omitido   Ninguna versión de PHP está instalada.
+omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.

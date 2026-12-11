@@ -176,6 +176,7 @@ func TestRun_BadUsage(t *testing.T) {
 		{name: "option_without_its_value", args: []string{"-n", "-m", "-c"}, code: 1},
 		{name: "neither_modules_nor_code", args: []string{"-n"}, code: 1},
 		{name: "both_modules_and_code", args: []string{"-n", "-m", "-r", "echo 1;"}, code: 1},
+		{name: "both_modules_and_the_files_it_reads", args: []string{"-n", "-m", "--ini"}, code: 1},
 		{name: "code_the_fake_does_not_answer", args: []string{"-n", "-r", "phpinfo();"}, code: 255},
 	}
 

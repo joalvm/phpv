@@ -253,3 +253,63 @@ func TestRun_ModulesListTheOnesThatAFileBesideThePHPBuildsIn(t *testing.T) {
 		t.Errorf("php -n -m = %q, want no blank line for the blank line of the file", stdout.String())
 	}
 }
+
+func TestRun_ModulesLeaveOutTheOnesThatAFileBesideThePHPLacks(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	// The file names a module that the build has, one that it has not, and
+	// one that the built-in file adds: only the first leaves the list.
+	if err := os.WriteFile(filepath.Join(dir, leftOutFile), []byte("Zend OPcache\n\nNot A Module\nredis\n"), 0o600); err != nil {
+		t.Fatalf("write %s: %v", leftOutFile, err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, builtInFile), []byte("redis\n"), 0o600); err != nil {
+		t.Fatalf("write %s: %v", builtInFile, err)
+	}
+
+	var stdout, stderr strings.Builder
+
+	code := run([]string{"-n", "-m"}, process{dir: dir}, &stdout, &stderr)
+
+	if code != 0 || stderr.String() != "" {
+		t.Fatalf("php -n -m = exit %d, stderr %q, want exit 0 and nothing on stderr", code, stderr.String())
+	}
+
+	if strings.Contains(stdout.String(), "OPcache") {
+		t.Errorf("php -n -m = %q, want it without Zend OPcache, in either list", stdout.String())
+	}
+
+	for _, line := range []string{"\nCore\n", "\nzlib\n", "\nredis\n"} {
+		if !strings.Contains(stdout.String(), line) {
+			t.Errorf("php -n -m = %q, want it to list %q", stdout.String(), strings.TrimSpace(line))
+		}
+	}
+}
+
+func TestRun_AZendExtensionOfTheIniReplacesTheModuleThatTheBuildLeftOut(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, leftOutFile), []byte("Zend OPcache\n"), 0o600); err != nil {
+		t.Fatalf("write %s: %v", leftOutFile, err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "php_opcache.dll"), nil, 0o600); err != nil {
+		t.Fatalf("write php_opcache.dll: %v", err)
+	}
+
+	ini := writeIni(t, "extension_dir = "+dir, "zend_extension = opcache")
+
+	var stdout, stderr strings.Builder
+
+	code := run([]string{"-c", ini, "-m"}, process{dir: dir}, &stdout, &stderr)
+	if code != 0 || stderr.String() != "" {
+		t.Fatalf("php -c php.ini -m = exit %d, stderr %q, want exit 0 and nothing on stderr", code, stderr.String())
+	}
+
+	if want := "\n[Zend Modules]\nopcache\n"; !strings.Contains(stdout.String(), want) {
+		t.Errorf("php -c php.ini -m with zend_extension = opcache = %q, want it to end with %q", stdout.String(), want)
+	}
+}

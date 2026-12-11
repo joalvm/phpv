@@ -1,0 +1,8 @@
+ok        PHP se ejecuta desde <root>/current/php.exe.
+ok        Composer se ejecuta desde <root>/bin/composer.exe.
+ok        El lanzador de Composer es el de phpv v0.2.0.
+ok        El Visual C++ Redistributable 14.44 sirve a todas las versiones de PHP instaladas.
+ok        PHP lee el php.ini de phpv: <root>/versions/8.5/php.ini.
+ok        Ningún php.ini se editó a mano.
+problema  composer.json no es JSON válido.
+          Corrige el archivo, o ejecuta composer validate para ver qué le pasa.

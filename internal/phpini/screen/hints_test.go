@@ -73,7 +73,7 @@ func hintCases() []hintCase {
 		{
 			"hint_php_failed",
 			&phpini.PHPError{Version: "8.5", Err: errors.New("no")},
-			[]string{"PHP 8.5 did not run to read its settings", "install the version again, then press ctrl+s again"},
+			[]string{"PHP 8.5 did not run to read its modules and settings", "install the version again, then press ctrl+s again"},
 			[]string{"o instala la versión otra vez, y pulsa ctrl+s otra vez"},
 		},
 		{

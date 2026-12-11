@@ -49,8 +49,9 @@ func NewUserEnv(subkey string) UserEnv {
 // the order given, and reports whether it wrote. The PATH is read raw and
 // written back as REG_EXPAND_SZ, so the variables of the other entries,
 // like %USERPROFILE%, stay unexpanded, and its empty entries are dropped.
-// An entry names the same folder as a dir when both match without case
-// and without a trailing \, once their variables are expanded.
+// An entry names the same folder as a dir when both match without case,
+// without a trailing \ and without double quotes, once their variables are
+// expanded.
 func (e UserEnv) PrependPath(dirs ...string) (bool, error) {
 	return e.changePath(func(entries []string) ([]string, bool) {
 		var front []string
@@ -92,6 +93,17 @@ func (e UserEnv) PathEntries() (entries []string, err error) {
 	defer func() { err = errors.Join(err, key.Close()) }()
 
 	return readPath(key)
+}
+
+// HasPathFolder reports whether an entry of the user PATH names the
+// folder dir, as PrependPath compares them, and writes nothing.
+func (e UserEnv) HasPathFolder(dir string) (bool, error) {
+	entries, err := e.PathEntries()
+	if err != nil {
+		return false, err
+	}
+
+	return e.hasFolder(entries, dir), nil
 }
 
 // SetVariable saves the user variable name as REG_EXPAND_SZ, like the
@@ -227,9 +239,10 @@ func (e UserEnv) hasFolder(entries []string, dir string) bool {
 }
 
 // folderKey is what two entries that name the same folder share, but for
-// case: their variables expanded and no trailing \.
+// case: no double quote, which Windows drops when it reads the PATH, their
+// variables expanded and no trailing \.
 func (e UserEnv) folderKey(entry string) string {
-	return filepath.Clean(e.expand(entry))
+	return filepath.Clean(e.expand(strings.ReplaceAll(entry, `"`, "")))
 }
 
 // splitPathList splits a PATH at ; and drops its empty entries.

@@ -1,0 +1,131 @@
+# Texts of phpv doctor, the command that reports why PHP or Composer may not
+# run as phpv sets them up. The text of a line has no final period: the
+# command adds it.
+
+doctor_short = "Report what keeps PHP or Composer from running right"
+doctor_long = "phpv doctor runs its checks in order and prints one line for each: ok, problem or skipped, and what the check found. A problem adds a line that says how to fix it. The checks tell which php and which composer a terminal runs, and name any that runs before the one of phpv; whether the Composer launcher is there and up to date; whether the installed versions have the VC++ runtime that they need; which php.ini PHP reads, and whether a php.ini was edited by hand; and which extensions the composer.json or composer.lock of the current folder asks for that PHP does not load. phpv doctor only reads: it changes nothing, and it fixes nothing, but names the command that does. It exits with code 1 when a check finds a problem, and with 0 otherwise."
+
+# The words that start each line of the report, one per result. Keep them
+# short: the report pads them to the longest.
+ok = "ok"
+problem = "problem"
+skipped = "skipped"
+
+# The reasons for a skipped check.
+no_active_version = "No PHP version is active"
+no_launcher = "The Composer launcher is not installed"
+no_versions = "No PHP version is installed"
+no_project = "The working folder has neither composer.json nor composer.lock"
+# %s is the version of this phpv, like (devel).
+not_a_release = "The version of this phpv, %s, is not a release, so the launcher is not compared"
+
+# %s is the path of the php.exe of the active version, the one that this
+# terminal runs.
+php_in_path_ok = "PHP runs from %s"
+# %s is the paths of the php programs that this terminal finds before the PHP
+# of phpv, in the order it tries them, separated by commas.
+php_in_path_other = "Another PHP runs before the one of phpv: %s"
+php_in_path_other_hint = "Remove the folder of that PHP from the PATH, or uninstall that PHP; the system PATH needs an administrator to change it"
+# %s is the path of the php.exe of the active version, which the PATH of this
+# terminal does not find.
+php_in_path_none = "The PATH of this terminal does not find the PHP of phpv: %s"
+php_in_path_none_new_terminal = "The user PATH already has the current folder of phpv: open a new terminal"
+php_in_path_none_setup = "Run phpv setup, then open a new terminal"
+# %s is the entry of the PATH of this terminal, as written, with a
+# %VARIABLE% that Windows did not expand: no shell expands it, so the entry
+# finds no program.
+php_in_path_unexpanded = "The PATH of this terminal does not find the PHP of phpv: Windows did not expand its entry %s, and a shell does not either"
+# %s is the current folder of phpv, written in full.
+php_in_path_unexpanded_hint = "Write that entry in full, %s, in the user PATH, then open a new terminal"
+
+# %s is the path of composer.exe, the launcher of phpv, which this terminal
+# runs.
+composer_in_path_ok = "Composer runs from %s"
+# %s is the paths of the composer programs that this terminal finds before the
+# launcher of phpv, in the order it tries them, separated by commas.
+composer_in_path_other = "Another Composer runs before the one of phpv: %s"
+composer_in_path_other_hint = "Remove the folder of that Composer from the PATH, or uninstall it; the system PATH needs an administrator to change it. Composer-Setup puts its composer.bat in the system PATH, and its uninstaller removes it"
+# %s is the path of composer.exe, which the PATH of this terminal does not
+# find.
+composer_in_path_none = "The PATH of this terminal does not find the Composer of phpv: %s"
+composer_in_path_none_new_terminal = "The user PATH already has the bin folder of phpv: open a new terminal"
+composer_in_path_none_setup = "Run phpv setup, then open a new terminal"
+# %s is the entry of the PATH of this terminal, as written, with a
+# %VARIABLE% that Windows did not expand: no shell expands it, so the entry
+# finds no program.
+composer_in_path_unexpanded = "The PATH of this terminal does not find the Composer of phpv: Windows did not expand its entry %s, and a shell does not either"
+# %s is the bin folder of phpv, written in full.
+composer_in_path_unexpanded_hint = "Write that entry in full, %s, in the user PATH, then open a new terminal"
+
+# %s is the version of this phpv, like v0.2.0, which wrote the launcher.
+launcher_ok = "The Composer launcher is the one of phpv %s"
+# %s is the path of composer.exe, which does not exist.
+launcher_missing = "The Composer launcher does not exist: %s"
+# The first %s is the path of the file that says which phpv wrote the
+# launcher, the second the text that file holds between double quotes, empty
+# when the file does not exist, and the third the version of this phpv, like
+# v0.2.0.
+launcher_stale = "The Composer launcher is not the one of this phpv: %s holds %q, and this phpv is %s"
+launcher_hint = "Run phpv setup, with Composer closed"
+
+# %s is the VC++ runtime that Windows has, like 14.44, which serves every PHP.
+vc_runtime_ok = "The Visual C++ Redistributable %s serves every installed PHP"
+# The runtime that Windows has, like 14.38, the newest runtime that the
+# versions need, like 14.40, and the minor versions that need a newer one than
+# Windows has, like 8.4, 8.5, separated by commas.
+vc_runtime_old = "Windows has the Visual C++ Redistributable %s, and PHP needs %s or newer in these versions: %s"
+# The newest runtime that the versions need, like 14.40, and the minor
+# versions that need one, like 8.4, 8.5, separated by commas.
+vc_runtime_missing = "Windows has no Visual C++ Redistributable, and PHP needs %s or newer in these versions: %s"
+# %s is the URL of the installer of the VC++ runtime.
+vc_runtime_hint = "Install the latest Visual C++ Redistributable from %s"
+
+# %s is the php.ini of phpv for the active version, which PHP reads.
+php_ini_read_ok = "PHP reads the php.ini of phpv: %s"
+# The first %s is the php.ini that PHP reads, and the second the php.ini of
+# phpv for the active version, which it does not read.
+php_ini_read_other = "PHP reads %s, not the php.ini of phpv: %s"
+# %s is the value of the environment variable PHPRC, the folder where PHP looks
+# first for its php.ini.
+php_ini_read_phprc_hint = "PHPRC is set to %s, so PHP reads the php.ini there: unset PHPRC"
+php_ini_read_registry_hint = "PHPRC is not set, so the value IniFilePath below HKEY_LOCAL_MACHINE\\SOFTWARE\\PHP may name the folder of that php.ini: delete that value"
+# %s is the php.ini of phpv for the active version, which does not exist.
+php_ini_read_none = "PHP reads no php.ini; the one of phpv would be %s"
+php_ini_read_none_hint = "Run phpv config and press ctrl+s: it writes the php.ini of every version"
+# %s is the .ini files that PHP parses besides its php.ini, in the order it
+# reads them, separated by commas.
+php_ini_read_scan = "PHP also parses these .ini files: %s"
+# %s is the folders that PHP_INI_SCAN_DIR names, or the ones that PHP scans.
+php_ini_read_scan_hint = "PHP scans %s for them: unset the environment variable PHP_INI_SCAN_DIR"
+# The first %s is the active minor version, like 8.5, and the second the lines
+# that PHP printed, separated by semicolons.
+php_not_starting = "The PHP of version %s does not start: %s"
+# The first %s is the active minor version, like 8.5, and the second the code
+# that PHP exited with, in hexadecimal, like C0000135, when it printed nothing.
+php_not_starting_code = "The PHP of version %s does not start: it printed nothing and exited with the code 0x%X"
+php_not_starting_hint = "Run php --version in a terminal to see why, and check the Visual C++ Redistributable"
+
+php_ini_edited_ok = "No php.ini was edited by hand"
+# %s is the minor versions whose php.ini was edited by hand, like 8.4, 8.5,
+# separated by commas.
+php_ini_edited = "The php.ini of these versions was edited by hand: %s"
+php_ini_edited_hint = "Run phpv ini import to keep the edits in a layer; the next change that rewrites a php.ini needs --force, which discards them"
+
+# %s is the active minor version, like 8.5. It also serves a project that asks
+# for no extension.
+project_extensions_ok = "PHP %s loads every extension that the project asks for"
+# The first %s is the active minor version, like 8.5, and the second the
+# extensions of the project that it does not load and has a DLL for, like
+# mbstring, separated by commas.
+project_extensions_missing = "PHP %s does not load these extensions of the project: %s"
+project_extensions_sync_hint = "Run phpv ext sync to turn them on"
+# The first %s is the active minor version, like 8.5, and the second the
+# extensions of the project that it does not load and has no DLL for, like
+# redis, separated by commas.
+project_extensions_pecl = "PHP %s has no DLL for these extensions of the project: %s"
+project_extensions_pecl_hint = "They need PECL, which phpv does not install yet: put the php_<name>.dll of each in the ext folder of that version, then run phpv ext sync"
+# The first %s is the active minor version, like 8.5, the second the extensions
+# that it does not load and has a DLL for, and the third those that it does not
+# load and has no DLL for, each separated by commas.
+project_extensions_both = "PHP %s does not load these extensions of the project: %s; and it has no DLL for these: %s"
+project_extensions_both_hint = "Run phpv ext sync to turn on the first ones; the others need PECL, which phpv does not install yet"

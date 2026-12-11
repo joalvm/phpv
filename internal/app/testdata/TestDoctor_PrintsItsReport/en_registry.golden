@@ -1,0 +1,8 @@
+ok       PHP runs from <root>/current/php.exe.
+ok       Composer runs from <root>/bin/composer.exe.
+ok       The Composer launcher is the one of phpv v0.2.0.
+ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
+problem  PHP reads <tmp>/registry php/php.ini, not the php.ini of phpv: <root>/versions/8.5/php.ini.
+         PHPRC is not set, so the value IniFilePath below HKEY_LOCAL_MACHINE/SOFTWARE/PHP may name the folder of that php.ini: delete that value.
+ok       No php.ini was edited by hand.
+skipped  The working folder has neither composer.json nor composer.lock.

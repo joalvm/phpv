@@ -208,7 +208,7 @@ func TestIniCommands_ListReportsItsUsageAndItsErrors(t *testing.T) {
 	}{
 		{name: "two_arguments", args: []string{"ini", "list", "a", "b"}, exit: 2, text: `the number of arguments of "phpv ini list" must be at most 1`},
 		{name: "not_installed", args: []string{"ini", "list", "--php", "8.3"}, exit: 1, text: "PHP 8.3 is not installed"},
-		{name: "php_failed", args: []string{"ini", "list", "--changed"}, exit: 1, text: "PHP 8.5 did not run to read its settings"},
+		{name: "php_failed", args: []string{"ini", "list", "--changed"}, exit: 1, text: "PHP 8.5 did not run to read its modules and settings"},
 	}
 
 	for _, tc := range tests {

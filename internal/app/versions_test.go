@@ -159,6 +159,21 @@ func (m machine) withEnv(name, value string) machine {
 	return m
 }
 
+// environOf returns the variables of env as name=value entries, in name
+// order. It is never empty, which a process takes for its parent's
+// environment: the real one never reaches a PHP that a test starts.
+func environOf(env map[string]string) []string {
+	entries := []string{"PHPV_TESTING=1"}
+
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		if env[name] != "" {
+			entries = append(entries, name+"="+env[name])
+		}
+	}
+
+	return entries
+}
+
 // run runs phpv with args on the machine.
 func (m machine) run(args ...string) run {
 	env := map[string]string{"PHPV_HOME": m.root, "PATH": m.path, "PHPV_LANG": m.lang}
@@ -174,6 +189,7 @@ func (m machine) run(args ...string) run {
 		Stdin:           strings.NewReader(""),
 		StdoutColor:     m.color,
 		Getenv:          func(name string) string { return env[name] },
+		Environ:         func() []string { return environOf(env) },
 		ProductVersion:  readPatch,
 		CheckVCRuntime:  windows.checkVCRuntime,
 		VerifySignature: windows.verifySignature,
