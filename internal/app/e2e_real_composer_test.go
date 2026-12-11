@@ -13,12 +13,14 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/phpexec"
 )
 
 // minPharSize is the least size of a composer.phar, which weighs about
@@ -174,4 +176,120 @@ func readPhar(t *testing.T, path string) []byte {
 	}
 
 	return data
+}
+
+// laravelProject are the files of a project like a Laravel one: ctype, json
+// and tokenizer, which every PHP builds in; fileinfo, mbstring and openssl,
+// which the builds have as DLLs; and redis, which no official build has.
+func laravelProject() map[string]string {
+	return map[string]string{
+		"composer.json": `{"require": {"php": "^8.2", "ext-mbstring": "*", "ext-openssl": "*"}}`,
+		"composer.lock": `{
+    "packages": [{"name": "laravel/framework", "require": {"php": "^8.2", "ext-ctype": "*", "ext-json": "*", "ext-tokenizer": "*"}}],
+    "packages-dev": [{"name": "predis/predis", "require": {"ext-redis": "*"}}],
+    "platform": {"php": "^8.2", "ext-fileinfo": "*"},
+    "platform-dev": []
+}`,
+	}
+}
+
+// TestRealPHP_ExtSyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL
+// does not call t.Parallel: it shares the folder of cached zips with the
+// other real tests, and two of them cannot fill or tidy it at once.
+func TestRealPHP_ExtSyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv ñandú")
+	project := t.TempDir()
+
+	// A global layer that turns on only curl leaves fileinfo, mbstring and
+	// openssl for the sync.
+	if err := os.MkdirAll(filepath.Join(root, "config"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(root, "config", "global.toml"), []byte("[extensions]\ncurl = true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, content := range laravelProject() {
+		if err := os.WriteFile(filepath.Join(project, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	phpv := realPHPVIn(t, root, startZipCache(t), project)
+	installReal(t, phpv, root, "8.4", true)
+	installReal(t, phpv, root, "8.5", false)
+
+	needing := []string{"fileinfo", "mbstring", "openssl"}
+	assertListed(t, root, nil, needing)
+
+	// A dry run says what the sync would do, and writes nothing.
+	assertDocument(t, phpv, []string{"ext", "sync", "--dry-run"}, syncDocument(true, needing, nil, nil))
+	assertListed(t, root, nil, needing)
+
+	assertDocument(t, phpv, []string{"ext", "sync"}, syncDocument(false, needing, nil, []string{"8.4", "8.5"}))
+	assertListed(t, root, needing, nil)
+
+	// The second run has nothing left to change, and writes no php.ini.
+	assertDocument(t, phpv, []string{"ext", "sync"}, syncDocument(false, nil, needing, nil))
+}
+
+// syncDocument returns the document of phpv ext sync in the project of
+// laravelProject, with PHP 8.4 and 8.5 installed: the names that it turned
+// on, those that stayed as they were, and the versions whose php.ini it
+// wrote. Of the names that the project requires, three are built in, and
+// redis is in no build.
+func syncDocument(dryRun bool, changed, unchanged, written []string) map[string]any {
+	changes := []any{}
+	for _, name := range changed {
+		changes = append(changes, map[string]any{"kind": "extension", "name": name, "value": "on"})
+	}
+
+	versions := []any{}
+	for _, minor := range written {
+		versions = append(versions, map[string]any{"version": minor, "written": true, "skipped": []any{}})
+	}
+
+	return map[string]any{
+		"layer": "global", "changed": changes, "unchanged": toAny(unchanged), "versions": versions, "notices": []any{},
+		"dry_run": dryRun, "built_in": []any{"ctype", "json", "tokenizer"},
+		"needs_pecl": []any{map[string]any{"name": "redis", "versions": []any{"8.4", "8.5"}}},
+	}
+}
+
+// toAny returns values as the []any that a JSON document decodes to.
+func toAny(values []string) []any {
+	out := make([]any, 0, len(values))
+	for _, value := range values {
+		out = append(out, value)
+	}
+
+	return out
+}
+
+// assertListed fails the test unless php -m of each PHP in root, with its
+// php.ini, lists each of listed and none of absent.
+func assertListed(t *testing.T, root string, listed, absent []string) {
+	t.Helper()
+
+	for _, minor := range []string{"8.4", "8.5"} {
+		folder := filepath.Join(root, "versions", minor)
+
+		modules, err := phpexec.New(filepath.Join(folder, "php.exe")).Modules(t.Context(), filepath.Join(folder, "php.ini"))
+		if err != nil {
+			t.Fatalf("php -m in %s: %v", folder, err)
+		}
+
+		for _, name := range listed {
+			if !slices.Contains(modules, name) {
+				t.Errorf("php -m of PHP %s lacks %s, want it listed; it lists %v", minor, name, modules)
+			}
+		}
+
+		for _, name := range absent {
+			if slices.Contains(modules, name) {
+				t.Errorf("php -m of PHP %s lists %s, want it absent", minor, name)
+			}
+		}
+	}
 }

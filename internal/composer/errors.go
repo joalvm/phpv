@@ -59,3 +59,32 @@ type releasesError struct {
 func (e *releasesError) Error() string {
 	return fmt.Sprintf("%s breaks the rules of the release list: %s", e.url, e.reason)
 }
+
+// projectMissingError reports a folder with neither composer.json nor
+// composer.lock, which names the extensions of a project.
+type projectMissingError struct {
+	dir string
+}
+
+// Error names the folder.
+func (e *projectMissingError) Error() string {
+	return fmt.Sprintf("%s holds neither composer.json nor composer.lock", e.dir)
+}
+
+// projectInvalidError reports a file of a project that is not valid JSON:
+// file is its name, composer.json or composer.lock, and err what the
+// decoder said.
+type projectInvalidError struct {
+	file string
+	err  error
+}
+
+// Error names the file and the cause.
+func (e *projectInvalidError) Error() string {
+	return fmt.Sprintf("%s is not valid JSON: %v", e.file, e.err)
+}
+
+// Unwrap returns the error of the decoder.
+func (e *projectInvalidError) Unwrap() error {
+	return e.err
+}

@@ -44,3 +44,11 @@ no_active_version_hint = "Choose one with phpv use, like phpv use 8.5"
 # %s is the path of the php.exe of the active version.
 php_failed = "%s did not start"
 php_failed_hint = "Run it by hand to see what it prints, or install that version again with phpv install"
+
+# %s is the folder where phpv looked for composer.json and composer.lock.
+composer_json_missing = "no composer.json or composer.lock in %s"
+composer_json_missing_hint = "Run the command in the folder of a PHP project"
+
+# %s is the file that is not valid JSON: composer.json or composer.lock.
+composer_json_invalid = "%s is not valid JSON"
+composer_json_invalid_hint = "Fix the file, or run composer validate to see what is wrong with it"

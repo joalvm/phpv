@@ -18,6 +18,12 @@ type message struct {
 	text string
 }
 
+// builtInFile is the name of the file beside php.exe whose lines are the
+// modules that a test builds into that PHP, besides the modules of
+// PHP 8.5.13. Each build of a test is the same program, so this file is
+// what tells one build from another.
+const builtInFile = "fakephp-built-in.txt"
+
 // started is what PHP has once it starts: the modules it loaded and the
 // errors it raised on the way.
 type started struct {
@@ -40,7 +46,7 @@ const (
 // then raises the errors that a test forces with phpv_test.startup_error
 // and phpv_test.deprecated.
 func (c config) startup(phpDir string) started {
-	s := started{modules: builtinModules(), zendModules: builtinZendModules()}
+	s := started{modules: append(builtinModules(), readBuiltIn(phpDir)...), zendModules: builtinZendModules()}
 	extDir := c.value("extension_dir")
 
 	for _, name := range c.zendExtensions {
@@ -201,4 +207,23 @@ func number(value string) int {
 	}
 
 	return n
+}
+
+// readBuiltIn returns the modules that the file builtInFile in phpDir
+// lists, one on each line, and none when the file is missing.
+func readBuiltIn(phpDir string) []string {
+	data, err := os.ReadFile(filepath.Join(phpDir, builtInFile))
+	if err != nil {
+		return nil
+	}
+
+	var modules []string
+
+	for _, line := range strings.Split(string(data), "\n") {
+		if name := strings.TrimSpace(line); name != "" {
+			modules = append(modules, name)
+		}
+	}
+
+	return modules
 }

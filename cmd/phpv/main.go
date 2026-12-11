@@ -23,6 +23,7 @@ func main() {
 	os.Exit(app.Run(app.Deps{
 		Args:            os.Args[1:],
 		Executable:      executable,
+		Getwd:           os.Getwd,
 		Stdout:          os.Stdout,
 		Stderr:          os.Stderr,
 		Stdin:           os.Stdin,

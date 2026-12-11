@@ -4,9 +4,11 @@
 # install and update included.
 
 ext_short = "Lista las extensiones y cambia lo que dice cada capa de ellas"
-ext_long = "phpv ext list muestra qué extensiones activa o desactiva cada capa y qué versiones las tienen. phpv ext enable y phpv ext disable lo cambian en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. phpv ext reset saca una extensión de la capa, de modo que vuelve a seguir la capa más débil. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
+ext_long = "phpv ext list muestra qué extensiones activa o desactiva cada capa y qué versiones las tienen. phpv ext enable y phpv ext disable lo cambian en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. phpv ext reset saca una extensión de la capa, de modo que vuelve a seguir la capa más débil. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. phpv ext sync activa lo que piden los archivos de Composer de un proyecto."
 flag_php = "Limita el comando a esta versión `menor`, como 8.5"
 flag_force = "Sobrescribe un php.ini editado a mano"
+# La opción de phpv ext sync que no escribe nada.
+flag_dry_run = "No escribe nada: dice qué cambiaría el comando"
 flag_changed = "Solo las directivas que fija una capa"
 
 ext_list_short = "Lista las extensiones de cada capa"
@@ -59,6 +61,9 @@ ext_disable_long = "phpv ext disable gd desactiva gd en la capa global. Con --ph
 ext_reset_short = "Hace que las extensiones vuelvan a seguir la capa más débil"
 ext_reset_long = "phpv ext reset gd quita gd de la capa, así que sigue la capa inferior: la capa global, para la capa de una versión, y los DLL que trae la compilación, para la capa global."
 
+ext_sync_short = "Activa las extensiones que pide un proyecto"
+ext_sync_long = "phpv ext sync lee composer.json y composer.lock de la carpeta actual, y activa toda ext-* que el proyecto pide y que PHP no trae integrada, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión. Una extensión que toda versión de destino trae integrada no necesita DLL, así que sync la deja fuera. Una extensión para la que una versión no tiene DLL necesita PECL, que phpv aún no instala: sync dice qué versiones no la tienen, y el código de salida sigue en 0. Con --dry-run no se escribe nada y el resultado dice qué cambiaría. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
+
 # What a writing command says of the layer it changed.
 layer_global = "la capa global"
 # %s is the minor version, like 8.5.
@@ -74,6 +79,16 @@ changed_setting = "%s: valor \"%s\" en %s"
 unchanged = "%s: sin cambios en %s"
 # %s is each minor version whose php.ini was written, like 8.4, 8.5.
 regenerated = "php.ini regenerado: %s"
+
+# Las líneas de phpv ext sync tras los cambios. sync_none es todo el
+# resultado cuando el proyecto no pide ninguna extensión, y sync_nothing
+# cuando pide alguna pero ninguna queda por activar. El %s de
+# sync_built_in son las extensiones, como ctype, json, que toda versión de
+# destino trae integradas.
+sync_none = "El proyecto no pide ninguna extensión"
+sync_built_in = "integradas, sin DLL: %s"
+sync_dry_run = "Simulacro: no se escribió nada"
+sync_nothing = "Ninguna extensión que activar"
 
 # The base of a directive that no layer sets, as the layer of a sentence like
 # "set by the global layer".
@@ -96,6 +111,9 @@ notice_skipped = "PHP %s omite %s, que la capa global activa: su compilación no
 # The first %s is the minor version, like 8.5, and the second the
 # extension, like opcache.
 notice_dll_missing = "PHP %s no tiene php_%s.dll: su capa desactiva la extensión de todos modos."
+# El primer %s es la extensión, como redis, y el segundo las versiones
+# menores, como 8.4, 8.5, cuya compilación ni la trae integrada ni tiene su DLL.
+notice_needs_pecl = "%s no está en la compilación de PHP %s: necesita PECL, que phpv aún no instala"
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.
@@ -202,6 +220,9 @@ extension_dir_reserved_hint = "Cada versión carga sus extensiones de la carpeta
 
 no_active_version = "ninguna versión de PHP está activa"
 no_active_version_hint = "Elige una con phpv use, como phpv use 8.5, o indica una versión con --php"
+
+no_versions = "no hay ninguna versión de PHP instalada"
+no_versions_hint = "Instala una con phpv install, como phpv install 8.5"
 
 # The first %s is the directive, like memory_limit, and the second the
 # minor version, like 8.5, whose PHP does not know it.

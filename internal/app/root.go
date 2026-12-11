@@ -49,7 +49,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
-	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps))...)
+	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps), deps.Getwd)...)
 	root.AddCommand(composer.Commands(translator, out, composerService(deps))...)
 
 	return root

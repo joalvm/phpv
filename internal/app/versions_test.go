@@ -28,6 +28,10 @@ type machine struct {
 	downloadsURL string
 	composerURL  string
 
+	// project is the working folder of the run, where the files of a
+	// Composer project go.
+	project string
+
 	// windows is the VC++ runtime of the machine and its installer: one
 	// that serves every PHP when it is nil.
 	windows *vcWindows
@@ -65,7 +69,7 @@ func newMachine(t *testing.T, patches map[string]string) machine {
 		writePHP(t, filepath.Join(root, "versions", minor), patch)
 	}
 
-	return machine{root: root}
+	return machine{root: root, project: t.TempDir()}
 }
 
 // writePHP writes a php.exe into dir whose patch is patch. An empty patch
@@ -158,6 +162,7 @@ func (m machine) run(args ...string) run {
 		DownloadsURL:    m.downloadsURL,
 		ComposerURL:     m.composerURL,
 		Executable:      m.executable,
+		Getwd:           func() (string, error) { return m.project, nil },
 		VCRuntimeURL:    windows.url,
 		Download:        download.Options{Backoff: time.Millisecond},
 	}

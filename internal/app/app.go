@@ -33,6 +33,11 @@ type Deps struct {
 	// named composer is the launcher of Composer, not phpv.
 	Executable string
 
+	// Getwd returns the working folder, where phpv ext sync reads the
+	// files of a Composer project. cmd/phpv passes os.Getwd; a test, the
+	// folder of its project.
+	Getwd func() (string, error)
+
 	// Stdin is where a question reads its answer.
 	Stdin io.Reader
 

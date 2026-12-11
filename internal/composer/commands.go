@@ -64,6 +64,12 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *downloadError) console.UserError {
 			return userError("download_failed", []any{e.url})
 		}),
+		console.Typed(func(e *projectMissingError) console.UserError {
+			return userError("composer_json_missing", []any{e.dir})
+		}),
+		console.Typed(func(e *projectInvalidError) console.UserError {
+			return userError("composer_json_invalid", []any{e.file})
+		}),
 	}
 }
 

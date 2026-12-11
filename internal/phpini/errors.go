@@ -229,6 +229,15 @@ func (e *NoActiveVersionError) Error() string {
 	return "no PHP version is active"
 }
 
+// NoVersionsError is a command that works on the installed versions when
+// none is installed.
+type NoVersionsError struct{}
+
+// Error says no version is installed.
+func (e *NoVersionsError) Error() string {
+	return "no PHP version is installed"
+}
+
 // UnknownDirectiveError is a directive that no layer sets and that PHP
 // does not know, so there is no value to read.
 type UnknownDirectiveError struct {

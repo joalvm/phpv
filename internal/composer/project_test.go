@@ -1,0 +1,231 @@
+package composer
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
+
+// writeProject writes each of files, by name and content, into a new
+// folder, and returns the folder.
+func writeProject(t *testing.T, files map[string]string) string {
+	t.Helper()
+
+	dir := t.TempDir()
+
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+
+	return dir
+}
+
+func TestProjectExtensions_ReadsTheExtensionsOfEachFileOfTheProject(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{
+			name: "only_composer_json",
+			files: map[string]string{"composer.json": `{
+				"require": {"php": "^8.2", "ext-mbstring": "*", "laravel/framework": "^12.0"},
+				"require-dev": {"ext-xdebug": "*", "phpunit/phpunit": "^11"}
+			}`},
+			want: []string{"mbstring", "xdebug"},
+		},
+		{
+			name: "only_composer_lock",
+			files: map[string]string{"composer.lock": `{
+				"packages": [
+					{"name": "a/a", "require": {"php": ">=8.1", "ext-curl": "*", "ext-json": "*"}},
+					{"name": "b/b", "require": {"ext-openssl": "*"}}
+				],
+				"packages-dev": [
+					{"name": "c/c", "require": {"ext-pcov": "*"}}
+				],
+				"platform": {"php": "^8.2", "ext-gd": "*"},
+				"platform-dev": {"ext-intl": "*"}
+			}`},
+			want: []string{"curl", "gd", "intl", "json", "openssl", "pcov"},
+		},
+		{
+			name: "both_files_with_a_name_in_each",
+			files: map[string]string{
+				"composer.json": `{"require": {"ext-json": "*", "ext-redis": "*"}}`,
+				"composer.lock": `{"packages": [{"require": {"ext-json": "*", "ext-ctype": "*"}}], "platform": {"ext-redis": "*"}}`,
+			},
+			want: []string{"ctype", "json", "redis"},
+		},
+		{
+			name:  "a_name_that_repeats_in_one_file",
+			files: map[string]string{"composer.lock": `{"packages": [{"require": {"ext-json": "*"}}, {"require": {"ext-json": "^1"}}]}`},
+			want:  []string{"json"},
+		},
+		{
+			name:  "the_prefix_in_any_case",
+			files: map[string]string{"composer.json": `{"require": {"EXT-gd": "*", "Ext-Curl": "*", "eXt-ZIP": "*"}}`},
+			want:  []string{"curl", "gd", "zip"},
+		},
+		{
+			name:  "zend_opcache_is_opcache_the_name_of_its_dll",
+			files: map[string]string{"composer.json": `{"require": {"ext-zend-opcache": "*"}}`},
+			want:  []string{"opcache"},
+		},
+		{
+			name: "what_is_no_extension",
+			files: map[string]string{"composer.json": `{"require": {
+				"php": "^8.2", "php-64bit": "*", "lib-icu": "*", "lib-ext-fake": "*", "vendor/ext-json": "*",
+				"vendor/package": "*", "ext-": "*", "extension-json": "*"
+			}}`},
+			want: []string{},
+		},
+		{
+			name:  "extensions_with_underscore_and_digit",
+			files: map[string]string{"composer.json": `{"require": {"ext-pdo_mysql": "*", "ext-sqlite3": "*"}}`},
+			want:  []string{"pdo_mysql", "sqlite3"},
+		},
+		{
+			name: "empty_sections_as_php_writes_them",
+			files: map[string]string{
+				"composer.json": `{"require": [], "require-dev": null}`,
+				"composer.lock": `{"packages": [], "packages-dev": null, "platform": [], "platform-dev": []}`,
+			},
+			want: []string{},
+		},
+		{
+			name:  "sections_of_the_other_file_do_not_count",
+			files: map[string]string{"composer.json": `{"platform": {"ext-gd": "*"}, "packages": [{"require": {"ext-curl": "*"}}]}`},
+			want:  []string{},
+		},
+		{
+			name:  "a_package_without_requirements",
+			files: map[string]string{"composer.lock": `{"packages": [{"name": "a/a"}, "text", {"require": {"ext-zip": "*"}}]}`},
+			want:  []string{"zip"},
+		},
+		{
+			name:  "a_file_that_is_null",
+			files: map[string]string{"composer.json": `null`, "composer.lock": `{"platform": {"ext-gd": "*"}}`},
+			want:  []string{"gd"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := ProjectExtensions(writeProject(t, tc.files))
+			if err != nil {
+				t.Fatalf("ProjectExtensions() error = %v, want none", err)
+			}
+
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("ProjectExtensions() (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestProjectExtensions_ASortedListWhateverTheOrderOfTheFiles(t *testing.T) {
+	t.Parallel()
+
+	dir := writeProject(t, map[string]string{
+		"composer.json": `{"require": {"ext-zip": "*", "ext-bcmath": "*", "ext-mbstring": "*"}}`,
+		"composer.lock": `{"packages": [{"require": {"ext-curl": "*"}}], "platform": {"ext-apcu": "*"}}`,
+	})
+
+	got, err := ProjectExtensions(dir)
+
+	want := []string{"apcu", "bcmath", "curl", "mbstring", "zip"}
+	if diff := cmp.Diff(want, got); err != nil || diff != "" {
+		t.Errorf("ProjectExtensions() = %v, %v, want the names sorted (-want +got):\n%s", got, err, diff)
+	}
+}
+
+func TestProjectExtensions_NeitherFileIsAnErrorThatNamesTheFolder(t *testing.T) {
+	t.Parallel()
+
+	dir := writeProject(t, map[string]string{"package.json": `{}`})
+
+	_, err := ProjectExtensions(dir)
+
+	missing, ok := errors.AsType[*projectMissingError](err)
+	if !ok || missing.dir != dir {
+		t.Errorf("ProjectExtensions(a folder with neither file) error = %v, want a *projectMissingError for %s", err, dir)
+	}
+}
+
+func TestProjectExtensions_AFileThatIsNotJSONIsAnErrorThatNamesIt(t *testing.T) {
+	t.Parallel()
+
+	valid := `{"require": {"ext-gd": "*"}}`
+
+	tests := []struct {
+		name  string
+		files map[string]string
+		file  string
+	}{
+		{name: "composer_json", files: map[string]string{"composer.json": `{"require": `, "composer.lock": valid}, file: "composer.json"},
+		{name: "composer_lock", files: map[string]string{"composer.json": valid, "composer.lock": `not json`}, file: "composer.lock"},
+		{name: "only_composer_json", files: map[string]string{"composer.json": ``}, file: "composer.json"},
+		{name: "json_that_is_no_object", files: map[string]string{"composer.lock": `["ext-gd"]`}, file: "composer.lock"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := ProjectExtensions(writeProject(t, tc.files))
+
+			invalid, ok := errors.AsType[*projectInvalidError](err)
+			if !ok || invalid.file != tc.file || got != nil {
+				t.Errorf("ProjectExtensions() = %v, %v, want no names and a *projectInvalidError for %s", got, err, tc.file)
+			}
+		})
+	}
+}
+
+func TestProjectExtensions_AFileThatCannotBeReadIsNeitherMissingNorInvalid(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "composer.json"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := ProjectExtensions(dir)
+	if _, missing := errors.AsType[*projectMissingError](err); err == nil || missing {
+		t.Errorf("ProjectExtensions(composer.json is a folder) error = %v, want an error that is not a missing project", err)
+	}
+
+	if _, invalid := errors.AsType[*projectInvalidError](err); invalid {
+		t.Errorf("ProjectExtensions(composer.json is a folder) error = %v, want an error that is not an invalid file", err)
+	}
+}
+
+func TestExtensionName_ReadsAComposerNameAsTheNameOfItsDLL(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]string{
+		"gd":           "gd",
+		"GD":           "gd",
+		"zend-opcache": "opcache",
+		"Zend OPcache": "opcache",
+		"pdo_mysql":    "pdo_mysql",
+		"Core":         "core",
+		"Zend Foo":     "zend-foo",
+	}
+
+	for name, want := range tests {
+		if got := ExtensionName(name); got != want {
+			t.Errorf("ExtensionName(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

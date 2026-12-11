@@ -21,6 +21,8 @@ const (
 	flagPHP = "php"
 	// flagForce overwrites a php.ini edited by hand.
 	flagForce = "force"
+	// flagDryRun writes nothing and says what the command would change.
+	flagDryRun = "dry-run"
 )
 
 // runGroup is what a group of commands, ext or ini, runs: it prints its
@@ -41,15 +43,21 @@ type commands struct {
 
 	// service builds the Service when a command runs.
 	service func() (*Service, error)
+	// getwd returns the working folder, where phpv ext sync looks for the
+	// files of a Composer project.
+	getwd func() (string, error)
 }
 
 // Commands returns the groups of commands that read and change the
 // layers: ext, for the extensions, and ini, for the settings. Their texts
 // come from texts and their results go through out. service builds the
 // Service of a command when it runs, not before, so the help of phpv needs
-// no phpv folder.
-func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
-	c := commands{texts: texts, out: out, service: service}
+// no phpv folder. getwd returns the working folder, which phpv ext sync
+// reads the Composer files of.
+func Commands(
+	texts *i18n.Translator, out *console.Console, service func() (*Service, error), getwd func() (string, error),
+) []*cobra.Command {
+	c := commands{texts: texts, out: out, service: service, getwd: getwd}
 
 	return []*cobra.Command{c.ext(), c.ini()}
 }
@@ -100,16 +108,26 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *ReservedError) console.UserError {
 			return userError("extension_dir_reserved", []any{e.Directive})
 		}),
-		console.Typed(func(*NoActiveVersionError) console.UserError {
-			return userError("no_active_version", nil)
-		}),
 		console.Typed(func(e *UnknownDirectiveError) console.UserError {
 			return userError("directive_unknown", []any{e.Directive, e.Version})
 		}),
 		console.Typed(func(e *PHPError) console.UserError {
 			return userError("php_failed", []any{e.Version})
 		}),
-	}, editorErrors())
+	}, versionErrors(), editorErrors())
+}
+
+// versionErrors maps the errors of a command that needs a PHP version to
+// work on and finds none: no active one, or no installed one.
+func versionErrors() console.Table {
+	return console.Table{
+		console.Typed(func(*NoActiveVersionError) console.UserError {
+			return userError("no_active_version", nil)
+		}),
+		console.Typed(func(*NoVersionsError) console.UserError {
+			return userError("no_versions", nil)
+		}),
+	}
 }
 
 // editorErrors maps the errors of the text editor of phpv ini edit.
