@@ -1,0 +1,116 @@
+{
+  "versions": [
+    "8.4",
+    "8.5"
+  ],
+  "extensions": [
+    {
+      "name": "curl",
+      "global": "on",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "inherit"
+      },
+      "effective": {
+        "8.4": "on",
+        "8.5": "on"
+      }
+    },
+    {
+      "name": "fileinfo",
+      "global": "on",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "inherit"
+      },
+      "effective": {
+        "8.4": "on",
+        "8.5": "on"
+      }
+    },
+    {
+      "name": "gd",
+      "global": "on",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "off"
+      },
+      "effective": {
+        "8.4": "on",
+        "8.5": "off"
+      }
+    },
+    {
+      "name": "intl",
+      "global": "on",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "inherit"
+      },
+      "effective": {
+        "8.4": "on",
+        "8.5": "on"
+      }
+    },
+    {
+      "name": "mbstring",
+      "global": "on",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "inherit"
+      },
+      "effective": {
+        "8.4": "on",
+        "8.5": "on"
+      }
+    },
+    {
+      "name": "opcache",
+      "global": "inherit",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "inherit"
+      },
+      "effective": {
+        "8.4": "off",
+        "8.5": "missing"
+      }
+    },
+    {
+      "name": "openssl",
+      "global": "on",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "inherit"
+      },
+      "effective": {
+        "8.4": "on",
+        "8.5": "on"
+      }
+    },
+    {
+      "name": "sodium",
+      "global": "on",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "inherit"
+      },
+      "effective": {
+        "8.4": "on",
+        "8.5": "on"
+      }
+    },
+    {
+      "name": "zip",
+      "global": "on",
+      "layers": {
+        "8.4": "inherit",
+        "8.5": "inherit"
+      },
+      "effective": {
+        "8.4": "on",
+        "8.5": "on"
+      }
+    }
+  ]
+}

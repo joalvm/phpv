@@ -8,9 +8,14 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestMain(m *testing.M) {
+	// The fake editor of the tests of phpv ini edit is this binary, started
+	// again.
+	platformtest.RunIfFakeEditor()
+
 	flag.Bool("update", false, "rewrite the golden files of the tests")
 	m.Run()
 }
@@ -79,13 +84,18 @@ func TestRun_NilArgumentsNeverReadTheProcess(t *testing.T) {
 }
 
 // assertGolden compares got with testdata/<TestName>.golden, and rewrites
-// the file instead when the tests run with -update.
+// the file instead when the tests run with -update. A subtest has its file
+// in the folder of its test.
 func assertGolden(t *testing.T, got string) {
 	t.Helper()
 
 	name := filepath.Join("testdata", t.Name()+".golden")
 
 	if flag.Lookup("update").Value.String() == "true" {
+		if err := os.MkdirAll(filepath.Dir(name), 0o750); err != nil {
+			t.Fatalf("create the folder of %s: %v", name, err)
+		}
+
 		if err := os.WriteFile(name, []byte(got), 0o600); err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}

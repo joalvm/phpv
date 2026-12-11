@@ -80,6 +80,9 @@ func (e RemoveSetting) edit(path string, text []byte) ([]byte, error) {
 type ApplyOptions struct {
 	// Force overwrites a php.ini that was edited by hand, as --force asks.
 	Force bool
+	// only, when it is not nil, is the versions that Apply regenerates:
+	// refresh has already chosen them.
+	only []build
 }
 
 // ApplyResult is what Apply did in each version that the change affects.
@@ -109,12 +112,21 @@ type VersionResult struct {
 // rename fails, the other versions still get their php.ini, and Apply
 // returns its result with a *RenameError.
 func (s *Service) Apply(ctx context.Context, change Change, opts ApplyOptions) (ApplyResult, error) {
+	return withLock(ctx, s, func() (ApplyResult, error) { return s.apply(ctx, change, opts) })
+}
+
+// withLock runs work while it holds the lock of the phpv folder, and
+// returns what work returns. A release that fails joins its error to the
+// one of work.
+func withLock[T any](ctx context.Context, s *Service, work func() (T, error)) (T, error) {
 	lock, err := s.home.Lock(ctx)
 	if err != nil {
-		return ApplyResult{}, err
+		var none T
+
+		return none, err
 	}
 
-	result, err := s.apply(ctx, change, opts)
+	result, err := work()
 
 	if releaseErr := lock.Release(); releaseErr != nil {
 		return result, errors.Join(err, releaseErr)
@@ -135,6 +147,10 @@ func (s *Service) apply(ctx context.Context, change Change, opts ApplyOptions) (
 	path, versions, err := s.target(change.Version)
 	if err != nil {
 		return ApplyResult{}, err
+	}
+
+	if opts.only != nil {
+		versions = opts.only
 	}
 
 	edited, err := editLayer(path, change)

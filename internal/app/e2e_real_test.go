@@ -15,33 +15,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
-	"net/http"
-	"net/http/httptest"
-	"net/http/httputil"
-	"net/url"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/app"
-	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/platform"
 )
-
-// zipsVariable names the folder where the real end-to-end tests keep the
-// zips of the PHP builds between runs. Without it, nothing is cached.
-const zipsVariable = "PHPV_E2E_ZIPS"
 
 // realSettings is the [settings] table of the global layer of the real
 // end-to-end tests: one setting for each side of the spec's Rendering
@@ -70,13 +58,16 @@ type realBuild struct {
 	// built in, with no DLL in ext: phpv skips them with a notice, and
 	// php -m lists them all the same.
 	builtIn []string
+	// noGD is true for a build with no php_gd.dll in ext, which phpv
+	// skips for a layer that turns gd on.
+	noGD bool
 }
 
 // realBuilds returns what the real end-to-end tests know of the build of
 // each version they install.
 func realBuilds() map[string]realBuild {
 	return map[string]realBuild{
-		"7.4": {allErrors: 32767, builtIn: []string{"zip"}},
+		"7.4": {allErrors: 32767, builtIn: []string{"zip"}, noGD: true},
 		"8.4": {allErrors: 30719},
 		"8.5": {allErrors: 30719},
 	}
@@ -104,11 +95,7 @@ func TestRealPHP_InstallsSwitchesUpdatesAndUninstallsVersions(t *testing.T) {
 	writeRealLayer(t, root)
 
 	phpv := realPHPV(t, root, startZipCache(t))
-	patches := map[string]string{
-		"8.4": installReal(t, phpv, root, "8.4", true),
-		"8.5": installReal(t, phpv, root, "8.5", false),
-		"7.4": installReal(t, phpv, root, "7.4", false),
-	}
+	patches := installRealVersions(t, phpv, root)
 
 	assertDocument(t, phpv, []string{"use", "8.5"}, map[string]any{"minor": "8.5", "patch": patches["8.5"], "path_warning": "", "other_php": ""})
 
@@ -140,6 +127,315 @@ func TestRealPHP_InstallsSwitchesUpdatesAndUninstallsVersions(t *testing.T) {
 		map[string]any{"minor": "7.4", "patch": patches["7.4"], "active": false},
 		map[string]any{"minor": "8.5", "patch": patches["8.5"], "active": true},
 	}})
+}
+
+// TestRealPHP_ExtensionsTurnOnAndOffInTheLayersThatCarryThem does not call
+// t.Parallel: it shares the folder of cached zips with the other real
+// tests, and two of them cannot fill or tidy it at once.
+func TestRealPHP_ExtensionsTurnOnAndOffInTheLayersThatCarryThem(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv José")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	installRealVersions(t, phpv, root)
+
+	assertGD(t, root, map[string]bool{"7.4": false, "8.4": false, "8.5": false})
+
+	// The global layer reaches every version, and phpv skips gd in the
+	// one that has no php_gd.dll.
+	assertDocument(t, phpv, []string{"ext", "enable", "gd"}, writingOf("global", "on", "7.4", "8.4", "8.5"))
+	assertGD(t, root, map[string]bool{"7.4": false, "8.4": true, "8.5": true})
+
+	// The layer of 8.4 turns gd off there, and in no other version.
+	assertDocument(t, phpv, []string{"ext", "disable", "gd", "--php", "8.4"}, writingOf("8.4", "off", "8.4"))
+	assertGD(t, root, map[string]bool{"7.4": false, "8.4": false, "8.5": true})
+}
+
+// TestRealPHP_SettingsKeepTheCommentsAndOrderOfTheLayerFile does not call
+// t.Parallel, for the reason of the test above.
+func TestRealPHP_SettingsKeepTheCommentsAndOrderOfTheLayerFile(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv José")
+	layerFile := filepath.Join(root, "config", "global.toml")
+	layer := commentedLayer()
+
+	if err := os.MkdirAll(filepath.Dir(layerFile), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(layerFile, []byte(layer), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	installRealVersions(t, phpv, root)
+
+	// A directive of the layer changes where it is, and a new one goes at
+	// the end of its table, with every comment and every other line as it
+	// was.
+	for _, args := range [][]string{{"ini", "set", "memory_limit", "512M"}, {"ini", "set", "post_max_size", "20M"}} {
+		if got := phpv(args...); got.code != 0 {
+			t.Fatalf("phpv %s = exit %d, stderr %q, want exit 0", strings.Join(args, " "), got.code, got.stderr)
+		}
+	}
+
+	want := strings.Replace(layer, `memory_limit = "128M"`, `memory_limit = "512M"`, 1) + "post_max_size = \"20M\"\n"
+	if got, err := os.ReadFile(layerFile); err != nil || string(got) != want {
+		t.Errorf("the global layer after phpv ini set = %q, %v, want %q", got, err, want)
+	}
+
+	assertDocument(t, phpv, []string{"ini", "set", "memory_limit", "1G", "--php", "8.4"}, map[string]any{
+		"layer":     "8.4",
+		"changed":   []any{map[string]any{"kind": "setting", "name": "memory_limit", "value": "1G"}},
+		"unchanged": []any{},
+		"versions":  []any{map[string]any{"version": "8.4", "written": true, "skipped": []any{}}},
+		"notices":   []any{},
+	})
+
+	assertMemoryLimits(t, root, map[string]string{"8.4": "1G", "8.5": "512M", "7.4": "512M"})
+}
+
+// assertMemoryLimits fails the test unless PHP of each minor in root, with
+// its php.ini, reads memory_limit as want says and post_max_size as 20M.
+func assertMemoryLimits(t *testing.T, root string, want map[string]string) {
+	t.Helper()
+
+	for minor, memory := range want {
+		folder := filepath.Join(root, "versions", minor)
+
+		settings, err := phpexec.New(filepath.Join(folder, "php.exe")).Settings(t.Context(), filepath.Join(folder, "php.ini"))
+		if err != nil {
+			t.Fatalf("read the settings of PHP in %s: %v", folder, err)
+		}
+
+		if settings["memory_limit"] != memory || settings["post_max_size"] != "20M" {
+			t.Errorf("PHP %s reads memory_limit = %q and post_max_size = %q, want %q and %q",
+				minor, settings["memory_limit"], settings["post_max_size"], memory, "20M")
+		}
+	}
+}
+
+// TestRealPHP_ASettingThatBreaksPHPsStartupChangesNothing does not call
+// t.Parallel, for the reason of the test above.
+func TestRealPHP_ASettingThatBreaksPHPsStartupChangesNothing(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv José")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	installRealVersions(t, phpv, root)
+
+	before := map[string]string{"global.toml": readText(t, filepath.Join(root, "config", "global.toml"))}
+	for _, minor := range []string{"7.4", "8.4", "8.5"} {
+		before[minor] = readText(t, filepath.Join(root, "versions", minor, "php.ini"))
+	}
+
+	// date.timezone with a zone that does not exist makes PHP print a
+	// warning of its startup, and start all the same.
+	got := phpv("ini", "set", "date.timezone", "Foo/Bar")
+	if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, "PHP Startup") ||
+		!strings.Contains(got.stderr, "Invalid date.timezone value 'Foo/Bar'") {
+		t.Errorf("phpv ini set date.timezone Foo/Bar = %+v, want exit 1 and the PHP Startup line of PHP", got)
+	}
+
+	after := map[string]string{"global.toml": readText(t, filepath.Join(root, "config", "global.toml"))}
+	for _, minor := range []string{"7.4", "8.4", "8.5"} {
+		after[minor] = readText(t, filepath.Join(root, "versions", minor, "php.ini"))
+	}
+
+	if diff := cmp.Diff(before, after); diff != "" {
+		t.Errorf("the global layer and the php.ini of each version after a phpv ini set that PHP refused (-want +got):\n%s", diff)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "config", "8.5.toml")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("stat of a layer of 8.5 after a phpv ini set that PHP refused = %v, want none", err)
+	}
+}
+
+// TestRealPHP_AHandEditBlocksRegenerationUntilImportOrForce does not call
+// t.Parallel, for the reason of the test above.
+func TestRealPHP_AHandEditBlocksRegenerationUntilImportOrForce(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv José")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	installRealVersions(t, phpv, root)
+
+	ini := func(minor string) string { return filepath.Join(root, "versions", minor, "php.ini") }
+	edited := readText(t, ini("8.5")) + "extension=gd\nmemory_limit = 333M\n"
+
+	if err := os.WriteFile(ini("8.5"), []byte(edited), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// The hand edit stops a change, and leaves the php.ini as it is.
+	got := phpv("ini", "set", "post_max_size", "20M")
+	if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, "someone edited the php.ini of PHP 8.5 by hand") ||
+		!strings.Contains(got.stderr, "phpv ini import") || readText(t, ini("8.5")) != edited {
+		t.Errorf("phpv ini set post_max_size 20M after a hand edit = %+v, want exit 1 and the php.ini as it was edited", got)
+	}
+
+	assertImportKeepsTheEdits(t, phpv, root, edited)
+
+	if got := phpv("ini", "set", "post_max_size", "20M"); got.code != 0 {
+		t.Errorf("phpv ini set post_max_size 20M after phpv ini import = %+v, want exit 0", got)
+	}
+
+	assertForceOverwritesAHandEdit(t, phpv, root)
+}
+
+// assertForceOverwritesAHandEdit edits the php.ini of 8.4 by hand, runs a
+// change with --force, and fails the test unless the php.ini of 8.4 no
+// longer holds the edit.
+func assertForceOverwritesAHandEdit(t *testing.T, phpv func(args ...string) run, root string) {
+	t.Helper()
+
+	ini := filepath.Join(root, "versions", "8.4", "php.ini")
+	if err := os.WriteFile(ini, []byte(readText(t, ini)+"memory_limit = 444M\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := phpv("ini", "set", "post_max_size", "30M", "--force"); got.code != 0 {
+		t.Fatalf("phpv ini set post_max_size 30M --force = %+v, want exit 0", got)
+	}
+
+	if got := settingOf(t, root, "8.4", "memory_limit"); got == "444M" {
+		t.Errorf("PHP 8.4 reads the hand-edited memory_limit %q after --force, want phpv to have overwritten it", got)
+	}
+}
+
+// assertImportKeepsTheEdits runs phpv ini import after the hand edit of the
+// php.ini of 8.5, which edited holds, and fails the test unless PHP lists gd
+// and reads the hand-edited memory_limit, and the backup holds the edited
+// file.
+func assertImportKeepsTheEdits(t *testing.T, phpv func(args ...string) run, root, edited string) {
+	t.Helper()
+
+	backup := filepath.Join(root, "versions", "8.5", "php.ini.phpv-bak")
+	assertDocument(t, phpv, []string{"ini", "import"}, map[string]any{"versions": []any{map[string]any{
+		"version": "8.5",
+		"imported": []any{
+			map[string]any{"kind": "extension", "name": "gd", "value": "on"},
+			map[string]any{"kind": "setting", "name": "memory_limit", "value": "333M"},
+		},
+		"left_out": []any{},
+		"backup":   backup,
+		"written":  true,
+	}}})
+	assertGD(t, root, map[string]bool{"7.4": false, "8.4": false, "8.5": true})
+
+	if got := settingOf(t, root, "8.5", "memory_limit"); got != "333M" {
+		t.Errorf("PHP 8.5 reads memory_limit = %q after phpv ini import, want the hand-edited 333M", got)
+	}
+
+	if got := readText(t, backup); got != edited {
+		t.Errorf("php.ini.phpv-bak of 8.5 = %q, want the php.ini as it was edited: %q", got, edited)
+	}
+}
+
+// settingOf returns the value that the PHP of minor in root, with its
+// php.ini, reads for directive.
+func settingOf(t *testing.T, root, minor, directive string) string {
+	t.Helper()
+
+	folder := filepath.Join(root, "versions", minor)
+
+	settings, err := phpexec.New(filepath.Join(folder, "php.exe")).Settings(t.Context(), filepath.Join(folder, "php.ini"))
+	if err != nil {
+		t.Fatalf("read the settings of PHP in %s: %v", folder, err)
+	}
+
+	return settings[directive]
+}
+
+// commentedLayer returns a global layer that holds the extensions and the
+// settings of writeRealLayer, with comments of its own, and memory_limit as
+// its first setting.
+func commentedLayer() string {
+	var layer strings.Builder
+
+	layer.WriteString("# The layer of every PHP of mine.\n\n[extensions]\n# the ones I always need\n")
+
+	for _, extension := range realExtensions() {
+		fmt.Fprintf(&layer, "%s = true\n", extension)
+	}
+
+	layer.WriteString("\n[settings]\n# how much memory a script may use\nmemory_limit = \"128M\" # per script\n" + realSettings)
+
+	return layer.String()
+}
+
+// readText returns the text of the file name, and fails the test when it
+// cannot read it.
+func readText(t *testing.T, name string) string {
+	t.Helper()
+
+	data, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(data)
+}
+
+// installRealVersions installs 8.4, which phpv makes active, 8.5 and 7.4,
+// and returns the patch of each.
+func installRealVersions(t *testing.T, phpv func(args ...string) run, root string) map[string]string {
+	t.Helper()
+
+	return map[string]string{
+		"8.4": installReal(t, phpv, root, "8.4", true),
+		"8.5": installReal(t, phpv, root, "8.5", false),
+		"7.4": installReal(t, phpv, root, "7.4", false),
+	}
+}
+
+// writingOf returns the document of a phpv ext command that turned gd to
+// state in layer and wrote the php.ini of each of minors, which skips the
+// extensions that its build lacks as a DLL.
+func writingOf(layer, state string, minors ...string) map[string]any {
+	written := []any{}
+
+	for _, minor := range minors {
+		build := realBuilds()[minor]
+
+		names := slices.Clone(build.builtIn)
+		if build.noGD && state == "on" {
+			names = append(names, "gd")
+		}
+
+		skipped := []any{}
+		for _, name := range slices.Sorted(slices.Values(names)) {
+			skipped = append(skipped, name)
+		}
+
+		written = append(written, map[string]any{"version": minor, "written": true, "skipped": skipped})
+	}
+
+	return map[string]any{
+		"layer":     layer,
+		"changed":   []any{map[string]any{"kind": "extension", "name": "gd", "value": state}},
+		"unchanged": []any{},
+		"versions":  written,
+		"notices":   []any{},
+	}
+}
+
+// assertGD fails the test unless php -m of each PHP minor in root, with
+// its php.ini, lists gd exactly when want says so.
+func assertGD(t *testing.T, root string, want map[string]bool) {
+	t.Helper()
+
+	for minor, listed := range want {
+		folder := filepath.Join(root, "versions", minor)
+
+		modules, err := phpexec.New(filepath.Join(folder, "php.exe")).Modules(t.Context(), filepath.Join(folder, "php.ini"))
+		if err != nil {
+			t.Fatalf("php -m in %s: %v", folder, err)
+		}
+
+		if got := slices.Contains(modules, "gd"); got != listed {
+			t.Errorf("php -m of PHP %s lists gd = %t, want %t; it lists %v", minor, got, listed, modules)
+		}
+	}
 }
 
 // writeRealLayer writes the global layer of the real end-to-end tests to
@@ -276,276 +572,4 @@ func assertRuntimeServes(t *testing.T, command string, value any) {
 	if !version.MatchString(needed) || !version.MatchString(installed) || vc["enough"] != true || vc["outcome"] != "" {
 		t.Errorf("phpv %s --json has the vc_runtime %v, want the runtime that PHP needs, the one Windows has, enough and no outcome", command, value)
 	}
-}
-
-// assertRemote checks phpv list --remote: the installed versions with
-// their patch, and the latest patch of each, which for 7.4, out of
-// support, is its last one.
-func assertRemote(t *testing.T, phpv func(args ...string) run, patches map[string]string) {
-	t.Helper()
-
-	got := map[string]any{}
-
-	entries, _ := runJSON(t, phpv, "list", "--remote")["versions"].([]any)
-	for _, entry := range entries {
-		fields, _ := entry.(map[string]any)
-		if minor, _ := fields["minor"].(string); minor == "7.4" || minor == "8.4" || minor == "8.5" {
-			got[minor] = entry
-		}
-	}
-
-	want := map[string]any{
-		"7.4": map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": patches["7.4"]},
-		"8.4": map[string]any{"minor": "8.4", "patch": patches["8.4"], "installed_patch": patches["8.4"]},
-		"8.5": map[string]any{"minor": "8.5", "patch": patches["8.5"], "installed_patch": patches["8.5"]},
-	}
-
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("phpv list --remote --json, its 7.4, 8.4 and 8.5 (-want +got):\n%s", diff)
-	}
-}
-
-// assertUpToDate checks that phpv update finds every version at the patch
-// that phpv install just put in place.
-func assertUpToDate(t *testing.T, phpv func(args ...string) run, patches map[string]string) {
-	t.Helper()
-
-	got := runJSON(t, phpv, "update")
-	assertRuntimeServes(t, "update", got["vc_runtime"])
-
-	want := map[string]any{
-		"versions": []any{
-			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current", "notices": []any{}, "aside_later": ""},
-		},
-		"vc_runtime": got["vc_runtime"],
-	}
-
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("phpv update --json (-want +got):\n%s", diff)
-	}
-}
-
-// assertPHPReadsTheLayer runs the php.exe of a folder of PHP minor with
-// its php.ini through phpexec: php -m must list each extension of the
-// global layer, and PHP must read each setting as readBack says.
-func assertPHPReadsTheLayer(t *testing.T, folder, minor string) {
-	t.Helper()
-
-	php := phpexec.New(filepath.Join(folder, "php.exe"))
-	ini := filepath.Join(folder, "php.ini")
-
-	modules, err := php.Modules(t.Context(), ini)
-	if err != nil {
-		t.Fatalf("php -m in %s: %v", folder, err)
-	}
-
-	for _, extension := range realExtensions() {
-		if !slices.Contains(modules, extension) {
-			t.Errorf("php -m in %s lists %v, without %s", folder, modules, extension)
-		}
-	}
-
-	settings, err := php.Settings(t.Context(), ini)
-	if err != nil {
-		t.Fatalf("read the settings of PHP in %s: %v", folder, err)
-	}
-
-	for directive, want := range readBack(minor) {
-		if got := settings[directive]; got != want {
-			t.Errorf("PHP in %s reads %s as %q, want %q", folder, directive, got, want)
-		}
-	}
-}
-
-// zipCache is a local proxy in front of downloads.php.net. It passes
-// every request through, and keeps each zip in dir, when dir is not "",
-// so a later run reads it from there. phpv checks a zip from the cache
-// against the live sha256sum.txt all the same: the listings and the
-// checksums are never cached.
-type zipCache struct {
-	t     *testing.T
-	dir   string
-	proxy *httputil.ReverseProxy
-
-	mu   sync.Mutex
-	used map[string]bool
-	hits int
-}
-
-// startZipCache starts the proxy and returns the base URL of the PHP
-// builds behind it, as phpbuild.DownloadsURL is the base URL of the real
-// ones.
-func startZipCache(t *testing.T) string {
-	t.Helper()
-
-	upstream, err := url.Parse(phpbuild.DownloadsURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	c := &zipCache{t: t, dir: os.Getenv(zipsVariable), used: map[string]bool{}}
-	if c.dir != "" {
-		if err := os.MkdirAll(c.dir, 0o750); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	c.proxy = &httputil.ReverseProxy{
-		Rewrite: func(r *httputil.ProxyRequest) {
-			r.SetURL(&url.URL{Scheme: upstream.Scheme, Host: upstream.Host})
-		},
-		ModifyResponse: c.keep,
-	}
-
-	server := httptest.NewServer(c)
-
-	t.Cleanup(func() {
-		server.Close()
-		c.tidy()
-	})
-
-	return server.URL + upstream.Path
-}
-
-func (c *zipCache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	name, ok := zipName(r)
-	if !ok {
-		c.proxy.ServeHTTP(w, r)
-
-		return
-	}
-
-	cached := c.cached(name)
-	if cached == "" {
-		c.t.Logf("%s comes from downloads.php.net", name)
-		c.proxy.ServeHTTP(w, r)
-
-		return
-	}
-
-	c.t.Logf("%s comes from the cache", name)
-	http.ServeFile(w, r, cached)
-}
-
-// zipName returns the name of the zip that r asks for, and whether r asks
-// for one: a GET of a plain file name that ends in .zip.
-func zipName(r *http.Request) (string, bool) {
-	name := path.Base(r.URL.Path)
-
-	return name, r.Method == http.MethodGet && filepath.Ext(name) == ".zip" && filepath.Base(name) == name
-}
-
-// cached notes that phpv asked for the zip name, and returns where the
-// cache holds it, or "" when it does not.
-func (c *zipCache) cached(name string) string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	c.used[name] = true
-
-	if c.dir == "" {
-		return ""
-	}
-
-	cached := filepath.Join(c.dir, name)
-	if info, err := os.Stat(cached); err != nil || !info.Mode().IsRegular() {
-		return ""
-	}
-
-	c.hits++
-
-	return cached
-}
-
-// keep makes the body of a whole zip from downloads.php.net go to the
-// cache too, as the proxy passes it to phpv.
-func (c *zipCache) keep(resp *http.Response) error {
-	name, ok := zipName(resp.Request)
-	if c.dir == "" || !ok || resp.StatusCode != http.StatusOK {
-		return nil
-	}
-
-	dest := filepath.Join(c.dir, name)
-
-	part, err := os.Create(dest + ".part")
-	if err != nil {
-		return fmt.Errorf("start the cached copy of %s: %w", name, err)
-	}
-
-	resp.Body = &teeBody{body: resp.Body, part: part, dest: dest, t: c.t}
-
-	return nil
-}
-
-// tidy leaves in the cache the zips of a run that passed, and only them.
-// After a failure it drops the zips that the run used instead, so one
-// that may have caused it comes from downloads.php.net next time.
-func (c *zipCache) tidy() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if c.dir == "" {
-		c.t.Logf("%s is not set, so the %d zips came from downloads.php.net", zipsVariable, len(c.used))
-
-		return
-	}
-
-	entries, err := os.ReadDir(c.dir)
-	if err != nil {
-		c.t.Errorf("read the cache of zips: %v", err)
-
-		return
-	}
-
-	for _, entry := range entries {
-		if c.used[entry.Name()] == c.t.Failed() {
-			if err := os.Remove(filepath.Join(c.dir, entry.Name())); err != nil {
-				c.t.Errorf("tidy the cache of zips: %v", err)
-			}
-		}
-	}
-
-	c.t.Logf("%d of %d zips came from the cache in %s", c.hits, len(c.used), c.dir)
-}
-
-// teeBody writes a zip to part as the proxy reads it, and renames part to
-// dest once the whole zip arrived. A cut zip leaves nothing behind.
-type teeBody struct {
-	body  io.ReadCloser
-	part  *os.File
-	dest  string
-	t     *testing.T
-	whole bool
-	err   error
-}
-
-func (b *teeBody) Read(p []byte) (int, error) {
-	n, err := b.body.Read(p)
-	if n > 0 && b.err == nil {
-		_, b.err = b.part.Write(p[:n])
-	}
-
-	if errors.Is(err, io.EOF) {
-		b.whole = true
-	}
-
-	return n, err
-}
-
-func (b *teeBody) Close() error {
-	err := errors.Join(b.body.Close(), b.part.Close())
-
-	if b.whole && b.err == nil && err == nil {
-		err = os.Rename(b.part.Name(), b.dest)
-	} else {
-		err = errors.Join(err, b.err, os.Remove(b.part.Name()))
-	}
-
-	if err != nil {
-		b.t.Errorf("keep %s in the cache of zips: %v", filepath.Base(b.dest), err)
-	}
-
-	return err
 }

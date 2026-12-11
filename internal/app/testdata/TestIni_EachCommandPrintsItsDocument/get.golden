@@ -1,0 +1,7 @@
+{
+  "directive": "memory_limit",
+  "version": "8.5",
+  "value": "-1",
+  "layer": "global",
+  "known": true
+}

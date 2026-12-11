@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -38,6 +39,12 @@ func (b build) mergeLayers(global, version Layer) ([]byte, mergeResult, error) {
 		return nil, mergeResult{}, err
 	}
 
+	return b.mergeLayersOver(dlls, global, version)
+}
+
+// mergeLayersOver is mergeLayers over dlls, the extensions of the ext
+// folder of b, which the caller already read.
+func (b build) mergeLayersOver(dlls map[string]extensionKind, global, version Layer) ([]byte, mergeResult, error) {
 	merged, err := merge(b.minor, global, version, dlls)
 	if err != nil {
 		return nil, mergeResult{}, err
@@ -68,11 +75,39 @@ func (b build) stageIni(ctx context.Context, text []byte) (string, error) {
 	return temp, nil
 }
 
+// php returns the PHP of b.
+func (b build) php() phpexec.PHP {
+	return phpexec.New(filepath.Join(b.dir, "php.exe"))
+}
+
+// settings returns the settings that the PHP of b knows, with the value it
+// runs with under its php.ini, or under none when it has none. A PHP that
+// does not run gives a *PHPError.
+func (b build) settings(ctx context.Context) (map[string]string, error) {
+	ini := b.iniPath()
+
+	_, err := os.Stat(ini)
+
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		ini = ""
+	case err != nil:
+		return nil, fmt.Errorf("read the php.ini of %s: %w", b.minor, err)
+	}
+
+	settings, err := b.php().Settings(ctx, ini)
+	if err != nil {
+		return nil, &PHPError{Version: b.minor, Err: err}
+	}
+
+	return settings, nil
+}
+
 // checkStartup checks that the PHP of b starts cleanly with the php.ini at
 // ini. A PHP that complains gives a *CheckError; one that does not run at
 // all gives the error of the run.
 func (b build) checkStartup(ctx context.Context, ini string) error {
-	err := phpexec.New(filepath.Join(b.dir, "php.exe")).CheckStartup(ctx, ini)
+	err := b.php().CheckStartup(ctx, ini)
 	if startup, ok := errors.AsType[*phpexec.StartupError](err); ok {
 		return &CheckError{Version: b.minor, Err: startup}
 	}

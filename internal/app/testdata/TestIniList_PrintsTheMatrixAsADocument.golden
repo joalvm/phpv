@@ -1,0 +1,36 @@
+{
+  "versions": [
+    "8.4",
+    "8.5"
+  ],
+  "effective_version": "8.4",
+  "settings": [
+    {
+      "directive": "memory_limit",
+      "global": "512M",
+      "layers": {
+        "8.4": null,
+        "8.5": null
+      },
+      "effective": "512M"
+    },
+    {
+      "directive": "nosuch.directive",
+      "global": "1",
+      "layers": {
+        "8.4": null,
+        "8.5": null
+      },
+      "effective": null
+    },
+    {
+      "directive": "post_max_size",
+      "global": null,
+      "layers": {
+        "8.4": null,
+        "8.5": "30M"
+      },
+      "effective": "8M"
+    }
+  ]
+}

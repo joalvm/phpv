@@ -16,6 +16,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
+	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -25,6 +26,9 @@ import (
 const testLockWait = 5 * time.Second
 
 func TestMain(m *testing.M) {
+	// The fake editor of the tests of Edit is this binary, started again.
+	platformtest.RunIfFakeEditor()
+
 	flag.Bool("update", false, "rewrite the golden files of the tests")
 	m.Run()
 }
@@ -111,7 +115,7 @@ func linkFakePHP(t *testing.T, fake, path string) {
 		t.Fatalf("read the fake PHP %s: %v", fake, err)
 	}
 
-	if err := os.WriteFile(path, data, 0o700); err != nil {
+	if err := platform.CreateFile(path, 0o700, bytes.NewReader(data)); err != nil {
 		t.Fatalf("copy the fake PHP to %s: %v", path, err)
 	}
 }

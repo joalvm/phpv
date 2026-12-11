@@ -129,6 +129,8 @@ func TestUsage_ExitsTwoAndNamesTheBadPart(t *testing.T) {
 		{name: "unknown_shell", args: []string{"completion", "cmd"}, bad: "cmd"},
 		{name: "value_that_does_not_parse", args: []string{"--version=maybe"}, bad: "maybe"},
 		{name: "flag_of_a_value_that_does_not_parse", args: []string{"--version=maybe"}, bad: "--version"},
+		{name: "switch_of_a_command_with_another_value", args: []string{"list", "--remote=yes"}, bad: "--remote"},
+		{name: "wrong_arguments_in_spanish", env: spanish(), args: []string{"use"}, bad: "phpv use"},
 	}
 
 	for _, tc := range tests {

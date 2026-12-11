@@ -1,0 +1,6 @@
+{
+  "global_layer": "<root>/config/global.toml",
+  "version": "8.4",
+  "version_layer": "<root>/config/8.4.toml",
+  "php_ini": "<root>/versions/8.4/php.ini"
+}

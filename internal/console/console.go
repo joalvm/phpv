@@ -35,6 +35,10 @@ type Options struct {
 	// stdout, the one stream a script reads. A question asks nothing then.
 	JSON bool
 
+	// Color paints the cells of a grid in the color of their tone. Without
+	// it, a grid holds no escape byte.
+	Color bool
+
 	// Verbose adds the full error chain, in English, as one more line on
 	// stderr.
 	Verbose bool

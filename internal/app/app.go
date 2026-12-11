@@ -13,6 +13,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -33,6 +34,11 @@ type Deps struct {
 	// answer a question. cmd/phpv reads it with platform.IsTerminal; a
 	// test, which cannot make a terminal, sets it.
 	StdinIsTerminal bool
+
+	// StdoutColor reports that Stdout shows color, which a run still
+	// turns off for --json, --no-color and a NO_COLOR with a value.
+	// cmd/phpv reads it with platform.EnableColor; a test sets it.
+	StdoutColor bool
 
 	// Getenv reads one environment variable, like os.Getenv.
 	Getenv func(string) string
@@ -95,12 +101,30 @@ func Run(deps Deps) int {
 
 // errorTable maps the errors that every command shares, like a phpv
 // folder that no variable names, and then the errors of each feature.
+// phpini comes after versions, whose rows read an error of the phpv
+// folder or of a version name first.
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 	}
 
-	return slices.Concat(shared, versions.ErrorTable())
+	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable())
+}
+
+// phpiniService returns what builds the Service of the ext and ini
+// commands from deps when one of them runs. Its text editor is the program
+// of EDITOR, with the streams of the run.
+func phpiniService(deps Deps) func() (*phpini.Service, error) {
+	return func() (*phpini.Service, error) {
+		root, err := home.Resolve(deps.Getenv)
+		if err != nil {
+			return nil, err
+		}
+
+		editor := platform.Editor{Command: deps.Getenv("EDITOR"), Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr}
+
+		return phpini.New(home.New(root, home.Options{})).WithEditor(editor), nil
+	}
 }
 
 // versionsService returns what builds the Service of the version commands
@@ -137,8 +161,16 @@ func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *cons
 		Yes:             flags.yes,
 		Translator:      translator,
 		JSON:            flags.json,
+		Color:           showColor(deps, flags),
 		Verbose:         flags.verbose,
 	})
+}
+
+// showColor reports whether the console of a run paints: stdout shows
+// color, the run asks for no JSON and no --no-color, and NO_COLOR has no
+// value. A NO_COLOR that is empty leaves color on, as no-color.org says.
+func showColor(deps Deps, flags globalFlags) bool {
+	return deps.StdoutColor && !flags.json && !flags.noColor && deps.Getenv("NO_COLOR") == ""
 }
 
 // newTranslator builds the translator of the chosen language from the

@@ -1,0 +1,15 @@
+phpv ini list imprime cada directiva que fija la capa global o la capa de una versión instalada, con el valor que da cada capa, o · cuando hereda. Sin --changed imprime también toda directiva que algún PHP conoce. Con --php 8.5, las columnas son la capa global y esa versión. Un texto conserva las directivas cuyo nombre lo contiene, sin distinguir mayúsculas. La última columna, efectivo, muestra el valor que PHP usa en la versión activa o, con --php, en esa versión, o · cuando ese PHP no conoce la directiva.
+
+Uso:
+  phpv ini list [text] [flags]
+
+Opciones:
+      --changed   Solo las directivas que fija una capa
+
+Opciones globales:
+  -h, --help        Muestra la ayuda de un comando
+      --json        Imprime el resultado, o el error, como JSON en stdout
+      --no-color    Imprime sin color, igual que una variable NO_COLOR que no esté vacía
+      --php menor   Limita el comando a esta versión menor, como 8.5
+      --verbose     Muestra la cadena completa de un error
+      --yes         Responde que sí a todas las preguntas

@@ -42,6 +42,65 @@ func TestReadGlobalFlags_ReadsYes(t *testing.T) {
 	}
 }
 
+func TestReadGlobalFlags_ReadsNoColor(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		args []string
+		want bool
+	}{
+		{name: "absent", args: []string{"ext", "list"}, want: false},
+		{name: "alone", args: []string{"--no-color"}, want: true},
+		{name: "after_the_command", args: []string{"ext", "list", "--no-color"}, want: true},
+		{name: "false", args: []string{"--no-color=false"}, want: false},
+		{name: "last_one_wins", args: []string{"--no-color=false", "--no-color"}, want: true},
+		{name: "after_double_dash", args: []string{"--", "--no-color"}, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := readGlobalFlags(tc.args).noColor; got != tc.want {
+				t.Errorf("readGlobalFlags(%q).noColor = %v, want %v", tc.args, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestShowColor_NeedsAStdoutThatShowsColorAndNothingThatTurnsItOff(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		stdout bool
+		flags  globalFlags
+		env    map[string]string
+		want   bool
+	}{
+		{name: "stdout_without_color", want: false},
+		{name: "stdout_with_color", stdout: true, want: true},
+		{name: "no_color_flag", stdout: true, flags: globalFlags{noColor: true}, want: false},
+		{name: "json", stdout: true, flags: globalFlags{json: true}, want: false},
+		{name: "no_color_variable", stdout: true, env: map[string]string{"NO_COLOR": "1"}, want: false},
+		{name: "no_color_variable_with_any_value", stdout: true, env: map[string]string{"NO_COLOR": "0"}, want: false},
+		{name: "empty_no_color_variable", stdout: true, env: map[string]string{"NO_COLOR": ""}, want: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			deps := Deps{StdoutColor: tc.stdout, Getenv: func(name string) string { return tc.env[name] }}
+
+			if got := showColor(deps, tc.flags); got != tc.want {
+				t.Errorf("showColor(stdout color %v, %+v, %v) = %v, want %v", tc.stdout, tc.flags, tc.env, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestNewConsole_AsksWithYesStdinAndTheTerminalState(t *testing.T) {
 	t.Parallel()
 
@@ -93,24 +152,44 @@ func TestRun_EveryCommandShowsTheGlobalFlagsInItsHelp(t *testing.T) {
 			t.Fatalf("i18n.New(%s) error = %v", lang, err)
 		}
 
-		yesLine := regexp.MustCompile(`(?m)^ +--yes +` + regexp.QuoteMeta(translator.Text("app.flag_yes")) + `$`)
+		lines := map[string]*regexp.Regexp{
+			"--yes":      flagLine("yes", translator.Text("app.flag_yes")),
+			"--no-color": flagLine("no-color", translator.Text("app.flag_no_color")),
+		}
 
 		for _, path := range commandPaths(t, translator) {
 			t.Run(string(lang)+"_"+strings.Join(append([]string{"phpv"}, path...), "_"), func(t *testing.T) {
 				t.Parallel()
 
-				help := helpOf(t, lang, path)
-
-				if !yesLine.MatchString(help) {
-					t.Errorf("phpv %v --help shows no line for --yes with its text in %s:\n%s", path, lang, help)
-				}
-
-				if strings.Contains(help, "[=") {
-					t.Errorf("phpv %v --help shows the value of an on/off flag:\n%s", path, help)
-				}
+				assertShowsGlobalFlags(t, lang, path, lines)
 			})
 		}
 	}
+}
+
+// assertShowsGlobalFlags fails the test unless the help of phpv <path> in
+// lang has the line of each flag of lines, and shows no value for an
+// on/off flag.
+func assertShowsGlobalFlags(t *testing.T, lang i18n.Lang, path []string, lines map[string]*regexp.Regexp) {
+	t.Helper()
+
+	help := helpOf(t, lang, path)
+
+	for flag, line := range lines {
+		if !line.MatchString(help) {
+			t.Errorf("phpv %v --help shows no line for %s with its text in %s:\n%s", path, flag, lang, help)
+		}
+	}
+
+	if strings.Contains(help, "[=") {
+		t.Errorf("phpv %v --help shows the value of an on/off flag:\n%s", path, help)
+	}
+}
+
+// flagLine returns the pattern of the line of the help that shows --name
+// with its text.
+func flagLine(name, text string) *regexp.Regexp {
+	return regexp.MustCompile(`(?m)^ +--` + regexp.QuoteMeta(name) + ` +` + regexp.QuoteMeta(text) + `$`)
 }
 
 // helpOf returns what phpv <path> --help prints in lang, and stops the

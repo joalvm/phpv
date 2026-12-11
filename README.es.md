@@ -103,9 +103,12 @@ phpv ext sync                      activa lo que piden el composer.json y el com
 phpv ini get memory_limit                       el valor efectivo, y qué capa lo fija
 phpv ini set memory_limit 512M                  en todas las versiones
 phpv ini set max_execution_time 120 --php 8.5   solo en 8.5
-phpv ini unset max_execution_time --php 8.5
+phpv ini unset max_execution_time --php 8.5     8.5 vuelve a seguir a la capa global
 phpv ini list --changed                         cada ajuste que cambia una capa
-phpv ini edit                                   abre la capa global en tu editor
+phpv ini list memory                            los ajustes cuyo nombre contiene "memory"
+phpv ini edit                                   abre la capa global en $EDITOR, o en el Bloc de notas
+phpv ini import                                 pasa a una capa lo editado a mano en php.ini
+phpv ini path                                   dónde están las capas y el php.ini
 ```
 
 ### La pantalla de configuración
@@ -160,9 +163,9 @@ pdo_mysql = false
 memory_limit = "-1"
 ```
 
-Los comandos cambian la capa global, salvo que agregues `--php <versión>`. También puedes editar las capas a mano, y phpv conserva tus comentarios.
+Los comandos cambian la capa global, salvo que agregues `--php <versión>`. También puedes editar las capas a mano, y phpv conserva tus comentarios. `phpv ini edit` te abre una, y la revisa antes de guardarla.
 
-¿Editaste `php.ini` directamente? phpv lo nota y no pisa tus cambios. Corre `phpv ini import` para pasarlos a una capa.
+¿Editaste `php.ini` directamente? phpv lo nota y no pisa tus cambios. Corre `phpv ini import` para pasarlos a una capa, o agrega `--force` a un comando para pisarlos.
 
 ## Configura tu IDE
 
@@ -177,7 +180,8 @@ Apunta tu IDE a `current\php.exe` dentro de la carpeta de phpv, con la ruta comp
 |---|---|
 | `PHPV_HOME` | Dónde guarda phpv todo. Por defecto: `%LOCALAPPDATA%\phpv`. |
 | `PHPV_LANG` | `en` o `es`. Por defecto: el idioma de tu sistema. |
-| `NO_COLOR` | Apaga los colores. |
+| `EDITOR` | El editor de texto de `phpv ini edit`, con sus argumentos. Por defecto: el Bloc de notas. |
+| `NO_COLOR` | Apaga los colores, como `--no-color`. |
 | `HTTPS_PROXY`, `NO_PROXY` | Proxy para las descargas. |
 
 Todos los comandos aceptan `--json`, para scripts: uno que lee imprime sus datos, uno que escribe imprime lo que cambió, y un error imprime un `code` estable.

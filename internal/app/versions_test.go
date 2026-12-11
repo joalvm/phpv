@@ -2,8 +2,10 @@ package app_test
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -32,6 +34,12 @@ type machine struct {
 	// typed is what the user types in the terminal of stdin, or nil when
 	// stdin is no terminal.
 	typed *string
+
+	// color is stdout showing color, as a terminal does.
+	color bool
+
+	// env holds variables of the run beyond those that every run has.
+	env map[string]string
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -96,9 +104,29 @@ func (m machine) in(lang string) machine {
 	return m
 }
 
+// colored returns the machine with stdout showing color.
+func (m machine) colored() machine {
+	m.color = true
+
+	return m
+}
+
+// withEnv returns the machine with the variable name set to value.
+func (m machine) withEnv(name, value string) machine {
+	m.env = maps.Clone(m.env)
+	if m.env == nil {
+		m.env = map[string]string{}
+	}
+
+	m.env[name] = value
+
+	return m
+}
+
 // run runs phpv with args on the machine.
 func (m machine) run(args ...string) run {
 	env := map[string]string{"PHPV_HOME": m.root, "PATH": m.path, "PHPV_LANG": m.lang}
+	maps.Copy(env, m.env)
 
 	windows := m.windows
 	if windows == nil {
@@ -108,6 +136,7 @@ func (m machine) run(args ...string) run {
 	deps := app.Deps{
 		Args:            args,
 		Stdin:           strings.NewReader(""),
+		StdoutColor:     m.color,
 		Getenv:          func(name string) string { return env[name] },
 		ProductVersion:  readPatch,
 		CheckVCRuntime:  windows.checkVCRuntime,
@@ -124,6 +153,18 @@ func (m machine) run(args ...string) run {
 	}
 
 	return runDeps(deps)
+}
+
+// succeed runs phpv with args on the machine, and stops the test unless
+// phpv exits with 0. It adds --verbose, so a command that a test needs
+// for its setup and that fails prints its full error chain, not only the
+// line that phpv shows a user.
+func (m machine) succeed(t *testing.T, args ...string) {
+	t.Helper()
+
+	if got := m.run(append(slices.Clone(args), "--verbose")...); got.code != 0 {
+		t.Fatalf("phpv %s --verbose = %+v, want exit 0", strings.Join(args, " "), got)
+	}
 }
 
 func (m machine) current() string {

@@ -1,0 +1,15 @@
+phpv ini edit opens a copy of the global layer, config\global.toml, or, with --php 8.5, of the layer of that version, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the layer format, that stops PHP, or, in the layer of a version, turns on an extension that the version lacks, changes nothing: phpv shows why and offers to open it again. A copy left as it was does not write the layer. phpv still regenerates each php.ini that the layers render differently, or that a version lacks, so run phpv ini edit again after a run that could not replace a php.ini. A php.ini edited by hand is regenerated only with --force. phpv holds its lock until the command ends, so no other phpv command writes meanwhile.
+
+Usage:
+  phpv ini edit [flags]
+
+Flags:
+      --force   Overwrite a php.ini edited by hand
+
+Global flags:
+  -h, --help        Show the help of a command
+      --json        Print the result, or the error, as JSON on stdout
+      --no-color    Print without color, as does a NO_COLOR variable that is not empty
+      --php minor   Limit the command to this minor version, like 8.5
+      --verbose     Show the full chain of an error
+      --yes         Answer yes to every question

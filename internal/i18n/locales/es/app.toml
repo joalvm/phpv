@@ -7,6 +7,7 @@ flag_help = "Muestra la ayuda de un comando"
 flag_version = "Muestra la versión de phpv"
 
 flag_json = "Imprime el resultado, o el error, como JSON en stdout"
+flag_no_color = "Imprime sin color, igual que una variable NO_COLOR que no esté vacía"
 flag_verbose = "Muestra la cadena completa de un error"
 flag_yes = "Responde que sí a todas las preguntas"
 
@@ -19,11 +20,6 @@ flag_needs_value = "la opción %q necesita un valor"
 # --json.
 invalid_flag_value = "%q no es un valor válido para %q"
 unknown_shell = "shell desconocida %q"
-# %q is the command, like phpv completion, and %d the number of arguments
-# it takes.
-wrong_arguments = "el número de argumentos de %q debe ser %d"
-# %s is the command, like phpv or phpv completion.
-usage_hint = "Ejecuta %s --help"
 
 # A command that works in the phpv folder, when no variable names it.
 no_home = "ni PHPV_HOME ni LOCALAPPDATA están definidas"

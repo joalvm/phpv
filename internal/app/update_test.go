@@ -63,9 +63,7 @@ func TestUpdate_KeepsTheDLLsAddedByHand(t *testing.T) {
 	platformtest.WritePE(t, filepath.Join(m.version("8.5"), "ext", "php_xdebug.dll"), xdebug)
 	writeLayer(t, m, "8.5", "[extensions]\nxdebug = true\n")
 
-	if got := m.run("update", "8.5"); got.code != 0 {
-		t.Fatalf("phpv update 8.5 = %+v, want exit 0", got)
-	}
+	m.succeed(t, "update", "8.5")
 
 	if _, err := os.Stat(filepath.Join(m.version("8.5"), "ext", "php_xdebug.dll")); err != nil {
 		t.Errorf("the php_xdebug.dll added by hand to 8.5.12 is not in 8.5.13: %v", err)
@@ -103,9 +101,10 @@ func TestUpdate_StopsOnAPHPIniEditedByHandUntilForced(t *testing.T) {
 
 	update := []string{"update"}
 	assertOutput(t, update, m.run(update...),
-		failed(1, "phpv: someone edited the php.ini of PHP 8.5 by hand. Run the command again with --force to overwrite the edits.\n"))
+		failed(1, "phpv: someone edited the php.ini of PHP 8.5 by hand. "+
+			"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
 	assertJSON(t, m, update, 1, errorJSON("php_ini_edited", "someone edited the php.ini of PHP 8.5 by hand",
-		"Run the command again with --force to overwrite the edits"))
+		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
 
 	// Nothing was downloaded: every version keeps its patch.
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.12\n"))

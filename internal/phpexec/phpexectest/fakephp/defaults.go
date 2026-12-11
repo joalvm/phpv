@@ -46,3 +46,13 @@ func defaultSettings() map[string]any {
 		"zend.assertions":        "1",
 	}
 }
+
+// moduleSettings returns, for each module that adds settings, the settings
+// it adds to ini_get_all(null, false) once PHP loads it, with the value
+// PHP 8.5.13 NTS x64 gives them. A module that is not loaded adds none,
+// so php -n does not list them.
+func moduleSettings() map[string]map[string]any {
+	return map[string]map[string]any{
+		"gd": {"gd.jpeg_ignore_warning": "1"},
+	}
+}

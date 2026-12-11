@@ -163,6 +163,11 @@ func english() fakeTranslator {
 		"fake.usage_hint":          "Run %s --help",
 		"console.unexpected":       "something unexpected happened",
 		"console.unexpected_hint":  "Report it",
+		"console.wrong_arguments":  "the number of arguments of %q must be %d",
+		"console.few_arguments":    "the number of arguments of %q must be at least %d",
+		"console.many_arguments":   "the number of arguments of %q must be at most %d",
+		"console.unknown_command":  "unknown command %q in %q",
+		"console.usage_hint":       "Run %s",
 		"console.question_choices": "[Y/n]",
 		"console.yes_words":        "y,yes",
 	}
@@ -179,6 +184,11 @@ func spanish() fakeTranslator {
 		"fake.usage_hint":          "Ejecuta %s --help",
 		"console.unexpected":       "pasó algo inesperado",
 		"console.unexpected_hint":  "Repórtalo",
+		"console.wrong_arguments":  "el número de argumentos de %q debe ser %d",
+		"console.few_arguments":    "el número de argumentos de %q debe ser al menos %d",
+		"console.many_arguments":   "el número de argumentos de %q debe ser como máximo %d",
+		"console.unknown_command":  "comando desconocido %q en %q",
+		"console.usage_hint":       "Ejecuta %s",
 		"console.question_choices": "[S/n]",
 		"console.yes_words":        "s, si, sí",
 	}

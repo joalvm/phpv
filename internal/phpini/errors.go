@@ -164,3 +164,99 @@ func (e *RenameError) Error() string {
 func (e *RenameError) Unwrap() error {
 	return e.Err
 }
+
+// NameError is an extension or directive name that breaks the name rule:
+// it has something other than letters, digits, _, . and -.
+type NameError struct {
+	// Name is the name as the user typed it.
+	Name string
+}
+
+// Error names the name.
+func (e *NameError) Error() string {
+	return fmt.Sprintf("name %q has something other than letters, digits, _, . and -", e.Name)
+}
+
+// UnknownExtensionError is an extension that no installed version has: no
+// ext folder holds a php_<Name>.dll for it.
+type UnknownExtensionError struct {
+	// Name is the extension in lowercase, like gd.
+	Name string
+}
+
+// Error names the extension.
+func (e *UnknownExtensionError) Error() string {
+	return fmt.Sprintf("no installed version has php_%s.dll", e.Name)
+}
+
+// ValueError is a setting value that no layer can hold: it has a line
+// break or a double quote.
+type ValueError struct {
+	// Directive is the directive the value was meant for.
+	Directive string
+	// Err is the rule: ErrLineBreak or ErrDoubleQuote.
+	Err error
+}
+
+// Error names the directive and the rule.
+func (e *ValueError) Error() string {
+	return fmt.Sprintf("the value of %s is not valid: %v", e.Directive, e.Err)
+}
+
+// Unwrap returns the rule.
+func (e *ValueError) Unwrap() error {
+	return e.Err
+}
+
+// ReservedError is a directive that phpv sets itself, so no layer can
+// change it: extension_dir.
+type ReservedError struct {
+	// Directive is the directive, like extension_dir.
+	Directive string
+}
+
+// Error names the directive.
+func (e *ReservedError) Error() string {
+	return fmt.Sprintf("%s is set by phpv itself", e.Directive)
+}
+
+// NoActiveVersionError is a command that reads the active version when no
+// version is active.
+type NoActiveVersionError struct{}
+
+// Error says no version is active.
+func (e *NoActiveVersionError) Error() string {
+	return "no PHP version is active"
+}
+
+// UnknownDirectiveError is a directive that no layer sets and that PHP
+// does not know, so there is no value to read.
+type UnknownDirectiveError struct {
+	// Directive is the directive as the user typed it.
+	Directive string
+	// Version is the minor version whose PHP was asked.
+	Version string
+}
+
+// Error names the directive and the version.
+func (e *UnknownDirectiveError) Error() string {
+	return fmt.Sprintf("no layer sets %s and PHP %s does not know it", e.Directive, e.Version)
+}
+
+// PHPError is a PHP that did not run to give its settings.
+type PHPError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+	// Err is what the run returned.
+	Err error
+}
+
+// Error names the version and the cause.
+func (e *PHPError) Error() string {
+	return fmt.Sprintf("PHP %s did not run to read its settings: %v", e.Version, e.Err)
+}
+
+// Unwrap returns the cause.
+func (e *PHPError) Unwrap() error {
+	return e.Err
+}

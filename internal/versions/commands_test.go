@@ -18,6 +18,7 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/phpini"
 )
 
 // commandRun is one run of a version command.
@@ -29,7 +30,8 @@ type commandRun struct {
 
 // runCommand runs a version command the way app runs it: under the phpv
 // root command, with the console in the mode that --json and --yes
-// choose, stdin no terminal, and every error reported through ErrorTable.
+// choose, stdin no terminal, and every error reported through ErrorTable
+// and then phpini.ErrorTable, as app does.
 func runCommand(t *testing.T, lang i18n.Lang, service func() (*Service, error), args ...string) commandRun {
 	t.Helper()
 
@@ -70,7 +72,7 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 	root.AddCommand(Commands(translator, out, service)...)
 	root.SetArgs(args)
 
-	code := out.Report(root.Execute(), ErrorTable())
+	code := out.Report(root.Execute(), slices.Concat(ErrorTable(), phpini.ErrorTable()))
 
 	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
 }

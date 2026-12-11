@@ -11,6 +11,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -19,7 +20,7 @@ import (
 // prints nothing on its own: every error goes back to Run, which reports
 // it through the console.
 func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobra.Command {
-	var showVersion switchValue
+	var showVersion bool
 
 	root := &cobra.Command{
 		Use:           "phpv",
@@ -39,14 +40,15 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 
 	// cobra's own completion command and help flag bring English texts.
 	root.CompletionOptions.DisableDefaultCmd = true
-	addSwitch(root.PersistentFlags(), new(switchValue), "help", "h", translator.Text("app.flag_help"))
-	addSwitch(root.Flags(), &showVersion, "version", "", translator.Text("app.flag_version"))
+	console.AddSwitch(root.PersistentFlags(), new(bool), "help", "h", translator.Text("app.flag_help"))
+	console.AddSwitch(root.Flags(), &showVersion, "version", "", translator.Text("app.flag_version"))
 	addGlobalFlags(root, translator)
 	root.SetFlagErrorFunc(flagError)
 	root.SetUsageTemplate(usageTemplate(translator))
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
+	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps))...)
 
 	return root
 }
@@ -122,9 +124,11 @@ func shells() map[string]func(*cobra.Command, io.Writer) error {
 
 // usageTemplate is cobra's usage template with its headings in the user's
 // language. The text of more_help takes the command path as a template
-// action, so cobra fills it for each command.
+// action, so cobra fills it for each command. A group of commands runs to
+// print its help and to refuse a word that is none of its commands, so it
+// shows no line of its own: only phpv itself does, with its commands.
 func usageTemplate(translator *i18n.Translator) string {
-	return translator.Text("app.usage_title") + `:{{if .Runnable}}
+	return translator.Text("app.usage_title") + `:{{if (and .Runnable (or (not .HasParent) (not .HasAvailableSubCommands)))}}
   {{.UseLine}}{{end}}{{if .HasAvailableSubCommands}}
   {{.CommandPath}} [command]{{end}}{{if .HasAvailableSubCommands}}
 

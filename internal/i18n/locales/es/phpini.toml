@@ -1,0 +1,220 @@
+# Texts of the extension and setting commands: phpv ext list, enable,
+# disable and reset, phpv ini get, set, unset, path, list, edit and import, and the
+# errors of every command that writes a layer or generates a php.ini,
+# install and update included.
+
+ext_short = "Lista las extensiones y cambia lo que dice cada capa de ellas"
+ext_long = "phpv ext list muestra qué extensiones activa o desactiva cada capa y qué versiones las tienen. phpv ext enable y phpv ext disable lo cambian en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. phpv ext reset saca una extensión de la capa, de modo que vuelve a seguir la capa más débil. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
+flag_php = "Limita el comando a esta versión `menor`, como 8.5"
+flag_force = "Sobrescribe un php.ini editado a mano"
+flag_changed = "Solo las directivas que fija una capa"
+
+ext_list_short = "Lista las extensiones de cada capa"
+ext_list_long = "phpv ext list imprime una fila por cada extensión que una versión instalada tiene como DLL o que una capa nombra. La columna global y la de cada versión muestran lo que dice esa capa: activada, desactivada, o · cuando deja la decisión a la capa inferior. La columna de una versión muestra falta para una extensión de la que la versión no tiene DLL, salvo que su capa la desactive. Con --php 8.5, muestra la capa global y esa versión solamente. Con --json, imprime la misma tabla como un documento, que además dice si cada versión carga cada extensión."
+
+# The headers of the tables of phpv ext list and phpv ini list. The %s of
+# header_effective is the minor version, like 8.5.
+header_extension = "extensión"
+header_global = "global"
+header_directive = "directiva"
+header_effective = "efectivo %s"
+# The cells of the tables: what a layer says of an extension, and a version
+# that has no DLL for it. cell_inherit is also the cell of a directive that a
+# layer does not set, or that the PHP of a version does not know. Keep · as
+# it is.
+cell_on = "activada"
+cell_off = "desactivada"
+cell_inherit = "·"
+cell_missing = "falta"
+
+ini_short = "Lee, cambia, edita e importa ajustes de PHP"
+ini_long = "phpv ini lee los ajustes de PHP y los cambia, en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. phpv ini get imprime el valor que PHP usa para una directiva, phpv ini list imprime cada ajuste por capa y phpv ini path dice dónde están las capas y el php.ini. phpv ini set y phpv ini unset cambian una directiva, y phpv ini edit abre una capa en un editor de texto. phpv ini import mueve a la capa de su versión las ediciones que alguien hizo a mano en un php.ini. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba o phpv ini import conserve sus ediciones."
+
+ini_get_short = "Imprime el valor que PHP usa para una directiva"
+ini_get_long = "phpv ini get memory_limit pregunta a PHP, en la versión activa o, con --php, en esa versión, qué valor usa, e indica qué capa lo fija: la capa de esa versión, la capa global o la base, que es el php.ini-development de la compilación. Una directiva que ninguna capa fija y que PHP no conoce termina con el código de salida 1."
+
+ini_set_short = "Fija una directiva en una capa"
+ini_set_long = "phpv ini set memory_limit 512M da ese valor a memory_limit en la capa global. Con --php 8.5, cambia solo la capa de esa versión. El valor se escribe tal como se teclea, también el vacío, y no puede tener un salto de línea ni comillas dobles. phpv fija extension_dir por su cuenta. Una directiva que ningún PHP conoce se escribe de todos modos, con un aviso, porque una extensión que aún no está activa puede añadirla."
+
+ini_unset_short = "Quita una directiva de una capa"
+ini_unset_long = "phpv ini unset memory_limit quita la directiva de la capa global, así que sigue la base. Con --php 8.5, la quita de la capa de esa versión, así que sigue la capa global."
+
+ini_path_short = "Imprime dónde están las capas y el php.ini"
+ini_path_long = "phpv ini path imprime la ruta de la capa global y, para la versión activa o, con --php, para esa versión, las rutas de su capa y de su php.ini."
+
+ini_list_short = "Imprime la matriz de ajustes"
+ini_list_long = "phpv ini list imprime cada directiva que fija la capa global o la capa de una versión instalada, con el valor que da cada capa, o · cuando hereda. Sin --changed imprime también toda directiva que algún PHP conoce. Con --php 8.5, las columnas son la capa global y esa versión. Un texto conserva las directivas cuyo nombre lo contiene, sin distinguir mayúsculas. La última columna, efectivo, muestra el valor que PHP usa en la versión activa o, con --php, en esa versión, o · cuando ese PHP no conoce la directiva."
+
+ini_edit_short = "Edita una capa en un editor de texto"
+ini_edit_long = "phpv ini edit abre una copia de la capa global, config\\global.toml, o, con --php 8.5, de la capa de esa versión, en el editor de texto que nombra la variable de entorno EDITOR, y espera hasta que termine, como Git. Sin EDITOR abre el Bloc de notas y pregunta, en la terminal, si guardaste la copia. Una copia que rompe una regla del formato de capa, que detiene PHP o, en la capa de una versión, activa una extensión que esa versión no tiene, no cambia nada: phpv muestra por qué y ofrece abrirla de nuevo. Una copia que queda como estaba no escribe la capa. phpv regenera igual cada php.ini que las capas renderizan distinto, o que a una versión le falta, así que ejecuta phpv ini edit de nuevo después de una ejecución que no pudo reemplazar un php.ini. Un php.ini editado a mano se regenera solo con --force. phpv mantiene su bloqueo hasta que termina el comando, así que ningún otro comando de phpv escribe mientras tanto."
+ini_import_short = "Mueve las ediciones a mano de php.ini a la capa"
+ini_import_long = "phpv ini import lee el php.ini de cada versión instalada que alguien editó a mano, o, con --php 8.5, el de esa versión, y lo compara con el php.ini que phpv renderiza ahora desde las capas. Una directiva nueva o con otro valor pasa a la capa de esa versión con su valor, una extensión que aparece pasa como on y la que desaparece como off. phpv deja fuera extension_dir, que fija por su cuenta, una directiva que la edición quitó, una extensión dada por su ruta, una entrada de una sección [PATH] o [HOST], un valor con comillas dobles, un salto de línea o ${, un nombre que el formato de capa rechaza y una extensión cuya DLL la versión no tiene, y dice por qué. Guarda el php.ini anterior como php.ini.phpv-bak a su lado y escribe uno nuevo desde las capas, después de que PHP arranque sin avisos con cada php.ini nuevo. Un php.ini que phpv escribió y nadie editó no tiene nada que importar, aunque sea más viejo que las capas: con --php, phpv no importa nada de él y lo regenera desde las capas solo cuando difiere de ellas o falta."
+
+ext_enable_short = "Activa extensiones"
+ext_enable_long = "phpv ext enable gd activa gd en la capa global, así que toda versión instalada que tenga php_gd.dll la carga. Con --php 8.5, la activa en la capa de esa versión, que debe tener php_gd.dll. Un nombre que ninguna versión instalada tiene como DLL detiene el comando antes de escribir nada."
+
+ext_disable_short = "Desactiva extensiones"
+ext_disable_long = "phpv ext disable gd desactiva gd en la capa global. Con --php 8.5, la desactiva solo en la capa de esa versión, que tiene la última palabra."
+
+ext_reset_short = "Hace que las extensiones vuelvan a seguir la capa más débil"
+ext_reset_long = "phpv ext reset gd quita gd de la capa, así que sigue la capa inferior: la capa global, para la capa de una versión, y los DLL que trae la compilación, para la capa global."
+
+# What a writing command says of the layer it changed.
+layer_global = "la capa global"
+# %s is the minor version, like 8.5.
+layer_version = "la capa de PHP %s"
+
+# In each text, the first %s is the extension, like gd, or the directive,
+# like memory_limit, and the last the layer, as layer_global or
+# layer_version say it. changed_setting has the value in between.
+changed_on = "%s: activada en %s"
+changed_off = "%s: desactivada en %s"
+changed_inherit = "%s: vuelve a heredar en %s"
+changed_setting = "%s: valor \"%s\" en %s"
+unchanged = "%s: sin cambios en %s"
+# %s is each minor version whose php.ini was written, like 8.4, 8.5.
+regenerated = "php.ini regenerado: %s"
+
+# The base of a directive that no layer sets, as the layer of a sentence like
+# "set by the global layer".
+layer_base = "la base php.ini de la compilación"
+
+# The first %s is the directive, like memory_limit, the second its value
+# and the third the layer that sets it, as layer_global, layer_version or
+# layer_base say it.
+get_value = "%s = %s (fijada por %s)"
+
+# Each path with its name. In path_version_layer and path_php_ini, the
+# first %s is the minor version, like 8.5, and the second the path.
+path_global_layer = "capa global: %s"
+path_version_layer = "capa de PHP %s: %s"
+path_php_ini = "php.ini de PHP %s: %s"
+
+# The first %s is the minor version, like 8.5, and the other two the
+# extension, like opcache.
+notice_skipped = "PHP %s omite %s, que la capa global activa: su compilación no trae php_%s.dll."
+# The first %s is the minor version, like 8.5, and the second the
+# extension, like opcache.
+notice_dll_missing = "PHP %s no tiene php_%s.dll: su capa desactiva la extensión de todos modos."
+
+# The first %s is the minor version, like 8.5, and the second the directive,
+# like memory_limit, which a layer sets and that PHP does not know.
+notice_unknown_to_php = "PHP %s no conoce %s, que una capa fija: PHP no la usa hasta que se active una extensión que la añada."
+# %s is the directive. No PHP that the change reaches knows it.
+notice_directive_unknown = "Ningún PHP al que llega este cambio conoce %s: phpv la escribe de todos modos, porque una extensión que aún no está activa puede añadirla."
+
+# The questions of phpv ini edit, and what it says when it writes nothing.
+# edit_apply comes after Notepad opens: the user saves the copy and answers.
+# edit_again comes after the reason why the copy cannot be applied. The
+# last two are the whole result: the copy did not change, and the user chose
+# not to apply it.
+edit_apply = "¿Guardaste la copia en el editor? ¿La aplico?"
+edit_again = "¿Abro la copia de nuevo para corregirla?"
+edit_unchanged = "La copia no cambió, así que no se escribió nada"
+edit_declined = "La copia no se aplicó, así que no se escribió nada"
+# The first line of the result when the copy did not change but a php.ini
+# that the layers render differently was regenerated all the same; the next
+# line says which versions.
+edit_unchanged_layer = "La copia no cambió, así que la capa no se escribió"
+
+# The result of phpv ini import. In each text, the first %s is the minor
+# version, like 8.5. imported has the entry as the layer holds it, like
+# gd = true. In the left_out texts, the second %s is the directive, the
+# extension or the path that stays out, and each says why. import_backup has
+# the path of the file that keeps the old php.ini. import_not_edited is the
+# line of a version named with --php whose php.ini nobody edited; the
+# regenerated text may follow it. import_none is the whole result when no
+# php.ini has hand edits.
+imported = "movido a la capa de PHP %s: %s"
+left_out_reserved = "fuera de la capa de PHP %s: %s, que phpv fija por su cuenta"
+left_out_removed = "fuera de la capa de PHP %s: %s, una directiva que la edición quitó, y ninguna capa puede quitarla"
+left_out_path = "fuera de la capa de PHP %s: %s, una extensión dada por su ruta, y una capa nombra las extensiones"
+left_out_section = "fuera de la capa de PHP %s: %s, en una sección [PATH] o [HOST], que una capa no puede tener"
+left_out_value = "fuera de la capa de PHP %s: %s, cuyo valor tiene comillas dobles, un salto de línea o ${, y ninguna capa puede tenerlo"
+left_out_name = "fuera de la capa de PHP %s: %s, cuyo nombre tiene algo distinto de letras, dígitos, _, . y -"
+left_out_dll_missing = "fuera de la capa de PHP %s: %s, una extensión cuya DLL esta versión no tiene"
+import_backup = "el php.ini anterior de PHP %s se guardó como %s"
+import_not_edited = "el php.ini de PHP %s no tiene ediciones a mano, así que no se importó nada de él"
+import_none = "Ningún php.ini tiene ediciones a mano, así que no hay nada que importar"
+
+# What a layer file breaks, as the end of layer_invalid. Each one reads
+# after a colon.
+rule_syntax = "no es TOML válido"
+rule_table = "no es una de las tablas extensions y settings"
+rule_nested_table = "es una tabla anidada, y una directiva con un punto va entre comillas, como \"xdebug.mode\""
+rule_array = "es un arreglo"
+rule_name = "un nombre solo admite letras, dígitos, _, . y -"
+rule_extension_value = "una extensión es true o false"
+rule_setting_value = "un ajuste es una cadena, un número o un booleano"
+rule_extension_dir = "phpv fija extension_dir por su cuenta"
+rule_line_break = "un valor no puede tener un salto de línea"
+rule_double_quote = "un valor no puede tener comillas dobles"
+rule_unsafe_edit = "phpv no puede cambiar esta línea sin tocar más que su clave"
+
+# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
+# hint ends with a period.
+
+# %s is a minor version, like 8.5, in both texts.
+version_not_installed = "PHP %s no está instalada"
+version_not_installed_hint = "Instálala con phpv install %s"
+
+# %q is the name that the user typed.
+name_invalid = "%q no es un nombre válido"
+name_invalid_hint = "Un nombre solo admite letras, dígitos, _, . y -"
+
+# %s is the extension, like gd.
+extension_unknown = "ninguna versión instalada tiene php_%s.dll"
+extension_unknown_hint = "Consulta las extensiones de cada versión con phpv ext list"
+
+# The first %s is the layer file, the second the key that breaks the rule
+# and the third the rule, as a rule_ text says it. Without a key, as when
+# the file is not TOML at all, layer_invalid_file has no second text.
+layer_invalid = "la capa %s no se puede usar en %q: %s"
+layer_invalid_file = "la capa %s no se puede usar: %s"
+layer_invalid_hint = "Corrige la capa, o muévela, y vuelve a ejecutar el comando"
+
+# The first %s is the minor version, like 8.5, and the second the lines
+# that PHP printed about the problem. The hint takes the minor version.
+php_startup_failed = "PHP %s no arranca con su php.ini nuevo: %s"
+php_startup_failed_hint = "Corrige lo que PHP indica en la capa global o en la capa de PHP %s y vuelve a ejecutar el comando"
+
+# The message takes the minor version, like 8.5, and the extension, like
+# xdebug; the hint, the extension twice and the minor version.
+missing_dll = "PHP %s no tiene php_%s.dll, así que su capa no puede activar esa extensión"
+missing_dll_hint = "Elige una versión que tenga php_%s.dll, o ejecuta phpv ext reset %s --php %s para dejarla fuera de esa capa"
+
+# %s is each minor version whose php.ini was edited, like 8.4, 8.5.
+php_ini_edited = "alguien editó a mano el php.ini de PHP %s"
+php_ini_edited_hint = "Conserva las ediciones con phpv ini import, o vuelve a ejecutar el comando con --force para sobrescribirlas"
+
+# %s is each minor version that kept its old php.ini, like 8.4, 8.5.
+php_ini_not_renamed = "el php.ini de PHP %s no se pudo reemplazar, así que conserva su contenido anterior"
+php_ini_not_renamed_hint = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y ejecuta el mismo comando de nuevo para escribir el php.ini"
+
+# The first %s is the directive, like memory_limit, and the second the rule
+# the value breaks, as a rule_ text says it.
+value_invalid = "el valor de %s no se puede usar: %s"
+value_invalid_hint = "Da el valor en una sola línea, sin comillas dobles"
+
+# %s is the directive, like extension_dir.
+extension_dir_reserved = "phpv fija %s por su cuenta, así que ninguna capa puede cambiarla"
+extension_dir_reserved_hint = "Cada versión carga sus extensiones de la carpeta ext junto a su php.exe"
+
+no_active_version = "ninguna versión de PHP está activa"
+no_active_version_hint = "Elige una con phpv use, como phpv use 8.5, o indica una versión con --php"
+
+# The first %s is the directive, like memory_limit, and the second the
+# minor version, like 8.5, whose PHP does not know it.
+directive_unknown = "ninguna capa fija %s y PHP %s no la conoce"
+directive_unknown_hint = "Revisa la ortografía, o activa la extensión que añade la directiva"
+
+# %s is the minor version, like 8.5.
+php_failed = "PHP %s no se ejecutó para leer sus ajustes"
+php_failed_hint = "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo"
+
+no_editor = "no hay un editor de texto en el que abrir la capa"
+no_editor_hint = "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes"
+
+# %s is the program of the text editor, as EDITOR names it.
+editor_failed = "el editor de texto %s no se inició o terminó con un error"
+editor_failed_hint = "Revisa la variable de entorno EDITOR, o quítala para usar el Bloc de notas"

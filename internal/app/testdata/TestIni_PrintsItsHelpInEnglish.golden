@@ -1,0 +1,15 @@
+phpv ini set memory_limit 512M gives memory_limit that value in the global layer. With --php 8.5, it changes the layer of that version alone. The value is written as typed, the empty one included, and it cannot hold a line break or a double quote. phpv sets extension_dir itself. A directive that no PHP knows is written all the same, with a notice, as an extension that is not on yet may add it.
+
+Usage:
+  phpv ini set <directive> <value> [flags]
+
+Flags:
+      --force   Overwrite a php.ini edited by hand
+
+Global flags:
+  -h, --help        Show the help of a command
+      --json        Print the result, or the error, as JSON on stdout
+      --no-color    Print without color, as does a NO_COLOR variable that is not empty
+      --php minor   Limit the command to this minor version, like 8.5
+      --verbose     Show the full chain of an error
+      --yes         Answer yes to every question

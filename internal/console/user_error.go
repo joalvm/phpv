@@ -34,6 +34,16 @@ func (e *UserError) Unwrap() error {
 	return e.Cause
 }
 
+// Text is an argument of a message or a hint that is a text itself, like
+// the rule that a message names: Report replaces it with the text of Key
+// in the user's language, formatted with Args, which may hold Text too.
+// A table has no translator, so this is how a row builds a message whose
+// part reads in the user's language.
+type Text struct {
+	Key  string
+	Args []any
+}
+
 // Row turns the errors it matches into a user error, and reports whether
 // it matched.
 type Row func(err error) (*UserError, bool)

@@ -125,6 +125,31 @@ func TestAsk_AnswersWithoutAskingWhenItMayNotAsk(t *testing.T) {
 	}
 }
 
+func TestInteractive_IsTrueOnlyWhereAQuestionReachesTheUser(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		opts Options
+		want bool
+	}{
+		{name: "terminal", opts: Options{StdinIsTerminal: true}, want: true},
+		{name: "yes", opts: Options{StdinIsTerminal: true, Yes: true}, want: false},
+		{name: "json", opts: Options{StdinIsTerminal: true, JSON: true}, want: false},
+		{name: "stdin_not_a_terminal", opts: Options{}, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := New(tc.opts).Interactive(); got != tc.want {
+				t.Errorf("New(%+v).Interactive() = %v, want %v", tc.opts, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestAsk_ReadsOneLinePerQuestion(t *testing.T) {
 	t.Parallel()
 

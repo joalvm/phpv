@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -97,8 +98,8 @@ func TestApply_StopsWhenALeftoverCannotBeRemoved(t *testing.T) {
 }
 
 // holdOpen opens path for reading, sharing reads and writes but not
-// deletes, until the test ends.
-func holdOpen(t *testing.T, path string) {
+// deletes, until the test ends or the function it returns is called.
+func holdOpen(t *testing.T, path string) (release func()) {
 	t.Helper()
 
 	name, err := windows.UTF16PtrFromString(path)
@@ -112,5 +113,8 @@ func holdOpen(t *testing.T, path string) {
 		t.Fatalf("open %s: %v", path, err)
 	}
 
-	t.Cleanup(func() { _ = windows.CloseHandle(handle) })
+	release = sync.OnceFunc(func() { _ = windows.CloseHandle(handle) })
+	t.Cleanup(release)
+
+	return release
 }

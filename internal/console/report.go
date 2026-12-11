@@ -55,8 +55,8 @@ func (c *Console) Report(err error, table Table) int {
 	}
 
 	user := userError(err, table)
-	message := c.opts.Translator.Text(user.MessageKey, user.MessageArgs...)
-	hint := c.opts.Translator.Text(user.HintKey, user.HintArgs...)
+	message := c.text(user.MessageKey, user.MessageArgs)
+	hint := c.text(user.HintKey, user.HintArgs)
 
 	if c.opts.JSON {
 		_ = c.writeJSON(errorDocument{Error: errorBody{Code: user.Code, Message: message, Hint: hint}})
@@ -73,6 +73,40 @@ func (c *Console) Report(err error, table Table) int {
 	}
 
 	return ExitError
+}
+
+// Explain prints on stderr the message of err as Report words it, without
+// its hint and without an exit code: for a problem that the command goes
+// on from, like one that a question follows. In JSON mode it writes
+// nothing, as Warn does, since a question asks nothing there.
+func (c *Console) Explain(err error, table Table) error {
+	if c.opts.JSON {
+		return nil
+	}
+
+	user := userError(err, table)
+
+	if _, werr := fmt.Fprintf(c.opts.Stderr, "phpv: %s.\n", c.text(user.MessageKey, user.MessageArgs)); werr != nil {
+		return fmt.Errorf("explain an error: %w", werr)
+	}
+
+	return nil
+}
+
+// text returns the text of key in the user's language, formatted with
+// args, after each Text among them became its own text.
+func (c *Console) text(key string, args []any) string {
+	resolved := make([]any, len(args))
+
+	for i, arg := range args {
+		if nested, ok := arg.(Text); ok {
+			resolved[i] = c.text(nested.Key, nested.Args)
+		} else {
+			resolved[i] = arg
+		}
+	}
+
+	return c.opts.Translator.Text(key, resolved...)
 }
 
 func userError(err error, table Table) *UserError {

@@ -124,6 +124,9 @@ func TestLockFile_ReleasedWhenItsProcessIsKilled(t *testing.T) {
 	holder := exec.CommandContext(t.Context(), os.Args[0],
 		"-test.run=^TestLockFile_HelperProcess$", "--", lockHelperArg, path)
 	holder.Stderr = &stderr
+	// A copy of the test binary writes its coverage to the folder it
+	// inherits when it exits: give it one of its own.
+	holder.Env = append(os.Environ(), "GOCOVERDIR="+t.TempDir())
 
 	// The helper reads its input until it is killed, so it holds the lock
 	// for as long as this pipe stays open.
