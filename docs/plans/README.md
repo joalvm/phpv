@@ -85,13 +85,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 08.
 - **Status:** `done`
 
-### [ ] 10. Composer
+### [x] 10. Composer
 
 - **Delivers:** `phpv composer install` and `update`, the `composer.exe` launcher that always runs the active PHP, the offer to install Composer with PHP, `phpv update` updating Composer too, and `phpv ext sync` for the extensions a project's `composer.json` and `composer.lock` ask for.
 - **For users:** `composer` never runs with the wrong PHP again, and a project's missing extensions are one command away.
-- **Plan:** [10-composer.md](10-composer.md)
 - **Needs:** 08, 09.
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [ ] 11. Setup and migration
 
@@ -118,6 +117,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 11.
 - **Status:** `no plan`
 - **Before its plan:** the spec says whether `phpv doctor` reports `PHPRC` and `PHP_INI_SCAN_DIR`, which make `php` and `composer` read another `php.ini`.
+- **Also:** the text of `php_failed` names the settings of PHP, though `phpv ext sync` reads its modules: it names both. The fake PHP builds Zend OPcache in for every build, so no fast test turns opcache on as a DLL: a build can leave it out.
 
 ### [ ] 14. Releases and self-update
 
@@ -125,6 +125,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **For users:** `scoop install phpv`, or one line of PowerShell, installs phpv; one command keeps it current.
 - **Needs:** 12, 13.
 - **Status:** `no plan`
+- **Also:** every download renames its file through the retries of busy files, and no test of `download` shows it: the download of `phpv self-update` adds one.
 
 ## After the first release
 

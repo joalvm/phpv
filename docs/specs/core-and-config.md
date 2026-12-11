@@ -581,7 +581,7 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
   3. Composer is up to date when the installed version is the target's or newer, where a version with a suffix, like `2.12.0-RC1`, is older than the same version without one; or when the SHA-256 of `composer.phar` is the target's checksum. Otherwise, download the target as install does, and replace the file.
 
   So a preview newer than the latest stable stays, a damaged `composer.phar` is replaced, and a snapshot, whose version is a commit, becomes the latest stable.
-- **Writing.** Both commands hold the lock of the phpv folder, write beside `composer.phar`, and rename it in one atomic step once its checksum matches.
+- **Writing.** Both commands hold the lock of the phpv folder, write beside `composer.phar`, and rename it in one atomic step once its checksum matches. A new file that still cannot take the place of `composer.phar` after the retries of busy files ([Errors](#errors)) stops the command with exit code 1: the message says that Composer may be running, and the old file stays.
 - **`phpv install`** offers Composer when `composer.phar` is missing, after the VC++ runtime. Yes installs it as `phpv composer install` does. With no terminal, or with `--json`, it asks nothing and installs only with `--yes`. A failure prints a warning and never changes the exit code.
 - **`phpv update`** without a version also updates Composer, as `phpv composer update` does, when `composer.phar` exists. A failure prints a warning and never changes the exit code.
 - `composer self-update` keeps working, because the phar is writable.
@@ -591,7 +591,7 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
 1. Read the project in the current folder: the `ext-*` keys of `require` and `require-dev` in `composer.json`, and of `platform`, `platform-dev` and the `require` of each package in `packages` and `packages-dev` in `composer.lock`. One of the two files may be missing; with neither, stop with exit code 1. A file that is not valid JSON stops with exit code 1 and names the file. A name is the key without `ext-`, in lowercase; `zend-opcache` is `opcache`, the name of its DLL.
 2. The target versions are the `--php` version, or every installed version for the global layer. With no version installed, stop with exit code 1 and suggest `phpv install`.
 3. A name is built into a version when `php -n -m` of that version lists it, read as Composer names extensions: in lowercase, with spaces as `-`. A name built into every target version is dropped, like `json`, `ctype` or `tokenizer`.
-4. Every other name with a DLL in some target version is turned on, as `phpv ext enable` does: in the global layer, or in the `--php` version's layer, names already on included, so running `ext sync` again finishes a `php.ini` that a failed rename left. `--dry-run` writes nothing and prints what would change.
+4. Every other name with a DLL in some target version is turned on, as `phpv ext enable` does: in the global layer, or in the `--php` version's layer, names already on included, so running `ext sync` again finishes a `php.ini` that a failed rename left. `--dry-run` prints what would change and writes nothing. It makes the checks of a real run that read files, the hand-edit check included, so it stops where the real run stops; it does not start PHP with a new `php.ini`.
 5. For each target version where a name is neither built in nor has a DLL, print "not in the build: needs PECL", with the version. Sub-project 2 installs those. They do not change the exit code.
 
 ### Another Composer in the PATH
@@ -659,7 +659,7 @@ phpv config                                       active: 8.5
 - **Busy files.** A rename that Windows refuses with access denied or a sharing violation, as an antivirus scanning a new `php.exe` causes, is tried again for up to 2 seconds before it fails, as Go's own tools do on Windows.
 - **Lock.** Commands that write take `%PHPV_HOME%\.lock`. A second writer waits up to 10 seconds, then stops with a message that names the lock. The lock is an exclusive lock on the file, and the system releases it when its process ends, even in a crash, so a lock never outlives its run.
 - **Network.** Every download has a timeout and up to 3 retries with backoff. Proxies come from `HTTPS_PROXY` and `NO_PROXY`.
-- **Checksums.** Builds are checked as [Checksums](#checksums) says. Composer is checked against its `.sha256`.
+- **Checksums.** Builds are checked as [Checksums](#checksums) says. Composer is checked against the `.sha256sum` of its release.
 - **VC++ runtime.** Checked, and offered when missing or old, as [The VC++ runtime](#the-vc-runtime) says.
 
 ## Distribution

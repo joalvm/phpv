@@ -95,7 +95,10 @@ phpv ext enable gd intl            activa, en todas las versiones
 phpv ext disable xdebug --php 8.4  apaga, solo en 8.4
 phpv ext reset xdebug --php 8.4    8.4 vuelve a seguir a la capa global
 phpv ext sync                      activa lo que piden el composer.json y el composer.lock de este proyecto
+phpv ext sync --dry-run            muestra lo que sync activaría, sin cambiar nada
 ```
+
+`phpv ext sync` también nombra las extensiones que ninguna build de PHP trae: esas vienen de PECL.
 
 ### Ajustes
 
@@ -133,7 +136,7 @@ Corre `phpv config`, o solo `phpv`:
 
 ```text
 phpv composer install     instala Composer si no lo tienes
-phpv composer update      actualiza Composer a la última versión estable
+phpv composer update      actualiza Composer a la versión más nueva de su línea
 ```
 
 El comando `composer` que instala phpv corre siempre con el PHP activo de phpv, aunque otro `php.exe` esté antes en tu `PATH`.
