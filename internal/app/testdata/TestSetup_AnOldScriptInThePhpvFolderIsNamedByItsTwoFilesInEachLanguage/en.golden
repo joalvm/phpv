@@ -1,0 +1,9 @@
+The user PATH already has the phpv folders.
+Saved PHPV_HOME as <root>.
+Copied phpv as the Composer launcher: <root>/bin/composer.exe.
+The php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is saved as <root>/versions/8.4/php.ini.phpv-bak.
+The php.ini of PHP 8.5 now comes from the layers of phpv. The old php.ini is saved as <root>/versions/8.5/php.ini.phpv-bak.
+Moved to the global layer, for every version: curl, fileinfo, intl, mbstring, openssl, sodium, zip, memory_limit.
+Deleted the old Composer launchers: <root>/composer/composer.bat, <root>/composer/composer.
+The old PowerShell phpv shares its folder with this phpv. phpv no longer uses its script and its command, and you can delete only these two files: <root>/phpv.ps1 and <root>/bin/phpv.cmd.
+Terminals that were open before keep the old PATH. Open a new terminal to use phpv.

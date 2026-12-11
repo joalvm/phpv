@@ -159,6 +159,10 @@ func (c commands) migrationLines(result Result) []string {
 		lines = append(lines, c.texts.Text("setup.old_script", *migration.OldScript))
 	}
 
+	if len(migration.OldFiles) == 2 {
+		lines = append(lines, c.texts.Text("setup.old_files", migration.OldFiles[0], migration.OldFiles[1]))
+	}
+
 	return lines
 }
 

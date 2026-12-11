@@ -28,7 +28,14 @@ type fixture struct {
 func newFixture(t *testing.T, userEnvKey string) fixture {
 	t.Helper()
 
-	root := filepath.Join(t.TempDir(), "phpv ñandú")
+	return newFixtureAt(t, filepath.Join(t.TempDir(), "phpv ñandú"), userEnvKey)
+}
+
+// newFixtureAt is newFixture with the phpv folder at root, for a test that
+// needs it beside or inside another folder.
+func newFixtureAt(t *testing.T, root, userEnvKey string) fixture {
+	t.Helper()
+
 	h := home.New(root, home.Options{})
 
 	exe := filepath.Join(t.TempDir(), "phpv.exe")

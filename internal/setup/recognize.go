@@ -25,12 +25,20 @@ type artifacts struct {
 
 	// commandEntries are the entries of the user PATH, as the registry holds
 	// them, that name a folder with phpv.cmd whose parent holds phpv.ps1:
-	// the folder of the old command.
+	// the folder of the old command. They leave out the bin and current
+	// folders of phpv, which phpv itself keeps on the PATH.
 	commandEntries []string
 
 	// script is the folder of the old script, the parent of the first
-	// folder of commandEntries, or "" when no entry names one.
+	// folder of the old command, or "" when no entry names one. It is never
+	// the phpv folder or a folder that holds it, since the user could not
+	// delete it.
 	script string
+
+	// files are phpv.ps1 and phpv.cmd, with their paths, when the first
+	// folder of the old command has a parent that is the phpv folder or
+	// holds it, or nil: the user can delete those two files and no more.
+	files []string
 
 	// composerEntries are the entries of the user PATH that name the composer
 	// folder of the phpv folder, where the old launchers lived. They leave
@@ -62,17 +70,35 @@ func (s *Service) recognize(entries []string) (artifacts, error) {
 
 		switch {
 		case isFile(filepath.Join(folder, "phpv.cmd")) && isFile(filepath.Join(filepath.Dir(folder), "phpv.ps1")):
-			found.commandEntries = append(found.commandEntries, entry)
-
-			if found.script == "" {
-				found.script = filepath.Dir(folder)
-			}
-		case strings.EqualFold(filepath.Clean(folder), filepath.Clean(s.home.ComposerDir())):
+			s.noteCommand(&found, entry, folder)
+		case sameFolder(folder, s.home.ComposerDir()):
 			found.composerEntries = append(found.composerEntries, entry)
 		}
 	}
 
 	return found, nil
+}
+
+// noteCommand records in found an entry of the user PATH whose folder holds
+// the old command. The entry leaves the PATH, unless the folder is the bin
+// or the current folder of phpv: the PowerShell phpv could live in the phpv
+// folder, and phpv needs its own folders on the PATH. The parent of the
+// folder is the old script: it is script when the user can delete it, and
+// files, the two files, when it is the phpv folder or holds it. Each keeps
+// the first one found.
+func (s *Service) noteCommand(found *artifacts, entry, folder string) {
+	if !sameFolder(folder, s.home.BinDir()) && !sameFolder(folder, s.home.CurrentPath()) {
+		found.commandEntries = append(found.commandEntries, entry)
+	}
+
+	script := filepath.Dir(folder)
+
+	switch {
+	case !holds(script, s.home.Root()) && found.script == "":
+		found.script = script
+	case holds(script, s.home.Root()) && found.files == nil:
+		found.files = []string{filepath.Join(script, "phpv.ps1"), filepath.Join(folder, "phpv.cmd")}
+	}
 }
 
 // hasPowerShellIni reports whether the php.ini of an installed version is
@@ -133,6 +159,19 @@ func (s *Service) expand(entry string) string {
 
 		return s.home.Root()
 	})
+}
+
+// sameFolder reports whether two paths name the same folder, without case.
+func sameFolder(a, b string) bool {
+	return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+}
+
+// holds reports whether path is folder or lies inside it, without case on
+// Windows. A folder whose name only starts like folder's holds nothing of it.
+func holds(folder, path string) bool {
+	rel, err := filepath.Rel(folder, path)
+
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // isFile reports whether path is a file, and no folder.

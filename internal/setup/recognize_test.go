@@ -202,3 +202,71 @@ func TestRecognize_StopsAtAPHPIniThatCannotBeRead(t *testing.T) {
 		t.Errorf("recognize() with a folder named php.ini error = nil, want the error of the read")
 	}
 }
+
+func TestRecognize_ThePhpvFoldersThatHoldTheOldCommandAreNoEntryToRemoveAndNoArtifact(t *testing.T) {
+	t.Parallel()
+
+	for _, own := range []string{"bin", "current"} {
+		t.Run(own, func(t *testing.T) {
+			t.Parallel()
+
+			f := newFixture(t, "")
+
+			// phpv.ps1 in the phpv folder and phpv.cmd under it: the folders of
+			// phpv hold the old command, and phpv needs them on the PATH.
+			folder := filepath.Join(f.home.Root(), own)
+			writeText(t, filepath.Join(f.home.Root(), "phpv.ps1"), "# the old script\n")
+			writeText(t, filepath.Join(folder, "phpv.cmd"), "@echo off\n")
+
+			got, err := f.service().recognize([]string{`C:\Windows`, folder})
+			if err != nil {
+				t.Fatalf("recognize() error = %v", err)
+			}
+
+			want := artifacts{files: []string{filepath.Join(f.home.Root(), "phpv.ps1"), filepath.Join(folder, "phpv.cmd")}}
+			if diff := cmp.Diff(want, got, cmp.AllowUnexported(artifacts{})); diff != "" || got.found() {
+				t.Errorf("recognize() = %+v, want only the two files, listed, and no artifact (-want +got):\n%s", got, diff)
+			}
+		})
+	}
+}
+
+func TestRecognize_AScriptFolderThatHoldsThePhpvFolderIsNamedByItsFilesAndItsCommandLeavesThePath(t *testing.T) {
+	t.Parallel()
+
+	script, command := oldScript(t)
+
+	// The phpv folder sits inside the folder of the old script.
+	f := newFixtureAt(t, filepath.Join(script, "data", "phpv"), "")
+
+	got, err := f.service().recognize([]string{command})
+	if err != nil {
+		t.Fatalf("recognize() error = %v", err)
+	}
+
+	want := artifacts{
+		commandEntries: []string{command},
+		files:          []string{filepath.Join(script, "phpv.ps1"), filepath.Join(command, "phpv.cmd")},
+	}
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(artifacts{})); diff != "" || !got.found() {
+		t.Errorf("recognize() = %+v, want the old command to leave the PATH and no folder to delete (-want +got):\n%s", got, diff)
+	}
+}
+
+func TestRecognize_ASiblingFolderOfThePhpvFolderIsADeletableOldScript(t *testing.T) {
+	t.Parallel()
+
+	script, command := oldScript(t)
+
+	// A folder whose name starts like the old script's holds nothing of it.
+	f := newFixtureAt(t, script+" data", "")
+
+	got, err := f.service().recognize([]string{command})
+	if err != nil {
+		t.Fatalf("recognize() error = %v", err)
+	}
+
+	if got.script != script || got.files != nil {
+		t.Errorf("recognize() script %q and files %q, want the folder %q to delete and no files", got.script, got.files, script)
+	}
+}

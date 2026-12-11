@@ -46,6 +46,10 @@ old_launchers_deleted = "Deleted the old Composer launchers: %s."
 # %s is the folder of the old PowerShell phpv script, which phpv never
 # touches.
 old_script = "The old PowerShell phpv is still in %s. phpv no longer uses it, and you can delete that folder."
+# The old PowerShell phpv lives in the folder of phpv, or in a folder that
+# holds it, so no folder can be named as deletable. The first %s is the path
+# of its script, phpv.ps1, and the second the path of its command, phpv.cmd.
+old_files = "The old PowerShell phpv shares its folder with this phpv. phpv no longer uses its script and its command, and you can delete only these two files: %s and %s."
 
 # %s is the value of the user environment that phpv could not read or
 # write: PATH or PHPV_HOME.

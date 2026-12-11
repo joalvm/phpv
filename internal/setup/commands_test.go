@@ -198,3 +198,42 @@ func TestLeftOutLines_NamesEachEntryWithItsVersionAndItsReasonButExtensionDir(t 
 		})
 	}
 }
+
+func TestMigrationLines_NamesTheTwoOldFilesAndNoFolderWhenTheOldScriptSharesTheFolderOfPhpv(t *testing.T) {
+	t.Parallel()
+
+	migration := &Migration{
+		Versions: []phpini.ImportedVersion{}, Global: []phpini.ChangedName{}, Deleted: []string{},
+		OldFiles: []string{`C:\phpv\phpv.ps1`, `C:\phpv\bin\phpv.cmd`},
+	}
+
+	tests := []struct {
+		lang i18n.Lang
+		want []string
+	}{
+		{
+			lang: i18n.English,
+			want: []string{`The old PowerShell phpv shares its folder with this phpv. phpv no longer uses its script and its command, and you can delete only these two files: C:\phpv\phpv.ps1 and C:\phpv\bin\phpv.cmd.`},
+		},
+		{
+			lang: i18n.Lang("es"),
+			want: []string{`El phpv de PowerShell comparte su carpeta con este phpv. phpv ya no usa su script ni su comando, y puedes borrar solo estos dos archivos: C:\phpv\phpv.ps1 y C:\phpv\bin\phpv.cmd.`},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(string(tc.lang), func(t *testing.T) {
+			t.Parallel()
+
+			translator, err := i18n.New(tc.lang)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			got := commands{texts: translator}.migrationLines(Result{Migration: migration})
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("migrationLines() in %s (-want +got):\n%s", tc.lang, diff)
+			}
+		})
+	}
+}
