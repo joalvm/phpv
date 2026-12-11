@@ -36,6 +36,11 @@ func (UserEnv) PathEntries() ([]string, error) {
 	return nil, fmt.Errorf("read the user PATH: %w", errors.ErrUnsupported)
 }
 
+// HasPathFolder returns an error that matches errors.ErrUnsupported.
+func (UserEnv) HasPathFolder(_ string) (bool, error) {
+	return false, fmt.Errorf("read the user PATH: %w", errors.ErrUnsupported)
+}
+
 // SetFolderVariable returns an error that matches errors.ErrUnsupported.
 func (UserEnv) SetFolderVariable(_, _ string) (bool, error) {
 	return false, fmt.Errorf("save a user variable: %w", errors.ErrUnsupported)

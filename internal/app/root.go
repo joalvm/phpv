@@ -12,6 +12,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/doctor"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/setup"
@@ -59,6 +60,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps), deps.Getwd)...)
 	root.AddCommand(composer.Commands(translator, out, composerService(deps))...)
 	root.AddCommand(setup.Commands(translator, out, setupService(deps))...)
+	root.AddCommand(doctor.Commands(translator, out, doctorService(deps), errorTable())...)
 
 	return root
 }

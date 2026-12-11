@@ -118,7 +118,7 @@ Read before the first task:
 
 ## Tasks
 
-### [ ] Task 1: phpv doctor and the PATH
+### [x] Task 1: phpv doctor and the PATH
 
 **Goal.** `phpv doctor` prints its report, and names any `php` or `composer` that runs before phpv's in the terminal's `PATH`.
 

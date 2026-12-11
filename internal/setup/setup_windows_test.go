@@ -167,6 +167,30 @@ func TestRun_CountsAPathEntryThatNamesTheFolderWithAVariableAsThere(t *testing.T
 	}
 }
 
+func TestRun_CountsAPathEntryBetweenDoubleQuotesAsThere(t *testing.T) {
+	t.Parallel()
+
+	// Windows reads "C:\phpv\current" as the folder without its quotes, so a
+	// second current would only repeat it.
+	key := platformtest.NewUserEnvKey(t)
+	f := newFixture(t, key.Subkey)
+	key.Set("Path", `"`+f.home.CurrentPath()+`";C:\Windows`)
+
+	got, err := f.service().Run(t.Context())
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+
+	if want := []string{f.home.BinDir()}; cmp.Diff(want, got.Path.Added) != "" {
+		t.Errorf("Run() added %q, want only %q", got.Path.Added, want)
+	}
+
+	wantPath := f.home.BinDir() + `;"` + f.home.CurrentPath() + `";C:\Windows`
+	if path, _ := key.Value("Path"); path != wantPath {
+		t.Errorf("user PATH after Run() = %q, want the quoted entry kept as it was: %q", path, wantPath)
+	}
+}
+
 func TestRun_StopsOnAUserEnvironmentItCannotReadOrWrite(t *testing.T) {
 	t.Parallel()
 

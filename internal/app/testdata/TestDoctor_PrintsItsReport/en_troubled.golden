@@ -1,0 +1,4 @@
+problem  Another PHP runs before the one of phpv: <tmp>/xampp/php/php.exe.
+         Remove the folder of that PHP from the PATH, or uninstall that PHP; the system PATH needs an administrator to change it.
+problem  Another Composer runs before the one of phpv: <tmp>/ProgramData/ComposerSetup/bin/composer.bat.
+         Remove the folder of that Composer from the PATH, or uninstall it; the system PATH needs an administrator to change it. Composer-Setup puts its composer.bat in the system PATH, and its uninstaller removes it.

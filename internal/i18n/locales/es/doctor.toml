@@ -1,0 +1,42 @@
+# Texts of phpv doctor, the command that reports why PHP or Composer may not
+# run as phpv sets them up. The text of a line has no final period: the
+# command adds it.
+
+doctor_short = "Informa de lo que impide que PHP o Composer funcionen bien"
+doctor_long = "phpv doctor ejecuta sus comprobaciones en orden e imprime una línea por cada una: ok, problema u omitido, y lo que encontró. Un problema agrega una línea que dice cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP y si un php.ini se editó a mano; y qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso."
+
+# The words that start each line of the report, one per result. Keep them
+# short: the report pads them to the longest.
+ok = "ok"
+problem = "problema"
+skipped = "omitido"
+
+# The reasons for a skipped check.
+no_active_version = "Ninguna versión de PHP está activa"
+no_launcher = "El lanzador de Composer no está instalado"
+
+# %s is the path of the php.exe of the active version, the one that this
+# terminal runs.
+php_in_path_ok = "PHP se ejecuta desde %s"
+# %s is the paths of the php programs that this terminal finds before the PHP
+# of phpv, in the order it tries them, separated by commas.
+php_in_path_other = "Otro PHP se ejecuta antes que el de phpv: %s"
+php_in_path_other_hint = "Quita la carpeta de ese PHP del PATH, o desinstala ese PHP; cambiar el PATH del sistema requiere un administrador"
+# %s is the path of the php.exe of the active version, which the PATH of this
+# terminal does not find.
+php_in_path_none = "El PATH de esta terminal no encuentra el PHP de phpv: %s"
+php_in_path_none_new_terminal = "El PATH del usuario ya tiene la carpeta current de phpv: abre una terminal nueva"
+php_in_path_none_setup = "Ejecuta phpv setup y abre una terminal nueva"
+
+# %s is the path of composer.exe, the launcher of phpv, which this terminal
+# runs.
+composer_in_path_ok = "Composer se ejecuta desde %s"
+# %s is the paths of the composer programs that this terminal finds before the
+# launcher of phpv, in the order it tries them, separated by commas.
+composer_in_path_other = "Otro Composer se ejecuta antes que el de phpv: %s"
+composer_in_path_other_hint = "Quita la carpeta de ese Composer del PATH, o desinstálalo; cambiar el PATH del sistema requiere un administrador. Composer-Setup pone su composer.bat en el PATH del sistema, y su desinstalador lo quita"
+# %s is the path of composer.exe, which the PATH of this terminal does not
+# find.
+composer_in_path_none = "El PATH de esta terminal no encuentra el Composer de phpv: %s"
+composer_in_path_none_new_terminal = "El PATH del usuario ya tiene la carpeta bin de phpv: abre una terminal nueva"
+composer_in_path_none_setup = "Ejecuta phpv setup y abre una terminal nueva"

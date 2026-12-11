@@ -1,0 +1,4 @@
+problema  Otro PHP se ejecuta antes que el de phpv: <tmp>/xampp/php/php.exe.
+          Quita la carpeta de ese PHP del PATH, o desinstala ese PHP; cambiar el PATH del sistema requiere un administrador.
+problema  Otro Composer se ejecuta antes que el de phpv: <tmp>/ProgramData/ComposerSetup/bin/composer.bat.
+          Quita la carpeta de ese Composer del PATH, o desinstálalo; cambiar el PATH del sistema requiere un administrador. Composer-Setup pone su composer.bat en el PATH del sistema, y su desinstalador lo quita.

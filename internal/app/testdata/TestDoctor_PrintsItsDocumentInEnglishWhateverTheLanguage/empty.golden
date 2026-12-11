@@ -1,0 +1,19 @@
+{
+  "checks": [
+    {
+      "id": "php_in_path",
+      "status": "skipped",
+      "message": "No PHP version is active",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "composer_in_path",
+      "status": "skipped",
+      "message": "The Composer launcher is not installed",
+      "hint": "",
+      "items": []
+    }
+  ],
+  "problems": 0
+}

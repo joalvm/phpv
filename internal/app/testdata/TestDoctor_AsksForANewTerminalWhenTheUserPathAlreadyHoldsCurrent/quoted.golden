@@ -1,0 +1,4 @@
+problem  The PATH of this terminal does not find the PHP of phpv: <root>/current/php.exe.
+         The user PATH already has the current folder of phpv: open a new terminal.
+problem  The PATH of this terminal does not find the Composer of phpv: <root>/bin/composer.exe.
+         The user PATH already has the bin folder of phpv: open a new terminal.

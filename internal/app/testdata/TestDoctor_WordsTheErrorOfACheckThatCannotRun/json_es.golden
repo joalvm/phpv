@@ -1,0 +1,19 @@
+{
+  "checks": [
+    {
+      "id": "php_in_path",
+      "status": "problem",
+      "message": "<root>/current is a real folder, not the link that phpv switches",
+      "hint": "Move that folder out of the phpv folder, then run the command again",
+      "items": []
+    },
+    {
+      "id": "composer_in_path",
+      "status": "skipped",
+      "message": "The Composer launcher is not installed",
+      "hint": "",
+      "items": []
+    }
+  ],
+  "problems": 1
+}

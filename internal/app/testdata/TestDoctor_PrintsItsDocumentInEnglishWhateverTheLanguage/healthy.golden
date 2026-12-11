@@ -1,0 +1,19 @@
+{
+  "checks": [
+    {
+      "id": "php_in_path",
+      "status": "ok",
+      "message": "PHP runs from <root>/current/php.exe",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "composer_in_path",
+      "status": "ok",
+      "message": "Composer runs from <root>/bin/composer.exe",
+      "hint": "",
+      "items": []
+    }
+  ],
+  "problems": 0
+}

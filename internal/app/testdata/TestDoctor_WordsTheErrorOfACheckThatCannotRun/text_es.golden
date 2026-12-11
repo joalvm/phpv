@@ -1,0 +1,3 @@
+problema  <root>/current es una carpeta real, no el enlace que phpv cambia.
+          Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.
+omitido   El lanzador de Composer no está instalado.
