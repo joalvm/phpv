@@ -1,10 +1,12 @@
 package phpini
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"maps"
 	"slices"
+	"strings"
 )
 
 // EffectiveState is what a version does with an extension, once its layer
@@ -170,4 +172,189 @@ func (c column) effective(name string, own, global ExtensionState) EffectiveStat
 	}
 
 	return EffectiveOff
+}
+
+// SettingMatrix is the settings against the layers, which phpv ini list
+// prints and its --json document is.
+type SettingMatrix struct {
+	// Versions are the columns after the global layer: the installed
+	// versions sorted as numbers, or the one version that was asked for.
+	Versions []string `json:"versions"`
+	// EffectiveVersion is the version whose PHP gives the effective value
+	// of each row: the one that was asked for or else the active one. It
+	// is nil when there is none, and then no row has an effective value.
+	EffectiveVersion *string `json:"effective_version"`
+	// Settings are the rows, sorted by directive.
+	Settings []SettingRow `json:"settings"`
+}
+
+// SettingRow is one directive in every layer.
+type SettingRow struct {
+	// Directive is the name, like memory_limit.
+	Directive string `json:"directive"`
+	// Global is the value the global layer gives, or nil when it inherits.
+	Global *string `json:"global"`
+	// Layers is the value that the layer of each column version gives, or
+	// nil when it inherits.
+	Layers map[string]*string `json:"layers"`
+	// Effective is the value that the PHP of the effective version uses,
+	// or nil when it does not know the directive.
+	Effective *string `json:"effective"`
+}
+
+// SettingMatrixRequest says which matrix of settings to read.
+type SettingMatrixRequest struct {
+	// Version is the one installed version to put in the columns, or ""
+	// for every installed version.
+	Version string
+	// Changed keeps only the directives that a layer sets, and not the
+	// ones that a PHP knows.
+	Changed bool
+	// Text keeps the directives whose name holds it, in any case.
+	Text string
+}
+
+// settingColumn is one version of the matrix of settings: its layer and
+// the settings that its PHP knows.
+type settingColumn struct {
+	minor string
+	layer Layer
+	php   map[string]string
+}
+
+// SettingMatrix returns the matrix of settings of the installed versions,
+// or of req.Version alone when it is not empty, which must be installed. It
+// runs the PHP of each column version once, with its php.ini, or with none
+// when it has none; a PHP that does not run is a *PHPError.
+func (s *Service) SettingMatrix(ctx context.Context, req SettingMatrixRequest) (SettingMatrix, error) {
+	_, builds, err := s.target(req.Version)
+	if err != nil {
+		return SettingMatrix{}, err
+	}
+
+	global, err := ReadLayer(s.home.GlobalLayerPath())
+	if err != nil {
+		return SettingMatrix{}, err
+	}
+
+	columns := make([]settingColumn, 0, len(builds))
+	minors := make([]string, 0, len(builds))
+
+	for _, b := range builds {
+		col, err := s.readSettingColumn(ctx, b)
+		if err != nil {
+			return SettingMatrix{}, err
+		}
+
+		columns = append(columns, col)
+		minors = append(minors, b.minor)
+	}
+
+	index, err := s.effectiveIndex(req.Version, columns)
+	if err != nil {
+		return SettingMatrix{}, err
+	}
+
+	var effective *settingColumn
+	if index >= 0 {
+		effective = &columns[index]
+	}
+
+	matrix := SettingMatrix{Versions: minors, Settings: settingRows(req, global, columns, effective)}
+	if effective != nil {
+		matrix.EffectiveVersion = &effective.minor
+	}
+
+	return matrix, nil
+}
+
+// readSettingColumn reads the layer of the version b and asks its PHP.
+func (s *Service) readSettingColumn(ctx context.Context, b build) (settingColumn, error) {
+	path, err := s.home.LayerPath(b.minor)
+	if err != nil {
+		return settingColumn{}, err
+	}
+
+	layer, err := ReadLayer(path)
+	if err != nil {
+		return settingColumn{}, err
+	}
+
+	php, err := b.settings(ctx)
+
+	return settingColumn{minor: b.minor, layer: layer, php: php}, err
+}
+
+// effectiveIndex returns the position in columns of the version that gives
+// the effective values: version, or else the active one. It returns -1
+// when there is none, or when the active one is not a column.
+func (s *Service) effectiveIndex(version string, columns []settingColumn) (int, error) {
+	minor, err := s.versionOrActive(version)
+	if err != nil {
+		return -1, err
+	}
+
+	return slices.IndexFunc(columns, func(col settingColumn) bool { return col.minor == minor }), nil
+}
+
+// settingRows returns a row for each directive that req keeps, sorted by
+// name.
+func settingRows(req SettingMatrixRequest, global Layer, columns []settingColumn, effective *settingColumn) []SettingRow {
+	rows := []SettingRow{}
+
+	for _, name := range settingNames(req, global, columns) {
+		row := SettingRow{Directive: name, Global: valueOf(global.Settings, name), Layers: map[string]*string{}}
+
+		for _, col := range columns {
+			row.Layers[col.minor] = valueOf(col.layer.Settings, name)
+		}
+
+		if effective != nil {
+			row.Effective = valueOf(effective.php, name)
+		}
+
+		rows = append(rows, row)
+	}
+
+	return rows
+}
+
+// settingNames returns, sorted, the directives that req keeps: those that
+// a layer sets and, unless req.Changed, those that the PHP of a column
+// knows, filtered by req.Text.
+func settingNames(req SettingMatrixRequest, global Layer, columns []settingColumn) []string {
+	names := map[string]bool{}
+
+	for name := range global.Settings {
+		names[name] = true
+	}
+
+	for _, col := range columns {
+		for name := range col.layer.Settings {
+			names[name] = true
+		}
+
+		if !req.Changed {
+			for name := range col.php {
+				names[name] = true
+			}
+		}
+	}
+
+	text := strings.ToLower(req.Text)
+
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(names)), func(name string) bool {
+		return !strings.Contains(strings.ToLower(name), text)
+	})
+}
+
+// valueOf returns the value that values holds for name, or nil when it
+// holds none.
+func valueOf(values map[string]string, name string) *string {
+	value, found := values[name]
+	if !found {
+		return nil
+	}
+
+	return &value
 }

@@ -9,6 +9,9 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 )
 
+// flagChanged keeps only the directives that a layer sets.
+const flagChanged = "changed"
+
 // directiveWriter changes one directive of a layer: SetDirective or
 // UnsetDirective.
 type directiveWriter func(*Service, context.Context, DirectiveRequest) (Writing, error)
@@ -27,6 +30,7 @@ func (c commands) ini() *cobra.Command {
 		c.directiveCommand("set <directive> <value>", "set", 2, (*Service).SetDirective),
 		c.directiveCommand("unset <directive>", "unset", 1, (*Service).UnsetDirective),
 		c.iniPaths(),
+		c.listSettings(),
 	)
 
 	return cmd
@@ -185,4 +189,96 @@ func (c commands) pathLines(paths Paths) string {
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+// listSettings returns phpv ini list, which prints the matrix of settings
+// as a table, or as one document with --json.
+func (c commands) listSettings() *cobra.Command {
+	changed := new(bool)
+
+	cmd := &cobra.Command{
+		Use:   "list [text]",
+		Short: c.texts.Text("phpini.ini_list_short"),
+		Long:  c.texts.Text("phpini.ini_list_long"),
+		Args: func(cmd *cobra.Command, args []string) error {
+			return console.MostArguments(cmd.CommandPath(), 1, len(args))
+		},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			version, err := target(cmd)
+			if err != nil {
+				return err
+			}
+
+			s, err := c.service()
+			if err != nil {
+				return err
+			}
+
+			req := SettingMatrixRequest{Version: version, Changed: *changed}
+			if len(args) > 0 {
+				req.Text = args[0]
+			}
+
+			matrix, err := s.SettingMatrix(cmd.Context(), req)
+			if err != nil {
+				return err
+			}
+
+			return c.out.Print(c.settingGrid(matrix), matrix)
+		},
+	}
+
+	console.AddSwitch(cmd.Flags(), changed, flagChanged, "", c.texts.Text("phpini.flag_changed"))
+
+	return cmd
+}
+
+// settingGrid returns matrix as the table that phpv ini list prints: the
+// header, then a row for each directive, with a column for the global
+// layer, one for each version and, when a version gives the effective
+// value, one for it.
+func (c commands) settingGrid(matrix SettingMatrix) string {
+	titles := []string{c.texts.Text("phpini.header_directive"), c.texts.Text("phpini.header_global")}
+	titles = append(titles, matrix.Versions...)
+
+	if matrix.EffectiveVersion != nil {
+		titles = append(titles, c.texts.Text("phpini.header_effective", *matrix.EffectiveVersion))
+	}
+
+	header := make([]console.Cell, 0, len(titles))
+	for _, title := range titles {
+		header = append(header, console.Cell{Text: title, Tone: console.ToneStrong})
+	}
+
+	rows := [][]console.Cell{header}
+
+	for _, row := range matrix.Settings {
+		cells := []console.Cell{{Text: row.Directive}, c.valueCell(row.Global)}
+
+		for _, version := range matrix.Versions {
+			cells = append(cells, c.valueCell(row.Layers[version]))
+		}
+
+		if matrix.EffectiveVersion != nil {
+			cells = append(cells, c.valueCell(row.Effective))
+		}
+
+		rows = append(rows, cells)
+	}
+
+	return c.out.Grid(rows)
+}
+
+// valueCell returns the cell of a value, which is nil when the layer
+// inherits or the PHP does not know the directive. The empty value reads
+// as "".
+func (c commands) valueCell(value *string) console.Cell {
+	switch {
+	case value == nil:
+		return console.Cell{Text: c.texts.Text("phpini.cell_inherit"), Tone: console.ToneFaint}
+	case *value == "":
+		return console.Cell{Text: `""`}
+	}
+
+	return console.Cell{Text: *value}
 }

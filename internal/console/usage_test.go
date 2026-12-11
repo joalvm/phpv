@@ -21,6 +21,8 @@ func TestArguments_AcceptTheirCount(t *testing.T) {
 		{name: "exactly_two", err: ExactArguments("phpv use", 2, 2)},
 		{name: "least_one_with_one", err: LeastArguments("phpv ext enable", 1, 1)},
 		{name: "least_one_with_three", err: LeastArguments("phpv ext enable", 1, 3)},
+		{name: "most_one_with_none", err: MostArguments("phpv ini list", 1, 0)},
+		{name: "most_one_with_one", err: MostArguments("phpv ini list", 1, 1)},
 	}
 
 	for _, tc := range tests {
@@ -48,6 +50,8 @@ func TestArguments_RejectOtherCounts(t *testing.T) {
 		{name: "exactly_none_with_one", err: ExactArguments("phpv use", 0, 1), key: "console.wrong_arguments", n: 0},
 		{name: "least_one_with_none", err: LeastArguments("phpv use", 1, 0), key: "console.few_arguments", n: 1},
 		{name: "least_two_with_one", err: LeastArguments("phpv use", 2, 1), key: "console.few_arguments", n: 2},
+		{name: "most_one_with_two", err: MostArguments("phpv use", 1, 2), key: "console.many_arguments", n: 1},
+		{name: "most_none_with_one", err: MostArguments("phpv use", 0, 1), key: "console.many_arguments", n: 0},
 	}
 
 	for _, tc := range tests {
@@ -126,6 +130,14 @@ func TestReport_AWrongNumberOfArguments(t *testing.T) {
 		{
 			name: "least_in_spanish", texts: spanish(), err: LeastArguments("phpv ext enable", 1, 0),
 			message: `el número de argumentos de "phpv ext enable" debe ser al menos 1`, hint: "Ejecuta phpv ext enable --help",
+		},
+		{
+			name: "most_in_english", texts: english(), err: MostArguments("phpv ini list", 1, 2),
+			message: `the number of arguments of "phpv ini list" must be at most 1`, hint: "Run phpv ini list --help",
+		},
+		{
+			name: "most_in_spanish", texts: spanish(), err: MostArguments("phpv ini list", 1, 2),
+			message: `el número de argumentos de "phpv ini list" debe ser como máximo 1`, hint: "Ejecuta phpv ini list --help",
 		},
 	}
 

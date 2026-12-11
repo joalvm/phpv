@@ -237,6 +237,21 @@ func TestIni_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
 		},
 		{
+			name: "list_with_two_arguments",
+			args: []string{"ini", "list", "a", "b"},
+			want: failed(2, "phpv: the number of arguments of \"phpv ini list\" must be at most 1. Run phpv ini list --help.\n"),
+		},
+		{
+			name: "list_of_a_version_that_is_not_a_version",
+			args: []string{"ini", "list", "--php", "8"},
+			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+		},
+		{
+			name: "list_of_a_version_that_is_not_installed",
+			args: []string{"ini", "list", "--php", "8.3"},
+			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+		},
+		{
 			name: "invalid_name",
 			args: []string{"ini", "set", "memory limit", "1"},
 			want: failed(2, "phpv: \"memory limit\" is not a valid name. A name takes only letters, digits, _, . and -.\n"),
@@ -300,6 +315,9 @@ func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
 	assertOutput(t, set, m.run(set...), want)
 	assertJSON(t, m, set, 1, errorJSON("php_failed", "PHP 8.5 did not run to read its settings",
 		"Run the php.exe of that version by hand to see what it prints, or install the version again"))
+
+	list := []string{"ini", "list", "--changed"}
+	assertOutput(t, list, m.run(list...), want)
 
 	if after := m.layerText(t, ""); after != before {
 		t.Errorf("the global layer after a command that stopped = %q, want it as it was: %q", after, before)
@@ -365,4 +383,43 @@ func TestIni_PrintsItsHelpInSpanish(t *testing.T) {
 	}
 
 	assertGolden(t, got.stdout)
+}
+
+func TestIni_ListWithNoVersionInstalledPrintsTheHeaderAndAnEmptyDocument(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, nil)
+
+	list := []string{"ini", "list"}
+	assertOutput(t, list, m.run(list...), printed("directive  global\n"))
+	assertOutput(t, list, m.in("es").run(list...), printed("directiva  global\n"))
+	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "effective_version": nil, "settings": []any{}})
+}
+
+func TestIni_ListNamesTheEffectiveVersionOfItsDocument(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+
+	if got := m.run("ini", "set", "memory_limit", "1G", "--php", "8.5"); got.code != 0 {
+		t.Fatalf("phpv ini set memory_limit 1G --php 8.5 = %+v, want exit 0", got)
+	}
+
+	// The first global layer sets memory_limit to -1, and 8.4 is the active
+	// version.
+	assertJSON(t, m, []string{"ini", "list", "memory_limit"}, 0, map[string]any{
+		"versions":          []any{"8.4", "8.5"},
+		"effective_version": "8.4",
+		"settings": []any{map[string]any{
+			"directive": "memory_limit", "global": "-1", "layers": map[string]any{"8.4": nil, "8.5": "1G"}, "effective": "-1",
+		}},
+	})
+
+	assertJSON(t, m, []string{"ini", "list", "memory_limit", "--php", "8.5"}, 0, map[string]any{
+		"versions":          []any{"8.5"},
+		"effective_version": "8.5",
+		"settings": []any{map[string]any{
+			"directive": "memory_limit", "global": "-1", "layers": map[string]any{"8.5": "1G"}, "effective": "1G",
+		}},
+	})
 }

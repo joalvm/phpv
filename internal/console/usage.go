@@ -48,3 +48,15 @@ func LeastArguments(command string, least, got int) error {
 
 	return UsageError(command, cause, "console.few_arguments", command, least)
 }
+
+// MostArguments returns nil when command, given got arguments, takes at
+// most most, and the bad usage of command otherwise.
+func MostArguments(command string, most, got int) error {
+	if got <= most {
+		return nil
+	}
+
+	cause := fmt.Errorf("%s takes at most %d arguments, got %d", command, most, got)
+
+	return UsageError(command, cause, "console.many_arguments", command, most)
+}

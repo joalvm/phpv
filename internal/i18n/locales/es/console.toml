@@ -15,6 +15,9 @@ wrong_arguments = "el número de argumentos de %q debe ser %d"
 # %q is the command, like phpv ext enable, and %d the least number of
 # arguments it takes.
 few_arguments = "el número de argumentos de %q debe ser al menos %d"
+# %q is the command, like phpv ini list, and %d the most arguments it
+# takes.
+many_arguments = "el número de argumentos de %q debe ser como máximo %d"
 # %s is the command that prints the help, like phpv use --help.
 usage_hint = "Ejecuta %s"
 

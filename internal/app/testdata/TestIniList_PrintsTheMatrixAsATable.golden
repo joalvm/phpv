@@ -1,0 +1,4 @@
+directive         global  8.4  8.5  effective 8.4
+memory_limit      512M    ·    ·    512M
+nosuch.directive  1       ·    ·    ·
+post_max_size     ·       ·    30M  8M

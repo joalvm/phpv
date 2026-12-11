@@ -336,7 +336,7 @@ matches internal/i18n/locales/en/phpini.toml /^extension_dir_reserved = /
 matches internal/app/e2e_real_test.go /"set"/
 ```
 
-### [ ] Task 5: phpv ini list
+### [x] Task 5: phpv ini list
 
 **Goal.** `phpv ini list [--changed] [text] [--php <minor>]` prints the matrix of settings as the spec's bullets of the matrix say, in color on a terminal, and as a JSON document.
 
