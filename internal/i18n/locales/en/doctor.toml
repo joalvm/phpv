@@ -31,6 +31,12 @@ php_in_path_other_hint = "Remove the folder of that PHP from the PATH, or uninst
 php_in_path_none = "The PATH of this terminal does not find the PHP of phpv: %s"
 php_in_path_none_new_terminal = "The user PATH already has the current folder of phpv: open a new terminal"
 php_in_path_none_setup = "Run phpv setup, then open a new terminal"
+# %s is the entry of the PATH of this terminal, as written, with a
+# %VARIABLE% that Windows did not expand: no shell expands it, so the entry
+# finds no program.
+php_in_path_unexpanded = "The PATH of this terminal does not find the PHP of phpv: Windows did not expand its entry %s, and a shell does not either"
+# %s is the current folder of phpv, written in full.
+php_in_path_unexpanded_hint = "Write that entry in full, %s, in the user PATH, then open a new terminal"
 
 # %s is the path of composer.exe, the launcher of phpv, which this terminal
 # runs.
@@ -44,6 +50,12 @@ composer_in_path_other_hint = "Remove the folder of that Composer from the PATH,
 composer_in_path_none = "The PATH of this terminal does not find the Composer of phpv: %s"
 composer_in_path_none_new_terminal = "The user PATH already has the bin folder of phpv: open a new terminal"
 composer_in_path_none_setup = "Run phpv setup, then open a new terminal"
+# %s is the entry of the PATH of this terminal, as written, with a
+# %VARIABLE% that Windows did not expand: no shell expands it, so the entry
+# finds no program.
+composer_in_path_unexpanded = "The PATH of this terminal does not find the Composer of phpv: Windows did not expand its entry %s, and a shell does not either"
+# %s is the bin folder of phpv, written in full.
+composer_in_path_unexpanded_hint = "Write that entry in full, %s, in the user PATH, then open a new terminal"
 
 # %s is the version of this phpv, like v0.2.0, which wrote the launcher.
 launcher_ok = "The Composer launcher is the one of phpv %s"

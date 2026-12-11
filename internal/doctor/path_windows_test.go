@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -46,24 +45,6 @@ func TestPHPInPath_IsOkWhenThePHPOfPhpvRunsFirst(t *testing.T) {
 				t.Errorf("php_in_path over PATH %q (-want +got):\n%s", tc.path, diff)
 			}
 		})
-	}
-}
-
-func TestPHPInPath_FindsThePHPOfPhpvThroughAVariableThatTheShellExpands(t *testing.T) {
-	t.Parallel()
-
-	f := newFixture(t)
-	// The PATH of a terminal can hold %LOCALAPPDATA%\phpv\current as the user
-	// wrote it, which a shell expands when it looks for a program.
-	local := t.TempDir()
-	f.home = home.New(filepath.Join(local, "phpv"), home.Options{})
-	f.activate(t, "8.5", "php.exe")
-	f.env["LOCALAPPDATA"] = local
-	f.env["PATH"] = `%LOCALAPPDATA%\phpv\current`
-
-	got := result(t, f.service().Run(t.Context()), "php_in_path")
-	if got.Status != StatusOK {
-		t.Errorf("php_in_path over an unexpanded %%LOCALAPPDATA%%\\phpv\\current = %+v, want ok", got)
 	}
 }
 

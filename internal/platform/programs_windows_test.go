@@ -65,24 +65,46 @@ func TestFindPrograms_ComparesFoldersAsTheUserPathDoes(t *testing.T) {
 	dir := filepath.Join(root, "Php Ñandú")
 	found := writeProgram(t, dir, "php.exe")
 
-	// The same folder as its variable, as the other case and as itself,
-	// with a trailing \.
+	// The same folder as itself, as the other case, with a trailing \ and
+	// with a .. inside.
 	path := strings.Join([]string{
-		`%PHPV_TEST_ROOT%\Php Ñandú`, strings.ToUpper(dir), dir + `\`, dir,
+		dir, strings.ToUpper(dir), dir + `\`, filepath.Join(root, "elsewhere", "..", "Php Ñandú"),
 	}, ";")
 
-	got := FindPrograms("php", environment(map[string]string{"PATH": path, "PHPV_TEST_ROOT": root}))
+	got := FindPrograms("php", environment(map[string]string{"PATH": path}))
 	if diff := cmp.Diff([]string{found}, got); diff != "" {
 		t.Errorf("FindPrograms(php) with one folder spelled four ways (-want +got):\n%s", diff)
 	}
 }
 
-func TestFindPrograms_KeepsAFolderWhoseVariableIsUndefined(t *testing.T) {
+func TestFindPrograms_SearchesAnEntryAsItIsWritten(t *testing.T) {
 	t.Parallel()
 
-	got := FindPrograms("php", environment(map[string]string{"PATH": `%PHPV_TEST_UNDEFINED%\php`}))
-	if len(got) != 0 {
-		t.Errorf("FindPrograms(php) over an undefined variable = %q, want nothing", got)
+	root := t.TempDir()
+	dir := filepath.Join(root, "Php Ñandú")
+	found := writeProgram(t, dir, "php.exe")
+
+	tests := []struct {
+		name string
+		path string
+		want []string
+	}{
+		// No shell expands a %VARIABLE% of the PATH that it gets, so the
+		// entry finds nothing even when the variable is defined.
+		{name: "defined_variable", path: `%PHPV_TEST_ROOT%\Php Ñandú`, want: nil},
+		{name: "undefined_variable", path: `%PHPV_TEST_UNDEFINED%\php`, want: nil},
+		{name: "variable_beside_the_folder_itself", path: `%PHPV_TEST_ROOT%\Php Ñandú;` + dir, want: []string{found}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := FindPrograms("php", environment(map[string]string{"PATH": tc.path, "PHPV_TEST_ROOT": root}))
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("FindPrograms(php) over PATH %q (-want +got):\n%s", tc.path, diff)
+			}
+		})
 	}
 }
 

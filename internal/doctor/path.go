@@ -63,12 +63,43 @@ func (s *Service) inPath(p program) Result {
 
 	switch {
 	case !present:
-		return problem(p.id, say(p.id+"_none", p.want), s.noneHint(p), []string{p.want})
+		return s.notFound(p)
 	case len(before) > 0:
 		return problem(p.id, say(p.id+"_other", strings.Join(before, ", ")), say(p.id+"_other_hint"), before)
 	default:
 		return pass(p.id, say(p.id+"_ok", p.want))
 	}
+}
+
+// notFound words the problem of a PATH that finds no file of phpv for p. When
+// an entry of the PATH names the folder of phpv only through a %VARIABLE%,
+// it says so: Windows did not expand the entry, and no shell expands it.
+func (s *Service) notFound(p program) Result {
+	if entry := s.unexpandedEntry(p.folder); entry != "" {
+		return problem(p.id, say(p.id+"_unexpanded", entry), say(p.id+"_unexpanded_hint", p.folder), []string{entry})
+	}
+
+	return problem(p.id, say(p.id+"_none", p.want), s.noneHint(p), []string{p.want})
+}
+
+// unexpandedEntry returns the entry of the PATH of the terminal, as it is
+// written, that names folder through a %VARIABLE%, or "" when none does. The
+// search of a program does not expand it, so that entry finds nothing. A
+// variable that the terminal does not define leaves its entry as it is, and
+// names nothing that phpv can tell.
+func (s *Service) unexpandedEntry(folder string) string {
+	for _, entry := range filepath.SplitList(s.opts.Getenv("PATH")) {
+		expanded := platform.ExpandFolder(entry, s.opts.Getenv)
+		if expanded == entry {
+			continue
+		}
+
+		if rel, err := filepath.Rel(folder, expanded); err == nil && rel == "." {
+			return entry
+		}
+	}
+
+	return ""
 }
 
 // noneHint tells a terminal that was open before phpv setup apart from a

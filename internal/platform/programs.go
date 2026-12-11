@@ -10,8 +10,10 @@ import (
 // folder, and in each folder the names that fileNames gives, which on
 // Windows are name with each extension of PATHEXT in its order. A folder
 // listed twice, as the user PATH compares folders, is searched once, and a
-// folder that does not exist has no program. Each path spells the file as
-// its folder does. The search reads folders and never runs a program.
+// folder that does not exist has no program. An entry is searched as it is
+// written: no shell expands a %VARIABLE% of the PATH that it gets, so an
+// entry that holds one finds nothing. Each path spells the file as its
+// folder does. The search reads folders and never runs a program.
 func FindPrograms(name string, getenv func(string) string) []string {
 	var (
 		found []string
@@ -22,8 +24,6 @@ func FindPrograms(name string, getenv func(string) string) []string {
 		if folder == "" {
 			continue
 		}
-
-		folder = ExpandFolder(folder, getenv)
 
 		id := foldCase(filepath.Clean(folder))
 		if seen[id] {
