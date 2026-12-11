@@ -49,6 +49,16 @@ type machine struct {
 	// executable is the path of the running program, or "" for one that
 	// phpv does not know.
 	executable string
+
+	// phpvVersion is the version of the running phpv, or "" for the one
+	// that a test binary has, (devel).
+	phpvVersion string
+
+	// userEnvKey is the registry key that stands for the user environment
+	// of the run, and broadcast what announces its change: "" and nil for
+	// a run that gets none, which phpv setup refuses.
+	userEnvKey string
+	broadcast  func() error
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -128,6 +138,15 @@ func (m machine) startedAs(name string) machine {
 	return m
 }
 
+// runningFrom returns the machine whose running program is the file at
+// path, with the version of phpv that it has.
+func (m machine) runningFrom(path, version string) machine {
+	m.executable = path
+	m.phpvVersion = version
+
+	return m
+}
+
 // withEnv returns the machine with the variable name set to value.
 func (m machine) withEnv(name, value string) machine {
 	m.env = maps.Clone(m.env)
@@ -162,6 +181,9 @@ func (m machine) run(args ...string) run {
 		DownloadsURL:    m.downloadsURL,
 		ComposerURL:     m.composerURL,
 		Executable:      m.executable,
+		Version:         m.phpvVersion,
+		UserEnvKey:      m.userEnvKey,
+		Broadcast:       m.broadcast,
 		Getwd:           func() (string, error) { return m.project, nil },
 		VCRuntimeURL:    windows.url,
 		Download:        download.Options{Backoff: time.Millisecond},

@@ -17,6 +17,7 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/setup"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -33,6 +34,11 @@ type Deps struct {
 	// unknown. cmd/phpv reads it with os.Executable. A program that is
 	// named composer is the launcher of Composer, not phpv.
 	Executable string
+
+	// Version is the version that phpv --version prints, and that the
+	// launcher takes. Empty means the version go build stamped in the
+	// binary; a test gives its own, since a test binary has none.
+	Version string
 
 	// Getwd returns the working folder, where phpv ext sync reads the
 	// files of a Composer project. cmd/phpv passes os.Getwd; a test, the
@@ -102,6 +108,24 @@ type Deps struct {
 	// test gives its fake server.
 	ComposerURL string
 
+	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds
+	// the user environment, where phpv setup puts the PATH and PHPV_HOME.
+	// cmd/phpv passes platform.UserEnvironmentKey; a test passes a
+	// throwaway key. phpv setup stops without one, so a test that gives
+	// none never reaches the real environment.
+	UserEnvKey string
+
+	// Broadcast tells Windows that the user environment changed.
+	// cmd/phpv passes platform.BroadcastEnvironmentChange; a test, a
+	// counter. phpv setup stops without it.
+	Broadcast func() error
+
+	// ExplainDoubleClick makes a run give cobra the text that a double click
+	// on phpv.exe shows. cobra keeps that text in package variables, which
+	// only the real process may write: a test leaves it false, so its
+	// parallel runs share no variable. cmd/phpv sets it.
+	ExplainDoubleClick bool
+
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
 	Download download.Options
@@ -124,6 +148,12 @@ func Run(deps Deps) int {
 	translator := newTranslator(deps)
 	out := newConsole(deps, readGlobalFlags(args), translator)
 
+	if deps.ExplainDoubleClick {
+		explainDoubleClick(translator)
+	}
+
+	refreshLauncher(deps, out)
+
 	root := newRoot(translator, out, deps)
 	root.SetArgs(args)
 	root.SetOut(deps.Stdout)
@@ -135,15 +165,17 @@ func Run(deps Deps) int {
 // errorTable maps the errors that every command shares, like a phpv
 // folder that no variable names, and then the errors of each feature.
 // phpini comes after versions, whose rows read an error of the phpv
-// folder or of a version name first, and composer comes last, after the
+// folder or of a version name first, and composer comes after them, with the
 // rows of versions for a lock and a checksum that read right for it too.
+// setup comes last: the launcher that Windows keeps in use is a composer
+// error.
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 		console.Sentinel(errNoTerminal, console.UserError{Code: "no_terminal", MessageKey: "app.no_terminal", HintKey: "app.no_terminal_hint"}),
 	}
 
-	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
+	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable())
 }
 
 // composerService returns what builds the Service of the composer commands

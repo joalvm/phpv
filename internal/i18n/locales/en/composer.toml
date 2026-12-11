@@ -57,3 +57,8 @@ composer_json_missing_hint = "Run the command in the folder of a PHP project"
 # %s is the file that is not valid JSON: composer.json or composer.lock.
 composer_json_invalid = "%s is not valid JSON"
 composer_json_invalid_hint = "Fix the file, or run composer validate to see what is wrong with it"
+
+# %s is the path of the composer.exe that phpv could not replace, because
+# a Composer runs from it.
+launcher_in_use = "could not replace %s, because Composer is running"
+launcher_in_use_hint = "Close Composer and run phpv setup again"

@@ -64,3 +64,7 @@ global_flags_title = "Opciones globales"
 # %s is the command, like phpv. [command] stays in English, as in the usage
 # line above it.
 more_help = "Ejecuta %s [command] --help para saber más de un comando"
+
+# The text that a double click on phpv.exe shows for five seconds, in a
+# console that would close at once. It names the commands that help.
+mousetrap = "phpv es una herramienta de línea de comandos, así que no tiene ventana propia.\n\nAbre una terminal y ejecuta phpv setup para preparar esta máquina, o phpv --help para ver todos los comandos."

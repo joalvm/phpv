@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"maps"
@@ -13,6 +14,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/setup"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -32,7 +34,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 		Args:          noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if showVersion {
-				return printVersion(out)
+				return printVersion(out, deps.version())
 			}
 
 			if screenAvailable(deps) {
@@ -56,6 +58,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
 	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps), deps.Getwd)...)
 	root.AddCommand(composer.Commands(translator, out, composerService(deps))...)
+	root.AddCommand(setup.Commands(translator, out, setupService(deps))...)
 
 	return root
 }
@@ -64,16 +67,20 @@ type versionResult struct {
 	Version string `json:"version"`
 }
 
-func printVersion(out *console.Console) error {
-	v := version()
-
-	return out.Print("phpv "+v, versionResult{Version: v})
+func printVersion(out *console.Console, version string) error {
+	return out.Print("phpv "+version, versionResult{Version: version})
 }
 
-// version returns the version go build stamped in the binary: the tag
+// version returns the version of this phpv: the one deps gives, or the
+// one go build stamped in the binary.
+func (d Deps) version() string {
+	return cmp.Or(d.Version, buildVersion())
+}
+
+// buildVersion returns the version go build stamped in the binary: the tag
 // when built from one, a pseudo-version otherwise, and (devel) when the
 // build carries none, as in tests.
-func version() string {
+func buildVersion() string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok || info.Main.Version == "" {
 		return "(devel)"

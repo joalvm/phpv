@@ -73,6 +73,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *projectInvalidError) console.UserError {
 			return userError("composer_json_invalid", []any{e.file})
 		}),
+		console.Typed(func(e *launcherInUseError) console.UserError {
+			return userError("launcher_in_use", []any{e.path})
+		}),
 	}
 }
 

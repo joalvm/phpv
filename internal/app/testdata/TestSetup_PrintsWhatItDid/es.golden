@@ -1,0 +1,5 @@
+Se agregó al PATH del usuario: <root>/bin, <root>/current.
+PHPV_HOME se guardó como <root>.
+Se copió phpv como lanzador de Composer: <root>/bin/composer.exe.
+<tmp>/xampp/php/php.exe es otro PHP, y se ejecuta antes que el PHP de phpv. Ejecuta phpv doctor para ver cómo quitarlo.
+Las terminales que estaban abiertas antes siguen con el PATH anterior. Abre una terminal nueva para usar phpv.

@@ -542,15 +542,33 @@ A TOML library loses comments and order when it writes. phpv therefore reads lay
 
 ### Migration from the PowerShell phpv
 
-The first run that finds versions in `PHPV_HOME` but no `config/` folder migrates them:
+`phpv setup` migrates a PowerShell phpv installation that it recognizes; no other command migrates. It recognizes one by any of its artifacts, never by a missing `config\` folder, because `phpv install` and every `ext` and `ini` command create `config\global.toml` on their first write:
 
-1. Import every installed version as above, but without writing yet.
-2. Every directive or extension with the same value in every version goes to the global layer. The rest stays in each version layer. So the global layer gets the extensions the PowerShell phpv turned on, and a hand-added extension in one version stays in that version's layer.
-3. Back up each `php.ini` as `php.ini.phpv-bak`, and regenerate.
-4. Remove from the user `PATH` any folder that holds the PowerShell `phpv.cmd`, so the old command does not compete.
-5. Remove the old `composer\composer.bat` and `composer\composer` launchers.
+- an installed version whose `php.ini` has no `phpv-hash` line and holds a comment line that starts with `; phpv:`, the block that the PowerShell phpv appended;
+- `%PHPV_HOME%\composer\composer.bat` or `%PHPV_HOME%\composer\composer`;
+- a folder of the user `PATH` that holds `phpv.cmd`, and whose parent holds `phpv.ps1`.
 
-After migration, `php -m` and `ini_get_all()` of every version must match the values before migration.
+| Item | Where | Migration |
+|---|---|---|
+| Versions | `versions\<minor>`: the build, and any DLL the user added to `ext` | Kept. |
+| `php.ini` of a version | `php.ini-development`, then a block at the end: a comment line that starts with `; phpv:`, `extension_dir` as the absolute path of the version's `ext` folder, `memory_limit = -1`, and `extension=<name>` for each of curl, fileinfo, intl, mbstring, openssl, pdo_pgsql, pgsql, sodium and zip whose DLL the build has. No `phpv-hash` line. | Imported, backed up and regenerated: steps 1 to 3. |
+| Leftovers of an interrupted run | `versions\.tmp-<minor>`, `versions\.old-<minor>-<32 hexadecimal digits>` | Removed by the clean-up of every write. |
+| Active version | `current`, a junction to `versions\<minor>` | Kept. |
+| Composer | `composer\composer.phar` | Kept: the launcher runs it. |
+| Composer launchers | `composer\composer.bat`, `composer\composer` | Deleted: step 5. |
+| User `PATH` | `%PHPV_HOME%\current`; the folder of the old command; `%PHPV_HOME%\composer` | `current` stays. The other two leave: step 4. |
+| User variable `PHPV_HOME` | Set by the old setup | Kept. |
+| The old script | Its own folder, usually outside `PHPV_HOME` | Never touched: phpv names its folder and says it can be deleted. When that folder is `PHPV_HOME` or holds it, phpv names the files `phpv.ps1` and `phpv.cmd` instead: it never calls a folder that holds its own files deletable. |
+
+Each step runs only for what it finds:
+
+1. Import, as [Import](#import) says and without writing yet, every installed version whose `php.ini` has no `phpv-hash` line.
+2. While `config\global.toml` does not exist, every directive or extension with the same value in every imported version goes to the global layer, and the rest stays in each version layer. So the global layer gets the extensions the PowerShell phpv turned on, and a hand-added extension in one version stays in that version's layer. When `config\global.toml` exists, every value stays in its version layer.
+3. Back up each imported `php.ini` as `php.ini.phpv-bak`, and regenerate every installed version, as [Writing safely](#writing-safely) says, in one change of every layer: nothing is written, no backup included, unless PHP starts with every new `php.ini`. A `php.ini` with a `phpv-hash` line that someone edited by hand stops the migration before anything is written, and the hint says to keep the edits with `phpv ini import` and run `phpv setup` again: `phpv setup` has no `--force`.
+4. Remove from the user `PATH` the folder of the old command and `%PHPV_HOME%\composer`, as [The user PATH](#the-user-path) says. phpv's own `bin` and `current` never leave, even when the old command sits in `bin`.
+5. Delete `composer\composer.bat` and `composer\composer`.
+
+After the migration, `php -m` and `ini_get_all()` of every version match the values before it. A second `phpv setup` recognizes nothing, and migrates nothing.
 
 ### Update
 
@@ -568,7 +586,7 @@ After migration, `php -m` and `ini_get_all()` of every version must match the va
 - **Errors.** Without `current\php.exe`, the launcher stops with exit code 1 and says that no PHP version is active, with `phpv use` as the way out. Without `composer.phar`, it stops with exit code 1 and names `phpv composer install`. Both read like every phpv error, in the user's language, as text: the launcher has no `--json`.
 - **Ctrl+C.** The launcher ignores Ctrl+C and lets PHP handle it, so Composer stops cleanly and no "Terminate batch job" question appears. Go's `os/signal` documents that a Windows program that calls `Notify` for `os.Interrupt` does not exit on Ctrl+C (pkg.go.dev/os/signal, section Windows).
 - **Every shell.** cmd, PowerShell and Git Bash all find `composer.exe`.
-- **Stale copy.** phpv writes its own version to `bin\.launcher-version`. On every run, phpv compares the file with its own version, and copies itself again if they differ. So a Scoop upgrade refreshes the launcher on the next `phpv` command, and `phpv doctor` reports a stale launcher.
+- **Stale copy.** Before every command, phpv compares `bin\.launcher-version` with its own version, and copies itself again as `phpv setup` does when they differ. It does nothing when `bin\composer.exe` does not exist, when phpv runs as the launcher, or when its own version is not a release: a release is exactly `vMAJOR.MINOR.PATCH`, as `phpv --version` prints it in a build from a tag, so a pseudo-version or `(devel)` is not. A copy that fails, because Composer is running, is tried again at the next command and never stops the command; `phpv doctor` reports a stale launcher. So a Scoop upgrade refreshes the launcher on the next `phpv` command.
 
 ### Install and update
 
@@ -652,6 +670,7 @@ phpv config                                       active: 8.5
 
   The language of a value is its letters before the first `_`, `-`, `.` or `@`, in lowercase: `es_ES.UTF-8`, `es-MX` and `ES` are all `es`.
 - **Fixed parts.** `--json` output and its keys are always English, so scripts do not depend on the language. Command names and flags do not change with the language.
+- **Started from Explorer.** A double click on `phpv.exe` opens a console that would close at once. phpv shows, for five seconds and in the user's language, that it is a command-line tool, and names `phpv setup` and `phpv --help`.
 
 ## Errors
 
@@ -678,7 +697,14 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
 - **Scoop (recommended):** `scoop bucket add joalvm https://github.com/joalvm/scoop-bucket`, then `scoop install phpv`.
 - **Script:** `irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex`. It downloads the zip of the latest release, checks it against `checksums.txt`, puts `phpv.exe` in `%PHPV_HOME%\bin`, and runs `phpv setup`.
 
-`phpv setup` puts `%PHPV_HOME%\bin` and then `%PHPV_HOME%\current` at the front of the user `PATH`, saves `PHPV_HOME`, copies the Composer launcher, and warns about any other `php.exe` in the `PATH`.
+`phpv setup` takes no argument, and runs these steps in order. Each one changes only what is missing, so a second run changes nothing and says so.
+
+1. Put `%PHPV_HOME%\bin` and then `%PHPV_HOME%\current` at the front of the user `PATH`, and save `PHPV_HOME`, as [The user PATH](#the-user-path) says, with one `WM_SETTINGCHANGE` broadcast at the end, only when something changed.
+2. Copy the running phpv binary to `%PHPV_HOME%\bin\composer.exe`, beside it and renamed in one step, and write phpv's version to `bin\.launcher-version`. A `composer.exe` that Windows keeps in use stops `phpv setup` with exit code 1, and names Composer to close.
+3. Migrate a PowerShell phpv installation, as [Migration from the PowerShell phpv](#migration-from-the-powershell-phpv) says.
+4. Warn about every other `php` program, like `php.exe` or `php.bat`, that the `PATH` of the running process finds outside `PHPV_HOME`, with its path: Windows puts the system `PATH` before the user `PATH`, so such a PHP wins. `phpv doctor` explains how to remove it.
+
+It ends by saying that terminals opened before it keep the old `PATH`.
 
 ### Self-update
 

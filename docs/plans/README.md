@@ -92,14 +92,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 08, 09.
 - **Status:** `done`
 
-### [ ] 11. Setup and migration
+### [x] 11. Setup and migration
 
 - **Delivers:** `phpv setup`, which puts phpv and the active version in the user `PATH` and copies the Composer launcher, and copies it again on the next phpv command when `bin\.launcher-version` differs from phpv's version, and the migration from the PowerShell phpv, which moves every hand edit into layers and retires the old command.
 - **For users:** a new machine, or an existing PowerShell phpv, is ready with one command.
-- **Needs:** 10.
-- **Status:** `no plan`
-- **Before its plan:** the spec lists the folders and files of a PowerShell phpv installation that the migration finds, keeps or removes, and says how the migration recognizes one once `config\` exists: install, and every `ext` and `ini` command, create `config\global.toml` on their first write.
-- **Also:** started from Explorer instead of a terminal, `phpv.exe` shows cobra's English `MousetrapHelpText`. This part decides what phpv says there, from the translation files.
+- **Needs:** 10, 12. The migration changes every layer in one step, which the screen's part builds.
+- **Status:** `done`
 
 ### [x] 12. Configuration screen
 
@@ -115,7 +113,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 11.
 - **Status:** `no plan`
 - **Before its plan:** the spec says whether `phpv doctor` reports `PHPRC` and `PHP_INI_SCAN_DIR`, which make `php` and `composer` read another `php.ini`.
-- **Also:** the text of `php_failed` names the settings of PHP, though `phpv ext sync` reads its modules: it names both. The fake PHP builds Zend OPcache in for every build, so no fast test turns opcache on as a DLL: a build can leave it out. `phpini.Service.Apply` has only test callers since `ApplyChanges`: it goes, and its tests move to `ApplyChanges`.
+- **Also:** the text of `php_failed` names the settings of PHP, though `phpv ext sync` reads its modules: it names both. The fake PHP builds Zend OPcache in for every build, so no fast test turns opcache on as a DLL: a build can leave it out. `phpini.Service.Apply` has only test callers since `ApplyChanges`: it goes, and its tests move to `ApplyChanges`. A quoted entry of the user `PATH`, like `"C:\phpv\bin"`, does not count as the same folder as the unquoted one, so `phpv setup` adds a duplicate: the doctor's reading of `PATH` and the setup's comparison agree on quotes.
 
 ### [ ] 14. Releases and self-update
 
@@ -123,7 +121,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **For users:** `scoop install phpv`, or one line of PowerShell, installs phpv; one command keeps it current.
 - **Needs:** 12, 13.
 - **Status:** `no plan`
-- **Also:** every download renames its file through the retries of busy files, and no test of `download` shows it: the download of `phpv self-update` adds one.
+- **Also:** every download renames its file through the retries of busy files, and no test of `download` shows it: the download of `phpv self-update` adds one. `TestText_TimeoutsCutAnAttemptAndAreRetried/headers_never_sent` of `download` failed once on a loaded machine and passed alone. The refresh of the Composer launcher also runs before `phpv setup` and before the text of a double click: setup then reports `copied: false` for a launcher this same run copied, waits twice for a busy launcher, and a double click copies the binary. The launcher copy takes no lock, so its temporary file in `bin` can make `home.Clean` of another phpv fail, and a temporary file that vanished reads as `launcher_in_use`. Tests that hold `composer.exe` or `composer.phar` open wait the full 2 seconds of a busy rename: they set that wait in milliseconds. When the old script shares the folder of phpv, `phpv setup --json` keeps `old_script` null and does not list the two old files that the text names: the document lists them.
 
 ## After the first release
 

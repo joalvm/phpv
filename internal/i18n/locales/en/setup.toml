@@ -1,0 +1,62 @@
+# Texts of phpv setup, the command that makes a machine ready for phpv.
+
+setup_short = "Make this machine ready: PATH, PHPV_HOME and the Composer launcher"
+setup_long = "phpv setup puts the bin and current folders of phpv at the front of the user PATH, saves PHPV_HOME, copies phpv as the Composer launcher, migrates a PowerShell phpv installation that it recognizes, and warns about every other PHP that the PATH finds. The migration moves the php.ini of each version into the layers of phpv and keeps the old one as php.ini.phpv-bak, takes the old command and the old Composer folder out of the user PATH, deletes the old Composer launchers, and names the folder of the old script, which phpv never touches. Each step changes only what is missing, so a second run changes nothing. Terminals that were open before keep their old PATH."
+
+# %s is the folders that phpv put at the front of the user PATH, separated
+# by commas.
+path_added = "Added to the user PATH: %s."
+path_unchanged = "The user PATH already has the phpv folders."
+# %s is the phpv folder, the value that PHPV_HOME now has.
+home_saved = "Saved PHPV_HOME as %s."
+# %s is the path of composer.exe, the copy of phpv that starts Composer.
+launcher_copied = "Copied phpv as the Composer launcher: %s."
+# %s is the path of composer.exe, which was up to date.
+launcher_unchanged = "The Composer launcher is up to date: %s."
+# %s is the path of a php program, like php.exe, that the PATH finds
+# outside the phpv folder, and that runs before the PHP of phpv.
+other_php = "%s is another PHP, and it runs before the PHP of phpv. Run phpv doctor to see how to remove it."
+new_terminal = "Terminals that were open before keep the old PATH. Open a new terminal to use phpv."
+
+# The lines of the migration of a PowerShell phpv installation. The first %s
+# is the minor version, like 8.5, whose php.ini the PowerShell phpv wrote;
+# the second is the path of the file that keeps that old php.ini.
+migrated_version = "The php.ini of PHP %s now comes from the layers of phpv. The old php.ini is saved as %s."
+# One line for each entry of a php.ini that the migration left out of the
+# layers: the first %s is the minor version, like 8.5, and the second the
+# directive, the extension or the path that stays out. Each text says why.
+# extension_dir has no line, since every PowerShell php.ini sets it and phpv
+# sets it itself.
+left_out_removed = "left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove"
+left_out_path = "left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions"
+left_out_section = "left out of the layer of PHP %s: %s, in a [PATH] or [HOST] section, which a layer cannot hold"
+left_out_value = "left out of the layer of PHP %s: %s, whose value has a double quote, a line break or ${, which no layer can hold"
+left_out_name = "left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -"
+left_out_dll_missing = "left out of the layer of PHP %s: %s, an extension whose DLL this version does not have"
+# %s is the names, separated by commas, of the extensions and settings that
+# went to the global layer because every migrated version had them with the
+# same value.
+migrated_global = "Moved to the global layer, for every version: %s."
+# %s is the entries that phpv took out of the user PATH, separated by commas:
+# the folder of the old command, and the composer folder.
+path_removed = "Removed from the user PATH: %s."
+# %s is the paths of the old Composer launchers that phpv deleted, separated
+# by commas.
+old_launchers_deleted = "Deleted the old Composer launchers: %s."
+# %s is the folder of the old PowerShell phpv script, which phpv never
+# touches.
+old_script = "The old PowerShell phpv is still in %s. phpv no longer uses it, and you can delete that folder."
+# The old PowerShell phpv lives in the folder of phpv, or in a folder that
+# holds it, so no folder can be named as deletable. The first %s is the path
+# of its script, phpv.ps1, and the second the path of its command, phpv.cmd.
+old_files = "The old PowerShell phpv shares its folder with this phpv. phpv no longer uses its script and its command, and you can delete only these two files: %s and %s."
+
+# %s is the value of the user environment that phpv could not read or
+# write: PATH or PHPV_HOME.
+user_env_failed = "could not read or write %s in the user environment"
+user_env_failed_hint = "Check that no policy or program blocks the registry of your user, then run phpv setup again"
+
+# %s is each minor version whose php.ini was edited by hand, like 8.4, 8.5.
+# The hint offers phpv ini import and not --force, which phpv setup lacks.
+php_ini_edited = "someone edited the php.ini of PHP %s by hand"
+php_ini_edited_hint = "Keep the edits with phpv ini import, then run phpv setup again"

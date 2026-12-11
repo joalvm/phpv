@@ -11,6 +11,15 @@ import (
 
 // apply runs the steps of Writing safely that follow the lock.
 func (s *Service) apply(ctx context.Context, changes []Change, opts ApplyOptions) (ApplyResult, error) {
+	return s.applyThen(ctx, changes, opts, nil)
+}
+
+// applyThen is apply with a step, before, that runs once PHP started cleanly
+// with every new php.ini and before anything is written: a migration backs
+// up the old php.ini files there, so a check that fails leaves no backup. An
+// error of before stops the call, and nothing is written. Without a step,
+// before is nil.
+func (s *Service) applyThen(ctx context.Context, changes []Change, opts ApplyOptions, before func() error) (ApplyResult, error) {
 	edited, err := s.editLayers(changes)
 	if err != nil {
 		return ApplyResult{}, err
@@ -21,7 +30,7 @@ func (s *Service) apply(ctx context.Context, changes []Change, opts ApplyOptions
 		return ApplyResult{}, err
 	}
 
-	return s.regenerate(ctx, versions, edited, opts)
+	return s.regenerate(ctx, versions, edited, opts, before)
 }
 
 // regenerate removes what an interrupted run left, as every command that
@@ -29,8 +38,9 @@ func (s *Service) apply(ctx context.Context, changes []Change, opts ApplyOptions
 // program still runs from wait for a later run), then stages the php.ini of
 // each of versions from the layers as edited, checks them, and only then
 // writes the layers and renames the php.ini files in place (Writing safely,
-// steps 3 to 7).
-func (s *Service) regenerate(ctx context.Context, versions []build, edited editedLayers, opts ApplyOptions) (ApplyResult, error) {
+// steps 3 to 7). before runs between the check and the writes, as applyThen
+// says.
+func (s *Service) regenerate(ctx context.Context, versions []build, edited editedLayers, opts ApplyOptions, before func() error) (ApplyResult, error) {
 	if _, err := s.home.Clean(); err != nil {
 		return ApplyResult{}, err
 	}
@@ -44,6 +54,12 @@ func (s *Service) regenerate(ctx context.Context, versions []build, edited edite
 	staged, err := s.stage(ctx, versions, edited)
 	if err != nil {
 		return ApplyResult{}, err
+	}
+
+	if before != nil {
+		if err := before(); err != nil {
+			return ApplyResult{}, errors.Join(err, removeStaged(staged))
+		}
 	}
 
 	if err := edited.write(); err != nil {

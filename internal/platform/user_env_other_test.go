@@ -14,9 +14,14 @@ func TestUserEnv_IsUnsupportedOutsideWindows(t *testing.T) {
 	_, prependErr := env.PrependPath("/opt/phpv/bin")
 	_, removeErr := env.RemoveFromPath("/opt/phpv/bin")
 
+	_, entriesErr := env.PathEntries()
+	_, folderErr := env.SetFolderVariable("PHPV_HOME", "/opt/phpv")
+
 	errs := map[string]error{
 		"PrependPath":                prependErr,
 		"RemoveFromPath":             removeErr,
+		"PathEntries":                entriesErr,
+		"SetFolderVariable":          folderErr,
 		"SetVariable":                env.SetVariable("PHPV_HOME", "/opt/phpv"),
 		"BroadcastEnvironmentChange": BroadcastEnvironmentChange(),
 	}
