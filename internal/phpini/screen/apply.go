@@ -98,10 +98,12 @@ func (m model) applyCmd(changes []phpini.Change) tea.Cmd {
 // applied takes what the apply returned. A success, and a failed rename,
 // which comes after the layers were written, read the layers again; the
 // pending changes clear when that read ends. Any other error stops the
-// apply with nothing written, and the pending changes stay.
+// apply with nothing written, and the pending changes stay. The pending
+// changes are still held when a success arrives, so they tell whether the
+// apply wrote any layer.
 func (m model) applied(msg applyMsg) (tea.Model, tea.Cmd) {
 	if msg.err == nil {
-		m.status = m.success(msg.result)
+		m.status = m.success(msg.result, len(m.pending) > 0)
 
 		return m.fit(), m.load()
 	}
@@ -118,9 +120,15 @@ func (m model) applied(msg applyMsg) (tea.Model, tea.Cmd) {
 }
 
 // success returns the status of an apply that ended: the versions whose
-// php.ini it regenerated, or that none needed it.
-func (m model) success(result phpini.ApplyResult) status {
-	if len(result.Versions) == 0 {
+// php.ini it regenerated. When it regenerated none, it says what it did
+// and no more: an apply of pending changes wrote the layers, and one of
+// none looked for a php.ini that was missing or behind the layers, and left
+// every other as it was, a hand-edited one included.
+func (m model) success(result phpini.ApplyResult, wroteLayers bool) status {
+	switch {
+	case len(result.Versions) == 0 && wroteLayers:
+		return status{text: m.text("screen.applied_to_layers"), tone: toneGood}
+	case len(result.Versions) == 0:
 		return status{text: m.text("screen.nothing_changed"), tone: toneGood}
 	}
 

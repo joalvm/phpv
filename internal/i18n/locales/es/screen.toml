@@ -62,10 +62,14 @@ quit_pending = "cambios pendientes: %d. Pulsa q otra vez para descartarlos y sal
 applying = "Aplicando los cambios"
 
 # What ctrl+s tells in the line under the grid when it ends. %s is the
-# versions whose php.ini it regenerated, like 8.4, 8.5. nothing_changed is
-# said when no php.ini needed regenerating.
+# versions whose php.ini it regenerated, like 8.4, 8.5. applied_to_layers is
+# said when pending changes were written to the layers and no php.ini was
+# regenerated, as no PHP is installed. nothing_changed is said when nothing
+# was pending and no php.ini was missing or behind the layers; it claims no
+# more, as a php.ini edited by hand is left alone.
 applied = "Aplicado. php.ini regenerado: %s"
-nothing_changed = "Nada que aplicar: cada php.ini ya coincide con las capas"
+applied_to_layers = "Aplicado a las capas. No se regeneró ningún php.ini"
+nothing_changed = "No se regeneró nada: ningún php.ini falta ni está desfasado respecto a las capas. Un php.ini editado a mano queda como está"
 
 # The hints of the errors that an apply can return, in place of the ones of
 # the command line, which tell the user to run the command again or name

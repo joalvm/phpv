@@ -250,7 +250,7 @@ func TestApply_WithNothingPendingRegeneratesOnlyWhatDiffersAndSaysSo(t *testing.
 		t.Errorf("an apply over matching php.ini files started PHP: checks = %v, want none", got)
 	}
 
-	if !strings.Contains(m.View().Content, "Nothing to apply: every php.ini already matches the layers") {
+	if !strings.Contains(strings.Join(strings.Fields(m.View().Content), " "), "Nothing regenerated: no php.ini is missing or behind the layers") {
 		t.Errorf("the footer of an apply that regenerated nothing:\n%s", m.View().Content)
 	}
 }

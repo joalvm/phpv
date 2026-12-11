@@ -125,12 +125,14 @@ func TestApply_NamesWhatItRegeneratedOrThatItRegeneratedNothing(t *testing.T) {
 	both := phpini.ApplyResult{Versions: []phpini.VersionResult{{Version: "8.4", Written: true}, {Version: "8.5", Written: true}}}
 
 	tests := []struct {
-		name   string
-		result phpini.ApplyResult
-		want   string
+		name    string
+		pending bool
+		result  phpini.ApplyResult
+		want    string
 	}{
-		{"two_versions", both, "Applied. php.ini regenerated: 8.4, 8.5"},
-		{"none", phpini.ApplyResult{}, "Nothing to apply: every php.ini already matches the layers"},
+		{"two_versions", true, both, "Applied. php.ini regenerated: 8.4, 8.5"},
+		{"changes_and_no_php_ini", true, phpini.ApplyResult{}, "Applied to the layers. No php.ini was regenerated"},
+		{"nothing_pending_and_nothing_stale", false, phpini.ApplyResult{}, "Nothing regenerated: no php.ini is missing or behind the layers"},
 	}
 
 	for _, test := range tests {
@@ -139,15 +141,18 @@ func TestApply_NamesWhatItRegeneratedOrThatItRegeneratedNothing(t *testing.T) {
 
 			opts := Options{Translator: translator(t, i18n.English), Errors: phpini.ErrorTable()}
 			m := screenOf(t, opts, twoVersions(), 100, 14)
-			key, change := gdOnGlobally()
-			m.pending[key] = change
+			if test.pending {
+				key, change := gdOnGlobally()
+				m.pending[key] = change
+			}
+
 			m.applying = true
 
 			next, cmd := m.Update(applyMsg{result: test.result})
 			got := asModel(t, next)
 
-			if frame := got.View().Content; !strings.Contains(frame, test.want) {
-				t.Errorf("the footer of the result lacks %q:\n%s", test.want, frame)
+			if frame := strings.Join(strings.Fields(got.View().Content), " "); !strings.Contains(frame, test.want) || strings.Contains(frame, "already matches") {
+				t.Errorf("the footer of the result lacks %q, or claims that every php.ini matches:\n%s", test.want, frame)
 			}
 
 			if cmd == nil || !got.applying {
