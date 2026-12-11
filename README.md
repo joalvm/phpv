@@ -127,10 +127,10 @@ Run `phpv config`, or just `phpv`:
  pcov          ·        missing  on
  xdebug        ·        missing  missing
 
- space: on / off / inherit   ctrl+s: apply   tab: settings   ?: help   q: quit
+ space: on / off / inherit   tab: settings   ?: help   q: quit
 ```
 
-`·` means the cell follows the layer below. Nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing.
+`·` means the cell follows the layer below. Nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing. To overwrite a `php.ini` that someone edited by hand, open the screen with `phpv config --force`.
 
 ### Composer
 
