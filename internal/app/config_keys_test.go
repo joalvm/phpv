@@ -91,29 +91,17 @@ const lockWait = 50 * time.Millisecond
 // wraps.
 const terminalSize = "\x1b[8;30;200t"
 
-// reportSize types the size of the terminal until the screen draws. A
+// resizeEvery is how often a wait types the size of the terminal again. A
 // program whose output is no terminal starts with a size of 0 by 0, which
 // it sends itself as a message that may come after the report, and then
-// the screen stays blank until the next report.
-func (s *session) reportSize() {
-	s.t.Helper()
-
-	deadline := time.Now().Add(sessionWait)
-	for s.stdout.String() == "" {
-		if time.Now().After(deadline) {
-			s.t.Fatalf("the screen drew nothing after its size was reported; stderr: %q", s.stderr.String())
-		}
-
-		s.press(terminalSize)
-		time.Sleep(20 * time.Millisecond)
-	}
-}
+// the screen is blank until the next report.
+const resizeEvery = 250 * time.Millisecond
 
 // openScreen starts phpv with args on the machine, on two terminals whose
 // input is the keys that the test presses, and whose output shows color
 // when color is true. A screen that writes to no terminal learns its size
-// from the report of the terminal, which the session types until the
-// screen draws. Its program ends with the test.
+// from the report of the terminal, which the session types first, and
+// again in each wait. Its program ends with the test.
 func (m machine) openScreen(t *testing.T, color bool, args ...string) *session {
 	t.Helper()
 
@@ -126,6 +114,8 @@ func (m machine) openScreen(t *testing.T, color bool, args ...string) *session {
 	t.Cleanup(func() { _ = typed.Close() })
 
 	go func() {
+		defer func() { _ = input.Close() }()
+
 		s.code <- app.Run(app.Deps{
 			Args:             args,
 			Stdin:            input,
@@ -139,7 +129,7 @@ func (m machine) openScreen(t *testing.T, color bool, args ...string) *session {
 		})
 	}()
 
-	s.reportSize()
+	s.press(terminalSize)
 
 	return s
 }
@@ -171,14 +161,24 @@ func (s *session) press(keys ...string) {
 }
 
 // waitFor returns once the screen has shown text, without its escape
-// sequences, and stops the test when it never does.
+// sequences, and stops the test when it never does. While it waits, it
+// types the size of the terminal again, as the program may have missed it.
 func (s *session) waitFor(text string) {
 	s.t.Helper()
 
 	deadline := time.Now().Add(sessionWait)
+	resize := time.Now().Add(resizeEvery)
+
 	for !strings.Contains(withoutEscapes(s.stdout.String()), text) {
 		if time.Now().After(deadline) {
 			s.t.Fatalf("the screen never showed %q; it showed:\n%s\nstderr: %q", text, withoutEscapes(s.stdout.String()), s.stderr.String())
+		}
+
+		if time.Now().After(resize) {
+			// The program may have ended, which closes its input and
+			// fails this write: the wait then runs out with the output.
+			_, _ = io.WriteString(s.typed, terminalSize)
+			resize = time.Now().Add(resizeEvery)
 		}
 
 		time.Sleep(5 * time.Millisecond)
