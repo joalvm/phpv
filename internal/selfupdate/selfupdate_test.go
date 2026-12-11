@@ -56,7 +56,7 @@ func withRelease(t *testing.T, current string, release selfupdatetest.Release) u
 
 	exe := writeFile(t, filepath.Join(t.TempDir(), "phpv.exe"), oldPhpv)
 	server := selfupdatetest.NewServer(t, release)
-	h := home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{})
+	h := home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{BusyWait: testBusyWait})
 
 	return update{
 		exe: exe, home: h, server: server, release: release,
@@ -67,10 +67,14 @@ func withRelease(t *testing.T, current string, release selfupdatetest.Release) u
 	}
 }
 
+// testBusyWait is how long a test gives a file that another handle holds:
+// milliseconds, where production waits 2 seconds.
+const testBusyWait = 50 * time.Millisecond
+
 // testClient returns the client of a test, with the backoff of its retries
-// in milliseconds.
+// and the wait for a busy file in milliseconds.
 func testClient() *download.Client {
-	return download.New(download.Options{Backoff: time.Millisecond})
+	return download.New(download.Options{Backoff: time.Millisecond, BusyWait: testBusyWait})
 }
 
 // withLauncher writes the launcher of Composer that the phpv of version

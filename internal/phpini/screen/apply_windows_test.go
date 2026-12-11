@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -26,7 +27,13 @@ func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T
 	key, change := gdOnGlobally()
 	m.pending[key] = change
 
+	start := time.Now()
 	m = playAndSettle(t, m, "ctrl+s")
+
+	// The php.ini gets testBusyWait, not the two seconds of production.
+	if elapsed := time.Since(start); elapsed >= time.Second {
+		t.Errorf("ctrl+s with the php.ini of 8.4 held open took %v, want milliseconds: a busy file gets %v in a test", elapsed, testBusyWait)
+	}
 
 	frame := strings.Join(strings.Fields(m.View().Content), " ")
 	if !strings.Contains(frame, "the php.ini of PHP 8.4 could not be replaced") || !strings.Contains(frame, "press ctrl+s again") {

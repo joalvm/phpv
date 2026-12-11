@@ -78,6 +78,14 @@ type Deps struct {
 	// milliseconds, so a lock held by another phpv does not cost seconds.
 	LockWait time.Duration
 
+	// BusyWait is how long a rename waits for a file that another program
+	// holds open, like the composer.exe of a running Composer, the
+	// composer.phar or a php.ini, and how long a download waits to replace
+	// its destination; zero is the wait that the platform package
+	// defaults to, 2 seconds. cmd/phpv leaves it zero; a test sets it in
+	// milliseconds, so a file that stays held does not cost seconds.
+	BusyWait time.Duration
+
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
 
@@ -166,7 +174,6 @@ func Run(deps Deps) int {
 
 	if !readsOnly(args) {
 		cleanOldPhpv(deps, out)
-		refreshLauncher(deps, out)
 	}
 
 	root := newRoot(translator, out, deps)
@@ -194,6 +201,15 @@ func errorTable() console.Table {
 	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable(), selfupdate.ErrorTable())
 }
 
+// newClient returns the download client of a run: the options of deps, with
+// the wait of the run for a busy destination.
+func newClient(deps Deps) *download.Client {
+	options := deps.Download
+	options.BusyWait = deps.BusyWait
+
+	return download.New(options)
+}
+
 // composerService returns what builds the Service of the composer commands
 // from deps when one of them runs.
 func composerService(deps Deps) func() (*composer.Service, error) {
@@ -203,7 +219,7 @@ func composerService(deps Deps) func() (*composer.Service, error) {
 			return nil, err
 		}
 
-		return composer.New(home.New(root, home.Options{}), download.New(deps.Download), deps.ComposerURL), nil
+		return composer.New(home.New(root, home.Options{BusyWait: deps.BusyWait}), newClient(deps), deps.ComposerURL), nil
 	}
 }
 
@@ -219,7 +235,7 @@ func phpiniService(deps Deps) func() (*phpini.Service, error) {
 
 		editor := platform.Editor{Command: deps.Getenv("EDITOR"), Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr}
 
-		return phpini.New(home.New(root, home.Options{LockWait: deps.LockWait})).WithEditor(editor), nil
+		return phpini.New(home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait})).WithEditor(editor), nil
 	}
 }
 
@@ -233,8 +249,8 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{})
-		client := download.New(deps.Download)
+		h := home.New(root, home.Options{BusyWait: deps.BusyWait})
+		client := newClient(deps)
 
 		return versions.New(h, versions.Options{
 			ProductVersion:  deps.ProductVersion,

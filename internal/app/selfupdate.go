@@ -2,7 +2,6 @@ package app
 
 import (
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/selfupdate"
 )
 
@@ -11,7 +10,7 @@ import (
 // Composer launcher to refresh, so it still updates phpv.
 func selfupdateService(deps Deps) func() (*selfupdate.Service, error) {
 	return func() (*selfupdate.Service, error) {
-		client := download.New(deps.Download)
+		client := newClient(deps)
 
 		// A phpv folder that no variable names has no launcher to refresh.
 		service, _ := composerService(deps)()

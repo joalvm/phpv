@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // maxTextSize bounds what Text reads into memory. The largest text phpv
@@ -51,6 +53,12 @@ type Options struct {
 	// next one. Zero means 1 second.
 	Backoff time.Duration
 
+	// BusyWait is how long a file that takes the place of another waits
+	// for Windows to let go of that one, which a program that runs it
+	// holds. Zero means platform.BusyWait, 2 seconds; a test sets
+	// milliseconds.
+	BusyWait time.Duration
+
 	// Proxy chooses the proxy of each request. Nil means
 	// http.ProxyFromEnvironment, which reads HTTPS_PROXY and NO_PROXY.
 	Proxy func(*http.Request) (*url.URL, error)
@@ -64,6 +72,7 @@ type Client struct {
 	silenceTimeout time.Duration
 	retries        int
 	backoff        time.Duration
+	busyWait       time.Duration
 }
 
 // New returns a Client that follows opts.
@@ -80,6 +89,7 @@ func New(opts Options) *Client {
 		silenceTimeout: cmp.Or(opts.SilenceTimeout, defaultSilenceTimeout),
 		retries:        cmp.Or(opts.Retries, defaultRetries),
 		backoff:        cmp.Or(opts.Backoff, defaultBackoff),
+		busyWait:       cmp.Or(opts.BusyWait, platform.BusyWait),
 	}
 }
 
@@ -111,6 +121,6 @@ func (c *Client) Text(ctx context.Context, url string) (string, error) {
 // removes the temporary file and leaves dest as it was.
 func (c *Client) File(ctx context.Context, url, dest, sha256 string) error {
 	return c.get(ctx, url, func(body io.Reader) error {
-		return save(body, url, dest, sha256)
+		return save(body, url, dest, sha256, c.busyWait)
 	})
 }

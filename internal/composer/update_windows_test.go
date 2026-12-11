@@ -5,6 +5,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 
@@ -46,7 +47,10 @@ func TestUpdate_AComposerPharInUseKeepsItsFileAndSaysSo(t *testing.T) {
 	before := writeScriptPhar(t, h, versionLines("2.10.0")...)
 	release := holdOpen(t, h.ComposerPharPath())
 
+	start := time.Now()
 	_, err := newService(h, server.URL).Update(t.Context(), (&announced{}).call)
+
+	assertWithinBusyWait(t, start, "Update() with composer.phar held open")
 	if inUse, ok := errors.AsType[*inUseError](err); !ok || inUse.path != h.ComposerPharPath() {
 		t.Fatalf("Update() with composer.phar held open error = %v, want an *inUseError of %s", err, h.ComposerPharPath())
 	}
@@ -80,7 +84,11 @@ func TestCommands_UpdateReportsAComposerPharInUseAsAnErrorToCloseComposer(t *tes
 	holdOpen(t, h.ComposerPharPath())
 
 	service := serviceOf(h, server.URL)
+	start := time.Now()
 	english := runCommand(t, i18n.English, service, "composer", "update", "--json")
+
+	assertWithinBusyWait(t, start, "phpv composer update with composer.phar held open")
+
 	got := decodeError(t, english)
 
 	if got.Code != "composer_in_use" || english.code != 1 || got.Message == "" || got.Hint != "Close Composer, then run the same command again" {

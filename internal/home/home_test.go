@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 func TestResolve_ChoosesTheRoot(t *testing.T) {
@@ -113,4 +115,27 @@ func TestNew_KeepsTheRootAndTheLockWait(t *testing.T) {
 // environment of the process.
 func fakeEnv(env map[string]string) func(string) string {
 	return func(name string) string { return env[name] }
+}
+
+func TestNew_BusyWaitIsTheProductionWaitUnlessTheOptionsSetIt(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		set  time.Duration
+		want time.Duration
+	}{
+		{name: "zero", set: 0, want: platform.BusyWait},
+		{name: "a_test_wait", set: 40 * time.Millisecond, want: 40 * time.Millisecond},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := New(t.TempDir(), Options{BusyWait: tc.set}).busyWait; got != tc.want {
+				t.Errorf("New(Options{BusyWait: %v}) waits %v for a busy file, want %v", tc.set, got, tc.want)
+			}
+		})
+	}
 }

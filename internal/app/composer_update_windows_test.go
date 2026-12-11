@@ -3,6 +3,7 @@ package app_test
 import (
 	"sync"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 
@@ -36,6 +37,7 @@ func TestComposerUpdate_AComposerPharInUseIsAnErrorThatKeepsTheFile(t *testing.T
 	before := pharOf(t, m)
 	holdOpen(t, m.pharPath())
 
+	start := time.Now()
 	file := server.URL + "/download/2.11.4/composer.phar"
 	inUse := m.pharPath() + " is in use, so the new file cannot take its place: Composer may be running"
 
@@ -46,6 +48,7 @@ func TestComposerUpdate_AComposerPharInUseIsAnErrorThatKeepsTheFile(t *testing.T
 		" está en uso, así que el archivo nuevo no puede ocupar su lugar: puede que Composer se esté ejecutando. "+
 		"Cierra Composer y ejecuta el mismo comando otra vez.\n"))
 	assertJSON(t, m, update, 1, errorJSON("composer_in_use", inUse, "Close Composer, then run the same command again"))
+	assertWithinBusyWait(t, start, "three runs of phpv composer update with composer.phar in use")
 
 	if got := pharOf(t, m); got != before {
 		t.Errorf("composer.phar after phpv composer update with it in use = %q, want it as it was: %q", got, before)
@@ -62,6 +65,9 @@ func TestUpdate_AComposerPharInUseOnlyWarnsAndKeepsTheFile(t *testing.T) {
 	writePharOf(t, m, "a composer.phar of a version that phpv cannot read")
 	holdOpen(t, m.pharPath())
 
+	// The run also updates two versions of PHP, so its time says nothing
+	// of the wait for composer.phar: the test above holds that wait to
+	// milliseconds.
 	update := []string{"update"}
 	assertOutput(t, update, m.run(update...), run{
 		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nUpdated PHP 8.5 from 8.5.12 to 8.5.13.\n",

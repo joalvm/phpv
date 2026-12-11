@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
@@ -17,7 +18,10 @@ func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
 			m, _, exe := releaseMachine(t, "v0.1.0", "v0.1.1")
 			holdOpen(t, withLauncher(t, m, "v0.1.0"))
 
+			start := time.Now()
 			got := m.in(lang).run("self-update")
+			assertWithinBusyWait(t, start, "phpv self-update with the launcher in use")
+
 			if got.code != 0 || got.stderr != "" {
 				t.Errorf("phpv self-update with the launcher in use = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 			}
@@ -39,7 +43,10 @@ func TestSelfUpdate_ALauncherInUseIsNoCopyInTheDocumentAndTheVerboseRunSaysWhy(t
 	launcher := withLauncher(t, m, "v0.1.0")
 	holdOpen(t, launcher)
 
+	start := time.Now()
 	got := m.run("self-update", "--json", "--verbose")
+	assertWithinBusyWait(t, start, "phpv self-update --json with the launcher in use")
+
 	if got.code != 0 || !strings.Contains(got.stderr, "could not copy the new phpv as the Composer launcher") || !strings.Contains(got.stderr, launcher) {
 		t.Errorf("phpv self-update --json --verbose with the launcher in use = exit %d, stderr %q, want exit 0 and the reason on stderr", got.code, got.stderr)
 	}

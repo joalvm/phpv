@@ -91,8 +91,8 @@ func TestRenameWithin_WaitsForAHeldFileToBeReleased(t *testing.T) {
 			time.AfterFunc(50*time.Millisecond, release)
 
 			// The wait only ends the test if the handle is never closed.
-			if err := renameWithin(from, to, 10*time.Second); err != nil {
-				t.Fatalf("renameWithin(%s) while the handle closes error = %v", from, err)
+			if err := RenameWithin(from, to, 10*time.Second); err != nil {
+				t.Fatalf("RenameWithin(%s) while the handle closes error = %v", from, err)
 			}
 
 			if _, err := os.Stat(to); err != nil {
@@ -108,9 +108,9 @@ func TestRenameWithin_FailsWhenTheFileStaysHeld(t *testing.T) {
 	_, exe := newBuild(t)
 	holdWithoutDeleteSharing(t, exe)
 
-	err := renameWithin(exe, exe+"-renamed", 50*time.Millisecond)
+	err := RenameWithin(exe, exe+"-renamed", 50*time.Millisecond)
 	if !errors.Is(err, windows.ERROR_SHARING_VIOLATION) && !errors.Is(err, windows.ERROR_ACCESS_DENIED) {
-		t.Errorf("renameWithin(%s) while held error = %v, want a sharing violation or access denied", exe, err)
+		t.Errorf("RenameWithin(%s) while held error = %v, want a sharing violation or access denied", exe, err)
 	}
 
 	if _, err := os.Stat(exe); err != nil {
@@ -124,7 +124,7 @@ func TestRenameWithin_DoesNotWaitOnAnotherError(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "missing")
 	start := time.Now()
 
-	err := renameWithin(missing, missing+"-renamed", 10*time.Second)
+	err := RenameWithin(missing, missing+"-renamed", 10*time.Second)
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("renameWithin of a missing file error = %v, want one that matches fs.ErrNotExist", err)
 	}
@@ -145,5 +145,51 @@ func TestRename_RenamesAFreeFile(t *testing.T) {
 
 	if _, err := os.Stat(exe + "-renamed"); err != nil {
 		t.Errorf("stat the renamed file: %v", err)
+	}
+}
+
+func TestRename_WaitsForAHeldFileToBeReleased(t *testing.T) {
+	t.Parallel()
+
+	_, exe := newBuild(t)
+	release := holdWithoutDeleteSharing(t, exe)
+
+	// Rename waits BusyWait, two seconds, so a handle that closes after
+	// 50 ms lets it finish long before.
+	time.AfterFunc(50*time.Millisecond, release)
+
+	if err := Rename(exe, exe+"-renamed"); err != nil {
+		t.Fatalf("Rename(%s) while the handle closes error = %v", exe, err)
+	}
+
+	if _, err := os.Stat(exe + "-renamed"); err != nil {
+		t.Errorf("stat the renamed file: %v", err)
+	}
+}
+
+func TestIsBusy_RecognizesHowWindowsRefusesAHeldFile(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{name: "sharing_violation", err: windows.ERROR_SHARING_VIOLATION, want: true},
+		{name: "access_denied", err: windows.ERROR_ACCESS_DENIED, want: true},
+		{name: "wrapped_in_a_link_error", err: &os.LinkError{Op: "rename", Err: windows.ERROR_SHARING_VIOLATION}, want: true},
+		{name: "not_exist", err: fs.ErrNotExist, want: false},
+		{name: "file_not_found", err: windows.ERROR_FILE_NOT_FOUND, want: false},
+		{name: "no_error", err: nil, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := IsBusy(tc.err); got != tc.want {
+				t.Errorf("IsBusy(%v) = %v, want %v", tc.err, got, tc.want)
+			}
+		})
 	}
 }

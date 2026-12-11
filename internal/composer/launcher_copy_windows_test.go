@@ -3,6 +3,7 @@ package composer
 import (
 	"errors"
 	"testing"
+	"time"
 )
 
 func TestCopyLauncher_KeepsTheOldCopyWhenComposerRunsFromIt(t *testing.T) {
@@ -12,7 +13,10 @@ func TestCopyLauncher_KeepsTheOldCopyWhenComposerRunsFromIt(t *testing.T) {
 	putLauncher(t, h, "old binary", "v0.0.9")
 	holdOpen(t, h.LauncherPath())
 
+	start := time.Now()
 	copied, err := newService(h, "").CopyLauncher(writeBinary(t, "new binary"), "v0.1.0")
+
+	assertWithinBusyWait(t, start, "CopyLauncher over a composer.exe that is open")
 
 	var inUse *launcherInUseError
 	if !errors.As(err, &inUse) || copied || inUse.path != h.LauncherPath() {
@@ -31,7 +35,10 @@ func TestRefreshLauncher_ReturnsTheErrorWhenComposerRunsFromTheCopy(t *testing.T
 	putLauncher(t, h, "old binary", "v0.0.9")
 	holdOpen(t, h.LauncherPath())
 
+	start := time.Now()
 	copied, err := newService(h, "").RefreshLauncher(writeBinary(t, "new binary"), "v0.1.0")
+
+	assertWithinBusyWait(t, start, "RefreshLauncher over a composer.exe that is open")
 
 	var inUse *launcherInUseError
 	if !errors.As(err, &inUse) || copied {

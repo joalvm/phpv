@@ -124,10 +124,23 @@ func (s *Service) copyBinary(exe string) error {
 		return fmt.Errorf("copy %s to %s: %w", exe, temp, errors.Join(err, os.Remove(temp)))
 	}
 
-	// A running program makes Windows fail the rename with a sharing
-	// violation, which no fs error matches, so every refusal counts as a
-	// launcher in use: composer.exe stays as it was all the same.
-	if err := platform.Rename(temp, s.home.LauncherPath()); err != nil {
+	return s.swapLauncher(temp)
+}
+
+// swapLauncher renames the temporary copy at temp over composer.exe, giving
+// a refusal of Windows the busy wait of the phpv folder. A running program
+// makes Windows fail the rename with a sharing violation, which no fs error
+// matches, so every refusal counts as a launcher in use: composer.exe stays
+// as it was all the same. A temporary file that no longer exists is no
+// refusal of Windows: another phpv that cleaned bin removed it, so the
+// error says that and never names a launcher in use.
+func (s *Service) swapLauncher(temp string) error {
+	err := s.home.Rename(temp, s.home.LauncherPath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("put %s in place of %s: %w", temp, s.home.LauncherPath(), err)
+	}
+
+	if err != nil {
 		return &launcherInUseError{path: s.home.LauncherPath(), err: errors.Join(err, os.Remove(temp))}
 	}
 

@@ -76,7 +76,13 @@ func TestRun_AnUpdateIsDoneWhenComposerKeepsTheLauncherInUse(t *testing.T) {
 	u := newUpdate(t, "v0.1.0", "v0.1.1").withLauncher(t, "v0.1.0")
 	holdOpen(t, u.home.LauncherPath())
 
+	start := time.Now()
 	got, err := u.run(t)
+
+	// The launcher gets testBusyWait, not the two seconds of production.
+	if elapsed := time.Since(start); elapsed >= time.Second {
+		t.Errorf("Run() with a launcher in use took %v, want milliseconds: a busy file gets %v in a test", elapsed, testBusyWait)
+	}
 
 	want := Result{Current: "v0.1.0", Latest: ptr("v0.1.1"), Updated: true, launcherLater: true}
 	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreLauncherErr()); err != nil || diff != "" {

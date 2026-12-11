@@ -3,6 +3,7 @@ package composer
 import (
 	"bytes"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -326,4 +327,22 @@ func TestErrorTable_LauncherInUseNamesTheFileAndWhatToDo(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSwapLauncher_ATempFileThatVanishedIsNoLauncherInUse(t *testing.T) {
+	t.Parallel()
+
+	h := newHome(t)
+	putLauncher(t, h, "old binary", "v0.0.9")
+
+	// Another phpv that cleans bin removes the temporary file of a copy
+	// that is still on its way: the rename then has no file to move.
+	gone := filepath.Join(h.BinDir(), ".tmp-composer.exe-vanished")
+
+	err := newService(h, "").swapLauncher(gone)
+	if !errors.Is(err, fs.ErrNotExist) || IsLauncherInUse(err) {
+		t.Fatalf("swapLauncher(%q) = %v, want an error that matches fs.ErrNotExist and is no launcher in use", gone, err)
+	}
+
+	assertLauncher(t, h, "old binary", "v0.0.9")
 }

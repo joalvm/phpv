@@ -24,6 +24,10 @@ import (
 // the screen never shows what the test expects, which fails the test.
 const testWait = 10 * time.Second
 
+// testBusyWait is how long a test gives a file that another handle holds:
+// milliseconds, where production waits 2 seconds.
+const testBusyWait = 50 * time.Millisecond
+
 // baseINI is the php.ini-development of the fake builds: a few directives
 // and two extensions that it leaves off.
 const baseINI = "[PHP]\n\nengine = On\nmemory_limit = 128M\nerror_reporting = E_ALL\n\n;extension=curl\n;extension=gd\n"
@@ -34,7 +38,7 @@ const baseINI = "[PHP]\n\nengine = On\nmemory_limit = 128M\nerror_reporting = E_
 func newService(t *testing.T) (home.Home, *phpini.Service) {
 	t.Helper()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testWait, BusyWait: testBusyWait})
 	fake := phpexectest.Build(t)
 
 	builds := map[string]map[string]platformtest.PE{

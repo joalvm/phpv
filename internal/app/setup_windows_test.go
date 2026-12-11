@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -239,10 +240,13 @@ func TestSetup_AComposerInUseStopsItWithItsCode(t *testing.T) {
 
 	holdOpen(t, launcher)
 
-	// Windows keeps the file in use for the two seconds that a rename
-	// retries, so the test runs phpv once, with the document, which holds
-	// the code and the text.
+	// Windows keeps the file in use for as long as a rename retries, so
+	// the test runs phpv once, with the document, which holds the code and
+	// the text.
+	start := time.Now()
 	got := m.run("setup", "--json")
+	assertWithinBusyWait(t, start, "phpv setup --json with composer.exe in use")
+
 	if got.code != 1 || got.stderr != "" || !strings.Contains(got.stdout, `"code": "launcher_in_use"`) ||
 		!strings.Contains(got.stdout, "because Composer is running") {
 		t.Errorf("phpv setup --json with composer.exe in use = %+v, want exit 1 and the error launcher_in_use", got)

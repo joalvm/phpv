@@ -33,9 +33,11 @@ type Migration struct {
 
 	// OldFiles are phpv.ps1 and phpv.cmd, with their paths, when the old
 	// script lives in the phpv folder or in a folder that holds it, so the
-	// user can delete those two files and no folder. The document does not
-	// hold them: its old_script says null, as for any folder phpv cannot name.
-	OldFiles []string `json:"-"`
+	// user can delete those two files and no folder. The document lists
+	// them beside an old_script that says null, as for any folder phpv
+	// cannot name. A migration of any other layout has none, and its
+	// document holds an empty list, as it does for each other list.
+	OldFiles []string `json:"old_files"`
 }
 
 // migrate migrates a PowerShell phpv installation, when recognize finds one
@@ -64,12 +66,12 @@ func (s *Service) migrate(ctx context.Context, env platform.UserEnv, result *Res
 		return err
 	}
 
-	result.Migration = &Migration{Versions: migrated.Versions, Global: migrated.Global, Deleted: []string{}}
+	result.Migration = &Migration{Versions: migrated.Versions, Global: migrated.Global, Deleted: []string{}, OldFiles: []string{}}
+	result.Migration.OldFiles = append(result.Migration.OldFiles, found.files...)
+
 	if found.script != "" {
 		result.Migration.OldScript = &found.script
 	}
-
-	result.Migration.OldFiles = found.files
 
 	if err := s.leavePath(env, entries, found, result); err != nil {
 		return err

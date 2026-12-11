@@ -61,12 +61,30 @@ func TestDeleteLaunchers_StopsAtALauncherThatCannotBeDeletedAndKeepsWhatItDelete
 func TestMigration_PrintsEachListAsAnArrayAndAMissingScriptAsNull(t *testing.T) {
 	t.Parallel()
 
-	got, err := json.Marshal(Migration{Versions: []phpini.ImportedVersion{}, Global: []phpini.ChangedName{}, Deleted: []string{}})
+	got, err := json.Marshal(Migration{Versions: []phpini.ImportedVersion{}, Global: []phpini.ChangedName{}, Deleted: []string{}, OldFiles: []string{}})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if want := `{"versions":[],"global":[],"deleted":[],"old_script":null}`; string(got) != want {
+	if want := `{"versions":[],"global":[],"deleted":[],"old_script":null,"old_files":[]}`; string(got) != want {
 		t.Errorf("json of a migration with nothing in it = %s, want %s", got, want)
+	}
+}
+
+func TestMigration_PrintsTheTwoOldFilesBesideANullScriptWhenTheOldScriptSharesTheFolderOfPhpv(t *testing.T) {
+	t.Parallel()
+
+	files := []string{`C:\phpv\phpv.ps1`, `C:\phpv\bin\phpv.cmd`}
+
+	got, err := json.Marshal(Migration{
+		Versions: []phpini.ImportedVersion{}, Global: []phpini.ChangedName{}, Deleted: []string{}, OldFiles: files,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := `{"versions":[],"global":[],"deleted":[],"old_script":null,"old_files":["C:\\phpv\\phpv.ps1","C:\\phpv\\bin\\phpv.cmd"]}`
+	if string(got) != want {
+		t.Errorf("json of a migration whose old script shares the phpv folder = %s, want %s", got, want)
 	}
 }

@@ -27,7 +27,7 @@ type syncBuild struct {
 func newSyncService(t *testing.T, builds map[string]syncBuild) (home.Home, *Service) {
 	t.Helper()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
 	fake := phpexectest.Build(t)
 
 	for minor, build := range builds {

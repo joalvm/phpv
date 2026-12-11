@@ -444,7 +444,7 @@ func TestApplyChanges_WritesNothingWhileTheLockStaysTaken(t *testing.T) {
 
 	t.Cleanup(func() { _ = holder.Release() })
 
-	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond}))
+	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait}))
 	before := snapshot(t, h.Root())
 
 	if _, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{}); !isLocked(err) {

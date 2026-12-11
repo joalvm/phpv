@@ -208,6 +208,7 @@ func (m machine) run(args ...string) run {
 		Getwd:           func() (string, error) { return m.project, nil },
 		VCRuntimeURL:    windows.url,
 		Download:        download.Options{Backoff: time.Millisecond},
+		BusyWait:        busyWait,
 	}
 
 	if m.typed != nil {
