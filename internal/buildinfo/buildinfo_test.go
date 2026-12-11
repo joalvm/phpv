@@ -38,13 +38,16 @@ func TestStamped(t *testing.T) {
 	}
 }
 
-func TestIsRelease(t *testing.T) {
-	t.Parallel()
+// releaseCase is a version and whether it is a release.
+type releaseCase struct {
+	version string
+	want    bool
+}
 
-	tests := []struct {
-		version string
-		want    bool
-	}{
+// releaseCases is the table of IsRelease, which the check of the tag in
+// .github/scripts must agree with on every line.
+func releaseCases() []releaseCase {
+	return []releaseCase{
 		{"v0.1.0", true},
 		{"v1.20.3", true},
 		{"v0.0.0", true},
@@ -63,14 +66,22 @@ func TestIsRelease(t *testing.T) {
 		{" v0.1.0", false},
 		{"v0.1.0 ", false},
 		{"v0.1.0\n", false},
+		{"v1.2.3\nv4.5.6", false},
+		{"v1..3", false},
+		{"v.1.2", false},
+		{"v1.2.", false},
 		{"v٠.1.0", false},
 		{"v0.0.0-20261211093000-3f2a9c1d4e5b", false},
 		{"v0.1.1-0.20261211093000-3f2a9c1d4e5b", false},
 		{"(devel)", false},
 		{"", false},
 	}
+}
 
-	for _, tc := range tests {
+func TestIsRelease(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range releaseCases() {
 		t.Run("version_"+nameOf(tc.version), func(t *testing.T) {
 			t.Parallel()
 

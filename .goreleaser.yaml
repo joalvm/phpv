@@ -5,6 +5,14 @@ version: 2
 
 project_name: phpv
 
+before:
+  hooks:
+    # Only a tag that is a release, vMAJOR.MINOR.PATCH, publishes: any other
+    # tag would make a latest release that phpv refuses and a Scoop manifest
+    # for it. The hook stops the run before it builds anything, so nothing is
+    # published. A snapshot publishes nothing and passes.
+    - sh .github/scripts/check-tag.sh "{{ .Tag }}" "{{ .IsSnapshot }}"
+
 builds:
   - id: phpv
     main: ./cmd/phpv
