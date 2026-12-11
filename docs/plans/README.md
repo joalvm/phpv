@@ -105,9 +105,9 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 
 - **Delivers:** `phpv config`, the matrix of extensions and settings against every layer, with batch changes applied in one step, and `phpv` alone opening it in a terminal.
 - **For users:** every version's configuration, side by side, changed with the keyboard.
+- **Plan:** [12-config-screen.md](12-config-screen.md)
 - **Needs:** 09.
-- **Status:** `no plan`
-- **Before its plan:** question Q6 of the spec is answered: teatest with the latest Bubble Tea, or tests through the model only.
+- **Status:** `planned`
 - **Also:** `platform.EnableColor` gets tests that run without an attached console, the path where the console refuses virtual terminal processing included.
 
 ### [ ] 13. Doctor
