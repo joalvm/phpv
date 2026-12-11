@@ -1,0 +1,116 @@
+package setup
+
+import (
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/i18n"
+)
+
+// commands builds the cobra commands of the feature.
+type commands struct {
+	texts *i18n.Translator
+	out   *console.Console
+
+	// service builds the Service when the command runs.
+	service func() (*Service, error)
+}
+
+// Commands returns phpv setup, with its texts from texts and its result
+// printed through out. service builds the Service when the command runs,
+// not before, so the help of phpv needs no phpv folder.
+func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
+	c := commands{texts: texts, out: out, service: service}
+
+	return []*cobra.Command{c.setup()}
+}
+
+// ErrorTable maps the errors of setup to the code, the message and the hint
+// that the user reads. The launcher that Windows keeps in use is a
+// composer error, which composer.ErrorTable maps.
+func ErrorTable() console.Table {
+	return console.Table{
+		console.Typed(func(e *userEnvError) console.UserError {
+			return userError("user_env_failed", []any{e.value})
+		}),
+	}
+}
+
+// userError returns the user error of code, whose message and hint are
+// the texts setup.<code> and setup.<code>_hint, formatted with
+// messageArgs and hintArgs.
+func userError(code string, messageArgs []any, hintArgs ...any) console.UserError {
+	return console.UserError{
+		Code: code, MessageKey: "setup." + code, MessageArgs: messageArgs,
+		HintKey: "setup." + code + "_hint", HintArgs: hintArgs,
+	}
+}
+
+// noArguments accepts no argument.
+func noArguments(cmd *cobra.Command, args []string) error {
+	return console.ExactArguments(cmd.CommandPath(), 0, len(args))
+}
+
+func (c commands) setup() *cobra.Command {
+	return &cobra.Command{
+		Use:   "setup",
+		Short: c.texts.Text("setup.setup_short"),
+		Long:  c.texts.Text("setup.setup_long"),
+		Args:  noArguments,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			s, err := c.service()
+			if err != nil {
+				return err
+			}
+
+			result, err := s.Run()
+			if result.announceErr != nil {
+				c.out.Trace("could not announce the change of the user environment: %v", result.announceErr)
+			}
+
+			if err != nil {
+				return err
+			}
+
+			return c.out.Print(strings.Join(c.lines(result), "\n"), result)
+		},
+	}
+}
+
+// lines returns what phpv setup tells the user, one line per step that has
+// something to say, and last, that open terminals keep the old PATH.
+func (c commands) lines(result Result) []string {
+	lines := []string{c.pathLine(result.Path)}
+
+	if result.PhpvHome.Saved {
+		lines = append(lines, c.texts.Text("setup.home_saved", result.PhpvHome.Value))
+	}
+
+	lines = append(lines, c.launcherLine(result.Launcher))
+
+	for _, path := range result.OtherPHP {
+		lines = append(lines, c.texts.Text("setup.other_php", path))
+	}
+
+	return append(lines, c.texts.Text("setup.new_terminal"))
+}
+
+// pathLine says which folders went into the user PATH, or that it had them.
+func (c commands) pathLine(path PathResult) string {
+	if len(path.Added) == 0 {
+		return c.texts.Text("setup.path_unchanged")
+	}
+
+	return c.texts.Text("setup.path_added", strings.Join(path.Added, ", "))
+}
+
+// launcherLine says whether the run copied the launcher of Composer.
+func (c commands) launcherLine(launcher LauncherResult) string {
+	if launcher.Copied {
+		return c.texts.Text("setup.launcher_copied", launcher.Path)
+	}
+
+	return c.texts.Text("setup.launcher_unchanged", launcher.Path)
+}

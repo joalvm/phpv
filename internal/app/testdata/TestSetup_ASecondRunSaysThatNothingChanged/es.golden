@@ -1,0 +1,4 @@
+El PATH del usuario ya tiene las carpetas de phpv.
+El lanzador de Composer está al día: <root>/bin/composer.exe.
+<tmp>/xampp/php/php.exe es otro PHP, y se ejecuta antes que el PHP de phpv. Ejecuta phpv doctor para ver cómo quitarlo.
+Las terminales que estaban abiertas antes siguen con el PATH anterior. Abre una terminal nueva para usar phpv.

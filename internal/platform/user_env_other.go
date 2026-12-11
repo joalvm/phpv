@@ -31,6 +31,16 @@ func (UserEnv) RemoveFromPath(_ ...string) (bool, error) {
 	return false, fmt.Errorf("change the user PATH: %w", errors.ErrUnsupported)
 }
 
+// PathEntries returns an error that matches errors.ErrUnsupported.
+func (UserEnv) PathEntries() ([]string, error) {
+	return nil, fmt.Errorf("read the user PATH: %w", errors.ErrUnsupported)
+}
+
+// SetFolderVariable returns an error that matches errors.ErrUnsupported.
+func (UserEnv) SetFolderVariable(_, _ string) (bool, error) {
+	return false, fmt.Errorf("save a user variable: %w", errors.ErrUnsupported)
+}
+
 // SetVariable returns an error that matches errors.ErrUnsupported.
 func (UserEnv) SetVariable(_, _ string) error {
 	return fmt.Errorf("save a user variable: %w", errors.ErrUnsupported)

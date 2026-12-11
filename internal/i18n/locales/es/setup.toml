@@ -1,0 +1,24 @@
+# Texts of phpv setup, the command that makes a machine ready for phpv.
+
+setup_short = "Prepara esta máquina: PATH, PHPV_HOME y el lanzador de Composer"
+setup_long = "phpv setup pone las carpetas bin y current de phpv al frente del PATH del usuario, guarda PHPV_HOME, copia phpv como lanzador de Composer y avisa de cada otro PHP que el PATH encuentra. Cada paso cambia solo lo que falta, así que una segunda ejecución no cambia nada. Las terminales que estaban abiertas antes siguen con su PATH anterior."
+
+# %s is the folders that phpv put at the front of the user PATH, separated
+# by commas.
+path_added = "Se agregó al PATH del usuario: %s."
+path_unchanged = "El PATH del usuario ya tiene las carpetas de phpv."
+# %s is the phpv folder, the value that PHPV_HOME now has.
+home_saved = "PHPV_HOME se guardó como %s."
+# %s is the path of composer.exe, the copy of phpv that starts Composer.
+launcher_copied = "Se copió phpv como lanzador de Composer: %s."
+# %s is the path of composer.exe, which was up to date.
+launcher_unchanged = "El lanzador de Composer está al día: %s."
+# %s is the path of a php program, like php.exe, that the PATH finds
+# outside the phpv folder, and that runs before the PHP of phpv.
+other_php = "%s es otro PHP, y se ejecuta antes que el PHP de phpv. Ejecuta phpv doctor para ver cómo quitarlo."
+new_terminal = "Las terminales que estaban abiertas antes siguen con el PATH anterior. Abre una terminal nueva para usar phpv."
+
+# %s is the value of the user environment that phpv could not read or
+# write: PATH or PHPV_HOME.
+user_env_failed = "no se pudo leer o escribir %s en el entorno del usuario"
+user_env_failed_hint = "Comprueba que ninguna política ni programa bloquee el registro de tu usuario y ejecuta phpv setup de nuevo"

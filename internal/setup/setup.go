@@ -1,0 +1,202 @@
+// Package setup makes a machine ready for phpv with one command, phpv
+// setup: it puts the folders of phpv at the front of the user PATH, saves
+// PHPV_HOME, copies phpv as the launcher of Composer, and warns about every
+// other PHP that the PATH finds. Each step changes only what is missing, so
+// a second run changes nothing. Its use case never prints: commands.go turns
+// its result and its errors into what the user reads.
+package setup
+
+import (
+	"github.com/joalvm/phpv/internal/composer"
+	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/platform"
+)
+
+// homeVariable is the user variable that holds the phpv folder.
+const homeVariable = "PHPV_HOME"
+
+// Options is what a Service takes from the process that runs phpv. A
+// Service refuses to run without the first three, so a test that gives none
+// never reaches the real registry.
+type Options struct {
+	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds
+	// the user environment: platform.UserEnvironmentKey in production, a
+	// throwaway key in tests.
+	UserEnvKey string
+
+	// Broadcast tells Windows that the user environment changed:
+	// platform.BroadcastEnvironmentChange in production, a counter in
+	// tests.
+	Broadcast func() error
+
+	// Executable is the path of the running phpv binary, which becomes the
+	// launcher of Composer.
+	Executable string
+
+	// Version is the version of the running phpv, which the launcher
+	// records.
+	Version string
+
+	// Composer copies the launcher.
+	Composer *composer.Service
+
+	// Getenv reads the environment of the running process, whose PATH finds
+	// the other PHPs.
+	Getenv func(string) string
+}
+
+// Service runs the steps of phpv setup in one phpv folder.
+type Service struct {
+	home home.Home
+	opts Options
+}
+
+// New returns the Service of the phpv folder of h.
+func New(h home.Home, opts Options) *Service {
+	return &Service{home: h, opts: opts}
+}
+
+// PathResult is what a run did to the user PATH: the folders it put at the
+// front, in order. Removed lists what a run takes out.
+type PathResult struct {
+	Added   []string `json:"added"`
+	Removed []string `json:"removed"`
+}
+
+// HomeResult is PHPV_HOME: its value, and whether the run saved it.
+type HomeResult struct {
+	Value string `json:"value"`
+	Saved bool   `json:"saved"`
+}
+
+// LauncherResult is the launcher of Composer: its path, and whether the run
+// copied it.
+type LauncherResult struct {
+	Path   string `json:"path"`
+	Copied bool   `json:"copied"`
+}
+
+// Result is what phpv setup did, as its --json document holds it.
+type Result struct {
+	Path      PathResult     `json:"path"`
+	PhpvHome  HomeResult     `json:"phpv_home"`
+	Launcher  LauncherResult `json:"launcher"`
+	Migration any            `json:"migration"`
+	OtherPHP  []string       `json:"other_php"`
+
+	// announceErr is the error of the broadcast, which no step needs: new
+	// terminals read the change at the next sign-in all the same.
+	announceErr error
+}
+
+// Run does the steps of phpv setup in order, and stops at the first that
+// fails. A step that fails after another changed the user environment still
+// announces that change, so new terminals see what was done.
+func (s *Service) Run() (Result, error) {
+	if s.opts.UserEnvKey == "" || s.opts.Broadcast == nil || s.opts.Executable == "" {
+		return Result{}, errIncomplete
+	}
+
+	result := Result{
+		Path:     PathResult{Added: []string{}, Removed: []string{}},
+		PhpvHome: HomeResult{Value: s.home.Root()},
+		Launcher: LauncherResult{Path: s.home.LauncherPath()},
+		OtherPHP: []string{},
+	}
+
+	err := s.steps(&result)
+
+	if len(result.Path.Added) > 0 || len(result.Path.Removed) > 0 || result.PhpvHome.Saved {
+		result.announceErr = s.opts.Broadcast()
+	}
+
+	return result, err
+}
+
+// steps does the steps of phpv setup, and records in result what each
+// changed.
+func (s *Service) steps(result *Result) error {
+	env := platform.NewUserEnv(s.opts.UserEnvKey)
+
+	if err := s.putOnPath(env, result); err != nil {
+		return err
+	}
+
+	if err := s.saveHome(env, result); err != nil {
+		return err
+	}
+
+	copied, err := s.opts.Composer.CopyLauncher(s.opts.Executable, s.opts.Version)
+	if err != nil {
+		return err
+	}
+
+	result.Launcher.Copied = copied
+	result.OtherPHP = s.otherPHP()
+
+	return nil
+}
+
+// putOnPath puts the bin folder and then the folder of the active version
+// at the front of the user PATH, each when it is not there yet.
+func (s *Service) putOnPath(env platform.UserEnv, result *Result) error {
+	before, err := env.PathEntries()
+	if err != nil {
+		return &userEnvError{value: "PATH", err: err}
+	}
+
+	written, err := env.PrependPath(s.home.BinDir(), s.home.CurrentPath())
+	if err != nil {
+		return &userEnvError{value: "PATH", err: err}
+	}
+
+	if !written {
+		return nil
+	}
+
+	after, err := env.PathEntries()
+	if err != nil {
+		return &userEnvError{value: "PATH", err: err}
+	}
+
+	result.Path.Added = addedEntries(before, after)
+
+	return nil
+}
+
+// saveHome saves the phpv folder as the user variable PHPV_HOME, when the
+// variable does not name it already.
+func (s *Service) saveHome(env platform.UserEnv, result *Result) error {
+	saved, err := env.SetFolderVariable(homeVariable, s.home.Root())
+	if err != nil {
+		return &userEnvError{value: homeVariable, err: err}
+	}
+
+	result.PhpvHome.Saved = saved
+
+	return nil
+}
+
+// addedEntries returns the entries of after that before lacks, in the
+// order of after, where an entry that before holds twice and after three
+// times counts once.
+func addedEntries(before, after []string) []string {
+	counts := map[string]int{}
+	for _, entry := range before {
+		counts[entry]++
+	}
+
+	added := []string{}
+
+	for _, entry := range after {
+		if counts[entry] > 0 {
+			counts[entry]--
+
+			continue
+		}
+
+		added = append(added, entry)
+	}
+
+	return added
+}

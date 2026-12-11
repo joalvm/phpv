@@ -1,0 +1,24 @@
+# Texts of phpv setup, the command that makes a machine ready for phpv.
+
+setup_short = "Make this machine ready: PATH, PHPV_HOME and the Composer launcher"
+setup_long = "phpv setup puts the bin and current folders of phpv at the front of the user PATH, saves PHPV_HOME, copies phpv as the Composer launcher, and warns about every other PHP that the PATH finds. Each step changes only what is missing, so a second run changes nothing. Terminals that were open before keep their old PATH."
+
+# %s is the folders that phpv put at the front of the user PATH, separated
+# by commas.
+path_added = "Added to the user PATH: %s."
+path_unchanged = "The user PATH already has the phpv folders."
+# %s is the phpv folder, the value that PHPV_HOME now has.
+home_saved = "Saved PHPV_HOME as %s."
+# %s is the path of composer.exe, the copy of phpv that starts Composer.
+launcher_copied = "Copied phpv as the Composer launcher: %s."
+# %s is the path of composer.exe, which was up to date.
+launcher_unchanged = "The Composer launcher is up to date: %s."
+# %s is the path of a php program, like php.exe, that the PATH finds
+# outside the phpv folder, and that runs before the PHP of phpv.
+other_php = "%s is another PHP, and it runs before the PHP of phpv. Run phpv doctor to see how to remove it."
+new_terminal = "Terminals that were open before keep the old PATH. Open a new terminal to use phpv."
+
+# %s is the value of the user environment that phpv could not read or
+# write: PATH or PHPV_HOME.
+user_env_failed = "could not read or write %s in the user environment"
+user_env_failed_hint = "Check that no policy or program blocks the registry of your user, then run phpv setup again"

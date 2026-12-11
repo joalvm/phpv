@@ -123,7 +123,7 @@ matches internal/composer/launcher_copy.go /func \(s \*Service\) RefreshLauncher
 matches internal/app /RefreshLauncher/
 ```
 
-### [ ] Task 2: phpv setup
+### [x] Task 2: phpv setup
 
 **Goal.** `phpv setup` puts phpv and the active PHP in the user `PATH`, saves `PHPV_HOME`, copies the launcher and warns about every other PHP, and a second run changes nothing.
 
@@ -254,3 +254,8 @@ matches internal/app /MousetrapHelpText/
 - Task 1, open reading: the paths of `bin\composer.exe` and `bin\.launcher-version` are `home.Home.LauncherPath` and `LauncherVersionPath`, since `home` owns the paths of the tree.
 - Task 1, open reading: the `--verbose` line of a refresh that fails goes through a new `console.Console.Trace`, because only `console` prints. It is English, prefixed `phpv: `, and needs no translation key.
 - Task 1, finding outside the scope: at the baseline, `TestText_TimeoutsCutAnAttemptAndAreRetried/headers_never_sent` of `internal/download` failed once on the shared machine and passed alone.
+- Task 2, open reading: `UserEnv.SetFolderVariable(name, folder)` is new in `internal/platform`, beside `PathEntries`. It saves `PHPV_HOME` only when the variable does not name the folder yet, compared as `PrependPath` compares, so a second run writes nothing and broadcasts nothing.
+- Task 2, open reading: `platformtest.UserEnvKey`, a throwaway key below `HKEY_CURRENT_USER\Software` with a unique name, deleted at cleanup, is new in `internal/platform/platformtest`; the use-case and app tests use it, and none touches `HKCU\Environment`.
+- Task 2, open reading: the broadcast goes out once, after every step, and also when a later step failed, so what an earlier step wrote is announced. A broadcast that fails does not fail `phpv setup`, since a slow window often makes `SendMessageTimeout` report failure and the next sign-in reads the change anyway; the error shows only with `--verbose`, through `console.Console.Trace`.
+- Task 2, open reading: `Service.Run` takes no `context` yet, and `Result.Migration` is a placeholder that stays `null`; task 4 adds the context with the migration.
+- Task 2, open reading: the text mode prints one block on stdout, one line per step that has something to say, and `new_terminal` always last; stderr stays empty.

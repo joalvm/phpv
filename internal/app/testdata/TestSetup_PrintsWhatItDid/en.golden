@@ -1,0 +1,5 @@
+Added to the user PATH: <root>/bin, <root>/current.
+Saved PHPV_HOME as <root>.
+Copied phpv as the Composer launcher: <root>/bin/composer.exe.
+<tmp>/xampp/php/php.exe is another PHP, and it runs before the PHP of phpv. Run phpv doctor to see how to remove it.
+Terminals that were open before keep the old PATH. Open a new terminal to use phpv.

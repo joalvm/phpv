@@ -36,5 +36,7 @@ func main() {
 		CheckVCRuntime:   platform.CheckSystemVCRuntime,
 		VerifySignature:  platform.VerifySignature,
 		RunElevated:      platform.RunElevated,
+		UserEnvKey:       platform.UserEnvironmentKey,
+		Broadcast:        platform.BroadcastEnvironmentChange,
 	}))
 }

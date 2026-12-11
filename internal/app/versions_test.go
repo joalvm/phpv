@@ -53,6 +53,12 @@ type machine struct {
 	// phpvVersion is the version of the running phpv, or "" for the one
 	// that a test binary has, (devel).
 	phpvVersion string
+
+	// userEnvKey is the registry key that stands for the user environment
+	// of the run, and broadcast what announces its change: "" and nil for
+	// a run that gets none, which phpv setup refuses.
+	userEnvKey string
+	broadcast  func() error
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -176,6 +182,8 @@ func (m machine) run(args ...string) run {
 		ComposerURL:     m.composerURL,
 		Executable:      m.executable,
 		Version:         m.phpvVersion,
+		UserEnvKey:      m.userEnvKey,
+		Broadcast:       m.broadcast,
 		Getwd:           func() (string, error) { return m.project, nil },
 		VCRuntimeURL:    windows.url,
 		Download:        download.Options{Backoff: time.Millisecond},

@@ -1,0 +1,39 @@
+{
+  "path": {
+    "added": [
+      "<root>/bin",
+      "<root>/current"
+    ],
+    "removed": []
+  },
+  "phpv_home": {
+    "value": "<root>",
+    "saved": true
+  },
+  "launcher": {
+    "path": "<root>/bin/composer.exe",
+    "copied": true
+  },
+  "migration": null,
+  "other_php": [
+    "<tmp>/xampp/php/php.exe"
+  ]
+}
+{
+  "path": {
+    "added": [],
+    "removed": []
+  },
+  "phpv_home": {
+    "value": "<root>",
+    "saved": false
+  },
+  "launcher": {
+    "path": "<root>/bin/composer.exe",
+    "copied": false
+  },
+  "migration": null,
+  "other_php": [
+    "<tmp>/xampp/php/php.exe"
+  ]
+}

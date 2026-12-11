@@ -80,6 +80,20 @@ func (e UserEnv) RemoveFromPath(dirs ...string) (bool, error) {
 	})
 }
 
+// PathEntries returns the entries of the user PATH as the registry holds
+// them, raw and in order, without the empty ones, as PrependPath reads
+// them. A key with no PATH has no entries.
+func (e UserEnv) PathEntries() (entries []string, err error) {
+	key, err := e.open()
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { err = errors.Join(err, key.Close()) }()
+
+	return readPath(key)
+}
+
 // SetVariable saves the user variable name as REG_EXPAND_SZ, like the
 // PATH, so a value written with variables expands in new processes.
 func (e UserEnv) SetVariable(name, value string) error {
@@ -88,12 +102,36 @@ func (e UserEnv) SetVariable(name, value string) error {
 		return err
 	}
 
-	err = key.SetExpandStringValue(name, value)
+	return errors.Join(writeVariable(key, name, value), key.Close())
+}
+
+// SetFolderVariable saves the user variable name as SetVariable does,
+// unless it names folder already, and reports whether it wrote. The
+// variable names the folder when its value matches it as a PATH entry
+// does: without case, without a trailing \, and with its variables
+// expanded, so a value like %LOCALAPPDATA%\phpv stays as it is.
+func (e UserEnv) SetFolderVariable(name, folder string) (written bool, err error) {
+	key, err := e.open()
 	if err != nil {
-		err = fmt.Errorf("write the user variable %s: %w", name, err)
+		return false, err
 	}
 
-	return errors.Join(err, key.Close())
+	defer func() { err = errors.Join(err, key.Close()) }()
+
+	raw, _, err := key.GetStringValue(name)
+	if err != nil && !errors.Is(err, registry.ErrNotExist) {
+		return false, fmt.Errorf("read the user variable %s: %w", name, err)
+	}
+
+	if err == nil && e.hasFolder([]string{raw}, folder) {
+		return false, nil
+	}
+
+	if err := writeVariable(key, name, folder); err != nil {
+		return false, err
+	}
+
+	return true, nil
 }
 
 // BroadcastEnvironmentChange tells every top-level window that the user
@@ -133,12 +171,12 @@ func (e UserEnv) changePath(change func(entries []string) ([]string, bool)) (wri
 
 	defer func() { err = errors.Join(err, key.Close()) }()
 
-	raw, _, err := key.GetStringValue(pathValue)
-	if err != nil && !errors.Is(err, registry.ErrNotExist) {
-		return false, fmt.Errorf("read the user PATH: %w", err)
+	current, err := readPath(key)
+	if err != nil {
+		return false, err
 	}
 
-	entries, changed := change(splitPathList(raw))
+	entries, changed := change(current)
 	if !changed {
 		return false, nil
 	}
@@ -148,6 +186,26 @@ func (e UserEnv) changePath(change func(entries []string) ([]string, bool)) (wri
 	}
 
 	return true, nil
+}
+
+// readPath returns the raw entries of the PATH in key, without the empty
+// ones.
+func readPath(key registry.Key) ([]string, error) {
+	raw, _, err := key.GetStringValue(pathValue)
+	if err != nil && !errors.Is(err, registry.ErrNotExist) {
+		return nil, fmt.Errorf("read the user PATH: %w", err)
+	}
+
+	return splitPathList(raw), nil
+}
+
+// writeVariable saves the variable name in key as REG_EXPAND_SZ.
+func writeVariable(key registry.Key, name, value string) error {
+	if err := key.SetExpandStringValue(name, value); err != nil {
+		return fmt.Errorf("write the user variable %s: %w", name, err)
+	}
+
+	return nil
 }
 
 func (e UserEnv) open() (registry.Key, error) {
