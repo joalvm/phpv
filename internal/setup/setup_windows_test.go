@@ -101,6 +101,43 @@ func TestRun_ASecondRunChangesAndBroadcastsNothing(t *testing.T) {
 	}
 }
 
+func TestRun_BroadcastsOnceWhenOnlyTheMigrationRemovesPathEntries(t *testing.T) {
+	t.Parallel()
+
+	key := platformtest.NewUserEnvKey(t)
+	key.Set("Path", `C:\Windows`)
+
+	f := newFixture(t, key.Subkey)
+
+	// A first run puts bin, current and PHPV_HOME in place.
+	if _, err := f.service().Run(t.Context()); err != nil {
+		t.Fatalf("first Run() error = %v", err)
+	}
+
+	// The old command is then the only thing that setup changes.
+	_, command := oldScript(t)
+	inPlace := f.home.BinDir() + ";" + f.home.CurrentPath() + `;C:\Windows`
+	key.Set("Path", inPlace+";"+command)
+	*f.broadcasts = 0
+
+	got, err := f.service().Run(t.Context())
+	if err != nil {
+		t.Fatalf("second Run() error = %v", err)
+	}
+
+	if len(got.Path.Added) != 0 || got.PhpvHome.Saved || cmp.Diff([]string{command}, got.Path.Removed) != "" {
+		t.Fatalf("second Run() added %q, removed %q and saved PHPV_HOME = %v, want only the old command removed", got.Path.Added, got.Path.Removed, got.PhpvHome.Saved)
+	}
+
+	if path, _ := key.Value("Path"); path != inPlace {
+		t.Errorf("user PATH after the second Run() = %q, want %q", path, inPlace)
+	}
+
+	if *f.broadcasts != 1 {
+		t.Errorf("a Run() that only removed an entry broadcast %d times, want once, so open terminals can learn it", *f.broadcasts)
+	}
+}
+
 func TestRun_CountsAPathEntryThatNamesTheFolderWithAVariableAsThere(t *testing.T) {
 	// A variable of the process expands the entry, so the test sets one
 	// and cannot run in parallel.
