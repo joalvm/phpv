@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"time"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
@@ -47,6 +48,12 @@ type Deps struct {
 
 	// Getenv reads one environment variable, like os.Getenv.
 	Getenv func(string) string
+
+	// LockWait is how long ext, ini and config wait for another phpv to
+	// release the lock of the phpv folder; zero is the wait that the home
+	// package defaults to. cmd/phpv leaves it zero; a test sets it in
+	// milliseconds, so a lock held by another phpv does not cost seconds.
+	LockWait time.Duration
 
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
@@ -129,7 +136,7 @@ func phpiniService(deps Deps) func() (*phpini.Service, error) {
 
 		editor := platform.Editor{Command: deps.Getenv("EDITOR"), Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr}
 
-		return phpini.New(home.New(root, home.Options{})).WithEditor(editor), nil
+		return phpini.New(home.New(root, home.Options{LockWait: deps.LockWait})).WithEditor(editor), nil
 	}
 }
 

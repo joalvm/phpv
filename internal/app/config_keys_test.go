@@ -1,0 +1,203 @@
+package app_test
+
+import (
+	"bytes"
+	"io"
+	"maps"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/joalvm/phpv/internal/app"
+)
+
+// syncBuffer is a writer that the program of a screen fills while the test
+// reads what it holds.
+type syncBuffer struct {
+	mu   sync.Mutex
+	data bytes.Buffer
+}
+
+// Write adds p to the buffer.
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.data.Write(p)
+}
+
+// String returns everything that was written so far.
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.data.String()
+}
+
+// withoutEscapes returns text with its escape sequences taken out, so what
+// a terminal would show stays.
+func withoutEscapes(text string) string {
+	sequences := regexp.MustCompile("\x1b\\[[0-9;:?<=>]*[ -/]*[@-~]|\x1b\\][^\x07\x1b]*(?:\x07|\x1b\\\\)|\x1b[()][0-9A-B]|\x1b[=>]")
+
+	return sequences.ReplaceAllString(text, "")
+}
+
+// setsColor reports whether the parameter of an SGR sequence sets a color:
+// a foreground or a background of the 16 colors, or the start of one of
+// the 256 or of true color.
+func setsColor(param string) bool {
+	n, err := strconv.Atoi(param)
+
+	return err == nil && (n >= 30 && n <= 38 || n >= 40 && n <= 48 || n >= 90 && n <= 97 || n >= 100 && n <= 107)
+}
+
+// painted reports whether text sets a color, which bold and reverse video
+// do not.
+func painted(text string) bool {
+	for _, match := range regexp.MustCompile("\x1b\\[([0-9;:]*)m").FindAllStringSubmatch(text, -1) {
+		for _, param := range strings.FieldsFunc(match[1], func(r rune) bool { return r == ';' || r == ':' }) {
+			if setsColor(param) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// session is a screen of phpv config that a test types into, as its input
+// and its output are two terminals.
+type session struct {
+	t      *testing.T
+	typed  *io.PipeWriter
+	stdout *syncBuffer
+	stderr *syncBuffer
+	code   chan int
+}
+
+// sessionWait bounds every wait of a session. A wait runs out only when the
+// screen never shows what the test waits for.
+const sessionWait = 30 * time.Second
+
+// lockWait is how long a screen of a session waits for the lock of the
+// phpv folder, which only a test that holds it makes it wait for.
+const lockWait = 50 * time.Millisecond
+
+// terminalSize is what a terminal reports to a program that asks for its
+// size: 200 columns by 30 rows, wide enough that no line of the footer
+// wraps.
+const terminalSize = "\x1b[8;30;200t"
+
+// reportSize types the size of the terminal until the screen draws. A
+// program whose output is no terminal starts with a size of 0 by 0, which
+// it sends itself as a message that may come after the report, and then
+// the screen stays blank until the next report.
+func (s *session) reportSize() {
+	s.t.Helper()
+
+	deadline := time.Now().Add(sessionWait)
+	for s.stdout.String() == "" {
+		if time.Now().After(deadline) {
+			s.t.Fatalf("the screen drew nothing after its size was reported; stderr: %q", s.stderr.String())
+		}
+
+		s.press(terminalSize)
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// openScreen starts phpv with args on the machine, on two terminals whose
+// input is the keys that the test presses, and whose output shows color
+// when color is true. A screen that writes to no terminal learns its size
+// from the report of the terminal, which the session types until the
+// screen draws. Its program ends with the test.
+func (m machine) openScreen(t *testing.T, color bool, args ...string) *session {
+	t.Helper()
+
+	env := map[string]string{"PHPV_HOME": m.root, "PATH": m.path, "PHPV_LANG": m.lang}
+	maps.Copy(env, m.env)
+
+	input, typed := io.Pipe()
+	s := &session{t: t, typed: typed, stdout: &syncBuffer{}, stderr: &syncBuffer{}, code: make(chan int, 1)}
+
+	t.Cleanup(func() { _ = typed.Close() })
+
+	go func() {
+		s.code <- app.Run(app.Deps{
+			Args:             args,
+			Stdin:            input,
+			Stdout:           s.stdout,
+			Stderr:           s.stderr,
+			StdinIsTerminal:  true,
+			StdoutIsTerminal: true,
+			StdoutColor:      color,
+			Getenv:           func(name string) string { return env[name] },
+			LockWait:         lockWait,
+		})
+	}()
+
+	s.reportSize()
+
+	return s
+}
+
+// keyBytes are the bytes that a terminal sends for the keys that a session
+// presses.
+func keyBytes(name string) string {
+	switch name {
+	case "ctrl+s":
+		return "\x13"
+	case "ctrl+c":
+		return "\x03"
+	case "space":
+		return " "
+	}
+
+	return name
+}
+
+// press types keys, one after the other.
+func (s *session) press(keys ...string) {
+	s.t.Helper()
+
+	for _, name := range keys {
+		if _, err := io.WriteString(s.typed, keyBytes(name)); err != nil {
+			s.t.Fatalf("press %s: %v", name, err)
+		}
+	}
+}
+
+// waitFor returns once the screen has shown text, without its escape
+// sequences, and stops the test when it never does.
+func (s *session) waitFor(text string) {
+	s.t.Helper()
+
+	deadline := time.Now().Add(sessionWait)
+	for !strings.Contains(withoutEscapes(s.stdout.String()), text) {
+		if time.Now().After(deadline) {
+			s.t.Fatalf("the screen never showed %q; it showed:\n%s\nstderr: %q", text, withoutEscapes(s.stdout.String()), s.stderr.String())
+		}
+
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// quit types ctrl+c, which ends the screen at once, and returns the result
+// of the run.
+func (s *session) quit() run {
+	s.t.Helper()
+
+	s.press("ctrl+c")
+
+	select {
+	case code := <-s.code:
+		return run{stdout: s.stdout.String(), stderr: s.stderr.String(), code: code}
+	case <-time.After(sessionWait):
+		s.t.Fatalf("the screen never ended after ctrl+c; stdout:\n%s", withoutEscapes(s.stdout.String()))
+
+		return run{}
+	}
+}
