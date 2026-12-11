@@ -12,16 +12,19 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
-// fast returns options whose waits are counted in milliseconds. Its
-// timeouts are bounds that a test which does not attack them never
-// reaches.
+// fast returns options whose waits are counted in milliseconds, the wait
+// for a busy destination too. Its timeouts are bounds that a test which
+// does not attack them never reaches.
 func fast() Options {
 	return Options{
 		HeaderTimeout:  5 * time.Second,
 		SilenceTimeout: 5 * time.Second,
 		Backoff:        time.Millisecond,
+		BusyWait:       50 * time.Millisecond,
 	}
 }
 
@@ -207,5 +210,28 @@ func TestText_MalformedURLFails(t *testing.T) {
 
 	if _, err := New(fast()).Text(t.Context(), target); err == nil || !strings.Contains(err.Error(), target) {
 		t.Errorf("Text(%s) error = %v, want an error naming the URL", target, err)
+	}
+}
+
+func TestNew_BusyWaitIsTheProductionWaitUnlessTheOptionsSetIt(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		set  time.Duration
+		want time.Duration
+	}{
+		{name: "zero", set: 0, want: platform.BusyWait},
+		{name: "a_test_wait", set: 40 * time.Millisecond, want: 40 * time.Millisecond},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := New(Options{BusyWait: tc.set}).busyWait; got != tc.want {
+				t.Errorf("New(Options{BusyWait: %v}) waits %v for a busy file, want %v", tc.set, got, tc.want)
+			}
+		})
 	}
 }

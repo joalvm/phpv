@@ -90,7 +90,8 @@
       "<root>/composer/composer.bat",
       "<root>/composer/composer"
     ],
-    "old_script": "<tmp>/old phpv"
+    "old_script": "<tmp>/old phpv",
+    "old_files": []
   },
   "other_php": []
 }

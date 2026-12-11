@@ -599,7 +599,7 @@ After the migration, `php -m` and `ini_get_all()` of every version match the val
 - **Errors.** Without `current\php.exe`, the launcher stops with exit code 1 and says that no PHP version is active, with `phpv use` as the way out. Without `composer.phar`, it stops with exit code 1 and names `phpv composer install`. Both read like every phpv error, in the user's language, as text: the launcher has no `--json`.
 - **Ctrl+C.** The launcher ignores Ctrl+C and lets PHP handle it, so Composer stops cleanly and no "Terminate batch job" question appears. Go's `os/signal` documents that a Windows program that calls `Notify` for `os.Interrupt` does not exit on Ctrl+C (pkg.go.dev/os/signal, section Windows).
 - **Every shell.** cmd, PowerShell and Git Bash all find `composer.exe`.
-- **Stale copy.** Before every command, phpv compares `bin\.launcher-version` with its own version, and copies itself again as `phpv setup` does when they differ. It does nothing when `bin\composer.exe` does not exist, when phpv runs as the launcher, when the command is `phpv doctor`, which changes nothing, or when its own version is not a release: a release is exactly `vMAJOR.MINOR.PATCH`, as `phpv --version` prints it in a build from a tag, so a pseudo-version or `(devel)` is not. A copy that fails, because Composer is running, is tried again at the next command and never stops the command; `phpv doctor` reports a stale launcher. So a Scoop upgrade refreshes the launcher on the next `phpv` command.
+- **Stale copy.** Before a command runs, phpv compares `bin\.launcher-version` with its own version, and copies itself again as `phpv setup` does when they differ. It does nothing when `bin\composer.exe` does not exist, when phpv runs as the launcher, when the command is `phpv setup`, which copies the launcher itself, or `phpv doctor`, which changes nothing, or when its own version is not a release: a release is exactly `vMAJOR.MINOR.PATCH` with no leading zero, as `phpv --version` prints it in a build from a tag, so a pseudo-version or `(devel)` is not. The `--help` flag, an error in the flags or the arguments, and the text of a double click stop before the command runs, so they refresh nothing. A copy that fails, because Composer is running, is tried again at the next command and never stops the command; `phpv doctor` reports a stale launcher. So a Scoop upgrade refreshes the launcher on the next `phpv` command.
 
 ### Install and update
 
@@ -699,16 +699,28 @@ phpv config                                       active: 8.5
 
 ### Releases
 
-A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at `v0.1.0`.
+A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at `v0.1.0`. Only a tag that is a release, exactly `vMAJOR.MINOR.PATCH` with no leading zero, publishes: the release job stops any other `v*` tag, like `v0.1.0-rc.1`, before it publishes anything.
 
-- GoReleaser publishes `phpv_<version>_windows_amd64.zip` and `phpv_<version>_windows_arm64.zip`, `checksums.txt`, and its cosign bundle. Linux and macOS binaries are compiled in CI but published only after sub-project 4.
-- The changelog comes from Conventional Commits.
-- GoReleaser updates the Scoop manifest in `github.com/joalvm/scoop-bucket`, with a fine-grained token limited to that repository.
+- GoReleaser builds `phpv.exe` from the tag for Windows on `amd64` and `arm64`, and publishes:
+  - `phpv_<version>_windows_amd64.zip` and `phpv_<version>_windows_arm64.zip`, each with `phpv.exe`, `LICENSE` and `NOTICE`, where `<version>` is the tag without its `v`;
+  - `checksums.txt`, with the SHA-256 of each zip;
+  - `checksums.txt.sigstore.json`, the cosign bundle that signs `checksums.txt`, keyless, with the identity of the release workflow;
+  - `install.ps1`, the install script.
+- Linux and macOS binaries are compiled in CI but published only after sub-project 4.
+- The `phpv.exe` of a release carries the tag as its module version, which `phpv --version` prints. A release whose binary does not fails before it publishes anything, and the snapshot build of every pull request fails when its binary carries no version.
+- The changelog comes from Conventional Commits: `feat` under Features, `fix` under Fixes, and the rest under Other.
+- GoReleaser writes the Scoop manifest to the `bucket` folder of `github.com/joalvm/scoop-bucket`, with a fine-grained token limited to that repository and kept in the secret `SCOOP_BUCKET_TOKEN`. When Scoop installs phpv, the manifest prints a line that says to run `phpv setup`: the Scoop manifest of GoReleaser has no field for notes.
 
 ### Install
 
 - **Scoop (recommended):** `scoop bucket add joalvm https://github.com/joalvm/scoop-bucket`, then `scoop install phpv`.
-- **Script:** `irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex`. It downloads the zip of the latest release, checks it against `checksums.txt`, puts `phpv.exe` in `%PHPV_HOME%\bin`, and runs `phpv setup`.
+- **Script:** `irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex`. It runs in Windows PowerShell 5.1, the shell of most `irm | iex`, and in PowerShell 7, with TLS 1.2 on.
+  - It reads `checksums.txt` of the latest release, and picks the zip of the machine's architecture: `amd64` or `arm64`, from `PROCESSOR_ARCHITEW6432` when it is set, else from `PROCESSOR_ARCHITECTURE`. Any other architecture stops it.
+  - It downloads that zip and checks it against `checksums.txt`. A mismatch, a missing zip or a failed download stops it before it writes anything.
+  - It puts `phpv.exe` in `%PHPV_HOME%\bin`, or in `%LOCALAPPDATA%\phpv\bin` when `PHPV_HOME` is not set, and runs `phpv setup`.
+  - It never calls `exit`, which would close the shell that runs `irm | iex`. A failure throws an error instead, and a `phpv setup` that exits non-zero is such a failure.
+  - Its few lines are in English, the one exception to [D14](#d14-texts-live-in-translation-files-one-folder-per-language): phpv's translations come with phpv, and `phpv setup` prints the rest in the user's language.
+  - `PHPV_RELEASES_URL` replaces `https://github.com/joalvm/phpv/releases`, for tests and mirrors.
 
 `phpv setup` takes no argument, and runs these steps in order. Each one changes only what is missing, so a second run changes nothing and says so.
 
@@ -721,8 +733,14 @@ It ends by saying that terminals opened before it keep the old `PATH`.
 
 ### Self-update
 
-- **Installed by Scoop:** the executable path is under `scoop\apps\phpv\`. `phpv self-update` prints `scoop update phpv` and stops.
-- **Installed by the script:** it downloads the latest release and checks it against `checksums.txt`. Windows does not let a running executable be overwritten, so phpv renames itself to `phpv.exe.old`, writes the new one, and refreshes `composer.exe`. The next run deletes `phpv.exe.old`, unless it is `phpv doctor`, which changes nothing.
+- **Installed by Scoop:** the executable sits below a folder `apps\phpv` whose parent also holds `shims`, which is true of every Scoop root: the default one, a custom `SCOOP` folder and the global one. `phpv self-update` says to run `scoop update phpv`, downloads nothing, and exits 0.
+- **Not a release:** a phpv whose version is not a release, like `(devel)` or a pseudo-version ([The launcher](#the-launcher)), cannot tell which release is newer. It stops with `not_a_release` and downloads nothing.
+- **Installed by the script, or by hand:**
+  - phpv reads `checksums.txt` of the latest release, under `releases/latest/download`, and takes the version and the SHA-256 of the zip of its architecture. Without that zip, or with a zip that holds no `phpv.exe`, it stops with `no_release_build`. When that version is not newer than its own, it says it is the newest release and writes nothing.
+  - It downloads the zip, checks it against `checksums.txt`, and takes `phpv.exe` out of it, beside the running executable. Windows does not let a running executable be overwritten, so phpv renames itself to `phpv.exe.old` and puts the new one in its place. Until the new one is in place, a failure leaves the old one where it was.
+  - It then refreshes `bin\composer.exe` from the new `phpv.exe`, as the refresh before every command does, so a missing launcher stays missing. A launcher that Composer keeps in use does not fail the update: the next phpv command copies it.
+  - Every later phpv command but `phpv doctor`, which changes nothing, deletes `phpv.exe.old`. It leaves the file when a phpv started before the update still runs from it. While such a file remains, a new update stops with `phpv_in_use` before it downloads anything.
+- **Output:** `phpv updated from v0.1.0 to v0.1.1`, `phpv v0.1.1 is the newest release`, or the Scoop line. With `--json`: `{"scoop": false, "current": "v0.1.0", "latest": "v0.1.1", "updated": true, "launcher_copied": true}`, where `latest` is `null` when Scoop installed phpv.
 
 ## Testing
 

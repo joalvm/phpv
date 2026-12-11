@@ -253,7 +253,7 @@ func TestEdit_ALayerThatDoesNotExistStartsFromItsFirstText(t *testing.T) {
 	t.Parallel()
 
 	_, withVersions := newTestService(t)
-	empty := New(home.New(t.TempDir(), home.Options{LockWait: testLockWait}))
+	empty := New(home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait}))
 
 	tests := []struct {
 		name    string

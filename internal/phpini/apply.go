@@ -7,8 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"slices"
-
-	"github.com/joalvm/phpv/internal/platform"
 )
 
 // Change is a batch of edits to one layer: the global layer, or the layer
@@ -303,9 +301,10 @@ func removeStaged(staged []stagedIni) error {
 }
 
 // commit renames each staged php.ini over the old one (Writing safely,
-// steps 6 and 7). A rename that fails leaves its version the old php.ini,
+// steps 6 and 7), giving a php.ini that a program holds the busy wait of
+// the phpv folder. A rename that fails leaves its version the old php.ini,
 // and the next versions still get theirs.
-func commit(staged []stagedIni) (ApplyResult, error) {
+func (s *Service) commit(staged []stagedIni) (ApplyResult, error) {
 	var (
 		result ApplyResult
 		kept   []string
@@ -313,7 +312,7 @@ func commit(staged []stagedIni) (ApplyResult, error) {
 	)
 
 	for _, next := range staged {
-		err := platform.Rename(next.temp, next.build.iniPath())
+		err := s.home.Rename(next.temp, next.build.iniPath())
 		if err != nil {
 			kept = append(kept, next.build.minor)
 			errs = append(errs, err, os.Remove(next.temp))

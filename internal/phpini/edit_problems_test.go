@@ -245,7 +245,7 @@ func TestEdit_ASecondWriterWaitsForTheLockWhileTheEditorIsOpen(t *testing.T) {
 
 	fake.WaitStarted(t, 1)
 
-	second := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond}))
+	second := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait}))
 	if _, err := second.SetDirective(t.Context(), directive("", "post_max_size", "9M")); !isLocked(err) {
 		t.Errorf("SetDirective while the editor is open error = %v, want a *home.LockedError", err)
 	}
@@ -344,7 +344,7 @@ func TestEdit_RefusesWhatItCannotEditBeforeTheEditorOpens(t *testing.T) {
 		t.Errorf("Edit(8.3) error = %v after %d runs, want a *NotInstalledError and no run", err, fake.Runs())
 	}
 
-	locked := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond}))
+	locked := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait}))
 
 	holder, lockErr := h.Lock(t.Context())
 	if lockErr != nil {

@@ -35,6 +35,7 @@ func (m machine) runOn(term terminals, args ...string) run {
 		StdinIsTerminal:  term.stdin,
 		StdoutIsTerminal: term.stdout,
 		Getenv:           func(name string) string { return env[name] },
+		BusyWait:         busyWait,
 	})
 }
 

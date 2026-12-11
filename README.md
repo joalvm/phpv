@@ -151,6 +151,14 @@ phpv doctor
 
 Run it when something feels off. It tells you what is wrong and what to do. It only reads, so it is safe to run at any time, and it exits with code 1 when it finds a problem.
 
+### Update phpv
+
+```text
+phpv self-update
+```
+
+It installs the newest version of phpv, checked against its SHA-256, and refreshes the `composer` command. If you installed phpv with Scoop, run `scoop update phpv` instead; `phpv self-update` tells you so.
+
 ## How configuration works
 
 phpv builds each version's `php.ini` from three layers. For each key, the strongest layer wins:

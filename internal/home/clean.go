@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // Clean removes what earlier runs left in the phpv folder: each set-aside
@@ -15,8 +17,9 @@ import (
 // download or a file that a write left before its rename, in versions, in
 // each version folder, in config, in composer and in bin. It returns the
 // set-aside folders that a program still runs from, which a later run
-// removes. Nothing else changes, current included, and a missing folder
-// leaves nothing to clean.
+// removes. A temporary entry that another program holds open stays too, and
+// is no error: the write it belongs to is still going on. Nothing else
+// changes, current included, and a missing folder leaves nothing to clean.
 func (h Home) Clean() ([]string, error) {
 	inUse, err := h.cleanVersions()
 
@@ -67,7 +70,7 @@ func removeLeftover(path string, entry fs.DirEntry) (bool, error) {
 
 	switch {
 	case isTemporary(name):
-		return false, os.RemoveAll(path)
+		return false, removeTemporary(path)
 	case strings.HasPrefix(name, ".old-"):
 		removed, err := Aside{path: path}.Remove()
 
@@ -92,11 +95,25 @@ func removeTemporaries(dir string) error {
 
 	for _, entry := range entries {
 		if isTemporary(entry.Name()) {
-			errs = append(errs, os.RemoveAll(filepath.Join(dir, entry.Name())))
+			errs = append(errs, removeTemporary(filepath.Join(dir, entry.Name())))
 		}
 	}
 
 	return errors.Join(errs...)
+}
+
+// removeTemporary removes the temporary entry at path. An entry that
+// another program holds is no error: Windows deletes no file while a handle
+// holds it without delete sharing, as the copy of a launcher that another
+// phpv is writing into bin is held, so the entry stays for a later run and
+// no command fails for a copy that is not its own.
+func removeTemporary(path string) error {
+	err := os.RemoveAll(path)
+	if platform.IsBusy(err) {
+		return nil
+	}
+
+	return err
 }
 
 // isTemporary reports whether name marks an entry that phpv writes before

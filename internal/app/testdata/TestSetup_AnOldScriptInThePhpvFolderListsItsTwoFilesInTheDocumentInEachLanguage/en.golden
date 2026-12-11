@@ -1,0 +1,94 @@
+{
+  "path": {
+    "added": [],
+    "removed": []
+  },
+  "phpv_home": {
+    "value": "<root>",
+    "saved": true
+  },
+  "launcher": {
+    "path": "<root>/bin/composer.exe",
+    "copied": true
+  },
+  "migration": {
+    "versions": [
+      {
+        "version": "8.4",
+        "imported": [],
+        "left_out": [
+          {
+            "name": "extension_dir",
+            "reason": "reserved"
+          }
+        ],
+        "backup": "<root>/versions/8.4/php.ini.phpv-bak",
+        "written": true
+      },
+      {
+        "version": "8.5",
+        "imported": [],
+        "left_out": [
+          {
+            "name": "extension_dir",
+            "reason": "reserved"
+          }
+        ],
+        "backup": "<root>/versions/8.5/php.ini.phpv-bak",
+        "written": true
+      }
+    ],
+    "global": [
+      {
+        "kind": "extension",
+        "name": "curl",
+        "value": "on"
+      },
+      {
+        "kind": "extension",
+        "name": "fileinfo",
+        "value": "on"
+      },
+      {
+        "kind": "extension",
+        "name": "intl",
+        "value": "on"
+      },
+      {
+        "kind": "extension",
+        "name": "mbstring",
+        "value": "on"
+      },
+      {
+        "kind": "extension",
+        "name": "openssl",
+        "value": "on"
+      },
+      {
+        "kind": "extension",
+        "name": "sodium",
+        "value": "on"
+      },
+      {
+        "kind": "extension",
+        "name": "zip",
+        "value": "on"
+      },
+      {
+        "kind": "setting",
+        "name": "memory_limit",
+        "value": "-1"
+      }
+    ],
+    "deleted": [
+      "<root>/composer/composer.bat",
+      "<root>/composer/composer"
+    ],
+    "old_script": null,
+    "old_files": [
+      "<root>/phpv.ps1",
+      "<root>/bin/phpv.cmd"
+    ]
+  },
+  "other_php": []
+}

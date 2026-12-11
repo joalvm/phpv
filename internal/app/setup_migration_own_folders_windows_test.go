@@ -87,3 +87,23 @@ func assertFilesRemain(t *testing.T, paths ...string) {
 		}
 	}
 }
+
+func TestSetup_AnOldScriptInThePhpvFolderListsItsTwoFilesInTheDocumentInEachLanguage(t *testing.T) {
+	t.Parallel()
+
+	for _, lang := range []string{"en", "es"} {
+		t.Run(lang, func(t *testing.T) {
+			t.Parallel()
+
+			m := inPhpvFolder(t)
+			m.machine = m.in(lang)
+
+			got := m.run("setup", "--json")
+			if got.code != 0 || got.stderr != "" {
+				t.Fatalf("phpv setup --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+			}
+
+			assertGolden(t, m.withoutTemp(got.stdout))
+		})
+	}
+}

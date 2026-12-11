@@ -17,7 +17,7 @@ import (
 func TestApply_WithNoPHPInstalledSaysThatTheLayerHoldsTheChange(t *testing.T) {
 	t.Parallel()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testWait, BusyWait: testBusyWait})
 	m := loadedFrom(t, options(t, phpini.New(h), i18n.English))
 
 	key, change := memoryLimitIn(globalLayer, "1G")

@@ -114,7 +114,7 @@ func TestUnsetDirective_RefusesANameThatBreaksTheRuleAndAVersionThatIsNotInstall
 func TestUnsetDirective_StartsFromTheFirstGlobalLayerWhenNoVersionIsInstalled(t *testing.T) {
 	t.Parallel()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
 	s := New(h)
 
 	got := unsetOK(t, s, DirectiveRequest{Directive: "memory_limit"})

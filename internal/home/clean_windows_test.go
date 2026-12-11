@@ -1,6 +1,7 @@
 package home
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -62,4 +63,66 @@ func waitForClean(t *testing.T, h Home) {
 
 		<-ticker.C
 	}
+}
+
+func TestHome_CleanSkipsATemporaryEntryThatAnotherProgramHoldsOpen(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{})
+
+	// The first is the copy of a launcher, which another phpv writes into
+	// bin. The others are what any run writes before a rename.
+	held := map[string]string{
+		"launcher_copy":  filepath.Join(h.BinDir(), ".tmp-composer.exe-K3LQ7A"),
+		"config_file":    filepath.Join(h.ConfigDir(), ".tmp-global.toml-K3LQ7A"),
+		"composer_file":  filepath.Join(h.ComposerDir(), ".tmp-composer.phar-K3LQ7A"),
+		"version_file":   filepath.Join(h.VersionsDir(), "8.5", ".tmp-php.ini-K3LQ7A"),
+		"staging_folder": filepath.Join(h.VersionsDir(), ".tmp-8.4", "php.exe"),
+	}
+
+	releases := holdAll(t, held)
+
+	inUse, err := h.Clean()
+	if err != nil || len(inUse) != 0 {
+		t.Fatalf("Clean() while another program holds temporary files = %v, %v, want no error and no folder in use", inUse, err)
+	}
+
+	for name, path := range held {
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("stat the %s %s after Clean: %v, want it kept for the program that holds it", name, path, err)
+		}
+
+		releases[name]()
+	}
+
+	// Once the programs let go, the next Clean removes them.
+	if _, err := h.Clean(); err != nil {
+		t.Fatalf("Clean() once the files are free error = %v", err)
+	}
+
+	for name, path := range held {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("stat the %s %s after a Clean of free files = %v, want it removed", name, path, err)
+		}
+	}
+}
+
+// holdAll writes each file of held and holds it open, and returns what
+// releases each, by the name that held gives it.
+func holdAll(t *testing.T, held map[string]string) map[string]func() {
+	t.Helper()
+
+	releases := map[string]func(){}
+
+	for name, path := range held {
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatalf("create the folder of the %s: %v", name, err)
+		}
+
+		writeTestFile(t, path, "being written")
+
+		releases[name] = holdOpen(t, path)
+	}
+
+	return releases
 }

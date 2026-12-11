@@ -66,7 +66,7 @@ func (s *Service) regenerate(ctx context.Context, versions []build, edited edite
 		return ApplyResult{}, errors.Join(err, removeStaged(staged))
 	}
 
-	return commit(staged)
+	return s.commit(staged)
 }
 
 // toRegenerate returns the versions that a call regenerates, sorted as

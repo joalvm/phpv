@@ -17,6 +17,7 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/selfupdate"
 	"github.com/joalvm/phpv/internal/setup"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -77,6 +78,14 @@ type Deps struct {
 	// milliseconds, so a lock held by another phpv does not cost seconds.
 	LockWait time.Duration
 
+	// BusyWait is how long a rename waits for a file that another program
+	// holds open, like the composer.exe of a running Composer, the
+	// composer.phar or a php.ini, and how long a download waits to replace
+	// its destination; zero is the wait that the platform package
+	// defaults to, 2 seconds. cmd/phpv leaves it zero; a test sets it in
+	// milliseconds, so a file that stays held does not cost seconds.
+	BusyWait time.Duration
+
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
 
@@ -131,6 +140,12 @@ type Deps struct {
 	// parallel runs share no variable. cmd/phpv sets it.
 	ExplainDoubleClick bool
 
+	// ReleasesURL is the URL of the releases of phpv, where phpv
+	// self-update reads the latest checksums.txt and downloads the zip.
+	// cmd/phpv gives the releases of phpv on GitHub; a test gives its fake
+	// server. Without one, phpv self-update has nothing to read.
+	ReleasesURL string
+
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
 	Download download.Options
@@ -158,7 +173,7 @@ func Run(deps Deps) int {
 	}
 
 	if !readsOnly(args) {
-		refreshLauncher(deps, out)
+		cleanOldPhpv(deps, out)
 	}
 
 	root := newRoot(translator, out, deps)
@@ -174,15 +189,25 @@ func Run(deps Deps) int {
 // phpini comes after versions, whose rows read an error of the phpv
 // folder or of a version name first, and composer comes after them, with the
 // rows of versions for a lock and a checksum that read right for it too.
-// setup comes last: the launcher that Windows keeps in use is a composer
-// error.
+// setup comes next: the launcher that Windows keeps in use is a composer
+// error. selfupdate comes last: a download whose sum does not match reads
+// as a versions error before it.
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 		console.Sentinel(errNoTerminal, console.UserError{Code: "no_terminal", MessageKey: "app.no_terminal", HintKey: "app.no_terminal_hint"}),
 	}
 
-	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable())
+	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable(), selfupdate.ErrorTable())
+}
+
+// newClient returns the download client of a run: the options of deps, with
+// the wait of the run for a busy destination.
+func newClient(deps Deps) *download.Client {
+	options := deps.Download
+	options.BusyWait = deps.BusyWait
+
+	return download.New(options)
 }
 
 // composerService returns what builds the Service of the composer commands
@@ -194,7 +219,7 @@ func composerService(deps Deps) func() (*composer.Service, error) {
 			return nil, err
 		}
 
-		return composer.New(home.New(root, home.Options{}), download.New(deps.Download), deps.ComposerURL), nil
+		return composer.New(home.New(root, home.Options{BusyWait: deps.BusyWait}), newClient(deps), deps.ComposerURL), nil
 	}
 }
 
@@ -210,7 +235,7 @@ func phpiniService(deps Deps) func() (*phpini.Service, error) {
 
 		editor := platform.Editor{Command: deps.Getenv("EDITOR"), Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr}
 
-		return phpini.New(home.New(root, home.Options{LockWait: deps.LockWait})).WithEditor(editor), nil
+		return phpini.New(home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait})).WithEditor(editor), nil
 	}
 }
 
@@ -224,8 +249,8 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{})
-		client := download.New(deps.Download)
+		h := home.New(root, home.Options{BusyWait: deps.BusyWait})
+		client := newClient(deps)
 
 		return versions.New(h, versions.Options{
 			ProductVersion:  deps.ProductVersion,

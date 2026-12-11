@@ -151,6 +151,14 @@ phpv doctor
 
 Córrelo cuando algo no cuadre. Te dice qué está mal y qué hacer. Solo lee, así que puedes correrlo cuando quieras, y termina con el código 1 cuando encuentra un problema.
 
+### Actualizar phpv
+
+```text
+phpv self-update
+```
+
+Instala la versión más nueva de phpv, comprobada contra su SHA-256, y actualiza el comando `composer`. Si instalaste phpv con Scoop, corre `scoop update phpv`; `phpv self-update` te lo recuerda.
+
 ## Cómo funciona la configuración
 
 phpv arma el `php.ini` de cada versión desde tres capas. Para cada clave, gana la capa más fuerte:
