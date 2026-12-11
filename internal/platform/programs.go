@@ -23,7 +23,7 @@ func FindPrograms(name string, getenv func(string) string) []string {
 			continue
 		}
 
-		folder = expandFolder(folder, getenv)
+		folder = ExpandFolder(folder, getenv)
 
 		id := foldCase(filepath.Clean(folder))
 		if seen[id] {

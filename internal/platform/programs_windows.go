@@ -32,10 +32,10 @@ func fileNames(name string, getenv func(string) string) []string {
 	return names
 }
 
-// expandFolder expands the %VARIABLES% of a PATH entry with getenv, as the
+// ExpandFolder expands the %VARIABLES% of a PATH entry with getenv, as the
 // user PATH expands them to compare its entries. A variable that getenv
 // does not know stays as it is written.
-func expandFolder(folder string, getenv func(string) string) string {
+func ExpandFolder(folder string, getenv func(string) string) string {
 	return variablePattern.ReplaceAllStringFunc(folder, func(variable string) string {
 		if value := getenv(strings.Trim(variable, "%")); value != "" {
 			return value

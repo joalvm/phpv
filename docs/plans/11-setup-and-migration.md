@@ -195,7 +195,7 @@ matches internal/phpini/migrate.go /func \(s \*Service\) Migrate\(/
 matches internal/phpini /func PowerShellBlock\(/
 ```
 
-### [ ] Task 4: phpv setup migrates a PowerShell phpv
+### [x] Task 4: phpv setup migrates a PowerShell phpv
 
 **Goal.** `phpv setup` recognizes a PowerShell phpv installation and migrates it: layers, `PATH`, old launchers, and the folder of the old script named.
 
@@ -263,3 +263,11 @@ matches internal/app /MousetrapHelpText/
 - Task 3, open reading: a `php.ini` that phpv generated and someone edited (its hash does not match) is not part of the migration, and `Force` would overwrite it, so `Migrate` stops with an `*EditedError` that names it, before it writes anything.
 - Task 3, open reading: `ImportedVersion.Imported` of a migration lists what stayed in the layer of the version; what went to the global layer is in `MigrateResult.Global` alone. `LeftOut` is what `ini import` says, so every version lists `extension_dir` as reserved, since the block of the PowerShell phpv sets it.
 - Task 3, open reading: a backup that cannot be written removes the backups that the run wrote before it, so a failed migration leaves nothing behind. Inside `phpini`, `apply` gained a variant, `applyThen`, that runs a step between the PHP check and the first write; `ApplyOptions` did not change.
+- Task 4, open reading: `platform.ExpandFolder(folder, getenv)` is now exported, it was `expandFolder`, so recognition expands the raw `PATH` entries as `FindPrograms` does; `PHPV_HOME` takes the phpv folder when the variable is empty.
+- Task 4, open reading: `setup.Options` gained nothing. `Run` takes the `context`, `Result.Migration` is a `*Migration`, and the migration builds `phpini.New(home)` itself, since `Migrate` needs nothing else.
+- Task 4, open reading: `RemoveFromPath` receives the raw entries, as they are in the registry, and `path.removed` lists them the same way. The `%PHPV_HOME%\composer` entry is not an artifact: it leaves the `PATH` only when another artifact recognized the installation.
+- Task 4, open reading: one text key beyond the four of the plan, `path_removed`, so text mode tells which entries left the `PATH`. The lines of a migration come in this order: versions, global layer, `PATH`, old launchers, old script.
+- Task 4, open reading: an old launcher that cannot be deleted stops the migration with an error that maps to `unexpected`; the `PATH` is already clean and the next run finishes the deletion, since the other launcher or the `php.ini` files still recognize the installation. What was deleted before stays in the document.
+- Task 4, open reading: any artifact starts `Migrate`, which acts on every `php.ini` without a `phpv-hash` line, as step 1 of the spec says, so a machine with only the old `PATH` entry imports the `php.ini` files that carry the PowerShell block.
+- Task 4, open reading: the real end-to-end test installs phpv in an ASCII folder. PHP reads the absolute `extension_dir` of the PowerShell `php.ini` through the ANSI functions, so in a folder like `phpv José` it would load no extension before the migration, and the test would compare nothing. It compares `php -m` and `ini_get_all()` of each version except `extension_dir`, which phpv sets to `ext` and a layer cannot change.
+- Task 4, open reading: `realPHPVIn` of the real end-to-end helpers takes optional changes to `app.Deps`, so the test sets the throwaway key, the running binary and the broadcast counter without a second helper.

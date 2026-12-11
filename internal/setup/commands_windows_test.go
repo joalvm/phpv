@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -162,5 +163,92 @@ func TestCommands_SetupShowsAFailedBroadcastOnlyWithVerbose(t *testing.T) {
 	got := runCommand(t, i18n.English, service, "setup", "--verbose")
 	if want := "phpv: could not announce the change of the user environment: a window did not answer\n"; got.code != 0 || got.stderr != want {
 		t.Errorf("phpv setup --verbose = exit %d, stderr %q, want exit 0 and %q", got.code, got.stderr, want)
+	}
+}
+
+func TestCommands_SetupTellsWhatItMigratedInEachLanguage(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		lang i18n.Lang
+		want string
+	}{
+		{
+			name: "english",
+			lang: i18n.English,
+			want: "The php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is saved as {root}\\versions\\8.4\\php.ini.phpv-bak.\n" +
+				"The php.ini of PHP 8.5 now comes from the layers of phpv. The old php.ini is saved as {root}\\versions\\8.5\\php.ini.phpv-bak.\n" +
+				"Moved to the global layer, for every version: gd, memory_limit.\n" +
+				"Removed from the user PATH: {command}, %PHPV_HOME%\\composer.\n" +
+				"Deleted the old Composer launchers: {root}\\composer\\composer.bat, {root}\\composer\\composer.\n" +
+				"The old PowerShell phpv is still in {script}. phpv no longer uses it, and you can delete that folder.\n",
+		},
+		{
+			name: "spanish",
+			lang: "es",
+			want: "El php.ini de PHP 8.4 ahora sale de las capas de phpv. El php.ini anterior se guardó como {root}\\versions\\8.4\\php.ini.phpv-bak.\n" +
+				"El php.ini de PHP 8.5 ahora sale de las capas de phpv. El php.ini anterior se guardó como {root}\\versions\\8.5\\php.ini.phpv-bak.\n" +
+				"Pasó a la capa global, para todas las versiones: gd, memory_limit.\n" +
+				"Se quitó del PATH del usuario: {command}, %PHPV_HOME%\\composer.\n" +
+				"Se borraron los lanzadores antiguos de Composer: {root}\\composer\\composer.bat, {root}\\composer\\composer.\n" +
+				"El phpv de PowerShell sigue en {script}. phpv ya no lo usa, y puedes borrar esa carpeta.\n",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := newPowerShellMachine(t)
+
+			got := runCommand(t, tc.lang, func() (*Service, error) { return m.service(), nil }, "setup")
+
+			// The lines of the migration come after the three steps before it
+			// and before the closing line, which other tests check.
+			lines := strings.SplitAfter(got.stdout, "\n")
+			if got.code != 0 || got.stderr != "" || len(lines) < 10 {
+				t.Fatalf("phpv setup = %+v, want exit 0 and a line for each step", got)
+			}
+
+			want := strings.NewReplacer("{root}", m.home.Root(), "{command}", m.command, "{script}", m.script).Replace(tc.want)
+			if diff := cmp.Diff(want, strings.Join(lines[3:len(lines)-2], "")); diff != "" {
+				t.Errorf("the lines of the migration of phpv setup (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestCommands_SetupPrintsTheMigrationInItsDocument(t *testing.T) {
+	t.Parallel()
+
+	m := newPowerShellMachine(t)
+
+	got := runCommand(t, i18n.English, func() (*Service, error) { return m.service(), nil }, "setup", "--json")
+	if got.code != 0 || got.stderr != "" {
+		t.Fatalf("phpv setup --json = %+v, want exit 0 and nothing on stderr", got)
+	}
+
+	var document struct {
+		Migration map[string]json.RawMessage `json:"migration"`
+	}
+
+	if err := json.Unmarshal([]byte(got.stdout), &document); err != nil {
+		t.Fatalf("decode %q: %v", got.stdout, err)
+	}
+
+	keys := make([]string, 0, len(document.Migration))
+	for key := range document.Migration {
+		keys = append(keys, key)
+	}
+
+	slices.Sort(keys)
+
+	if want := []string{"deleted", "global", "old_script", "versions"}; cmp.Diff(want, keys) != "" {
+		t.Errorf("phpv setup --json migration holds the keys %q, want %q", keys, want)
+	}
+
+	if script, _ := json.Marshal(m.script); string(document.Migration["old_script"]) != string(script) {
+		t.Errorf("phpv setup --json old_script = %s, want %s", document.Migration["old_script"], script)
 	}
 }

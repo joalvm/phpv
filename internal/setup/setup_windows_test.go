@@ -3,6 +3,7 @@ package setup
 import (
 	"errors"
 	"os"
+	"sync"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -26,7 +27,7 @@ func TestRun_PutsPhpvOnAPathThatLacksItAndSavesItsFolder(t *testing.T) {
 
 	f := newFixture(t, key.Subkey)
 
-	got, err := f.service().Run()
+	got, err := f.service().Run(t.Context())
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
@@ -70,13 +71,13 @@ func TestRun_ASecondRunChangesAndBroadcastsNothing(t *testing.T) {
 
 	f := newFixture(t, key.Subkey)
 
-	if _, err := f.service().Run(); err != nil {
+	if _, err := f.service().Run(t.Context()); err != nil {
 		t.Fatalf("first Run() error = %v", err)
 	}
 
 	before := key.Snapshot()
 
-	got, err := f.service().Run()
+	got, err := f.service().Run(t.Context())
 	if err != nil {
 		t.Fatalf("second Run() error = %v", err)
 	}
@@ -110,7 +111,7 @@ func TestRun_CountsAPathEntryThatNamesTheFolderWithAVariableAsThere(t *testing.T
 	key.Set("Path", `%PHPV_TEST_HOME%\current;C:\Windows`)
 	key.Set("PHPV_HOME", `%PHPV_TEST_HOME%`)
 
-	got, err := f.service().Run()
+	got, err := f.service().Run(t.Context())
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
@@ -172,7 +173,7 @@ func TestRun_StopsOnAUserEnvironmentItCannotReadOrWrite(t *testing.T) {
 
 			f := newFixture(t, tc.setup(t, platformtest.NewUserEnvKey(t)))
 
-			_, err := f.service().Run()
+			_, err := f.service().Run(t.Context())
 
 			var envErr *userEnvError
 			if !errors.As(err, &envErr) || envErr.value != tc.value {
@@ -193,7 +194,7 @@ func TestRun_AFailedBroadcastDoesNotStopTheRun(t *testing.T) {
 	f := newFixture(t, key.Subkey)
 	f.options.Broadcast = func() error { return errors.New("a window did not answer") }
 
-	got, err := f.service().Run()
+	got, err := f.service().Run(t.Context())
 	if err != nil || got.announceErr == nil || !got.Launcher.Copied || len(got.Path.Added) != 2 {
 		t.Fatalf("Run() = %+v, %v, want every step done, and the failure of the broadcast kept apart", got, err)
 	}
@@ -216,7 +217,7 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 
 	holdOpen(t, f.home.LauncherPath())
 
-	got, err := f.service().Run()
+	got, err := f.service().Run(t.Context())
 	if err == nil {
 		t.Fatalf("Run() with a composer.exe in use error = nil, want an error")
 	}
@@ -235,9 +236,10 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 }
 
 // holdOpen opens path for reading, sharing reads and writes but not
-// deletes, until the test ends, the way Windows holds the composer.exe that
-// a Composer runs from.
-func holdOpen(t *testing.T, path string) {
+// deletes, the way Windows holds the composer.exe that a Composer runs
+// from. The file stays held until the returned function runs, or the test
+// ends.
+func holdOpen(t *testing.T, path string) (release func()) {
 	t.Helper()
 
 	name, err := windows.UTF16PtrFromString(path)
@@ -251,5 +253,12 @@ func holdOpen(t *testing.T, path string) {
 		t.Fatalf("open %s: %v", path, err)
 	}
 
-	t.Cleanup(func() { _ = windows.CloseHandle(handle) })
+	// Closing a handle twice could close another file's, so only the first
+	// call closes it.
+	var once sync.Once
+
+	release = func() { once.Do(func() { _ = windows.CloseHandle(handle) }) }
+	t.Cleanup(release)
+
+	return release
 }

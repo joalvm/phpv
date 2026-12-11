@@ -97,3 +97,12 @@ func TestFindPrograms_ReadsQuotedFolders(t *testing.T) {
 		t.Errorf("FindPrograms(php) over a quoted folder (-want +got):\n%s", diff)
 	}
 }
+
+func TestExpandFolder_ExpandsTheVariablesItKnowsAndKeepsTheRest(t *testing.T) {
+	t.Parallel()
+
+	got := ExpandFolder(`%PHPV_TEST_HOME%\composer;%PHPV_TEST_UNDEFINED%`, environment(map[string]string{"PHPV_TEST_HOME": `C:\phpv`}))
+	if want := `C:\phpv\composer;%PHPV_TEST_UNDEFINED%`; got != want {
+		t.Errorf("ExpandFolder() = %q, want %q", got, want)
+	}
+}

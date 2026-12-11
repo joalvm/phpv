@@ -52,7 +52,7 @@ func TestRun_ReportsEveryOtherPHPOfThePathOutsideThePhpvFolder(t *testing.T) {
 		strings.ToUpper(filepath.Join(f.home.VersionsDir(), "8.5")), filepath.Dir(xampp[0]) + `\`,
 	}, ";")
 
-	got, err := f.service().Run()
+	got, err := f.service().Run(t.Context())
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}

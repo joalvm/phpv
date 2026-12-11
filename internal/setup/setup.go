@@ -1,12 +1,15 @@
 // Package setup makes a machine ready for phpv with one command, phpv
 // setup: it puts the folders of phpv at the front of the user PATH, saves
-// PHPV_HOME, copies phpv as the launcher of Composer, and warns about every
-// other PHP that the PATH finds. Each step changes only what is missing, so
-// a second run changes nothing. Its use case never prints: commands.go turns
-// its result and its errors into what the user reads.
+// PHPV_HOME, copies phpv as the launcher of Composer, migrates a PowerShell
+// phpv installation, and warns about every other PHP that the PATH finds.
+// Each step changes only what is missing, so a second run changes nothing.
+// Its use case never prints: commands.go turns its result and its errors
+// into what the user reads.
 package setup
 
 import (
+	"context"
+
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform"
@@ -56,8 +59,8 @@ func New(h home.Home, opts Options) *Service {
 	return &Service{home: h, opts: opts}
 }
 
-// PathResult is what a run did to the user PATH: the folders it put at the
-// front, in order. Removed lists what a run takes out.
+// PathResult is what a run did to the user PATH: the entries it put at the
+// front, and the entries it took out, each in order.
 type PathResult struct {
 	Added   []string `json:"added"`
 	Removed []string `json:"removed"`
@@ -76,12 +79,14 @@ type LauncherResult struct {
 	Copied bool   `json:"copied"`
 }
 
-// Result is what phpv setup did, as its --json document holds it.
+// Result is what phpv setup did, as its --json document holds it. Migration
+// is nil, which prints as null, when no PowerShell phpv installation was
+// recognized.
 type Result struct {
 	Path      PathResult     `json:"path"`
 	PhpvHome  HomeResult     `json:"phpv_home"`
 	Launcher  LauncherResult `json:"launcher"`
-	Migration any            `json:"migration"`
+	Migration *Migration     `json:"migration"`
 	OtherPHP  []string       `json:"other_php"`
 
 	// announceErr is the error of the broadcast, which no step needs: new
@@ -92,7 +97,7 @@ type Result struct {
 // Run does the steps of phpv setup in order, and stops at the first that
 // fails. A step that fails after another changed the user environment still
 // announces that change, so new terminals see what was done.
-func (s *Service) Run() (Result, error) {
+func (s *Service) Run(ctx context.Context) (Result, error) {
 	if s.opts.UserEnvKey == "" || s.opts.Broadcast == nil || s.opts.Executable == "" {
 		return Result{}, errIncomplete
 	}
@@ -104,7 +109,7 @@ func (s *Service) Run() (Result, error) {
 		OtherPHP: []string{},
 	}
 
-	err := s.steps(&result)
+	err := s.steps(ctx, &result)
 
 	if len(result.Path.Added) > 0 || len(result.Path.Removed) > 0 || result.PhpvHome.Saved {
 		result.announceErr = s.opts.Broadcast()
@@ -115,7 +120,7 @@ func (s *Service) Run() (Result, error) {
 
 // steps does the steps of phpv setup, and records in result what each
 // changed.
-func (s *Service) steps(result *Result) error {
+func (s *Service) steps(ctx context.Context, result *Result) error {
 	env := platform.NewUserEnv(s.opts.UserEnvKey)
 
 	if err := s.putOnPath(env, result); err != nil {
@@ -132,6 +137,11 @@ func (s *Service) steps(result *Result) error {
 	}
 
 	result.Launcher.Copied = copied
+
+	if err := s.migrate(ctx, env, result); err != nil {
+		return err
+	}
+
 	result.OtherPHP = s.otherPHP()
 
 	return nil
@@ -159,7 +169,7 @@ func (s *Service) putOnPath(env platform.UserEnv, result *Result) error {
 		return &userEnvError{value: "PATH", err: err}
 	}
 
-	result.Path.Added = addedEntries(before, after)
+	result.Path.Added = onlyIn(after, before)
 
 	return nil
 }
@@ -177,26 +187,26 @@ func (s *Service) saveHome(env platform.UserEnv, result *Result) error {
 	return nil
 }
 
-// addedEntries returns the entries of after that before lacks, in the
-// order of after, where an entry that before holds twice and after three
-// times counts once.
-func addedEntries(before, after []string) []string {
+// onlyIn returns the entries of list that other lacks, in the order of
+// list, where an entry that list holds three times and other twice counts
+// once.
+func onlyIn(list, other []string) []string {
 	counts := map[string]int{}
-	for _, entry := range before {
+	for _, entry := range other {
 		counts[entry]++
 	}
 
-	added := []string{}
+	only := []string{}
 
-	for _, entry := range after {
+	for _, entry := range list {
 		if counts[entry] > 0 {
 			counts[entry]--
 
 			continue
 		}
 
-		added = append(added, entry)
+		only = append(only, entry)
 	}
 
-	return added
+	return only
 }

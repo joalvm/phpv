@@ -1,0 +1,143 @@
+package setup
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
+)
+
+// artifacts are the traces of a PowerShell phpv installation that
+// recognize found.
+type artifacts struct {
+	// phpIni is true when the php.ini of an installed version holds the block
+	// that the PowerShell phpv appended.
+	phpIni bool
+
+	// launchers are the old Composer launchers that exist, composer.bat and
+	// composer in the composer folder, in that order.
+	launchers []string
+
+	// commandEntries are the entries of the user PATH, as the registry holds
+	// them, that name a folder with phpv.cmd whose parent holds phpv.ps1:
+	// the folder of the old command.
+	commandEntries []string
+
+	// script is the folder of the old script, the parent of the first
+	// folder of commandEntries, or "" when no entry names one.
+	script string
+
+	// composerEntries are the entries of the user PATH that name the composer
+	// folder of the phpv folder, where the old launchers lived. They leave
+	// the PATH with the old command, but are no artifact by themselves:
+	// phpv no longer writes them, and a user may have put one there.
+	composerEntries []string
+}
+
+// found reports whether recognize found an artifact of a PowerShell phpv
+// installation, as the spec's Migration lists them.
+func (a artifacts) found() bool {
+	return a.phpIni || len(a.launchers) > 0 || len(a.commandEntries) > 0
+}
+
+// recognize looks for the artifacts of a PowerShell phpv installation:
+// entries are the raw entries of the user PATH. It never recognizes by a
+// missing config folder, because phpv creates that folder on its first
+// write.
+func (s *Service) recognize(entries []string) (artifacts, error) {
+	phpIni, err := s.hasPowerShellIni()
+	if err != nil {
+		return artifacts{}, err
+	}
+
+	found := artifacts{phpIni: phpIni, launchers: s.oldLaunchers()}
+
+	for _, entry := range entries {
+		folder := s.expand(entry)
+
+		switch {
+		case isFile(filepath.Join(folder, "phpv.cmd")) && isFile(filepath.Join(filepath.Dir(folder), "phpv.ps1")):
+			found.commandEntries = append(found.commandEntries, entry)
+
+			if found.script == "" {
+				found.script = filepath.Dir(folder)
+			}
+		case strings.EqualFold(filepath.Clean(folder), filepath.Clean(s.home.ComposerDir())):
+			found.composerEntries = append(found.composerEntries, entry)
+		}
+	}
+
+	return found, nil
+}
+
+// hasPowerShellIni reports whether the php.ini of an installed version is
+// one that the PowerShell phpv left. A version without a php.ini has none.
+func (s *Service) hasPowerShellIni() (bool, error) {
+	minors, err := s.home.Installed()
+	if err != nil {
+		return false, err
+	}
+
+	for _, minor := range minors {
+		dir, err := s.home.VersionPath(minor)
+		if err != nil {
+			return false, err
+		}
+
+		text, err := os.ReadFile(filepath.Join(dir, "php.ini"))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+
+		if err != nil {
+			return false, fmt.Errorf("read the php.ini of %s: %w", minor, err)
+		}
+
+		if phpini.PowerShellBlock(text) {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
+// oldLaunchers returns the launchers of Composer that the PowerShell phpv
+// wrote and that exist: composer.bat, then composer, in the composer
+// folder.
+func (s *Service) oldLaunchers() []string {
+	var found []string
+
+	for _, name := range []string{"composer.bat", "composer"} {
+		if path := filepath.Join(s.home.ComposerDir(), name); isFile(path) {
+			found = append(found, path)
+		}
+	}
+
+	return found
+}
+
+// expand expands the variables of a PATH entry with the environment of the
+// running process. PHPV_HOME is the phpv folder even when the process does
+// not have it, as in a terminal that was open before the old setup saved
+// it.
+func (s *Service) expand(entry string) string {
+	return platform.ExpandFolder(entry, func(name string) string {
+		if value := s.opts.Getenv(name); value != "" || !strings.EqualFold(name, homeVariable) {
+			return value
+		}
+
+		return s.home.Root()
+	})
+}
+
+// isFile reports whether path is a file, and no folder.
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+
+	return err == nil && !info.IsDir()
+}

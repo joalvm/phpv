@@ -7,6 +7,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 )
 
 // commands builds the cobra commands of the feature.
@@ -59,13 +60,13 @@ func (c commands) setup() *cobra.Command {
 		Short: c.texts.Text("setup.setup_short"),
 		Long:  c.texts.Text("setup.setup_long"),
 		Args:  noArguments,
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			s, err := c.service()
 			if err != nil {
 				return err
 			}
 
-			result, err := s.Run()
+			result, err := s.Run(cmd.Context())
 			if result.announceErr != nil {
 				c.out.Trace("could not announce the change of the user environment: %v", result.announceErr)
 			}
@@ -89,6 +90,7 @@ func (c commands) lines(result Result) []string {
 	}
 
 	lines = append(lines, c.launcherLine(result.Launcher))
+	lines = append(lines, c.migrationLines(result)...)
 
 	for _, path := range result.OtherPHP {
 		lines = append(lines, c.texts.Text("setup.other_php", path))
@@ -113,4 +115,55 @@ func (c commands) launcherLine(launcher LauncherResult) string {
 	}
 
 	return c.texts.Text("setup.launcher_unchanged", launcher.Path)
+}
+
+// migrationLines says what the migration of a PowerShell phpv installation
+// did, one line for each thing it changed: the versions whose php.ini moved
+// into layers, the names that went to the global layer, the entries that
+// left the user PATH, the old launchers it deleted, and last, the folder of
+// the old script. A run that migrated nothing has no line.
+func (c commands) migrationLines(result Result) []string {
+	migration := result.Migration
+	if migration == nil {
+		return nil
+	}
+
+	var lines []string
+
+	for _, version := range migration.Versions {
+		backup := ""
+		if version.Backup != nil {
+			backup = *version.Backup
+		}
+
+		lines = append(lines, c.texts.Text("setup.migrated_version", version.Version, backup))
+	}
+
+	if names := changedNames(migration.Global); names != "" {
+		lines = append(lines, c.texts.Text("setup.migrated_global", names))
+	}
+
+	if len(result.Path.Removed) > 0 {
+		lines = append(lines, c.texts.Text("setup.path_removed", strings.Join(result.Path.Removed, ", ")))
+	}
+
+	if len(migration.Deleted) > 0 {
+		lines = append(lines, c.texts.Text("setup.old_launchers_deleted", strings.Join(migration.Deleted, ", ")))
+	}
+
+	if migration.OldScript != nil {
+		lines = append(lines, c.texts.Text("setup.old_script", *migration.OldScript))
+	}
+
+	return lines
+}
+
+// changedNames returns the names of changes, separated by commas.
+func changedNames(changes []phpini.ChangedName) string {
+	names := make([]string, len(changes))
+	for i, change := range changes {
+		names[i] = change.Name
+	}
+
+	return strings.Join(names, ", ")
 }

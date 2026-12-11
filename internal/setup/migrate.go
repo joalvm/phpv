@@ -1,0 +1,113 @@
+package setup
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"slices"
+
+	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
+)
+
+// Migration is what phpv setup did to migrate a PowerShell phpv
+// installation, as the migration field of its --json document holds it.
+// The three lists are empty, never nil, so each prints as [].
+type Migration struct {
+	// Versions holds one item of the ini import document for each version
+	// whose php.ini moved into layers.
+	Versions []phpini.ImportedVersion `json:"versions"`
+
+	// Global are the names that went to the global layer.
+	Global []phpini.ChangedName `json:"global"`
+
+	// Deleted are the old Composer launchers that the run deleted.
+	Deleted []string `json:"deleted"`
+
+	// OldScript is the folder of the old script, which phpv never touches and
+	// the user can delete, or nil when no entry of the user PATH named it.
+	OldScript *string `json:"old_script"`
+}
+
+// migrate migrates a PowerShell phpv installation, when recognize finds one
+// in the machine, as the spec's Migration says. Its steps are those of the
+// spec, in order and each for what it finds: the layers, then the user
+// PATH, then the old launchers. A step that fails stops the ones after it,
+// so a migration that fails in the layers leaves the PATH and the launchers
+// as they were.
+func (s *Service) migrate(ctx context.Context, env platform.UserEnv, result *Result) error {
+	entries, err := env.PathEntries()
+	if err != nil {
+		return &userEnvError{value: "PATH", err: err}
+	}
+
+	found, err := s.recognize(entries)
+	if err != nil || !found.found() {
+		return err
+	}
+
+	migrated, err := phpini.New(s.home).Migrate(ctx)
+	if err != nil {
+		return err
+	}
+
+	result.Migration = &Migration{Versions: migrated.Versions, Global: migrated.Global, Deleted: []string{}}
+	if found.script != "" {
+		result.Migration.OldScript = &found.script
+	}
+
+	if err := s.leavePath(env, entries, found, result); err != nil {
+		return err
+	}
+
+	return deleteLaunchers(found.launchers, result.Migration)
+}
+
+// leavePath takes the folder of the old command and the composer folder out
+// of the user PATH, and records in result which entries left. entries are
+// those of the PATH before.
+func (s *Service) leavePath(env platform.UserEnv, entries []string, found artifacts, result *Result) error {
+	leaving := slices.Concat(found.commandEntries, found.composerEntries)
+	if len(leaving) == 0 {
+		return nil
+	}
+
+	written, err := env.RemoveFromPath(leaving...)
+	if err != nil {
+		return &userEnvError{value: "PATH", err: err}
+	}
+
+	if !written {
+		return nil
+	}
+
+	after, err := env.PathEntries()
+	if err != nil {
+		return &userEnvError{value: "PATH", err: err}
+	}
+
+	result.Path.Removed = onlyIn(entries, after)
+
+	return nil
+}
+
+// deleteLaunchers deletes the old launchers of Composer, and lists in
+// migration the ones it deleted. A launcher that is gone already is none.
+func deleteLaunchers(launchers []string, migration *Migration) error {
+	for _, path := range launchers {
+		err := os.Remove(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+
+		if err != nil {
+			return fmt.Errorf("delete the old Composer launcher: %w", err)
+		}
+
+		migration.Deleted = append(migration.Deleted, path)
+	}
+
+	return nil
+}

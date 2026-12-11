@@ -79,7 +79,7 @@ func TestRun_WithoutTheUserEnvironmentChangesNothing(t *testing.T) {
 			f := newFixture(t, `Environment`)
 			tc.change(&f.options)
 
-			_, err := f.service().Run()
+			_, err := f.service().Run(t.Context())
 			if !errors.Is(err, errIncomplete) {
 				t.Fatalf("Run() without %s error = %v, want errIncomplete", tc.name, err)
 			}

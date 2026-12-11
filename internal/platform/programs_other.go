@@ -8,9 +8,9 @@ func fileNames(name string, _ func(string) string) []string {
 	return []string{name}
 }
 
-// expandFolder returns folder as it is: outside Windows, a PATH entry has
+// ExpandFolder returns folder as it is: outside Windows, a PATH entry has
 // no variables to expand.
-func expandFolder(folder string, _ func(string) string) string {
+func ExpandFolder(folder string, _ func(string) string) string {
 	return folder
 }
 

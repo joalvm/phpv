@@ -43,3 +43,12 @@ func TestFindPrograms_ComparesFoldersWithCaseOutsideWindows(t *testing.T) {
 		t.Errorf("FindPrograms(php) over two folders that differ by case (-want +got):\n%s", diff)
 	}
 }
+
+func TestExpandFolder_ReturnsTheFolderAsItIs(t *testing.T) {
+	t.Parallel()
+
+	got := ExpandFolder("%PHPV_TEST_HOME%/composer", environment(map[string]string{"PHPV_TEST_HOME": "/phpv"}))
+	if want := "%PHPV_TEST_HOME%/composer"; got != want {
+		t.Errorf("ExpandFolder() = %q, want %q", got, want)
+	}
+}
