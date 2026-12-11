@@ -49,54 +49,24 @@ func TestApply_AFailedCheckShowsPHPsStartupLineWrappedToTheTerminal(t *testing.T
 		"(The specified module could not be found), C:\\php\\8.5\\ext\\php_php_gd.dll.dll) in Unknown on line 0"
 	err := &phpini.CheckError{Version: "8.5", Err: &phpexec.StartupError{Lines: []string{line}}}
 
-	got := afterResult(t, i18n.English, applyMsg{err: err})
-	frame := got.View().Content
-
-	for _, row := range strings.Split(frame, "\n") {
-		if lipgloss.Width(row) > 80 {
-			t.Errorf("the line %q is %d columns wide, want at most 80", row, lipgloss.Width(row))
-		}
-	}
-
-	if got.applying || len(got.pending) != 1 {
-		t.Errorf("after a failed check applying = %v and %d changes are pending, want false and the one", got.applying, len(got.pending))
-	}
-
-	assertGolden(t, frame)
-}
-
-func TestApply_TheHintsOfTheScreenReplaceThoseOfTheCommandLine(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name  string
-		lang  i18n.Lang
-		err   error
-		want  []string
-		avoid string
-	}{
-		{"edited", i18n.English, &phpini.EditedError{Files: []phpini.EditedFile{{Version: "8.5"}}}, []string{"PHP 8.5 by hand", "phpv ini import", "phpv config --force"}, "run the command again"},
-		{"not_renamed", i18n.English, &phpini.RenameError{Versions: []string{"8.4"}, Err: errors.New("busy")}, []string{"PHP 8.4 could not be replaced", "press ctrl+s again"}, "run the same command again"},
-		{"locked", i18n.English, &home.LockedError{Path: `C:\phpv\.lock`, Err: errors.New("late")}, []string{`C:\phpv\.lock`, "press ctrl+s again"}, "run the command again"},
-		{"edited_es", i18n.Lang("es"), &phpini.EditedError{Files: []phpini.EditedFile{{Version: "8.5"}}}, []string{"phpv ini import", "phpv config --force"}, "vuelve a ejecutar"},
-		{"not_renamed_es", i18n.Lang("es"), &phpini.RenameError{Versions: []string{"8.4"}, Err: errors.New("busy")}, []string{"8.4", "ctrl+s"}, "vuelve a ejecutar"},
-		{"locked_es", i18n.Lang("es"), &home.LockedError{Path: `C:\phpv\.lock`, Err: errors.New("late")}, []string{"ctrl+s"}, "vuelve a ejecutar"},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
+	for _, lang := range []i18n.Lang{i18n.English, "es"} {
+		t.Run(string(lang), func(t *testing.T) {
 			t.Parallel()
 
-			frame := strings.Join(strings.Fields(afterResult(t, test.lang, applyMsg{err: test.err}).View().Content), " ")
-			for _, want := range test.want {
-				if !strings.Contains(frame, want) {
-					t.Errorf("the footer of the error lacks %q:\n%s", want, frame)
+			got := afterResult(t, lang, applyMsg{err: err})
+			frame := got.View().Content
+
+			for _, row := range strings.Split(frame, "\n") {
+				if lipgloss.Width(row) > 80 {
+					t.Errorf("the line %q is %d columns wide, want at most 80", row, lipgloss.Width(row))
 				}
 			}
 
-			if strings.Contains(frame, test.avoid) {
-				t.Errorf("the footer of the error has %q, the hint of the command line:\n%s", test.avoid, frame)
+			if got.applying || len(got.pending) != 1 {
+				t.Errorf("after a failed check applying = %v and %d changes are pending, want false and the one", got.applying, len(got.pending))
 			}
+
+			assertGolden(t, frame)
 		})
 	}
 }

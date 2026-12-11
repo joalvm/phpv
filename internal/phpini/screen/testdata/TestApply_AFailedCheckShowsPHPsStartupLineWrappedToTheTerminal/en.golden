@@ -10,5 +10,5 @@
  PHP 8.5 does not start with its new php.ini: PHP Warning:  PHP Startup: Unable
  to load dynamic library 'php_gd.dll' (tried: C:\php\8.5\ext\php_gd.dll (The
  specified module could not be found), C:\php\8.5\ext\php_php_gd.dll.dll) in
- Unknown on line 0. Fix what PHP names in the global layer or in the layer of
- PHP 8.5, then run the command again.
+ Unknown on line 0. Change what PHP names in the global column or in the column
+ of PHP 8.5, then press ctrl+s again.

@@ -8,8 +8,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpini"
 )
 
@@ -132,35 +130,4 @@ func (m model) success(result phpini.ApplyResult) status {
 	}
 
 	return status{text: m.text("screen.applied", strings.Join(minors, ", ")), tone: toneGood}
-}
-
-// failure returns the status of an error: its message and its hint, as the
-// command line prints them, except that the hint of three errors is the
-// one of the screen, where the command line says to run a command again.
-func (m model) failure(err error) status {
-	message, hint := console.New(console.Options{Translator: m.opts.Translator}).Describe(err, m.opts.Errors)
-	if key := screenHint(err); key != "" {
-		hint = m.text(key)
-	}
-
-	return status{text: message + ". " + hint + ".", tone: toneBad}
-}
-
-// screenHint returns the key of the hint that the screen gives err in
-// place of the one of the command line, or an empty string when it gives
-// none.
-func screenHint(err error) string {
-	if _, edited := errors.AsType[*phpini.EditedError](err); edited {
-		return "screen.hint_edited"
-	}
-
-	if _, renamed := errors.AsType[*phpini.RenameError](err); renamed {
-		return "screen.hint_not_renamed"
-	}
-
-	if _, locked := errors.AsType[*home.LockedError](err); locked {
-		return "screen.hint_locked"
-	}
-
-	return ""
 }

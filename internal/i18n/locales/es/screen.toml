@@ -67,11 +67,26 @@ applying = "Aplicando los cambios"
 applied = "Aplicado. php.ini regenerado: %s"
 nothing_changed = "Nada que aplicar: cada php.ini ya coincide con las capas"
 
-# The hints of three errors, in place of the ones of the command line, which
-# tell the user to run the command again. Keep the key and command names.
+# The hints of the errors that an apply can return, in place of the ones of
+# the command line, which tell the user to run the command again or name
+# another command: the screen has none to run, and a user who leaves it
+# loses the pending changes. They name what to do in the screen. Only
+# hint_edited names commands, as the screen can neither keep the edits of a
+# php.ini nor overwrite them. Keep the key and command names. hint_check
+# takes the minor version, and hint_missing_dll the extension and then the
+# minor version. hint_retry is the hint of every other error, which error_chain
+# follows.
 hint_edited = "Conserva las ediciones con phpv ini import, o abre la pantalla otra vez con phpv config --force para sobrescribirlas"
 hint_not_renamed = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y pulsa ctrl+s otra vez para escribir el php.ini"
 hint_locked = "Espera a que termine y pulsa ctrl+s otra vez"
+hint_check = "Cambia lo que PHP nombra en la columna global o en la columna de PHP %s y pulsa ctrl+s otra vez"
+hint_layer_invalid = "Arregla el archivo de la capa, o muévelo a otra parte, y pulsa ctrl+s otra vez"
+hint_missing_dll = "Pulsa space en %s, en la columna de PHP %s, hasta que su celda muestre ·, y pulsa ctrl+s otra vez"
+hint_not_installed = "Pulsa esc para descartar los cambios y ctrl+s para leer otra vez las versiones instaladas"
+hint_php_failed = "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión otra vez, y pulsa ctrl+s otra vez"
+hint_retry = "Pulsa ctrl+s para intentarlo otra vez y, si falla de nuevo, informa de lo que dice la cadena de errores como una incidencia de phpv en GitHub"
+# %s es la cadena de errores que imprime --verbose, que está en inglés.
+error_chain = "Cadena de errores: %s"
 
 # Added to the line under the grid while changes are not applied. %d is how
 # many. Keep the key names.
