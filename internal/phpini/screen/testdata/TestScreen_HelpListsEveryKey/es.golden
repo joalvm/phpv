@@ -1,0 +1,24 @@
+ phpv config                                                        activa: 8.5
+ [Extensiones]  Ajustes                                                / buscar
+
+ Teclas
+
+ ↑ ↓           moverse entre filas
+ pgup pgdown   subir o bajar una página
+ home end      ir a la primera o a la última fila
+ ← →           moverse entre columnas
+ tab           cambiar entre Extensiones y Ajustes
+ space         recorrer una extensión: activada, desactivada, heredar
+ enter         editar un ajuste en su sitio
+ delete        hacer que un ajuste herede
+ /             buscar por nombre
+ ctrl+s        aplicar todos los cambios pendientes
+ esc           cerrar una búsqueda o una edición, o si no, descartar todos los
+               cambios pendientes
+ ?             mostrar u ocultar esta lista
+ q             salir; con cambios pendientes, púlsala otra vez para
+               descartarlos
+ ctrl+c        salir ya y descartar los cambios pendientes
+
+
+ space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir

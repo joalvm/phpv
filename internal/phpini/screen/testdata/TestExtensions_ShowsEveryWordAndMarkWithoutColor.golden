@@ -1,0 +1,12 @@
+ phpv config                                                  no active version
+ [Extensions]  Settings                                                / search
+
+ extension   global   8.4    8.5
+ curl        off*     ·      ·
+ gd          on       off    ·
+ pcov        ·       [off*]  ·
+ xdebug      ·        ·      ·
+
+
+ space: on / off / inherit   tab: settings   ?: help   q: quit
+ pending changes: 2   ctrl+s: apply   esc: drop

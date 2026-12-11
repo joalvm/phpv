@@ -121,16 +121,16 @@ Corre `phpv config`, o solo `phpv`:
 ```text
  [Extensiones]  Ajustes                           / buscar
 
- extensión     global   8.4      8.5
- curl          on       ·        ·
- gd            on       off      ·
- pcov          ·        falta    on
- xdebug        ·        falta    falta
+ extensión     global      8.4           8.5
+ curl          activada    ·             ·
+ gd            activada    desactivada   ·
+ pcov          ·           falta         activada
+ xdebug        ·           falta         falta
 
- espacio: on / off / hereda   ctrl+s: aplicar   tab: ajustes   ?: ayuda   q: salir
+ space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir
 ```
 
-`·` quiere decir que la celda sigue a la capa de abajo. Nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada.
+`·` quiere decir que la celda sigue a la capa de abajo. Nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada. Para sobrescribir un `php.ini` que alguien editó a mano, abre la pantalla con `phpv config --force`.
 
 ### Composer
 

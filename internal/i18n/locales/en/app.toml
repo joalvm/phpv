@@ -25,6 +25,18 @@ unknown_shell = "unknown shell %q"
 no_home = "neither PHPV_HOME nor LOCALAPPDATA is set"
 no_home_hint = "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
 
+# phpv config needs a terminal to draw on and to read keys from. Its hint
+# names the commands that print the same tables.
+no_terminal = "phpv config needs a terminal on its input and its output, and no --json"
+no_terminal_hint = "Run phpv ext list or phpv ini list to read the same tables"
+
+config_short = "Open the screen that shows every layer and changes it"
+config_long = """
+Open a screen with two tabs, Extensions and Settings, that shows the global layer and the layer of each installed version side by side, as phpv ext list and phpv ini list print them. Move with the arrow keys, change a cell, and press ctrl+s to apply every change in one step: each affected version is checked once, and nothing is written unless every check passes. Press ? to list every key.
+
+phpv alone opens this screen in a terminal. It needs a terminal on its input and its output, and no --json."""
+flag_force = "Overwrite a php.ini that someone edited by hand when a change is applied"
+
 help_short = "Show the help of any command"
 help_long = "phpv help <command> shows the help of that command, the same as phpv <command> --help."
 

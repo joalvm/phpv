@@ -1,7 +1,6 @@
 package phpini
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -76,13 +75,10 @@ func (e RemoveSetting) edit(path string, text []byte) ([]byte, error) {
 	return removeSetting(path, text, e.Directive)
 }
 
-// ApplyOptions tunes Apply.
+// ApplyOptions tunes Apply and ApplyChanges.
 type ApplyOptions struct {
 	// Force overwrites a php.ini that was edited by hand, as --force asks.
 	Force bool
-	// only, when it is not nil, is the versions that Apply regenerates:
-	// refresh has already chosen them.
-	only []build
 }
 
 // ApplyResult is what Apply did in each version that the change affects.
@@ -103,16 +99,36 @@ type VersionResult struct {
 	Skipped []SkippedExtension
 }
 
+// ApplyChanges makes every change to its layer and regenerates the php.ini
+// of every version they affect, once, as the spec's Writing safely says.
+// The affected versions are, for a change to the global layer, every
+// installed version, and for a change to a version's layer, that version,
+// which must be installed. Changes to one layer join into one edit of it,
+// made in the order given. It holds the lock of the phpv folder all along.
+//
+// It writes nothing, no layer and no php.ini, when a layer breaks a rule,
+// when a php.ini was edited by hand, unless opts.Force, and when PHP does
+// not start cleanly with a new php.ini, in any one version. When a rename
+// fails, the other versions still get their php.ini, and ApplyChanges
+// returns its result with a *RenameError. When a layer cannot be written
+// after PHP started cleanly with every new php.ini, no php.ini is written,
+// but the layers written before it stay: running the same changes again
+// finishes the job.
+//
+// A layer that the edits leave as it is gets what a run of the command
+// that changes nothing gets (see refresh): only the versions it reaches
+// whose php.ini is missing, or does not match the layers, are regenerated.
+// So a call with no change, or with changes that leave every layer as it
+// is, finishes the job of an earlier run that stopped at a rename, and
+// starts no PHP when each php.ini matches.
+func (s *Service) ApplyChanges(ctx context.Context, changes []Change, opts ApplyOptions) (ApplyResult, error) {
+	return withLock(ctx, s, func() (ApplyResult, error) { return s.apply(ctx, changes, opts) })
+}
+
 // Apply makes change to its layer and regenerates the php.ini of every
-// version it affects, as the spec's Writing safely says: every installed
-// version for the global layer, or the one version whose layer it is,
-// which must be installed. It holds the lock of the phpv folder all along.
-// It writes nothing when a php.ini was edited by hand, unless opts.Force,
-// and nothing when PHP does not start cleanly with a new php.ini. When a
-// rename fails, the other versions still get their php.ini, and Apply
-// returns its result with a *RenameError.
+// version it affects. It is ApplyChanges of that one change.
 func (s *Service) Apply(ctx context.Context, change Change, opts ApplyOptions) (ApplyResult, error) {
-	return withLock(ctx, s, func() (ApplyResult, error) { return s.apply(ctx, change, opts) })
+	return s.ApplyChanges(ctx, []Change{change}, opts)
 }
 
 // withLock runs work while it holds the lock of the phpv folder, and
@@ -133,47 +149,6 @@ func withLock[T any](ctx context.Context, s *Service, work func() (T, error)) (T
 	}
 
 	return result, err
-}
-
-// apply runs the steps of Writing safely that follow the lock. It first
-// removes what an interrupted run left, as every command that writes in
-// versions does (Set-aside folders); the set-aside folders that a program
-// still runs from wait for a later run.
-func (s *Service) apply(ctx context.Context, change Change, opts ApplyOptions) (ApplyResult, error) {
-	if _, err := s.home.Clean(); err != nil {
-		return ApplyResult{}, err
-	}
-
-	path, versions, err := s.target(change.Version)
-	if err != nil {
-		return ApplyResult{}, err
-	}
-
-	if opts.only != nil {
-		versions = opts.only
-	}
-
-	edited, err := editLayer(path, change)
-	if err != nil {
-		return ApplyResult{}, err
-	}
-
-	if !opts.Force {
-		if err := checkHandEdits(versions); err != nil {
-			return ApplyResult{}, err
-		}
-	}
-
-	staged, err := s.stage(ctx, versions, edited)
-	if err != nil {
-		return ApplyResult{}, err
-	}
-
-	if err := edited.write(); err != nil {
-		return ApplyResult{}, errors.Join(err, removeStaged(staged))
-	}
-
-	return commit(staged)
 }
 
 // target returns the path of the layer that a change to version edits,
@@ -264,59 +239,6 @@ func checkHandEdits(versions []build) error {
 	return nil
 }
 
-// editedLayer is the layer file that a change edits, with the change made
-// in memory (Writing safely, step 2).
-type editedLayer struct {
-	// path is the layer file.
-	path string
-	// old is its text before the change, and text its text after it.
-	old, text []byte
-	// layer is what text says.
-	layer Layer
-}
-
-// editLayer reads the layer file at path, makes each edit of change to its
-// text, and reads the result as a layer, all in memory.
-func editLayer(path string, change Change) (editedLayer, error) {
-	old, err := readLayerText(path)
-	if err != nil {
-		return editedLayer{}, err
-	}
-
-	text, err := change.edit(path, old)
-	if err != nil {
-		return editedLayer{}, err
-	}
-
-	layer, err := parseLayer(path, text)
-	if err != nil {
-		return editedLayer{}, err
-	}
-
-	return editedLayer{path: path, old: old, text: text, layer: layer}, nil
-}
-
-// read returns the layer of the file at path: for the file that the change
-// edits, the layer as the edits leave it, and for every other file, the
-// layer as the file holds it.
-func (e editedLayer) read(path string) (Layer, error) {
-	if path == e.path {
-		return e.layer, nil
-	}
-
-	return ReadLayer(path)
-}
-
-// write writes the text of e as its layer file in one step, unless the
-// edits left the text as it was.
-func (e editedLayer) write() error {
-	if bytes.Equal(e.text, e.old) {
-		return nil
-	}
-
-	return writeLayerText(e.path, e.text)
-}
-
 // stagedIni is the new php.ini of one version, in a temporary file of its
 // folder that PHP started cleanly with.
 type stagedIni struct {
@@ -329,7 +251,7 @@ type stagedIni struct {
 // of its folder, and checks that PHP starts cleanly with it (Writing
 // safely, steps 4 and 5). On the first failure it removes every temporary
 // file it wrote.
-func (s *Service) stage(ctx context.Context, versions []build, edited editedLayer) ([]stagedIni, error) {
+func (s *Service) stage(ctx context.Context, versions []build, edited editedLayers) ([]stagedIni, error) {
 	global, err := edited.read(s.home.GlobalLayerPath())
 	if err != nil {
 		return nil, err
@@ -351,7 +273,7 @@ func (s *Service) stage(ctx context.Context, versions []build, edited editedLaye
 
 // stageVersion writes the new php.ini of b into a temporary file of its
 // folder, and checks that PHP starts cleanly with it.
-func (s *Service) stageVersion(ctx context.Context, b build, global Layer, edited editedLayer) (stagedIni, error) {
+func (s *Service) stageVersion(ctx context.Context, b build, global Layer, edited editedLayers) (stagedIni, error) {
 	layerPath, err := s.home.LayerPath(b.minor)
 	if err != nil {
 		return stagedIni{}, err

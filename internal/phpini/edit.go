@@ -273,7 +273,7 @@ func (s *Service) editRound(ctx context.Context, req EditRequest, c editCopy) (r
 func (s *Service) applyCopy(ctx context.Context, req EditRequest, c editCopy, text []byte, layer Layer) (roundOutcome, error) {
 	change := Change{Version: req.Version, Edits: []Edit{replaceText(text)}}
 
-	applied, err := s.apply(ctx, change, ApplyOptions{Force: req.Force})
+	applied, err := s.apply(ctx, []Change{change}, ApplyOptions{Force: req.Force})
 	if isCopyProblem(err, req.Version) {
 		return problemOutcome(err)
 	}

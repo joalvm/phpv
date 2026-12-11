@@ -35,6 +35,10 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 				return printVersion(out)
 			}
 
+			if screenAvailable(deps) {
+				return openScreen(cmd.Context(), translator, deps, false)
+			}
+
 			return cmd.Help()
 		},
 	}
@@ -48,6 +52,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.SetUsageTemplate(usageTemplate(translator))
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
+	root.AddCommand(newConfigCommand(translator, deps))
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
 	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps), deps.Getwd)...)
 	root.AddCommand(composer.Commands(translator, out, composerService(deps))...)

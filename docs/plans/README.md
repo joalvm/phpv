@@ -101,14 +101,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Before its plan:** the spec lists the folders and files of a PowerShell phpv installation that the migration finds, keeps or removes, and says how the migration recognizes one once `config\` exists: install, and every `ext` and `ini` command, create `config\global.toml` on their first write.
 - **Also:** started from Explorer instead of a terminal, `phpv.exe` shows cobra's English `MousetrapHelpText`. This part decides what phpv says there, from the translation files.
 
-### [ ] 12. Configuration screen
+### [x] 12. Configuration screen
 
 - **Delivers:** `phpv config`, the matrix of extensions and settings against every layer, with batch changes applied in one step, and `phpv` alone opening it in a terminal.
 - **For users:** every version's configuration, side by side, changed with the keyboard.
 - **Needs:** 09.
-- **Status:** `no plan`
-- **Before its plan:** question Q6 of the spec is answered: teatest with the latest Bubble Tea, or tests through the model only.
-- **Also:** `platform.EnableColor` gets tests that run without an attached console, the path where the console refuses virtual terminal processing included.
+- **Status:** `done`
 
 ### [ ] 13. Doctor
 
@@ -117,7 +115,7 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 11.
 - **Status:** `no plan`
 - **Before its plan:** the spec says whether `phpv doctor` reports `PHPRC` and `PHP_INI_SCAN_DIR`, which make `php` and `composer` read another `php.ini`.
-- **Also:** the text of `php_failed` names the settings of PHP, though `phpv ext sync` reads its modules: it names both. The fake PHP builds Zend OPcache in for every build, so no fast test turns opcache on as a DLL: a build can leave it out.
+- **Also:** the text of `php_failed` names the settings of PHP, though `phpv ext sync` reads its modules: it names both. The fake PHP builds Zend OPcache in for every build, so no fast test turns opcache on as a DLL: a build can leave it out. `phpini.Service.Apply` has only test callers since `ApplyChanges`: it goes, and its tests move to `ApplyChanges`.
 
 ### [ ] 14. Releases and self-update
 

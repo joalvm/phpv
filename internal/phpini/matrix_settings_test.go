@@ -98,11 +98,11 @@ func TestSettingMatrix_HasARowForEachLayerDirectiveAndEachOneAPHPKnows(t *testin
 	}{
 		{
 			name: "memory_limit",
-			want: SettingRow{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("512M")},
+			want: SettingRow{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("512M"), Known: true},
 		},
 		{
 			name: "post_max_size",
-			want: SettingRow{Directive: "post_max_size", Layers: map[string]*string{"8.4": nil, "8.5": new("30M")}, Effective: new("30M")},
+			want: SettingRow{Directive: "post_max_size", Layers: map[string]*string{"8.4": nil, "8.5": new("30M")}, Effective: new("30M"), Known: true},
 		},
 		{
 			name: "nosuch.directive",
@@ -110,7 +110,7 @@ func TestSettingMatrix_HasARowForEachLayerDirectiveAndEachOneAPHPKnows(t *testin
 		},
 		{
 			name: "upload_max_filesize",
-			want: SettingRow{Directive: "upload_max_filesize", Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("2M")},
+			want: SettingRow{Directive: "upload_max_filesize", Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("2M"), Known: true},
 		},
 	}
 
@@ -178,6 +178,10 @@ func TestSettingMatrix_ADirectiveOneVersionKnowsHasARowAndAnEffectiveValueWhereI
 		if row.Global != nil || row.Layers["8.4"] != nil || row.Layers["8.5"] != nil {
 			t.Errorf("gd.jpeg_ignore_warning row = %+v, want no layer to set it", row)
 		}
+
+		if !row.Known {
+			t.Errorf("gd.jpeg_ignore_warning row of %s active has Known = false, want true: the PHP of 8.4 knows it", minor)
+		}
 	}
 
 	if names := directives(matrixOfSettings(t, s, SettingMatrixRequest{Changed: true})); slices.Contains(names, "gd.jpeg_ignore_warning") {
@@ -198,7 +202,7 @@ func TestSettingMatrix_PHPKeepsTheGlobalLayerAndThatVersionAlongWithItsEffective
 		Versions:         []string{"8.4"},
 		EffectiveVersion: new("8.4"),
 		Settings: []SettingRow{
-			{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil}, Effective: new("512M")},
+			{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil}, Effective: new("512M"), Known: true},
 			{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{"8.4": nil}},
 		},
 	}

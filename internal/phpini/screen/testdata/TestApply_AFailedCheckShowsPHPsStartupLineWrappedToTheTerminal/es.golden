@@ -1,0 +1,14 @@
+ phpv config                                             ninguna versión activa
+ [Extensiones]  Ajustes                                                / buscar
+
+ extensión   global      8.4            8.5
+ curl       [activada]   ·              ·
+ gd          activada*   desactivada    ·
+
+ space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir
+ cambios pendientes: 1   ctrl+s: aplicar   esc: descartar
+ PHP 8.5 no arranca con su php.ini nuevo: PHP Warning:  PHP Startup: Unable to
+ load dynamic library 'php_gd.dll' (tried: C:\php\8.5\ext\php_gd.dll (The
+ specified module could not be found), C:\php\8.5\ext\php_php_gd.dll.dll) in
+ Unknown on line 0. Cambia lo que PHP nombra en la columna global o en la
+ columna de PHP 8.5 y pulsa ctrl+s otra vez.

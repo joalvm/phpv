@@ -186,7 +186,7 @@ func snapshot(t *testing.T, root string) map[string]string {
 	files := map[string]string{}
 
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || entry.Name() == ".lock" {
+		if err != nil || entry.IsDir() || entry.Name() == ".lock" || entry.Name() == phpexectest.RunLog {
 			return err
 		}
 

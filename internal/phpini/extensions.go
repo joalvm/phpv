@@ -102,7 +102,7 @@ func (s *Service) setExtensions(ctx context.Context, req ExtensionRequest, names
 		}
 	}
 
-	result, err := s.apply(ctx, Change{Version: req.Version, Edits: edits}, ApplyOptions{Force: req.Force})
+	result, err := s.apply(ctx, []Change{{Version: req.Version, Edits: edits}}, ApplyOptions{Force: req.Force})
 	writing.addVersions(result)
 
 	return writing, err

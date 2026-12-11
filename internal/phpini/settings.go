@@ -110,7 +110,7 @@ func (s *Service) changeDirective(ctx context.Context, req DirectiveRequest, val
 	}
 
 	change := Change{Version: req.Version, Edits: []Edit{directiveEdit(req.Directive, value)}}
-	result, err := s.apply(ctx, change, ApplyOptions{Force: req.Force})
+	result, err := s.apply(ctx, []Change{change}, ApplyOptions{Force: req.Force})
 	writing.addVersions(result)
 
 	return writing, err

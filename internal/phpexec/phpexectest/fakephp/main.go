@@ -74,11 +74,18 @@ type invocation struct {
 }
 
 // run answers args as PHP does in proc, and returns the exit code. A
-// stream that fails exits with 1. What -m and -r print is held back until
+// test that counts the runs has the fake note each one first (see
+// logRun). A stream that fails exits with 1. What -m and -r print is held back until
 // the end, so a stream that fails prints nothing of it; a script prints
 // as it goes, like PHP, since a test reads its first lines while it waits.
 func run(args []string, proc process, stdout, stderr io.Writer) int {
 	var out, errs strings.Builder
+
+	if err := logRun(proc.dir, args); err != nil {
+		fmt.Fprintf(&errs, "fakephp: %v\n", err)
+
+		return deliver(1, &out, &errs, stdout, stderr)
+	}
 
 	inv, err := parseArgs(args)
 	if err != nil {

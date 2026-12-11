@@ -1,0 +1,106 @@
+# Texts of the phpv config screen: a full-window screen with two tabs,
+# Extensions and Settings, that shows every layer side by side. The words
+# of the cells, like on and off, are those of phpini.toml.
+
+# The name of the screen, at the top left.
+title = "phpv config"
+# The active PHP version, at the top right. %s is its minor version, like
+# 8.5. active_none is shown when no version is active.
+active = "activa: %s"
+active_none = "ninguna versión activa"
+
+# The names of the tabs, and the key that opens the search, at the right of
+# them.
+tab_extensions = "Extensiones"
+tab_settings = "Ajustes"
+search_hint = "/ buscar"
+
+# The heads of the columns. The first column of a tab names its rows, and
+# the last of Settings shows the value that one PHP uses. %s of
+# column_effective is that version, like 8.5.
+column_extension = "extensión"
+column_directive = "directiva"
+column_global = "global"
+column_effective = "efectivo %s"
+
+# Shown beside the spinner while the screen reads the layers and runs each
+# installed PHP.
+loading = "Leyendo las capas y el PHP de cada versión"
+
+# The basic keys of each tab, in the line under the grid. Keep the key names,
+# like space and tab, as they are: they are the names on the keyboard.
+footer_extensions = "space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir"
+footer_settings = "enter: editar   delete: heredar   tab: extensiones   ?: ayuda   q: salir"
+# The keys of an edit and of a search, in the line under the grid while one
+# is open.
+footer_edit = "enter: conservar   esc: descartar   ctrl+c: salir"
+footer_search = "enter: conservar   esc: borrar   ctrl+c: salir"
+
+# The list that ? opens: its title, then what each key does. The key
+# names are drawn by the screen, to the left of each text.
+help_title = "Teclas"
+key_rows = "moverse entre filas"
+key_pages = "subir o bajar una página"
+key_ends = "ir a la primera o a la última fila"
+key_columns = "moverse entre columnas"
+key_tab = "cambiar entre Extensiones y Ajustes"
+key_space = "recorrer una extensión: activada, desactivada, heredar"
+key_enter = "editar un ajuste en su sitio"
+key_delete = "hacer que un ajuste herede"
+key_search = "buscar por nombre"
+key_apply = "aplicar todos los cambios pendientes"
+key_esc = "cerrar una búsqueda o una edición, o si no, descartar todos los cambios pendientes"
+key_help = "mostrar u ocultar esta lista"
+key_quit = "salir; con cambios pendientes, púlsala otra vez para descartarlos"
+key_quit_now = "salir ya y descartar los cambios pendientes"
+
+# Asked in the line under the grid when q is pressed with changes that are
+# not applied. %d is how many.
+quit_pending = "cambios pendientes: %d. Pulsa q otra vez para descartarlos y salir"
+
+# Shown beside the spinner while ctrl+s applies the pending changes.
+applying = "Aplicando los cambios"
+
+# What ctrl+s tells in the line under the grid when it ends. %s is the
+# versions whose php.ini it regenerated, like 8.4, 8.5. applied_to_layers is
+# said when pending changes were written to the layers and no php.ini was
+# regenerated, as no PHP is installed. nothing_changed is said when nothing
+# was pending and no php.ini was missing or behind the layers; it claims no
+# more, as a php.ini edited by hand is left alone.
+applied = "Aplicado. php.ini regenerado: %s"
+applied_to_layers = "Aplicado a las capas. No se regeneró ningún php.ini"
+nothing_changed = "No se regeneró nada: ningún php.ini falta ni está desfasado respecto a las capas. Un php.ini editado a mano queda como está"
+
+# The hints of the errors that an apply can return, in place of the ones of
+# the command line, which tell the user to run the command again or name
+# another command: the screen has none to run, and a user who leaves it
+# loses the pending changes. They name what to do in the screen. Only
+# hint_edited names commands, as the screen can neither keep the edits of a
+# php.ini nor overwrite them. Keep the key and command names. hint_check
+# takes the minor version, and hint_missing_dll the extension, the minor
+# version and the word that a cell shows when its version has no DLL, which
+# is cell_missing of phpini.toml. hint_retry is the hint of every other
+# error, which error_chain follows.
+hint_edited = "Conserva las ediciones con phpv ini import, o abre la pantalla otra vez con phpv config --force para sobrescribirlas"
+hint_not_renamed = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y pulsa ctrl+s otra vez para escribir el php.ini"
+hint_locked = "Espera a que termine y pulsa ctrl+s otra vez"
+hint_check = "Cambia lo que PHP nombra en la columna global o en la columna de PHP %s y pulsa ctrl+s otra vez"
+hint_layer_invalid = "Arregla el archivo de la capa, o muévelo a otra parte, y pulsa ctrl+s otra vez"
+hint_missing_dll = "Pulsa space en %s, en la columna de PHP %s, hasta que su celda muestre %s con un *, que la deja fuera de esa capa, y pulsa ctrl+s otra vez"
+hint_not_installed = "Pulsa esc para descartar los cambios y ctrl+s para leer otra vez las versiones instaladas"
+hint_php_failed = "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión otra vez, y pulsa ctrl+s otra vez"
+hint_retry = "Pulsa ctrl+s para intentarlo otra vez y, si falla de nuevo, informa de lo que dice la cadena de errores como una incidencia de phpv en GitHub"
+# %s es la cadena de errores que imprime --verbose, que está en inglés.
+error_chain = "Cadena de errores: %s"
+
+# Added to the line under the grid while changes are not applied. %d is how
+# many. Keep the key names.
+pending = "cambios pendientes: %d   ctrl+s: aplicar   esc: descartar"
+
+# Why a value of the Settings tab is refused, in the line under the grid,
+# and the notice of a value that is kept. They are those of phpv ini set.
+edit_line_break = "Un valor no puede tener un salto de línea."
+edit_double_quote = "Un valor no puede tener comillas dobles."
+edit_extension_dir = "phpv fija extension_dir por su cuenta, así que ninguna capa puede cambiarlo."
+# %s is the directive, like pcov.enabled.
+notice_directive_unknown = "Ningún PHP instalado conoce %s. El valor se conserva de todos modos: una extensión que aún no está activa puede añadirla."

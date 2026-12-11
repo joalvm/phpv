@@ -272,83 +272,93 @@ func TestIniEdit_AHandEditedPHPIniStopsTheCommandBeforeTheEditorOpensUnlessForce
 	}
 }
 
+// TestIniEdit_EachErrorHasItsExitCodeAndText runs each command on a machine
+// of its own: a command takes the lock of its phpv folder, so commands that
+// share a machine, and run in parallel, wait for one another, and a loaded
+// computer makes one wait past the 10 seconds of the lock. None of them
+// needs an installed PHP to stop before the editor.
 func TestIniEdit_EachErrorHasItsExitCodeAndText(t *testing.T) {
 	t.Parallel()
 
-	m := extMachine(t)
 	fake := platformtest.NewFakeEditor(t, savedLayer)
+	withFake := func(m machine) machine { return m.withEditor(fake) }
+	noEditor := func(m machine) machine { return m.withEnv("EDITOR", "") }
 
 	tests := []struct {
-		name string
-		m    machine
-		args []string
-		want run
+		name  string
+		setup func(machine) machine
+		args  []string
+		want  run
 	}{
 		{
-			name: "an_argument",
-			m:    m.withEditor(fake),
-			args: []string{"ini", "edit", "memory_limit"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ini edit\" must be 0. Run phpv ini edit --help.\n"),
+			name:  "an_argument",
+			setup: withFake,
+			args:  []string{"ini", "edit", "memory_limit"},
+			want:  failed(2, "phpv: the number of arguments of \"phpv ini edit\" must be 0. Run phpv ini edit --help.\n"),
 		},
 		{
-			name: "not_a_version",
-			m:    m.withEditor(fake),
-			args: []string{"ini", "edit", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			name:  "not_a_version",
+			setup: withFake,
+			args:  []string{"ini", "edit", "--php", "8"},
+			want:  failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
 		},
 		{
-			name: "version_not_installed",
-			m:    m.withEditor(fake),
-			args: []string{"ini", "edit", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			name:  "version_not_installed",
+			setup: withFake,
+			args:  []string{"ini", "edit", "--php", "8.3"},
+			want:  failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
 		},
 		{
-			name: "no_editor_without_a_terminal",
-			m:    m.withEnv("EDITOR", ""),
-			args: []string{"ini", "edit"},
+			name:  "no_editor_without_a_terminal",
+			setup: noEditor,
+			args:  []string{"ini", "edit"},
 			want: failed(1, "phpv: there is no text editor to open the layer in. "+
 				"Set EDITOR to a program that waits until you close the file, like code --wait. "+
 				"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes.\n"),
 		},
 		{
-			name: "no_editor_with_yes",
-			m:    withTyped(m.withEnv("EDITOR", ""), "y\n"),
-			args: []string{"ini", "edit", "--yes"},
+			name:  "no_editor_with_yes",
+			setup: func(m machine) machine { return withTyped(noEditor(m), "y\n") },
+			args:  []string{"ini", "edit", "--yes"},
 			want: failed(1, "phpv: there is no text editor to open the layer in. "+
 				"Set EDITOR to a program that waits until you close the file, like code --wait. "+
 				"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes.\n"),
 		},
 		{
-			name: "editor_that_does_not_exist",
-			m:    m.withEnv("EDITOR", "phpv-no-such-editor"),
-			args: []string{"ini", "edit"},
+			name:  "editor_that_does_not_exist",
+			setup: func(m machine) machine { return m.withEnv("EDITOR", "phpv-no-such-editor") },
+			args:  []string{"ini", "edit"},
 			want: failed(1, "phpv: the text editor phpv-no-such-editor did not start or ended with an error. "+
 				"Check the EDITOR environment variable, or unset it to use Notepad.\n"),
 		},
 		{
-			name: "no_editor_in_spanish",
-			m:    m.in("es").withEnv("EDITOR", ""),
-			args: []string{"ini", "edit"},
+			name:  "no_editor_in_spanish",
+			setup: func(m machine) machine { return noEditor(m.in("es")) },
+			args:  []string{"ini", "edit"},
 			want: failed(1, "phpv: no hay un editor de texto en el que abrir la capa. "+
 				"Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. "+
 				"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes.\n"),
 		},
 	}
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+	// The group ends when its parallel subtests do, so the count below
+	// sees every command.
+	t.Run("commands", func(t *testing.T) {
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
 
-			assertOutput(t, tc.args, tc.m.run(tc.args...), tc.want)
-		})
-	}
+				assertOutput(t, tc.args, tc.setup(newMachine(t, nil)).run(tc.args...), tc.want)
+			})
+		}
+	})
 
 	if fake.Runs() != 0 {
 		t.Errorf("the editor ran %d times, want 0: each command stopped before it", fake.Runs())
 	}
 
-	noEditor := []string{"ini", "edit", "--json"}
-	assertJSON(t, m.withEnv("EDITOR", ""), noEditor[:2], 1, errorJSON("no_editor", "there is no text editor to open the layer in",
+	jsonArgs := []string{"ini", "edit", "--json"}
+	assertJSON(t, noEditor(newMachine(t, nil)), jsonArgs[:2], 1, errorJSON("no_editor", "there is no text editor to open the layer in",
 		"Set EDITOR to a program that waits until you close the file, like code --wait. "+
 			"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"))
 }

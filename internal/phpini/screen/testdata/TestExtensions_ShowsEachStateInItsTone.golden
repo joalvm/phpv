@@ -1,0 +1,12 @@
+ phpv config                                                  no active version
+ [Extensions]  Settings                                                / search
+
+ <ESC>[1mextension<ESC>[m   <ESC>[1mglobal<ESC>[m   <ESC>[1m8.4<ESC>[m    <ESC>[1m8.5<ESC>[m
+ curl        <ESC>[31moff<ESC>[m<ESC>[1m*<ESC>[m     <ESC>[2m·<ESC>[m      <ESC>[2m·<ESC>[m
+ gd          <ESC>[32mon<ESC>[m       <ESC>[31moff<ESC>[m    <ESC>[2m·<ESC>[m
+ pcov        <ESC>[2m·<ESC>[m       [<ESC>[31moff<ESC>[m<ESC>[1m*<ESC>[m]  <ESC>[2m·<ESC>[m
+ xdebug      <ESC>[2m·<ESC>[m        <ESC>[2m·<ESC>[m      <ESC>[2m·<ESC>[m
+
+
+ space: on / off / inherit   tab: settings   ?: help   q: quit
+ pending changes: 2   ctrl+s: apply   esc: drop

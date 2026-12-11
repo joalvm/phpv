@@ -44,17 +44,7 @@ func (s *Service) leftAsItWas(ctx context.Context, req EditRequest) (roundOutcom
 // overwrite it, as a run that changes a name does; otherwise it stays as
 // it is, with no error.
 func (s *Service) refresh(ctx context.Context, version string, force bool) (ApplyResult, error) {
-	_, versions, err := s.target(version)
-	if err != nil {
-		return ApplyResult{}, err
-	}
-
-	stale, err := s.staleVersions(versions, force)
-	if err != nil || len(stale) == 0 {
-		return ApplyResult{}, err
-	}
-
-	return s.apply(ctx, Change{Version: version}, ApplyOptions{Force: force, only: stale})
+	return s.apply(ctx, []Change{{Version: version}}, ApplyOptions{Force: force})
 }
 
 // staleVersions returns the versions among versions that refresh

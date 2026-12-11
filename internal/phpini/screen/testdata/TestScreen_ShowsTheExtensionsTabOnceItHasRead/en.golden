@@ -1,0 +1,10 @@
+ phpv config                                                        active: 8.5
+ [Extensions]  Settings                                                / search
+
+ extension   global   8.4        8.5
+ gd         [·]       ·          ·
+ opcache     ·        ·          missing
+ xdebug      ·        ·          ·
+
+
+ space: on / off / inherit   tab: settings   ?: help   q: quit

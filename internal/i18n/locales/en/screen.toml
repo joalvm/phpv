@@ -1,0 +1,106 @@
+# Texts of the phpv config screen: a full-window screen with two tabs,
+# Extensions and Settings, that shows every layer side by side. The words
+# of the cells, like on and off, are those of phpini.toml.
+
+# The name of the screen, at the top left.
+title = "phpv config"
+# The active PHP version, at the top right. %s is its minor version, like
+# 8.5. active_none is shown when no version is active.
+active = "active: %s"
+active_none = "no active version"
+
+# The names of the tabs, and the key that opens the search, at the right of
+# them.
+tab_extensions = "Extensions"
+tab_settings = "Settings"
+search_hint = "/ search"
+
+# The heads of the columns. The first column of a tab names its rows, and
+# the last of Settings shows the value that one PHP uses. %s of
+# column_effective is that version, like 8.5.
+column_extension = "extension"
+column_directive = "directive"
+column_global = "global"
+column_effective = "effective %s"
+
+# Shown beside the spinner while the screen reads the layers and runs each
+# installed PHP.
+loading = "Reading the layers and the PHP of each version"
+
+# The basic keys of each tab, in the line under the grid. Keep the key names,
+# like space and tab, as they are: they are the names on the keyboard.
+footer_extensions = "space: on / off / inherit   tab: settings   ?: help   q: quit"
+footer_settings = "enter: edit   delete: inherit   tab: extensions   ?: help   q: quit"
+# The keys of an edit and of a search, in the line under the grid while one
+# is open.
+footer_edit = "enter: keep   esc: drop   ctrl+c: quit"
+footer_search = "enter: keep   esc: clear   ctrl+c: quit"
+
+# The list that ? opens: its title, then what each key does. The key
+# names are drawn by the screen, to the left of each text.
+help_title = "Keys"
+key_rows = "move between rows"
+key_pages = "move a page up or down"
+key_ends = "go to the first or the last row"
+key_columns = "move between columns"
+key_tab = "switch between Extensions and Settings"
+key_space = "cycle an extension: on, off, inherit"
+key_enter = "edit a setting in place"
+key_delete = "make a setting inherit"
+key_search = "search by name"
+key_apply = "apply every pending change"
+key_esc = "close a search or an edit, or else drop every pending change"
+key_help = "show or hide this list"
+key_quit = "quit; with pending changes, press it again to drop them"
+key_quit_now = "quit at once and drop the pending changes"
+
+# Asked in the line under the grid when q is pressed with changes that are
+# not applied. %d is how many.
+quit_pending = "pending changes: %d. Press q again to drop them and quit"
+
+# Shown beside the spinner while ctrl+s applies the pending changes.
+applying = "Applying the changes"
+
+# What ctrl+s tells in the line under the grid when it ends. %s is the
+# versions whose php.ini it regenerated, like 8.4, 8.5. applied_to_layers is
+# said when pending changes were written to the layers and no php.ini was
+# regenerated, as no PHP is installed. nothing_changed is said when nothing
+# was pending and no php.ini was missing or behind the layers; it claims no
+# more, as a php.ini edited by hand is left alone.
+applied = "Applied. php.ini regenerated: %s"
+applied_to_layers = "Applied to the layers. No php.ini was regenerated"
+nothing_changed = "Nothing regenerated: no php.ini is missing or behind the layers. A php.ini edited by hand stays as it is"
+
+# The hints of the errors that an apply can return, in place of the ones of
+# the command line, which tell the user to run the command again or name
+# another command: the screen has none to run, and a user who leaves it
+# loses the pending changes. They name what to do in the screen. Only
+# hint_edited names commands, as the screen can neither keep the edits of a
+# php.ini nor overwrite them. Keep the key and command names. hint_check
+# takes the minor version, and hint_missing_dll the extension, the minor
+# version and the word that a cell shows when its version has no DLL, which
+# is cell_missing of phpini.toml. hint_retry is the hint of every other
+# error, which error_chain follows.
+hint_edited = "Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them"
+hint_not_renamed = "The layer already holds the change. Close the programs that use that PHP, then press ctrl+s again to write the php.ini"
+hint_locked = "Wait until it ends, then press ctrl+s again"
+hint_check = "Change what PHP names in the global column or in the column of PHP %s, then press ctrl+s again"
+hint_layer_invalid = "Fix the layer file, or move it away, then press ctrl+s again"
+hint_missing_dll = "Press space on %s in the column of PHP %s until its cell shows %s with a *, which leaves it out of that layer, then press ctrl+s again"
+hint_not_installed = "Press esc to drop the changes, then ctrl+s to read the installed versions again"
+hint_php_failed = "Run the php.exe of that version by hand to see what it prints, or install the version again, then press ctrl+s again"
+hint_retry = "Press ctrl+s to try again, and if it fails again, report what the error chain says as an issue of phpv on GitHub"
+# %s is the error chain that --verbose prints, which is in English.
+error_chain = "Error chain: %s"
+
+# Added to the line under the grid while changes are not applied. %d is how
+# many. Keep the key names.
+pending = "pending changes: %d   ctrl+s: apply   esc: drop"
+
+# Why a value of the Settings tab is refused, in the line under the grid,
+# and the notice of a value that is kept. They are those of phpv ini set.
+edit_line_break = "A value cannot hold a line break."
+edit_double_quote = "A value cannot hold a double quote."
+edit_extension_dir = "phpv sets extension_dir itself, so no layer can change it."
+# %s is the directive, like pcov.enabled.
+notice_directive_unknown = "No installed PHP knows %s. The value is kept all the same: an extension that is not on yet may add it."
