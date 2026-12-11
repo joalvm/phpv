@@ -32,17 +32,12 @@ func memoryLimit() Change {
 	return Change{Edits: []Edit{SetSetting{Directive: "memory_limit", Value: "512M"}}}
 }
 
-// applyOK runs Apply, which is ApplyChanges of one change, and stops the
-// test when it fails.
+// applyOK runs ApplyChanges with one change, and stops the test when it
+// fails.
 func applyOK(t *testing.T, s *Service, change Change, opts ApplyOptions) ApplyResult {
 	t.Helper()
 
-	result, err := s.Apply(t.Context(), change, opts)
-	if err != nil {
-		t.Fatalf("Apply(%+v) error = %v", change, err)
-	}
-
-	return result
+	return applyChangesOK(t, s, []Change{change}, opts)
 }
 
 // isLocked reports whether err says that another writer kept the lock.
@@ -59,7 +54,7 @@ func iniPath(t *testing.T, h home.Home, minor string) string {
 	return filepath.Join(versionFolder(t, h, minor), "php.ini")
 }
 
-func TestApply_TurnsAnExtensionOnInEveryVersion(t *testing.T) {
+func TestApplyChanges_TurnsAnExtensionOnInEveryVersion(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -68,7 +63,7 @@ func TestApply_TurnsAnExtensionOnInEveryVersion(t *testing.T) {
 
 	want := ApplyResult{Versions: []VersionResult{{Version: "8.4", Written: true}, {Version: "8.5", Written: true}}}
 	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
-		t.Errorf("Apply(gd on) result (-want +got):\n%s", diff)
+		t.Errorf("ApplyChanges(gd on) result (-want +got):\n%s", diff)
 	}
 
 	if layer := string(readFile(t, h.GlobalLayerPath())); layer != "[extensions]\ngd = true\n" {
@@ -90,7 +85,7 @@ func TestApply_TurnsAnExtensionOnInEveryVersion(t *testing.T) {
 	}
 }
 
-func TestApply_SkipsAGlobalExtensionAVersionLacks(t *testing.T) {
+func TestApplyChanges_SkipsAGlobalExtensionAVersionLacks(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -102,7 +97,7 @@ func TestApply_SkipsAGlobalExtensionAVersionLacks(t *testing.T) {
 		{Version: "8.5", Written: true, Skipped: []SkippedExtension{{Version: "8.5", Extension: "opcache"}}},
 	}}
 	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
-		t.Errorf("Apply(opcache on) result (-want +got):\n%s", diff)
+		t.Errorf("ApplyChanges(opcache on) result (-want +got):\n%s", diff)
 	}
 
 	if text := readFile(t, iniPath(t, h, "8.4")); !bytes.Contains(text, []byte("\nzend_extension=opcache\n")) {
@@ -114,7 +109,7 @@ func TestApply_SkipsAGlobalExtensionAVersionLacks(t *testing.T) {
 	}
 }
 
-func TestApply_FailedStartupCheckWritesNothing(t *testing.T) {
+func TestApplyChanges_FailedStartupCheckWritesNothing(t *testing.T) {
 	t.Parallel()
 
 	broken := SetSetting{Directive: "phpv_test.startup_error", Value: "broken on purpose"}
@@ -146,26 +141,26 @@ func TestApply_FailedStartupCheckWritesNothing(t *testing.T) {
 
 			before := snapshot(t, h.Root())
 
-			_, err := s.Apply(t.Context(), tc.change, ApplyOptions{})
+			_, err := s.ApplyChanges(t.Context(), []Change{tc.change}, ApplyOptions{})
 
 			checkErr, ok := errors.AsType[*CheckError](err)
 			if !ok {
-				t.Fatalf("Apply(%+v) error = %v, want a *CheckError", tc.change, err)
+				t.Fatalf("ApplyChanges(%+v) error = %v, want a *CheckError", tc.change, err)
 			}
 
 			isBroken := func(line string) bool { return strings.Contains(line, "PHP Startup: broken on purpose") }
 			if checkErr.Version != "8.5" || !slices.ContainsFunc(checkErr.Err.Lines, isBroken) {
-				t.Errorf("Apply(%+v) error = %v, want 8.5 and the line of its startup error", tc.change, err)
+				t.Errorf("ApplyChanges(%+v) error = %v, want 8.5 and the line of its startup error", tc.change, err)
 			}
 
 			if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
-				t.Errorf("Apply(%+v) changed the files (-before +after):\n%s", tc.change, diff)
+				t.Errorf("ApplyChanges(%+v) changed the files (-before +after):\n%s", tc.change, diff)
 			}
 		})
 	}
 }
 
-func TestApply_LeavesALayerTheEditsDoNotChange(t *testing.T) {
+func TestApplyChanges_LeavesALayerTheEditsDoNotChange(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -174,7 +169,7 @@ func TestApply_LeavesALayerTheEditsDoNotChange(t *testing.T) {
 
 	want := ApplyResult{Versions: []VersionResult{{Version: "8.4", Written: true}, {Version: "8.5", Written: true}}}
 	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
-		t.Errorf("Apply(gd removed from no layer) result (-want +got):\n%s", diff)
+		t.Errorf("ApplyChanges(gd removed from no layer) result (-want +got):\n%s", diff)
 	}
 
 	if _, err := os.Lstat(h.ConfigDir()); !errors.Is(err, fs.ErrNotExist) {
@@ -182,7 +177,7 @@ func TestApply_LeavesALayerTheEditsDoNotChange(t *testing.T) {
 	}
 }
 
-func TestApply_StopsOnEveryHandEditedPHPIni(t *testing.T) {
+func TestApplyChanges_StopsOnEveryHandEditedPHPIni(t *testing.T) {
 	t.Parallel()
 
 	lineAdded := func(text []byte) []byte { return append(text, "memory_limit = 1G\n"...) }
@@ -208,13 +203,13 @@ func TestApply_StopsOnEveryHandEditedPHPIni(t *testing.T) {
 			want := editByHand(t, h, tc.edits)
 			before := snapshot(t, h.Root())
 
-			_, err := s.Apply(t.Context(), gdOn(), ApplyOptions{})
+			_, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
 			if edited, ok := errors.AsType[*EditedError](err); !ok || !cmp.Equal(edited, want) {
-				t.Fatalf("Apply(gd on) error = %v, want %v", err, want)
+				t.Fatalf("ApplyChanges(gd on) error = %v, want %v", err, want)
 			}
 
 			if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
-				t.Errorf("Apply(gd on) changed the files (-before +after):\n%s", diff)
+				t.Errorf("ApplyChanges(gd on) changed the files (-before +after):\n%s", diff)
 			}
 
 			applyOK(t, s, gdOn(), ApplyOptions{Force: true})
@@ -253,7 +248,7 @@ func assertWrittenWithGD(t *testing.T, path string) {
 	}
 }
 
-func TestApply_RemovesWhatAnInterruptedRunLeft(t *testing.T) {
+func TestApplyChanges_RemovesWhatAnInterruptedRunLeft(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -268,12 +263,12 @@ func TestApply_RemovesWhatAnInterruptedRunLeft(t *testing.T) {
 
 	for _, path := range []string{temp, aside} {
 		if _, err := os.Lstat(path); !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("Lstat(%s) after Apply error = %v, want it removed", path, err)
+			t.Errorf("Lstat(%s) after ApplyChanges error = %v, want it removed", path, err)
 		}
 	}
 }
 
-func TestApply_VersionLayerTouchesOnlyThatVersion(t *testing.T) {
+func TestApplyChanges_VersionLayerTouchesOnlyThatVersion(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -286,13 +281,13 @@ func TestApply_VersionLayerTouchesOnlyThatVersion(t *testing.T) {
 
 	want := ApplyResult{Versions: []VersionResult{{Version: "8.5", Written: true}}}
 	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
-		t.Errorf("Apply(%+v) result (-want +got):\n%s", change, diff)
+		t.Errorf("ApplyChanges(%+v) result (-want +got):\n%s", change, diff)
 	}
 
 	after := snapshot(t, h.Root())
 
 	if diff := cmp.Diff([]string{"config/8.5.toml", "versions/8.5/php.ini"}, changedFiles(before, after)); diff != "" {
-		t.Errorf("Apply(%+v) changed files (-want +got):\n%s", change, diff)
+		t.Errorf("ApplyChanges(%+v) changed files (-want +got):\n%s", change, diff)
 	}
 
 	if !strings.Contains(after["versions/8.5/php.ini"], "\nmemory_limit = 512M\n") {
@@ -300,7 +295,7 @@ func TestApply_VersionLayerTouchesOnlyThatVersion(t *testing.T) {
 	}
 }
 
-func TestApply_RemovedExtensionInheritsAgain(t *testing.T) {
+func TestApplyChanges_RemovedExtensionInheritsAgain(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -335,7 +330,7 @@ func removeFromBuild(minor, name string) func(*testing.T, home.Home) {
 	}
 }
 
-func TestApply_WritesNothingWhenItRefusesTheChange(t *testing.T) {
+func TestApplyChanges_WritesNothingWhenItRefusesTheChange(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -345,33 +340,12 @@ func TestApply_WritesNothingWhenItRefusesTheChange(t *testing.T) {
 		match  func(err error) bool
 	}{
 		{
-			name:   "version_not_installed",
-			change: Change{Version: "8.3", Edits: gdOn().Edits},
-			match: func(err error) bool {
-				notInstalled, ok := errors.AsType[*NotInstalledError](err)
-				return ok && notInstalled.Version == "8.3"
-			},
-		},
-		{
 			name:   "not_a_version",
 			change: Change{Version: "8", Edits: gdOn().Edits},
 			match: func(err error) bool {
 				_, ok := errors.AsType[*home.VersionError](err)
 				return ok
 			},
-		},
-		{
-			name:   "version_extension_its_version_lacks",
-			change: Change{Version: "8.5", Edits: []Edit{SetExtension{Name: "opcache", On: true}}},
-			match: func(err error) bool {
-				missing, ok := errors.AsType[*MissingDLLError](err)
-				return ok && *missing == MissingDLLError{Version: "8.5", Extension: "opcache"}
-			},
-		},
-		{
-			name:   "value_with_a_double_quote",
-			change: Change{Edits: []Edit{SetSetting{Directive: "error_log", Value: `C:\"php"\error.log`}}},
-			match:  func(err error) bool { return errors.Is(err, ErrDoubleQuote) },
 		},
 		{
 			name:   "global_layer_that_is_not_toml",
@@ -416,18 +390,18 @@ func TestApply_WritesNothingWhenItRefusesTheChange(t *testing.T) {
 
 			before := snapshot(t, h.Root())
 
-			if _, err := s.Apply(t.Context(), tc.change, ApplyOptions{}); !tc.match(err) {
-				t.Errorf("Apply(%+v) error = %v, want the %s error", tc.change, err, tc.name)
+			if _, err := s.ApplyChanges(t.Context(), []Change{tc.change}, ApplyOptions{}); !tc.match(err) {
+				t.Errorf("ApplyChanges(%+v) error = %v, want the %s error", tc.change, err, tc.name)
 			}
 
 			if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
-				t.Errorf("Apply(%+v) changed the files (-before +after):\n%s", tc.change, diff)
+				t.Errorf("ApplyChanges(%+v) changed the files (-before +after):\n%s", tc.change, diff)
 			}
 		})
 	}
 }
 
-func TestApply_WaitsWhileAnotherWriterHoldsTheLock(t *testing.T) {
+func TestApplyChanges_WaitsWhileAnotherWriterHoldsTheLock(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -450,7 +424,7 @@ func TestApply_WaitsWhileAnotherWriterHoldsTheLock(t *testing.T) {
 	select {
 	case <-released:
 	default:
-		t.Errorf("Apply ran while another writer held the lock of %s", h.Root())
+		t.Errorf("ApplyChanges ran while another writer held the lock of %s", h.Root())
 	}
 
 	if err := <-releaseErr; err != nil {
@@ -458,7 +432,7 @@ func TestApply_WaitsWhileAnotherWriterHoldsTheLock(t *testing.T) {
 	}
 }
 
-func TestApply_WritesNothingWhileTheLockStaysTaken(t *testing.T) {
+func TestApplyChanges_WritesNothingWhileTheLockStaysTaken(t *testing.T) {
 	t.Parallel()
 
 	h, _ := newTestService(t)
@@ -473,16 +447,16 @@ func TestApply_WritesNothingWhileTheLockStaysTaken(t *testing.T) {
 	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond}))
 	before := snapshot(t, h.Root())
 
-	if _, err := s.Apply(t.Context(), gdOn(), ApplyOptions{}); !isLocked(err) {
-		t.Errorf("Apply while another writer holds the lock error = %v, want a *home.LockedError", err)
+	if _, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{}); !isLocked(err) {
+		t.Errorf("ApplyChanges while another writer holds the lock error = %v, want a *home.LockedError", err)
 	}
 
 	if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
-		t.Errorf("Apply changed the files without the lock (-before +after):\n%s", diff)
+		t.Errorf("ApplyChanges changed the files without the lock (-before +after):\n%s", diff)
 	}
 }
 
-func TestApply_TwoWritersAtOnceKeepBothChanges(t *testing.T) {
+func TestApplyChanges_TwoWritersAtOnceKeepBothChanges(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -493,13 +467,13 @@ func TestApply_TwoWritersAtOnceKeepBothChanges(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for i, change := range changes {
-		wg.Go(func() { _, errs[i] = s.Apply(t.Context(), change, ApplyOptions{}) })
+		wg.Go(func() { _, errs[i] = s.ApplyChanges(t.Context(), []Change{change}, ApplyOptions{}) })
 	}
 
 	wg.Wait()
 
 	if err := errors.Join(errs...); err != nil {
-		t.Fatalf("Apply of two changes at once error = %v", err)
+		t.Fatalf("ApplyChanges of two changes at once error = %v", err)
 	}
 
 	got, err := ReadLayer(h.GlobalLayerPath())

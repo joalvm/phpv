@@ -331,7 +331,7 @@ matches internal/i18n/locales/en/doctor.toml /^project_extensions_pecl_hint = /
 matches internal/app/e2e_real_doctor_test.go /redis/
 ```
 
-### [ ] Task 5: one way to apply a change in phpini
+### [x] Task 5: one way to apply a change in phpini
 
 **Goal.** `phpini` applies every change through `ApplyChanges`, so no exported method lives only for tests.
 
@@ -351,3 +351,32 @@ no-match internal/phpini /func \(s \*Service\) Apply\(/
 ```
 
 ## Debts
+
+- Choice, task 1: `UserEnv.HasPathFolder` is exported, so the doctor and `setup` compare the user PATH with one function.
+- Choice, task 1: when the user PATH cannot be read, or the machine has no `UserEnvKey`, the `none` hint falls back to the `*_none_setup` text instead of failing the check.
+- Choice, task 1: the `none` message lists only the phpv folder to add (`[want]`); the other PHPs that the terminal finds are not listed.
+- Choice, task 1: a failed check is worded with `Console.Describe` (message and hint); `--json` always prints it with the English console; `Commands` takes the `errorTable()` of `app`.
+- Choice, task 1: `Run` takes a `ctx` (needed by the PHP checks of task 3).
+- Choice, task 2: `LauncherState{Release, Exists, Version, Stale}` is exported by `composer`, and `RefreshLauncher` now uses it, so the doctor and the refresh share one definition of stale.
+- Choice, task 2: `versions.VCRedistURL` is exported, so the doctor names the same download as `phpv install`.
+- Choice, task 2: the `vc_runtime` texts say "Visual C++ Redistributable"; the held version is quoted with `%q`.
+- Choice, task 2: `UserEnv.open` asks for `QUERY_VALUE|SET_VALUE`, so reads work on the same handle as writes.
+- Choice, task 3: `PHP.LoadedIni` also returns `ScanDir`; `StartupError` has a `Shell` field that tells a run as a shell would run it from a run with `-n -c`.
+- Choice, task 3: `phpexec.NewWithEnviron`, `Options.Environ` and `Deps.Environ` give PHP and the reads of `PHPRC` and `PHP_INI_SCAN_DIR` one environment (nil is `os.Environ`).
+- Choice, task 3: extra keys `php_not_starting_code` and `php_not_starting_hint`; the problem reports another php.ini before extra scanned files, one problem per check.
+- Choice, task 3: `php_ini_read` runs `current\php.exe` and compares its Loaded Configuration File with `versions\<active>\php.ini` through `os.SameFile`.
+- Choice, task 3: the fake PHP answers `--ini`, finds a php.ini as PHP does (`PHPRC`, the registry `IniFilePath`, beside php.exe) and can refuse to start (`phpexectest.Refuse`, `phpexectest.IniFilePath`); every suite that uses it was run once at the close.
+- Choice, task 3: real PHP 8.5 quotes the paths of `php --ini` and prints them in the ANSI code page, so the parser strips the quotes, reads one file per line (commas in a name stay) and the new `platform.FromANSI` decodes text that is not valid UTF-8; its Windows test is skipped unless the ANSI code page is 1252.
+- Choice, task 4: `composer.ProjectMissingError` is exported, so the doctor tells a folder with no project from a project file that cannot be read.
+- Choice, task 4: extra keys `project_extensions_both` and `project_extensions_both_hint`, so one message names the extensions to turn on and those that need PECL.
+- Choice, task 4: the project is read before the active version is checked: a folder with no project is skipped, and an invalid composer file is a problem, even when no version is active.
+- Choice, task 4: PHP that does not start is a problem in `project_extensions` too, with the text of `php_ini_read`, so the two problems repeat each other.
+- Choice, task 4: an extension with a DLL is decided by the file `php_<name>.dll` in `ext`, not by its PE exports as `phpv ext sync` does; a file that is no DLL would be offered for `phpv ext sync`.
+- Choice, task 4: `project_extensions_ok` also serves a project that asks for no extension, and PHP runs anyway; `doctor.Options.Getwd` is new and `app` passes `deps.Getwd`.
+- Choice, task 4: the text of `phpini.php_failed` says PHP did not run "to read its modules and settings", because `php -m` is read too; the Go error `PHPError.Error()` and its tests still say "settings".
+- Choice, task 4: the fake PHP leaves a module out of its build with `phpexectest.LeaveOut`, so a test makes opcache a DLL build.
+- Choice, task 5: every test of `Apply` moved to `ApplyChanges`, as `applyOK` now calls it; only the cases that `ApplyChanges` already attacked went: `ApplyIsOneChange` and the cases `version_not_installed`, `version_extension_its_version_lacks` and `value_with_a_double_quote` of the refusals table. Coverage of `phpini` is 93.0% before and after.
+- Choice, task 5: the comments of `extensions.go`, `import.go` and `migrate.go` that said "as Apply does" now say `ApplyChanges`.
+- Finding: every `phpv doctor` run starts PHP twice (`--ini`, and `-m` only when the folder has a composer file and a version is active).
+- Finding: the PATH comparison is textual, so a path with 8.3 short names counts as another PHP, and `splitPathList` does not honor a `;` inside quotes.
+- Finding: the launcher refresh that runs before every command hides a stale launcher from the doctor, unless the refresh failed or was skipped.

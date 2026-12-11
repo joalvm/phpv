@@ -97,7 +97,7 @@ type importItem struct {
 // one that does not stops it with a *CheckError, and no version changes,
 // no backup included. Then it backs up each old php.ini, writes the
 // layers, and renames the new php.ini files over the old ones; a failed
-// rename returns the result with a *RenameError, as Apply does.
+// rename returns the result with a *RenameError, as ApplyChanges does.
 func (s *Service) Import(ctx context.Context, req ImportRequest) (ImportResult, error) {
 	return withLock(ctx, s, func() (ImportResult, error) { return s.importEdits(ctx, req) })
 }

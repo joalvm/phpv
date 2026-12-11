@@ -46,7 +46,7 @@ type ExtensionRequest struct {
 // Turning an extension on, while a version is installed, needs a DLL for
 // it in some installed version, or SetExtensions returns an
 // *UnknownExtensionError. With no version installed, any name is
-// written. For the layer of a version, Apply refuses an extension that
+// written. For the layer of a version, ApplyChanges refuses an extension that
 // version lacks with a *MissingDLLError, while turning one off still
 // writes, with a notice.
 //

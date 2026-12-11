@@ -75,19 +75,19 @@ func (e RemoveSetting) edit(path string, text []byte) ([]byte, error) {
 	return removeSetting(path, text, e.Directive)
 }
 
-// ApplyOptions tunes Apply and ApplyChanges.
+// ApplyOptions tunes ApplyChanges.
 type ApplyOptions struct {
 	// Force overwrites a php.ini that was edited by hand, as --force asks.
 	Force bool
 }
 
-// ApplyResult is what Apply did in each version that the change affects.
+// ApplyResult is what ApplyChanges did in each version that the change affects.
 type ApplyResult struct {
 	// Versions are the affected versions, sorted as numbers.
 	Versions []VersionResult
 }
 
-// VersionResult is what Apply did in one version.
+// VersionResult is what ApplyChanges did in one version.
 type VersionResult struct {
 	// Version is the minor version, like 8.5.
 	Version string
@@ -123,12 +123,6 @@ type VersionResult struct {
 // starts no PHP when each php.ini matches.
 func (s *Service) ApplyChanges(ctx context.Context, changes []Change, opts ApplyOptions) (ApplyResult, error) {
 	return withLock(ctx, s, func() (ApplyResult, error) { return s.apply(ctx, changes, opts) })
-}
-
-// Apply makes change to its layer and regenerates the php.ini of every
-// version it affects. It is ApplyChanges of that one change.
-func (s *Service) Apply(ctx context.Context, change Change, opts ApplyOptions) (ApplyResult, error) {
-	return s.ApplyChanges(ctx, []Change{change}, opts)
 }
 
 // withLock runs work while it holds the lock of the phpv folder, and

@@ -69,7 +69,7 @@ type migratedVersion struct {
 // PHP must start cleanly with every new php.ini before Migrate writes
 // anything: one that does not stops it with a *CheckError, and no layer, no
 // php.ini and no backup changes. A php.ini that phpv generated and someone
-// edited stops it with an *EditedError that names it, as Apply does, and a
+// edited stops it with an *EditedError that names it, as ApplyChanges does, and a
 // failed rename returns the result with a *RenameError. Without a php.ini
 // that lacks the phpv-hash line, Migrate changes nothing and returns empty
 // lists, so a second run migrates nothing.
