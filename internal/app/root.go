@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"runtime/debug"
 	"slices"
 
 	"github.com/spf13/cobra"
 
+	"github.com/joalvm/phpv/internal/buildinfo"
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/doctor"
@@ -76,19 +76,7 @@ func printVersion(out *console.Console, version string) error {
 // version returns the version of this phpv: the one deps gives, or the
 // one go build stamped in the binary.
 func (d Deps) version() string {
-	return cmp.Or(d.Version, buildVersion())
-}
-
-// buildVersion returns the version go build stamped in the binary: the tag
-// when built from one, a pseudo-version otherwise, and (devel) when the
-// build carries none, as in tests.
-func buildVersion() string {
-	info, ok := debug.ReadBuildInfo()
-	if !ok || info.Main.Version == "" {
-		return "(devel)"
-	}
-
-	return info.Main.Version
+	return cmp.Or(d.Version, buildinfo.Version())
 }
 
 func newHelpCommand(translator *i18n.Translator) *cobra.Command {

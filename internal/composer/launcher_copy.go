@@ -7,16 +7,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 
+	"github.com/joalvm/phpv/internal/buildinfo"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform"
 )
-
-// releaseVersion matches the version of a release of phpv, like v0.1.0: a
-// v and three numbers. The version of a build that is not a release, like
-// (devel) or a pseudo-version, never matches.
-var releaseVersion = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
 
 // CopyLauncher copies the phpv binary at exe to bin\composer.exe, beside
 // it, and writes version in bin\.launcher-version. The copy is written
@@ -55,7 +50,7 @@ func (s *Service) CopyLauncher(exe, version string) (bool, error) {
 // no lock of the phpv folder: a copy is one rename, which a parallel run
 // repeats with the same result.
 func (s *Service) RefreshLauncher(exe, version string) (bool, error) {
-	if !releaseVersion.MatchString(version) {
+	if !buildinfo.IsRelease(version) {
 		return false, nil
 	}
 

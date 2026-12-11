@@ -92,7 +92,7 @@ Read before the first task:
 
 ## Tasks
 
-### [ ] Task 1: one owner of phpv's version
+### [x] Task 1: one owner of phpv's version
 
 **Goal.** One package knows phpv's own version and the rule of a release, so `composer` and `selfupdate` apply the same rule.
 
