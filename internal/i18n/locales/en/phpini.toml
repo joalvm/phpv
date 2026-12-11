@@ -48,7 +48,7 @@ ini_list_long = "phpv ini list prints each directive that the global layer or th
 ini_edit_short = "Edit a layer in a text editor"
 ini_edit_long = "phpv ini edit opens a copy of the global layer, config\\global.toml, or, with --php 8.5, of the layer of that version, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the layer format, or that stops PHP, changes nothing: phpv shows why and offers to open it again. A copy left as it was does not write the layer. phpv still regenerates each php.ini that the layers render differently, or that a version lacks, so run phpv ini edit again after a run that could not replace a php.ini. A php.ini edited by hand is regenerated only with --force. phpv holds its lock until the command ends, so no other phpv command writes meanwhile."
 ini_import_short = "Move the hand edits of php.ini into the layer"
-ini_import_long = "phpv ini import reads the php.ini of every installed version that someone edited by hand, or, with --php 8.5, the one of that version, and compares it with the php.ini that phpv renders now from the layers. A directive that is new or has another value goes into the layer of that version with its value, an extension that appears goes in as on, and one that disappears as off. phpv keeps out extension_dir, which it sets itself, a directive that the edit removed, an extension given by its path, an entry of a [PATH] or [HOST] section, a value with a double quote, a line break or ${, a name that the layer format refuses, and an extension whose DLL the version does not have, and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and writes a new one from the layers, after PHP starts cleanly with every new php.ini."
+ini_import_long = "phpv ini import reads the php.ini of every installed version that someone edited by hand, or, with --php 8.5, the one of that version, and compares it with the php.ini that phpv renders now from the layers. A directive that is new or has another value goes into the layer of that version with its value, an extension that appears goes in as on, and one that disappears as off. phpv keeps out extension_dir, which it sets itself, a directive that the edit removed, an extension given by its path, an entry of a [PATH] or [HOST] section, a value with a double quote, a line break or ${, a name that the layer format refuses, and an extension whose DLL the version does not have, and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and writes a new one from the layers, after PHP starts cleanly with every new php.ini. A php.ini that phpv wrote and nobody edited has nothing to import, even when it is older than the layers: with --php, phpv imports nothing from it, and regenerates it from the layers only when it differs from them or is missing."
 
 ext_enable_short = "Turn extensions on"
 ext_enable_long = "phpv ext enable gd turns gd on in the global layer, so every installed version that has php_gd.dll loads it. With --php 8.5, it turns gd on in the layer of that version, which must have php_gd.dll. A name that no installed version has as a DLL stops the command before it writes anything."
@@ -121,8 +121,10 @@ edit_unchanged_layer = "The copy did not change, so the layer was not written"
 # version, like 8.5. imported has the entry as the layer holds it, like
 # gd = true. In the left_out texts, the second %s is the directive, the
 # extension or the path that stays out, and each says why. import_backup has
-# the path of the file that keeps the old php.ini. import_none is the whole
-# result when no php.ini has hand edits.
+# the path of the file that keeps the old php.ini. import_not_edited is the
+# line of a version named with --php whose php.ini nobody edited; the
+# regenerated text may follow it. import_none is the whole result when no
+# php.ini has hand edits.
 imported = "moved into the layer of PHP %s: %s"
 left_out_reserved = "left out of the layer of PHP %s: %s, which phpv sets itself"
 left_out_removed = "left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove"
@@ -132,6 +134,7 @@ left_out_value = "left out of the layer of PHP %s: %s, whose value has a double 
 left_out_name = "left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -"
 left_out_dll_missing = "left out of the layer of PHP %s: %s, an extension whose DLL this version does not have"
 import_backup = "the old php.ini of PHP %s is saved as %s"
+import_not_edited = "the php.ini of PHP %s has no hand edits, so nothing was imported from it"
 import_none = "No php.ini has hand edits, so there is nothing to import"
 
 # What a layer file breaks, as the end of layer_invalid. Each one reads

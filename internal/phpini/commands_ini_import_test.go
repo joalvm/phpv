@@ -78,7 +78,7 @@ func TestIniCommands_ImportSaysThereIsNothingToImport(t *testing.T) {
 		want string
 	}{
 		{lang: "en", args: []string{"ini", "import"}, want: "No php.ini has hand edits, so there is nothing to import\n"},
-		{lang: "es", args: []string{"ini", "import", "--php", "8.5"}, want: "Ningún php.ini tiene ediciones a mano, así que no hay nada que importar\n"},
+		{lang: "es", args: []string{"ini", "import"}, want: "Ningún php.ini tiene ediciones a mano, así que no hay nada que importar\n"},
 	}
 
 	for _, tc := range tests {

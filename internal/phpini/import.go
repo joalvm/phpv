@@ -19,7 +19,9 @@ const backupName = "php.ini.phpv-bak"
 type ImportRequest struct {
 	// Version is the minor version whose php.ini is imported, which must
 	// be installed, or "" for every installed version whose php.ini was
-	// edited by hand.
+	// edited by hand. A version whose php.ini nobody edited imports
+	// nothing: it is only regenerated, when its php.ini is stale or
+	// missing.
 	Version string
 }
 
@@ -42,25 +44,30 @@ type ImportedVersion struct {
 	// LeftOut are the entries that stayed out, with the reason.
 	LeftOut []LeftOut `json:"left_out"`
 	// Backup is the path of the file that keeps the old php.ini, or nil
-	// when the php.ini was not replaced.
+	// when the php.ini has no hand edits, which are the only php.ini that
+	// Import backs up.
 	Backup *string `json:"backup"`
-	// Written is false for a version whose php.ini was left as it was:
-	// nothing to import in a php.ini that nobody edited, or a rename that
-	// failed.
+	// Written is false for a version whose php.ini was left as it was: a
+	// rename that failed, or a php.ini with no hand edits that already
+	// matches the layers. It is true for a php.ini with hand edits that
+	// was replaced, and for one with none that was regenerated because it
+	// differed from the layers or was missing.
 	Written bool `json:"written"`
 }
 
 // importTarget is a version that Import takes, with its php.ini.
 type importTarget struct {
 	build build
-	// text is its php.ini, and exists reports whether the file exists.
-	text   []byte
-	exists bool
-	// edited reports whether the php.ini was edited by hand.
+	// text is its php.ini.
+	text []byte
+	// edited reports whether the php.ini was edited by hand. A php.ini
+	// that phpv did not generate counts as edited, and a missing one does
+	// not.
 	edited bool
 }
 
-// importItem is what Import does in one version, prepared in memory.
+// importItem is what Import does in one version, prepared in memory. A
+// version whose php.ini nobody edited has no diff, no layer and no write.
 type importItem struct {
 	target importTarget
 	diff   iniDiff
@@ -80,8 +87,12 @@ type importItem struct {
 // cannot hold stays out, named in the result with its reason.
 //
 // A php.ini that was edited is backed up and regenerated even with no
-// difference, so its hash is right again. One that was not, and has no
-// difference, is left alone. Under the lock of the phpv folder, PHP must
+// difference, so its hash is right again. One that nobody edited has
+// nothing to import: a stale one is not read as an edit, and no layer
+// changes because of it. When req names its version, Import regenerates
+// it from the layers if its php.ini differs from what they render now or
+// is missing, as a command that changes nothing does, and starts no PHP
+// for a php.ini that matches. Under the lock of the phpv folder, PHP must
 // start cleanly with every new php.ini before Import writes anything:
 // one that does not stops it with a *CheckError, and no version changes,
 // no backup included. Then it backs up each old php.ini, writes the
@@ -117,8 +128,39 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 	}
 
 	applied, err := commit(staged)
+	result := importResult(items, applied)
 
-	return importResult(items, applied), err
+	if err != nil {
+		return result, err
+	}
+
+	return s.regenerateUnedited(ctx, items, result)
+}
+
+// regenerateUnedited regenerates, from the layers, each of items whose
+// php.ini nobody edited, when it differs from them or is missing, and notes
+// in result whether it did. An error that wrote nothing returns no result.
+func (s *Service) regenerateUnedited(ctx context.Context, items []importItem, result ImportResult) (ImportResult, error) {
+	for i, item := range items {
+		if item.target.edited {
+			continue
+		}
+
+		minor := item.target.build.minor
+
+		applied, err := s.refresh(ctx, minor, false)
+		if failedWithoutWriting(err) {
+			return ImportResult{}, err
+		}
+
+		result.Versions[i].Written = writtenIn(applied, minor)
+
+		if err != nil {
+			return result, err
+		}
+	}
+
+	return result, nil
 }
 
 // prepareImports prepares the import of each target of version.
@@ -159,8 +201,7 @@ func (s *Service) importTargets(version string) ([]importTarget, error) {
 			return nil, fmt.Errorf("read the php.ini of %s: %w", b.minor, err)
 		}
 
-		target := importTarget{build: b, text: text, exists: err == nil}
-		target.edited = target.exists && Edited(text)
+		target := importTarget{build: b, text: text, edited: err == nil && Edited(text)}
 
 		if version != "" || target.edited {
 			targets = append(targets, target)
@@ -172,8 +213,13 @@ func (s *Service) importTargets(version string) ([]importTarget, error) {
 
 // prepareImport reads the php.ini of target against the one that phpv renders
 // now from the layers, and makes the imports to the layer of its version
-// in memory.
+// in memory. A php.ini that nobody edited has nothing to import, and its
+// layer stays as it is.
 func (s *Service) prepareImport(target importTarget, global Layer) (importItem, error) {
+	if !target.edited {
+		return importItem{target: target, diff: iniDiff{imported: []ChangedName{}, leftOut: []LeftOut{}}}, nil
+	}
+
 	minor := target.build.minor
 
 	layerPath, err := s.home.LayerPath(minor)
@@ -181,12 +227,9 @@ func (s *Service) prepareImport(target importTarget, global Layer) (importItem, 
 		return importItem{}, err
 	}
 
-	diff := iniDiff{imported: []ChangedName{}, leftOut: []LeftOut{}}
-
-	if target.exists {
-		if diff, err = s.diffTarget(target, global, layerPath); err != nil {
-			return importItem{}, err
-		}
+	diff, err := s.diffTarget(target, global, layerPath)
+	if err != nil {
+		return importItem{}, err
 	}
 
 	layer, err := editLayer(layerPath, Change{Version: minor, Edits: importEditsOf(diff.imported)})
@@ -194,9 +237,7 @@ func (s *Service) prepareImport(target importTarget, global Layer) (importItem, 
 		return importItem{}, err
 	}
 
-	writes := target.exists && (target.edited || len(diff.imported)+len(diff.leftOut) > 0)
-
-	return importItem{target: target, diff: diff, layer: layer, writes: writes}, nil
+	return importItem{target: target, diff: diff, layer: layer, writes: true}, nil
 }
 
 // diffTarget returns what the php.ini of target says beyond the one that

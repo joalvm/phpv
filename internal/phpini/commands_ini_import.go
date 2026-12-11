@@ -4,12 +4,23 @@ import "strings"
 
 // printImport prints what phpv ini import did: for each version, each
 // entry that moved into its layer, each entry that stayed out with its
-// reason, and where the old php.ini was saved. With --json it prints the
-// document alone.
+// reason, and where the old php.ini was saved. A version whose php.ini has
+// no hand edits says so, and then says that it was regenerated, when it
+// was. With --json it prints the document alone.
 func (c commands) printImport(result ImportResult) error {
 	var lines []string
 
 	for _, version := range result.Versions {
+		if version.Backup == nil {
+			// Import backs up every php.ini it replaces for its hand
+			// edits, so one with no backup had none.
+			lines = append(lines, c.texts.Text("phpini.import_not_edited", version.Version))
+
+			if version.Written {
+				lines = append(lines, c.texts.Text("phpini.regenerated", version.Version))
+			}
+		}
+
 		for _, imported := range version.Imported {
 			lines = append(lines, c.texts.Text("phpini.imported", version.Version, layerEntry(imported)))
 		}

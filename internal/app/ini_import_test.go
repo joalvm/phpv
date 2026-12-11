@@ -79,7 +79,7 @@ func TestIniImport_ANamedVersionThatNobodyEditedWritesNothing(t *testing.T) {
 	before := m.iniOf(t, "8.5")
 
 	args := []string{"ini", "import", "--php", "8.5"}
-	assertOutput(t, args, m.run(args...), printed("No php.ini has hand edits, so there is nothing to import\n"))
+	assertOutput(t, args, m.run(args...), printed("the php.ini of PHP 8.5 has no hand edits, so nothing was imported from it\n"))
 
 	if after := m.iniOf(t, "8.5"); after != before {
 		t.Errorf("the php.ini of 8.5 after phpv ini import --php 8.5 = %q, want it as it was: %q", after, before)
