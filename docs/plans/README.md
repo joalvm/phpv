@@ -117,8 +117,9 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 
 - **Delivers:** version `v0.1.0`: the release workflow with GoReleaser, the signed checksums, the Scoop bucket and the install script, `phpv self-update`, and the ruleset on `v*` tags.
 - **For users:** `scoop install phpv`, or one line of PowerShell, installs phpv; one command keeps it current.
+- **Plan:** [14-releases-and-self-update.md](14-releases-and-self-update.md)
 - **Needs:** 12, 13.
-- **Status:** `no plan`
+- **Status:** `planned`
 - **Also:** every download renames its file through the retries of busy files, and no test of `download` shows it: the download of `phpv self-update` adds one. `TestText_TimeoutsCutAnAttemptAndAreRetried/headers_never_sent` of `download` failed once on a loaded machine and passed alone. The refresh of the Composer launcher also runs before `phpv setup` and before the text of a double click: setup then reports `copied: false` for a launcher this same run copied, waits twice for a busy launcher, and a double click copies the binary. The launcher copy takes no lock, so its temporary file in `bin` can make `home.Clean` of another phpv fail, and a temporary file that vanished reads as `launcher_in_use`. Tests that hold `composer.exe` or `composer.phar` open wait the full 2 seconds of a busy rename: they set that wait in milliseconds. When the old script shares the folder of phpv, `phpv setup --json` keeps `old_script` null and does not list the two old files that the text names: the document lists them. `phpv doctor` changes nothing, so the deletion of `phpv.exe.old` does not run before it, as the launcher refresh does not.
 
 ## After the first release

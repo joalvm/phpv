@@ -1,0 +1,367 @@
+# 14. Releases and self-update
+
+**Goal.** A tag `vX.Y.Z` publishes phpv: two Windows zips, their checksums and the cosign bundle that signs them, the install script, and the Scoop manifest. `irm …/install.ps1 | iex` installs phpv on a new machine. `phpv self-update` brings a script-installed phpv to the newest release, and tells a Scoop user to run `scoop update phpv`.
+
+**Pain today.** phpv exists only as a build from source. Nobody can install it without Go, and an installed phpv cannot learn that a newer one exists.
+
+**Limit.**
+- This part writes the files that publish a release. The secret `SCOOP_BUCKET_TOKEN`, the repository `joalvm/scoop-bucket`, the ruleset on `v*` tags and the tag `v0.1.0` belong to the owner and the orchestrator, after the merge.
+- Linux and macOS builds stay unpublished until sub-project 4.
+- winget, MSI and Authenticode signing stay out (spec D10, Q4).
+
+## Architecture
+
+- **`buildinfo`, a new base package.** It owns phpv's own version, as the build stamped it, and the rule of a release.
+  - Its consumers in this part are `app` (`phpv --version`), `composer` (the launcher refresh) and `selfupdate` (which release is newer).
+  - Today the release rule lives inside `composer`, and `selfupdate` would need a second copy of it.
+- **`selfupdate`, a new feature package.** It holds `phpv self-update`. It imports `composer`, to copy the launcher, and base packages (go-architecture).
+- **`installscript`, a new folder.** It holds `install.ps1` and the Go tests that run it. It has no Go code that phpv builds.
+- **`app`.** The `self-update` command, its dependencies, and the clean-up of `phpv.exe.old`.
+- **Release files at the root.** `.goreleaser.yaml`, `.github/workflows/release.yml`, and one more job in `ci.yml`.
+- **Debts of parts 10 and 11,** in `download`, `platform`, `composer`, `home`, `setup` and `app`.
+
+## Technologies
+
+- Go 1.27.5, from `go.mod`. No Go module enters.
+- GoReleaser v2.20.6 and cosign v3.1.6 run only in GitHub Actions, through their actions. Neither is a tool in `go.mod`.
+
+## Specification
+
+Read before the first task:
+
+- `AGENTS.md`, and the skills `go-architecture`, `go-code-style`, `go-testing`, `plan-execution` and `git-workflow`.
+- `docs/specs/core-and-config.md`, these sections:
+  - D10, D12 and D14;
+  - Distribution: Releases, Install, Self-update;
+  - The launcher;
+  - Messages and languages;
+  - Errors;
+  - Testing;
+  - CI and repository protection: Workflows.
+- The code that the part builds on:
+  - `internal/app`: `root.go` (`version`), `app.go` (`Deps`, `Version`, `Executable`), and the launcher refresh before every command;
+  - `internal/composer/launcher_copy.go` (`CopyLauncher`, `RefreshLauncher`, the release rule);
+  - `internal/download` (`Client.Text`, `Client.File`, `ReplaceError`);
+  - `internal/platform`: the rename that waits for a busy file, and `CreateFile`;
+  - `internal/home`: `paths.go` and `Clean`;
+  - `.github/workflows/ci.yml`, for the pinned actions, the caches and the final `ci` job;
+  - `.golangci.yml`, for the depguard rules.
+
+## Global constraints
+
+- **Branch.**
+  - Work in the worktree and on the branch that the orchestrator names.
+  - Make one commit per task (`git-workflow` skill), and push the branch after each one.
+  - Open no pull request.
+  - Create no tag, no release, and no repository setting or secret.
+- **Docs.** Change no skill, spec, `AGENTS.md`, README or index: they belong to the orchestrator.
+- **CI on the branch.** No pull request exists while you build, so to see a job of `ci.yml` run on your branch, start it with `gh workflow run ci.yml --ref <branch>`, then read it with `gh run watch`.
+- **Workflows.**
+  - Every action is pinned by commit SHA, with its version in a comment, as in `ci.yml`.
+  - A job gets only the permissions it needs.
+  - `go tool actionlint` reports nothing.
+- **The real environment.** No test writes to the real `HKCU\Environment`, broadcasts `WM_SETTINGCHANGE`, or runs the real `phpv setup` on this machine.
+- **Names.** Some names are yours, under the skills: unexported helpers, how a piece splits into functions, test helpers and golden file names. The names, files, ids, keys and behaviors below are fixed.
+
+## Libraries
+
+| Piece | Candidate | Decision | Reason |
+|---|---|---|---|
+| Building and publishing a release | GoReleaser v2.20.6, MIT, published 2026-12-10, through `goreleaser/goreleaser-action` v7.3.0 (`a4f02ab5355a589de60d917a659ce617ed19b3de`), MIT, 2026-10-12 | In | Spec: it builds the zips, `checksums.txt`, the cosign signature, the GitHub release, the changelog and the Scoop manifest from one file. |
+| Signing `checksums.txt` | cosign v3.1.6, Apache-2.0, 2026-11-25, through `sigstore/cosign-installer` v4.1.4 (`881c63bd87e38389154debd8331404ce7ca8a3ab`), Apache-2.0, 2026-11-24 | In | Spec: a keyless bundle signed with the workflow's OIDC identity, so no key is kept. |
+| Reading the zip of a release | `archive/zip` | In, standard library | One entry, `phpv.exe`, is read. |
+| Comparing two releases | `golang.org/x/mod/semver` | Out | It accepts pre-releases and builds, which the release rule refuses. Comparing three numbers is a few lines in `buildinfo`. |
+| The install script | Windows PowerShell 5.1: `Invoke-WebRequest`, `Get-FileHash`, `Expand-Archive` | In | `irm … \| iex` most often runs in Windows PowerShell 5.1, which ships with every Windows 10 and 11. |
+| Testing the install script | Pester | Out | A Go test that runs `powershell.exe` keeps the suite in one tool, and needs no module install on the runner. |
+
+## Pieces
+
+| File | Responsibility |
+|---|---|
+| `internal/buildinfo/buildinfo.go` | `Version`, phpv's own version as the build stamped it; `IsRelease`, the release rule; `Newer`, which of two releases is later. |
+| `internal/selfupdate/selfupdate.go` | `selfupdate.New`, the `Service`, `Service.Run`, which runs an update and returns its result, and `Clean`, which deletes `phpv.exe.old`. |
+| `internal/selfupdate/scoop.go` | Whether Scoop installed phpv, from the executable's path. |
+| `internal/selfupdate/release.go` | Reading `checksums.txt` of the latest release: the version, and the name and SHA-256 of the zip of one architecture. |
+| `internal/selfupdate/replace.go` | Taking `phpv.exe` out of the zip, and putting it in place of the running executable. |
+| `internal/selfupdate/errors.go` | The errors of the update. |
+| `internal/selfupdate/commands.go` | `selfupdate.Commands`: the command, its text and its document. |
+| `internal/installscript/install.ps1` | The install script of every release. |
+| `internal/installscript/install_windows_test.go` | The tests that run the script against a fake release. |
+| `.goreleaser.yaml` | What a release builds, signs and publishes. |
+| `.github/workflows/release.yml` | The workflow of a `v*` tag. |
+
+## Tasks
+
+### [ ] Task 1: one owner of phpv's version
+
+**Goal.** One package knows phpv's own version and the rule of a release, so `composer` and `selfupdate` apply the same rule.
+
+**Delivery.**
+
+- **`internal/buildinfo/buildinfo.go`**, a base package.
+  - `Version()` returns what `phpv --version` prints: the main module's version from the build info, or `(devel)` when the build has none. It never returns an empty string.
+  - `IsRelease(v)` is true only for exactly `vMAJOR.MINOR.PATCH`, three numbers written as SemVer writes them, with no leading zero. So `v0.1.0` and `v1.20.3` are releases. `0.1.0`, `v0.1`, `v0.1.0-rc.1`, `v0.1.0+dirty`, `v01.2.3`, a pseudo-version and `(devel)` are not.
+  - `Newer(a, b)` is true when release `a` is later than release `b`, number by number: `v0.10.0` is later than `v0.9.0`. It is false when either one is not a release.
+- **`internal/app`.**
+  - `version()` gives way to `buildinfo.Version()`.
+  - `Deps.Version`, when set, still replaces it.
+- **`internal/composer`.** The release rule of `launcher_copy.go` gives way to `buildinfo.IsRelease`. The behavior of the refresh does not change.
+- **`.golangci.yml`.** `buildinfo` is a base package in the depguard rules: it imports no feature and no `app`.
+
+**Tests.**
+
+- The table of `IsRelease` above, each case both ways.
+- `Newer`:
+  - by numbers, not by text;
+  - equal releases are not newer;
+  - a non-release on either side gives false.
+- `Version` of a test binary is not empty.
+- The existing tests of `phpv --version` and of the launcher refresh pass unchanged.
+
+**Do not.** Change what `phpv --version` prints, or when the launcher is refreshed.
+
+**Close.** Touched checks of `buildinfo`, `composer` and `app`; lint over `./...`, because of the depguard change.
+
+```check
+file internal/buildinfo/buildinfo.go
+tested internal/buildinfo/buildinfo.go
+no-match internal/composer /releaseVersion/
+matches internal/app /buildinfo\.Version\(\)/
+matches .golangci.yml /internal\/buildinfo/
+```
+
+### [ ] Task 2: phpv self-update
+
+**Goal.** `phpv self-update` replaces a script-installed phpv with the newest release, and tells a Scoop user what to run.
+
+**Delivery.**
+
+- **`internal/selfupdate`**, under the spec's Self-update section, with the pieces of the table.
+  - **Scoop.** Scoop installed phpv when the executable sits below a folder `apps\phpv` whose parent also holds a folder `shims`. The comparison ignores case. That is true of every Scoop root: the default one, a custom `SCOOP` folder, and the global one.
+  - **The latest release.** It is read from `<releases URL>/latest/download/checksums.txt`. Each line is `<sha256>  phpv_<version>_windows_<arch>.zip`, where `<version>` is the tag without its `v` and `<arch>` is `runtime.GOARCH`. The zip is at `<releases URL>/download/v<version>/<name>`.
+  - **Downloads** go through `download.Client`: `Text` for `checksums.txt`, and `File` with the SHA-256 for the zip.
+  - **Writes.** The zip and the new `phpv.exe` are written beside the running executable, under names that start with `.tmp-`, so the final renames stay on one volume. A failed run leaves no temporary file.
+  - **The launcher.** After the new `phpv.exe` is in place, the update refreshes the launcher with `composer.Service.RefreshLauncher`, from the new `phpv.exe` and its version. A missing `bin\composer.exe` stays missing, as the refresh before every command leaves it.
+- **`internal/app`.**
+  - The `self-update` command in the root. The help goldens change by that line alone.
+  - `Deps.ReleasesURL`, which `cmd/phpv` sets to `https://github.com/joalvm/phpv/releases`.
+  - Before every command except the launcher, `selfupdate.Clean` deletes `phpv.exe.old` beside the executable. A file it cannot delete is left in place, a line goes to `--verbose`, and the command goes on.
+  - Its error rows join the error table.
+- **The contract.**
+  - **Exit codes:**
+    - 0 when phpv was updated, is already the newest, or Scoop installed it;
+    - 1 for every error below and every download error;
+    - 2 for a bad usage, such as an argument.
+  - **Text,** one line on stdout:
+    - `phpv updated from v0.1.0 to v0.1.1`;
+    - `phpv v0.1.1 is the newest release`;
+    - `phpv was installed with Scoop. Update it with: scoop update phpv`.
+    - After an update whose launcher copy failed because Composer keeps it in use, a second line says that the next phpv command copies the launcher.
+  - **`--json`:** `{"scoop": false, "current": "v0.1.0", "latest": "v0.1.1", "updated": true, "launcher_copied": true}`.
+    - `latest` is `null` when Scoop installed phpv.
+    - `launcher_copied` is false whenever no launcher copy succeeded in this run.
+  - **Errors:**
+    - `not_a_release`: the running phpv is not a release, so it cannot tell which release is newer. Its hint says to install phpv with the install script or with Scoop. Nothing is downloaded.
+    - `no_release_build`: the latest release has no zip for this architecture, or its zip holds no `phpv.exe`.
+    - `phpv_in_use`: a `phpv.exe.old` from an earlier update remains, because a phpv started before that update still runs from it. It names the file, and its hint says to close that phpv and run the command again. Nothing is downloaded.
+  - **Keys** in `selfupdate.toml`, besides the help: `updated`, `newest`, `scoop`, `launcher_later`, and the message and hint of each error above.
+
+**Tests.**
+
+The cases run through an `httptest` server, with a stand-in `phpv.exe` file in a temporary folder as the executable:
+- **Scoop:**
+  - the default root, a custom root and the global root are recognized;
+  - a folder named `apps\phpv` without a `shims` beside its parent is not;
+  - a Scoop run makes no request to the server.
+- **Not a release:** `(devel)` and a pseudo-version stop with `not_a_release`, and make no request.
+- **Nothing newer:** the same version, and an older latest release, write nothing.
+- **An update:**
+  - the new bytes are in place;
+  - `phpv.exe.old` holds the old bytes;
+  - `bin\composer.exe` holds the new bytes;
+  - `bin\.launcher-version` names the new version;
+  - without a `bin\composer.exe` before the update, there is none after it.
+- **On Windows,** the running executable is held the way Windows holds a running program: it can be renamed, but not overwritten. The update succeeds.
+- **A remaining `phpv.exe.old`:**
+  - held by a running phpv, it stops the update with `phpv_in_use`, and nothing changes;
+  - when it can be deleted, the update deletes it first.
+- **Failures:**
+  - a checksum mismatch leaves the executable and the folder as they were;
+  - so does a zip without `phpv.exe`;
+  - no zip for the architecture stops with `no_release_build`.
+- **The launcher in use:** the update succeeds with `launcher_copied: false` and the second line.
+- **`Clean`:**
+  - it deletes `phpv.exe.old`;
+  - a held one stays without failing the command;
+  - the launcher run never calls it.
+- **Through `internal/app`,** compared with golden files:
+  - text and `--json`, in English and Spanish;
+  - exit codes 0, 1 and 2.
+
+**Do not.**
+- Verify the cosign bundle; the spec asks for the checksum only.
+- Update Composer or PHP.
+- Take the lock of `PHPV_HOME`.
+
+**Close.** Touched checks of `selfupdate` and `app`; the full checks.
+
+```check
+file internal/selfupdate/selfupdate.go
+tested internal/selfupdate/selfupdate.go
+file internal/selfupdate/scoop.go
+tested internal/selfupdate/scoop.go
+file internal/selfupdate/release.go
+tested internal/selfupdate/release.go
+file internal/selfupdate/replace.go
+file internal/selfupdate/commands.go
+file internal/i18n/locales/en/selfupdate.toml
+file internal/i18n/locales/es/selfupdate.toml
+matches internal/app /selfupdate\.Commands\(/
+matches cmd/phpv/main.go /ReleasesURL/
+```
+
+### [ ] Task 3: the install script
+
+**Goal.** `irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex` installs the newest phpv and sets up the machine.
+
+**Delivery.**
+
+- **`internal/installscript/install.ps1`**, under the spec's Install section.
+  - **Shell.** It runs in Windows PowerShell 5.1 and in PowerShell 7. It turns on TLS 1.2 for its requests, and stops at the first error.
+  - **Architecture.** It reads `PROCESSOR_ARCHITEW6432` when set, else `PROCESSOR_ARCHITECTURE`. `AMD64` maps to `amd64` and `ARM64` to `arm64`. Any other value stops it with a line that says phpv needs 64-bit Windows.
+  - **The release.** The URL of the releases is `PHPV_RELEASES_URL` when set, else `https://github.com/joalvm/phpv/releases`. It reads `checksums.txt` of the latest release, and takes the zip of its architecture and that zip's SHA-256.
+  - **Download and check.** It downloads the zip into a new temporary folder and checks its SHA-256. A mismatch, a missing zip or a failed download stops it before it writes anything under `PHPV_HOME`, and removes the temporary folder.
+  - **Install.**
+    - It puts `phpv.exe` in `%PHPV_HOME%\bin`, or in `%LOCALAPPDATA%\phpv\bin` when `PHPV_HOME` is not set, replacing an older one.
+    - It then runs `phpv.exe setup`.
+    - It never calls `exit`, which would close the shell that runs `irm | iex`. A failure throws an error instead, and a `phpv setup` that exits non-zero is such a failure.
+  - **Output.** Its own lines are in English, which the spec allows for the script only.
+- **`internal/installscript/install_windows_test.go`.**
+  - The tests serve a fake release from `httptest`: `checksums.txt`, and zips that hold a stand-in `phpv.exe`.
+  - The stand-in is a small Go program, built once per run, that records its arguments.
+  - Each test runs `powershell.exe -NoProfile -Command`, which passes the script's text to `Invoke-Expression`, as `irm | iex` does. It never uses `-File`.
+  - `PHPV_HOME`, `LOCALAPPDATA` and `PHPV_RELEASES_URL` point at temporary folders and the server.
+
+**Tests.**
+
+- **The architecture's zip.** The zip of the machine's architecture lands as `%PHPV_HOME%\bin\phpv.exe`, and the stand-in ran once, with `setup`.
+- **Exit codes.**
+  - A stand-in that exits 1 makes the script fail.
+  - After a good install, a command that follows the script in the same shell still runs, so the script never closed the shell.
+- **Without `PHPV_HOME`,** `%LOCALAPPDATA%\phpv\bin` is used.
+- **An older `phpv.exe`** is replaced.
+- **Failures:** a checksum mismatch, a release without the machine's zip, and a server error each stop the script with a non-zero exit code. Each leaves `PHPV_HOME` as it was, and leaves no temporary folder.
+- **Architecture variables.**
+  - `PROCESSOR_ARCHITEW6432` wins over `PROCESSOR_ARCHITECTURE`.
+  - An `x86` machine stops with the 64-bit line.
+
+**Do not.**
+- Install the VC++ runtime or PHP. `phpv setup` and `phpv install` do that.
+- Edit the user `PATH`, which `phpv setup` does.
+
+**Close.** Touched checks of `installscript`; the full checks.
+
+```check
+file internal/installscript/install.ps1
+file internal/installscript/install_windows_test.go
+contains internal/installscript/install.ps1 "PHPV_RELEASES_URL"
+contains internal/installscript/install.ps1 "PROCESSOR_ARCHITEW6432"
+contains internal/installscript/install.ps1 "checksums.txt"
+```
+
+### [ ] Task 4: the release
+
+**Goal.** Pushing a tag `vX.Y.Z` publishes the release, and every pull request proves that the release still builds.
+
+**Delivery.**
+
+- **`.goreleaser.yaml`**, under the spec's Releases section.
+  - **Build.** `cmd/phpv` for `windows` on `amd64` and `arm64`, with `CGO_ENABLED=0` and `-trimpath`, and with the time of the commit as the files' time.
+  - **Archives.** Zips named `phpv_<version>_windows_<arch>.zip`, each holding `phpv.exe`, `LICENSE` and `NOTICE`.
+  - **Checksums.** `checksums.txt`, with SHA-256.
+  - **Signature.** A keyless cosign signature of `checksums.txt`, as the bundle `checksums.txt.sigstore.json`.
+  - **Release assets.** `internal/installscript/install.ps1`, published as `install.ps1`.
+  - **Changelog.** From the commits: `feat` under Features, `fix` under Fixes, the rest under Other.
+  - **Scoop manifest.** Written to the `bucket` folder of `joalvm/scoop-bucket`, with the token from the environment variable `SCOOP_BUCKET_TOKEN`. Its license is Apache-2.0, and its notes say to run `phpv setup`.
+  - **Version check.** A release whose `phpv.exe` does not carry the tag as its module version, as `go version -m` prints it, fails before anything is published.
+  - **`goreleaser check`** passes with no deprecation notice.
+- **`.github/workflows/release.yml`.**
+  - It runs on a push of a tag `v*`, in one job on `ubuntu-latest`, with `contents: write` and `id-token: write` only.
+  - Steps:
+    1. checkout with the whole history;
+    2. setup-go from `go.mod`;
+    3. cosign-installer with cosign v3.1.6;
+    4. goreleaser-action with GoReleaser v2.20.6, running `release --clean`.
+  - It passes `GITHUB_TOKEN` and the secret `SCOOP_BUCKET_TOKEN`.
+- **`.github/workflows/ci.yml`.**
+  - A job `release-check` runs `goreleaser check`, then a snapshot build that signs and publishes nothing, with no secret.
+  - It fails when a snapshot `phpv.exe` carries no module version, which shows as `(devel)`.
+  - The final `ci` job needs it.
+  - Its Go cache follows the pattern of the other jobs.
+
+**Tests.**
+- `go tool actionlint` reports nothing.
+- On the branch, `ci.yml` started by `workflow_dispatch` passes, `release-check` included. Its snapshot holds both zips, each with `phpv.exe`, `LICENSE` and `NOTICE`, and `checksums.txt` names both.
+- A mutant that builds with `-buildvcs=false`, so that `phpv.exe` carries `(devel)`, turns `release-check` red. Show it in one run, then revert it.
+
+**Do not.**
+- Create a tag or a release.
+- Touch the scoop-bucket repository or the secrets.
+- Publish Linux or macOS builds.
+
+**Close.** `go tool actionlint`; the `workflow_dispatch` run of `ci.yml` on the branch.
+
+```check
+file .goreleaser.yaml
+contains .goreleaser.yaml "scoop-bucket"
+contains .goreleaser.yaml "SCOOP_BUCKET_TOKEN"
+contains .goreleaser.yaml "sigstore.json"
+contains .goreleaser.yaml "install.ps1"
+file .github/workflows/release.yml
+contains .github/workflows/release.yml "id-token: write"
+matches .github/workflows/ci.yml /release-check/
+```
+
+### [ ] Task 5: debts of parts 10 and 11
+
+**Goal.** The waits, the launcher copy, the setup document and the flaky test that parts 10 and 11 left behind behave as the spec and the skills say.
+
+**Delivery.**
+
+- **The wait for a busy file is a parameter.**
+  - The wait that a rename gives a busy file, 2 seconds in production, is a parameter that tests set in milliseconds. That covers `download`, the launcher copy, `composer.phar`, and the `php.ini` renames of `phpini`.
+  - `app.Deps.BusyWait` carries it, as `LockWait` carries the wait for the lock, and `cmd/phpv` leaves it at zero for the production value.
+  - No test of a held file waits the production time.
+- **`download`** gets the test that part 10 left out. A destination that a test holds busy for less than the wait is replaced on a retry. One held for longer gives a `ReplaceError`, and leaves the destination as it was.
+- **The launcher refresh.**
+  - It no longer runs before `phpv setup`, which copies the launcher itself, nor before the text of a double click.
+  - So `phpv setup` reports `copied: true` whenever its run brought the launcher up to date, and waits for a busy launcher only once.
+- **The launcher copy and `home.Clean`.**
+  - A launcher copy in one phpv never makes the command of another fail. Today `home.Clean` cannot delete the temporary file of a copy in progress.
+  - A temporary file that vanished before its rename is not reported as `launcher_in_use`.
+- **The setup document.** When the old script shares the folder of phpv, `phpv setup --json` lists the two old files that the text names, in a field `old_files`, and keeps `old_script` null.
+- **The flaky test.** `TestText_TimeoutsCutAnAttemptAndAreRetried/headers_never_sent` of `download` failed once on a loaded machine. Find why, and make it pass for a reason that does not depend on the machine's load.
+
+**Tests.**
+
+- **The waits.**
+  - The tests that hold `composer.exe`, `composer.phar` or a `php.ini` open finish in well under a second each.
+  - A mutant that ignores the parameter brings their wait back to 2 seconds.
+- **`download`:** the busy destination is replaced, and the destination that stays busy gives a `ReplaceError`.
+- **Setup and the double click.**
+  - `phpv setup` over a stale launcher reports `copied: true` and copies once.
+  - A double click copies nothing.
+- **`home.Clean`.** A command run while another process holds a launcher copy's temporary file succeeds.
+- **The setup document.** The `--json` golden of that layout lists `old_files`, in English and Spanish.
+- **The flaky test** passes 20 runs in a row with `-count=20`, under `GOFLAGS=-p=2`.
+
+**Do not.** Change the production wait, or the spec's behavior of a busy file.
+
+**Close.** Touched checks of `platform`, `download`, `composer`, `phpini`, `home`, `setup` and `app`; the full checks.
+
+```check
+matches internal/app /BusyWait/
+matches internal/setup /json:"old_files/
+```
+
+## Debts
