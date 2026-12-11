@@ -13,6 +13,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -95,12 +96,27 @@ func Run(deps Deps) int {
 
 // errorTable maps the errors that every command shares, like a phpv
 // folder that no variable names, and then the errors of each feature.
+// phpini comes after versions, whose rows read an error of the phpv
+// folder or of a version name first.
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 	}
 
-	return slices.Concat(shared, versions.ErrorTable())
+	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable())
+}
+
+// phpiniService returns what builds the Service of the ext and ini
+// commands from deps when one of them runs.
+func phpiniService(deps Deps) func() (*phpini.Service, error) {
+	return func() (*phpini.Service, error) {
+		root, err := home.Resolve(deps.Getenv)
+		if err != nil {
+			return nil, err
+		}
+
+		return phpini.New(home.New(root, home.Options{})), nil
+	}
 }
 
 // versionsService returns what builds the Service of the version commands

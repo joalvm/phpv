@@ -1,0 +1,25 @@
+{
+  "layer": "8.5",
+  "changed": [
+    {
+      "kind": "extension",
+      "name": "opcache",
+      "value": "off"
+    }
+  ],
+  "unchanged": [],
+  "versions": [
+    {
+      "version": "8.5",
+      "written": true,
+      "skipped": []
+    }
+  ],
+  "notices": [
+    {
+      "code": "dll_missing",
+      "name": "opcache",
+      "version": "8.5"
+    }
+  ]
+}

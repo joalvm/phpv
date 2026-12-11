@@ -1,0 +1,31 @@
+{
+  "layer": "global",
+  "changed": [
+    {
+      "kind": "extension",
+      "name": "opcache",
+      "value": "on"
+    },
+    {
+      "kind": "extension",
+      "name": "gd",
+      "value": "on"
+    }
+  ],
+  "unchanged": [],
+  "versions": [
+    {
+      "version": "8.4",
+      "written": true,
+      "skipped": []
+    },
+    {
+      "version": "8.5",
+      "written": true,
+      "skipped": [
+        "opcache"
+      ]
+    }
+  ],
+  "notices": []
+}

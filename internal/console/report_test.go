@@ -202,3 +202,46 @@ func TestReport_IncompleteLeavesTheResultAloneAndExitsWithOne(t *testing.T) {
 		}
 	}
 }
+
+func TestReport_ATextArgumentReadsInTheUsersLanguage(t *testing.T) {
+	t.Parallel()
+
+	rule := Text{Key: "fake.rule", Args: []any{Text{Key: "fake.where"}}}
+	err := &UserError{
+		Code:        "layer_invalid",
+		MessageKey:  "fake.layer_invalid",
+		MessageArgs: []any{"global.toml", rule},
+		HintKey:     "fake.layer_invalid_hint",
+		HintArgs:    []any{Text{Key: "fake.where"}},
+	}
+
+	tests := []struct {
+		name  string
+		texts fakeTranslator
+		want  string
+	}{
+		{
+			name:  "english",
+			texts: fakeTranslator{"fake.layer_invalid": "%s breaks a rule: %s", "fake.rule": "an array, %s", "fake.where": "in the settings", "fake.layer_invalid_hint": "Fix it %s"},
+			want:  "phpv: global.toml breaks a rule: an array, in the settings. Fix it in the settings.\n",
+		},
+		{
+			name:  "spanish",
+			texts: fakeTranslator{"fake.layer_invalid": "%s rompe una regla: %s", "fake.rule": "un arreglo, %s", "fake.where": "en los ajustes", "fake.layer_invalid_hint": "Corrígelo %s"},
+			want:  "phpv: global.toml rompe una regla: un arreglo, en los ajustes. Corrígelo en los ajustes.\n",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := runReport(t, Options{Translator: tc.texts}, err)
+
+			want := reportRun{stderr: tc.want, code: ExitError}
+			if diff := cmp.Diff(want, got, cmp.AllowUnexported(reportRun{})); diff != "" {
+				t.Errorf("Report(text arguments) (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

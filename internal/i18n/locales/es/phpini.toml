@@ -1,0 +1,92 @@
+# Texts of the extension and setting commands: phpv ext enable, disable
+# and reset, and the errors of every command that writes a layer or
+# generates a php.ini, install and update included.
+
+ext_short = "Activa o desactiva extensiones"
+ext_long = "phpv ext cambia qué extensiones carga PHP, en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
+flag_php = "Cambia la capa de esta versión `menor`, como 8.5, en lugar de la capa global"
+flag_force = "Sobrescribe un php.ini editado a mano"
+
+ext_enable_short = "Activa extensiones"
+ext_enable_long = "phpv ext enable gd activa gd en la capa global, así que toda versión instalada que tenga php_gd.dll la carga. Con --php 8.5, la activa en la capa de esa versión, que debe tener php_gd.dll. Un nombre que ninguna versión instalada tiene como DLL detiene el comando antes de escribir nada."
+
+ext_disable_short = "Desactiva extensiones"
+ext_disable_long = "phpv ext disable gd desactiva gd en la capa global. Con --php 8.5, la desactiva solo en la capa de esa versión, que tiene la última palabra."
+
+ext_reset_short = "Hace que las extensiones vuelvan a seguir la capa más débil"
+ext_reset_long = "phpv ext reset gd quita gd de la capa, así que sigue la capa inferior: la capa global, para la capa de una versión, y los DLL que trae la compilación, para la capa global."
+
+# What a writing command says of the layer it changed.
+layer_global = "la capa global"
+# %s is the minor version, like 8.5.
+layer_version = "la capa de PHP %s"
+
+# In each text, the first %s is the extension, like gd, and the second the
+# layer, as layer_global or layer_version say it.
+changed_on = "%s: activada en %s"
+changed_off = "%s: desactivada en %s"
+changed_inherit = "%s: vuelve a heredar en %s"
+unchanged = "%s: sin cambios en %s"
+# %s is each minor version whose php.ini was written, like 8.4, 8.5.
+regenerated = "php.ini regenerado: %s"
+
+# The first %s is the minor version, like 8.5, and the other two the
+# extension, like opcache.
+notice_skipped = "PHP %s omite %s, que la capa global activa: su compilación no trae php_%s.dll."
+# The first %s is the minor version, like 8.5, and the second the
+# extension, like opcache.
+notice_dll_missing = "PHP %s no tiene php_%s.dll: su capa desactiva la extensión de todos modos."
+
+# What a layer file breaks, as the end of layer_invalid. Each one reads
+# after a colon.
+rule_syntax = "no es TOML válido"
+rule_table = "no es una de las tablas extensions y settings"
+rule_nested_table = "es una tabla anidada, y una directiva con un punto va entre comillas, como \"xdebug.mode\""
+rule_array = "es un arreglo"
+rule_name = "un nombre solo admite letras, dígitos, _, . y -"
+rule_extension_value = "una extensión es true o false"
+rule_setting_value = "un ajuste es una cadena, un número o un booleano"
+rule_extension_dir = "phpv fija extension_dir por su cuenta"
+rule_line_break = "un valor no puede tener un salto de línea"
+rule_double_quote = "un valor no puede tener comillas dobles"
+rule_unsafe_edit = "phpv no puede cambiar esta línea sin tocar más que su clave"
+
+# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
+# hint ends with a period.
+
+# %s is a minor version, like 8.5, in both texts.
+version_not_installed = "PHP %s no está instalada"
+version_not_installed_hint = "Instálala con phpv install %s"
+
+# %q is the name that the user typed.
+name_invalid = "%q no es un nombre válido"
+name_invalid_hint = "Un nombre solo admite letras, dígitos, _, . y -"
+
+# %s is the extension, like gd.
+extension_unknown = "ninguna versión instalada tiene php_%s.dll"
+extension_unknown_hint = "Consulta las extensiones de cada versión con phpv ext list"
+
+# The first %s is the layer file, the second the key that breaks the rule
+# and the third the rule, as a rule_ text says it. Without a key, as when
+# the file is not TOML at all, layer_invalid_file has no second text.
+layer_invalid = "la capa %s no se puede usar en %q: %s"
+layer_invalid_file = "la capa %s no se puede usar: %s"
+layer_invalid_hint = "Corrige ese archivo a mano, o muévelo, y vuelve a ejecutar el comando"
+
+# The first %s is the minor version, like 8.5, and the second the lines
+# that PHP printed about the problem. The hint takes the minor version.
+php_startup_failed = "PHP %s no arranca con su php.ini nuevo: %s"
+php_startup_failed_hint = "Corrige lo que PHP indica en la capa global o en la capa de PHP %s y vuelve a ejecutar el comando"
+
+# The message takes the minor version, like 8.5, and the extension, like
+# xdebug; the hint, the extension twice and the minor version.
+missing_dll = "PHP %s no tiene php_%s.dll, así que su capa no puede activar esa extensión"
+missing_dll_hint = "Elige una versión que tenga php_%s.dll, o ejecuta phpv ext reset %s --php %s para dejarla fuera de esa capa"
+
+# %s is each minor version whose php.ini was edited, like 8.4, 8.5.
+php_ini_edited = "alguien editó a mano el php.ini de PHP %s"
+php_ini_edited_hint = "Conserva las ediciones con phpv ini import, o vuelve a ejecutar el comando con --force para sobrescribirlas"
+
+# %s is each minor version that kept its old php.ini, like 8.4, 8.5.
+php_ini_not_renamed = "el php.ini de PHP %s no se pudo reemplazar, así que conserva su contenido anterior"
+php_ini_not_renamed_hint = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y cambia la capa de nuevo para escribir el php.ini"

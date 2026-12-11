@@ -109,12 +109,21 @@ type VersionResult struct {
 // rename fails, the other versions still get their php.ini, and Apply
 // returns its result with a *RenameError.
 func (s *Service) Apply(ctx context.Context, change Change, opts ApplyOptions) (ApplyResult, error) {
+	return withLock(ctx, s, func() (ApplyResult, error) { return s.apply(ctx, change, opts) })
+}
+
+// withLock runs work while it holds the lock of the phpv folder, and
+// returns what work returns. A release that fails joins its error to the
+// one of work.
+func withLock[T any](ctx context.Context, s *Service, work func() (T, error)) (T, error) {
 	lock, err := s.home.Lock(ctx)
 	if err != nil {
-		return ApplyResult{}, err
+		var none T
+
+		return none, err
 	}
 
-	result, err := s.apply(ctx, change, opts)
+	result, err := work()
 
 	if releaseErr := lock.Release(); releaseErr != nil {
 		return result, errors.Join(err, releaseErr)

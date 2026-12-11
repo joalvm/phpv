@@ -1,0 +1,235 @@
+package phpini
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/spf13/cobra"
+
+	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpexec"
+)
+
+// commandRun is one run of an ext or ini command.
+type commandRun struct {
+	stdout string
+	stderr string
+	code   int
+}
+
+// runCommand runs a command the way app runs it: under the phpv root
+// command, with the console in the mode that --json chooses, stdin no
+// terminal, and every error reported through ErrorTable.
+func runCommand(t *testing.T, lang i18n.Lang, s *Service, args ...string) commandRun {
+	t.Helper()
+
+	translator, err := i18n.New(lang)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout, stderr bytes.Buffer
+
+	out := console.New(console.Options{
+		Stdout:     &stdout,
+		Stderr:     &stderr,
+		Stdin:      strings.NewReader(""),
+		Translator: translator,
+		JSON:       slices.Contains(args, "--json"),
+	})
+
+	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
+	root.PersistentFlags().Bool("json", false, "")
+	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil })...)
+	root.SetArgs(args)
+	root.SetOut(&stdout)
+	root.SetErr(&stderr)
+
+	code := out.Report(root.Execute(), ErrorTable())
+
+	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
+}
+
+// reportError reports err through ErrorTable the way app does, in lang,
+// as text or as the JSON document.
+func reportError(t *testing.T, lang i18n.Lang, asJSON bool, err error) commandRun {
+	t.Helper()
+
+	translator, newErr := i18n.New(lang)
+	if newErr != nil {
+		t.Fatal(newErr)
+	}
+
+	var stdout, stderr bytes.Buffer
+
+	out := console.New(console.Options{Stdout: &stdout, Stderr: &stderr, Translator: translator, JSON: asJSON})
+	code := out.Report(err, ErrorTable())
+
+	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
+}
+
+func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
+	t.Parallel()
+
+	startup := &phpexec.StartupError{Exe: "php.exe", Ini: "php.ini", Lines: []string{"Warning: PHP Startup: broken"}}
+
+	tests := []struct {
+		name string
+		err  error
+		code string
+		exit int
+		en   string
+		es   string
+	}{
+		{
+			name: "version_not_installed",
+			err:  &NotInstalledError{Version: "8.3"},
+			code: "version_not_installed", exit: 1,
+			en: "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n",
+			es: "phpv: PHP 8.3 no está instalada. Instálala con phpv install 8.3.\n",
+		},
+		{
+			name: "name_invalid",
+			err:  &NameError{Name: "g d"},
+			code: "name_invalid", exit: 2,
+			en: "phpv: \"g d\" is not a valid name. A name takes only letters, digits, _, . and -.\n",
+			es: "phpv: \"g d\" no es un nombre válido. Un nombre solo admite letras, dígitos, _, . y -.\n",
+		},
+		{
+			name: "extension_unknown",
+			err:  &UnknownExtensionError{Name: "nosuch"},
+			code: "extension_unknown", exit: 1,
+			en: "phpv: no installed version has php_nosuch.dll. See the extensions that each version has with phpv ext list.\n",
+			es: "phpv: ninguna versión instalada tiene php_nosuch.dll. Consulta las extensiones de cada versión con phpv ext list.\n",
+		},
+		{
+			name: "layer_invalid_with_a_key",
+			err:  &LayerError{Path: `C:\phpv\config\global.toml`, Key: "memory_limit", Err: ErrDoubleQuote},
+			code: "layer_invalid", exit: 1,
+			en: "phpv: the layer C:\\phpv\\config\\global.toml cannot be used at \"memory_limit\": a value cannot hold a double quote. " +
+				"Fix that file by hand, or move it away, then run the command again.\n",
+			es: "phpv: la capa C:\\phpv\\config\\global.toml no se puede usar en \"memory_limit\": un valor no puede tener comillas dobles. " +
+				"Corrige ese archivo a mano, o muévelo, y vuelve a ejecutar el comando.\n",
+		},
+		{
+			name: "layer_invalid_without_a_key",
+			err:  &LayerError{Path: `C:\phpv\config\8.5.toml`, Err: ErrSyntax},
+			code: "layer_invalid", exit: 1,
+			en: "phpv: the layer C:\\phpv\\config\\8.5.toml cannot be used: it is not valid TOML. " +
+				"Fix that file by hand, or move it away, then run the command again.\n",
+			es: "phpv: la capa C:\\phpv\\config\\8.5.toml no se puede usar: no es TOML válido. " +
+				"Corrige ese archivo a mano, o muévelo, y vuelve a ejecutar el comando.\n",
+		},
+		{
+			name: "php_startup_failed",
+			err:  &CheckError{Version: "8.5", Err: startup},
+			code: "php_startup_failed", exit: 1,
+			en: "phpv: PHP 8.5 does not start with its new php.ini: Warning: PHP Startup: broken. " +
+				"Fix what PHP names in the global layer or in the layer of PHP 8.5, then run the command again.\n",
+			es: "phpv: PHP 8.5 no arranca con su php.ini nuevo: Warning: PHP Startup: broken. " +
+				"Corrige lo que PHP indica en la capa global o en la capa de PHP 8.5 y vuelve a ejecutar el comando.\n",
+		},
+		{
+			name: "missing_dll",
+			err:  &MissingDLLError{Version: "8.5", Extension: "opcache"},
+			code: "missing_dll", exit: 1,
+			en: "phpv: PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on. " +
+				"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer.\n",
+			es: "phpv: PHP 8.5 no tiene php_opcache.dll, así que su capa no puede activar esa extensión. " +
+				"Elige una versión que tenga php_opcache.dll, o ejecuta phpv ext reset opcache --php 8.5 para dejarla fuera de esa capa.\n",
+		},
+		{
+			name: "php_ini_edited",
+			err:  &EditedError{Files: []EditedFile{{Version: "8.4", Path: "8.4/php.ini"}, {Version: "8.5", Path: "8.5/php.ini"}}},
+			code: "php_ini_edited", exit: 1,
+			en: "phpv: someone edited the php.ini of PHP 8.4, 8.5 by hand. " +
+				"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n",
+			es: "phpv: alguien editó a mano el php.ini de PHP 8.4, 8.5. " +
+				"Conserva las ediciones con phpv ini import, o vuelve a ejecutar el comando con --force para sobrescribirlas.\n",
+		},
+		{
+			name: "php_ini_not_renamed",
+			err:  &RenameError{Versions: []string{"8.4", "8.5"}, Err: errors.New("access denied")},
+			code: "php_ini_not_renamed", exit: 1,
+			en: "phpv: the php.ini of PHP 8.4, 8.5 could not be replaced, so it keeps its old content. " +
+				"The layer already holds the change. Close the programs that use that PHP, then change the layer again to write the php.ini.\n",
+			es: "phpv: el php.ini de PHP 8.4, 8.5 no se pudo reemplazar, así que conserva su contenido anterior. " +
+				"La capa ya tiene el cambio. Cierra los programas que usan ese PHP y cambia la capa de nuevo para escribir el php.ini.\n",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for lang, want := range map[i18n.Lang]string{"en": tc.en, "es": tc.es} {
+				if got, wantRun := reportError(t, lang, false, tc.err), (commandRun{stderr: want, code: tc.exit}); got != wantRun {
+					t.Errorf("Report(%v) in %s = %+v, want %+v", tc.err, lang, got, wantRun)
+				}
+			}
+
+			got := reportError(t, "en", true, tc.err)
+
+			var document struct {
+				Error struct{ Code string }
+			}
+			if err := json.Unmarshal([]byte(got.stdout), &document); err != nil || document.Error.Code != tc.code || got.code != tc.exit {
+				t.Errorf("Report(%v) as JSON = exit %d, %q, %v, want exit %d and the code %s", tc.err, got.code, got.stdout, err, tc.exit, tc.code)
+			}
+		})
+	}
+}
+
+func TestErrorTable_NamesTheRuleOfEverySentinelInTheUsersLanguage(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		rule error
+		en   string
+		es   string
+	}{
+		{ErrSyntax, "it is not valid TOML", "no es TOML válido"},
+		{ErrTable, "it is not one of the tables extensions and settings", "no es una de las tablas extensions y settings"},
+		{ErrNestedTable, `it is a nested table, and a directive with a dot goes in quotes, like "xdebug.mode"`,
+			`es una tabla anidada, y una directiva con un punto va entre comillas, como "xdebug.mode"`},
+		{ErrArray, "it is an array", "es un arreglo"},
+		{ErrName, "a name takes only letters, digits, _, . and -", "un nombre solo admite letras, dígitos, _, . y -"},
+		{ErrExtensionValue, "an extension is true or false", "una extensión es true o false"},
+		{ErrSettingValue, "a setting is a string, a number or a boolean", "un ajuste es una cadena, un número o un booleano"},
+		{ErrExtensionDir, "phpv sets extension_dir itself", "phpv fija extension_dir por su cuenta"},
+		{ErrLineBreak, "a value cannot hold a line break", "un valor no puede tener un salto de línea"},
+		{ErrDoubleQuote, "a value cannot hold a double quote", "un valor no puede tener comillas dobles"},
+		{ErrUnsafeEdit, "phpv cannot change this line without touching more than its key",
+			"phpv no puede cambiar esta línea sin tocar más que su clave"},
+		{errors.New("a rule from the future"), "a rule from the future", "a rule from the future"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.rule.Error(), func(t *testing.T) {
+			t.Parallel()
+
+			err := &LayerError{Path: "global.toml", Key: "gd", Err: tc.rule}
+
+			for lang, want := range map[i18n.Lang]string{"en": tc.en, "es": tc.es} {
+				got := reportError(t, lang, false, err)
+				if !strings.Contains(got.stderr, `"gd": `+want+". ") {
+					t.Errorf("Report(a layer that breaks %v) in %s = %q, want it to end its message with %q", tc.rule, lang, got.stderr, want)
+				}
+			}
+		})
+	}
+}
+
+func TestErrorTable_LeavesAnErrorItDoesNotKnowToTheConsole(t *testing.T) {
+	t.Parallel()
+
+	if diff := cmp.Diff(1, reportError(t, "en", false, errors.New("boom")).code); diff != "" {
+		t.Errorf("Report(unknown error) exit code (-want +got):\n%s", diff)
+	}
+}

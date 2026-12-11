@@ -15,7 +15,6 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
-	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -58,21 +57,7 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *phpbuild.NoBuildError) console.UserError { return userError("build_not_found", []any{e.Minor}) }),
 		console.Typed(func(e *download.ChecksumError) console.UserError { return userError("checksum_mismatch", []any{e.URL}) }),
 		console.Typed(func(e *downloadError) console.UserError { return userError("download_failed", []any{e.url}) }),
-		console.Typed(func(e *phpini.CheckError) console.UserError {
-			return userError("php_startup_failed", []any{e.Version, strings.Join(e.Err.Lines, "; ")}, e.Version)
-		}),
-		console.Typed(func(e *phpini.MissingDLLError) console.UserError {
-			return userError("missing_dll", []any{e.Version, e.Extension}, e.Extension, e.Version)
-		}),
 		console.Sentinel(errNoVersions, userError("no_versions", nil)),
-		console.Typed(func(e *phpini.EditedError) console.UserError {
-			versions := make([]string, 0, len(e.Files))
-			for _, file := range e.Files {
-				versions = append(versions, file.Version)
-			}
-
-			return userError("php_ini_edited", []any{strings.Join(versions, ", ")})
-		}),
 		console.Typed(func(e *activeVersionError) console.UserError { return userError("version_active", []any{e.minor}) }),
 		console.Typed(func(e *home.InUseError) console.UserError {
 			return userError("version_in_use", []any{filepath.Base(e.Path)}, e.Path)

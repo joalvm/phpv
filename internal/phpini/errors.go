@@ -164,3 +164,27 @@ func (e *RenameError) Error() string {
 func (e *RenameError) Unwrap() error {
 	return e.Err
 }
+
+// NameError is an extension or directive name that breaks the name rule:
+// it has something other than letters, digits, _, . and -.
+type NameError struct {
+	// Name is the name as the user typed it.
+	Name string
+}
+
+// Error names the name.
+func (e *NameError) Error() string {
+	return fmt.Sprintf("name %q has something other than letters, digits, _, . and -", e.Name)
+}
+
+// UnknownExtensionError is an extension that no installed version has: no
+// ext folder holds a php_<Name>.dll for it.
+type UnknownExtensionError struct {
+	// Name is the extension in lowercase, like gd.
+	Name string
+}
+
+// Error names the extension.
+func (e *UnknownExtensionError) Error() string {
+	return fmt.Sprintf("no installed version has php_%s.dll", e.Name)
+}

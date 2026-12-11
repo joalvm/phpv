@@ -55,8 +55,8 @@ func (c *Console) Report(err error, table Table) int {
 	}
 
 	user := userError(err, table)
-	message := c.opts.Translator.Text(user.MessageKey, user.MessageArgs...)
-	hint := c.opts.Translator.Text(user.HintKey, user.HintArgs...)
+	message := c.text(user.MessageKey, user.MessageArgs)
+	hint := c.text(user.HintKey, user.HintArgs)
 
 	if c.opts.JSON {
 		_ = c.writeJSON(errorDocument{Error: errorBody{Code: user.Code, Message: message, Hint: hint}})
@@ -73,6 +73,22 @@ func (c *Console) Report(err error, table Table) int {
 	}
 
 	return ExitError
+}
+
+// text returns the text of key in the user's language, formatted with
+// args, after each Text among them became its own text.
+func (c *Console) text(key string, args []any) string {
+	resolved := make([]any, len(args))
+
+	for i, arg := range args {
+		if nested, ok := arg.(Text); ok {
+			resolved[i] = c.text(nested.Key, nested.Args)
+		} else {
+			resolved[i] = arg
+		}
+	}
+
+	return c.opts.Translator.Text(key, resolved...)
 }
 
 func userError(err error, table Table) *UserError {

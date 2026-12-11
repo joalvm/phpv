@@ -7,6 +7,7 @@ Uso:
 Comandos:
   completion  Imprime el script de autocompletado de una shell
   current     Imprime el parche activo, como 8.5.13
+  ext         Activa o desactiva extensiones
   help        Muestra la ayuda de cualquier comando
   install     Instala el último parche de una versión
   list        Lista las versiones instaladas, o las publicadas

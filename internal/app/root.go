@@ -11,6 +11,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -47,6 +48,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
+	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps))...)
 
 	return root
 }

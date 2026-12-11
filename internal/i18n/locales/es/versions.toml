@@ -123,22 +123,8 @@ build_not_found_hint = "Consulta las versiones publicadas con phpv list --remote
 checksum_mismatch = "%s no coincide con su suma SHA-256"
 checksum_mismatch_hint = "Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"
 
-# The first %s is the minor version, like 8.5, and the second the lines
-# that PHP printed about the problem. The hint takes the minor version.
-php_startup_failed = "PHP %s no arranca con su php.ini nuevo: %s"
-php_startup_failed_hint = "Corrige lo que PHP indica en la capa global o en la capa de PHP %s y vuelve a ejecutar el comando"
-
-# The message takes the minor version, like 8.5, and the extension, like
-# xdebug; the hint, the extension and the minor version.
-missing_dll = "PHP %s no tiene php_%s.dll, que la capa de esa versión activa"
-missing_dll_hint = "Desactiva %s en la capa de PHP %s y vuelve a ejecutar el comando"
-
 no_versions = "no hay ninguna versión de PHP instalada"
 no_versions_hint = "Instala una con phpv install 8.5"
-
-# %s is each minor version whose php.ini was edited, like 8.4, 8.5.
-php_ini_edited = "alguien editó a mano el php.ini de PHP %s"
-php_ini_edited_hint = "Vuelve a ejecutar el comando con --force para sobrescribir los cambios"
 
 # %s is the minor version, like 8.5.
 version_active = "PHP %s es la versión activa"

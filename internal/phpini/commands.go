@@ -1,0 +1,233 @@
+package phpini
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/i18n"
+)
+
+// The flags that the commands of phpini share.
+const (
+	// flagPHP picks the layer of a minor version, in place of the global
+	// layer.
+	flagPHP = "php"
+	// flagForce overwrites a php.ini edited by hand.
+	flagForce = "force"
+)
+
+// commands builds the cobra commands of the feature.
+type commands struct {
+	texts *i18n.Translator
+	out   *console.Console
+
+	// service builds the Service when a command runs.
+	service func() (*Service, error)
+}
+
+// Commands returns the groups of commands that change the layers: ext,
+// with enable, disable and reset. Their texts come from texts and their
+// results go through out. service builds the Service of a command when it
+// runs, not before, so the help of phpv needs no phpv folder.
+func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
+	c := commands{texts: texts, out: out, service: service}
+
+	return []*cobra.Command{c.ext()}
+}
+
+// ErrorTable maps the errors of phpini to the code, the message and the
+// hint that the user reads: those of every command that writes a layer or
+// generates a php.ini, install and update included. It leaves out the
+// errors of the phpv folder and of a version that is not a minor version,
+// which versions.ErrorTable maps.
+func ErrorTable() console.Table {
+	return console.Table{
+		console.Typed(func(e *NotInstalledError) console.UserError {
+			return userError("version_not_installed", []any{e.Version}, e.Version)
+		}),
+		console.Typed(func(e *NameError) console.UserError {
+			user := userError("name_invalid", []any{e.Name})
+			user.BadUsage = true
+
+			return user
+		}),
+		console.Typed(func(e *UnknownExtensionError) console.UserError {
+			return userError("extension_unknown", []any{e.Name})
+		}),
+		console.Typed(layerInvalid),
+		console.Typed(func(e *CheckError) console.UserError {
+			return userError("php_startup_failed", []any{e.Version, strings.Join(e.Err.Lines, "; ")}, e.Version)
+		}),
+		console.Typed(func(e *MissingDLLError) console.UserError {
+			return userError("missing_dll", []any{e.Version, e.Extension}, e.Extension, e.Extension, e.Version)
+		}),
+		console.Typed(func(e *EditedError) console.UserError {
+			versions := make([]string, 0, len(e.Files))
+			for _, file := range e.Files {
+				versions = append(versions, file.Version)
+			}
+
+			return userError("php_ini_edited", []any{strings.Join(versions, ", ")})
+		}),
+		console.Typed(func(e *RenameError) console.UserError {
+			return userError("php_ini_not_renamed", []any{strings.Join(e.Versions, ", ")})
+		}),
+	}
+}
+
+// userError returns the user error of code, whose message and hint are
+// the texts phpini.<code> and phpini.<code>_hint, formatted with
+// messageArgs and hintArgs.
+func userError(code string, messageArgs []any, hintArgs ...any) console.UserError {
+	return console.UserError{
+		Code: code, MessageKey: "phpini." + code, MessageArgs: messageArgs,
+		HintKey: "phpini." + code + "_hint", HintArgs: hintArgs,
+	}
+}
+
+// layerInvalid is the user error of a layer file that breaks a rule: its
+// message names the file, the key when one is at fault, and the rule in
+// the user's language.
+func layerInvalid(e *LayerError) console.UserError {
+	user := userError("layer_invalid", []any{e.Path, e.Key, ruleText(e.Err)})
+
+	if e.Key == "" {
+		user.MessageKey = "phpini.layer_invalid_file"
+		user.MessageArgs = []any{e.Path, ruleText(e.Err)}
+	}
+
+	return user
+}
+
+// ruleText returns the text of the rule that err is, in the user's
+// language. An error that is none of the rules of a layer reads as its own
+// English text.
+func ruleText(err error) any {
+	rules := []struct {
+		rule error
+		name string
+	}{
+		{ErrSyntax, "syntax"},
+		{ErrTable, "table"},
+		{ErrNestedTable, "nested_table"},
+		{ErrArray, "array"},
+		{ErrName, "name"},
+		{ErrExtensionValue, "extension_value"},
+		{ErrSettingValue, "setting_value"},
+		{ErrExtensionDir, "extension_dir"},
+		{ErrLineBreak, "line_break"},
+		{ErrDoubleQuote, "double_quote"},
+		{ErrUnsafeEdit, "unsafe_edit"},
+	}
+
+	for _, r := range rules {
+		if errors.Is(err, r.rule) {
+			return console.Text{Key: "phpini.rule_" + r.name}
+		}
+	}
+
+	return err.Error()
+}
+
+// addForce adds the --force flag of a writing command to cmd, and returns
+// where its value goes.
+func (c commands) addForce(cmd *cobra.Command) *bool {
+	force := new(bool)
+	console.AddSwitch(cmd.Flags(), force, flagForce, "", c.texts.Text("phpini.flag_force"))
+
+	return force
+}
+
+// target returns the minor version that --php names, or "" for the global
+// layer. A --php that is not a minor version is an error of the phpv
+// folder rules, which versions.ErrorTable maps as bad usage.
+func target(cmd *cobra.Command) (string, error) {
+	version, err := cmd.Flags().GetString(flagPHP)
+	if err != nil {
+		return "", fmt.Errorf("read --%s: %w", flagPHP, err)
+	}
+
+	if cmd.Flags().Changed(flagPHP) {
+		if err := home.ValidateMinor(version); err != nil {
+			return "", fmt.Errorf("read --%s: %w", flagPHP, err)
+		}
+	}
+
+	return version, nil
+}
+
+// printWriting prints what a writing command did: each change, each name
+// that stayed as it was and the versions regenerated, as the result, and
+// then each skipped extension and each notice on stderr. With --json it
+// prints the document alone.
+func (c commands) printWriting(w Writing) error {
+	layer := c.layerText(w.Layer)
+	lines := make([]string, 0, len(w.Changed)+len(w.Unchanged)+1)
+
+	for _, changed := range w.Changed {
+		lines = append(lines, c.changedLine(changed, layer))
+	}
+
+	for _, name := range w.Unchanged {
+		lines = append(lines, c.texts.Text("phpini.unchanged", name, layer))
+	}
+
+	if len(w.Versions) > 0 {
+		minors := make([]string, 0, len(w.Versions))
+		for _, version := range w.Versions {
+			minors = append(minors, version.Version)
+		}
+
+		lines = append(lines, c.texts.Text("phpini.regenerated", strings.Join(minors, ", ")))
+	}
+
+	if err := c.out.Print(strings.Join(lines, "\n"), w); err != nil {
+		return err
+	}
+
+	return c.printNotices(w)
+}
+
+// printNotices prints the skipped extensions and the notices of w on
+// stderr, one line each.
+func (c commands) printNotices(w Writing) error {
+	for _, version := range w.Versions {
+		for _, extension := range version.Skipped {
+			if err := c.out.Warn(c.texts.Text("phpini.notice_skipped", version.Version, extension, extension)); err != nil {
+				return err
+			}
+		}
+	}
+
+	for _, notice := range w.Notices {
+		if err := c.out.Warn(c.texts.Text("phpini.notice_"+notice.Code, notice.Version, notice.Name)); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// layerText says the layer of a Writing in a sentence.
+func (c commands) layerText(layer string) string {
+	if layer == globalLayerName {
+		return c.texts.Text("phpini.layer_global")
+	}
+
+	return c.texts.Text("phpini.layer_version", layer)
+}
+
+// changedLine says one change in layer, as layerText says it.
+func (c commands) changedLine(changed ChangedName, layer string) string {
+	value := ""
+	if changed.Value != nil {
+		value = *changed.Value
+	}
+
+	return c.texts.Text("phpini.changed_"+value, changed.Name, layer)
+}

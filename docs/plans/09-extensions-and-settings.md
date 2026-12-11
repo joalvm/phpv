@@ -183,7 +183,7 @@ no-match internal/versions /BoolFunc\(/
 no-match internal/app /switchValue/
 ```
 
-### [ ] Task 2: phpv ext enable, disable and reset
+### [x] Task 2: phpv ext enable, disable and reset
 
 **Goal.** `phpv ext enable|disable|reset <ext...> [--php <minor>] [--force]` turns extensions on, off, or back to inherit, in the global layer or in one version's, and regenerates every `php.ini` it reaches.
 

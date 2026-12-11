@@ -1,0 +1,99 @@
+package phpini
+
+// The kinds of what a writing command changes.
+const (
+	// KindExtension is an extension turned on, off or back to inherit.
+	KindExtension = "extension"
+	// KindSetting is a directive set or unset.
+	KindSetting = "setting"
+)
+
+// The codes of the notices of a Writing.
+const (
+	// NoticeDLLMissing is an extension turned off in the layer of a
+	// version whose build has no DLL for it.
+	NoticeDLLMissing = "dll_missing"
+)
+
+// globalLayerName is the layer of a Writing that is the global one.
+const globalLayerName = "global"
+
+// Writing is what a writing command did, and the --json document it
+// prints: the layer, what changed in it, what it already said, the
+// versions whose php.ini was regenerated, and the notices. Every list is
+// empty, never nil, so each prints as [].
+type Writing struct {
+	// Layer is "global", or the minor version whose layer changed.
+	Layer string `json:"layer"`
+	// Changed are the names the layer now says differently.
+	Changed []ChangedName `json:"changed"`
+	// Unchanged are the names the layer already said as asked.
+	Unchanged []string `json:"unchanged"`
+	// Versions are the versions whose php.ini was regenerated, sorted as
+	// numbers, and none when nothing was written.
+	Versions []RegeneratedVersion `json:"versions"`
+	// Notices are what the user should know of and no error stops.
+	Notices []Notice `json:"notices"`
+}
+
+// ChangedName is one name that a command changed in its layer.
+type ChangedName struct {
+	// Kind is KindExtension or KindSetting.
+	Kind string `json:"kind"`
+	// Name is the extension or the directive.
+	Name string `json:"name"`
+	// Value is on, off or inherit for an extension; for a setting, its
+	// value, or nil, which prints as null, when it was unset.
+	Value *string `json:"value"`
+}
+
+// RegeneratedVersion is one version whose php.ini a command regenerated.
+type RegeneratedVersion struct {
+	// Version is the minor version, like 8.5.
+	Version string `json:"version"`
+	// Written is false for a version that kept its old php.ini after a
+	// failed rename.
+	Written bool `json:"written"`
+	// Skipped are the extensions that the global layer turns on and the
+	// version lacks.
+	Skipped []string `json:"skipped"`
+}
+
+// Notice is something a writing command tells the user next to its result.
+type Notice struct {
+	// Code is NoticeDLLMissing.
+	Code string `json:"code"`
+	// Name is the extension or directive the notice is about.
+	Name string `json:"name"`
+	// Version is the minor version the notice is about.
+	Version string `json:"version"`
+}
+
+// newWriting returns the Writing of a command on the layer of version, or
+// on the global layer for "", with nothing done yet.
+func newWriting(version string) Writing {
+	layer := version
+	if layer == "" {
+		layer = globalLayerName
+	}
+
+	return Writing{
+		Layer:     layer,
+		Changed:   []ChangedName{},
+		Unchanged: []string{},
+		Versions:  []RegeneratedVersion{},
+		Notices:   []Notice{},
+	}
+}
+
+// addVersions notes the versions that result regenerated.
+func (w *Writing) addVersions(result ApplyResult) {
+	for _, version := range result.Versions {
+		skipped := make([]string, 0, len(version.Skipped))
+		for _, extension := range version.Skipped {
+			skipped = append(skipped, extension.Extension)
+		}
+
+		w.Versions = append(w.Versions, RegeneratedVersion{Version: version.Version, Written: version.Written, Skipped: skipped})
+	}
+}

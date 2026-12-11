@@ -1,0 +1,14 @@
+phpv ext enable gd turns gd on in the global layer, so every installed version that has php_gd.dll loads it. With --php 8.5, it turns gd on in the layer of that version, which must have php_gd.dll. A name that no installed version has as a DLL stops the command before it writes anything.
+
+Usage:
+  phpv ext enable <extension>... [flags]
+
+Flags:
+      --force   Overwrite a php.ini edited by hand
+
+Global flags:
+  -h, --help        Show the help of a command
+      --json        Print the result, or the error, as JSON on stdout
+      --php minor   Change the layer of this minor version, like 8.5, instead of the global layer
+      --verbose     Show the full chain of an error
+      --yes         Answer yes to every question

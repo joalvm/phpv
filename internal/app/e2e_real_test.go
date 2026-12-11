@@ -15,33 +15,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
-	"net/http"
-	"net/http/httptest"
-	"net/http/httputil"
-	"net/url"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/app"
-	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/platform"
 )
-
-// zipsVariable names the folder where the real end-to-end tests keep the
-// zips of the PHP builds between runs. Without it, nothing is cached.
-const zipsVariable = "PHPV_E2E_ZIPS"
 
 // realSettings is the [settings] table of the global layer of the real
 // end-to-end tests: one setting for each side of the spec's Rendering
@@ -70,13 +58,16 @@ type realBuild struct {
 	// built in, with no DLL in ext: phpv skips them with a notice, and
 	// php -m lists them all the same.
 	builtIn []string
+	// noGD is true for a build with no php_gd.dll in ext, which phpv
+	// skips for a layer that turns gd on.
+	noGD bool
 }
 
 // realBuilds returns what the real end-to-end tests know of the build of
 // each version they install.
 func realBuilds() map[string]realBuild {
 	return map[string]realBuild{
-		"7.4": {allErrors: 32767, builtIn: []string{"zip"}},
+		"7.4": {allErrors: 32767, builtIn: []string{"zip"}, noGD: true},
 		"8.4": {allErrors: 30719},
 		"8.5": {allErrors: 30719},
 	}
@@ -104,11 +95,7 @@ func TestRealPHP_InstallsSwitchesUpdatesAndUninstallsVersions(t *testing.T) {
 	writeRealLayer(t, root)
 
 	phpv := realPHPV(t, root, startZipCache(t))
-	patches := map[string]string{
-		"8.4": installReal(t, phpv, root, "8.4", true),
-		"8.5": installReal(t, phpv, root, "8.5", false),
-		"7.4": installReal(t, phpv, root, "7.4", false),
-	}
+	patches := installRealVersions(t, phpv, root)
 
 	assertDocument(t, phpv, []string{"use", "8.5"}, map[string]any{"minor": "8.5", "patch": patches["8.5"], "path_warning": "", "other_php": ""})
 
@@ -140,6 +127,90 @@ func TestRealPHP_InstallsSwitchesUpdatesAndUninstallsVersions(t *testing.T) {
 		map[string]any{"minor": "7.4", "patch": patches["7.4"], "active": false},
 		map[string]any{"minor": "8.5", "patch": patches["8.5"], "active": true},
 	}})
+}
+
+// TestRealPHP_ExtensionsTurnOnAndOffInTheLayersThatCarryThem does not call
+// t.Parallel: it shares the folder of cached zips with the other real
+// tests, and two of them cannot fill or tidy it at once.
+func TestRealPHP_ExtensionsTurnOnAndOffInTheLayersThatCarryThem(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "phpv José")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	installRealVersions(t, phpv, root)
+
+	assertGD(t, root, map[string]bool{"7.4": false, "8.4": false, "8.5": false})
+
+	// The global layer reaches every version, and phpv skips gd in the
+	// one that has no php_gd.dll.
+	assertDocument(t, phpv, []string{"ext", "enable", "gd"}, writingOf("global", "on", "7.4", "8.4", "8.5"))
+	assertGD(t, root, map[string]bool{"7.4": false, "8.4": true, "8.5": true})
+
+	// The layer of 8.4 turns gd off there, and in no other version.
+	assertDocument(t, phpv, []string{"ext", "disable", "gd", "--php", "8.4"}, writingOf("8.4", "off", "8.4"))
+	assertGD(t, root, map[string]bool{"7.4": false, "8.4": false, "8.5": true})
+}
+
+// installRealVersions installs 8.4, which phpv makes active, 8.5 and 7.4,
+// and returns the patch of each.
+func installRealVersions(t *testing.T, phpv func(args ...string) run, root string) map[string]string {
+	t.Helper()
+
+	return map[string]string{
+		"8.4": installReal(t, phpv, root, "8.4", true),
+		"8.5": installReal(t, phpv, root, "8.5", false),
+		"7.4": installReal(t, phpv, root, "7.4", false),
+	}
+}
+
+// writingOf returns the document of a phpv ext command that turned gd to
+// state in layer and wrote the php.ini of each of minors, which skips the
+// extensions that its build lacks as a DLL.
+func writingOf(layer, state string, minors ...string) map[string]any {
+	written := []any{}
+
+	for _, minor := range minors {
+		build := realBuilds()[minor]
+
+		names := slices.Clone(build.builtIn)
+		if build.noGD && state == "on" {
+			names = append(names, "gd")
+		}
+
+		skipped := []any{}
+		for _, name := range slices.Sorted(slices.Values(names)) {
+			skipped = append(skipped, name)
+		}
+
+		written = append(written, map[string]any{"version": minor, "written": true, "skipped": skipped})
+	}
+
+	return map[string]any{
+		"layer":     layer,
+		"changed":   []any{map[string]any{"kind": "extension", "name": "gd", "value": state}},
+		"unchanged": []any{},
+		"versions":  written,
+		"notices":   []any{},
+	}
+}
+
+// assertGD fails the test unless php -m of each PHP minor in root, with
+// its php.ini, lists gd exactly when want says so.
+func assertGD(t *testing.T, root string, want map[string]bool) {
+	t.Helper()
+
+	for minor, listed := range want {
+		folder := filepath.Join(root, "versions", minor)
+
+		modules, err := phpexec.New(filepath.Join(folder, "php.exe")).Modules(t.Context(), filepath.Join(folder, "php.ini"))
+		if err != nil {
+			t.Fatalf("php -m in %s: %v", folder, err)
+		}
+
+		if got := slices.Contains(modules, "gd"); got != listed {
+			t.Errorf("php -m of PHP %s lists gd = %t, want %t; it lists %v", minor, got, listed, modules)
+		}
+	}
 }
 
 // writeRealLayer writes the global layer of the real end-to-end tests to
@@ -357,195 +428,4 @@ func assertPHPReadsTheLayer(t *testing.T, folder, minor string) {
 			t.Errorf("PHP in %s reads %s as %q, want %q", folder, directive, got, want)
 		}
 	}
-}
-
-// zipCache is a local proxy in front of downloads.php.net. It passes
-// every request through, and keeps each zip in dir, when dir is not "",
-// so a later run reads it from there. phpv checks a zip from the cache
-// against the live sha256sum.txt all the same: the listings and the
-// checksums are never cached.
-type zipCache struct {
-	t     *testing.T
-	dir   string
-	proxy *httputil.ReverseProxy
-
-	mu   sync.Mutex
-	used map[string]bool
-	hits int
-}
-
-// startZipCache starts the proxy and returns the base URL of the PHP
-// builds behind it, as phpbuild.DownloadsURL is the base URL of the real
-// ones.
-func startZipCache(t *testing.T) string {
-	t.Helper()
-
-	upstream, err := url.Parse(phpbuild.DownloadsURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	c := &zipCache{t: t, dir: os.Getenv(zipsVariable), used: map[string]bool{}}
-	if c.dir != "" {
-		if err := os.MkdirAll(c.dir, 0o750); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	c.proxy = &httputil.ReverseProxy{
-		Rewrite: func(r *httputil.ProxyRequest) {
-			r.SetURL(&url.URL{Scheme: upstream.Scheme, Host: upstream.Host})
-		},
-		ModifyResponse: c.keep,
-	}
-
-	server := httptest.NewServer(c)
-
-	t.Cleanup(func() {
-		server.Close()
-		c.tidy()
-	})
-
-	return server.URL + upstream.Path
-}
-
-func (c *zipCache) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	name, ok := zipName(r)
-	if !ok {
-		c.proxy.ServeHTTP(w, r)
-
-		return
-	}
-
-	cached := c.cached(name)
-	if cached == "" {
-		c.t.Logf("%s comes from downloads.php.net", name)
-		c.proxy.ServeHTTP(w, r)
-
-		return
-	}
-
-	c.t.Logf("%s comes from the cache", name)
-	http.ServeFile(w, r, cached)
-}
-
-// zipName returns the name of the zip that r asks for, and whether r asks
-// for one: a GET of a plain file name that ends in .zip.
-func zipName(r *http.Request) (string, bool) {
-	name := path.Base(r.URL.Path)
-
-	return name, r.Method == http.MethodGet && filepath.Ext(name) == ".zip" && filepath.Base(name) == name
-}
-
-// cached notes that phpv asked for the zip name, and returns where the
-// cache holds it, or "" when it does not.
-func (c *zipCache) cached(name string) string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	c.used[name] = true
-
-	if c.dir == "" {
-		return ""
-	}
-
-	cached := filepath.Join(c.dir, name)
-	if info, err := os.Stat(cached); err != nil || !info.Mode().IsRegular() {
-		return ""
-	}
-
-	c.hits++
-
-	return cached
-}
-
-// keep makes the body of a whole zip from downloads.php.net go to the
-// cache too, as the proxy passes it to phpv.
-func (c *zipCache) keep(resp *http.Response) error {
-	name, ok := zipName(resp.Request)
-	if c.dir == "" || !ok || resp.StatusCode != http.StatusOK {
-		return nil
-	}
-
-	dest := filepath.Join(c.dir, name)
-
-	part, err := os.Create(dest + ".part")
-	if err != nil {
-		return fmt.Errorf("start the cached copy of %s: %w", name, err)
-	}
-
-	resp.Body = &teeBody{body: resp.Body, part: part, dest: dest, t: c.t}
-
-	return nil
-}
-
-// tidy leaves in the cache the zips of a run that passed, and only them.
-// After a failure it drops the zips that the run used instead, so one
-// that may have caused it comes from downloads.php.net next time.
-func (c *zipCache) tidy() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if c.dir == "" {
-		c.t.Logf("%s is not set, so the %d zips came from downloads.php.net", zipsVariable, len(c.used))
-
-		return
-	}
-
-	entries, err := os.ReadDir(c.dir)
-	if err != nil {
-		c.t.Errorf("read the cache of zips: %v", err)
-
-		return
-	}
-
-	for _, entry := range entries {
-		if c.used[entry.Name()] == c.t.Failed() {
-			if err := os.Remove(filepath.Join(c.dir, entry.Name())); err != nil {
-				c.t.Errorf("tidy the cache of zips: %v", err)
-			}
-		}
-	}
-
-	c.t.Logf("%d of %d zips came from the cache in %s", c.hits, len(c.used), c.dir)
-}
-
-// teeBody writes a zip to part as the proxy reads it, and renames part to
-// dest once the whole zip arrived. A cut zip leaves nothing behind.
-type teeBody struct {
-	body  io.ReadCloser
-	part  *os.File
-	dest  string
-	t     *testing.T
-	whole bool
-	err   error
-}
-
-func (b *teeBody) Read(p []byte) (int, error) {
-	n, err := b.body.Read(p)
-	if n > 0 && b.err == nil {
-		_, b.err = b.part.Write(p[:n])
-	}
-
-	if errors.Is(err, io.EOF) {
-		b.whole = true
-	}
-
-	return n, err
-}
-
-func (b *teeBody) Close() error {
-	err := errors.Join(b.body.Close(), b.part.Close())
-
-	if b.whole && b.err == nil && err == nil {
-		err = os.Rename(b.part.Name(), b.dest)
-	} else {
-		err = errors.Join(err, b.err, os.Remove(b.part.Name()))
-	}
-
-	if err != nil {
-		b.t.Errorf("keep %s in the cache of zips: %v", filepath.Base(b.dest), err)
-	}
-
-	return err
 }

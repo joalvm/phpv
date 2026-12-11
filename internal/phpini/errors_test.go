@@ -83,6 +83,16 @@ func TestApplyErrors_NameTheVersionsAndTheCause(t *testing.T) {
 			want: "the new php.ini of 8.5 fails its startup check: " + startup.Error(),
 		},
 		{
+			name: "name",
+			err:  &NameError{Name: "g d"},
+			want: `name "g d" has something other than letters, digits, _, . and -`,
+		},
+		{
+			name: "unknown_extension",
+			err:  &UnknownExtensionError{Name: "nosuch"},
+			want: "no installed version has php_nosuch.dll",
+		},
+		{
 			name: "rename",
 			err:  &RenameError{Versions: []string{"8.4", "8.5"}, Err: renames},
 			want: "versions 8.4, 8.5 kept their old php.ini: access denied",

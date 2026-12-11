@@ -103,9 +103,10 @@ func TestUpdate_StopsOnAPHPIniEditedByHandUntilForced(t *testing.T) {
 
 	update := []string{"update"}
 	assertOutput(t, update, m.run(update...),
-		failed(1, "phpv: someone edited the php.ini of PHP 8.5 by hand. Run the command again with --force to overwrite the edits.\n"))
+		failed(1, "phpv: someone edited the php.ini of PHP 8.5 by hand. "+
+			"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
 	assertJSON(t, m, update, 1, errorJSON("php_ini_edited", "someone edited the php.ini of PHP 8.5 by hand",
-		"Run the command again with --force to overwrite the edits"))
+		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
 
 	// Nothing was downloaded: every version keeps its patch.
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.12\n"))
