@@ -21,9 +21,6 @@
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
 
-    # Windows PowerShell 5.1 does not ask for TLS 1.2, which GitHub needs.
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-
     # The architecture of the machine, not of this shell: a 32-bit shell on
     # 64-bit Windows says x86 in PROCESSOR_ARCHITECTURE and gives the machine's
     # in PROCESSOR_ARCHITEW6432.
@@ -52,6 +49,25 @@
         $phpvHome = Join-Path $env:LOCALAPPDATA 'phpv'
     }
 
+    # Windows holds a file for a moment while a virus scanner reads it, and
+    # refuses to move it meanwhile. A move that fails is tried again for about
+    # a second and a half before it counts as failed, and then it throws its
+    # error.
+    function Move-Retried($from, $to, [switch]$Force) {
+        for ($try = 1; ; $try++) {
+            try {
+                Move-Item -LiteralPath $from -Destination $to -Force:$Force
+                return
+            }
+            catch {
+                if ($try -ge 10) {
+                    throw
+                }
+                Start-Sleep -Milliseconds 150
+            }
+        }
+    }
+
     function Save-Download($url, $path) {
         try {
             Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $path
@@ -66,7 +82,18 @@
     $work = Join-Path ([IO.Path]::GetTempPath()) ('phpv-install-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $work | Out-Null
 
+    # Windows PowerShell 5.1 may not ask for TLS 1.2, which GitHub needs, so it
+    # is added to the protocols the shell allows, and the setting of the
+    # caller comes back at the end. A shell on SystemDefault lets the system
+    # choose, TLS 1.2 and later included: it stays as it is, since adding to it
+    # would pin the shell to TLS 1.2 alone.
+    $protocols = [Net.ServicePointManager]::SecurityProtocol
+
     try {
+        if ($protocols -ne [Net.SecurityProtocolType]::SystemDefault) {
+            [Net.ServicePointManager]::SecurityProtocol = $protocols -bor [Net.SecurityProtocolType]::Tls12
+        }
+
         $sums = Join-Path $work 'checksums.txt'
         Save-Download "$releases/latest/download/checksums.txt" $sums
 
@@ -109,18 +136,38 @@
         Copy-Item -LiteralPath $source -Destination $fresh
 
         try {
-            try {
-                Move-Item -LiteralPath $fresh -Destination $target -Force
+            if (-not (Test-Path -LiteralPath $target)) {
+                Move-Retried $fresh $target
             }
-            catch {
-                if (-not (Test-Path -LiteralPath $target)) {
-                    throw
+            else {
+                try {
+                    Move-Retried $fresh $target -Force
                 }
+                catch {
+                    # Windows does not let a phpv.exe that runs be overwritten,
+                    # but lets it be renamed. The next phpv command deletes
+                    # the old file. Until the new file is in place, the old
+                    # one is not touched, and it comes back if the new one
+                    # cannot take its place.
+                    $old = "$target.old"
+                    Move-Retried $target $old -Force
 
-                # Windows does not let a phpv.exe that runs be overwritten, but
-                # lets it be renamed. The next phpv command deletes the old file.
-                Move-Item -LiteralPath $target -Destination "$target.old" -Force
-                Move-Item -LiteralPath $fresh -Destination $target
+                    try {
+                        Move-Retried $fresh $target
+                    }
+                    catch {
+                        $failure = $_
+
+                        try {
+                            Move-Retried $old $target -Force
+                        }
+                        catch {
+                            throw "phpv.exe could not be replaced, and the old one could not be put back: it is at $old. Rename it to phpv.exe. $($failure.Exception.Message)"
+                        }
+
+                        throw $failure
+                    }
+                }
             }
         }
         finally {
@@ -135,6 +182,7 @@
         }
     }
     finally {
+        [Net.ServicePointManager]::SecurityProtocol = $protocols
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

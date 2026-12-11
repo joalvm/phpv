@@ -21,11 +21,14 @@ import (
 // then lines that tell how it ended and what it left in the shell. A script
 // that fails must throw, so the catch sees it and the shell goes on. A script
 // that calls exit ends the shell before AFTER-SCRIPT.
-const wrapper = `try { Invoke-Expression ([IO.File]::ReadAllText($env:PHPV_TEST_SCRIPT)); 'RESULT: ok' } ` +
+const wrapper = wrapperBody + `exit 0`
+
+// wrapperBody is the wrapper up to its exit, so a test that adds lines to
+// what the shell prints puts them before it.
+const wrapperBody = `try { Invoke-Expression ([IO.File]::ReadAllText($env:PHPV_TEST_SCRIPT)); 'RESULT: ok' } ` +
 	`catch { 'RESULT: failed: ' + $_.Exception.Message }; ` +
 	`'AFTER-SCRIPT'; 'EAP=' + $ErrorActionPreference; ` +
-	`'LEAK=' + @(Get-Variable machine,arch,releases,phpvHome,work,target,bin -ErrorAction SilentlyContinue).Count; ` +
-	`exit 0`
+	`'LEAK=' + @(Get-Variable machine,arch,releases,phpvHome,work,target,bin -ErrorAction SilentlyContinue).Count; `
 
 // managed lists the variables a scenario decides, in capitals. The shell of a
 // test never inherits them from the machine that runs the tests. PSModulePath
@@ -36,6 +39,8 @@ func managed() []string {
 		"PSMODULEPATH", "PHPV_HOME", "PHPV_RELEASES_URL", "LOCALAPPDATA", "TEMP", "TMP",
 		"PROCESSOR_ARCHITECTURE", "PROCESSOR_ARCHITEW6432", "NO_PROXY",
 		"PHPV_TEST_SCRIPT", "PHPV_STANDIN_LOG", "PHPV_STANDIN_EXIT",
+		"PHPV_TEST_FAIL_FRESH", "PHPV_TEST_FAIL_ASIDE", "PHPV_TEST_FAIL_TARGET", "PHPV_TEST_FAIL_OLD",
+		"PHPV_TEST_TLS",
 	}
 }
 
@@ -131,7 +136,9 @@ type scenario struct {
 	release selfupdatetest.Release
 	server  *selfupdatetest.Server
 
-	// home is the phpv folder PHPV_HOME names, which may not exist yet.
+	// home is the phpv folder PHPV_HOME names, which may not exist yet. Like
+	// every folder of a scenario, its name holds a space and letters beyond
+	// ASCII, as a user's folder may.
 	home string
 
 	// temp is the temporary folder of the shell. The script must leave
@@ -163,9 +170,9 @@ func newScenario(t *testing.T, sh shell, zips map[string][]byte) *scenario {
 		shell:   sh,
 		release: release,
 		server:  server,
-		home:    filepath.Join(root, "home"),
-		temp:    filepath.Join(root, "temp"),
-		log:     filepath.Join(root, "standin.log"),
+		home:    filepath.Join(root, "mi home ñandú"),
+		temp:    filepath.Join(root, "mi temp ñandú"),
+		log:     filepath.Join(root, "mi standin ñandú.log"),
 	}
 
 	if err := os.Mkdir(s.temp, 0o700); err != nil {
@@ -175,7 +182,7 @@ func newScenario(t *testing.T, sh shell, zips map[string][]byte) *scenario {
 	s.env = map[string]string{
 		"PHPV_HOME":              s.home,
 		"PHPV_RELEASES_URL":      server.URL,
-		"LOCALAPPDATA":           filepath.Join(root, "local"),
+		"LOCALAPPDATA":           filepath.Join(root, "mi local ñandú"),
 		"TEMP":                   s.temp,
 		"TMP":                    s.temp,
 		"PROCESSOR_ARCHITECTURE": "AMD64",
