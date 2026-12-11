@@ -23,7 +23,9 @@ type DirectiveRequest struct {
 //
 // A layer that already holds the value is left as it is. The php.ini of a
 // version that the layers now render differently, as a rename that failed
-// leaves it, is still regenerated; the ones that match are not touched.
+// leaves it, or that the version lacks, is still regenerated; the ones that
+// match are not touched. A php.ini that was edited by hand is regenerated
+// only with Force.
 // Before it writes, it asks the PHP of each version that the
 // layer reaches which directives it knows. When at least one version is
 // installed and none knows the directive, the Writing carries a
@@ -44,8 +46,8 @@ func (s *Service) SetDirective(ctx context.Context, req DirectiveRequest) (Writi
 // UnsetDirective takes the directive of req out of its layer, so it
 // inherits from a weaker layer, and regenerates the php.ini of every
 // version the layer reaches. A layer that lacks the directive is left as it
-// is, and only the php.ini that the layers render differently are
-// regenerated, as SetDirective does.
+// is, and only the php.ini that the layers render differently, or that a
+// version lacks, are regenerated, as SetDirective does.
 func (s *Service) UnsetDirective(ctx context.Context, req DirectiveRequest) (Writing, error) {
 	if !namePattern.MatchString(req.Directive) {
 		return Writing{}, &NameError{Name: req.Directive}
@@ -90,7 +92,7 @@ func (s *Service) changeDirective(ctx context.Context, req DirectiveRequest, val
 	if saysDirective(layer, req.Directive, value) {
 		writing.Unchanged = append(writing.Unchanged, req.Directive)
 
-		return s.refreshed(ctx, writing, req.Version)
+		return s.refreshed(ctx, writing, req.Version, req.Force)
 	}
 
 	writing.Changed = append(writing.Changed, ChangedName{Kind: KindSetting, Name: req.Directive, Value: value})

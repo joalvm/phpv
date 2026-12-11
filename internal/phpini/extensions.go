@@ -38,9 +38,10 @@ type ExtensionRequest struct {
 // SetExtensions puts the extensions of req in its state in its layer, and
 // regenerates the php.ini of every version the layer reaches, in one
 // change: the names that the layer already says that way are left out, and
-// when every name is, it writes nothing and regenerates nothing. It holds
-// the lock of the phpv folder from the first read of the layer to the last
-// write.
+// when every name is, the layer is not written, and only the php.ini that
+// the layers render differently, or that a version lacks, are regenerated.
+// It holds the lock of the phpv folder from the first read of the layer to
+// the last write.
 //
 // Turning an extension on, while a version is installed, needs a DLL for
 // it in some installed version, or SetExtensions returns an
@@ -92,7 +93,7 @@ func (s *Service) setExtensions(ctx context.Context, req ExtensionRequest, names
 	}
 
 	if len(edits) == 0 {
-		return s.refreshed(ctx, writing, req.Version)
+		return s.refreshed(ctx, writing, req.Version, req.Force)
 	}
 
 	if req.State == ExtensionOff && req.Version != "" {

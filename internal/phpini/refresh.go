@@ -11,8 +11,8 @@ import (
 
 // refreshed returns writing with the versions that refresh regenerated,
 // for a command whose names the layer already says as asked.
-func (s *Service) refreshed(ctx context.Context, writing Writing, version string) (Writing, error) {
-	result, err := s.refresh(ctx, version)
+func (s *Service) refreshed(ctx context.Context, writing Writing, version string, force bool) (Writing, error) {
+	result, err := s.refresh(ctx, version, force)
 	writing.addVersions(result)
 
 	return writing, err
@@ -23,33 +23,34 @@ func (s *Service) refreshed(ctx context.Context, writing Writing, version string
 // running the same command again must leave each php.ini as the layers
 // say, even when the command has no name left to change. It regenerates,
 // with every step of Writing safely, each version that the layer of
-// version reaches whose php.ini phpv generated and whose text differs
-// from what the layers render now. A php.ini that matches is not checked
-// with PHP and not written, so a run that changes nothing starts no PHP.
-// A php.ini that someone edited by hand, or that has no phpv-hash line,
-// and a version without a php.ini stay as they are, as they do when
-// nothing changes.
-func (s *Service) refresh(ctx context.Context, version string) (ApplyResult, error) {
+// version reaches whose php.ini differs from what the layers render now,
+// and each one that has no php.ini, which has no edit to lose. A php.ini
+// that matches is not checked with PHP and not written, so a run that
+// changes nothing starts no PHP. A php.ini that someone edited by hand, or
+// that has no phpv-hash line, is regenerated only when force asks to
+// overwrite it, as a run that changes a name does; otherwise it stays as
+// it is, with no error.
+func (s *Service) refresh(ctx context.Context, version string, force bool) (ApplyResult, error) {
 	_, versions, err := s.target(version)
 	if err != nil {
 		return ApplyResult{}, err
 	}
 
-	stale, err := s.staleVersions(versions)
+	stale, err := s.staleVersions(versions, force)
 	if err != nil || len(stale) == 0 {
 		return ApplyResult{}, err
 	}
 
-	return s.apply(ctx, Change{Version: version}, ApplyOptions{only: stale})
+	return s.apply(ctx, Change{Version: version}, ApplyOptions{Force: force, only: stale})
 }
 
-// staleVersions returns the versions among versions whose php.ini phpv
-// generated and the layers now render differently.
-func (s *Service) staleVersions(versions []build) ([]build, error) {
+// staleVersions returns the versions among versions that refresh
+// regenerates.
+func (s *Service) staleVersions(versions []build, force bool) ([]build, error) {
 	var stale []build
 
 	for _, b := range versions {
-		differs, err := s.differsFromLayers(b)
+		differs, err := s.differsFromLayers(b, force)
 		if err != nil {
 			return nil, err
 		}
@@ -62,12 +63,14 @@ func (s *Service) staleVersions(versions []build) ([]build, error) {
 	return stale, nil
 }
 
-// differsFromLayers reports whether the php.ini of b is a file that phpv
-// generated and that is not what the layers render now. It runs no PHP.
-func (s *Service) differsFromLayers(b build) (bool, error) {
+// differsFromLayers reports whether refresh regenerates the php.ini of b:
+// it has none, or it is a file that phpv generated and that is not what the
+// layers render now, or it is one that phpv did not generate and force
+// overwrites it. It runs no PHP.
+func (s *Service) differsFromLayers(b build, force bool) (bool, error) {
 	text, err := os.ReadFile(b.iniPath())
 	if errors.Is(err, fs.ErrNotExist) {
-		return false, nil
+		return true, nil
 	}
 
 	if err != nil {
@@ -75,7 +78,7 @@ func (s *Service) differsFromLayers(b build) (bool, error) {
 	}
 
 	if Edited(text) {
-		return false, nil
+		return force, nil
 	}
 
 	global, version, err := s.readLayers(b.minor)

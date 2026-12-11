@@ -46,8 +46,8 @@ func TestIniCommands_PrintEachResultInTheUsersLanguage(t *testing.T) {
 					"porque una extensión que aún no está activa puede añadirla.\n"),
 		},
 		{
-			name: "unset_a_directive_the_layer_lacks", lang: "en", args: []string{"ini", "unset", "memory_limit"},
-			want: ran("memory_limit: unchanged in the global layer\n", ""),
+			name: "unset_a_directive_the_layer_lacks_with_no_php_ini", lang: "en", args: []string{"ini", "unset", "memory_limit"},
+			want: ran("memory_limit: unchanged in the global layer\nphp.ini regenerated: 8.4, 8.5\n", ""),
 		},
 		{
 			name: "get_from_the_base", lang: "en", args: []string{"ini", "get", "memory_limit", "--php", "8.5"},

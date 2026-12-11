@@ -66,10 +66,17 @@ func TestExtCommands_PrintEachChangeAndTheVersionsRegenerated(t *testing.T) {
 			want:   ran("gd: inherits again in the global layer\nphp.ini regenerated: 8.4, 8.5\n", ""),
 		},
 		{
-			name: "reset_what_the_layer_lacks",
+			name:   "reset_what_the_layer_lacks",
+			lang:   "en",
+			before: [][]string{{"ini", "set", "memory_limit", "512M"}},
+			args:   []string{"ext", "reset", "gd"},
+			want:   ran("gd: unchanged in the global layer\n", ""),
+		},
+		{
+			name: "reset_what_the_layer_lacks_with_no_php_ini",
 			lang: "en",
 			args: []string{"ext", "reset", "gd"},
-			want: ran("gd: unchanged in the global layer\n", ""),
+			want: ran("gd: unchanged in the global layer\nphp.ini regenerated: 8.4, 8.5\n", ""),
 		},
 		{
 			name:   "one_change_and_one_unchanged_name",
