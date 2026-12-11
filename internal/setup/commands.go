@@ -36,6 +36,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *userEnvError) console.UserError {
 			return userError("user_env_failed", []any{e.value})
 		}),
+		console.Typed(func(e *editedError) console.UserError {
+			return userError("php_ini_edited", []any{strings.Join(e.versions(), ", ")})
+		}),
 	}
 }
 

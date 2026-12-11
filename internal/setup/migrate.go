@@ -49,6 +49,10 @@ func (s *Service) migrate(ctx context.Context, env platform.UserEnv, result *Res
 	}
 
 	migrated, err := phpini.New(s.home).Migrate(ctx)
+	if edited, ok := errors.AsType[*phpini.EditedError](err); ok {
+		return &editedError{edited: edited}
+	}
+
 	if err != nil {
 		return err
 	}

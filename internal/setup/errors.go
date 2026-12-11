@@ -3,6 +3,8 @@ package setup
 import (
 	"errors"
 	"fmt"
+
+	"github.com/joalvm/phpv/internal/phpini"
 )
 
 // errIncomplete reports a Service that lacks what only the program that
@@ -27,4 +29,27 @@ func (e *userEnvError) Error() string {
 // Unwrap returns the error of the registry.
 func (e *userEnvError) Unwrap() error {
 	return e.err
+}
+
+// editedError reports a migration that a php.ini edited by hand stops. It
+// holds the *phpini.EditedError as a field and never unwraps to it: the
+// table of phpini maps that error to a hint that offers --force, a flag that
+// phpv setup lacks, so phpv setup maps this one itself.
+type editedError struct {
+	edited *phpini.EditedError
+}
+
+// Error is the message of the error of phpini.
+func (e *editedError) Error() string {
+	return e.edited.Error()
+}
+
+// versions returns the minor versions whose php.ini was edited, in order.
+func (e *editedError) versions() []string {
+	versions := make([]string, 0, len(e.edited.Files))
+	for _, file := range e.edited.Files {
+		versions = append(versions, file.Version)
+	}
+
+	return versions
 }

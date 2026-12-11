@@ -3,6 +3,7 @@ package setup
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 )
 
 // commandRun is one run of phpv setup.
@@ -86,5 +88,51 @@ func TestCommands_AServiceWithoutWhatTheProgramGivesIsAnUnexpectedError(t *testi
 	got := runCommand(t, i18n.English, service, "setup", "--json")
 	if got.code != 1 || got.stderr != "" || !strings.Contains(got.stdout, `"code": "unexpected"`) {
 		t.Errorf("phpv setup --json without the user environment = %+v, want exit 1 and the error unexpected", got)
+	}
+}
+
+func TestErrorTable_AnEditedPHPIniOfAMigrationHintsAtIniImportAndNeverAtForce(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		lang i18n.Lang
+		want string
+	}{
+		{lang: i18n.English, want: "phpv: someone edited the php.ini of PHP 8.4, 8.5 by hand. Keep the edits with phpv ini import, then run phpv setup again.\n"},
+		{lang: i18n.Lang("es"), want: "phpv: alguien editó a mano el php.ini de PHP 8.4, 8.5. Conserva las ediciones con phpv ini import y luego ejecuta phpv setup de nuevo.\n"},
+	}
+
+	for _, tc := range tests {
+		t.Run(string(tc.lang), func(t *testing.T) {
+			t.Parallel()
+
+			translator, err := i18n.New(tc.lang)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			var stdout, stderr bytes.Buffer
+
+			out := console.New(console.Options{Stdout: &stdout, Stderr: &stderr, Stdin: strings.NewReader(""), Translator: translator})
+			edited := &editedError{edited: &phpini.EditedError{Files: []phpini.EditedFile{{Version: "8.4"}, {Version: "8.5"}}}}
+
+			if code := out.Report(fmt.Errorf("migrate: %w", edited), ErrorTable()); code != 1 || stderr.String() != tc.want || stdout.Len() != 0 {
+				t.Errorf("Report(an edited php.ini) = exit %d, stderr %q, stdout %q, want exit 1 and stderr %q", code, stderr.String(), stdout.String(), tc.want)
+			}
+		})
+	}
+}
+
+func TestEditedError_DoesNotUnwrapToTheErrorThatOffersForce(t *testing.T) {
+	t.Parallel()
+
+	var err error = &editedError{edited: &phpini.EditedError{Files: []phpini.EditedFile{{Version: "8.4", Path: "php.ini"}}}}
+
+	if _, ok := errors.AsType[*phpini.EditedError](err); ok {
+		t.Errorf("errors.As(an edited error of setup, *phpini.EditedError) = true, want false: the table of phpini would map it and hint at --force")
+	}
+
+	if want := "php.ini edited by hand: 8.4 (php.ini)"; err.Error() != want {
+		t.Errorf("Error() = %q, want %q", err.Error(), want)
 	}
 }

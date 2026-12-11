@@ -40,3 +40,8 @@ old_script = "The old PowerShell phpv is still in %s. phpv no longer uses it, an
 # write: PATH or PHPV_HOME.
 user_env_failed = "could not read or write %s in the user environment"
 user_env_failed_hint = "Check that no policy or program blocks the registry of your user, then run phpv setup again"
+
+# %s is each minor version whose php.ini was edited by hand, like 8.4, 8.5.
+# The hint offers phpv ini import and not --force, which phpv setup lacks.
+php_ini_edited = "someone edited the php.ini of PHP %s by hand"
+php_ini_edited_hint = "Keep the edits with phpv ini import, then run phpv setup again"

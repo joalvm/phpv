@@ -1,0 +1,1 @@
+phpv: alguien editó a mano el php.ini de PHP 8.5. Conserva las ediciones con phpv ini import y luego ejecuta phpv setup de nuevo.
