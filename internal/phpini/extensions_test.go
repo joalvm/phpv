@@ -268,6 +268,39 @@ func TestSetExtensions_ADisabledExtensionThatItsVersionLacksGetsANotice(t *testi
 	}
 }
 
+func TestSetExtensions_AGlobalDisableWritesFalseWithNoNoticeForAnExtensionNoVersionHas(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+
+	// No version has php_nothing.dll, so 8.4, the first one, lacks it too:
+	// only a disable for one version tells that its DLL is missing.
+	got := setExtensionsOK(t, s, extensionRequest(ExtensionOff, "", "nothing"))
+
+	want := Writing{
+		Layer:     "global",
+		Changed:   []ChangedName{changedExtension("nothing", "off")},
+		Unchanged: []string{},
+		Versions:  regenerated("8.4", "8.5"),
+		Notices:   []Notice{},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("SetExtensions(disable nothing) document (-want +got):\n%s", diff)
+	}
+
+	global, err := ReadLayer(h.GlobalLayerPath())
+	if err != nil || global.Extensions["nothing"] || !hasKey(global.Extensions, "nothing") {
+		t.Errorf("global layer = %v, %v, want nothing off", global, err)
+	}
+}
+
+// hasKey reports whether m holds key.
+func hasKey(m map[string]bool, key string) bool {
+	_, ok := m[key]
+
+	return ok
+}
+
 func TestSetExtensions_AZendExtensionLoadsWithZendExtensionAndASkipIsReported(t *testing.T) {
 	t.Parallel()
 
