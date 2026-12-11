@@ -187,3 +187,80 @@ func TestIniImport_PrintsItsHelpInSpanish(t *testing.T) {
 
 	assertGolden(t, got.stdout)
 }
+
+// machineWithAnExtensionWithoutItsDLL returns an extMachine whose php.ini
+// of 8.5, which has no php_opcache.dll, loads opcache and an extension
+// that no version has, and sets display_errors.
+func machineWithAnExtensionWithoutItsDLL(t *testing.T) machine {
+	t.Helper()
+
+	m := extMachine(t)
+
+	text := m.iniOf(t, "8.5") + "zend_extension=opcache\nextension=nothing\ndisplay_errors = Off\n"
+	if err := os.WriteFile(filepath.Join(m.version("8.5"), "php.ini"), []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return m
+}
+
+func TestIniImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		lang string
+		want string
+	}{
+		{
+			name: "english",
+			want: "moved into the layer of PHP 8.5: display_errors = \"Off\"\n" +
+				"left out of the layer of PHP 8.5: nothing, an extension whose DLL this version does not have\n" +
+				"left out of the layer of PHP 8.5: opcache, an extension whose DLL this version does not have\n",
+		},
+		{
+			name: "spanish",
+			lang: "es",
+			want: "movido a la capa de PHP 8.5: display_errors = \"Off\"\n" +
+				"fuera de la capa de PHP 8.5: nothing, una extensión cuya DLL esta versión no tiene\n" +
+				"fuera de la capa de PHP 8.5: opcache, una extensión cuya DLL esta versión no tiene\n",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := machineWithAnExtensionWithoutItsDLL(t)
+
+			if tc.lang != "" {
+				m = m.in(tc.lang)
+			}
+
+			got := m.run("ini", "import")
+			backup := filepath.Join(m.version("8.5"), "php.ini.phpv-bak")
+
+			if got.code != 0 || got.stderr != "" || !strings.HasPrefix(got.stdout, tc.want) || !strings.Contains(got.stdout, backup) {
+				t.Errorf("phpv ini import = exit %d, stdout %q, stderr %q, want exit 0 and the lines %q, then the backup %s",
+					got.code, got.stdout, got.stderr, tc.want, backup)
+			}
+
+			if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "opcache") || strings.Contains(ini, "nothing") || !strings.Contains(ini, "\ndisplay_errors = Off\n") {
+				t.Errorf("the php.ini of 8.5 after phpv ini import = %q, want display_errors and no extension that has no DLL", ini)
+			}
+		})
+	}
+}
+
+func TestIniImport_PrintsAnExtensionWithoutItsDLLInItsDocument(t *testing.T) {
+	t.Parallel()
+
+	m := machineWithAnExtensionWithoutItsDLL(t)
+
+	got := m.run("ini", "import", "--json")
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv ini import --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, m.withoutRoot(got.stdout))
+}

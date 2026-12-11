@@ -26,6 +26,10 @@ const (
 	LeftOutValue LeftOutReason = "value"
 	// LeftOutName is a name that the layer format refuses.
 	LeftOutName LeftOutReason = "name"
+	// LeftOutDLLMissing is an extension, loaded by name, whose DLL the
+	// version does not have in its ext folder: PHP could not load it, and
+	// a layer cannot turn it on.
+	LeftOutDLLMissing LeftOutReason = "dll_missing"
 )
 
 // LeftOut is one entry of a hand-edited php.ini that stays out of the
@@ -51,11 +55,12 @@ type iniDiff struct {
 // the php.ini that phpv renders from the layers, does not (Import, steps 2
 // and 3): a new or changed directive with its value, an extension that
 // appears as on and one that disappears as off. A directive that
-// disappears, and every entry that no layer can hold, stay out.
-func diffIni(current, rendered iniFile) iniDiff {
+// disappears, and every entry that no layer can hold, stay out. dlls are
+// the extensions that the version has in its ext folder.
+func diffIni(current, rendered iniFile, dlls map[string]extensionKind) iniDiff {
 	diff := iniDiff{imported: []ChangedName{}, leftOut: []LeftOut{}}
 
-	diff.diffExtensions(current, rendered)
+	diff.diffExtensions(current, rendered, dlls)
 	diff.diffDirectives(current, rendered)
 	diff.diffPaths(current, rendered)
 	diff.diffConditional(current, rendered)
@@ -66,22 +71,40 @@ func diffIni(current, rendered iniFile) iniDiff {
 }
 
 // diffExtensions notes the extensions that current loads and rendered does
-// not, and the other way round.
-func (d *iniDiff) diffExtensions(current, rendered iniFile) {
+// not, and the other way round. dlls are the extensions that the version
+// has: one that appears with no DLL stays out.
+func (d *iniDiff) diffExtensions(current, rendered iniFile, dlls map[string]extensionKind) {
 	for _, name := range unionNames(current.extensions, rendered.extensions) {
 		now := current.extensions[name]
 		if now == rendered.extensions[name] {
 			continue
 		}
 
-		if !namePattern.MatchString(name) {
-			d.leftOut = append(d.leftOut, LeftOut{Name: name, Reason: LeftOutName})
+		if reason := extensionLeftOut(name, now, dlls); reason != "" {
+			d.leftOut = append(d.leftOut, LeftOut{Name: name, Reason: reason})
 
 			continue
 		}
 
 		d.imported = append(d.imported, ChangedName{Kind: KindExtension, Name: name, Value: new(extensionState(now, true))})
 	}
+}
+
+// extensionLeftOut returns why the extension name, which differs, stays
+// out of the layer, or "" when it goes in. loaded is true for an extension
+// that the php.ini loads and false for one that it dropped, and dlls are
+// the extensions that the version has.
+func extensionLeftOut(name string, loaded bool, dlls map[string]extensionKind) LeftOutReason {
+	_, hasDLL := dlls[name]
+
+	switch {
+	case !namePattern.MatchString(name):
+		return LeftOutName
+	case loaded && !hasDLL:
+		return LeftOutDLLMissing
+	}
+
+	return ""
 }
 
 // diffDirectives notes the directives whose value differs between current

@@ -13,10 +13,11 @@ func TestDiffIni_SaysWhatTheCurrentPHPIniAddsToTheRenderedOne(t *testing.T) {
 		name         string
 		current      string
 		rendered     string
+		dlls         map[string]extensionKind
 		wantImported []ChangedName
 		wantLeftOut  []LeftOut
 	}{
-		{name: "equal_files", current: "a = 1\nextension=gd\n", rendered: "a = 1\nextension=gd\n"},
+		{name: "equal_files", current: "a = 1\nextension=gd\n", rendered: "a = 1\nextension=gd\n", dlls: map[string]extensionKind{"gd": normalExtension}},
 		{
 			name:         "a_new_directive_and_a_changed_one",
 			current:      "a = 1\nb = 3\n",
@@ -27,13 +28,33 @@ func TestDiffIni_SaysWhatTheCurrentPHPIniAddsToTheRenderedOne(t *testing.T) {
 			name:         "an_extension_that_appears_and_one_that_disappears",
 			current:      "extension=gd\n",
 			rendered:     "extension=zip\n",
+			dlls:         map[string]extensionKind{"gd": normalExtension, "zip": normalExtension},
 			wantImported: []ChangedName{{Kind: KindExtension, Name: "gd", Value: new("on")}, {Kind: KindExtension, Name: "zip", Value: new("off")}},
 		},
 		{
 			name:         "two_names_for_one_extension_are_no_difference",
 			current:      "extension=php_gd.dll\n",
 			rendered:     "extension=gd\n",
+			dlls:         map[string]extensionKind{"gd": normalExtension},
 			wantImported: nil,
+		},
+		{
+			name:         "an_extension_that_appears_with_its_dll_in_each_kind",
+			current:      "extension=gd\nzend_extension=opcache\n",
+			dlls:         map[string]extensionKind{"gd": normalExtension, "opcache": zendExtension},
+			wantImported: []ChangedName{{Kind: KindExtension, Name: "gd", Value: new("on")}, {Kind: KindExtension, Name: "opcache", Value: new("on")}},
+		},
+		{
+			name:         "an_extension_that_appears_with_no_dll_in_each_form",
+			current:      "extension=gd\nzend_extension=opcache\nextension=php_zip.dll\n",
+			dlls:         map[string]extensionKind{"zip": normalExtension},
+			wantLeftOut:  []LeftOut{{Name: "gd", Reason: LeftOutDLLMissing}, {Name: "opcache", Reason: LeftOutDLLMissing}},
+			wantImported: []ChangedName{{Kind: KindExtension, Name: "zip", Value: new("on")}},
+		},
+		{
+			name:         "an_extension_that_disappears_needs_no_dll",
+			rendered:     "extension=gd\n",
+			wantImported: []ChangedName{{Kind: KindExtension, Name: "gd", Value: new("off")}},
 		},
 		{
 			name:        "an_extension_name_the_layer_refuses",
@@ -86,7 +107,7 @@ func TestDiffIni_SaysWhatTheCurrentPHPIniAddsToTheRenderedOne(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := diffIni(readIni([]byte(tc.current)), readIni([]byte(tc.rendered)))
+			got := diffIni(readIni([]byte(tc.current)), readIni([]byte(tc.rendered)), tc.dlls)
 
 			if len(got.imported) == 0 && len(tc.wantImported) == 0 {
 				got.imported = nil

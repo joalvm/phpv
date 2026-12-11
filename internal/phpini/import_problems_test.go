@@ -126,22 +126,34 @@ func TestImport_ChecksEveryPHPIniBeforeWritingAny(t *testing.T) {
 	}
 }
 
-func TestImport_StopsAtAnExtensionWithoutItsDLL(t *testing.T) {
+func TestImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
 	applyOK(t, s, memoryLimit(), ApplyOptions{})
-	handEdit(t, h, "8.5", appendLines("extension=nothing\n"))
 
-	before := snapshot(t, h.Root())
+	// 8.5 has no php_opcache.dll and no php_nothing.dll, and its php.ini
+	// loads both, as a user can, one with each line.
+	handEdit(t, h, "8.5", appendLines("zend_extension=opcache\nextension=nothing\ndisplay_errors = Off\n"))
 
-	_, err := s.Import(t.Context(), ImportRequest{})
-	if _, ok := errors.AsType[*MissingDLLError](err); !ok {
-		t.Fatalf("Import(everything) error = %v, want a *MissingDLLError", err)
+	got := importOK(t, s, "")
+
+	backup := backupOf(t, h, "8.5")
+	want := ImportResult{Versions: []ImportedVersion{{
+		Version:  "8.5",
+		Imported: []ChangedName{{Kind: KindSetting, Name: "display_errors", Value: new("Off")}},
+		LeftOut:  []LeftOut{{Name: "nothing", Reason: LeftOutDLLMissing}, {Name: "opcache", Reason: LeftOutDLLMissing}},
+		Backup:   &backup,
+		Written:  true,
+	}}}
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Import(everything) result (-want +got):\n%s", diff)
 	}
 
-	if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
-		t.Errorf("Import(everything) changed the files (-before +after):\n%s", diff)
+	file := readIni(readFile(t, iniPath(t, h, "8.5")))
+	if Edited(readFile(t, iniPath(t, h, "8.5"))) || file.extensions["opcache"] || file.extensions["nothing"] || file.directives["display_errors"] != "Off" {
+		t.Errorf("php.ini of 8.5 after Import = %+v, want it written by phpv with display_errors and no extension that has no DLL", file)
 	}
 }
 

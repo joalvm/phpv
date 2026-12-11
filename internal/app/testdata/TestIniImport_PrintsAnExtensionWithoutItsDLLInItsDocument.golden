@@ -1,0 +1,26 @@
+{
+  "versions": [
+    {
+      "version": "8.5",
+      "imported": [
+        {
+          "kind": "setting",
+          "name": "display_errors",
+          "value": "Off"
+        }
+      ],
+      "left_out": [
+        {
+          "name": "nothing",
+          "reason": "dll_missing"
+        },
+        {
+          "name": "opcache",
+          "reason": "dll_missing"
+        }
+      ],
+      "backup": "<root>/versions/8.5/php.ini.phpv-bak",
+      "written": true
+    }
+  ]
+}

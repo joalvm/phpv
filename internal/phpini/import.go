@@ -207,12 +207,17 @@ func (s *Service) diffTarget(target importTarget, global Layer, layerPath string
 		return iniDiff{}, err
 	}
 
-	base, merged, err := target.build.mergeLayers(global, version)
+	dlls, err := readDLLs(target.build.extDir())
 	if err != nil {
 		return iniDiff{}, err
 	}
 
-	return diffIni(readIni(target.text), readIni(render(base, merged))), nil
+	base, merged, err := target.build.mergeLayersOver(dlls, global, version)
+	if err != nil {
+		return iniDiff{}, err
+	}
+
+	return diffIni(readIni(target.text), readIni(render(base, merged)), dlls), nil
 }
 
 // importEditsOf returns the edits that put imported into a layer.

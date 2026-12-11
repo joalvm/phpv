@@ -39,6 +39,12 @@ func (b build) mergeLayers(global, version Layer) ([]byte, mergeResult, error) {
 		return nil, mergeResult{}, err
 	}
 
+	return b.mergeLayersOver(dlls, global, version)
+}
+
+// mergeLayersOver is mergeLayers over dlls, the extensions of the ext
+// folder of b, which the caller already read.
+func (b build) mergeLayersOver(dlls map[string]extensionKind, global, version Layer) ([]byte, mergeResult, error) {
 	merged, err := merge(b.minor, global, version, dlls)
 	if err != nil {
 		return nil, mergeResult{}, err
