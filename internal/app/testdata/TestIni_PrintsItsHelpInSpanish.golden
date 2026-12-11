@@ -4,6 +4,7 @@ Uso:
   phpv ini [command]
 
 Comandos:
+  edit        Edita una capa en un editor de texto
   get         Imprime el valor que PHP usa para una directiva
   list        Imprime la matriz de ajustes
   path        Imprime dónde están las capas y el php.ini

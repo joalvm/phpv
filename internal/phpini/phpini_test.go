@@ -25,6 +25,9 @@ import (
 const testLockWait = 5 * time.Second
 
 func TestMain(m *testing.M) {
+	// The fake editor of the tests of Edit is this binary, started again.
+	platformtest.RunIfFakeEditor()
+
 	flag.Bool("update", false, "rewrite the golden files of the tests")
 	m.Run()
 }

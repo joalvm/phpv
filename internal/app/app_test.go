@@ -8,9 +8,14 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestMain(m *testing.M) {
+	// The fake editor of the tests of phpv ini edit is this binary, started
+	// again.
+	platformtest.RunIfFakeEditor()
+
 	flag.Bool("update", false, "rewrite the golden files of the tests")
 	m.Run()
 }

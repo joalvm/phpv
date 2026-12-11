@@ -1,0 +1,29 @@
+{
+  "layer": "global",
+  "changed": [
+    {
+      "kind": "extension",
+      "name": "gd",
+      "value": "off"
+    },
+    {
+      "kind": "setting",
+      "name": "memory_limit",
+      "value": "512M"
+    }
+  ],
+  "unchanged": [],
+  "versions": [
+    {
+      "version": "8.4",
+      "written": true,
+      "skipped": []
+    },
+    {
+      "version": "8.5",
+      "written": true,
+      "skipped": []
+    }
+  ],
+  "notices": []
+}

@@ -245,3 +245,56 @@ func TestReport_ATextArgumentReadsInTheUsersLanguage(t *testing.T) {
 		})
 	}
 }
+
+func TestExplain_PrintsTheMessageAloneOnStderr(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		texts fakeTranslator
+		want  string
+	}{
+		{name: "english", texts: english(), want: "phpv: PHP 8.4 is not installed.\n"},
+		{name: "spanish", texts: spanish(), want: "phpv: PHP 8.4 no está instalado.\n"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var stdout, stderr bytes.Buffer
+
+			c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: tc.texts})
+
+			if err := c.Explain(errNotInstalled, testTable()); err != nil {
+				t.Fatalf("Explain() error = %v", err)
+			}
+
+			if stderr.String() != tc.want || stdout.Len() != 0 {
+				t.Errorf("Explain() wrote %q on stderr and %q on stdout, want %q and nothing", stderr.String(), stdout.String(), tc.want)
+			}
+		})
+	}
+}
+
+func TestExplain_WritesNothingInJSONMode(t *testing.T) {
+	t.Parallel()
+
+	var stdout, stderr bytes.Buffer
+
+	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: english(), JSON: true})
+
+	if err := c.Explain(errNotInstalled, testTable()); err != nil || stdout.Len() != 0 || stderr.Len() != 0 {
+		t.Errorf("Explain() in JSON mode = %v, wrote %q and %q, want nothing", err, stdout.String(), stderr.String())
+	}
+}
+
+func TestExplain_ReturnsAFailedWrite(t *testing.T) {
+	t.Parallel()
+
+	c := New(Options{Stdout: failingWriter{}, Stderr: failingWriter{}, Translator: english()})
+
+	if err := c.Explain(errNotInstalled, testTable()); err == nil {
+		t.Errorf("Explain() on a failing stderr error = nil, want an error")
+	}
+}

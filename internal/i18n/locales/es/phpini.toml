@@ -1,7 +1,7 @@
 # Texts of the extension and setting commands: phpv ext list, enable,
-# disable and reset, phpv ini get, set, unset, path and list, and the errors
-# of every command that writes a layer or generates a php.ini, install and
-# update included.
+# disable and reset, phpv ini get, set, unset, path, list and edit, and the
+# errors of every command that writes a layer or generates a php.ini,
+# install and update included.
 
 ext_short = "Activa o desactiva extensiones"
 ext_long = "phpv ext muestra qué extensiones carga PHP en cada capa, y las cambia, en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
@@ -44,6 +44,9 @@ ini_path_long = "phpv ini path imprime la ruta de la capa global y, para la vers
 
 ini_list_short = "Imprime la matriz de ajustes"
 ini_list_long = "phpv ini list imprime cada directiva que fija la capa global o la capa de una versión instalada, con el valor que da cada capa, o · cuando hereda. Sin --changed imprime también toda directiva que algún PHP conoce. Con --php 8.5, las columnas son la capa global y esa versión. Un texto conserva las directivas cuyo nombre lo contiene, sin distinguir mayúsculas. La última columna, efectivo, muestra el valor que PHP usa en la versión activa o, con --php, en esa versión, o · cuando ese PHP no conoce la directiva."
+
+ini_edit_short = "Edita una capa en un editor de texto"
+ini_edit_long = "phpv ini edit abre una copia de la capa global, config\\global.toml, o, con --php 8.5, de la capa de esa versión, en el editor de texto que nombra la variable de entorno EDITOR, y espera hasta que termine, como Git. Sin EDITOR abre el Bloc de notas y pregunta, en la terminal, si guardaste la copia. Una copia que rompe una regla del formato de capa, o que detiene PHP, no cambia nada: phpv muestra por qué y ofrece abrirla de nuevo. Una copia que queda como estaba tampoco cambia nada. phpv mantiene su bloqueo hasta que termina el comando, así que ningún otro comando de phpv escribe mientras tanto."
 
 ext_enable_short = "Activa extensiones"
 ext_enable_long = "phpv ext enable gd activa gd en la capa global, así que toda versión instalada que tenga php_gd.dll la carga. Con --php 8.5, la activa en la capa de esa versión, que debe tener php_gd.dll. Un nombre que ninguna versión instalada tiene como DLL detiene el comando antes de escribir nada."
@@ -98,6 +101,16 @@ notice_unknown_to_php = "PHP %s no conoce %s, que una capa fija: PHP no la usa h
 # %s is the directive. No PHP that the change reaches knows it.
 notice_directive_unknown = "Ningún PHP al que llega este cambio conoce %s: phpv la escribe de todos modos, porque una extensión que aún no está activa puede añadirla."
 
+# The questions of phpv ini edit, and what it says when it writes nothing.
+# edit_apply comes after Notepad opens: the user saves the copy and answers.
+# edit_again comes after the reason why the copy cannot be applied. The
+# last two are the whole result: the copy did not change, and the user chose
+# not to apply it.
+edit_apply = "¿Guardaste la copia en el editor? ¿La aplico?"
+edit_again = "¿Abro la copia de nuevo para corregirla?"
+edit_unchanged = "La copia no cambió, así que no se escribió nada"
+edit_declined = "La copia no se aplicó, así que no se escribió nada"
+
 # What a layer file breaks, as the end of layer_invalid. Each one reads
 # after a colon.
 rule_syntax = "no es TOML válido"
@@ -132,7 +145,7 @@ extension_unknown_hint = "Consulta las extensiones de cada versión con phpv ext
 # the file is not TOML at all, layer_invalid_file has no second text.
 layer_invalid = "la capa %s no se puede usar en %q: %s"
 layer_invalid_file = "la capa %s no se puede usar: %s"
-layer_invalid_hint = "Corrige ese archivo a mano, o muévelo, y vuelve a ejecutar el comando"
+layer_invalid_hint = "Corrige la capa, o muévela, y vuelve a ejecutar el comando"
 
 # The first %s is the minor version, like 8.5, and the second the lines
 # that PHP printed about the problem. The hint takes the minor version.
@@ -172,3 +185,10 @@ directive_unknown_hint = "Revisa la ortografía, o activa la extensión que aña
 # %s is the minor version, like 8.5.
 php_failed = "PHP %s no se ejecutó para leer sus ajustes"
 php_failed_hint = "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo"
+
+no_editor = "no hay un editor de texto en el que abrir la capa"
+no_editor_hint = "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes"
+
+# %s is the program of the text editor, as EDITOR names it.
+editor_failed = "el editor de texto %s no se inició o terminó con un error"
+editor_failed_hint = "Revisa la variable de entorno EDITOR, o quítala para usar el Bloc de notas"

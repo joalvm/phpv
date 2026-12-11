@@ -14,6 +14,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpexec"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // commandRun is one run of an ext or ini command.
@@ -113,18 +114,18 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			err:  &LayerError{Path: `C:\phpv\config\global.toml`, Key: "memory_limit", Err: ErrDoubleQuote},
 			code: "layer_invalid", exit: 1,
 			en: "phpv: the layer C:\\phpv\\config\\global.toml cannot be used at \"memory_limit\": a value cannot hold a double quote. " +
-				"Fix that file by hand, or move it away, then run the command again.\n",
+				"Fix the layer, or move it away, then run the command again.\n",
 			es: "phpv: la capa C:\\phpv\\config\\global.toml no se puede usar en \"memory_limit\": un valor no puede tener comillas dobles. " +
-				"Corrige ese archivo a mano, o muévelo, y vuelve a ejecutar el comando.\n",
+				"Corrige la capa, o muévela, y vuelve a ejecutar el comando.\n",
 		},
 		{
 			name: "layer_invalid_without_a_key",
 			err:  &LayerError{Path: `C:\phpv\config\8.5.toml`, Err: ErrSyntax},
 			code: "layer_invalid", exit: 1,
 			en: "phpv: the layer C:\\phpv\\config\\8.5.toml cannot be used: it is not valid TOML. " +
-				"Fix that file by hand, or move it away, then run the command again.\n",
+				"Fix the layer, or move it away, then run the command again.\n",
 			es: "phpv: la capa C:\\phpv\\config\\8.5.toml no se puede usar: no es TOML válido. " +
-				"Corrige ese archivo a mano, o muévelo, y vuelve a ejecutar el comando.\n",
+				"Corrige la capa, o muévela, y vuelve a ejecutar el comando.\n",
 		},
 		{
 			name: "php_startup_failed",
@@ -204,6 +205,26 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 				"Run the php.exe of that version by hand to see what it prints, or install the version again.\n",
 			es: "phpv: PHP 8.5 no se ejecutó para leer sus ajustes. " +
 				"Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo.\n",
+		},
+		{
+			name: "no_editor",
+			err:  platform.ErrNoEditor,
+			code: "no_editor", exit: 1,
+			en: "phpv: there is no text editor to open the layer in. " +
+				"Set EDITOR to a program that waits until you close the file, like code --wait. " +
+				"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes.\n",
+			es: "phpv: no hay un editor de texto en el que abrir la capa. " +
+				"Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. " +
+				"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes.\n",
+		},
+		{
+			name: "editor_failed",
+			err:  &platform.EditorError{Program: "code", Err: errors.New("exit status 1")},
+			code: "editor_failed", exit: 1,
+			en: "phpv: the text editor code did not start or ended with an error. " +
+				"Check the EDITOR environment variable, or unset it to use Notepad.\n",
+			es: "phpv: el editor de texto code no se inició o terminó con un error. " +
+				"Revisa la variable de entorno EDITOR, o quítala para usar el Bloc de notas.\n",
 		},
 	}
 

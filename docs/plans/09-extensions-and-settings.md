@@ -381,7 +381,7 @@ matches internal/phpini/commands_ini.go /"changed"/
 matches internal/app/ini_test.go /effective_version/
 ```
 
-### [ ] Task 6: phpv ini edit
+### [x] Task 6: phpv ini edit
 
 **Goal.** `phpv ini edit [--php <minor>] [--force]` opens a copy of a layer in a text editor and applies it with every step of Writing safely, as the spec's Edits keep comments says, so a broken edit never reaches the layer.
 

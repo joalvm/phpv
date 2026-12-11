@@ -1,7 +1,7 @@
 # Texts of the extension and setting commands: phpv ext list, enable,
-# disable and reset, phpv ini get, set, unset, path and list, and the errors
-# of every command that writes a layer or generates a php.ini, install and
-# update included.
+# disable and reset, phpv ini get, set, unset, path, list and edit, and the
+# errors of every command that writes a layer or generates a php.ini,
+# install and update included.
 
 ext_short = "Turn extensions on or off"
 ext_long = "phpv ext shows which extensions PHP loads in each layer, and changes them, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it."
@@ -44,6 +44,9 @@ ini_path_long = "phpv ini path prints the path of the global layer and, for the 
 
 ini_list_short = "Print the matrix of settings"
 ini_list_long = "phpv ini list prints each directive that the global layer or the layer of an installed version sets, with the value each layer gives, or · when it inherits. Without --changed it prints every directive that a PHP knows too. With --php 8.5, the columns are the global layer and that version. A text keeps the directives whose name holds it, in any case. The last column, effective, shows the value that PHP uses in the active version or, with --php, in that version, or · when that PHP does not know the directive."
+
+ini_edit_short = "Edit a layer in a text editor"
+ini_edit_long = "phpv ini edit opens a copy of the global layer, config\\global.toml, or, with --php 8.5, of the layer of that version, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the layer format, or that stops PHP, changes nothing: phpv shows why and offers to open it again. A copy left as it was changes nothing either. phpv holds its lock until the command ends, so no other phpv command writes meanwhile."
 
 ext_enable_short = "Turn extensions on"
 ext_enable_long = "phpv ext enable gd turns gd on in the global layer, so every installed version that has php_gd.dll loads it. With --php 8.5, it turns gd on in the layer of that version, which must have php_gd.dll. A name that no installed version has as a DLL stops the command before it writes anything."
@@ -98,6 +101,16 @@ notice_unknown_to_php = "PHP %s does not know %s, which a layer sets: PHP does n
 # %s is the directive. No PHP that the change reaches knows it.
 notice_directive_unknown = "No PHP that this change reaches knows %s: phpv writes it all the same, as an extension that is not on yet may add it."
 
+# The questions of phpv ini edit, and what it says when it writes nothing.
+# edit_apply comes after Notepad opens: the user saves the copy and answers.
+# edit_again comes after the reason why the copy cannot be applied. The
+# last two are the whole result: the copy did not change, and the user chose
+# not to apply it.
+edit_apply = "Save the copy in the editor, then apply it?"
+edit_again = "Open the copy again to fix it?"
+edit_unchanged = "The copy did not change, so nothing was written"
+edit_declined = "The copy was not applied, so nothing was written"
+
 # What a layer file breaks, as the end of layer_invalid. Each one reads
 # after a colon.
 rule_syntax = "it is not valid TOML"
@@ -132,7 +145,7 @@ extension_unknown_hint = "See the extensions that each version has with phpv ext
 # the file is not TOML at all, layer_invalid_file has no second text.
 layer_invalid = "the layer %s cannot be used at %q: %s"
 layer_invalid_file = "the layer %s cannot be used: %s"
-layer_invalid_hint = "Fix that file by hand, or move it away, then run the command again"
+layer_invalid_hint = "Fix the layer, or move it away, then run the command again"
 
 # The first %s is the minor version, like 8.5, and the second the lines
 # that PHP printed about the problem. The hint takes the minor version.
@@ -172,3 +185,10 @@ directive_unknown_hint = "Check the spelling, or turn on the extension that adds
 # %s is the minor version, like 8.5.
 php_failed = "PHP %s did not run to read its settings"
 php_failed_hint = "Run the php.exe of that version by hand to see what it prints, or install the version again"
+
+no_editor = "there is no text editor to open the layer in"
+no_editor_hint = "Set EDITOR to a program that waits until you close the file, like code --wait. Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"
+
+# %s is the program of the text editor, as EDITOR names it.
+editor_failed = "the text editor %s did not start or ended with an error"
+editor_failed_hint = "Check the EDITOR environment variable, or unset it to use Notepad"

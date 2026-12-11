@@ -3,6 +3,7 @@ package phpini
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -10,6 +11,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // The flags that the commands of phpini share.
@@ -47,7 +49,7 @@ func Commands(texts *i18n.Translator, out *console.Console, service func() (*Ser
 // errors of the phpv folder and of a version that is not a minor version,
 // which versions.ErrorTable maps.
 func ErrorTable() console.Table {
-	return console.Table{
+	return slices.Concat(console.Table{
 		console.Typed(func(e *NotInstalledError) console.UserError {
 			return userError("version_not_installed", []any{e.Version}, e.Version)
 		}),
@@ -95,6 +97,16 @@ func ErrorTable() console.Table {
 		}),
 		console.Typed(func(e *PHPError) console.UserError {
 			return userError("php_failed", []any{e.Version})
+		}),
+	}, editorErrors())
+}
+
+// editorErrors maps the errors of the text editor of phpv ini edit.
+func editorErrors() console.Table {
+	return console.Table{
+		console.Sentinel(platform.ErrNoEditor, userError("no_editor", nil)),
+		console.Typed(func(e *platform.EditorError) console.UserError {
+			return userError("editor_failed", []any{e.Program})
 		}),
 	}
 }

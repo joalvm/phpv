@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // layerText returns the text of the layer file of minor in the machine, or
@@ -34,6 +36,12 @@ func (m machine) withoutRoot(text string) string {
 	text = strings.ReplaceAll(strings.ReplaceAll(text, jsonRoot, "<root>"), m.root, "<root>")
 
 	return strings.ReplaceAll(strings.ReplaceAll(text, `\\`, "/"), `\`, "/")
+}
+
+// withEditor returns the machine whose EDITOR environment variable names
+// the fake editor.
+func (m machine) withEditor(fake platformtest.FakeEditor) machine {
+	return m.withEnv("EDITOR", fake.Command())
 }
 
 func TestIni_SetChangesTheLayerAndRegeneratesEveryVersion(t *testing.T) {

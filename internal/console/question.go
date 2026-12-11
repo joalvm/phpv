@@ -40,6 +40,15 @@ func (c *Console) Ask(question string) (bool, error) {
 	return c.isYes(line), nil
 }
 
+// Interactive reports whether a question reaches the user: the run has no
+// --yes, which answers every question without asking, and no --json, and
+// stdin is a terminal. A command whose answer only the user can give, like
+// "I saved the file", checks it before it goes on, since Ask answers
+// without asking when it is false.
+func (c *Console) Interactive() bool {
+	return !c.opts.Yes && !c.opts.JSON && c.opts.StdinIsTerminal
+}
+
 // readLine reads one line from r a byte at a time, so it never reads past
 // the line: the next question reads the next one. It returns the line
 // without its end, or io.EOF when the input ends before the line does.

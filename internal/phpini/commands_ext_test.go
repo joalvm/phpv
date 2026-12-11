@@ -252,7 +252,7 @@ func TestExtCommands_ALayerThatBreaksARuleNamesTheFileTheKeyAndTheRule(t *testin
 
 	want := commandRun{
 		stderr: "phpv: la capa " + h.GlobalLayerPath() + " no se puede usar en \"gd\": una extensión es true o false. " +
-			"Corrige ese archivo a mano, o muévelo, y vuelve a ejecutar el comando.\n",
+			"Corrige la capa, o muévela, y vuelve a ejecutar el comando.\n",
 		code: 1,
 	}
 	if got := runCommand(t, "es", s, "ext", "enable", "gd"); got != want {

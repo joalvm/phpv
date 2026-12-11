@@ -112,7 +112,8 @@ func errorTable() console.Table {
 }
 
 // phpiniService returns what builds the Service of the ext and ini
-// commands from deps when one of them runs.
+// commands from deps when one of them runs. Its text editor is the program
+// of EDITOR, with the streams of the run.
 func phpiniService(deps Deps) func() (*phpini.Service, error) {
 	return func() (*phpini.Service, error) {
 		root, err := home.Resolve(deps.Getenv)
@@ -120,7 +121,9 @@ func phpiniService(deps Deps) func() (*phpini.Service, error) {
 			return nil, err
 		}
 
-		return phpini.New(home.New(root, home.Options{})), nil
+		editor := platform.Editor{Command: deps.Getenv("EDITOR"), Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr}
+
+		return phpini.New(home.New(root, home.Options{})).WithEditor(editor), nil
 	}
 }
 
