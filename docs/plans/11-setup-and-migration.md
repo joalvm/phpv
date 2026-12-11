@@ -166,7 +166,7 @@ tested internal/platform/programs.go
 matches internal/app/app.go /UserEnvKey/
 ```
 
-### [ ] Task 3: the migration inside the layers
+### [x] Task 3: the migration inside the layers
 
 **Goal.** `phpini` moves the `php.ini` files of a PowerShell phpv installation into layers and regenerates every version, all or nothing.
 
@@ -259,3 +259,7 @@ matches internal/app /MousetrapHelpText/
 - Task 2, open reading: the broadcast goes out once, after every step, and also when a later step failed, so what an earlier step wrote is announced. A broadcast that fails does not fail `phpv setup`, since a slow window often makes `SendMessageTimeout` report failure and the next sign-in reads the change anyway; the error shows only with `--verbose`, through `console.Console.Trace`.
 - Task 2, open reading: `Service.Run` takes no `context` yet, and `Result.Migration` is a placeholder that stays `null`; task 4 adds the context with the migration.
 - Task 2, open reading: the text mode prints one block on stdout, one line per step that has something to say, and `new_terminal` always last; stderr stays empty.
+- Task 3, open reading: `Migrate` imports nothing, and writes nothing, when no installed version has a `php.ini` without a `phpv-hash` line; a version without a `php.ini` is regenerated only when the migration imports another one, since then the global layer changes and reaches every installed version.
+- Task 3, open reading: a `php.ini` that phpv generated and someone edited (its hash does not match) is not part of the migration, and `Force` would overwrite it, so `Migrate` stops with an `*EditedError` that names it, before it writes anything.
+- Task 3, open reading: `ImportedVersion.Imported` of a migration lists what stayed in the layer of the version; what went to the global layer is in `MigrateResult.Global` alone. `LeftOut` is what `ini import` says, so every version lists `extension_dir` as reserved, since the block of the PowerShell phpv sets it.
+- Task 3, open reading: a backup that cannot be written removes the backups that the run wrote before it, so a failed migration leaves nothing behind. Inside `phpini`, `apply` gained a variant, `applyThen`, that runs a step between the PHP check and the first write; `ApplyOptions` did not change.
