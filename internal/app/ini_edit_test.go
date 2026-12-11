@@ -90,6 +90,75 @@ func TestIniEdit_ACopyLeftAsItWasWritesNothing(t *testing.T) {
 	}
 }
 
+// machineWithAStaleIni returns a machine whose global layer turns gd on, and
+// whose php.ini of 8.4 is what it said before: what a rename that failed
+// leaves behind.
+func machineWithAStaleIni(t *testing.T) machine {
+	t.Helper()
+
+	m := extMachine(t)
+	old := m.iniOf(t, "8.4")
+
+	if got := m.run("ext", "enable", "gd"); got.code != 0 {
+		t.Fatalf("phpv ext enable gd = %+v, want exit 0", got)
+	}
+
+	if err := os.WriteFile(filepath.Join(m.version("8.4"), "php.ini"), []byte(old), 0o600); err != nil {
+		t.Fatalf("restore the php.ini of 8.4: %v", err)
+	}
+
+	return m
+}
+
+func TestIniEdit_AnUnchangedCopyRegeneratesAPHPIniThatTheLayerLeftBehind(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		lang string
+		want string
+	}{
+		{
+			name: "english", lang: "en",
+			want: "The copy did not change, so the layer was not written\nphp.ini regenerated: 8.4\n",
+		},
+		{
+			name: "spanish", lang: "es",
+			want: "La copia no cambió, así que la capa no se escribió\nphp.ini regenerado: 8.4\n",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := machineWithAStaleIni(t).in(tc.lang)
+			fake := platformtest.NewFakeEditor(t, platformtest.Keep)
+
+			edit := []string{"ini", "edit"}
+			assertOutput(t, edit, m.withEditor(fake).run(edit...), printed(tc.want))
+
+			if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nextension=gd\n") {
+				t.Errorf("the php.ini of 8.4 after phpv ini edit left as it was = %q, want gd on", ini)
+			}
+		})
+	}
+}
+
+func TestIniEdit_PrintsTheVersionsOfAnUnchangedCopyInItsDocument(t *testing.T) {
+	t.Parallel()
+
+	m := machineWithAStaleIni(t)
+	fake := platformtest.NewFakeEditor(t, platformtest.Keep)
+
+	got := m.withEditor(fake).run("ini", "edit", "--json")
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv ini edit --json (unchanged) = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, m.withoutRoot(got.stdout))
+}
+
 func TestIniEdit_ABrokenCopyAnsweredYesIsOpenedAgain(t *testing.T) {
 	t.Parallel()
 

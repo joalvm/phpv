@@ -18,6 +18,19 @@ func (s *Service) refreshed(ctx context.Context, writing Writing, version string
 	return writing, err
 }
 
+// leftAsItWas ends an edit whose copy did not change: the layer is not
+// written, and each version that its layer reaches is refreshed, as for a
+// command whose names the layer already says. An error that wrote nothing
+// returns no result.
+func (s *Service) leftAsItWas(ctx context.Context, req EditRequest) (roundOutcome, error) {
+	writing, err := s.refreshed(ctx, newWriting(req.Version), req.Version, req.Force)
+	if failedWithoutWriting(err) {
+		return roundOutcome{}, err
+	}
+
+	return roundOutcome{result: EditResult{Outcome: EditUnchanged, Writing: writing}}, err
+}
+
 // refresh finishes the job of an earlier run that stopped at a rename
 // (Writing safely, step 7): every command regenerates from the layers, so
 // running the same command again must leave each php.ini as the layers

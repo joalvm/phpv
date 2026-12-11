@@ -247,6 +247,61 @@ func TestCommandIniEdit_PrintsAnUnchangedCopyAsTheResult(t *testing.T) {
 	}
 }
 
+func TestCommandIniEdit_PrintsTheVersionsAnUnchangedCopyRegenerated(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		lang   i18n.Lang
+		stdout string
+	}{
+		{
+			name: "english", lang: "en",
+			stdout: "The copy did not change, so the layer was not written\nphp.ini regenerated: 8.4\n",
+		},
+		{
+			name: "spanish", lang: "es",
+			stdout: "La copia no cambió, así que la capa no se escribió\nphp.ini regenerado: 8.4\n",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h, s := afterAFailedRename(t, "8.4")
+			withoutPHP(t, h, "8.5")
+
+			fake := platformtest.NewFakeEditor(t, platformtest.Keep)
+
+			got := runCommand(t, tc.lang, s.WithEditor(waitingEditor(fake)), "ini", "edit")
+			if diff := cmp.Diff(ran(tc.stdout, ""), got, cmp.AllowUnexported(commandRun{})); diff != "" {
+				t.Errorf("phpv ini edit (unchanged) in %s (-want +got):\n%s", tc.lang, diff)
+			}
+		})
+	}
+}
+
+func TestCommandIniEdit_PutsTheVersionsAnUnchangedCopyRegeneratedInItsDocument(t *testing.T) {
+	t.Parallel()
+
+	h, s := afterAFailedRename(t, "8.4")
+	withoutPHP(t, h, "8.5")
+
+	fake := platformtest.NewFakeEditor(t, platformtest.Keep)
+
+	got := runCommand(t, "en", s.WithEditor(waitingEditor(fake)), "ini", "edit", "--json")
+
+	var document Writing
+	if err := json.Unmarshal([]byte(got.stdout), &document); err != nil || got.code != 0 || got.stderr != "" {
+		t.Fatalf("phpv ini edit --json (unchanged) = exit %d, stdout %q, stderr %q: %v", got.code, got.stdout, got.stderr, err)
+	}
+
+	if diff := cmp.Diff(regenerated("8.4"), document.Versions); diff != "" || len(document.Changed) != 0 {
+		t.Errorf("phpv ini edit --json (unchanged) = %+v, want no change and 8.4 regenerated; versions (-want +got):\n%s", document, diff)
+	}
+}
+
 func TestCommandIniEdit_ABrokenCopyIsALayerInvalidError(t *testing.T) {
 	t.Parallel()
 

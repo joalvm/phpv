@@ -208,6 +208,23 @@ func target(cmd *cobra.Command) (string, error) {
 // then each skipped extension and each notice on stderr. With --json it
 // prints the document alone.
 func (c commands) printWriting(w Writing) error {
+	return c.printResult(c.writingLines(w), w)
+}
+
+// printResult prints lines as the result of a writing command, or w as its
+// document with --json, and then the skipped extensions and the notices of
+// w on stderr.
+func (c commands) printResult(lines []string, w Writing) error {
+	if err := c.out.Print(strings.Join(lines, "\n"), w); err != nil {
+		return err
+	}
+
+	return c.printNotices(w)
+}
+
+// writingLines returns the lines of the result of a writing command: each
+// change, each name that stayed as it was and the versions regenerated.
+func (c commands) writingLines(w Writing) []string {
 	layer := c.layerText(w.Layer)
 	lines := make([]string, 0, len(w.Changed)+len(w.Unchanged)+1)
 
@@ -228,11 +245,7 @@ func (c commands) printWriting(w Writing) error {
 		lines = append(lines, c.texts.Text("phpini.regenerated", strings.Join(minors, ", ")))
 	}
 
-	if err := c.out.Print(strings.Join(lines, "\n"), w); err != nil {
-		return err
-	}
-
-	return c.printNotices(w)
+	return lines
 }
 
 // printNotices prints the skipped extensions and the notices of w on

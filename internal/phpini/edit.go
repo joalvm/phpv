@@ -57,7 +57,10 @@ type EditOutcome string
 const (
 	// EditApplied is a copy that became the layer, and its php.ini files.
 	EditApplied EditOutcome = "applied"
-	// EditUnchanged is a copy left as it was, so nothing was written.
+	// EditUnchanged is a copy left as it was, so the layer was not written.
+	// Each php.ini that the layers render differently, or that a version
+	// lacks, is still regenerated, as it is for a command that changes
+	// nothing.
 	EditUnchanged EditOutcome = "unchanged"
 	// EditDeclined is a copy that the user chose not to apply, so nothing
 	// was written.
@@ -69,8 +72,9 @@ const (
 type EditResult struct {
 	// Outcome is how the edit ended.
 	Outcome EditOutcome
-	// Writing is what the edit changed. It has no change, no version and
-	// no notice unless the Outcome is EditApplied.
+	// Writing is what the edit changed. It has no change and no notice
+	// unless the Outcome is EditApplied, and no version unless the Outcome
+	// is EditApplied or EditUnchanged.
 	Writing Writing
 }
 
@@ -94,7 +98,9 @@ type editCopy struct {
 // Edit gives the user a copy of a layer in a text editor, and applies it
 // with every step of Writing safely: a copy that breaks a rule of the
 // layer format, or that stops PHP, changes nothing, and Edit asks whether
-// to open it again. A copy left as it was changes nothing either.
+// to open it again. A copy left as it was does not write the layer: like a
+// command that changes nothing, it only regenerates the php.ini that the
+// layers render differently, or that a version lacks.
 //
 // The copy lives in a folder of the system's temporary folder, named like
 // the layer file, and Edit removes the folder before it returns. Edit
@@ -247,7 +253,7 @@ func (s *Service) editRound(ctx context.Context, req EditRequest, c editCopy) (r
 	}
 
 	if bytes.Equal(text, c.start) {
-		return roundOutcome{result: EditResult{Outcome: EditUnchanged, Writing: newWriting(req.Version)}}, nil
+		return s.leftAsItWas(ctx, req)
 	}
 
 	layer, err := parseLayer(c.file, text)
@@ -272,7 +278,7 @@ func (s *Service) applyCopy(ctx context.Context, req EditRequest, c editCopy, te
 		return problemOutcome(err)
 	}
 
-	if _, renamed := errors.AsType[*RenameError](err); err != nil && !renamed {
+	if failedWithoutWriting(err) {
 		return roundOutcome{}, err
 	}
 
@@ -281,6 +287,19 @@ func (s *Service) applyCopy(ctx context.Context, req EditRequest, c editCopy, te
 	writing.addVersions(applied)
 
 	return roundOutcome{result: EditResult{Outcome: EditApplied, Writing: writing}}, err
+}
+
+// failedWithoutWriting reports whether err, which a write of php.ini files
+// gave, is an error that left the layer and every php.ini as they were:
+// only a failed rename leaves something written.
+func failedWithoutWriting(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	_, renamed := errors.AsType[*RenameError](err)
+
+	return !renamed
 }
 
 // isCopyProblem reports whether err, which applying the copy of the layer
