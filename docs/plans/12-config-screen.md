@@ -120,7 +120,7 @@ matches internal/phpini/apply.go /func \(s \*Service\) ApplyChanges\(/
 matches internal/phpini/apply_test.go /ApplyChanges/
 ```
 
-### [ ] Task 2: phpv config opens, reads and quits
+### [x] Task 2: phpv config opens, reads and quits
 
 **Goal.** `phpv config`, and `phpv` alone in an interactive terminal, open the screen on the Extensions tab, read every layer behind a spinner, switch tabs, list every key, and quit.
 
@@ -260,3 +260,8 @@ file internal/app/e2e_real_config_test.go
 - Task 1: the fake PHP did not count its runs, which the plan's tests need. `fakephp/runlog.go` makes it append one line of arguments to `phpv-fakephp-runs.log` beside `php.exe`, only when a test created that file, and `phpexectest.WatchRuns` creates it and reads it back. The `snapshot` helper of `phpini_test.go` skips that file. A source change gives the fake a new hash folder in `%TEMP%`, so no existing build is replaced.
 - Task 1: `ApplyChanges` joins the layers it edits and writes them one after the other. If a later layer cannot be written, the earlier ones stay written and no `php.ini` changes; the same call again finishes the job. No rollback, because a failure there needs a disk that fails between two writes, which no test can cause on Windows.
 - Task 1: `home.Clean()` now runs after the layers are edited in memory, in the write phase, not before them. A change that fails to parse no longer clears set-aside folders first.
+- Task 2: the golden files of the screen hold the plain text of the final model's `View`, at a fixed size and with color off, not the escape-coded bytes of the program's output: teatest's `RequireEqualOutput` shells out to the system `diff`, and its bytes depend on how the renderer diffs frames. The `-update` flag is the one teatest declares, so the screen's tests do not declare their own.
+- Task 2: the spinner is checked on the model's `View` before the read ends, not on the program's output, because a fast fake PHP can finish the read before the renderer flushes its first frame, and a wait on that frame would be flaky. The teatest tests wait for the head of the first column, which only the loaded frame has.
+- Task 2: `Options.Errors` is carried, as the plan says, but nothing reads it until the footer shows the error of a change (task 5); the error of a failed read on opening leaves through `Run` and prints from `app`. `model.pending` and `cellKey` are the smallest state that makes `q` ask first and `esc` drop; tasks 3 and 4 shape what a pending change holds.
+- Task 2: `phpv` alone and `phpv config` read `--json` from the arguments with `readGlobalFlags`, the same read that builds the console, so the screen and the console agree on it; `phpv --json` on two terminals prints the help.
+- Task 2: `app.config_long` and the Spanish texts of `screen.toml` are mine; the plan names the keys only.

@@ -25,6 +25,18 @@ unknown_shell = "shell desconocida %q"
 no_home = "ni PHPV_HOME ni LOCALAPPDATA están definidas"
 no_home_hint = "Define PHPV_HOME con la carpeta donde phpv guarda sus versiones de PHP"
 
+# phpv config needs a terminal to draw on and to read keys from. Its hint
+# names the commands that print the same tables.
+no_terminal = "phpv config necesita una terminal en su entrada y en su salida, y no --json"
+no_terminal_hint = "Ejecuta phpv ext list o phpv ini list para leer las mismas tablas"
+
+config_short = "Abre la pantalla que muestra cada capa y la cambia"
+config_long = """
+Abre una pantalla con dos pestañas, Extensiones y Ajustes, que muestra la capa global y la capa de cada versión instalada una junto a otra, como las imprimen phpv ext list y phpv ini list. Muévete con las flechas, cambia una celda y pulsa ctrl+s para aplicar todos los cambios de una vez: cada versión afectada se comprueba una sola vez y no se escribe nada salvo que pasen todas las comprobaciones. Pulsa ? para ver todas las teclas.
+
+phpv a secas abre esta pantalla en una terminal. Necesita una terminal en su entrada y en su salida, y no --json."""
+flag_force = "Sobrescribe un php.ini editado a mano cuando se aplica un cambio"
+
 help_short = "Muestra la ayuda de cualquier comando"
 help_long = "phpv help <comando> muestra la ayuda de ese comando, igual que phpv <comando> --help."
 

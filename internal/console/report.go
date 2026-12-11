@@ -55,8 +55,7 @@ func (c *Console) Report(err error, table Table) int {
 	}
 
 	user := userError(err, table)
-	message := c.text(user.MessageKey, user.MessageArgs)
-	hint := c.text(user.HintKey, user.HintArgs)
+	message, hint := c.describe(user)
 
 	if c.opts.JSON {
 		_ = c.writeJSON(errorDocument{Error: errorBody{Code: user.Code, Message: message, Hint: hint}})
@@ -73,6 +72,20 @@ func (c *Console) Report(err error, table Table) int {
 	}
 
 	return ExitError
+}
+
+// Describe returns the message and the hint of err, as Report words them
+// in the user's language, without printing them: for a screen that shows an
+// error where it has no line of stderr to print it on. An error is found as
+// Report finds it, in the chain first and then in table.
+func (c *Console) Describe(err error, table Table) (message, hint string) {
+	return c.describe(userError(err, table))
+}
+
+// describe returns the message and the hint of user in the user's
+// language.
+func (c *Console) describe(user *UserError) (message, hint string) {
+	return c.text(user.MessageKey, user.MessageArgs), c.text(user.HintKey, user.HintArgs)
 }
 
 // Explain prints on stderr the message of err as Report words it, without

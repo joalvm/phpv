@@ -1,0 +1,10 @@
+ phpv config                                                        activa: 8.5
+ [Extensiones]  Ajustes                                                / buscar
+
+ extensión   global   8.4   8.5
+
+
+
+
+
+ space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir

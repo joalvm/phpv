@@ -1,0 +1,55 @@
+# Texts of the phpv config screen: a full-window screen with two tabs,
+# Extensions and Settings, that shows every layer side by side. The words
+# of the cells, like on and off, are those of phpini.toml.
+
+# The name of the screen, at the top left.
+title = "phpv config"
+# The active PHP version, at the top right. %s is its minor version, like
+# 8.5. active_none is shown when no version is active.
+active = "activa: %s"
+active_none = "ninguna versión activa"
+
+# The names of the tabs, and the key that opens the search, at the right of
+# them.
+tab_extensions = "Extensiones"
+tab_settings = "Ajustes"
+search_hint = "/ buscar"
+
+# The heads of the columns. The first column of a tab names its rows, and
+# the last of Settings shows the value that one PHP uses. %s of
+# column_effective is that version, like 8.5.
+column_extension = "extensión"
+column_directive = "directiva"
+column_global = "global"
+column_effective = "efectivo %s"
+
+# Shown beside the spinner while the screen reads the layers and runs each
+# installed PHP.
+loading = "Leyendo las capas y el PHP de cada versión"
+
+# The basic keys of each tab, in the line under the grid. Keep the key names,
+# like space and tab, as they are: they are the names on the keyboard.
+footer_extensions = "space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir"
+footer_settings = "enter: editar   delete: heredar   tab: extensiones   ?: ayuda   q: salir"
+
+# The list that ? opens: its title, then what each key does. The key
+# names are drawn by the screen, to the left of each text.
+help_title = "Teclas"
+key_rows = "moverse entre filas"
+key_pages = "subir o bajar una página"
+key_ends = "ir a la primera o a la última fila"
+key_columns = "moverse entre columnas"
+key_tab = "cambiar entre Extensiones y Ajustes"
+key_space = "recorrer una extensión: activada, desactivada, heredar"
+key_enter = "editar un ajuste en su sitio"
+key_delete = "hacer que un ajuste herede"
+key_search = "buscar por nombre"
+key_apply = "aplicar todos los cambios pendientes"
+key_esc = "cerrar una búsqueda o una edición, o si no, descartar todos los cambios pendientes"
+key_help = "mostrar u ocultar esta lista"
+key_quit = "salir; con cambios pendientes, púlsala otra vez para descartarlos"
+key_quit_now = "salir ya y descartar los cambios pendientes"
+
+# Asked in the line under the grid when q is pressed with changes that are
+# not applied. %d is how many.
+quit_pending = "cambios pendientes: %d. Pulsa q otra vez para descartarlos y salir"

@@ -1,0 +1,55 @@
+# Texts of the phpv config screen: a full-window screen with two tabs,
+# Extensions and Settings, that shows every layer side by side. The words
+# of the cells, like on and off, are those of phpini.toml.
+
+# The name of the screen, at the top left.
+title = "phpv config"
+# The active PHP version, at the top right. %s is its minor version, like
+# 8.5. active_none is shown when no version is active.
+active = "active: %s"
+active_none = "no active version"
+
+# The names of the tabs, and the key that opens the search, at the right of
+# them.
+tab_extensions = "Extensions"
+tab_settings = "Settings"
+search_hint = "/ search"
+
+# The heads of the columns. The first column of a tab names its rows, and
+# the last of Settings shows the value that one PHP uses. %s of
+# column_effective is that version, like 8.5.
+column_extension = "extension"
+column_directive = "directive"
+column_global = "global"
+column_effective = "effective %s"
+
+# Shown beside the spinner while the screen reads the layers and runs each
+# installed PHP.
+loading = "Reading the layers and the PHP of each version"
+
+# The basic keys of each tab, in the line under the grid. Keep the key names,
+# like space and tab, as they are: they are the names on the keyboard.
+footer_extensions = "space: on / off / inherit   tab: settings   ?: help   q: quit"
+footer_settings = "enter: edit   delete: inherit   tab: extensions   ?: help   q: quit"
+
+# The list that ? opens: its title, then what each key does. The key
+# names are drawn by the screen, to the left of each text.
+help_title = "Keys"
+key_rows = "move between rows"
+key_pages = "move a page up or down"
+key_ends = "go to the first or the last row"
+key_columns = "move between columns"
+key_tab = "switch between Extensions and Settings"
+key_space = "cycle an extension: on, off, inherit"
+key_enter = "edit a setting in place"
+key_delete = "make a setting inherit"
+key_search = "search by name"
+key_apply = "apply every pending change"
+key_esc = "close a search or an edit, or else drop every pending change"
+key_help = "show or hide this list"
+key_quit = "quit; with pending changes, press it again to drop them"
+key_quit_now = "quit at once and drop the pending changes"
+
+# Asked in the line under the grid when q is pressed with changes that are
+# not applied. %d is how many.
+quit_pending = "pending changes: %d. Press q again to drop them and quit"

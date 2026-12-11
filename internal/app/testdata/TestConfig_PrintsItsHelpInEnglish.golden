@@ -1,0 +1,16 @@
+Open a screen with two tabs, Extensions and Settings, that shows the global layer and the layer of each installed version side by side, as phpv ext list and phpv ini list print them. Move with the arrow keys, change a cell, and press ctrl+s to apply every change in one step: each affected version is checked once, and nothing is written unless every check passes. Press ? to list every key.
+
+phpv alone opens this screen in a terminal. It needs a terminal on its input and its output, and no --json.
+
+Usage:
+  phpv config [flags]
+
+Flags:
+      --force   Overwrite a php.ini that someone edited by hand when a change is applied
+
+Global flags:
+  -h, --help       Show the help of a command
+      --json       Print the result, or the error, as JSON on stdout
+      --no-color   Print without color, as does a NO_COLOR variable that is not empty
+      --verbose    Show the full chain of an error
+      --yes        Answer yes to every question

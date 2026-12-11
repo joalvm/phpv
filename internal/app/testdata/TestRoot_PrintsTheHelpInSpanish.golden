@@ -6,6 +6,7 @@ Uso:
 
 Comandos:
   completion  Imprime el script de autocompletado de una shell
+  config      Abre la pantalla que muestra cada capa y la cambia
   current     Imprime el parche activo, como 8.5.13
   ext         Lista las extensiones y cambia lo que dice cada capa de ellas
   help        Muestra la ayuda de cualquier comando

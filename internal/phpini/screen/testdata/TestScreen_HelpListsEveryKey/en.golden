@@ -1,0 +1,24 @@
+ phpv config                                                        active: 8.5
+ [Extensions]  Settings                                                / search
+
+ Keys
+
+ ↑ ↓           move between rows
+ pgup pgdown   move a page up or down
+ home end      go to the first or the last row
+ ← →           move between columns
+ tab           switch between Extensions and Settings
+ space         cycle an extension: on, off, inherit
+ enter         edit a setting in place
+ delete        make a setting inherit
+ /             search by name
+ ctrl+s        apply every pending change
+ esc           close a search or an edit, or else drop every pending change
+ ?             show or hide this list
+ q             quit; with pending changes, press it again to drop them
+ ctrl+c        quit at once and drop the pending changes
+
+
+
+
+ space: on / off / inherit   tab: settings   ?: help   q: quit

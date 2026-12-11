@@ -35,6 +35,11 @@ type Deps struct {
 	// test, which cannot make a terminal, sets it.
 	StdinIsTerminal bool
 
+	// StdoutIsTerminal reports that Stdout is a terminal, where the screen
+	// of phpv config can draw. cmd/phpv reads it with platform.IsTerminal;
+	// a test sets it.
+	StdoutIsTerminal bool
+
 	// StdoutColor reports that Stdout shows color, which a run still
 	// turns off for --json, --no-color and a NO_COLOR with a value.
 	// cmd/phpv reads it with platform.EnableColor; a test sets it.
@@ -106,6 +111,7 @@ func Run(deps Deps) int {
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
+		console.Sentinel(errNoTerminal, console.UserError{Code: "no_terminal", MessageKey: "app.no_terminal", HintKey: "app.no_terminal_hint"}),
 	}
 
 	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable())

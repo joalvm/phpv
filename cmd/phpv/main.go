@@ -14,17 +14,18 @@ import (
 
 func main() {
 	os.Exit(app.Run(app.Deps{
-		Args:            os.Args[1:],
-		Stdout:          os.Stdout,
-		Stderr:          os.Stderr,
-		Stdin:           os.Stdin,
-		StdinIsTerminal: platform.IsTerminal(os.Stdin),
-		StdoutColor:     platform.EnableColor(os.Stdout),
-		Getenv:          os.Getenv,
-		UILanguage:      platform.UserUILanguage(),
-		ProductVersion:  platform.ReadProductVersion,
-		CheckVCRuntime:  platform.CheckSystemVCRuntime,
-		VerifySignature: platform.VerifySignature,
-		RunElevated:     platform.RunElevated,
+		Args:             os.Args[1:],
+		Stdout:           os.Stdout,
+		Stderr:           os.Stderr,
+		Stdin:            os.Stdin,
+		StdinIsTerminal:  platform.IsTerminal(os.Stdin),
+		StdoutIsTerminal: platform.IsTerminal(os.Stdout),
+		StdoutColor:      platform.EnableColor(os.Stdout),
+		Getenv:           os.Getenv,
+		UILanguage:       platform.UserUILanguage(),
+		ProductVersion:   platform.ReadProductVersion,
+		CheckVCRuntime:   platform.CheckSystemVCRuntime,
+		VerifySignature:  platform.VerifySignature,
+		RunElevated:      platform.RunElevated,
 	}))
 }
