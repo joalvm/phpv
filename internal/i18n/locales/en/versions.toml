@@ -12,10 +12,10 @@ use_short = "Switch the active version"
 use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active one for every terminal, the IDE and Composer at once. Terminals that are open switch too. phpv warns when php in the PATH is not the active version."
 
 install_short = "Install the latest patch of a version"
-install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one. When Windows lacks the Visual C++ Redistributable that PHP needs, phpv offers to install it."
+install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one. When Windows lacks the Visual C++ Redistributable that PHP needs, phpv offers to install it. When composer.phar is missing, phpv offers to install Composer too: --yes accepts, and without a terminal or with --json phpv asks nothing and installs it only with --yes."
 
 update_short = "Move installed versions to their latest patch"
-update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it."
+update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it. Without a version, phpv also updates composer.phar when it exists, as phpv composer update does; a failure of that update only warns."
 flag_force = "Overwrite a php.ini edited by hand"
 
 uninstall_short = "Remove an installed version"
@@ -88,6 +88,22 @@ vc_bad_signature = "The installer of the Visual C++ Redistributable is not signe
 # The minor version, like 8.5, and the URL of the installer of the VC++
 # runtime.
 vc_warning = "PHP %s does not start without the Visual C++ Redistributable. Install it from %s."
+
+# What phpv install and phpv update do with Composer. The question is asked
+# in a terminal, after the one about the VC++ runtime.
+composer_question = "Composer is not installed; install it now?"
+# %s is the release installed, like 2.11.4.
+composer_installed = "Installed Composer %s."
+# The version that composer.phar was, like 2.10.1, then the one it is now.
+composer_updated = "Updated Composer from %s to %s."
+# %s is the version that composer.phar is now, over a composer.phar whose
+# version phpv could not read.
+composer_replaced = "Replaced composer.phar, whose version phpv could not read, with Composer %s."
+# %s is the version of Composer, the newest of its line.
+composer_up_to_date = "Composer %s is up to date."
+# A line that says why comes before it. %s is the command that tries again:
+# install or update, as phpv composer takes them, not translated.
+composer_failed = "phpv left Composer as it was. Run phpv composer %s to try again."
 
 # phpv prints an error as "phpv: <message>. <hint>.", so no message and no
 # hint ends with a period.

@@ -13,6 +13,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/spf13/cobra"
 
+	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
@@ -77,9 +78,18 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
 }
 
+// unreachable is the getcomposer.org of a test that has none: nothing
+// listens there, so a test that reaches it fails instead of the network.
+const unreachable = "http://127.0.0.1:1"
+
 // serviceOf returns what builds the Service of h when a command runs, as
-// app hands it to Commands.
+// app hands it to Commands. Without a Composer in opts, it gets one that
+// has no getcomposer.org.
 func serviceOf(h home.Home, opts Options) func() (*Service, error) {
+	if opts.Composer == nil {
+		opts.Composer = composer.New(h, opts.Client, unreachable)
+	}
+
 	return func() (*Service, error) {
 		return New(h, opts), nil
 	}

@@ -59,6 +59,7 @@ func TestUpdate_KeepsAVersionThatATerminalHoldsAndEndsWithOne(t *testing.T) {
 			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "kept", "notices": []any{}, "aside_later": ""},
 		},
 		"vc_runtime": servedRuntime(),
+		"composer":   map[string]any{"outcome": "absent", "from": "", "to": ""},
 	})
 
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.12\n"))

@@ -240,7 +240,7 @@ matches cmd/phpv/main.go /os\.Executable\(\)/
 matches internal/app/e2e_real_composer_test.go /"--version"/
 ```
 
-### [ ] Task 4: Composer with phpv install and phpv update
+### [x] Task 4: Composer with phpv install and phpv update
 
 **Goal.** `phpv install` offers Composer when `composer.phar` is missing, and `phpv update` without a version updates it.
 
@@ -330,3 +330,8 @@ matches internal/app/e2e_real_composer_test.go /"sync"/
 - `internal/composer` names the PHP of the active version with `phpName`, `php.exe` on Windows and `php` on other systems, for the launcher as the plan says, and for `Service.Update` too, which the plan of task 2 names `php.exe` for every system: one package runs one PHP by one name. The tests make the fake PHP active under that name.
 - The launcher tests of `internal/app` sit in `composer_launcher_test.go`, not in `composer_test.go`, which would pass its size limit. `cmd/phpv/main_test.go` links the binary as `composer`, with a hard link, where the plan says copy: a program that a test writes and runs at once fails with "text file busy" on Linux, and a link opens nothing for writing.
 - The real end-to-end test of the launcher runs `composer --version --no-ansi`: a Composer that reads no terminal colors its words all the same, and the test reads them.
+- `composer.Service` has one method that the plan does not list, `Present`, which tells whether `composer.phar` is there. `phpv install` has to know that before it asks, and `Install` alone would download first. The launcher and the two services still open the file through `home` only.
+- The Composer lines of `phpv install` and `phpv update` go on stdout, with the other lines of the command, because they are the result of the step. A failure goes on stderr as two lines: the error as `phpv: <message>.` that `Console.Explain` prints, then `versions.composer_failed`, which says that phpv left Composer as it was and names the command that tries again. The key holds only the word `install` or `update`, so the one text reads right for both and needs no verb of its own. A refused offer, a missing `composer.phar` at `phpv update`, and an update of one version print nothing.
+- Any failure of the step is a warning, a canceled command included, and never changes the exit code. Only an error of the console while it asks is returned as an error, as the offer of the VC++ runtime does.
+- `install_long` and `update_long` in both languages now tell that `phpv install` offers Composer and that `phpv update` without a version updates it. The plan does not list them.
+- The tests of the new steps sit in `commands_composer_test.go`, `commands_composer_update_test.go` and `commands_composer_windows_test.go` of `internal/versions`, and in `composer_offer_test.go` of `internal/app`. The helper `serviceOf` of the `versions` tests gives a Composer with no reachable getcomposer.org when a test names none, so a test that reaches it fails instead of touching the network. The tests of the VC++ runtime write a `composer.phar` first, so that Composer is present and they keep their own lines. The real end-to-end tests of `phpv install` and `phpv update` expect `refused` and `absent`, because they run with `--json`, with no `composer.phar`.

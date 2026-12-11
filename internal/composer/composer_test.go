@@ -1,6 +1,7 @@
 package composer
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -45,5 +46,28 @@ func TestNew_TakesTheOfficialSiteWhenNoURLIsGiven(t *testing.T) {
 				t.Errorf("New(%q).baseURL = %q, want %q", tc.base, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestPresent_TellsWhetherComposerPharIsThere(t *testing.T) {
+	t.Parallel()
+
+	h := newHome(t)
+	s := newService(h, "")
+
+	if got, err := s.Present(); err != nil || got {
+		t.Fatalf("Present() without composer.phar = %v, %v, want false", got, err)
+	}
+
+	if err := os.MkdirAll(h.ComposerDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(h.ComposerPharPath(), []byte("a phar"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := s.Present(); err != nil || !got {
+		t.Errorf("Present() with composer.phar = %v, %v, want true", got, err)
 	}
 }

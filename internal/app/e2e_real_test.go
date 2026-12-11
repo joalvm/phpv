@@ -536,6 +536,7 @@ func installReal(t *testing.T, phpv func(args ...string) run, root, minor string
 	want := map[string]any{
 		"minor": minor, "patch": patch, "path": filepath.Join(root, "versions", minor),
 		"already_installed": false, "active": active, "notices": notices, "vc_runtime": got["vc_runtime"],
+		"composer": map[string]any{"outcome": "refused", "version": ""},
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {

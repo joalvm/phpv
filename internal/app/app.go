@@ -167,15 +167,19 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			return nil, err
 		}
 
-		return versions.New(home.New(root, home.Options{}), versions.Options{
+		h := home.New(root, home.Options{})
+		client := download.New(deps.Download)
+
+		return versions.New(h, versions.Options{
 			ProductVersion:  deps.ProductVersion,
 			CheckVCRuntime:  deps.CheckVCRuntime,
 			VerifySignature: deps.VerifySignature,
 			RunElevated:     deps.RunElevated,
-			Client:          download.New(deps.Download),
+			Client:          client,
 			DownloadsURL:    deps.DownloadsURL,
 			VCRuntimeURL:    deps.VCRuntimeURL,
 			SearchPath:      deps.Getenv("PATH"),
+			Composer:        composer.New(h, client, deps.ComposerURL),
 		}), nil
 	}
 }

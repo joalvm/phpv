@@ -35,3 +35,10 @@ func New(h home.Home, client *download.Client, baseURL string) *Service {
 		baseURL: strings.TrimSuffix(cmp.Or(baseURL, DefaultURL), "/"),
 	}
 }
+
+// Present reports whether composer.phar is there, so a command that offers
+// Composer when it is missing, like phpv install, can ask before it
+// installs.
+func (s *Service) Present() (bool, error) {
+	return exists(s.home.ComposerPharPath())
+}
