@@ -155,6 +155,7 @@ func TestRun_MigratesAPowerShellPhpvInstallation(t *testing.T) {
 			filepath.Join(m.home.ComposerDir(), "composer"),
 		},
 		OldScript: &m.script,
+		OldFiles:  []string{},
 	}
 
 	if diff := cmp.Diff(want, got.Migration); diff != "" {
@@ -251,7 +252,7 @@ func TestRun_DeletesTheOldLaunchersWhenTheyAreTheOnlyArtifact(t *testing.T) {
 
 	want := &Migration{
 		Versions: []phpini.ImportedVersion{}, Global: []phpini.ChangedName{},
-		Deleted: []string{filepath.Join(f.home.ComposerDir(), "composer.bat")},
+		Deleted: []string{filepath.Join(f.home.ComposerDir(), "composer.bat")}, OldFiles: []string{},
 	}
 	if diff := cmp.Diff(want, got.Migration); diff != "" {
 		t.Errorf("Run() migration (-want +got):\n%s", diff)
@@ -281,7 +282,7 @@ func TestRun_RemovesTheOldCommandFromThePathWhenItIsTheOnlyArtifact(t *testing.T
 		t.Fatalf("Run() error = %v", err)
 	}
 
-	want := &Migration{Versions: []phpini.ImportedVersion{}, Global: []phpini.ChangedName{}, Deleted: []string{}, OldScript: &script}
+	want := &Migration{Versions: []phpini.ImportedVersion{}, Global: []phpini.ChangedName{}, Deleted: []string{}, OldFiles: []string{}, OldScript: &script}
 	if diff := cmp.Diff(want, got.Migration); diff != "" {
 		t.Errorf("Run() migration (-want +got):\n%s", diff)
 	}

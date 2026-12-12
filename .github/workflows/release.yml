@@ -1,0 +1,54 @@
+# The release: a tag vX.Y.Z builds phpv for Windows on amd64 and arm64,
+# signs checksums.txt, publishes the GitHub release with install.ps1, and
+# writes the Scoop manifest, all from .goreleaser.yaml. ci.yml builds the
+# same release as a snapshot on every pull request, so a tag never meets a
+# build that was not tried. Only the owner creates a tag: the ruleset on
+# v* tags says so. The workflow starts on every v* tag, and a tag that is no
+# release, like v0.1.0-rc.1, fails the first hook of GoReleaser before it
+# builds or publishes anything: phpv refuses such a release, so a latest
+# release or a Scoop manifest of it would be broken.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    permissions:
+      # contents: write publishes the release; id-token: write lets cosign
+      # sign keyless, with the identity of this workflow.
+      contents: write
+      id-token: write
+    steps:
+      # The whole history: the changelog reads it, and the module version
+      # of phpv.exe comes from the tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # No cache: a release builds from what the tag holds, never from a
+      # cache that another run saved.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: v2.20.6
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCOOP_BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}

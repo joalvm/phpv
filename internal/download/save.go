@@ -9,15 +9,16 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/joalvm/phpv/internal/platform"
 )
 
 // save writes body into a temporary file beside dest, checks its sum
 // against want when want is not empty, and renames it over dest, trying
-// again a rename that Windows refuses as busy, as platform.Rename does. A
-// failure removes the temporary file.
-func save(body io.Reader, address, dest, want string) (err error) {
+// again for up to busyWait a rename that Windows refuses as busy, as
+// platform.RenameWithin does. A failure removes the temporary file.
+func save(body io.Reader, address, dest, want string, busyWait time.Duration) (err error) {
 	// A run that dies here leaves a .tmp-* file, which the next run
 	// removes, as it does every leftover of an interrupted run.
 	tmp, err := os.CreateTemp(filepath.Dir(dest), ".tmp-"+filepath.Base(dest)+"-*")
@@ -44,7 +45,7 @@ func save(body io.Reader, address, dest, want string) (err error) {
 		return &ChecksumError{URL: address, Expected: want, Actual: sum}
 	}
 
-	if err := platform.Rename(tmp.Name(), dest); err != nil {
+	if err := platform.RenameWithin(tmp.Name(), dest, busyWait); err != nil {
 		return &ReplaceError{URL: address, Dest: dest, Err: err}
 	}
 

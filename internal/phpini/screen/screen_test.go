@@ -6,6 +6,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,6 +25,10 @@ import (
 // the screen never shows what the test expects, which fails the test.
 const testWait = 10 * time.Second
 
+// testBusyWait is how long a test gives a file that another handle holds:
+// milliseconds, where production waits 2 seconds.
+const testBusyWait = 50 * time.Millisecond
+
 // baseINI is the php.ini-development of the fake builds: a few directives
 // and two extensions that it leaves off.
 const baseINI = "[PHP]\n\nengine = On\nmemory_limit = 128M\nerror_reporting = E_ALL\n\n;extension=curl\n;extension=gd\n"
@@ -34,7 +39,7 @@ const baseINI = "[PHP]\n\nengine = On\nmemory_limit = 128M\nerror_reporting = E_
 func newService(t *testing.T) (home.Home, *phpini.Service) {
 	t.Helper()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testWait, BusyWait: testBusyWait})
 	fake := phpexectest.Build(t)
 
 	builds := map[string]map[string]platformtest.PE{
@@ -196,17 +201,35 @@ func windowSize(width, height int) tea.WindowSizeMsg {
 	return tea.WindowSizeMsg{Width: width, Height: height}
 }
 
-// waitInOrder waits until the output of the program holds first and, after
-// it, then. A screen that shows a result and, once it is done, its keys
-// again, is ready for more keys only after the second.
-func waitInOrder(t *testing.T, tm *teatest.TestModel, first, then string) {
-	t.Helper()
+// quitWhenKeysReturn sends q to the program every few milliseconds until
+// the function it returns runs. A screen that applies changes drops the keys
+// it gets meanwhile, so the first q that it keeps is the first after its
+// keys came back.
+func quitWhenKeysReturn(tm *teatest.TestModel) (stop func()) {
+	done := make(chan struct{})
+	ended := make(chan struct{})
 
-	teatest.WaitFor(t, tm.Output(), func(out []byte) bool {
-		at := bytes.Index(out, []byte(first))
+	go func() {
+		defer close(ended)
 
-		return at >= 0 && bytes.Contains(out[at:], []byte(then))
-	}, teatest.WithDuration(testWait))
+		ticker := time.NewTicker(10 * time.Millisecond)
+		defer ticker.Stop()
+
+		for {
+			tm.Send(press("q"))
+
+			select {
+			case <-ticker.C:
+			case <-done:
+				return
+			}
+		}
+	}()
+
+	return sync.OnceFunc(func() {
+		close(done)
+		<-ended
+	})
 }
 
 // finish waits for the screen to end and returns its last model.

@@ -383,7 +383,7 @@ func TestIniCommands_HelpListsTheCommandsAndTheirFlags(t *testing.T) {
 func TestIniCommands_WithNoVersionInstalledTheFirstGlobalLayerAppears(t *testing.T) {
 	t.Parallel()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
 	s := New(h)
 
 	got := runCommand(t, "en", s, "ini", "set", "memory_limit", "512M")

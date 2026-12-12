@@ -98,6 +98,7 @@ linters:
             - "**/internal/platform/**"
             - "**/internal/console/**"
             - "**/internal/i18n/**"
+            - "**/internal/buildinfo/**"
             - "!$test"
             - "!**/internal/*/*test/**"
           deny:

@@ -244,7 +244,7 @@ func TestCommands_SetupPrintsTheMigrationInItsDocument(t *testing.T) {
 
 	slices.Sort(keys)
 
-	if want := []string{"deleted", "global", "old_script", "versions"}; cmp.Diff(want, keys) != "" {
+	if want := []string{"deleted", "global", "old_files", "old_script", "versions"}; cmp.Diff(want, keys) != "" {
 		t.Errorf("phpv setup --json migration holds the keys %q, want %q", keys, want)
 	}
 

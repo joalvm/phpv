@@ -10,19 +10,24 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 )
 
+// testBusyWait is how long a test gives a file that another handle holds:
+// milliseconds, where production waits 2 seconds.
+const testBusyWait = 50 * time.Millisecond
+
 // newHome returns a phpv folder whose path has a space and letters beyond
 // ASCII, so every path the use cases build is tested with them. It waits
-// 20 milliseconds for a lock, not seconds.
+// 20 milliseconds for a lock and testBusyWait for a busy file, not seconds.
 func newHome(t *testing.T) home.Home {
 	t.Helper()
 
-	return home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{LockWait: 20 * time.Millisecond})
+	return home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{LockWait: 20 * time.Millisecond, BusyWait: testBusyWait})
 }
 
 // newService returns the Service of h whose downloads wait milliseconds
-// between attempts, and whose getcomposer.org is the server at baseURL.
+// between attempts and for a busy file, and whose getcomposer.org is the
+// server at baseURL.
 func newService(h home.Home, baseURL string) *Service {
-	return New(h, download.New(download.Options{Backoff: time.Millisecond}), baseURL)
+	return New(h, download.New(download.Options{Backoff: time.Millisecond, BusyWait: testBusyWait}), baseURL)
 }
 
 func TestNew_TakesTheOfficialSiteWhenNoURLIsGiven(t *testing.T) {

@@ -25,6 +25,10 @@ import (
 // the test.
 const testLockWait = 5 * time.Second
 
+// testBusyWait is how long a test gives a file that another handle holds:
+// milliseconds, where production waits 2 seconds.
+const testBusyWait = 50 * time.Millisecond
+
 func TestMain(m *testing.M) {
 	// The fake editor of the tests of Edit is this binary, started again.
 	platformtest.RunIfFakeEditor()
@@ -40,7 +44,7 @@ func TestMain(m *testing.M) {
 func newTestService(t *testing.T) (home.Home, *Service) {
 	t.Helper()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
 	fake := phpexectest.Build(t)
 
 	builds := map[string]map[string]platformtest.PE{

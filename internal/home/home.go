@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"path/filepath"
 	"time"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // defaultLockWait is how long a second writer waits for the lock before it
@@ -23,6 +25,7 @@ const defaultLockWait = 10 * time.Second
 type Home struct {
 	root     string
 	lockWait time.Duration
+	busyWait time.Duration
 }
 
 // Options tunes a Home.
@@ -30,12 +33,21 @@ type Options struct {
 	// LockWait is how long Lock waits while another writer holds the lock.
 	// Zero means 10 seconds; a test sets a few milliseconds.
 	LockWait time.Duration
+
+	// BusyWait is how long Rename tries again a rename that Windows
+	// refuses because a program holds a file. Zero means
+	// platform.BusyWait, 2 seconds; a test sets a few milliseconds.
+	BusyWait time.Duration
 }
 
 // New returns the Home at root, an absolute path like the one Resolve
 // returns. It touches nothing on disk.
 func New(root string, opts Options) Home {
-	return Home{root: root, lockWait: cmp.Or(opts.LockWait, defaultLockWait)}
+	return Home{
+		root:     root,
+		lockWait: cmp.Or(opts.LockWait, defaultLockWait),
+		busyWait: cmp.Or(opts.BusyWait, platform.BusyWait),
+	}
 }
 
 // Root returns the folder of the Home.

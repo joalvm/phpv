@@ -238,7 +238,7 @@ func TestSettingMatrix_WithNoActiveVersionNoEffectiveValueExists(t *testing.T) {
 func TestSettingMatrix_WithNoVersionInstalledHasTheDirectivesOfTheGlobalLayer(t *testing.T) {
 	t.Parallel()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
 	s := New(h)
 
 	empty := matrixOfSettings(t, s, SettingMatrixRequest{})

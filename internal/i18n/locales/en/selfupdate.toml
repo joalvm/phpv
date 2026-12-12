@@ -1,0 +1,32 @@
+# Texts of phpv self-update, the command that brings phpv to the newest
+# release.
+
+self_update_short = "Update phpv to the newest release"
+self_update_long = "phpv self-update reads the latest release of phpv, downloads the zip for this machine, checks it against the checksums of the release, and puts the phpv.exe it holds in place of the running one. The old phpv.exe stays as phpv.exe.old until the next phpv command deletes it. It also copies the new phpv as the Composer launcher, when the launcher exists. A phpv that Scoop installed is left to Scoop: run scoop update phpv."
+
+# The first %s is the version of the phpv that ran the command, and the
+# second the version it was updated to, like v0.1.0 and v0.1.1.
+updated = "phpv updated from %s to %s"
+# %s is the version of the running phpv, like v0.1.1, which is the latest
+# release or newer.
+newest = "phpv %s is the newest release"
+scoop = "phpv was installed with Scoop. Update it with: scoop update phpv"
+launcher_later = "Composer keeps the launcher in use. The next phpv command copies it."
+
+# %s is the version of the running phpv, like (devel): a version that is
+# not a release.
+not_a_release = "this phpv is %s, which is not a release, so it cannot tell which release is newer"
+not_a_release_hint = "Install phpv with the install script or with Scoop, then run phpv self-update"
+
+# %s is the architecture of this machine, like amd64.
+no_release_build = "the latest release of phpv has no phpv.exe for %s"
+no_release_build_hint = "Try again later, or report the release in the repository of phpv"
+
+# %s is the path of the phpv.exe.old that an earlier update left, and that a
+# phpv started before that update still runs from.
+phpv_in_use = "%s is still in use by a phpv that an earlier update left running"
+phpv_in_use_hint = "Close that phpv, then run phpv self-update again"
+
+# %s is the URL that phpv could not download.
+download_failed = "could not download %s"
+download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"

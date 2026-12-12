@@ -86,6 +86,10 @@ const sessionWait = 30 * time.Second
 // phpv folder, which only a test that holds it makes it wait for.
 const lockWait = 50 * time.Millisecond
 
+// busyWait is how long a run of a test waits for a file that another handle
+// holds, where production waits 2 seconds.
+const busyWait = 50 * time.Millisecond
+
 // terminalSize is what a terminal reports to a program that asks for its
 // size: 200 columns by 30 rows, wide enough that no line of the footer
 // wraps.
@@ -126,6 +130,7 @@ func (m machine) openScreen(t *testing.T, color bool, args ...string) *session {
 			StdoutColor:      color,
 			Getenv:           func(name string) string { return env[name] },
 			LockWait:         lockWait,
+			BusyWait:         busyWait,
 		})
 	}()
 

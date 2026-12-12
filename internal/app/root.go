@@ -5,16 +5,17 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"runtime/debug"
 	"slices"
 
 	"github.com/spf13/cobra"
 
+	"github.com/joalvm/phpv/internal/buildinfo"
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/doctor"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/selfupdate"
 	"github.com/joalvm/phpv/internal/setup"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -59,8 +60,23 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
 	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps), deps.Getwd)...)
 	root.AddCommand(composer.Commands(translator, out, composerService(deps))...)
-	root.AddCommand(setup.Commands(translator, out, setupService(deps))...)
-	root.AddCommand(doctor.Commands(translator, out, doctorService(deps), errorTable())...)
+
+	// phpv setup copies the launcher itself, and says so in its document.
+	// phpv doctor changes nothing, and reports a stale launcher instead.
+	setupCommands := setup.Commands(translator, out, setupService(deps))
+	root.AddCommand(setupCommands...)
+	doctorCommands := doctor.Commands(translator, out, doctorService(deps), errorTable())
+	root.AddCommand(doctorCommands...)
+	root.AddCommand(selfupdate.Commands(translator, out, selfupdateService(deps))...)
+
+	// The refresh waits for the command that runs, so it comes after what
+	// cobra does before it: the text of a double click ends the run first,
+	// and a help or a flag error refreshes nothing.
+	root.PersistentPreRun = func(cmd *cobra.Command, _ []string) {
+		if !slices.Contains(setupCommands, cmd) && !slices.Contains(doctorCommands, cmd) {
+			refreshLauncher(deps, out)
+		}
+	}
 
 	return root
 }
@@ -76,19 +92,7 @@ func printVersion(out *console.Console, version string) error {
 // version returns the version of this phpv: the one deps gives, or the
 // one go build stamped in the binary.
 func (d Deps) version() string {
-	return cmp.Or(d.Version, buildVersion())
-}
-
-// buildVersion returns the version go build stamped in the binary: the tag
-// when built from one, a pseudo-version otherwise, and (devel) when the
-// build carries none, as in tests.
-func buildVersion() string {
-	info, ok := debug.ReadBuildInfo()
-	if !ok || info.Main.Version == "" {
-		return "(devel)"
-	}
-
-	return info.Main.Version
+	return cmp.Or(d.Version, buildinfo.Version())
 }
 
 func newHelpCommand(translator *i18n.Translator) *cobra.Command {

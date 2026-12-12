@@ -3,6 +3,8 @@ package composer
 import (
 	"errors"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestCopyLauncher_KeepsTheOldCopyWhenComposerRunsFromIt(t *testing.T) {
@@ -10,9 +12,13 @@ func TestCopyLauncher_KeepsTheOldCopyWhenComposerRunsFromIt(t *testing.T) {
 
 	h := newHome(t)
 	putLauncher(t, h, "old binary", "v0.0.9")
-	holdOpen(t, h.LauncherPath())
 
+	// A copy that waits the two seconds of production finds composer.exe
+	// free after the trap's delay and replaces it, which is the failure.
+	disarm := platformtest.TrapLongWaitOnTemp(h.BinDir(), holdOpen(t, h.LauncherPath()))
 	copied, err := newService(h, "").CopyLauncher(writeBinary(t, "new binary"), "v0.1.0")
+
+	disarm()
 
 	var inUse *launcherInUseError
 	if !errors.As(err, &inUse) || copied || inUse.path != h.LauncherPath() {
@@ -29,9 +35,11 @@ func TestRefreshLauncher_ReturnsTheErrorWhenComposerRunsFromTheCopy(t *testing.T
 
 	h := newHome(t)
 	putLauncher(t, h, "old binary", "v0.0.9")
-	holdOpen(t, h.LauncherPath())
 
+	disarm := platformtest.TrapLongWaitOnTemp(h.BinDir(), holdOpen(t, h.LauncherPath()))
 	copied, err := newService(h, "").RefreshLauncher(writeBinary(t, "new binary"), "v0.1.0")
+
+	disarm()
 
 	var inUse *launcherInUseError
 	if !errors.As(err, &inUse) || copied {

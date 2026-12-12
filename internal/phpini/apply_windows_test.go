@@ -11,6 +11,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"golang.org/x/sys/windows"
+
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestApplyChanges_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
@@ -24,9 +27,19 @@ func TestApplyChanges_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 
 	// A program that reads php.ini, like PHP at startup, opens it without
 	// delete sharing, and Windows refuses to replace a file open that way.
-	holdOpen(t, ini)
+	release := holdOpen(t, ini)
 
+	// A Service that waits the two seconds of production finds the php.ini
+	// free after the trap's delay and replaces it, which is the failure. The
+	// delay starts when PHP checks the php.ini of 8.5, the last of the
+	// stages, which comes before the rename of the php.ini of 8.4.
+	last := versionFolder(t, h, "8.5")
+	phpexectest.WatchRuns(t, last)
+
+	disarm := platformtest.TrapLongWaitOnRun(last, filepath.Join(last, phpexectest.RunLog), release)
 	got, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
+
+	disarm()
 
 	renameErr, ok := errors.AsType[*RenameError](err)
 	if !ok {
@@ -76,24 +89,23 @@ func TestApplyChanges_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
 	}
 }
 
-func TestApplyChanges_StopsWhenALeftoverCannotBeRemoved(t *testing.T) {
+func TestApplyChanges_GoesThroughWhileAnotherProgramHoldsALeftover(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
 	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
+	// The temporary file of a write that another phpv is still making.
 	temp := filepath.Join(versionFolder(t, h, "8.5"), ".tmp-php.ini-1234")
 	writeFile(t, temp, []byte("[PHP]\n"))
 	holdOpen(t, temp)
 
-	before := snapshot(t, h.Root())
-
-	if _, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{}); err == nil {
-		t.Errorf("ApplyChanges(gd on) with a leftover held open error = nil, want the error of the cleanup")
+	if _, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{}); err != nil {
+		t.Fatalf("ApplyChanges(gd on) with a temporary file that another program holds error = %v, want it to go through", err)
 	}
 
-	if diff := cmp.Diff(before, snapshot(t, h.Root())); diff != "" {
-		t.Errorf("ApplyChanges(gd on) changed the files (-before +after):\n%s", diff)
+	if text := readFile(t, iniPath(t, h, "8.5")); !bytes.Contains(text, []byte("\nextension=gd\n")) {
+		t.Errorf("php.ini of 8.5 = %q, want gd", text)
 	}
 }
 

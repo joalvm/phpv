@@ -31,6 +31,8 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime and its installer, PE headers, the user's UI language and editor. |
 | `console` | base | Text and `--json` output, questions, the error with its hint, exit codes. |
 | `i18n` | base | Language choice, message lookup, and the translation files of every package, in `locales/<language>/<package>.toml`. |
+| `buildinfo` | base | phpv's own version, as the build stamped it, and the rule of a release. |
+| `installscript` | script | `install.ps1`, the install script of every release, and the Go tests that run it. phpv does not build it. |
 | `conventions` | checks | Tests only: the repository's own rules that no linter covers, run by `go test ./...`. |
 
 The spec's Architecture section explains why each package exists. A new package or a new edge below needs a plan from the orchestrator (`plan-writing` skill).

@@ -15,6 +15,7 @@ Commands:
   ini         Read, change, edit and import PHP settings
   install     Install the latest patch of a version
   list        List the installed versions, or the published ones
+  self-update Update phpv to the newest release
   setup       Make this machine ready: PATH, PHPV_HOME and the Composer launcher
   uninstall   Remove an installed version
   update      Move installed versions to their latest patch

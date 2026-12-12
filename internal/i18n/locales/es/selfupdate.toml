@@ -1,0 +1,32 @@
+# Texts of phpv self-update, the command that brings phpv to the newest
+# release.
+
+self_update_short = "Actualiza phpv a la versión más reciente"
+self_update_long = "phpv self-update lee la última versión de phpv, descarga el zip de esta máquina, lo comprueba contra las sumas de verificación de la versión y pone el phpv.exe que contiene en lugar del que se ejecuta. El phpv.exe anterior queda como phpv.exe.old hasta que el siguiente comando de phpv lo borre. También copia el phpv nuevo como lanzador de Composer, cuando el lanzador existe. Un phpv que instaló Scoop se deja a Scoop: ejecuta scoop update phpv."
+
+# The first %s is the version of the phpv that ran the command, and the
+# second the version it was updated to, like v0.1.0 and v0.1.1.
+updated = "phpv se actualizó de %s a %s"
+# %s is the version of the running phpv, like v0.1.1, which is the latest
+# release or newer.
+newest = "phpv %s es la versión más reciente"
+scoop = "phpv se instaló con Scoop. Actualízalo con: scoop update phpv"
+launcher_later = "Composer mantiene en uso el lanzador. El siguiente comando de phpv lo copia."
+
+# %s is the version of the running phpv, like (devel): a version that is
+# not a release.
+not_a_release = "este phpv es %s, que no es una versión publicada, así que no puede saber cuál es más reciente"
+not_a_release_hint = "Instala phpv con el script de instalación o con Scoop y luego ejecuta phpv self-update"
+
+# %s is the architecture of this machine, like amd64.
+no_release_build = "la última versión de phpv no tiene phpv.exe para %s"
+no_release_build_hint = "Inténtalo más tarde, o avisa de la versión en el repositorio de phpv"
+
+# %s is the path of the phpv.exe.old that an earlier update left, and that a
+# phpv started before that update still runs from.
+phpv_in_use = "%s sigue en uso por un phpv que una actualización anterior dejó en ejecución"
+phpv_in_use_hint = "Cierra ese phpv y ejecuta phpv self-update de nuevo"
+
+# %s is the URL that phpv could not download.
+download_failed = "no se pudo descargar %s"
+download_failed_hint = "Comprueba la conexión a internet y el proxy en HTTPS_PROXY y vuelve a intentarlo"

@@ -143,7 +143,7 @@ func TestIniCommands_ListWithNoActiveVersionHasNoEffectiveColumn(t *testing.T) {
 func TestIniCommands_ListWithNoVersionInstalledPrintsTheHeaderAlone(t *testing.T) {
 	t.Parallel()
 
-	s := New(home.New(t.TempDir(), home.Options{LockWait: testLockWait}))
+	s := New(home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait}))
 
 	for lang, want := range map[i18n.Lang]string{"en": "directive  global\n", "es": "directiva  global\n"} {
 		if got := runCommand(t, lang, s, "ini", "list"); got != ran(want, "") {

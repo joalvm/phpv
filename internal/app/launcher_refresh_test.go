@@ -126,6 +126,41 @@ func TestRefreshLauncher_ACommandWithoutALauncherCreatesNone(t *testing.T) {
 	}
 }
 
+func TestRefreshLauncher_OnlyARunThatGetsToItsCommandRefreshesTheLauncher(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		args      []string
+		refreshed bool
+	}{
+		{name: "command", args: []string{"list"}, refreshed: true},
+		{name: "version_flag", args: []string{"--version"}, refreshed: true},
+		{name: "help_command", args: []string{"help", "list"}, refreshed: true},
+		{name: "help_flag", args: []string{"list", "--help"}, refreshed: false},
+		{name: "flag_error", args: []string{"list", "--bogus"}, refreshed: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := newMachine(t, map[string]string{"8.5": "8.5.13"})
+			binary := staleLauncher(t, m, "v0.0.9")
+
+			m.runningFrom(binary, "v0.1.0").run(tc.args...)
+
+			if tc.refreshed {
+				assertLauncherState(t, m, "the phpv binary that runs", "v0.1.0")
+
+				return
+			}
+
+			assertLauncherState(t, m, "old launcher", "v0.0.9")
+		})
+	}
+}
+
 func TestRefreshLauncher_TheLauncherNeverRefreshesItself(t *testing.T) {
 	t.Parallel()
 

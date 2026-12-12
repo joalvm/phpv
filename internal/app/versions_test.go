@@ -28,6 +28,10 @@ type machine struct {
 	downloadsURL string
 	composerURL  string
 
+	// releasesURL is the base URL of the releases of phpv, or "" for a
+	// run that has none, which phpv self-update refuses.
+	releasesURL string
+
 	// project is the working folder of the run, where the files of a
 	// Composer project go.
 	project string
@@ -196,6 +200,7 @@ func (m machine) run(args ...string) run {
 		RunElevated:     windows.runElevated,
 		DownloadsURL:    m.downloadsURL,
 		ComposerURL:     m.composerURL,
+		ReleasesURL:     m.releasesURL,
 		Executable:      m.executable,
 		Version:         m.phpvVersion,
 		UserEnvKey:      m.userEnvKey,
@@ -203,6 +208,7 @@ func (m machine) run(args ...string) run {
 		Getwd:           func() (string, error) { return m.project, nil },
 		VCRuntimeURL:    windows.url,
 		Download:        download.Options{Backoff: time.Millisecond},
+		BusyWait:        busyWait,
 	}
 
 	if m.typed != nil {

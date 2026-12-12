@@ -127,7 +127,7 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 		return ImportResult{}, errors.Join(err, removeStaged(staged))
 	}
 
-	applied, err := commit(staged)
+	applied, err := s.commit(staged)
 	result := importResult(items, applied)
 
 	if err != nil {

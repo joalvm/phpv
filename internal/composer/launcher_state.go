@@ -1,5 +1,7 @@
 package composer
 
+import "github.com/joalvm/phpv/internal/buildinfo"
+
 // LauncherState is what the copy of the launcher in the bin folder of the
 // phpv folder holds, compared with the version of the phpv that asks.
 type LauncherState struct {
@@ -26,7 +28,7 @@ type LauncherState struct {
 // the version of the phpv that asks, as RefreshLauncher does. It changes
 // nothing, and takes no lock.
 func (s *Service) LauncherState(version string) (LauncherState, error) {
-	state := LauncherState{Release: releaseVersion.MatchString(version)}
+	state := LauncherState{Release: buildinfo.IsRelease(version)}
 
 	present, err := exists(s.home.LauncherPath())
 	if err != nil || !present {

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "no_release_build",
+    "message": "the latest release of phpv has no phpv.exe for <arch>",
+    "hint": "Try again later, or report the release in the repository of phpv"
+  }
+}
