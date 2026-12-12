@@ -52,12 +52,11 @@ You need Windows 10 or 11, 64-bit.
 With [Scoop](https://scoop.sh) (recommended):
 
 ```powershell
-scoop bucket add joalvm https://github.com/joalvm/scoop-bucket
-scoop install phpv
+scoop install https://github.com/joalvm/phpv/releases/latest/download/phpv.json
 phpv setup
 ```
 
-`phpv setup` puts phpv and the active PHP first in your user `PATH`, and adds the `composer` command. Running it again changes nothing that is already in place.
+Scoop remembers that link, so `scoop update phpv` brings each new release. `phpv setup` puts phpv and the active PHP first in your user `PATH`, and adds the `composer` command. Running it again changes nothing that is already in place.
 
 Or with the install script, in PowerShell:
 

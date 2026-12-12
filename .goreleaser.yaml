@@ -82,6 +82,10 @@ release:
   extra_files:
     - glob: internal/installscript/install.ps1
       name_template: install.ps1
+    # The Scoop manifest that the scoops entry below writes before the
+    # release publishes, so every release carries its own.
+    - glob: dist/scoop/phpv.json
+      name_template: phpv.json
 
 changelog:
   sort: asc
@@ -95,17 +99,17 @@ changelog:
     - title: Other
       order: 2
 
+# The manifest is an asset of the release, never a commit to a bucket:
+# Scoop installs from the URL of the manifest of the latest release, keeps
+# that URL, and reads it again on every scoop update. skip_upload writes
+# the file to dist/scoop and pushes it nowhere, so no repository and no
+# token take part.
 scoops:
   - name: phpv
-    repository:
-      owner: joalvm
-      name: scoop-bucket
-      token: "{{ .Env.SCOOP_BUCKET_TOKEN }}"
-    directory: bucket
+    skip_upload: "true"
     homepage: https://github.com/joalvm/phpv
     description: Installs PHP versions on Windows and switches between them
     license: Apache-2.0
-    commit_msg_template: "phpv {{ .Tag }}"
     # The scoops pipe has no field for the notes of a manifest, so the line
     # that tells the next step is the post-install script.
     post_install:

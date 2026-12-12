@@ -210,6 +210,20 @@ jobs:
             fi
           done
           (cd dist && sha256sum --check --strict checksums.txt)
+          # release.extra_files publishes the Scoop manifest from this path:
+          # a release without it stops after it created a draft.
+          manifest=dist/scoop/phpv.json
+          if [ ! -f "$manifest" ]; then
+            echo "::error::the snapshot wrote no Scoop manifest at $manifest"
+            exit 1
+          fi
+          for arch in 64bit arm64; do
+            hash="$(jq -r --arg arch "$arch" '.architecture[$arch].hash' "$manifest")"
+            if ! grep -q "^$hash  " dist/checksums.txt; then
+              echo "::error::the Scoop manifest gives $arch the hash $hash, which checksums.txt lacks"
+              exit 1
+            fi
+          done
 
   ci:
     if: always()

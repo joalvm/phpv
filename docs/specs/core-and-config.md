@@ -114,12 +114,15 @@ CLI messages and the terminal UI are in English and Spanish. Code, commits, spec
 - **Why:** the IDE needs a real `php.exe` and must see a switch without restarting.
 - **Review when:** sub-project 3 adds per-project versions, which need launchers or a shell hook ([Q2](#open-questions)).
 
-### D10. Scoop first, install script second
+### D10. Scoop and an install script first, WinGet next
 
-Releases ship through a Scoop bucket and an install script. See [Distribution](#distribution).
+Each release carries a Scoop manifest and an install script among its assets, and WinGet follows the first release. See [Distribution](#distribution), and the sourced research in [`docs/research/scoop-distribution.md`](../research/scoop-distribution.md).
 
-- **Discarded:** winget and MSI installers. Each adds a review process or signing work that the first release does not need.
-- **Review when:** users ask for winget, or after Authenticode signing exists ([Q4](#open-questions)).
+- **Why a manifest in the release:** Scoop installs from the URL of a manifest, keeps that URL, and reads it again on every `scoop update`, so the manifest of the latest release keeps a user current with no bucket repository and no token. A bucket repository of phpv's own was discarded: one more repository and one more credential, for one manifest. A `bucket` folder in this repository was discarded too: the ruleset on `main` refuses the push of a release.
+- **Why no official bucket yet:** Main asks for at least 500 stars and/or 150 forks, and Extras for 100 stars and/or 50 forks. Review when phpv gets there: an official bucket then replaces the manifest URL.
+- **WinGet:** the portable zip package `joalvm.phpv`, submitted by hand to `microsoft/winget-pkgs` after the first release; a later release automates the submission. From the first release on, `phpv self-update` leaves a phpv that WinGet installed to WinGet, which refuses to upgrade a file that changed.
+- **Discarded:** MSI installers, which need signing work that the first release does not.
+- **Review when:** Authenticode signing exists ([Q4](#open-questions)).
 
 ### D11. Feature-first packages
 
@@ -713,15 +716,17 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
   - `phpv_<version>_windows_amd64.zip` and `phpv_<version>_windows_arm64.zip`, each with `phpv.exe`, `LICENSE` and `NOTICE`, where `<version>` is the tag without its `v`;
   - `checksums.txt`, with the SHA-256 of each zip;
   - `checksums.txt.sigstore.json`, the cosign bundle that signs `checksums.txt`, keyless, with the identity of the release workflow;
-  - `install.ps1`, the install script.
+  - `install.ps1`, the install script;
+  - `phpv.json`, the Scoop manifest, which points at the two zips of the release with their SHA-256.
 - Linux and macOS binaries are compiled in CI but published only after sub-project 4.
 - The `phpv.exe` of a release carries the tag as its module version, which `phpv --version` prints. A release whose binary does not fails before it publishes anything, and the snapshot build of every pull request fails when its binary carries no version.
 - The changelog comes from Conventional Commits: `feat` under Features, `fix` under Fixes, and the rest under Other.
-- GoReleaser writes the Scoop manifest to the `bucket` folder of `github.com/joalvm/scoop-bucket`, with a fine-grained token limited to that repository and kept in the secret `SCOOP_BUCKET_TOKEN`. When Scoop installs phpv, the manifest prints a line that says to run `phpv setup`: the Scoop manifest of GoReleaser has no field for notes.
+- GoReleaser writes the Scoop manifest, the release publishes it, and no repository receives it, so the release needs no token beyond its own. When Scoop installs phpv, the manifest prints a line that says to run `phpv setup`: the Scoop manifest of GoReleaser has no field for notes.
 
 ### Install
 
-- **Scoop (recommended):** `scoop bucket add joalvm https://github.com/joalvm/scoop-bucket`, then `scoop install phpv`.
+- **Scoop (recommended):** `scoop install https://github.com/joalvm/phpv/releases/latest/download/phpv.json`. Scoop keeps that URL, so `scoop update phpv` reads the manifest of the latest release. `scoop search` does not find phpv until an official bucket lists it ([D10](#d10-scoop-and-an-install-script-first-winget-next)).
+- **WinGet**, once `microsoft/winget-pkgs` lists the package: `winget install joalvm.phpv`, then `phpv setup`, since a portable package of WinGet runs nothing after it installs.
 - **Script:** `irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex`. It runs in Windows PowerShell 5.1, the shell of most `irm | iex`, and in PowerShell 7, with TLS 1.2 on.
   - It reads `checksums.txt` of the latest release, and picks the zip of the machine's architecture: `amd64` or `arm64`, from `PROCESSOR_ARCHITEW6432` when it is set, else from `PROCESSOR_ARCHITECTURE`. Any other architecture stops it.
   - It downloads that zip and checks it against `checksums.txt`. A mismatch, a missing zip or a failed download stops it before it writes anything.
@@ -742,13 +747,14 @@ It ends by saying that terminals opened before it keep the old `PATH`.
 ### Self-update
 
 - **Installed by Scoop:** the executable sits below a folder `apps\phpv` whose parent also holds `shims`, which is true of every Scoop root: the default one, a custom `SCOOP` folder and the global one. `phpv self-update` says to run `scoop update phpv`, downloads nothing, and exits 0.
+- **Installed by WinGet:** an uninstall entry below `Software\Microsoft\Windows\CurrentVersion\Uninstall`, in `HKCU`, or in either view of `HKLM`, has a `WinGetPackageIdentifier` and an `InstallLocation` that holds the running executable, after the symbolic link of WinGet's `Links` folder is followed. WinGet writes that entry for every portable package; for a zip, it records no other path of the program, and `winget install --location` may put the package in any folder. `phpv self-update` says to run `winget upgrade --id <identifier>`, downloads nothing, and exits 0: WinGet compares each file of a package with the SHA-256 it recorded, and refuses to upgrade one that changed.
 - **Not a release:** a phpv whose version is not a release, like `(devel)` or a pseudo-version ([The launcher](#the-launcher)), cannot tell which release is newer. It stops with `not_a_release` and downloads nothing.
 - **Installed by the script, or by hand:**
   - phpv reads `checksums.txt` of the latest release, under `releases/latest/download`, and takes the version and the SHA-256 of the zip of its architecture. Without that zip, or with a zip that holds no `phpv.exe`, it stops with `no_release_build`. When that version is not newer than its own, it says it is the newest release and writes nothing.
   - It downloads the zip, checks it against `checksums.txt`, and takes `phpv.exe` out of it, beside the running executable. Windows does not let a running executable be overwritten, so phpv renames itself to `phpv.exe.old` and puts the new one in its place. Until the new one is in place, a failure leaves the old one where it was.
   - It then refreshes `bin\composer.exe` from the new `phpv.exe`, as the refresh before every command does, so a missing launcher stays missing. A launcher that Composer keeps in use does not fail the update: the next phpv command copies it.
   - Every later phpv command but `phpv doctor`, which changes nothing, deletes `phpv.exe.old`. It leaves the file when a phpv started before the update still runs from it. While such a file remains, a new update stops with `phpv_in_use` before it downloads anything.
-- **Output:** `phpv updated from v0.1.0 to v0.1.1`, `phpv v0.1.1 is the newest release`, or the Scoop line. With `--json`: `{"scoop": false, "current": "v0.1.0", "latest": "v0.1.1", "updated": true, "launcher_copied": true}`, where `latest` is `null` when Scoop installed phpv.
+- **Output:** `phpv updated from v0.1.0 to v0.1.1`, `phpv v0.1.1 is the newest release`, or the Scoop or WinGet line. With `--json`: `{"scoop": false, "winget": false, "current": "v0.1.0", "latest": "v0.1.1", "updated": true, "launcher_copied": true}`, where `latest` is `null` when Scoop or WinGet installed phpv.
 
 ## Testing
 
@@ -775,7 +781,7 @@ Tests stay fast as phpv grows: a program that tests run, like phpv itself or the
   - a final job named `ci` that passes only when every other job passed, and fails when one failed, was cancelled or was skipped. The ruleset on `main` requires this one name, so adding a job never touches the ruleset.
   - **Caches.** Each job keeps a Go cache of its own, keyed on the dependency files: the lint jobs keep the tools that `go tool` builds, and the test jobs keep their test builds. With one cache per system, the job that saved it first decided its content for every job, and the lint jobs rebuilt golangci-lint, about a minute, on every run. A pull request restores the caches of `main`, but the caches it saves stay in its own scope, so the run on `main` after a change of `go.mod` or `go.sum` is the one that saves the caches every later pull request restores.
 - **`e2e-real.yml`**, on `main` and every night. It catches a change in downloads.php.net early.
-- **`release.yml`**, on a `v*` tag: GoReleaser, cosign and the Scoop bucket.
+- **`release.yml`**, on a `v*` tag: GoReleaser and cosign, which publish the release with its Scoop manifest. The snapshot build of `ci.yml` checks that manifest too, since a release without it would stop after it created a draft.
 - **`codeql.yml`**: CodeQL for Go, on pull requests and pushes to `main` that change Go code, and weekly. The push to `main` is no repeat: the alerts of `main` come only from an analysis of `main`.
 - **`go-version.yml`**, weekly and on demand: raises the `go` line of `go.mod` to the latest release, as [D12](#d12-always-the-latest-go-and-dependencies) says, in a pull request of its own. A pull request opened with the workflow token starts no workflow, so `go-version.yml` starts `ci.yml` on its branch through `workflow_dispatch`. The repository setting "Allow GitHub Actions to create and approve pull requests" is on.
 - **Dependabot**: weekly for Go modules, tools included, and GitHub Actions.
@@ -796,7 +802,7 @@ Tests stay fast as phpv grows: a program that tests run, like phpv itself or the
 - **Q1. PECL source (sub-project 2).** Use PIE, the PHP Foundation's extension installer, or download Windows DLLs directly from each extension's releases?
 - **Q2. Per-project version (sub-project 3).** PHP launchers in `%PHPV_HOME%\bin`, which read `.php-version`, or a shell hook that changes the `PATH` on `cd`? It affects D9.
 - **Q3. Linux and macOS builds (sub-project 4).** php.net publishes no binaries for them. Options: static-php-cli, which builds extensions in and conflicts with `ext enable`; building from source; or system packages and Homebrew.
-- **Q4. Authenticode signing.** An unsigned Go binary can trigger SmartScreen or a false positive in Defender. A certificate costs money. Scoop mostly avoids the problem.
+- **Q4. Authenticode signing.** An unsigned Go binary can trigger SmartScreen or a false positive in Defender. A certificate costs money. Scoop mostly avoids the problem. WinGet scans each version it accepts with antivirus engines and with Defender, and a detection blocks that version.
 - **Q5. Composer 2.2 LTS (sub-project 5).** Until then, phpv installs the latest stable release. On a PHP older than 7.2.5, Composer itself stops with a clear message, which the launcher passes through: "Composer 2.3.0 dropped support for PHP <7.2.5 … use Composer 2.2 LTS via "composer self-update --2.2"" (`bin/composer`, checked 2026-12-10). A 2.2 chosen that way stays on its line with `phpv composer update`.
 - **Q6. teatest and Bubble Tea v2. Answered on 2026-12-10.** teatest v2, `github.com/charmbracelet/x/exp/teatest/v2` at `v2.0.0-20261206002344-4cc49e817cf1`, whose `go.mod` still names Bubble Tea `v2.0.0-rc.1`, builds and passes with Bubble Tea v2.3.0 on Windows: `NewTestModel`, key presses through `Send`, `WaitFor` on the output, `FinalModel` and `FinalOutput`, five runs green. The screen is tested with teatest, and through its model's `Update` and `View` where a sequence of keys says enough.
 
@@ -831,7 +837,7 @@ Tests stay fast as phpv grows: a program that tests run, like phpv itself or the
 - **phar:** a PHP archive, one file that holds a whole PHP application. Composer ships as `composer.phar`.
 - **PIE (PHP Installer for Extensions):** the PHP Foundation's extension installer that replaces the `pecl` command.
 - **Ruleset:** a set of GitHub rules for branches or tags, like "no force push" or "checks must pass".
-- **Scoop:** a command-line installer for Windows. A bucket is a Git repository of manifests that tell Scoop where to download each app.
+- **Scoop:** a command-line installer for Windows. A manifest tells Scoop where to download an app; Scoop installs one from its URL, or from a bucket, a Git repository of manifests.
 - **SemVer:** version numbers `MAJOR.MINOR.PATCH`, where a major change can break users, a minor one adds features, and a patch fixes bugs.
 - **SHA-256:** a hash function. Comparing a download's SHA-256 with the published one shows whether the file changed.
 - **Tool directive:** a `tool` line in `go.mod`, available since Go 1.24, that pins a Go program used during development. `go tool <name>` runs it at the pinned version.
@@ -839,6 +845,7 @@ Tests stay fast as phpv grows: a program that tests run, like phpv itself or the
 - **TTY:** an interactive terminal. phpv opens its screen only when stdin and stdout are a TTY.
 - **TUI (terminal user interface):** an interactive screen drawn with text inside the terminal.
 - **VC++ Redistributable:** Microsoft's runtime libraries that every PHP build for Windows needs. Without them, `php.exe` does not start.
+- **WinGet:** the Windows Package Manager, `winget`. Its community repository, `microsoft/winget-pkgs`, lists each package under an identifier, like `joalvm.phpv`.
 - **workflow_dispatch:** a GitHub Actions trigger that starts a workflow on demand, on a branch, from the web, the API or another workflow.
 - **Zend extension:** a PHP extension that hooks into the engine, like xdebug or OPcache. `php.ini` loads it with `zend_extension=` instead of `extension=`.
 
@@ -847,7 +854,8 @@ Tests stay fast as phpv grows: a program that tests run, like phpv itself or the
 These are pending until the first release:
 
 - [ ] On a clean Windows 11 user, the install script installs phpv; `phpv install 8.5` works, and `php -v` in a new terminal shows 8.5.
-- [ ] `scoop install phpv` from the bucket gives the same result.
+- [ ] `scoop install` from the `phpv.json` of the latest release gives the same result, and `scoop update phpv` moves it to a newer release.
+- [ ] On a phpv that WinGet installed, `phpv self-update` names `winget upgrade --id joalvm.phpv` and downloads nothing.
 - [ ] `phpv ext enable gd` turns gd on in every installed version that has `php_gd.dll`, and `php -m` lists gd in each.
 - [ ] `phpv ext disable gd --php 8.4` turns it off only in 8.4.
 - [ ] A version layer that turns on a missing DLL stops with an error, and the global layer skips it with a notice.
@@ -862,7 +870,7 @@ These are pending until the first release:
 - [ ] `phpv config` toggles cells, applies with `ctrl+s`, and writes nothing when a check fails.
 - [ ] Messages appear in Spanish with `PHPV_LANG=es` and in English with `PHPV_LANG=en`.
 - [ ] A copy of `locales/en` under a new language code, plus that code in the list of languages, makes phpv speak it, with no other change in the code.
-- [ ] Tag `v0.1.0` publishes both zips, `checksums.txt`, the cosign bundle, and the Scoop manifest.
+- [ ] Tag `v0.1.0` publishes both zips, `checksums.txt`, the cosign bundle, `install.ps1` and the Scoop manifest `phpv.json`.
 - [ ] The rulesets block a force push to `main` and a `v*` tag from anyone but the owner.
 - [ ] A direct push to `main` is rejected, the owner's included, and a pull request merges only with squash.
 
