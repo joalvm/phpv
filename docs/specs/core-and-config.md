@@ -573,7 +573,7 @@ A TOML library loses comments and order when it writes. phpv therefore reads lay
 |---|---|---|
 | Versions | `versions\<minor>`: the build, and any DLL the user added to `ext` | Kept. |
 | `php.ini` of a version | `php.ini-development`, then a block at the end: a comment line that starts with `; phpv:`, `extension_dir` as the absolute path of the version's `ext` folder, `memory_limit = -1`, and `extension=<name>` for each of curl, fileinfo, intl, mbstring, openssl, pdo_pgsql, pgsql, sodium and zip whose DLL the build has. No `phpv-hash` line. | Imported, backed up and regenerated: steps 1 to 3. |
-| Leftovers of an interrupted run | `versions\.tmp-<minor>`, `versions\.old-<minor>-<32 hexadecimal digits>` | Removed by the clean-up of every write. |
+| Leftovers of an interrupted run | `versions\.tmp-<minor>`, `versions\.old-<minor>-<random>`, `versions\.prev-<minor>-<random>` | Removed by the clean-up of every write, which first puts back a `.prev-` folder whose version has no folder. |
 | Active version | `current`, a junction to `versions\<minor>` | Kept. |
 | Composer | `composer\composer.phar` | Kept: the launcher runs it. |
 | Composer launchers | `composer\composer.bat`, `composer\composer` | Deleted: step 5. |

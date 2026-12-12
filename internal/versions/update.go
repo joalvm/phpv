@@ -367,7 +367,7 @@ func (s *Service) swap(ctx context.Context, minor string, staging home.Staging) 
 		return home.Aside{}, nil, err
 	}
 
-	aside, err := s.home.SetAside(minor)
+	aside, err := s.home.SetAsidePrevious(minor)
 	if err != nil {
 		return home.Aside{}, nil, err
 	}

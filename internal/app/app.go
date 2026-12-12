@@ -219,7 +219,9 @@ func composerService(deps Deps) func() (*composer.Service, error) {
 			return nil, err
 		}
 
-		return composer.New(home.New(root, home.Options{BusyWait: deps.BusyWait}), newClient(deps), deps.ComposerURL), nil
+		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion})
+
+		return composer.New(h, newClient(deps), deps.ComposerURL), nil
 	}
 }
 
@@ -235,7 +237,9 @@ func phpiniService(deps Deps) func() (*phpini.Service, error) {
 
 		editor := platform.Editor{Command: deps.Getenv("EDITOR"), Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr}
 
-		return phpini.New(home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait})).WithEditor(editor), nil
+		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion})
+
+		return phpini.New(h).WithEditor(editor), nil
 	}
 }
 
@@ -249,7 +253,7 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{BusyWait: deps.BusyWait})
+		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion})
 		client := newClient(deps)
 
 		return versions.New(h, versions.Options{

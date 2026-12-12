@@ -23,9 +23,10 @@ const defaultLockWait = 10 * time.Second
 // the environment and hands it down. Every method derives its paths from
 // the root, so a test points a Home at a temporary folder.
 type Home struct {
-	root     string
-	lockWait time.Duration
-	busyWait time.Duration
+	root           string
+	lockWait       time.Duration
+	busyWait       time.Duration
+	productVersion func(path string) (string, error)
 }
 
 // Options tunes a Home.
@@ -38,15 +39,28 @@ type Options struct {
 	// refuses because a program holds a file. Zero means
 	// platform.BusyWait, 2 seconds; a test sets a few milliseconds.
 	BusyWait time.Duration
+
+	// ProductVersion reads the product version of an executable, like
+	// 8.5.13 for a php.exe: Clean tells which of the old folders of a
+	// version holds its highest patch. Nil means
+	// platform.ReadProductVersion; a test gives one that reads a fake
+	// php.exe.
+	ProductVersion func(path string) (string, error)
 }
 
 // New returns the Home at root, an absolute path like the one Resolve
 // returns. It touches nothing on disk.
 func New(root string, opts Options) Home {
+	productVersion := opts.ProductVersion
+	if productVersion == nil {
+		productVersion = platform.ReadProductVersion
+	}
+
 	return Home{
-		root:     root,
-		lockWait: cmp.Or(opts.LockWait, defaultLockWait),
-		busyWait: cmp.Or(opts.BusyWait, platform.BusyWait),
+		root:           root,
+		lockWait:       cmp.Or(opts.LockWait, defaultLockWait),
+		busyWait:       cmp.Or(opts.BusyWait, platform.BusyWait),
+		productVersion: productVersion,
 	}
 }
 

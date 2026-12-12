@@ -11,16 +11,25 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
-// Clean removes what earlier runs left in the phpv folder: each set-aside
-// folder of versions, .old-*, the way Aside.Remove does, and each entry
-// whose name starts with .tmp-, like a staging folder, a zip, a temporary
-// download or a file that a write left before its rename, in versions, in
-// each version folder, in config, in composer and in bin. It returns the
-// set-aside folders that a program still runs from, which a later run
-// removes. A temporary entry that another program holds open stays too, and
-// is no error: the write it belongs to is still going on. Nothing else
-// changes, current included, and a missing folder leaves nothing to clean.
+// Clean removes what earlier runs left in the phpv folder. First, it puts
+// back what an interrupted update took away: restoreInterrupted renames a
+// .prev-<minor>-* folder back to versions\<minor> when that version has no
+// folder, so no run removes the only copy of a version. Then it removes
+// each set-aside folder of versions, .old-* and .prev-*, the way
+// Aside.Remove does, and each entry whose name starts with .tmp-, like a
+// staging folder, a zip, a temporary download or a file that a write left
+// before its rename, in versions, in each version folder, in config, in
+// composer and in bin. It returns the set-aside folders that a program
+// still runs from, which a later run removes. A temporary entry that
+// another program holds open stays too, and is no error: the write it
+// belongs to is still going on. Nothing else changes, current included, and
+// a missing folder leaves nothing to clean. When a folder cannot be put
+// back, Clean returns the error and removes nothing.
 func (h Home) Clean() ([]string, error) {
+	if err := h.restoreInterrupted(); err != nil {
+		return nil, err
+	}
+
 	inUse, err := h.cleanVersions()
 
 	errs := []error{err}
@@ -71,7 +80,7 @@ func removeLeftover(path string, entry fs.DirEntry) (bool, error) {
 	switch {
 	case isTemporary(name):
 		return false, removeTemporary(path)
-	case strings.HasPrefix(name, ".old-"):
+	case isSetAside(name):
 		removed, err := Aside{path: path}.Remove()
 
 		return !removed && err == nil, err
@@ -114,6 +123,12 @@ func removeTemporary(path string) error {
 	}
 
 	return err
+}
+
+// isSetAside reports whether name marks a version folder set aside, by an
+// uninstall or by an update.
+func isSetAside(name string) bool {
+	return strings.HasPrefix(name, oldPrefix) || strings.HasPrefix(name, previousPrefix)
 }
 
 // isTemporary reports whether name marks an entry that phpv writes before
