@@ -2,14 +2,28 @@ package versions
 
 import "context"
 
-// offerVCRuntime checks the VC++ runtime that the versions of minors
-// need, as The VC++ runtime says. When Windows lacks it, offerVCRuntime
-// says which runtime PHP needs and which one Windows has, asks to install
-// it and installs it on yes, tells what came of it, and warns, with the
-// download link, while PHP still lacks it. Everything it says goes to
-// stderr; with --json, the result carries it instead.
-func (c commands) offerVCRuntime(ctx context.Context, s *Service, minors []string) (vcRuntimeResult, error) {
-	vc, err := s.checkVCRuntime(minors)
+// proposeVCRuntime returns the offer that install and update make when
+// the runtime of Windows does not serve a staged build: it says which
+// runtime PHP needs and which one Windows has, asks to install it and
+// installs it on yes, and tells what came of it. Everything it says goes
+// to stderr; with --json, the result carries it instead.
+func (c commands) proposeVCRuntime(s *Service) runtimeOffer {
+	return func(ctx context.Context, vc vcRuntimeResult) (vcRuntimeResult, error) {
+		if err := c.out.Warn(c.vcNeedText(vc)); err != nil {
+			return vcRuntimeResult{}, err
+		}
+
+		return c.askVCRuntime(ctx, s, vc)
+	}
+}
+
+// offerVCRuntime checks the VC++ runtime that the php.exe of the
+// installed minor needs, as The VC++ runtime, step 8, says, for a version
+// installed already. When Windows lacks it, offerVCRuntime makes the offer
+// of proposeVCRuntime, and warns, with the download link, while PHP still
+// lacks it.
+func (c commands) offerVCRuntime(ctx context.Context, s *Service, minor string) (vcRuntimeResult, error) {
+	vc, err := s.vcRuntimeOf(minor)
 	if err != nil {
 		return vcRuntimeResult{}, err
 	}
@@ -18,11 +32,7 @@ func (c commands) offerVCRuntime(ctx context.Context, s *Service, minors []strin
 		return vc, nil
 	}
 
-	if err := c.out.Warn(c.vcNeedText(vc)); err != nil {
-		return vcRuntimeResult{}, err
-	}
-
-	vc, err = c.askVCRuntime(ctx, s, vc)
+	vc, err = c.proposeVCRuntime(s)(ctx, vc)
 	if err != nil {
 		return vcRuntimeResult{}, err
 	}

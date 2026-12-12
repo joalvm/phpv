@@ -71,6 +71,10 @@ func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 		opts.downloading = func(string) error { return nil }
 	}
 
+	if opts.offerRuntime == nil {
+		opts.offerRuntime = noOffer(t)
+	}
+
 	result, err := s.update(t.Context(), opts)
 	if err != nil {
 		t.Fatalf("update(%+v) error = %v", opts, err)
@@ -79,11 +83,18 @@ func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 	return result
 }
 
-// assertResult compares an update result with want.
+// assertResult compares the versions of an update result with want. The
+// VC++ runtime of the result has tests of its own.
 func assertResult(t *testing.T, got, want updateResult) {
 	t.Helper()
 
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}), cmpopts.EquateEmpty()); diff != "" {
+	opts := cmp.Options{
+		cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}),
+		cmpopts.EquateEmpty(),
+		cmpopts.IgnoreFields(updateResult{}, "VCRuntime"),
+	}
+
+	if diff := cmp.Diff(want, got, opts); diff != "" {
 		t.Errorf("update (-want +got):\n%s", diff)
 	}
 }

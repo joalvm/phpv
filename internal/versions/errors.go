@@ -64,3 +64,19 @@ type unsafeEntryError struct {
 func (e *unsafeEntryError) Error() string {
 	return fmt.Sprintf("the zip %s holds %q, which leaves its folder or is no file", e.zip, e.name)
 }
+
+// vcRuntimeError reports a build whose php.exe needs a VC++ runtime that
+// Windows lacks, still after the offer to install it, so phpv stops before
+// PHP starts.
+type vcRuntimeError struct {
+	vc vcRuntimeResult
+}
+
+// Error names the version and the runtime it needs.
+func (e *vcRuntimeError) Error() string {
+	if e.vc.Installed == "" {
+		return "PHP " + e.vc.minor + " needs the VC++ runtime " + e.vc.Needed + " and Windows has none"
+	}
+
+	return "PHP " + e.vc.minor + " needs the VC++ runtime " + e.vc.Needed + " and Windows has " + e.vc.Installed
+}

@@ -62,7 +62,22 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *home.InUseError) console.UserError {
 			return userError("version_in_use", []any{filepath.Base(e.Path)}, e.Path)
 		}),
+		console.Typed(func(e *vcRuntimeError) console.UserError { return vcRuntimeMissing(e.vc) }),
 	}
+}
+
+// vcRuntimeMissing is the user error of a build whose php.exe needs a VC++
+// runtime that Windows lacks after the offer to install it. The message
+// says which runtime is installed, or that none is, and the hint gives the
+// link of the installer.
+func vcRuntimeMissing(vc vcRuntimeResult) console.UserError {
+	user := userError("vc_runtime_missing", []any{vc.minor, vc.Needed}, vc.link)
+
+	if vc.Installed != "" {
+		user.MessageKey, user.MessageArgs = "versions.vc_runtime_old", []any{vc.minor, vc.Needed, vc.Installed}
+	}
+
+	return user
 }
 
 // userError returns the user error of code, whose message and hint are

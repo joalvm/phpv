@@ -18,7 +18,7 @@ func TestUpdate_KeepsTheVersionThatATerminalHoldsAndUpdatesTheOthers(t *testing.
 	got := updateOK(t, s, updateOptions{})
 	assertResult(t, got, updateResult{Versions: []versionUpdate{
 		{Minor: "8.4", From: "8.4.15", To: "8.4.16", Status: statusUpdated},
-		{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusKept, heldFolder: filepath.Join(h.VersionsDir(), "8.5")},
+		{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusKept, Reason: reasonVersionInUse, heldFolder: filepath.Join(h.VersionsDir(), "8.5")},
 	}})
 
 	assertPatch(t, h, "8.4", "8.4.16")

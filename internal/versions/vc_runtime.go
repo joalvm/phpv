@@ -85,35 +85,25 @@ type vcRuntimeResult struct {
 	minor  string
 	needed platform.LinkerVersion
 
+	// phpExe is the php.exe that was read, the one of the installed
+	// version or the one of its staging folder, which the check after the
+	// installer reads again.
+	phpExe string
+
 	// link is the URL of the installer, which the warning gives.
 	link string
 }
 
-// checkVCRuntime compares the VC++ runtime that the php.exe of each
-// version of minors needs with the one Windows has, as The VC++ runtime,
-// steps 1 to 4, says. It returns the check of the version that the
-// runtime serves worst: one it does not serve before one it does, and
-// then the one that needs the newest runtime.
-func (s *Service) checkVCRuntime(minors []string) (vcRuntimeResult, error) {
-	var worst vcRuntimeResult
-
-	for i, minor := range minors {
-		check, err := s.vcRuntimeOf(minor)
-		if err != nil {
-			return vcRuntimeResult{}, err
-		}
-
-		if i == 0 || servedWorse(check, worst) {
-			worst = check
-		}
-	}
-
-	return worst, nil
+// vcRuntimeOf checks the VC++ runtime that the php.exe of the installed
+// minor needs, as The VC++ runtime, steps 1 to 4, says.
+func (s *Service) vcRuntimeOf(minor string) (vcRuntimeResult, error) {
+	return s.vcRuntimeAt(minor, filepath.Join(s.home.VersionsDir(), minor, "php.exe"))
 }
 
-// vcRuntimeOf checks the VC++ runtime that the php.exe of minor needs.
-func (s *Service) vcRuntimeOf(minor string) (vcRuntimeResult, error) {
-	runtime, err := s.checkRuntime(filepath.Join(s.home.VersionsDir(), minor, "php.exe"))
+// vcRuntimeAt checks the VC++ runtime that the php.exe at phpExe needs,
+// the one of minor, installed or still in its staging folder.
+func (s *Service) vcRuntimeAt(minor, phpExe string) (vcRuntimeResult, error) {
+	runtime, err := s.checkRuntime(phpExe)
 	if err != nil {
 		return vcRuntimeResult{}, err
 	}
@@ -123,6 +113,7 @@ func (s *Service) vcRuntimeOf(minor string) (vcRuntimeResult, error) {
 		Enough: runtime.Enough,
 		minor:  minor,
 		needed: runtime.Needed,
+		phpExe: phpExe,
 		link:   s.vcRuntimeURL,
 	}
 
@@ -151,9 +142,10 @@ func servedWorse(a, b vcRuntimeResult) bool {
 // lacks, as The VC++ runtime, steps 6 to 8, says: it downloads the
 // installer into a folder of its own, runs it as administrator only when
 // Microsoft Corporation signed it, deletes the folder, and checks the
-// runtime again. It calls downloading with the URL of the installer
-// first, and stops on its error. What goes wrong with the installer is
-// the outcome, never an error: the version is installed either way.
+// runtime again on the php.exe that vc read. It calls downloading with
+// the URL of the installer first, and stops on its error. What goes wrong
+// with the installer is the outcome, never an error: what a runtime that
+// is still lacking means is for the caller to say.
 func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, downloading func(url string) error) (vcRuntimeResult, error) {
 	if err := downloading(s.vcRuntimeURL); err != nil {
 		return vcRuntimeResult{}, err
@@ -170,7 +162,7 @@ func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, down
 		return vcRuntimeResult{}, fmt.Errorf("delete the installer of the VC++ runtime: %w", err)
 	}
 
-	after, err := s.vcRuntimeOf(vc.minor)
+	after, err := s.vcRuntimeAt(vc.minor, vc.phpExe)
 	if err != nil {
 		return vcRuntimeResult{}, err
 	}

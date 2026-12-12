@@ -70,7 +70,7 @@ Después abre una terminal nueva e instala una versión:
 phpv install 8.5
 ```
 
-La primera versión que instalas queda activa. Si falta el runtime de Visual C++ o Composer, phpv ofrece instalarlos. El instalador del runtime pide permisos de administrador una vez.
+La primera versión que instalas queda activa. Si falta el runtime de Visual C++ o Composer, phpv ofrece instalarlos. El instalador del runtime pide permisos de administrador una vez. Si el runtime sigue sin estar, `phpv install` se detiene antes de ejecutar PHP, y `phpv update` conserva el parche anterior de la versión cuya nueva compilación lo necesita.
 
 ## Uso
 

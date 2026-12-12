@@ -70,7 +70,7 @@ Then open a new terminal and install a version:
 phpv install 8.5
 ```
 
-The first version you install becomes the active one. If the Visual C++ runtime or Composer is missing, phpv offers to install them. The runtime installer asks for admin rights once.
+The first version you install becomes the active one. If the Visual C++ runtime or Composer is missing, phpv offers to install them. The runtime installer asks for admin rights once. If the runtime is still missing, `phpv install` stops before PHP runs, and `phpv update` keeps the old patch of a version whose new build needs it.
 
 ## Usage
 

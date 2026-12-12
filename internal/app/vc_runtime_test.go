@@ -312,3 +312,59 @@ func TestVCRuntime_UpdateChecksTheRuntimeOfTheNewPatch(t *testing.T) {
 
 	assertInstallerRan(t, m.windows, 1)
 }
+
+func TestVCRuntime_FirstInstallWithoutAnAnswerStopsBeforePHPStartsAndLeavesNothing(t *testing.T) {
+	t.Parallel()
+
+	build := fakeBuild(t, "8.5.13", "")
+	m, server := newMachine(t, nil).serve(t, build)
+	m.windows = newVCWindows(t, vcWindows{})
+
+	const message = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none"
+
+	install := []string{"install", "8.5"}
+	hint := "Install it from " + m.windows.url + ", then run the command again"
+
+	assertOutput(t, install, m.run(install...), failed(1,
+		"Downloading "+server.URL+build.Path()+".\n"+vcMissing+"phpv: "+message+". "+hint+".\n"))
+	assertJSON(t, m, install, 1, errorJSON("vc_runtime_missing", message, hint))
+
+	if _, err := os.Stat(m.version("8.5")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the folder of 8.5 after phpv install stopped on the runtime: %v", err)
+	}
+
+	assertOutput(t, []string{"list"}, m.run("list"), printed("No PHP version is installed. Install one with phpv install 8.5.\n"))
+
+	if m.windows.sent.Load() != 0 || len(m.windows.runs) != 0 {
+		t.Errorf("phpv install without an answer downloaded %d installers and ran %d", m.windows.sent.Load(), len(m.windows.runs))
+	}
+}
+
+func TestVCRuntime_UpdateKeepsEveryPatchWhenTheRuntimeIsRefusedAndAsksOnce(t *testing.T) {
+	t.Parallel()
+
+	m, server, builds := outdatedMachine(t)
+	m.windows = newVCWindows(t, vcWindows{installed: platform.LinkerVersion{Major: 14, Minor: 38}})
+	m.typed = typed("n\n")
+
+	kept := func(minor, patch string) string {
+		return "PHP " + minor + " keeps " + patch + ", because its new patch needs the Visual C++ Redistributable 14.40 or newer. " +
+			"Install it from " + m.windows.url + ", then run phpv update " + minor + " again.\n"
+	}
+
+	update := []string{"update"}
+	assertOutput(t, update, m.run(update...), run{
+		stdout: kept("8.4", "8.4.15") + kept("8.5", "8.5.12"),
+		stderr: "Downloading " + server.URL + builds[0].Path() + ".\n" +
+			"PHP 8.4 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n" +
+			"Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] " +
+			"Downloading " + server.URL + builds[1].Path() + ".\n",
+		code: 1,
+	})
+
+	assertOutput(t, []string{"list"}, m.run("list"), printed("  8.4  8.4.15\n* 8.5  8.5.12\n"))
+
+	if m.windows.sent.Load() != 0 || len(m.windows.runs) != 0 {
+		t.Errorf("phpv update answered no downloaded %d installers and ran %d", m.windows.sent.Load(), len(m.windows.runs))
+	}
+}

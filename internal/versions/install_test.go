@@ -17,6 +17,7 @@ import (
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -64,10 +65,12 @@ func commonDLLs() map[string]platformtest.PE {
 }
 
 // installer returns a Service of h that downloads from server, with
-// retries that wait a millisecond.
+// retries that wait a millisecond, on a machine whose VC++ runtime serves
+// every PHP.
 func installer(h home.Home, server *phpbuildtest.Server) *Service {
 	return New(h, Options{
 		ProductVersion: readPatch,
+		CheckVCRuntime: enoughRuntime,
 		Client:         download.New(download.Options{Backoff: time.Millisecond}),
 		DownloadsURL:   server.URL,
 	})
@@ -95,7 +98,7 @@ func installOK(t *testing.T, s *Service, minor string) (installResult, []string)
 		urls = append(urls, url)
 
 		return nil
-	})
+	}, noOffer(t))
 	if err != nil {
 		t.Fatalf("install(%s) error = %v", minor, err)
 	}
@@ -166,6 +169,14 @@ func TestInstall_FirstVersionGetsTheGlobalLayerItsPHPIniAndCurrent(t *testing.T)
 	want := installResult{
 		Minor: "8.5", Patch: "8.5.13", Path: dir, Active: true,
 		Notices: []notice{{Code: noticeMissingDLL, Extension: "intl"}}, activated: true,
+
+		// The runtime was checked on the staged php.exe, before its folder
+		// got the name of the version.
+		VCRuntime: vcRuntimeResult{
+			Needed: "14.40", Installed: "14.44", Enough: true, minor: "8.5",
+			needed: platform.LinkerVersion{Major: 14, Minor: 40},
+			phpExe: filepath.Join(h.VersionsDir(), ".tmp-8.5", "php.exe"), link: VCRedistURL,
+		},
 	}
 	if diff := cmp.Diff(want, got, cmp.AllowUnexported(installResult{}, vcRuntimeResult{})); diff != "" {
 		t.Errorf("install(8.5) (-want +got):\n%s", diff)
@@ -263,7 +274,7 @@ func TestInstall_AnInstalledVersionReportsItsPatchAndBecomesActiveWhenNoneIs(t *
 
 			s := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), DownloadsURL: server.URL + "missing/"})
 
-			got, err := s.install(t.Context(), "8.5", noDownload(t))
+			got, err := s.install(t.Context(), "8.5", noDownload(t), noOffer(t))
 			if err != nil {
 				t.Fatalf("install(8.5) of an installed version error = %v", err)
 			}
@@ -322,7 +333,7 @@ func TestInstall_LeavesNothingWhenTheDownloadFails(t *testing.T) {
 			server := phpbuildtest.NewServer(t, build)
 			server.Fail(build.Path(), tc.failure)
 
-			_, err := installer(h, server).install(t.Context(), "8.5", func(string) error { return nil })
+			_, err := installer(h, server).install(t.Context(), "8.5", func(string) error { return nil }, noOffer(t))
 			if !tc.match(err, server.URL+build.Path()) {
 				t.Errorf("install(8.5) of a download that fails as %s error = %v", tc.name, err)
 			}
@@ -371,7 +382,7 @@ func TestInstall_LeavesNothingWhenTheBuildFailsItsChecks(t *testing.T) {
 				writeLayer(t, h, "8.5", tc.layer)
 			}
 
-			_, err := installer(h, phpbuildtest.NewServer(t, tc.build)).install(t.Context(), "8.5", func(string) error { return nil })
+			_, err := installer(h, phpbuildtest.NewServer(t, tc.build)).install(t.Context(), "8.5", func(string) error { return nil }, noOffer(t))
 			if !tc.match(err) {
 				t.Errorf("install(8.5) of a build that fails as %s error = %v", tc.name, err)
 			}
@@ -407,14 +418,14 @@ func TestInstall_WritesNothingWithoutABuildToInstall(t *testing.T) {
 	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.4.16", "", commonDLLs()))
 
 	h := newFolder(t, nil)
-	_, err := installer(h, server).install(t.Context(), "8.5", noDownload(t))
+	_, err := installer(h, server).install(t.Context(), "8.5", noDownload(t), noOffer(t))
 
 	if e, ok := errors.AsType[*phpbuild.NoBuildError](err); !ok || e.Minor != "8.5" {
 		t.Errorf("install(8.5) without a build of 8.5 error = %v, want a *phpbuild.NoBuildError", err)
 	}
 
 	unreadable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), DownloadsURL: server.URL + "missing/"})
-	_, err = unreadable.install(t.Context(), "8.5", noDownload(t))
+	_, err = unreadable.install(t.Context(), "8.5", noDownload(t), noOffer(t))
 
 	if e, ok := errors.AsType[*downloadError](err); !ok || e.url != server.URL+"missing/" {
 		t.Errorf("install(8.5) without an index error = %v, want a *downloadError of the index", err)
@@ -472,7 +483,7 @@ func TestInstall_WritesNothingWhileTheLockStaysTaken(t *testing.T) {
 	t.Cleanup(func() { _ = holder.Release() })
 
 	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))
-	if _, err := installer(h, server).install(t.Context(), "8.5", noDownload(t)); !isLocked(err) {
+	if _, err := installer(h, server).install(t.Context(), "8.5", noDownload(t), noOffer(t)); !isLocked(err) {
 		t.Errorf("install(8.5) while another writer holds the lock error = %v, want a *home.LockedError", err)
 	}
 
@@ -514,7 +525,7 @@ func TestInstall_RefusesWhatIsNotAMinorVersionBeforeAnyWork(t *testing.T) {
 
 	h := newFolder(t, nil)
 
-	_, err := New(h, Options{}).install(t.Context(), "8.5.13", noDownload(t))
+	_, err := New(h, Options{}).install(t.Context(), "8.5.13", noDownload(t), noOffer(t))
 	if _, ok := errors.AsType[*home.VersionError](err); !ok {
 		t.Errorf("install(8.5.13) error = %v, want a *home.VersionError", err)
 	}
@@ -531,7 +542,7 @@ func TestInstall_StopsWhenItCannotTellWhatItDownloads(t *testing.T) {
 	closed := errors.New("stderr is closed")
 
 	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))
-	if _, err := installer(h, server).install(t.Context(), "8.5", func(string) error { return closed }); !errors.Is(err, closed) {
+	if _, err := installer(h, server).install(t.Context(), "8.5", func(string) error { return closed }, noOffer(t)); !errors.Is(err, closed) {
 		t.Errorf("install(8.5) whose download line fails error = %v, want %v", err, closed)
 	}
 

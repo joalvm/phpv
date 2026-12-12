@@ -67,6 +67,10 @@ update_done_minor = "Updated PHP %s to %s."
 # The minor version, its patch, the folder that a terminal or a program
 # holds, and the minor version again.
 update_kept = "PHP %s keeps %s, because a terminal or a program works in %s. Close it, then run phpv update %s again."
+# The minor version, its patch, the VC++ runtime that its new patch needs,
+# like 14.40, the URL of the installer of the runtime, and the minor
+# version again.
+update_kept_runtime = "PHP %s keeps %s, because its new patch needs the Visual C++ Redistributable %s or newer. Install it from %s, then run phpv update %s again."
 # %s is the folder of an old patch that a running program still uses.
 aside_later = "A running program still uses %s, so phpv removes it on a later run."
 # %s is the minor version, like 8.4.
@@ -88,6 +92,16 @@ vc_bad_signature = "The installer of the Visual C++ Redistributable is not signe
 # The minor version, like 8.5, and the URL of the installer of the VC++
 # runtime.
 vc_warning = "PHP %s does not start without the Visual C++ Redistributable. Install it from %s."
+
+# phpv install stops with these when the VC++ runtime still does not serve
+# the build after the offer. The message takes the minor version, like 8.5,
+# and the runtime it needs, like 14.40, and the hint the URL of the
+# installer.
+vc_runtime_missing = "PHP %s needs the Visual C++ Redistributable %s or newer, and Windows has none"
+vc_runtime_missing_hint = "Install it from %s, then run the command again"
+# The message when Windows has an older one: the minor version, the runtime
+# PHP needs, and the one Windows has, like 14.38. Its hint is the one above.
+vc_runtime_old = "PHP %s needs the Visual C++ Redistributable %s or newer, and Windows has %s"
 
 # What phpv install and phpv update do with Composer. The question is asked
 # in a terminal, after the one about the VC++ runtime.

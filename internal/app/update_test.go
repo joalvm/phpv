@@ -43,10 +43,13 @@ func TestUpdate_MovesOneVersionThenEveryVersion(t *testing.T) {
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
 	assertJSON(t, m, []string{"update"}, 0, map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "8.4", "from": "8.4.16", "to": "8.4.16", "status": "current", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.5", "from": "8.5.13", "to": "8.5.13", "status": "current", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.4", "from": "8.4.16", "to": "8.4.16", "status": "current", "reason": "", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.5", "from": "8.5.13", "to": "8.5.13", "status": "current", "reason": "", "notices": []any{}, "aside_later": ""},
 		},
-		"vc_runtime": servedRuntime(),
+
+		// An update that stages nothing starts no PHP, so it checks no
+		// runtime.
+		"vc_runtime": map[string]any{"needed": "", "installed": "", "enough": true, "outcome": ""},
 		"composer":   map[string]any{"outcome": "absent", "from": "", "to": ""},
 	})
 }

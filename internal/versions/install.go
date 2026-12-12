@@ -39,7 +39,8 @@ type installResult struct {
 	Notices []notice `json:"notices"`
 
 	// VCRuntime is the VC++ runtime that the version needs, and what the
-	// offer to install it came to.
+	// offer to install it came to. For a version installed already, the
+	// command fills it in, after the install.
 	VCRuntime vcRuntimeResult `json:"vc_runtime"`
 
 	// Composer is what the offer to install Composer came to.
@@ -80,10 +81,13 @@ type notice struct {
 // install installs the latest patch of minor, as phpv install, steps 1
 // to 5 and 7, says, with the lock of the phpv folder held all along, after
 // it cleans what earlier runs left. It calls downloading with the URL of
-// the build before it downloads it, and stops on its error. A version
-// installed already is not downloaded again: install reports its patch,
-// and still makes it active when no version is.
-func (s *Service) install(ctx context.Context, minor string, downloading func(url string) error) (result installResult, err error) {
+// the build before it downloads it, and stops on its error. When the
+// VC++ runtime that the staged build needs is missing, it calls offer
+// before anything starts the build, and returns a *vcRuntimeError when the
+// runtime still does not serve it. A version installed already is not
+// downloaded again: install reports its patch, and still makes it active
+// when no version is.
+func (s *Service) install(ctx context.Context, minor string, downloading func(url string) error, offer runtimeOffer) (result installResult, err error) {
 	dir, err := s.home.VersionPath(minor)
 	if err != nil {
 		return installResult{}, err
@@ -100,7 +104,7 @@ func (s *Service) install(ctx context.Context, minor string, downloading func(ur
 		return installResult{}, err
 	}
 
-	result, err = s.put(ctx, minor, downloading)
+	result, err = s.put(ctx, minor, downloading, offer)
 	if err != nil {
 		return installResult{}, err
 	}
@@ -120,7 +124,7 @@ func (s *Service) install(ctx context.Context, minor string, downloading func(ur
 // steps 3 to 5, says, or reports the patch of minor when it is installed
 // already. The first global layer comes with the first version only: a
 // global layer that the user removed later stays removed.
-func (s *Service) put(ctx context.Context, minor string, downloading func(url string) error) (installResult, error) {
+func (s *Service) put(ctx context.Context, minor string, downloading func(url string) error, offer runtimeOffer) (installResult, error) {
 	installed, err := s.home.Installed()
 	if err != nil {
 		return installResult{}, err
@@ -146,22 +150,29 @@ func (s *Service) put(ctx context.Context, minor string, downloading func(url st
 		}
 	}
 
-	generated, err := s.putBuild(ctx, minor, build, downloading)
+	generated, vc, err := s.putBuild(ctx, minor, build, downloading, offer)
 	if err != nil {
 		return installResult{}, err
 	}
 
-	return installResult{Minor: minor, Patch: build.Version.String(), Notices: noticesOf(generated.Skipped)}, nil
+	return installResult{Minor: minor, Patch: build.Version.String(), Notices: noticesOf(generated.Skipped), VCRuntime: vc}, nil
 }
 
-// putBuild stages build, generates its php.ini from the layers, checked
+// putBuild stages build and serves the VC++ runtime that it needs, as
+// stageServed does, generates its php.ini from the layers, checked
 // against the DLLs of the staged build, and renames its staging folder to
-// the folder of minor. When a step fails, it removes the staging folder
-// and the zip: nothing is left.
-func (s *Service) putBuild(ctx context.Context, minor string, build phpbuild.Build, downloading func(url string) error) (phpini.GenerateResult, error) {
-	staging, err := s.stage(ctx, minor, build, downloading)
+// the folder of minor. It returns what the generation skipped and the
+// check of the runtime after the offer. When a step fails, or the runtime
+// does not serve the build, it removes the staging folder and the zip:
+// nothing is left.
+func (s *Service) putBuild(ctx context.Context, minor string, build phpbuild.Build, downloading func(url string) error, offer runtimeOffer) (phpini.GenerateResult, vcRuntimeResult, error) {
+	staging, vc, err := s.stageServed(ctx, minor, build, downloading, offer)
 	if err != nil {
-		return phpini.GenerateResult{}, err
+		return phpini.GenerateResult{}, vcRuntimeResult{}, err
+	}
+
+	if !vc.Enough {
+		return phpini.GenerateResult{}, vcRuntimeResult{}, errors.Join(&vcRuntimeError{vc: vc}, staging.Discard())
 	}
 
 	generated, err := s.ini.Generate(ctx, minor, staging.Dir())
@@ -170,10 +181,10 @@ func (s *Service) putBuild(ctx context.Context, minor string, build phpbuild.Bui
 	}
 
 	if err != nil {
-		return phpini.GenerateResult{}, errors.Join(err, staging.Discard())
+		return phpini.GenerateResult{}, vcRuntimeResult{}, errors.Join(err, staging.Discard())
 	}
 
-	return generated, nil
+	return generated, vc, nil
 }
 
 // stage downloads build beside the staging folder of minor, checks its

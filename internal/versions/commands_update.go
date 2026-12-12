@@ -19,7 +19,7 @@ func (c commands) update() *cobra.Command {
 		Long:  c.texts.Text("versions.update_long"),
 		Args:  optionalVersion,
 		RunE: c.run(func(ctx context.Context, s *Service, args []string) error {
-			opts := updateOptions{force: force, downloading: c.announceDownload}
+			opts := updateOptions{force: force, downloading: c.announceDownload, offerRuntime: c.proposeVCRuntime(s)}
 			if len(args) == 1 {
 				opts.minor = args[0]
 			}
@@ -30,11 +30,6 @@ func (c commands) update() *cobra.Command {
 			}
 
 			if err := c.warnUpdated(result); err != nil {
-				return err
-			}
-
-			result.VCRuntime, err = c.offerVCRuntime(ctx, s, result.minors())
-			if err != nil {
 				return err
 			}
 
@@ -93,7 +88,8 @@ func (c commands) warnUpdated(result updateResult) error {
 
 // updateText returns what phpv update prints on stdout: one line per
 // version, up to date, updated from one patch to the other, or kept on
-// its patch with how to free its folder, then the line of Composer.
+// its patch with how to free its folder or which runtime to install, then
+// the line of Composer.
 func (c commands) updateText(result updateResult) string {
 	lines := make([]string, 0, len(result.Versions))
 
@@ -114,6 +110,8 @@ func (c commands) updateLine(update versionUpdate) string {
 	switch {
 	case update.Status == statusCurrent:
 		return c.texts.Text("versions.update_current", update.Minor, cmp.Or(update.To, update.Minor))
+	case update.Reason == reasonVCRuntimeMissing:
+		return c.texts.Text("versions.update_kept_runtime", update.Minor, cmp.Or(update.From, update.Minor), update.runtime.Needed, update.runtime.link, update.Minor)
 	case update.Status == statusKept:
 		return c.texts.Text("versions.update_kept", update.Minor, cmp.Or(update.From, update.Minor), update.heldFolder, update.Minor)
 	case update.From == "":

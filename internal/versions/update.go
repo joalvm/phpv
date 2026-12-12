@@ -24,9 +24,20 @@ const (
 	// statusUpdated is a version moved to the latest patch.
 	statusUpdated = "updated"
 
-	// statusKept is a version that keeps its patch, because Windows does
-	// not let phpv move its folder while a program works in it.
+	// statusKept is a version that keeps its patch, for the reason that
+	// its reason says.
 	statusKept = "kept"
+)
+
+// Why a version kept its patch, as phpv update --json says it.
+const (
+	// reasonVersionInUse is a folder that Windows does not let phpv move
+	// while a terminal or a program works in it.
+	reasonVersionInUse = "version_in_use"
+
+	// reasonVCRuntimeMissing is a new build that needs a VC++ runtime that
+	// Windows still lacks after the offer to install it.
+	reasonVCRuntimeMissing = "vc_runtime_missing"
 )
 
 // updateOptions says what phpv update updates.
@@ -41,29 +52,23 @@ type updateOptions struct {
 	// downloading is called with the URL of each build before its
 	// download, and stops the update on its error.
 	downloading func(url string) error
+
+	// offerRuntime is called when the VC++ runtime of Windows does not
+	// serve a staged build, before anything starts it, and at most once
+	// per update.
+	offerRuntime runtimeOffer
 }
 
 // updateResult is what phpv update did, as phpv update --json prints it.
 type updateResult struct {
 	Versions []versionUpdate `json:"versions"`
 
-	// VCRuntime is the VC++ runtime that the versions need, and what the
-	// offer to install it came to.
+	// VCRuntime is the VC++ runtime that the new builds need, the one that
+	// Windows serves worst, and what the offer to install it came to.
 	VCRuntime vcRuntimeResult `json:"vc_runtime"`
 
 	// Composer is what the update of composer.phar came to.
 	Composer composerUpdateResult `json:"composer"`
-}
-
-// minors returns each version that phpv update looked at, the versions
-// whose VC++ runtime it checks: a new patch can need a newer one.
-func (r updateResult) minors() []string {
-	minors := make([]string, 0, len(r.Versions))
-	for _, update := range r.Versions {
-		minors = append(minors, update.Minor)
-	}
-
-	return minors
 }
 
 // kept reports whether a version kept its old patch, which ends phpv
@@ -85,6 +90,10 @@ type versionUpdate struct {
 
 	Status string `json:"status"`
 
+	// Reason says why a version kept its patch, and is empty for any other
+	// status.
+	Reason string `json:"reason"`
+
 	// Notices are the extensions that the global layer turns on and the
 	// new build lacks. Never nil, so JSON prints none as an empty array.
 	Notices []notice `json:"notices"`
@@ -94,8 +103,11 @@ type versionUpdate struct {
 	AsideLater string `json:"aside_later"`
 
 	// heldFolder is the folder of a kept version, which a terminal or a
-	// program holds. Only the text output tells it.
+	// program holds, and runtime the check that the runtime of Windows
+	// failed, for a version kept for its VC++ runtime. Only the text
+	// output tells them.
 	heldFolder string
+	runtime    vcRuntimeResult
 }
 
 // pendingUpdate is a version that phpv update looks at, with the latest
@@ -111,7 +123,8 @@ type pendingUpdate struct {
 // steps 1 to 8, says, with the lock of the phpv folder held all along,
 // after it cleans what earlier runs left. Before any download it stops on
 // a php.ini edited by hand, unless forced. A version whose folder Windows
-// does not let phpv move keeps its patch, and the others go on.
+// does not let phpv move, or whose new build needs a VC++ runtime that
+// Windows lacks, keeps its patch, and the others go on.
 func (s *Service) update(ctx context.Context, opts updateOptions) (result updateResult, err error) {
 	if opts.minor != "" {
 		if _, err := s.home.VersionPath(opts.minor); err != nil {
@@ -141,7 +154,7 @@ func (s *Service) update(ctx context.Context, opts updateOptions) (result update
 		}
 	}
 
-	return s.applyUpdates(ctx, pending, opts.downloading)
+	return s.applyUpdates(ctx, pending, opts)
 }
 
 // pendingUpdates returns each version that phpv update looks at, minor or
@@ -258,8 +271,9 @@ func (s *Service) checkHandEdits(pending []pendingUpdate) error {
 
 // applyUpdates moves each outdated version of pending to its build, and
 // returns what happened to every version.
-func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, downloading func(url string) error) (updateResult, error) {
+func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opts updateOptions) (updateResult, error) {
 	result := updateResult{Versions: make([]versionUpdate, 0, len(pending))}
+	runtimes := &updateRuntime{offer: opts.offerRuntime}
 
 	for _, update := range pending {
 		if !update.outdated {
@@ -268,7 +282,7 @@ func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, dow
 			continue
 		}
 
-		done, err := s.updateVersion(ctx, update, downloading)
+		done, err := s.updateVersion(ctx, update, opts.downloading, runtimes)
 		if err != nil {
 			return updateResult{}, err
 		}
@@ -276,18 +290,34 @@ func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, dow
 		result.Versions = append(result.Versions, done)
 	}
 
+	result.VCRuntime = runtimes.result()
+
 	return result, nil
 }
 
 // updateVersion moves an outdated version to its build, as phpv update,
-// steps 5 to 8, says. When Windows does not let phpv set the old folder
-// aside, it removes the staging folder and the version keeps its patch.
-func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downloading func(url string) error) (versionUpdate, error) {
+// steps 5 to 8, says. When the VC++ runtime does not serve the staged
+// build after the offer, or when Windows does not let phpv set the old
+// folder aside, it removes the staging folder and the version keeps its
+// patch.
+func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downloading func(url string) error, runtimes *updateRuntime) (versionUpdate, error) {
 	done := update.versionUpdate
 
-	staging, err := s.stage(ctx, update.Minor, update.build, downloading)
+	staging, vc, err := s.stageServed(ctx, update.Minor, update.build, downloading, runtimes.offerOnce)
 	if err != nil {
 		return versionUpdate{}, err
+	}
+
+	runtimes.note(vc)
+
+	if !vc.Enough {
+		if err := staging.Discard(); err != nil {
+			return versionUpdate{}, err
+		}
+
+		done.Status, done.Reason, done.runtime = statusKept, reasonVCRuntimeMissing, vc
+
+		return done, nil
 	}
 
 	aside, skipped, err := s.swap(ctx, update.Minor, staging)
@@ -301,7 +331,7 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 			return versionUpdate{}, err
 		}
 
-		done.Status, done.heldFolder = statusKept, inUse.Path
+		done.Status, done.Reason, done.heldFolder = statusKept, reasonVersionInUse, inUse.Path
 
 		return done, nil
 	}
