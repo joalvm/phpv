@@ -27,7 +27,10 @@ const extensionPrefix = "ext-"
 // neither it returns an error that names dir, and a file that is not valid
 // JSON, one that names the file. A name is the key without ext-, as
 // ExtensionName reads it, sorted and without repeats. The prefix is read
-// without case; php, lib-* and the names of packages are no extensions.
+// without case; php, lib-* and the names of packages are no extensions. A
+// key whose name holds a character other than ASCII letters, digits, _, .
+// and - is no extension either, and is skipped: a project is not trusted,
+// and what it names reaches the terminal.
 func ProjectExtensions(dir string) ([]string, error) {
 	manifest, hasManifest, err := readProjectFile(dir, manifestFile)
 	if err != nil {
@@ -125,8 +128,13 @@ func extensionNames(keys []string) []string {
 	names := []string{}
 
 	for _, key := range keys {
-		name, isExtension := strings.CutPrefix(strings.ToLower(key), extensionPrefix)
-		if isExtension && name != "" {
+		// The key is read as it is, not lowercased first: lowercasing turns
+		// the Kelvin sign into a k, and a key of other characters into a name.
+		if len(key) <= len(extensionPrefix) || !strings.EqualFold(key[:len(extensionPrefix)], extensionPrefix) {
+			continue
+		}
+
+		if name := key[len(extensionPrefix):]; isName(name) {
 			names = append(names, ExtensionName(name))
 		}
 	}
@@ -134,4 +142,26 @@ func extensionNames(keys []string) []string {
 	slices.Sort(names)
 
 	return slices.Compact(names)
+}
+
+// isName reports whether name holds only ASCII letters, digits, _, . and -,
+// the characters that the name of an extension may have.
+func isName(name string) bool {
+	for i := range len(name) {
+		if c := name[i]; !isAlphanumeric(c) && strings.IndexByte("_.-", c) < 0 {
+			return false
+		}
+	}
+
+	return true
+}
+
+// isAlphanumeric reports whether c is an ASCII letter or digit.
+func isAlphanumeric(c byte) bool {
+	switch {
+	case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
+		return true
+	default:
+		return false
+	}
 }
