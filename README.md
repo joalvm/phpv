@@ -11,11 +11,12 @@ phpv installs official PHP builds and switches the active version for every term
 
 ```text
 $ phpv install 8.5
-PHP 8.5 installed (8.5.1).
-Using PHP 8.5 (8.5.1).
+Installed PHP 8.5.13 in C:\Users\you\AppData\Local\phpv\versions\8.5.
+PHP 8.5 is the active version now.
 
 $ phpv ext enable gd
-gd on in the global layer: 8.4, 8.5.
+gd: on in the global layer
+php.ini regenerated: 8.5
 
 $ composer install
 # runs with PHP 8.5, whatever else is in your PATH
@@ -224,7 +225,7 @@ Every command takes `--json`, for scripts: a command that reads prints its data,
 scoop uninstall phpv      # if you installed with Scoop
 ```
 
-Then delete phpv's folder (`%LOCALAPPDATA%\phpv` by default), and remove its `bin` and `current` folders from your user `PATH`.
+Then delete phpv's folder (`%LOCALAPPDATA%\phpv` by default), remove its `bin` and `current` folders from your user `PATH`, and delete the `PHPV_HOME` user variable that `phpv setup` saved.
 
 ## Roadmap
 
