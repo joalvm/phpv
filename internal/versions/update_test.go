@@ -131,7 +131,7 @@ func TestUpdate_MovesEveryVersionToItsLatestPatch(t *testing.T) {
 		dir := filepath.Join(h.VersionsDir(), minor)
 		ini := readText(t, filepath.Join(dir, "php.ini"))
 
-		if !strings.Contains(ini, "\nextension=curl\n") || !strings.Contains(ini, `extension_dir = "ext"`) {
+		if !strings.Contains(ini, "\nextension=php_curl.dll\n") || !strings.Contains(ini, `extension_dir = "ext"`) {
 			t.Errorf("the php.ini of %s after update lacks curl or its extension_dir:\n%s", minor, ini)
 		}
 	}
@@ -216,7 +216,7 @@ func TestUpdate_KeepsTheDLLsAddedByHandThatTheNewBuildLacks(t *testing.T) {
 		t.Errorf("update copied notes.txt, which is no DLL: %v", err)
 	}
 
-	if ini := readText(t, filepath.Join(h.VersionsDir(), "8.5", "php.ini")); !strings.Contains(ini, "\nzend_extension=xdebug\n") {
+	if ini := readText(t, filepath.Join(h.VersionsDir(), "8.5", "php.ini")); !strings.Contains(ini, "\nzend_extension=php_xdebug.dll\n") {
 		t.Errorf("the php.ini of 8.5 does not load the xdebug added by hand:\n%s", ini)
 	}
 }

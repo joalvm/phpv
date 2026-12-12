@@ -191,14 +191,14 @@ func TestInstall_FirstVersionGetsTheGlobalLayerItsPHPIniAndCurrent(t *testing.T)
 	}
 
 	ini := readText(t, filepath.Join(dir, "php.ini"))
-	for _, line := range []string{"extension=curl", "extension=zip", `extension_dir = "ext"`} {
+	for _, line := range []string{"extension=php_curl.dll", "extension=php_zip.dll", `extension_dir = "ext"`} {
 		if !strings.Contains(ini, line+"\n") {
 			t.Errorf("the php.ini of 8.5 lacks %q:\n%s", line, ini)
 		}
 	}
 
 	for _, extension := range []string{"intl", "opcache"} {
-		if strings.Contains(ini, "extension="+extension) {
+		if strings.Contains(ini, "extension=php_"+extension+".dll") {
 			t.Errorf("the php.ini of 8.5 loads %s:\n%s", extension, ini)
 		}
 	}
