@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -39,9 +40,16 @@ func (p PHP) shell(ctx context.Context, args ...string) (output, error) {
 
 // capture runs PHP with args in the environment environ, and returns what
 // it printed. Its error is that of start.
+//
+// PHP starts in the folder of its php.exe. When php.ini names an extension
+// by a relative path, Windows looks for the DLL in the folder of php.exe,
+// then in the system folders, then in the current folder: started in a
+// project, PHP would load a DLL that the project planted there. The path
+// of php.exe is absolute, as the phpv folder is.
 func (p PHP) capture(ctx context.Context, environ []string, args ...string) (output, error) {
 	cmd := exec.CommandContext(ctx, p.exe, args...)
 	cmd.Env = environ
+	cmd.Dir = filepath.Dir(p.exe)
 
 	var stdout, stderr strings.Builder
 

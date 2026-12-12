@@ -81,6 +81,31 @@ func TestPHP_AttachKeepsTheEnvironmentOfPhpvWithItsIniVariables(t *testing.T) {
 	}
 }
 
+func TestPHP_AttachKeepsTheFolderOfTheCaller(t *testing.T) {
+	t.Parallel()
+
+	here, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	exe := phpexectest.Build(t)
+	if sameFolder(t, here, filepath.Dir(exe)) {
+		t.Fatalf("the test starts in %s, the folder of php.exe; want another one, so that the check below tells them apart", here)
+	}
+
+	var out bytes.Buffer
+
+	code, err := New(exe).Attach(t.Context(), []string{"-r", getcwdCode}, Streams{Stdout: &out})
+	if err != nil || code != 0 {
+		t.Fatalf("Attach of php -r %q = exit %d, %v; want exit 0 and no error", getcwdCode, code, err)
+	}
+
+	if !sameFolder(t, out.String(), here) {
+		t.Errorf("Attach ran PHP in %q, want the folder of the caller, %s: the Composer launcher runs in the project", out.String(), here)
+	}
+}
+
 func TestPHP_AttachReadsThePhpIniAsPHPDoesFromAShell(t *testing.T) {
 	t.Parallel()
 

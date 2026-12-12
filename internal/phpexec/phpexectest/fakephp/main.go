@@ -1,9 +1,10 @@
 // Command fakephp answers like php.exe of PHP 8.5.13 NTS x64, as run on
 // 2026-12-10, for what phpv's tests ask of PHP: -n, -c and -d to set it
-// up, -m for its modules, --ini for the files it reads, -r with "echo 1;"
-// or with the JSON of ini_get_all(null, false), and a script file, whose
-// lines tell it what to do (script.go). Package phpexectest builds it once
-// for every test binary.
+// up, -m for its modules, --ini for the files it reads, -r with "echo 1;",
+// with "echo getcwd();" for the folder it started in, or with the JSON of
+// ini_get_all(null, false), and a script file, whose lines tell it what to
+// do (script.go). Package phpexectest builds it once for every test
+// binary.
 package main
 
 import (
@@ -22,6 +23,9 @@ import (
 // settingsCall is the call in the code of -r that asks for the settings.
 const settingsCall = "ini_get_all(null, false)"
 
+// cwdCode is the code of -r that asks for the folder PHP started in.
+const cwdCode = "echo getcwd();"
+
 func main() {
 	exe, err := os.Executable()
 	if err != nil {
@@ -29,8 +33,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	cwd, err := os.Getwd()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "fakephp: %v\n", err)
+		os.Exit(1)
+	}
+
 	proc := process{
 		dir:     filepath.Dir(exe),
+		cwd:     cwd,
 		scanDir: os.Getenv("PHP_INI_SCAN_DIR"),
 		phprc:   os.Getenv("PHPRC"),
 		iniPath: os.Getenv(iniPathVariable),
@@ -46,6 +57,8 @@ type process struct {
 	// dir is the folder of php.exe, where Windows looks first for a DLL
 	// that a relative path names.
 	dir string
+	// cwd is the folder the process started in, which getcwd() returns.
+	cwd string
 	// scanDir is PHP_INI_SCAN_DIR.
 	scanDir string
 	// phprc is PHPRC, the folder where PHP looks first for its php.ini.
@@ -144,6 +157,8 @@ func answer(inv invocation, proc process, out, errs *strings.Builder) int {
 		printIni(out, inv, proc, cfg)
 	case inv.code == "echo 1;":
 		out.WriteString("1")
+	case inv.code == cwdCode:
+		out.WriteString(proc.cwd)
 	case strings.Contains(inv.code, settingsCall):
 		printSettings(out, cfg, started)
 	default:
