@@ -146,6 +146,13 @@ type Deps struct {
 	// server. Without one, phpv self-update has nothing to read.
 	ReleasesURL string
 
+	// UninstallKey is the registry key, below HKEY_CURRENT_USER and below
+	// HKEY_LOCAL_MACHINE, where Windows lists installed programs and WinGet
+	// the packages it installed, which phpv self-update leaves to WinGet.
+	// cmd/phpv passes platform.UninstallKey; a test passes a throwaway key.
+	// Without one, phpv self-update stops before it reads anything.
+	UninstallKey string
+
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
 	Download download.Options

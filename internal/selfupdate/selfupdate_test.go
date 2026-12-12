@@ -1,6 +1,7 @@
 package selfupdate
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -62,10 +63,15 @@ func withRelease(t *testing.T, current string, release selfupdatetest.Release) u
 		exe: exe, home: h, server: server, release: release,
 		opts: Options{
 			Executable: exe, Version: current, ReleasesURL: server.URL,
-			Composer: composer.New(h, testClient(), ""),
+			Composer:     composer.New(h, testClient(), ""),
+			UninstallKey: noUninstallEntries,
 		},
 	}
 }
+
+// noUninstallEntries is a registry key that no test creates, so the
+// machine of a test lists no program that WinGet installed.
+const noUninstallEntries = `Software\phpv-test-no-uninstall-entries`
 
 // testBusyWait is how long a test gives a file that another handle holds:
 // milliseconds, where production waits 2 seconds.
@@ -153,6 +159,35 @@ func TestRun_AScoopInstallGetsNoUpdateAndMakesNoRequest(t *testing.T) {
 	}
 
 	assertEntries(t, filepath.Dir(u.opts.Executable), "phpv.exe")
+}
+
+func TestRun_AServiceWithoutWhatTheProgramGivesIsIncomplete(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]func(opts *Options){
+		"no_executable":    func(opts *Options) { opts.Executable = "" },
+		"no_releases_url":  func(opts *Options) { opts.ReleasesURL = "" },
+		"no_uninstall_key": func(opts *Options) { opts.UninstallKey = "" },
+	}
+
+	for name, unset := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			u := newUpdate(t, "v0.1.0", "v0.1.1")
+			unset(&u.opts)
+
+			if got, err := u.run(t); !errors.Is(err, errIncomplete) {
+				t.Errorf("Run() with %s = %+v, %v, want errIncomplete", name, got, err)
+			}
+
+			if requests := u.server.Requests(); len(requests) != 0 {
+				t.Errorf("an incomplete run asked the server for %v, want no request", requests)
+			}
+
+			u.assertUntouched(t)
+		})
+	}
 }
 
 func TestRun_AVersionThatIsNoReleaseStopsBeforeAnyRequest(t *testing.T) {

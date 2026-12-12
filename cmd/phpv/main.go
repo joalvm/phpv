@@ -40,6 +40,7 @@ func main() {
 		UserEnvKey:         platform.UserEnvironmentKey,
 		Broadcast:          platform.BroadcastEnvironmentChange,
 		ReleasesURL:        "https://github.com/joalvm/phpv/releases",
+		UninstallKey:       platform.UninstallKey,
 		ExplainDoubleClick: true,
 	}))
 }

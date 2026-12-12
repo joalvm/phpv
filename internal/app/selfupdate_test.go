@@ -15,6 +15,10 @@ const (
 	newPhpv = "the new phpv"
 )
 
+// noUninstallEntries is a registry key that no test creates, so the
+// machine of a test lists no program that WinGet installed.
+const noUninstallEntries = `Software\phpv-test-no-uninstall-entries`
+
 // releaseMachine returns a machine whose running program is a phpv.exe of
 // version current, in a folder of its own, beside a fake page of releases
 // whose latest release is latest. Both architectures have a zip.

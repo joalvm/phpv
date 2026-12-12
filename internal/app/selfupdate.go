@@ -16,10 +16,11 @@ func selfupdateService(deps Deps) func() (*selfupdate.Service, error) {
 		service, _ := composerService(deps)()
 
 		return selfupdate.New(client, selfupdate.Options{
-			Executable:  deps.Executable,
-			Version:     deps.version(),
-			ReleasesURL: deps.ReleasesURL,
-			Composer:    service,
+			Executable:   deps.Executable,
+			Version:      deps.version(),
+			ReleasesURL:  deps.ReleasesURL,
+			Composer:     service,
+			UninstallKey: deps.UninstallKey,
 		}), nil
 	}
 }
