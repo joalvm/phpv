@@ -19,6 +19,60 @@ func ignoreAnnouncement() cmp.Option {
 	return cmpopts.IgnoreUnexported(Result{})
 }
 
+func TestRun_WithoutAnOptionItNeedsChangesNothing(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		change func(*Options)
+	}{
+		{name: "no_key", change: func(o *Options) { o.UserEnvKey = "" }},
+		{name: "no_broadcast", change: func(o *Options) { o.Broadcast = nil }},
+		{name: "no_executable", change: func(o *Options) { o.Executable = "" }},
+		{name: "no_composer", change: func(o *Options) { o.Composer = nil }},
+		{name: "no_getenv", change: func(o *Options) { o.Getenv = nil }},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Run writes this throwaway key if it takes a step before it
+			// notices what is missing. The real user environment never
+			// reaches a test, so a mistake of Run cannot change it.
+			key := platformtest.NewUserEnvKey(t)
+			f := newFixture(t, key.Subkey)
+			tc.change(&f.options)
+
+			_, err := f.service().Run(t.Context())
+			if !errors.Is(err, errIncomplete) {
+				t.Fatalf("Run() without %s error = %v, want errIncomplete", tc.name, err)
+			}
+
+			assertNoUserValue(t, key, "Path", tc.name)
+			assertNoUserValue(t, key, "PHPV_HOME", tc.name)
+
+			if *f.broadcasts != 0 {
+				t.Errorf("Run() without %s broadcast %d times, want none", tc.name, *f.broadcasts)
+			}
+
+			if _, err := os.Stat(f.home.BinDir()); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("stat of bin after Run() without %s = %v, want no folder", tc.name, err)
+			}
+		})
+	}
+}
+
+// assertNoUserValue fails when the throwaway key holds the value name, which
+// a Run that stopped before its first step never writes.
+func assertNoUserValue(t *testing.T, key *platformtest.UserEnvKey, name, when string) {
+	t.Helper()
+
+	if value, ok := key.Value(name); ok {
+		t.Errorf("user %s after Run() without %s = %q, want no value", name, when, value)
+	}
+}
+
 func TestRun_PutsPhpvOnAPathThatLacksItAndSavesItsFolder(t *testing.T) {
 	t.Parallel()
 
