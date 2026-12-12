@@ -17,8 +17,12 @@ const wordBytes = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345678
 // render returns the text of a php.ini: base, the php.ini-development of
 // a build, unchanged, then the block that config gives it, with ext as its
 // extension_dir. PHP keeps the last value it reads for a directive, so
-// the block wins over the base. The block uses the line endings of base,
-// and its phpv-hash line holds the hash of the text without that line.
+// the block wins over the base. The block names each extension by the file
+// name of its DLL, php_<name>.dll: PHP asks Windows for the short name
+// first, as the relative path ext\<name>.dll, which Windows also looks for
+// in the current folder, where a project could plant it. The block uses the
+// line endings of base, and its phpv-hash line holds the hash of the text
+// without that line.
 func render(base []byte, config mergeResult) []byte {
 	eol := lineEnding(string(base))
 	head := string(base) + separator(string(base), eol) + blockMarker + eol
@@ -30,7 +34,7 @@ func render(base []byte, config mergeResult) []byte {
 	for _, kind := range []extensionKind{normalExtension, zendExtension} {
 		for _, name := range slices.Sorted(maps.Keys(config.extensions)) {
 			if config.extensions[name] == kind {
-				body.WriteString(string(kind) + "=" + name + eol)
+				body.WriteString(string(kind) + "=" + dllFileName(name) + eol)
 			}
 		}
 	}

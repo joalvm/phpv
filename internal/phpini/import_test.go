@@ -128,7 +128,7 @@ func TestImport_MovesEditsOfTheBlockIntoTheVersionLayer(t *testing.T) {
 	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
 	handEdit(t, h, "8.4", func(text string) string {
-		text = strings.Replace(text, "\nextension=gd\n", "\n", 1)
+		text = strings.Replace(text, "\nextension=php_gd.dll\n", "\n", 1)
 
 		return strings.Replace(text, "memory_limit = 512M", "memory_limit = 1G", 1)
 	})

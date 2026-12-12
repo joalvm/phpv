@@ -61,7 +61,7 @@ func TestGenerate_ChecksTheStagedDLLsAndNamesNoStagingPath(t *testing.T) {
 
 	// PHP reads ext beside the php.exe that runs, so the same php.ini
 	// serves the staging folder, the version folder and current.
-	for _, line := range []string{`extension_dir = "ext"`, "extension=gd", "zend_extension=opcache"} {
+	for _, line := range []string{`extension_dir = "ext"`, "extension=php_gd.dll", "zend_extension=php_opcache.dll"} {
 		if !strings.Contains(string(text), "\n"+line+"\n") {
 			t.Errorf("generated php.ini = %q, want the line %s", text, line)
 		}
@@ -96,7 +96,7 @@ func TestGenerate_SkipsAGlobalExtensionTheBuildLacks(t *testing.T) {
 	}
 
 	text := string(readFile(t, filepath.Join(dir, "php.ini")))
-	if !strings.Contains(text, "\nextension=gd\n") || strings.Contains(text, "opcache") {
+	if !strings.Contains(text, "\nextension=php_gd.dll\n") || strings.Contains(text, "opcache") {
 		t.Errorf("generated php.ini = %q, want gd and no opcache", text)
 	}
 }

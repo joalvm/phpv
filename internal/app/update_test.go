@@ -71,7 +71,7 @@ func TestUpdate_KeepsTheDLLsAddedByHand(t *testing.T) {
 	}
 
 	ini, err := os.ReadFile(filepath.Join(m.version("8.5"), "php.ini"))
-	if err != nil || !strings.Contains(string(ini), "\nzend_extension=xdebug\n") {
+	if err != nil || !strings.Contains(string(ini), "\nzend_extension=php_xdebug.dll\n") {
 		t.Errorf("the php.ini of 8.5.13 = %q, %v, want it to load xdebug", ini, err)
 	}
 }

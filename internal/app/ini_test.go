@@ -401,7 +401,7 @@ func TestIni_ImportMovesTheHandEditsIntoTheLayerAndSavesTheOldPHPIni(t *testing.
 	}
 
 	ini := m.iniOf(t, "8.4")
-	if !strings.Contains(ini, "\nextension=gd\n") || strings.Contains(ini, "extension=zip") || !strings.Contains(ini, "\nmemory_limit = 512M\n") {
+	if !strings.Contains(ini, "\nextension=php_gd.dll\n") || strings.Contains(ini, "extension=php_zip.dll") || !strings.Contains(ini, "\nmemory_limit = 512M\n") {
 		t.Errorf("the php.ini of 8.4 after phpv ini import = %q, want gd on, zip off and memory_limit = 512M", ini)
 	}
 

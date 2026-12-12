@@ -105,7 +105,7 @@ func TestSyncExtensions_TurnsOnWhatHasADLLInSomeVersionThatDoesNotBuildItIn(t *t
 		t.Errorf("global layer = %q, want gd and redis on", layer)
 	}
 
-	if ini := string(readFile(t, iniPath(t, h, "8.5"))); !strings.Contains(ini, "\nextension=redis\n") || !strings.Contains(ini, "\nextension=gd\n") {
+	if ini := string(readFile(t, iniPath(t, h, "8.5"))); !strings.Contains(ini, "\nextension=php_redis.dll\n") || !strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("php.ini of 8.5 = %q, want redis and gd on", ini)
 	}
 }

@@ -136,7 +136,7 @@ func TestIniEdit_AnUnchangedCopyRegeneratesAPHPIniThatTheLayerLeftBehind(t *test
 			edit := []string{"ini", "edit"}
 			assertOutput(t, edit, m.withEditor(fake).run(edit...), printed(tc.want))
 
-			if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nextension=gd\n") {
+			if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
 				t.Errorf("the php.ini of 8.4 after phpv ini edit left as it was = %q, want gd on", ini)
 			}
 		})

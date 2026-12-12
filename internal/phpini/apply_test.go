@@ -100,8 +100,8 @@ func TestApplyChanges_SkipsAGlobalExtensionAVersionLacks(t *testing.T) {
 		t.Errorf("ApplyChanges(opcache on) result (-want +got):\n%s", diff)
 	}
 
-	if text := readFile(t, iniPath(t, h, "8.4")); !bytes.Contains(text, []byte("\nzend_extension=opcache\n")) {
-		t.Errorf("php.ini of 8.4 = %q, want zend_extension=opcache", text)
+	if text := readFile(t, iniPath(t, h, "8.4")); !bytes.Contains(text, []byte("\nzend_extension=php_opcache.dll\n")) {
+		t.Errorf("php.ini of 8.4 = %q, want zend_extension=php_opcache.dll", text)
 	}
 
 	if text := readFile(t, iniPath(t, h, "8.5")); bytes.Contains(text, []byte("opcache")) {
@@ -243,7 +243,7 @@ func editByHand(t *testing.T, h home.Home, edits map[string]func([]byte) []byte)
 func assertWrittenWithGD(t *testing.T, path string) {
 	t.Helper()
 
-	if text := readFile(t, path); Edited(text) || !bytes.Contains(text, []byte("\nextension=gd\n")) {
+	if text := readFile(t, path); Edited(text) || !bytes.Contains(text, []byte("\nextension=php_gd.dll\n")) {
 		t.Errorf("php.ini %s = %q, want it written by phpv with gd on", path, text)
 	}
 }
@@ -304,7 +304,7 @@ func TestApplyChanges_RemovedExtensionInheritsAgain(t *testing.T) {
 	applyOK(t, s, Change{Version: "8.5", Edits: []Edit{SetExtension{Name: "gd", On: false}}}, ApplyOptions{})
 
 	ini := iniPath(t, h, "8.5")
-	if text := readFile(t, ini); bytes.Contains(text, []byte("\nextension=gd\n")) {
+	if text := readFile(t, ini); bytes.Contains(text, []byte("\nextension=php_gd.dll\n")) {
 		t.Fatalf("php.ini of 8.5 with gd off in its layer = %q, want no gd", text)
 	}
 
@@ -488,7 +488,7 @@ func TestApplyChanges_TwoWritersAtOnceKeepBothChanges(t *testing.T) {
 
 	for _, minor := range []string{"8.4", "8.5"} {
 		text := string(readFile(t, iniPath(t, h, minor)))
-		if !strings.Contains(text, "\nextension=gd\n") || !strings.Contains(text, "\nmemory_limit = 512M\n") {
+		if !strings.Contains(text, "\nextension=php_gd.dll\n") || !strings.Contains(text, "\nmemory_limit = 512M\n") {
 			t.Errorf("php.ini of %s = %q, want both changes", minor, text)
 		}
 	}

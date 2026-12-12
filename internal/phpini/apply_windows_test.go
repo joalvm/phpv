@@ -63,7 +63,7 @@ func TestApplyChanges_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 		t.Errorf("php.ini of 8.4 = %q, want the old one %q", text, old)
 	}
 
-	if text := readFile(t, iniPath(t, h, "8.5")); !bytes.Contains(text, []byte("\nextension=gd\n")) {
+	if text := readFile(t, iniPath(t, h, "8.5")); !bytes.Contains(text, []byte("\nextension=php_gd.dll\n")) {
 		t.Errorf("php.ini of 8.5 = %q, want gd", text)
 	}
 
@@ -104,7 +104,7 @@ func TestApplyChanges_GoesThroughWhileAnotherProgramHoldsALeftover(t *testing.T)
 		t.Fatalf("ApplyChanges(gd on) with a temporary file that another program holds error = %v, want it to go through", err)
 	}
 
-	if text := readFile(t, iniPath(t, h, "8.5")); !bytes.Contains(text, []byte("\nextension=gd\n")) {
+	if text := readFile(t, iniPath(t, h, "8.5")); !bytes.Contains(text, []byte("\nextension=php_gd.dll\n")) {
 		t.Errorf("php.ini of 8.5 = %q, want gd", text)
 	}
 }
