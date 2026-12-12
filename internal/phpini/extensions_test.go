@@ -262,8 +262,8 @@ func TestSetExtensions_AZendExtensionLoadsWithZendExtensionAndASkipIsReported(t 
 		t.Errorf("SetExtensions(enable opcache) versions (-want +got):\n%s", diff)
 	}
 
-	if text := string(readFile(t, iniPath(t, h, "8.4"))); !strings.Contains(text, "\nzend_extension=opcache\n") {
-		t.Errorf("php.ini of 8.4 = %q, want zend_extension=opcache", text)
+	if text := string(readFile(t, iniPath(t, h, "8.4"))); !strings.Contains(text, "\nzend_extension=php_opcache.dll\n") {
+		t.Errorf("php.ini of 8.4 = %q, want zend_extension=php_opcache.dll", text)
 	}
 }
 

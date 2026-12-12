@@ -93,7 +93,7 @@ func TestApplyChanges_ChecksEachVersionOnceWithEveryLayerEdited(t *testing.T) {
 
 	for minor, memory := range map[string]bool{"8.4": false, "8.5": true} {
 		text := string(readFile(t, iniPath(t, h, minor)))
-		if !strings.Contains(text, "\nextension=gd\n") || strings.Contains(text, "\nmemory_limit = 512M\n") != memory {
+		if !strings.Contains(text, "\nextension=php_gd.dll\n") || strings.Contains(text, "\nmemory_limit = 512M\n") != memory {
 			t.Errorf("php.ini of %s = %q, want gd on and memory_limit = 512M only in 8.5", minor, text)
 		}
 	}

@@ -138,3 +138,32 @@ func mustSetAside(t *testing.T, h Home, minor string) Aside {
 
 	return aside
 }
+
+func TestHome_SetAsidePreviousUsesItsOwnPrefixAndLeavesNoVersion(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{})
+	makeFolders(t, h.VersionsDir(), "8.4", "8.5")
+	writeTestFile(t, filepath.Join(h.VersionsDir(), "8.5", "php.exe"), "8.5.12")
+
+	aside, err := h.SetAsidePrevious("8.5")
+	if err != nil {
+		t.Fatalf("SetAsidePrevious(%q) in %s error = %v", "8.5", h.Root(), err)
+	}
+
+	dir, name := filepath.Split(aside.Path())
+	if filepath.Clean(dir) != h.VersionsDir() || !strings.HasPrefix(name, ".prev-8.5-") {
+		t.Errorf("SetAsidePrevious(%q).Path() = %q, want .prev-8.5-<random> in %s", "8.5", aside.Path(), h.VersionsDir())
+	}
+
+	assertContent(t, filepath.Join(aside.Path(), "php.exe"), "8.5.12")
+	assertInstalled(t, h, "8.4")
+
+	if _, err := h.SetAsidePrevious("8.6"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("SetAsidePrevious(%q) of a missing version error = %v, want one that matches fs.ErrNotExist", "8.6", err)
+	}
+
+	if _, err := h.SetAsidePrevious("../8.5"); !isVersionError(err, "../8.5") {
+		t.Errorf("SetAsidePrevious(%q) error = %v, want a *VersionError with the value", "../8.5", err)
+	}
+}

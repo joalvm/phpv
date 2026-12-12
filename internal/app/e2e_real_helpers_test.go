@@ -45,15 +45,17 @@ func assertUpToDate(t *testing.T, phpv func(args ...string) run, patches map[str
 	t.Helper()
 
 	got := runJSON(t, phpv, "update")
-	assertRuntimeServes(t, "update", got["vc_runtime"])
 
 	want := map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current", "reason": "", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current", "reason": "", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current", "reason": "", "notices": []any{}, "aside_later": ""},
 		},
-		"vc_runtime": got["vc_runtime"],
+
+		// Every version is up to date, so nothing was staged and no PHP
+		// was started: the update checks no runtime.
+		"vc_runtime": map[string]any{"needed": "", "installed": "", "enough": true, "outcome": ""},
 		"composer":   map[string]any{"outcome": "absent", "from": "", "to": ""},
 	}
 

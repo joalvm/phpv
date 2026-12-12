@@ -4,7 +4,11 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 // readBase returns testdata/render/php.ini-development, a short stand-in
@@ -69,6 +73,47 @@ func TestRender_AddsTheBlockAfterTheBase(t *testing.T) {
 
 			assertGolden(t, got)
 		})
+	}
+}
+
+func TestRender_NamesEachExtensionByItsDLLFileName(t *testing.T) {
+	t.Parallel()
+
+	got := render([]byte("[PHP]\n"), renderedConfig())
+	lines := strings.Split(string(got), "\n")
+
+	for _, want := range []string{
+		"extension=php_curl.dll",
+		"extension=php_gd.dll",
+		"zend_extension=php_opcache.dll",
+		"zend_extension=php_xdebug.dll",
+	} {
+		if !slices.Contains(lines, want) {
+			t.Errorf("render() = %q, want the line %q", got, want)
+		}
+	}
+
+	for _, short := range []string{"curl", "gd", "opcache", "xdebug"} {
+		for _, directive := range []string{"extension=", "zend_extension="} {
+			if slices.Contains(lines, directive+short) {
+				t.Errorf("render() = %q, want no line %q: Windows looks for ext\\%s.dll in the current folder", got, directive+short, short)
+			}
+		}
+	}
+}
+
+func TestRender_WritesExtensionsThatReadIniReadsBackByName(t *testing.T) {
+	t.Parallel()
+
+	file := readIni(render([]byte("[PHP]\n"), renderedConfig()))
+
+	want := map[string]bool{"curl": true, "gd": true, "opcache": true, "xdebug": true}
+	if diff := cmp.Diff(want, file.extensions); diff != "" {
+		t.Errorf("readIni(render()).extensions (-want +got):\n%s", diff)
+	}
+
+	if len(file.paths) != 0 {
+		t.Errorf("readIni(render()).paths = %q, want none: a file name is no path", file.paths)
 	}
 }
 

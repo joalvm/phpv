@@ -12,27 +12,51 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
+// The prefixes of the folders set aside. A removal starts on an .old-
+// folder, which is never a version again. An update sets the old patch
+// aside under .prev-, because the folder is the only copy of the version
+// until the new patch moves in: Clean puts it back when that never happens.
+const (
+	oldPrefix      = ".old-"
+	previousPrefix = ".prev-"
+)
+
 // Aside is a version folder set aside: renamed to
-// versions\.old-<minor>-<random>, a name no command reads as a version.
-// Windows lets a folder be renamed while a program runs from it, so a
-// php.exe started from the version keeps running.
+// versions\.old-<minor>-<random> or versions\.prev-<minor>-<random>, names
+// no command reads as a version. Windows lets a folder be renamed while a
+// program runs from it, so a php.exe started from the version keeps
+// running.
 type Aside struct {
 	path string
 }
 
 // SetAside renames the folder of a minor version, like 8.5, to
-// versions\.old-<minor>-<random>, out of the way of its next patch. A
-// missing version is an error that matches fs.ErrNotExist. When Windows
-// refuses the rename, as when a terminal has its current folder inside the
-// version, SetAside tries again as platform.Rename does, then returns an
+// versions\.old-<minor>-<random>, out of the way of its removal. A missing
+// version is an error that matches fs.ErrNotExist. When Windows refuses the
+// rename, as when a terminal has its current folder inside the version,
+// SetAside tries again as platform.Rename does, then returns an
 // *InUseError and the folder stays in place.
 func (h Home) SetAside(minor string) (Aside, error) {
+	return h.setAside(minor, oldPrefix)
+}
+
+// SetAsidePrevious sets the folder of a minor version aside, as SetAside
+// does, but to versions\.prev-<minor>-<random>, out of the way of its next
+// patch. Until the new patch moves in, that folder is the only copy of the
+// version: Clean renames it back to versions\<minor> when an interrupted
+// update left the version without a folder.
+func (h Home) SetAsidePrevious(minor string) (Aside, error) {
+	return h.setAside(minor, previousPrefix)
+}
+
+// setAside renames the folder of minor to versions\<prefix><minor>-<random>.
+func (h Home) setAside(minor, prefix string) (Aside, error) {
 	version, err := h.VersionPath(minor)
 	if err != nil {
 		return Aside{}, err
 	}
 
-	aside := Aside{path: filepath.Join(h.VersionsDir(), ".old-"+minor+"-"+rand.Text())}
+	aside := Aside{path: filepath.Join(h.VersionsDir(), prefix+minor+"-"+rand.Text())}
 
 	err = platform.Rename(version, aside.path)
 	if errors.Is(err, fs.ErrNotExist) {

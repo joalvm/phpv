@@ -94,7 +94,7 @@ func TestInstall_FirstVersionTellsWhereItIsAndBecomesActive(t *testing.T) {
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
 
 	ini, err := os.ReadFile(filepath.Join(m.version("8.5"), "php.ini"))
-	if err != nil || !strings.Contains(string(ini), "\nextension=curl\n") || strings.Contains(string(ini), "extension=intl") {
+	if err != nil || !strings.Contains(string(ini), "\nextension=php_curl.dll\n") || strings.Contains(string(ini), "extension=php_intl.dll") {
 		t.Errorf("the php.ini of 8.5 = %q, %v, want curl and no intl from the first global layer", ini, err)
 	}
 

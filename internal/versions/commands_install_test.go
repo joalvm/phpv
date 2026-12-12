@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // installService returns what builds a Service of h that downloads from
@@ -123,6 +125,208 @@ func TestCommands_InstallOfASecondVersionSaysNothingOfTheActiveOne(t *testing.T)
 	}
 }
 
+// refusalFile is the file that makes the fake PHP beside it not start, as
+// package fakephp reads it, and runtimeRefusal is what it holds: the exit
+// code, then what PHP prints on stderr when the VC++ runtime of Windows is
+// older than its build needs.
+const (
+	refusalFile    = "fakephp-refuses.txt"
+	runtimeRefusal = "1\nPHP Warning:  'vcruntime140.dll' 14.38 is not compatible with this PHP build linked with 14.40 in Unknown on line 0\n"
+)
+
+// refusingBuild returns fakeBuild whose php.exe does not start, as a PHP
+// does until the VC++ runtime that it needs is installed.
+func refusingBuild(t *testing.T, patch string) phpbuildtest.Build {
+	t.Helper()
+
+	build := fakeBuild(t, patch, "", commonDLLs())
+	build.Files[refusalFile] = []byte(runtimeRefusal)
+
+	return build
+}
+
+// startAfterInstaller makes the staged php.exe of minor start once the
+// installer of the runtime runs, as it does when it needed that runtime.
+func (w *fakeWindows) startAfterInstaller(t *testing.T, h home.Home, minor string) {
+	t.Helper()
+
+	w.onRun = func() {
+		if err := os.Remove(filepath.Join(h.VersionsDir(), ".tmp-"+minor, refusalFile)); err != nil {
+			t.Errorf("start the staged PHP of %s: %v", minor, err)
+		}
+	}
+}
+
+// scratch is an empty phpv folder on a machine that gets builds from a
+// fake downloads.php.net and the installer of the VC++ runtime from a fake
+// Microsoft.
+type scratch struct {
+	home home.Home
+
+	// opts are the options of its Service, server is the downloads.php.net,
+	// url the URL of the installer, and sent counts the installers that the
+	// fake Microsoft sent.
+	opts   Options
+	server *phpbuildtest.Server
+	url    string
+	sent   *atomic.Int32
+}
+
+// installFromScratch returns an empty phpv folder, with a phar so phpv
+// offers no Composer, on the Windows w, where downloads.php.net publishes
+// build.
+func installFromScratch(t *testing.T, w *fakeWindows, build phpbuildtest.Build) scratch {
+	t.Helper()
+
+	h := newFolder(t, nil)
+	writePhar(t, h, "a phar, so phpv offers no Composer")
+
+	server := phpbuildtest.NewServer(t, build)
+	url, sent := installerServer(t)
+
+	opts := w.options(url)
+	opts.DownloadsURL = server.URL
+
+	return scratch{home: h, opts: opts, server: server, url: url, sent: sent}
+}
+
+func TestCommands_InstallOffersTheRuntimeBeforeTheStagedPHPStarts(t *testing.T) {
+	t.Parallel()
+
+	const (
+		old      = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n"
+		question = "Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] "
+	)
+
+	tests := []struct {
+		name  string
+		typed *string
+		args  []string
+		ask   string
+	}{
+		{name: "yes_installs", args: []string{"install", "8.5", "--yes"}},
+		{name: "enter_installs", typed: typed("\n"), args: []string{"install", "8.5"}, ask: question},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			w := &fakeWindows{installed: platform.LinkerVersion{Major: 14, Minor: 38}}
+			build := refusingBuild(t, "8.5.13")
+			m := installFromScratch(t, w, build)
+			w.startAfterInstaller(t, m.home, "8.5")
+
+			got := runInTerminal(t, i18n.English, tc.typed, serviceOf(m.home, m.opts), tc.args...)
+			want := commandRun{
+				stdout: "Installed PHP 8.5.13 in " + filepath.Join(m.home.VersionsDir(), "8.5") + ".\nPHP 8.5 is the active version now.\n",
+				stderr: "Downloading " + m.server.URL + build.Path() + ".\n" + old + tc.ask +
+					"Downloading " + m.url + ".\nInstalled the Visual C++ Redistributable.\n" +
+					"PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.\n",
+			}
+
+			if got != want {
+				t.Errorf("phpv %q = %+v, want %+v", tc.args, got, want)
+			}
+
+			if len(w.runs) != 1 {
+				t.Errorf("phpv %q ran the installer %d times, want once", tc.args, len(w.runs))
+			}
+
+			assertNothingLeft(t, m.home)
+		})
+	}
+}
+
+func TestCommands_InstallHoldsTheRuntimeOfAFirstInstallInItsJSONResult(t *testing.T) {
+	t.Parallel()
+
+	w := &fakeWindows{installed: platform.LinkerVersion{Major: 14, Minor: 38}}
+	m := installFromScratch(t, w, refusingBuild(t, "8.5.13"))
+	w.startAfterInstaller(t, m.home, "8.5")
+
+	got := runCommand(t, i18n.English, serviceOf(m.home, m.opts), "install", "8.5", "--json", "--yes")
+
+	document, ok := decodeJSON(t, got).(map[string]any)
+	if !ok || got.code != 0 || got.stderr != "" {
+		t.Fatalf("phpv install 8.5 --json --yes = %+v, want one JSON object and nothing on stderr", got)
+	}
+
+	want := map[string]any{"needed": "14.40", "installed": "14.50", "enough": true, "outcome": "installed"}
+	if diff := cmp.Diff(want, document["vc_runtime"]); diff != "" {
+		t.Errorf("phpv install 8.5 --json --yes vc_runtime (-want +got):\n%s", diff)
+	}
+}
+
+func TestCommands_InstallStopsWhenTheRuntimeStillDoesNotServeTheBuild(t *testing.T) {
+	t.Parallel()
+
+	const (
+		question = "Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] "
+		hint     = ", then run the command again.\n"
+	)
+
+	old := platform.LinkerVersion{Major: 14, Minor: 38}
+	missing := "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none"
+	stale := "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38"
+
+	tests := []struct {
+		name    string
+		windows fakeWindows
+		typed   *string
+		args    []string
+		stderr  func(download, runtime string) string
+
+		// runs counts the runs of the installer, and downloads the times
+		// that the installer was downloaded.
+		runs, downloads int
+	}{
+		{name: "no_terminal_asks_nothing", args: []string{"install", "8.5"}, stderr: func(download, runtime string) string {
+			return download + missing + ".\nphpv: " + missing + ". Install it from " + runtime + hint
+		}},
+		{name: "answer_no", windows: fakeWindows{installed: old}, typed: typed("n\n"), args: []string{"install", "8.5"},
+			stderr: func(download, runtime string) string {
+				return download + stale + ".\n" + question + "phpv: " + stale + ". Install it from " + runtime + hint
+			}},
+		{name: "installer_fails", windows: fakeWindows{installed: old, exitCode: 1}, args: []string{"install", "8.5", "--yes"}, runs: 1, downloads: 1,
+			stderr: func(download, runtime string) string {
+				return download + stale + ".\nDownloading " + runtime + ".\nphpv could not install the Visual C++ Redistributable.\n" +
+					"phpv: " + stale + ". Install it from " + runtime + hint
+			}},
+		{name: "bad_signature", windows: fakeWindows{installed: old, unsigned: true}, args: []string{"install", "8.5", "--yes"}, downloads: 1,
+			stderr: func(download, runtime string) string {
+				return download + stale + ".\nDownloading " + runtime + ".\n" +
+					"The installer of the Visual C++ Redistributable is not signed by Microsoft Corporation, so phpv deleted it without running it.\n" +
+					"phpv: " + stale + ". Install it from " + runtime + hint
+			}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			w := &tc.windows
+			build := refusingBuild(t, "8.5.13")
+			m := installFromScratch(t, w, build)
+
+			got := runInTerminal(t, i18n.English, tc.typed, serviceOf(m.home, m.opts), tc.args...)
+			want := commandRun{stderr: tc.stderr("Downloading "+m.server.URL+build.Path()+".\n", m.url), code: 1}
+
+			if got != want {
+				t.Errorf("phpv %q = %+v, want %+v", tc.args, got, want)
+			}
+
+			// An installer is downloaded only to be run.
+			if len(w.runs) != tc.runs || int(m.sent.Load()) != tc.downloads {
+				t.Errorf("phpv %q ran the installer %d times after %d downloads, want %d and %d",
+					tc.args, len(w.runs), m.sent.Load(), tc.runs, tc.downloads)
+			}
+
+			assertNotInstalled(t, m.home, "8.5")
+		})
+	}
+}
+
 // installFailures returns the ways phpv install fails, each with its
 // code and exit code.
 func installFailures() []failure {
@@ -146,6 +350,14 @@ func installFailures() []failure {
 		}
 	}
 
+	runtimeMissing := func(t *testing.T) func() (*Service, error) {
+		t.Helper()
+
+		m := installFromScratch(t, &fakeWindows{}, refusingBuild(t, "8.5.13"))
+
+		return serviceOf(m.home, m.opts)
+	}
+
 	install := []string{"install", "8.5"}
 
 	return []failure{
@@ -156,6 +368,7 @@ func installFailures() []failure {
 		{name: "install_php_does_not_start", args: install, service: failingBuild("phpv_test.startup_error = broken on purpose\n", "", 0),
 			code: "php_startup_failed", exit: 1},
 		{name: "install_missing_dll", args: install, service: failingBuild("", "[extensions]\nxdebug = true\n", 0), code: "missing_dll", exit: 1},
+		{name: "install_runtime_missing", args: install, service: runtimeMissing, code: "vc_runtime_missing", exit: 1},
 		{name: "install_locked", args: install, service: lockedFolder, code: "locked", exit: 1},
 		{name: "install_patch", args: []string{"install", "8.5.13"}, service: failingBuild("", "", 0), code: "version_invalid", exit: 2},
 	}

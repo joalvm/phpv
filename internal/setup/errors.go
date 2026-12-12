@@ -9,9 +9,10 @@ import (
 
 // errIncomplete reports a Service that lacks what only the program that
 // runs phpv can give it: the registry key of the user environment, the
-// function that announces its change, or the path of the running binary.
-// It is a mistake of the program, never of the user, so no table maps it.
-var errIncomplete = errors.New("setup needs the key of the user environment, the broadcast and the running binary")
+// function that announces its change, the path of the running binary, the
+// Composer service or the environment of the process. It is a mistake of
+// the program, never of the user, so no table maps it.
+var errIncomplete = errors.New("setup needs the key of the user environment, the broadcast, the running binary, the Composer service and the process environment")
 
 // userEnvError reports a value of the user environment that phpv could not
 // read or write: value is PATH or PHPV_HOME, and err what the registry

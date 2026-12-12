@@ -16,7 +16,7 @@ func handEditedMachine(t *testing.T) (machine, string) {
 	m := extMachine(t)
 
 	text := m.iniOf(t, "8.4")
-	text = strings.Replace(text, "extension=zip\n", "extension=gd\n", 1)
+	text = strings.Replace(text, "extension=php_zip.dll\n", "extension=gd\n", 1)
 	text = strings.Replace(text, "memory_limit = -1", "memory_limit = 512M", 1)
 	text += "extension=C:\\php\\ext\\php_y.dll\n"
 

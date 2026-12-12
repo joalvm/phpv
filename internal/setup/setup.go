@@ -19,8 +19,8 @@ import (
 const homeVariable = "PHPV_HOME"
 
 // Options is what a Service takes from the process that runs phpv. A
-// Service refuses to run without the first three, so a test that gives none
-// never reaches the real registry.
+// Service refuses to run, before it writes anything, without every field
+// but Version, so a test that forgets one never reaches the real registry.
 type Options struct {
 	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds
 	// the user environment: platform.UserEnvironmentKey in production, a
@@ -94,11 +94,21 @@ type Result struct {
 	announceErr error
 }
 
+// complete reports whether the Service holds every option that a step
+// reads, so Run knows it before the first step writes the registry, a folder
+// or a file.
+func (s *Service) complete() bool {
+	o := s.opts
+
+	return o.UserEnvKey != "" && o.Broadcast != nil && o.Executable != "" &&
+		o.Composer != nil && o.Getenv != nil
+}
+
 // Run does the steps of phpv setup in order, and stops at the first that
 // fails. A step that fails after another changed the user environment still
 // announces that change, so new terminals see what was done.
 func (s *Service) Run(ctx context.Context) (Result, error) {
-	if s.opts.UserEnvKey == "" || s.opts.Broadcast == nil || s.opts.Executable == "" {
+	if !s.complete() {
 		return Result{}, errIncomplete
 	}
 

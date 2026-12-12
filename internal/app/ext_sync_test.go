@@ -46,7 +46,7 @@ func TestExtSync_TurnsOnWhatTheProjectRequiresAndSaysWhatNeedsPECL(t *testing.T)
 	})
 
 	for _, minor := range []string{"8.4", "8.5"} {
-		if ini := m.iniOf(t, minor); !strings.Contains(ini, "\nextension=gd\n") {
+		if ini := m.iniOf(t, minor); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
 			t.Errorf("the php.ini of %s after phpv ext sync = %q, want gd on", minor, ini)
 		}
 	}
@@ -69,7 +69,7 @@ func TestExtSync_WithPHPSyncsTheLayerOfThatVersion(t *testing.T) {
 	sync := []string{"ext", "sync", "--php", "8.4"}
 	assertOutput(t, sync, m.run(sync...), printed("gd: on in the layer of PHP 8.4\nintl: on in the layer of PHP 8.4\nphp.ini regenerated: 8.4\n"))
 
-	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=gd\n") {
+	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.5 after phpv ext sync --php 8.4 = %q, want it as it was, with no gd", ini)
 	}
 }

@@ -88,6 +88,35 @@ func TestProjectExtensions_ReadsTheExtensionsOfEachFileOfTheProject(t *testing.T
 			want: []string{},
 		},
 		{
+			name: "a_key_that_is_no_extension_name_is_skipped_in_every_section",
+			files: map[string]string{
+				"composer.json": `{
+					"require": {"ext-gd": "*", "ext-x\u001b]0;OWNED\u0007\u001b[31mRED": "*"},
+					"require-dev": {"ext-mbstring": "*", "ext-a\u0000b": "*"}
+				}`,
+				"composer.lock": `{
+					"packages": [{"require": {"ext-curl": "*", "ext-line\nbreak": "*"}}],
+					"packages-dev": [{"require": {"ext-zip": "*", "ext-del\u007f": "*"}}],
+					"platform": {"ext-intl": "*", "ext-c1\u009b": "*"},
+					"platform-dev": {"ext-pcov": "*", "ext-tab\tname": "*"}
+				}`,
+			},
+			want: []string{"curl", "gd", "intl", "mbstring", "pcov", "zip"},
+		},
+		{
+			name: "a_name_with_a_character_other_than_ascii_letters_digits_underscore_dot_and_dash",
+			files: map[string]string{"composer.json": `{"require": {
+				"ext-zend opcache": "*", "ext-ñandú": "*", "ext-a/b": "*", "ext-a b": "*", "ext-a:b": "*",
+				"ext-a*": "*", "ext-a\\b": "*", "ext-\u212a": "*", "ext-a\u200bb": "*", "ext-a\ud83d\ude00": "*"
+			}}`},
+			want: []string{},
+		},
+		{
+			name:  "a_name_with_every_character_that_an_extension_name_may_hold",
+			files: map[string]string{"composer.json": `{"require": {"ext-Pdo_My.sql-2": "*"}}`},
+			want:  []string{"pdo_my.sql-2"},
+		},
+		{
 			name:  "extensions_with_underscore_and_digit",
 			files: map[string]string{"composer.json": `{"require": {"ext-pdo_mysql": "*", "ext-sqlite3": "*"}}`},
 			want:  []string{"pdo_mysql", "sqlite3"},

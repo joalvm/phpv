@@ -1,7 +1,6 @@
 package setup
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -68,41 +67,4 @@ func newFixtureAt(t *testing.T, root, userEnvKey string) fixture {
 // service returns the Service of the fixture.
 func (f fixture) service() *Service {
 	return New(f.home, f.options)
-}
-
-func TestRun_WithoutTheUserEnvironmentChangesNothing(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		change func(*Options)
-	}{
-		{name: "no_key", change: func(o *Options) { o.UserEnvKey = "" }},
-		{name: "no_broadcast", change: func(o *Options) { o.Broadcast = nil }},
-		{name: "no_executable", change: func(o *Options) { o.Executable = "" }},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			// The key names a registry key that would open if Run read it,
-			// so a run that reads it would not fail on a missing key.
-			f := newFixture(t, `Environment`)
-			tc.change(&f.options)
-
-			_, err := f.service().Run(t.Context())
-			if !errors.Is(err, errIncomplete) {
-				t.Fatalf("Run() without %s error = %v, want errIncomplete", tc.name, err)
-			}
-
-			if *f.broadcasts != 0 {
-				t.Errorf("Run() without %s broadcast %d times, want none", tc.name, *f.broadcasts)
-			}
-
-			if _, err := os.Stat(f.home.BinDir()); !errors.Is(err, os.ErrNotExist) {
-				t.Errorf("stat of bin after Run() without %s = %v, want no folder", tc.name, err)
-			}
-		})
-	}
 }

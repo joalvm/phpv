@@ -71,6 +71,12 @@ func extensionName(file string) (string, bool) {
 	return name, ok && name != ""
 }
 
+// dllFileName returns the file name of the DLL of the extension called name,
+// php_<name>.dll: the reverse of extensionName.
+func dllFileName(name string) string {
+	return "php_" + name + ".dll"
+}
+
 // kindOf returns how php.ini loads a DLL with these exports, and whether
 // the DLL is an extension at all. A DLL that exports both, like Xdebug, is
 // a Zend extension: loaded with extension=, it refuses to start.

@@ -329,7 +329,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
 
 ### Installed versions
 
-- A minor version is installed when `versions\<minor>` exists and its name is a minor version, like `8.5`. Other names, like `.tmp-8.5` or `.old-8.4-<random>`, are not versions.
+- A minor version is installed when `versions\<minor>` exists and its name is a minor version, like `8.5`. Other names, like `.tmp-8.5`, `.old-8.4-<random>` or `.prev-8.4-<random>`, are not versions.
 - The installed patch is the product version in the version resource of `php.exe`, read without running PHP, as the PowerShell phpv does. A missing VC++ runtime does not hide it.
 - The active version is the folder that `current` points to.
 
@@ -342,11 +342,12 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
    1. Remove a staging folder `versions\.tmp-<minor>` that an interrupted run left.
    2. Download the zip beside it, as `versions\.tmp-<minor>.zip`, and check its [checksum](#checksums).
    3. Extract the zip into `versions\.tmp-<minor>`, and delete the zip.
-   4. Generate its `php.ini` from the layers, and check that PHP starts with it, as [Writing safely](#writing-safely), steps 4 and 5, does. `extension_dir` is `ext`, beside the staged `php.exe`, so the check loads the DLLs of the staged build, and the same file serves the final folder. The PowerShell phpv wrote a fixed `php.ini` instead.
+   4. Check the [VC++ runtime](#the-vc-runtime) that the staged `php.exe` needs, and offer to install it when it is missing or old. PHP refuses to start without it, so this comes before PHP runs. When the runtime still does not serve the build after the offer, because the answer was no, the installer was not signed by Microsoft or it failed, stop with code `vc_runtime_missing` and exit code 1: the message names the runtime PHP needs and the one installed, and the hint gives the download link and says to run the command again.
+   5. Generate its `php.ini` from the layers, and check that PHP starts with it, as [Writing safely](#writing-safely), steps 4 and 5, does. `extension_dir` is `ext`, beside the staged `php.exe`, so the check loads the DLLs of the staged build, and the same file serves the final folder. The PowerShell phpv wrote a fixed `php.ini` instead.
 
    When a step fails, phpv removes the staging folder and the zip: nothing is left.
 5. Rename the staging folder to `versions\<minor>`.
-6. Check the [VC++ runtime](#the-vc-runtime), and offer to install it when it is missing or old.
+6. When the version was installed already (step 3), check the [VC++ runtime](#the-vc-runtime) of its `php.exe`, and offer to install it when it is missing or old, so an offer refused earlier comes back. A refusal here only warns, as The VC++ runtime, step 8, says.
 7. When no version is active, make this one active, as `phpv use` does. When `current` is a real folder, warn as `phpv use` would, and leave the version installed but inactive.
 8. Offer Composer when `composer.phar` is missing ([Install and update](#install-and-update)).
 
@@ -356,12 +357,11 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
 2. With a minor version, it must be installed; otherwise stop and suggest `phpv install <minor>`. Without one, update every installed version; with none installed, stop and suggest `phpv install`.
 3. Read the release index once. Before any download, check the `php.ini` of every version that has a newer patch, as [Writing safely](#writing-safely), step 3, does: when one was edited by hand, stop and name it. `--force` overwrites it.
 4. For each version: when its installed patch is the latest, say that it is up to date, and go on with the next version.
-5. Stage the new patch as `phpv install` does. Then copy into its `ext` folder every DLL of the old `ext` folder that the new build lacks, like a `php_xdebug.dll` added by hand, until sub-project 2 manages them. `php.ini` is generated from the layers, never copied.
-6. Set the old folder aside. A `php.exe` that runs from it keeps running. When Windows refuses, as when a terminal has its current folder inside it, remove the staging folder, report that this version keeps its patch and how to free its folder, and go on with the next version.
+5. Stage the new patch as `phpv install` does, the VC++ runtime check of its step 4.4 included. When the runtime does not serve the new build after the offer, remove the staging folder, report that this version keeps its patch because it needs that runtime, and go on with the next version. The runtime is offered at most once per command: after a no, every later version that needs it keeps its patch for the same reason, without a second question. Then copy into the staged `ext` folder every DLL of the old `ext` folder that the new build lacks, like a `php_xdebug.dll` added by hand, until sub-project 2 manages them. `php.ini` is generated from the layers, never copied.
+6. Set the old folder aside, as `versions\.prev-<minor>-<random>` ([Set-aside folders](#set-aside-folders)). A `php.exe` that runs from it keeps running. When Windows refuses, as when a terminal has its current folder inside it, remove the staging folder, report that this version keeps its patch and how to free its folder, and go on with the next version.
 7. Rename the staging folder to `versions\<minor>`. When that rename fails, put the old folder back, remove the staging folder, and report that this version keeps its patch.
 8. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
-9. Check the VC++ runtime again: a new patch can need a newer one.
-10. Without a minor version, update Composer too, when `composer.phar` exists, as [Install and update](#install-and-update) says.
+9. Without a minor version, update Composer too, when `composer.phar` exists, as [Install and update](#install-and-update) says.
 
 The command ends with exit code 1 when any version kept its old patch.
 
@@ -391,11 +391,14 @@ The command ends with exit code 1 when any version kept its old patch.
 
 Windows lets a folder be renamed while a program runs from it, but not deleted. So phpv never deletes a version folder in place:
 
-1. Rename it to `versions\.old-<minor>-<random>`. A running `php.exe` keeps running from it.
+1. Rename it: `phpv uninstall` renames it to `versions\.old-<minor>-<random>`, and `phpv update` to `versions\.prev-<minor>-<random>`. A running `php.exe` keeps running from it.
 2. Delete its `.exe` files first. Windows refuses to delete the executable of a running process; then phpv stops there and leaves the rest of the folder intact for that process.
 3. Delete the rest of the folder.
 
-Every command that writes in `versions` first removes, the same way, the set-aside folders that no process uses anymore, and the staging folders and zips, `.tmp-*`, that an interrupted run left.
+Every command that writes in `versions` first deals with what an interrupted run left, in this order:
+
+1. A `.prev-<minor>-*` folder while `versions\<minor>` is missing is the only copy of that version: an update stopped between setting the old folder aside and moving the new one in. phpv renames it back to `versions\<minor>`, so `current` and the version work again, and the user runs `phpv update` again. When several are left for one minor version, it takes the one whose `php.exe` has the highest product version. A folder without its `php.exe`, which a removal already started on, is never put back.
+2. Then it removes, the same way, the set-aside folders, `.old-*` and `.prev-*`, that no process uses anymore, and the staging folders and zips, `.tmp-*`.
 
 ## PHP builds
 
@@ -413,6 +416,10 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 ### Checksums
 
 `releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A build of `archives/` has no line, so its download depends on HTTPS only, as in the PowerShell phpv; so does a build of `releases/` without its line. A line phpv cannot read stops the index, so a change of format never turns the check off.
+
+### Running PHP
+
+phpv runs a version's `php.exe` for itself to list its modules, read its settings and check that it starts with a `php.ini`. Each of those runs starts in the folder of that `php.exe`, never in the user's current folder. Windows looks for the libraries that an extension imports in the current folder too, after the folder of `php.exe` and the system folders ([DLL search order](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order)), so a project could plant one: `php_pdo_firebird.dll` imports `fbclient.dll`, which the 8.5 build does not ship (checked on 2026-12-12). The Composer launcher is the one exception: Composer works on the current folder, so its PHP starts there.
 
 ## Windows platform
 
@@ -444,7 +451,7 @@ Every PHP build needs the Microsoft Visual C++ Redistributable, and PHP refuses 
 5. When the runtime is missing or old, say which version PHP needs and which one is installed, and ask to install it. Without a terminal and without `--yes`, the answer is no.
 6. On yes, download `https://aka.ms/vc14/vc_redist.x64.exe`, Microsoft's permanent link to the latest v14 x64 runtime, to a temporary file. Its Authenticode signature must be valid and from Microsoft Corporation; otherwise delete the file and stop without running it. The check reads no revocation list, which would need the network.
 7. Run it as administrator, which shows the UAC prompt, with `/install /passive /norestart`, and wait. Exit code 0 means installed; 3010, installed with a restart of Windows pending; 1638, a newer runtime was already there. Any other code, or a refused UAC prompt, is a failure.
-8. Delete the installer. When the runtime is still missing, warn that this PHP does not start without it, and give the download link.
+8. Delete the installer. When the runtime still does not serve PHP, `phpv install` and `phpv update` stop before PHP runs, as their steps say. For a version installed already, warn that this PHP does not start without it, and give the download link.
 
 ## Configuration layers
 
@@ -503,11 +510,12 @@ phpv writes `php.ini` as the base, then one marked block. PHP keeps the last val
 ; ---- Generated by phpv. Do not edit: use phpv ext, phpv ini or phpv config.
 ; phpv-hash: <sha256>
 extension_dir = "ext"
-extension=curl
-zend_extension=xdebug
+extension=php_curl.dll
+zend_extension=php_xdebug.dll
 memory_limit = -1
 ```
 
+- **File names.** phpv writes each extension by the file name of its DLL, `php_<name>.dll`, never by its short name. With `extension=curl`, PHP first asks Windows for `ext\curl.dll`, a relative path that Windows looks for in the folder of `php.exe`, then the system folders, then the current folder ([DLL search order](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order)): a project that ships `ext\curl.dll` would run its code in every PHP started from it. `ext\php_curl.dll` is found in the folder of `php.exe` first. Shown with PHP 8.5.13 on 2026-12-12: an `ext\curl.dll` in the current folder replaced curl in `php -m`, and an `ext\php_curl.dll` there did not.
 - **`extension` or `zend_extension`.** phpv reads the DLL's export table. A DLL that exports `zend_extension_entry` is a Zend extension; one that exports `get_module` is a normal extension. No fixed list.
 - **Missing DLL.** Builds differ: for example, the 8.4 build has `php_opcache.dll` and the 8.5 build does not (checked on 2026-12-09 in the `ext` folders of both builds). If the global layer turns on a DLL that a version lacks, that version skips it and phpv prints a notice. If a version layer turns on a DLL that its version lacks, phpv stops with an error.
 - **The hash.** `phpv-hash` is the SHA-256 of the file without that line. phpv uses it to notice hand edits.
@@ -565,7 +573,7 @@ A TOML library loses comments and order when it writes. phpv therefore reads lay
 |---|---|---|
 | Versions | `versions\<minor>`: the build, and any DLL the user added to `ext` | Kept. |
 | `php.ini` of a version | `php.ini-development`, then a block at the end: a comment line that starts with `; phpv:`, `extension_dir` as the absolute path of the version's `ext` folder, `memory_limit = -1`, and `extension=<name>` for each of curl, fileinfo, intl, mbstring, openssl, pdo_pgsql, pgsql, sodium and zip whose DLL the build has. No `phpv-hash` line. | Imported, backed up and regenerated: steps 1 to 3. |
-| Leftovers of an interrupted run | `versions\.tmp-<minor>`, `versions\.old-<minor>-<32 hexadecimal digits>` | Removed by the clean-up of every write. |
+| Leftovers of an interrupted run | `versions\.tmp-<minor>`, `versions\.old-<minor>-<random>`, `versions\.prev-<minor>-<random>` | Removed by the clean-up of every write, which first puts back a `.prev-` folder whose version has no folder. |
 | Active version | `current`, a junction to `versions\<minor>` | Kept. |
 | Composer | `composer\composer.phar` | Kept: the launcher runs it. |
 | Composer launchers | `composer\composer.bat`, `composer\composer` | Deleted: step 5. |
@@ -619,7 +627,7 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
 
 ### `phpv ext sync`
 
-1. Read the project in the current folder: the `ext-*` keys of `require` and `require-dev` in `composer.json`, and of `platform`, `platform-dev` and the `require` of each package in `packages` and `packages-dev` in `composer.lock`. One of the two files may be missing; with neither, stop with exit code 1. A file that is not valid JSON stops with exit code 1 and names the file. A name is the key without `ext-`, in lowercase; `zend-opcache` is `opcache`, the name of its DLL.
+1. Read the project in the current folder: the `ext-*` keys of `require` and `require-dev` in `composer.json`, and of `platform`, `platform-dev` and the `require` of each package in `packages` and `packages-dev` in `composer.lock`. One of the two files may be missing; with neither, stop with exit code 1. A file that is not valid JSON stops with exit code 1 and names the file. A name is the key without `ext-`, in lowercase; `zend-opcache` is `opcache`, the name of its DLL. A name with a character other than ASCII letters, digits, `_`, `.` and `-` names no extension: phpv skips it, so no text of a project reaches the terminal raw.
 2. The target versions are the `--php` version, or every installed version for the global layer. With no version installed, stop with exit code 1 and suggest `phpv install`.
 3. A name is built into a version when `php -n -m` of that version lists it, read as Composer names extensions: in lowercase, with spaces as `-`. A name built into every target version is dropped, like `json`, `ctype` or `tokenizer`.
 4. Every other name with a DLL in some target version is turned on, as `phpv ext enable` does: in the global layer, or in the `--php` version's layer, names already on included, so running `ext sync` again finishes a `php.ini` that a failed rename left. `--dry-run` prints what would change and writes nothing. It makes the checks of a real run that read files, the hand-edit check included, so it stops where the real run stops; it does not start PHP with a new `php.ini`.

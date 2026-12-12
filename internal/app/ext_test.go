@@ -67,7 +67,7 @@ func TestExt_EnableTurnsAnExtensionOnInEveryVersion(t *testing.T) {
 	assertOutput(t, enable, m.run(enable...), printed("gd: on in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))
 
 	for _, minor := range []string{"8.4", "8.5"} {
-		if ini := m.iniOf(t, minor); !strings.Contains(ini, "\nextension=gd\n") {
+		if ini := m.iniOf(t, minor); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
 			t.Errorf("the php.ini of %s after phpv ext enable gd = %q, want gd on", minor, ini)
 		}
 	}
@@ -86,18 +86,18 @@ func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
 	disable := []string{"ext", "disable", "gd", "--php", "8.5"}
 	assertOutput(t, disable, m.run(disable...), printed("gd: off in the layer of PHP 8.5\nphp.ini regenerated: 8.5\n"))
 
-	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=gd\n") {
+	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.5 with gd off in its layer = %q, want no gd", ini)
 	}
 
-	if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nextension=gd\n") {
+	if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.4 after gd went off in 8.5 alone = %q, want gd on", ini)
 	}
 
 	reset := []string{"ext", "reset", "gd", "--php", "8.5"}
 	assertOutput(t, reset, m.in("es").run(reset...), printed("gd: vuelve a heredar en la capa de PHP 8.5\nphp.ini regenerado: 8.5\n"))
 
-	if ini := m.iniOf(t, "8.5"); !strings.Contains(ini, "\nextension=gd\n") {
+	if ini := m.iniOf(t, "8.5"); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.5 after gd inherits again = %q, want gd on", ini)
 	}
 }
@@ -113,8 +113,8 @@ func TestExt_ASkippedExtensionGoesToStderrAndAZendOneLoadsAsZend(t *testing.T) {
 		stderr: "PHP 8.5 skips opcache, which the global layer turns on: its build has no php_opcache.dll.\n",
 	})
 
-	if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nzend_extension=opcache\n") {
-		t.Errorf("the php.ini of 8.4 after phpv ext enable opcache = %q, want zend_extension=opcache", ini)
+	if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nzend_extension=php_opcache.dll\n") {
+		t.Errorf("the php.ini of 8.4 after phpv ext enable opcache = %q, want zend_extension=php_opcache.dll", ini)
 	}
 }
 

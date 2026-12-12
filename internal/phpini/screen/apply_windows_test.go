@@ -57,7 +57,7 @@ func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T
 		t.Errorf("ctrl+s with nothing pending did not regenerate the php.ini of 8.4:\n%s", m.View().Content)
 	}
 
-	if text, err := os.ReadFile(ini); err != nil || !strings.Contains(string(text), "\nextension=gd\n") {
+	if text, err := os.ReadFile(ini); err != nil || !strings.Contains(string(text), "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.4 = %q, %v; want gd on", text, err)
 	}
 }

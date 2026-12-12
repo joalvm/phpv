@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
 // standInVariable makes the test binary stand in for a PHP that the fake
@@ -151,6 +153,67 @@ func TestPHP_MissingExecutable(t *testing.T) {
 
 			if err := tc.call(); !errors.Is(err, fs.ErrNotExist) || !strings.Contains(err.Error(), exe) {
 				t.Errorf("%s of %s = %v, want an error with its path that matches fs.ErrNotExist", tc.name, exe, err)
+			}
+		})
+	}
+}
+
+// getcwdCode is the code that makes PHP print the folder it started in.
+const getcwdCode = "echo getcwd();"
+
+// sameFolder reports whether a and b name the same folder, however each
+// one spells its path.
+func sameFolder(t *testing.T, a, b string) bool {
+	t.Helper()
+
+	infoA, err := os.Stat(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	infoB, err := os.Stat(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return os.SameFile(infoA, infoB)
+}
+
+func TestPHP_CapturedRunsStartInTheFolderOfPHP(t *testing.T) {
+	t.Parallel()
+
+	exe := phpexectest.Build(t)
+	php := New(exe)
+
+	// The test starts in its package folder. A PHP that kept it would
+	// find a file of that folder, like ext\curl.dll, before its own.
+	here, err := os.Getwd()
+	if err != nil || sameFolder(t, here, filepath.Dir(exe)) {
+		t.Fatalf("the test starts in %q, %v; want a folder other than %s, so that the check below tells them apart", here, err, filepath.Dir(exe))
+	}
+
+	runs := []struct {
+		name string
+		run  func() (output, error)
+	}{
+		{name: "start", run: func() (output, error) { return php.start(t.Context(), "", "-r", getcwdCode) }},
+		{name: "start_with_ini", run: func() (output, error) {
+			return php.start(t.Context(), writeIni(t, "memory_limit = 96M"), "-r", getcwdCode)
+		}},
+		{name: "shell", run: func() (output, error) { return php.shell(t.Context(), "-r", getcwdCode) }},
+	}
+
+	for _, tc := range runs {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := tc.run()
+			if err != nil || got.stderr != "" || got.code != 0 {
+				t.Fatalf("%s of PHP = %+v, %v; want exit 0 and no stderr", tc.name, got, err)
+			}
+
+			if !sameFolder(t, got.stdout, filepath.Dir(exe)) {
+				t.Errorf("%s ran PHP in %q, want the folder of php.exe, %s", tc.name, got.stdout, filepath.Dir(exe))
 			}
 		})
 	}

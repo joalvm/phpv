@@ -71,6 +71,10 @@ func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 		opts.downloading = func(string) error { return nil }
 	}
 
+	if opts.offerRuntime == nil {
+		opts.offerRuntime = noOffer(t)
+	}
+
 	result, err := s.update(t.Context(), opts)
 	if err != nil {
 		t.Fatalf("update(%+v) error = %v", opts, err)
@@ -79,11 +83,18 @@ func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 	return result
 }
 
-// assertResult compares an update result with want.
+// assertResult compares the versions of an update result with want. The
+// VC++ runtime of the result has tests of its own.
 func assertResult(t *testing.T, got, want updateResult) {
 	t.Helper()
 
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}), cmpopts.EquateEmpty()); diff != "" {
+	opts := cmp.Options{
+		cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}),
+		cmpopts.EquateEmpty(),
+		cmpopts.IgnoreFields(updateResult{}, "VCRuntime"),
+	}
+
+	if diff := cmp.Diff(want, got, opts); diff != "" {
 		t.Errorf("update (-want +got):\n%s", diff)
 	}
 }
@@ -120,7 +131,7 @@ func TestUpdate_MovesEveryVersionToItsLatestPatch(t *testing.T) {
 		dir := filepath.Join(h.VersionsDir(), minor)
 		ini := readText(t, filepath.Join(dir, "php.ini"))
 
-		if !strings.Contains(ini, "\nextension=curl\n") || !strings.Contains(ini, `extension_dir = "ext"`) {
+		if !strings.Contains(ini, "\nextension=php_curl.dll\n") || !strings.Contains(ini, `extension_dir = "ext"`) {
 			t.Errorf("the php.ini of %s after update lacks curl or its extension_dir:\n%s", minor, ini)
 		}
 	}
@@ -205,7 +216,7 @@ func TestUpdate_KeepsTheDLLsAddedByHandThatTheNewBuildLacks(t *testing.T) {
 		t.Errorf("update copied notes.txt, which is no DLL: %v", err)
 	}
 
-	if ini := readText(t, filepath.Join(h.VersionsDir(), "8.5", "php.ini")); !strings.Contains(ini, "\nzend_extension=xdebug\n") {
+	if ini := readText(t, filepath.Join(h.VersionsDir(), "8.5", "php.ini")); !strings.Contains(ini, "\nzend_extension=php_xdebug.dll\n") {
 		t.Errorf("the php.ini of 8.5 does not load the xdebug added by hand:\n%s", ini)
 	}
 }

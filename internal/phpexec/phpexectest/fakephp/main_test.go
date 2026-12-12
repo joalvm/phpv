@@ -89,6 +89,19 @@ func TestRun_EchoOnePrintsOne(t *testing.T) {
 	}
 }
 
+func TestRun_GetcwdPrintsTheFolderTheProcessStartedIn(t *testing.T) {
+	t.Parallel()
+
+	start := t.TempDir()
+
+	var stdout, stderr strings.Builder
+
+	code := run([]string{"-n", "-r", "echo getcwd();"}, process{dir: t.TempDir(), cwd: start}, &stdout, &stderr)
+	if stdout.String() != start || stderr.String() != "" || code != 0 {
+		t.Errorf(`php -n -r "echo getcwd();" = %q, stderr %q, exit %d; want %q, no stderr, exit 0`, stdout.String(), stderr.String(), code, start)
+	}
+}
+
 func TestRun_SettingsWithoutIniAreThoseOfPHP85(t *testing.T) {
 	t.Parallel()
 

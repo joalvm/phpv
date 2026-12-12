@@ -6,7 +6,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/i18n"
-	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -135,36 +134,5 @@ func TestCommands_VCRuntimeIsAFieldOfTheJSONResult(t *testing.T) {
 				t.Errorf("phpv %q vc_runtime (-want +got):\n%s", tc.args, diff)
 			}
 		})
-	}
-}
-
-func TestCommands_UpdateOffersTheRuntimeOfTheVersionThatNeedsItMost(t *testing.T) {
-	t.Parallel()
-
-	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
-	activate(t, h, "8.5")
-
-	server := phpbuildtest.NewServer(t, latestBuilds(t)...)
-	url, sent := installerServer(t)
-	w := &fakeWindows{
-		installed: platform.LinkerVersion{Major: 14, Minor: 44},
-		needs: map[string]platform.LinkerVersion{
-			"8.4": {Major: 14, Minor: 40},
-			"8.5": {Major: 14, Minor: 50},
-		},
-	}
-
-	opts := w.options(url)
-	opts.DownloadsURL = server.URL
-
-	got := runCommand(t, "es", serviceOf(h, opts), "update")
-	want := commandRun{
-		stdout: "PHP 8.4 está al día: 8.4.16.\nPHP 8.5 está al día: 8.5.13.\n",
-		stderr: "PHP 8.5 necesita el Visual C++ Redistributable 14.50 o posterior, y Windows tiene el 14.44.\n" +
-			"PHP 8.5 no arranca sin el Visual C++ Redistributable. Instálalo desde " + url + ".\n",
-	}
-
-	if got != want || sent.Load() != 0 {
-		t.Errorf("phpv update in Spanish with an old runtime = %+v, %d installers sent, want %+v and none", got, sent.Load(), want)
 	}
 }

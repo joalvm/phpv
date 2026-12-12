@@ -36,6 +36,80 @@ func TestHome_CleanKeepsASetAsideFolderUntilItsProgramEnds(t *testing.T) {
 	assertEntries(t, h.VersionsDir(), "8.5")
 }
 
+func TestHome_CleanKeepsAPreviousFolderUntilItsProgramEnds(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{})
+	previous := filepath.Join(h.VersionsDir(), ".prev-8.5-K3LQ7A")
+	makeFolders(t, previous, "ext")
+	makeFolders(t, h.VersionsDir(), "8.5", ".tmp-8.4")
+	writeTestFile(t, filepath.Join(previous, "ext", "php_curl.dll"), "curl")
+
+	php := filepath.Join(previous, "php.exe")
+	copyProgram(t, php)
+	helper := startHelper(t, php, h.Root())
+
+	inUse, err := h.Clean()
+	if diff := cmp.Diff([]string{previous}, inUse); err != nil || diff != "" {
+		t.Fatalf("Clean() while a php.exe runs from %s error = %v, folders in use (-want +got):\n%s", previous, err, diff)
+	}
+
+	assertEntries(t, h.VersionsDir(), ".prev-8.5-K3LQ7A", "8.5")
+	assertEntries(t, previous, "ext", "php.exe")
+
+	stopHelper(helper)
+	waitForClean(t, h)
+
+	assertEntries(t, h.VersionsDir(), "8.5")
+}
+
+func TestHome_CleanPutsBackAPreviousFolderWhileItsProgramRuns(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{})
+	previous := filepath.Join(h.VersionsDir(), ".prev-8.5-K3LQ7A")
+	makeFolders(t, previous)
+
+	// A php -S started before the update runs from the folder that the
+	// update set aside, and the rename must not stop it.
+	php := filepath.Join(previous, "php.exe")
+	copyProgram(t, php)
+	startHelper(t, php, h.Root())
+
+	inUse, err := h.Clean()
+	if err != nil || len(inUse) != 0 {
+		t.Fatalf("Clean() of %s = %q, %v, want no folder in use and no error", h.Root(), inUse, err)
+	}
+
+	assertEntries(t, h.VersionsDir(), "8.5")
+	assertEntries(t, filepath.Join(h.VersionsDir(), "8.5"), "php.exe")
+	assertInstalled(t, h, "8.5")
+}
+
+func TestHome_CleanDeletesNothingWhenAPreviousFolderCannotBePutBack(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{BusyWait: 20 * time.Millisecond, ProductVersion: fileVersion})
+	previous := writeVersion(t, h, ".prev-8.5-K3LQ7A", "8.5.12")
+	other := writeVersion(t, h, ".prev-8.5-ZZZZZZ", "8.5.9")
+	makeFolders(t, h.VersionsDir(), ".tmp-8.5", ".old-8.4-ABC")
+
+	// A terminal open in the folder holds it, so Windows refuses its rename.
+	startHelper(t, os.Args[0], previous)
+
+	inUse, err := h.Clean()
+	if err == nil || len(inUse) != 0 {
+		t.Fatalf("Clean() while a terminal works in %s = %q, %v, want an error and no folder in use", previous, inUse, err)
+	}
+
+	assertNamesPath(t, err, previous)
+
+	// The folders are the only copies of 8.5: nothing goes while one waits.
+	assertEntries(t, h.VersionsDir(), ".old-8.4-ABC", ".prev-8.5-K3LQ7A", ".prev-8.5-ZZZZZZ", ".tmp-8.5")
+	assertContent(t, filepath.Join(previous, "php.exe"), "8.5.12")
+	assertContent(t, filepath.Join(other, "php.exe"), "8.5.9")
+}
+
 // waitForClean calls Clean until it reports no folder in use: Windows may
 // hold the program of a process for a moment after the process ends.
 func waitForClean(t *testing.T, h Home) {

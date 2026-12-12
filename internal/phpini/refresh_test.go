@@ -52,7 +52,7 @@ func withoutPHP(t *testing.T, h home.Home, minor string) {
 func hasGD(t *testing.T, h home.Home, minor string) bool {
 	t.Helper()
 
-	return strings.Contains(string(readFile(t, iniPath(t, h, minor))), "\nextension=gd\n")
+	return strings.Contains(string(readFile(t, iniPath(t, h, minor))), "\nextension=php_gd.dll\n")
 }
 
 func TestSetExtensions_TheSameCommandAgainRegeneratesWhatAFailedRenameLeft(t *testing.T) {

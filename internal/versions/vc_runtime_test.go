@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -22,8 +23,9 @@ const installerContent = "the installer of the VC++ runtime"
 
 // fakeWindows stands in for the VC++ runtime of Windows and its
 // installer, through the system functions of Options. The php.exe of each
-// minor version needs the runtime that needs gives it, 14.40 when needs
-// has none. An installer that ends well installs 14.50.
+// minor version, installed or staged, needs the runtime that needs gives
+// it, 14.40 when needs has none. An installer that ends well installs
+// 14.50.
 type fakeWindows struct {
 	installed platform.LinkerVersion
 	needs     map[string]platform.LinkerVersion
@@ -37,18 +39,26 @@ type fakeWindows struct {
 	runErr   error
 	breakErr error
 
-	// verified holds each file whose signature was checked, and runs the
-	// path and the arguments of each run of the installer.
+	// checked holds the php.exe of each check of the runtime, verified
+	// each file whose signature was checked, and runs the path and the
+	// arguments of each run of the installer.
+	checked  []string
 	verified []string
 	runs     [][]string
+
+	// onRun is what a run of the installer does to the world besides the
+	// runtime, like making a php.exe that waited for it start.
+	onRun func()
 }
 
 func (w *fakeWindows) checkVCRuntime(phpExe string) (platform.VCRuntime, error) {
+	w.checked = append(w.checked, phpExe)
+
 	if w.checkErr != nil {
 		return platform.VCRuntime{}, w.checkErr
 	}
 
-	needed, ok := w.needs[filepath.Base(filepath.Dir(phpExe))]
+	needed, ok := w.needs[strings.TrimPrefix(filepath.Base(filepath.Dir(phpExe)), ".tmp-")]
 	if !ok {
 		needed = platform.LinkerVersion{Major: 14, Minor: 40}
 	}
@@ -76,6 +86,10 @@ func (w *fakeWindows) verifySignature(path, signer string) error {
 func (w *fakeWindows) runElevated(path string, args []string) (int, error) {
 	w.runs = append(w.runs, append([]string{path}, args...))
 	w.checkErr = w.breakErr
+
+	if w.onRun != nil {
+		w.onRun()
+	}
 
 	if w.runErr != nil {
 		return 0, w.runErr
@@ -133,7 +147,7 @@ func enoughRuntime(string) (platform.VCRuntime, error) {
 	}, nil
 }
 
-func TestCheckVCRuntime_SaysWhatPHPNeedsAndWhatWindowsHas(t *testing.T) {
+func TestVCRuntimeOf_SaysWhatPHPNeedsAndWhatWindowsHas(t *testing.T) {
 	t.Parallel()
 
 	needed := platform.LinkerVersion{Major: 14, Minor: 40}
@@ -164,68 +178,31 @@ func TestCheckVCRuntime_SaysWhatPHPNeedsAndWhatWindowsHas(t *testing.T) {
 			t.Parallel()
 
 			w := &fakeWindows{installed: tc.installed}
+			h := newFolder(t, nil)
 
-			got, err := New(newFolder(t, nil), w.options("https://example.test/vc_redist.x64.exe")).checkVCRuntime([]string{"8.5"})
+			got, err := New(h, w.options("https://example.test/vc_redist.x64.exe")).vcRuntimeOf("8.5")
 			if err != nil {
-				t.Fatalf("checkVCRuntime(8.5) error = %v", err)
+				t.Fatalf("vcRuntimeOf(8.5) error = %v", err)
 			}
 
 			tc.want.link = "https://example.test/vc_redist.x64.exe"
+			tc.want.phpExe = filepath.Join(h.VersionsDir(), "8.5", "php.exe")
+
 			if diff := cmp.Diff(tc.want, got, cmp.AllowUnexported(vcRuntimeResult{})); diff != "" {
-				t.Errorf("checkVCRuntime(8.5) (-want +got):\n%s", diff)
+				t.Errorf("vcRuntimeOf(8.5) (-want +got):\n%s", diff)
 			}
 		})
 	}
 }
 
-func TestCheckVCRuntime_ReturnsTheVersionThatTheRuntimeServesWorst(t *testing.T) {
-	t.Parallel()
-
-	v := func(major, minor int) platform.LinkerVersion {
-		return platform.LinkerVersion{Major: major, Minor: minor}
-	}
-
-	tests := []struct {
-		name      string
-		installed platform.LinkerVersion
-		needs     map[string]platform.LinkerVersion
-		minors    []string
-		want      string
-	}{
-		{name: "both_served", installed: v(14, 50), needs: map[string]platform.LinkerVersion{"8.4": v(14, 30), "8.5": v(14, 40)},
-			minors: []string{"8.4", "8.5"}, want: "8.5"},
-		{name: "both_served_in_the_other_order", installed: v(14, 50), needs: map[string]platform.LinkerVersion{"8.4": v(14, 30), "8.5": v(14, 40)},
-			minors: []string{"8.5", "8.4"}, want: "8.5"},
-		{name: "one_not_served", installed: v(14, 44), needs: map[string]platform.LinkerVersion{"8.4": v(14, 40), "8.5": v(14, 50)},
-			minors: []string{"8.4", "8.5"}, want: "8.5"},
-		{name: "not_served_before_a_newer_need", installed: v(15, 0), needs: map[string]platform.LinkerVersion{"8.4": v(14, 40), "8.5": v(15, 0)},
-			minors: []string{"8.5", "8.4"}, want: "8.4"},
-		{name: "none_served_newer_major", installed: v(13, 0), needs: map[string]platform.LinkerVersion{"8.4": v(15, 0), "8.5": v(14, 50)},
-			minors: []string{"8.5", "8.4"}, want: "8.4"},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			w := &fakeWindows{installed: tc.installed, needs: tc.needs}
-
-			got, err := New(newFolder(t, nil), w.options("")).checkVCRuntime(tc.minors)
-			if err != nil || got.minor != tc.want {
-				t.Errorf("checkVCRuntime(%v) = %+v, %v, want the check of %s", tc.minors, got, err, tc.want)
-			}
-		})
-	}
-}
-
-func TestCheckVCRuntime_StopsOnACheckThatFails(t *testing.T) {
+func TestVCRuntimeOf_StopsOnACheckThatFails(t *testing.T) {
 	t.Parallel()
 
 	broken := errors.New("php.exe is not a PE file")
 	w := &fakeWindows{checkErr: broken}
 
-	if got, err := New(newFolder(t, nil), w.options("")).checkVCRuntime([]string{"8.5"}); !errors.Is(err, broken) {
-		t.Errorf("checkVCRuntime(8.5) = %+v, %v, want %v", got, err, broken)
+	if got, err := New(newFolder(t, nil), w.options("")).vcRuntimeOf("8.5"); !errors.Is(err, broken) {
+		t.Errorf("vcRuntimeOf(8.5) = %+v, %v, want %v", got, err, broken)
 	}
 }
 
@@ -279,9 +256,9 @@ func TestInstallVCRuntime_OutcomeFollowsTheInstaller(t *testing.T) {
 func installRuntimeOf85(t *testing.T, s *Service) (vcRuntimeResult, []string) {
 	t.Helper()
 
-	vc, err := s.checkVCRuntime([]string{"8.5"})
+	vc, err := s.vcRuntimeOf("8.5")
 	if err != nil {
-		t.Fatalf("checkVCRuntime(8.5) error = %v", err)
+		t.Fatalf("vcRuntimeOf(8.5) error = %v", err)
 	}
 
 	var announced []string
@@ -330,9 +307,9 @@ func TestInstallVCRuntime_ReturnsACheckThatFailsAfterTheInstaller(t *testing.T) 
 	w := &fakeWindows{breakErr: broken}
 	s := New(newFolder(t, nil), w.options(url))
 
-	vc, err := s.checkVCRuntime([]string{"8.5"})
+	vc, err := s.vcRuntimeOf("8.5")
 	if err != nil {
-		t.Fatalf("checkVCRuntime(8.5) error = %v", err)
+		t.Fatalf("vcRuntimeOf(8.5) error = %v", err)
 	}
 
 	if got, err := s.installVCRuntime(t.Context(), vc, func(string) error { return nil }); !errors.Is(err, broken) {

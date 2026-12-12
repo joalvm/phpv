@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -43,10 +45,13 @@ func TestUpdate_MovesOneVersionThenEveryVersion(t *testing.T) {
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
 	assertJSON(t, m, []string{"update"}, 0, map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "8.4", "from": "8.4.16", "to": "8.4.16", "status": "current", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.5", "from": "8.5.13", "to": "8.5.13", "status": "current", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.4", "from": "8.4.16", "to": "8.4.16", "status": "current", "reason": "", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.5", "from": "8.5.13", "to": "8.5.13", "status": "current", "reason": "", "notices": []any{}, "aside_later": ""},
 		},
-		"vc_runtime": servedRuntime(),
+
+		// An update that stages nothing starts no PHP, so it checks no
+		// runtime.
+		"vc_runtime": map[string]any{"needed": "", "installed": "", "enough": true, "outcome": ""},
 		"composer":   map[string]any{"outcome": "absent", "from": "", "to": ""},
 	})
 }
@@ -71,7 +76,7 @@ func TestUpdate_KeepsTheDLLsAddedByHand(t *testing.T) {
 	}
 
 	ini, err := os.ReadFile(filepath.Join(m.version("8.5"), "php.ini"))
-	if err != nil || !strings.Contains(string(ini), "\nzend_extension=xdebug\n") {
+	if err != nil || !strings.Contains(string(ini), "\nzend_extension=php_xdebug.dll\n") {
 		t.Errorf("the php.ini of 8.5.13 = %q, %v, want it to load xdebug", ini, err)
 	}
 }
@@ -153,4 +158,46 @@ func TestUninstall_RemovesAVersionAndKeepsItsLayer(t *testing.T) {
 		failed(1, "phpv: PHP 8.5 is the active version. Make another version active with phpv use, then run the command again.\n"))
 	assertJSON(t, m, []string{"uninstall", "8.5"}, 1, errorJSON("version_active", "PHP 8.5 is the active version",
 		"Make another version active with phpv use, then run the command again"))
+}
+
+func TestUpdate_PutsBackTheVersionThatAnInterruptedUpdateSetAside(t *testing.T) {
+	t.Parallel()
+
+	build := fakeBuild(t, "8.5.13", "")
+	m, server := newMachine(t, map[string]string{"8.4": "8.4.16"}).serve(t, build)
+
+	// An update killed between setting 8.5.12 aside and moving the new
+	// build in leaves 8.5 without a folder, and current dangling. An
+	// older update left 8.5.9 set aside too.
+	writePHP(t, m.version("8.5"), "8.5.12")
+	m.activate(t, "8.5")
+
+	if err := os.Rename(m.version("8.5"), filepath.Join(m.root, "versions", ".prev-8.5-AAAAAA")); err != nil {
+		t.Fatal(err)
+	}
+
+	writePHP(t, filepath.Join(m.root, "versions", ".prev-8.5-ZZZZZZ"), "8.5.9")
+	writePHP(t, filepath.Join(m.root, "versions", ".tmp-8.5"), "8.5.13")
+
+	update := []string{"update", "8.5"}
+	assertOutput(t, update, m.run(update...), run{
+		stdout: "Updated PHP 8.5 from 8.5.12 to 8.5.13.\n",
+		stderr: "Downloading " + server.URL + build.Path() + ".\n",
+	})
+
+	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
+
+	entries, err := os.ReadDir(filepath.Join(m.root, "versions"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+
+	if diff := cmp.Diff([]string{"8.4", "8.5"}, names); diff != "" {
+		t.Errorf("the folders of versions after the update (-want +got):\n%s", diff)
+	}
 }

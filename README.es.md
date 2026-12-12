@@ -11,11 +11,12 @@ phpv instala las compilaciones oficiales de PHP y cambia la versión activa en t
 
 ```text
 $ phpv install 8.5
-PHP 8.5 instalada (8.5.1).
-Usando PHP 8.5 (8.5.1).
+PHP 8.5.13 instalada en C:\Users\tu\AppData\Local\phpv\versions\8.5.
+PHP 8.5 es ahora la versión activa.
 
 $ phpv ext enable gd
-gd activa en la capa global: 8.4, 8.5.
+gd: activada en la capa global
+php.ini regenerado: 8.5
 
 $ composer install
 # corre con PHP 8.5, tengas lo que tengas en el PATH
@@ -70,7 +71,7 @@ Después abre una terminal nueva e instala una versión:
 phpv install 8.5
 ```
 
-La primera versión que instalas queda activa. Si falta el runtime de Visual C++ o Composer, phpv ofrece instalarlos. El instalador del runtime pide permisos de administrador una vez.
+La primera versión que instalas queda activa. Si falta el runtime de Visual C++ o Composer, phpv ofrece instalarlos. El instalador del runtime pide permisos de administrador una vez. Si el runtime sigue sin estar, `phpv install` se detiene antes de ejecutar PHP, y `phpv update` conserva el parche anterior de la versión cuya nueva compilación lo necesita.
 
 ## Uso
 
@@ -224,7 +225,7 @@ Todos los comandos aceptan `--json`, para scripts: uno que lee imprime sus datos
 scoop uninstall phpv      # si lo instalaste con Scoop
 ```
 
-Después borra la carpeta de phpv (`%LOCALAPPDATA%\phpv` por defecto), y quita sus carpetas `bin` y `current` del `PATH` de tu usuario.
+Después borra la carpeta de phpv (`%LOCALAPPDATA%\phpv` por defecto), quita sus carpetas `bin` y `current` del `PATH` de tu usuario, y borra la variable de usuario `PHPV_HOME` que guardó `phpv setup`.
 
 ## Lo que viene
 
