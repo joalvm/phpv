@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -12,6 +11,18 @@ import (
 // Lock is the lock of a Home, held by one writer until Release.
 type Lock struct {
 	file *platform.FileLock
+}
+
+// CreateRoot creates the phpv folder when it is missing, as
+// platform.CreatePrivateFolder does: only the user, SYSTEM and
+// Administrators can write in it. A folder that exists stays as it is.
+// Every write that can come first, before any lock, calls it.
+func (h Home) CreateRoot() error {
+	if err := platform.CreatePrivateFolder(h.root); err != nil {
+		return fmt.Errorf("create the phpv folder %s: %w", h.root, err)
+	}
+
+	return nil
 }
 
 // Lock takes the lock of the Home, so no other phpv writes in it until
@@ -22,8 +33,8 @@ type Lock struct {
 // when its process ends, even in a crash. No other method of Home takes
 // the lock: its caller decides what the lock covers.
 func (h Home) Lock(ctx context.Context) (*Lock, error) {
-	if err := os.MkdirAll(h.root, 0o750); err != nil {
-		return nil, fmt.Errorf("create the phpv folder %s: %w", h.root, err)
+	if err := h.CreateRoot(); err != nil {
+		return nil, err
 	}
 
 	wait, cancel := context.WithTimeout(ctx, h.lockWait)

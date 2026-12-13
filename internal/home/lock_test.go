@@ -207,3 +207,20 @@ func assertLocked(t *testing.T, h Home, err, reason error) {
 		t.Errorf("Lock while another holder has it error = %v, want one that matches %v", err, reason)
 	}
 }
+
+func TestHome_CreateRootMakesTheMissingFolderOnce(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join(t.TempDir(), "Usuario ñandú", "phpv")
+	h := New(root, Options{})
+
+	for range 2 {
+		if err := h.CreateRoot(); err != nil {
+			t.Fatalf("CreateRoot() of %s error = %v", root, err)
+		}
+	}
+
+	if info, err := os.Stat(root); err != nil || !info.IsDir() {
+		t.Errorf("Stat(%q) after CreateRoot() = %v, want a folder", root, err)
+	}
+}

@@ -70,6 +70,43 @@
         }
     }
 
+    # New-PrivateFolder creates the phpv folder when it is missing, with an
+    # access list of its own: full control for this user, SYSTEM and
+    # Administrators, and nothing its parent passes down. A folder at the
+    # root of a drive would otherwise let every other user change what phpv
+    # runs. The access list is set as the folder is created, and a folder
+    # that exists keeps its own.
+    function New-PrivateFolder($path) {
+        if (Test-Path -LiteralPath $path) {
+            return
+        }
+
+        $parent = Split-Path -Parent $path
+        if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+            New-Item -ItemType Directory -Force -Path $parent | Out-Null
+        }
+
+        $security = New-Object System.Security.AccessControl.DirectorySecurity
+        $security.SetAccessRuleProtection($true, $false)
+        $inherit = [System.Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+        $owners = @(
+            [Security.Principal.WindowsIdentity]::GetCurrent().User,
+            (New-Object Security.Principal.SecurityIdentifier 'S-1-5-18'),
+            (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544')
+        )
+        foreach ($sid in $owners) {
+            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', $inherit, 'None', 'Allow')
+            $security.AddAccessRule($rule)
+        }
+
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            [System.IO.FileSystemAclExtensions]::Create([System.IO.DirectoryInfo]::new($path), $security) | Out-Null
+        }
+        else {
+            [System.IO.Directory]::CreateDirectory($path, $security) | Out-Null
+        }
+    }
+
     function Save-Download($url, $path) {
         try {
             Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $path
@@ -128,6 +165,7 @@
             throw "$name holds no phpv.exe."
         }
 
+        New-PrivateFolder $phpvHome
         $bin = Join-Path $phpvHome 'bin'
         New-Item -ItemType Directory -Force -Path $bin | Out-Null
         $target = Join-Path $bin 'phpv.exe'

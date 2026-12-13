@@ -27,6 +27,12 @@ func (s *Service) CopyLauncher(exe, version string) (bool, error) {
 		return false, err
 	}
 
+	// phpv setup copies the launcher before any command takes the lock,
+	// so the phpv folder may not exist yet.
+	if err := s.home.CreateRoot(); err != nil {
+		return false, err
+	}
+
 	if err := os.MkdirAll(s.home.BinDir(), 0o750); err != nil {
 		return false, fmt.Errorf("create %s: %w", s.home.BinDir(), err)
 	}

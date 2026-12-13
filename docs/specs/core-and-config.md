@@ -199,6 +199,8 @@ phpv/
 
 `PHPV_HOME` defaults to `%LOCALAPPDATA%\phpv`, as in the PowerShell phpv, so an existing installation keeps its versions.
 
+When phpv or the install script creates the `PHPV_HOME` folder, it gives it an access list of its own. That list grants full control to the user, SYSTEM and Administrators, and takes nothing from the parent. It is set as the folder is created. Otherwise a folder like `C:\phpv` would take from the drive root that Authenticated Users may change what it holds. Every other local user could then replace `php.exe`, `phpv.exe`, a layer or a `php.ini`. A folder that already exists keeps its access list.
+
 ```text
 %PHPV_HOME%
 ├── bin/               composer.exe, and phpv.exe when installed by the script
