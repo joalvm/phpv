@@ -141,9 +141,9 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 // fetchIndex reads the index of the PHP builds. An index that cannot be
 // read is a *downloadError that names the base URL of the builds.
 func (s *Service) fetchIndex(ctx context.Context) (phpbuild.Index, error) {
-	index, err := phpbuild.Fetch(ctx, s.client, s.downloadsURL)
+	index, err := phpbuild.Fetch(ctx, s.client, s.sources)
 	if err != nil {
-		return phpbuild.Index{}, &downloadError{url: s.downloadsURL, err: err}
+		return phpbuild.Index{}, &downloadError{url: s.sources.Downloads, err: err}
 	}
 
 	return index, nil

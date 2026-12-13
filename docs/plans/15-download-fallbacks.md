@@ -89,7 +89,7 @@ contains internal/download/errors.go "ErrInsecureRedirect"
 contains internal/download/client.go "CheckRedirect"
 ```
 
-### [ ] Task 2: The sources of a build, and the index from www.php.net
+### [x] Task 2: The sources of a build, and the index from www.php.net
 
 - **Goal:** every build knows its ordered list of URLs, with the mirrors only when its SHA-256 is known, and the index still reads when the listings of `downloads.php.net` do not.
 - **Delivery:**

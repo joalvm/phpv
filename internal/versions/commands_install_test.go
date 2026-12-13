@@ -13,6 +13,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -25,7 +26,7 @@ func installService(h home.Home, server *phpbuildtest.Server) func() (*Service, 
 		ProductVersion: readPatch,
 		CheckVCRuntime: enoughRuntime,
 		Client:         download.New(download.Options{Backoff: time.Millisecond}),
-		DownloadsURL:   server.URL,
+		Sources:        phpbuild.Sources{Downloads: server.URL},
 	})
 }
 
@@ -185,7 +186,7 @@ func installFromScratch(t *testing.T, w *fakeWindows, build phpbuildtest.Build) 
 	url, sent := installerServer(t)
 
 	opts := w.options(url)
-	opts.DownloadsURL = server.URL
+	opts.Sources = phpbuild.Sources{Downloads: server.URL}
 
 	return scratch{home: h, opts: opts, server: server, url: url, sent: sent}
 }

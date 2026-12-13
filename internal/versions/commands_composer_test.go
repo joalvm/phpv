@@ -13,6 +13,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
@@ -162,7 +163,7 @@ func TestCommands_InstallOfANewVersionOffersComposerAfterIt(t *testing.T) {
 	php := phpbuildtest.NewServer(t, build)
 
 	opts := composerOptions(h, site)
-	opts.DownloadsURL = php.URL
+	opts.Sources = phpbuild.Sources{Downloads: php.URL}
 
 	got := runCommand(t, i18n.English, serviceOf(h, opts), "install", "8.5", "--yes")
 	want := commandRun{

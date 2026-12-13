@@ -41,9 +41,9 @@ type Options struct {
 	// installer of the VC++ runtime.
 	Client *download.Client
 
-	// DownloadsURL is the base URL of the PHP builds. Empty means
-	// phpbuild.DownloadsURL.
-	DownloadsURL string
+	// Sources says where the index and the builds come from. An empty
+	// Downloads means phpbuild.DefaultSources.
+	Sources phpbuild.Sources
 
 	// VCRuntimeURL is the URL of the installer of the VC++ runtime. Empty
 	// means Microsoft's permanent link to the latest one.
@@ -67,7 +67,7 @@ type Service struct {
 	verifySignature func(path, signer string) error
 	runElevated     func(path string, args []string) (int, error)
 	client          *download.Client
-	downloadsURL    string
+	sources         phpbuild.Sources
 	vcRuntimeURL    string
 	searchPath      string
 	composer        *composer.Service
@@ -83,9 +83,19 @@ func New(h home.Home, opts Options) *Service {
 		verifySignature: opts.VerifySignature,
 		runElevated:     opts.RunElevated,
 		client:          opts.Client,
-		downloadsURL:    cmp.Or(opts.DownloadsURL, phpbuild.DownloadsURL),
+		sources:         sourcesOr(opts.Sources),
 		vcRuntimeURL:    cmp.Or(opts.VCRuntimeURL, VCRedistURL),
 		searchPath:      opts.SearchPath,
 		composer:        opts.Composer,
 	}
+}
+
+// sourcesOr returns src, or the sources of the release when src names no
+// base URL of the builds.
+func sourcesOr(src phpbuild.Sources) phpbuild.Sources {
+	if src.Downloads == "" {
+		return phpbuild.DefaultSources()
+	}
+
+	return src
 }

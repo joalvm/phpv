@@ -15,6 +15,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/selfupdate"
@@ -269,7 +270,7 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			VerifySignature: deps.VerifySignature,
 			RunElevated:     deps.RunElevated,
 			Client:          client,
-			DownloadsURL:    deps.DownloadsURL,
+			Sources:         phpbuild.Sources{Downloads: deps.DownloadsURL},
 			VCRuntimeURL:    deps.VCRuntimeURL,
 			SearchPath:      deps.Getenv("PATH"),
 			Composer:        composer.New(h, client, deps.ComposerURL),

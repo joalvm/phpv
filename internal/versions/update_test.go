@@ -13,6 +13,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -346,7 +347,7 @@ func TestUpdate_ChangesNothingWithoutTheIndexOrTheLock(t *testing.T) {
 	h := newFolder(t, map[string]string{"8.5": "8.5.12"})
 	server := phpbuildtest.NewServer(t)
 
-	unreachable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), DownloadsURL: server.URL + "missing/"})
+	unreachable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), Sources: phpbuild.Sources{Downloads: server.URL + "missing/"}})
 	if _, err := unreachable.update(t.Context(), updateOptions{downloading: noDownload(t)}); !isDownloadErrorOf(err, server.URL+"missing/") {
 		t.Errorf("update without an index error = %v, want a *downloadError of the index", err)
 	}

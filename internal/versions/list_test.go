@@ -11,6 +11,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -218,7 +219,7 @@ func TestPublished_ListsEachMinorVersionWithTheInstalledPatch(t *testing.T) {
 		phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"},
 	)
 	h := newFolder(t, map[string]string{"8.3": "", "8.4": "8.4.16", "8.5": "8.5.1"})
-	service := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), DownloadsURL: server.URL})
+	service := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), Sources: phpbuild.Sources{Downloads: server.URL}})
 
 	got, err := service.published(t.Context())
 	if err != nil {
@@ -243,7 +244,7 @@ func TestPublished_AnIndexThatCannotBeReadIsADownloadError(t *testing.T) {
 	server.Fail("releases/", phpbuildtest.ServerError)
 
 	client := download.New(download.Options{Retries: -1})
-	service := New(newFolder(t, nil), Options{ProductVersion: readPatch, Client: client, DownloadsURL: server.URL})
+	service := New(newFolder(t, nil), Options{ProductVersion: readPatch, Client: client, Sources: phpbuild.Sources{Downloads: server.URL}})
 
 	got, err := service.published(t.Context())
 
@@ -257,10 +258,16 @@ func TestPublished_AnIndexThatCannotBeReadIsADownloadError(t *testing.T) {
 	}
 }
 
-func TestNew_ReadsTheBuildsOfDownloadsPHPNetByDefault(t *testing.T) {
+func TestNew_ReadsTheBuildsOfTheReleaseSourcesByDefault(t *testing.T) {
 	t.Parallel()
 
-	if got := New(newFolder(t, nil), Options{}).downloadsURL; got != "https://downloads.php.net/~windows/" {
-		t.Errorf("New with no DownloadsURL reads the builds of %q, want downloads.php.net", got)
+	got := New(newFolder(t, nil), Options{}).sources
+	if diff := cmp.Diff(phpbuild.DefaultSources(), got); diff != "" {
+		t.Errorf("New with no Sources reads the builds of (-want +got):\n%s", diff)
+	}
+
+	only := phpbuild.Sources{Downloads: "https://downloads.test/"}
+	if got := New(newFolder(t, nil), Options{Sources: only}).sources; !cmp.Equal(only, got) {
+		t.Errorf("New with Sources %+v reads the builds of %+v, want them as given", only, got)
 	}
 }

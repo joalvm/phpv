@@ -8,6 +8,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -128,7 +129,7 @@ func outdatedOnOldRuntime(t *testing.T, builds ...phpbuildtest.Build) oldRuntime
 	}
 
 	opts := w.options(url)
-	opts.DownloadsURL = server.URL
+	opts.Sources = phpbuild.Sources{Downloads: server.URL}
 
 	return oldRuntime{home: h, windows: w, opts: opts, server: server, url: url}
 }
@@ -233,7 +234,7 @@ func TestCommands_UpdateOffersNothingForVersionsThatAreUpToDate(t *testing.T) {
 	}
 
 	opts := w.options(url)
-	opts.DownloadsURL = server.URL
+	opts.Sources = phpbuild.Sources{Downloads: server.URL}
 
 	got := runCommand(t, "es", serviceOf(h, opts), "update")
 	want := commandRun{stdout: "PHP 8.4 está al día: 8.4.16.\nPHP 8.5 está al día: 8.5.13.\n"}

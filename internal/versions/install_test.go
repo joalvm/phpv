@@ -72,7 +72,7 @@ func installer(h home.Home, server *phpbuildtest.Server) *Service {
 		ProductVersion: readPatch,
 		CheckVCRuntime: enoughRuntime,
 		Client:         download.New(download.Options{Backoff: time.Millisecond}),
-		DownloadsURL:   server.URL,
+		Sources:        phpbuild.Sources{Downloads: server.URL},
 	})
 }
 
@@ -272,7 +272,7 @@ func TestInstall_AnInstalledVersionReportsItsPatchAndBecomesActiveWhenNoneIs(t *
 			h := newFolder(t, map[string]string{"8.3": "8.3.29", "8.4": "8.4.16", "8.5": "8.5.1"})
 			tc.current(t, h)
 
-			s := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), DownloadsURL: server.URL + "missing/"})
+			s := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), Sources: phpbuild.Sources{Downloads: server.URL + "missing/"}})
 
 			got, err := s.install(t.Context(), "8.5", noDownload(t), noOffer(t))
 			if err != nil {
@@ -424,7 +424,7 @@ func TestInstall_WritesNothingWithoutABuildToInstall(t *testing.T) {
 		t.Errorf("install(8.5) without a build of 8.5 error = %v, want a *phpbuild.NoBuildError", err)
 	}
 
-	unreadable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), DownloadsURL: server.URL + "missing/"})
+	unreadable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), Sources: phpbuild.Sources{Downloads: server.URL + "missing/"}})
 	_, err = unreadable.install(t.Context(), "8.5", noDownload(t), noOffer(t))
 
 	if e, ok := errors.AsType[*downloadError](err); !ok || e.url != server.URL+"missing/" {

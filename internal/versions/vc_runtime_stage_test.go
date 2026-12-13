@@ -11,6 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -59,7 +60,7 @@ func stagingMachine(t *testing.T, w *fakeWindows) (home.Home, *Service) {
 	url, _ := installerServer(t)
 
 	opts := w.options(url)
-	opts.DownloadsURL = server.URL
+	opts.Sources = phpbuild.Sources{Downloads: server.URL}
 
 	return h, New(h, opts)
 }

@@ -50,7 +50,7 @@ func TestFetch_ParsesTheThreeFilesUnderTheBase(t *testing.T) {
 		testBase + "releases/sha256sum.txt": readFixture(t, "sha256sum.txt"),
 	}}
 
-	index, err := Fetch(t.Context(), client, testBase)
+	index, err := Fetch(t.Context(), client, Sources{Downloads: testBase})
 	if err != nil {
 		t.Fatalf("Fetch(%s) error = %v", testBase, err)
 	}
@@ -70,7 +70,7 @@ func TestFetch_StopsAtTheFirstFileItCannotRead(t *testing.T) {
 
 	client := &fixtureClient{texts: map[string]string{testBase + "releases/": ""}}
 
-	if _, err := Fetch(t.Context(), client, testBase); err == nil {
+	if _, err := Fetch(t.Context(), client, Sources{Downloads: testBase}); err == nil {
 		t.Fatalf("Fetch(%s) error = nil, want the error of releases/archives/", testBase)
 	}
 
@@ -85,7 +85,7 @@ func TestFetch_RejectsABaseBeforeAskingForAnything(t *testing.T) {
 	for _, base := range []string{"downloads.php.net/~windows/", "https:/~windows/", "http://[::1"} {
 		client := &fixtureClient{}
 
-		if _, err := Fetch(t.Context(), client, base); err == nil {
+		if _, err := Fetch(t.Context(), client, Sources{Downloads: base}); err == nil {
 			t.Errorf("Fetch(%q) error = nil, want an error for a base that is no absolute URL", base)
 		}
 
@@ -104,7 +104,7 @@ func TestFetch_JoinsABaseWithoutItsFinalSlash(t *testing.T) {
 		testBase + "releases/sha256sum.txt": "",
 	}}
 
-	if _, err := Fetch(t.Context(), client, strings.TrimSuffix(testBase, "/")); err != nil {
+	if _, err := Fetch(t.Context(), client, Sources{Downloads: strings.TrimSuffix(testBase, "/")}); err != nil {
 		t.Errorf("Fetch(%s without its final slash) error = %v, asked for %q", testBase, err, client.asked)
 	}
 }
@@ -118,13 +118,18 @@ func TestFetch_ReadsTheBuildsTheServerPublishes(t *testing.T) {
 	retired := phpbuildtest.Build{Version: "8.4.27", Compiler: "vs17", Archived: true}
 	server := phpbuildtest.NewServer(t, current, next, older, retired)
 
-	index, err := Fetch(t.Context(), fastClient(), server.URL)
+	index, err := Fetch(t.Context(), fastClient(), Sources{Downloads: server.URL})
 	if err != nil {
 		t.Fatalf("Fetch(%s) error = %v", server.URL, err)
 	}
 
 	served := func(b phpbuildtest.Build, sum string) Build {
-		return Build{Version: mustVersion(t, b.Version), Compiler: b.Compiler, File: b.File(), URL: server.URL + b.Path(), SHA256: sum}
+		build := Build{Version: mustVersion(t, b.Version), Compiler: b.Compiler, File: b.File(), URL: server.URL + b.Path(), SHA256: sum}
+		if !b.Archived {
+			build.ArchiveURL = server.URL + "releases/archives/" + b.File()
+		}
+
+		return build
 	}
 
 	want := []Build{served(retired, ""), served(current, server.SHA256(current)), served(next, server.SHA256(next))}
@@ -152,7 +157,7 @@ func TestFetch_FailsWithTheURLOfAFileThatFails(t *testing.T) {
 			server := phpbuildtest.NewServer(t, phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"})
 			server.Fail(tc.path, phpbuildtest.ServerError)
 
-			_, err := Fetch(t.Context(), fastClient(), server.URL)
+			_, err := Fetch(t.Context(), fastClient(), Sources{Downloads: server.URL})
 
 			statusErr, ok := errors.AsType[*download.StatusError](err)
 			if want := (download.StatusError{URL: server.URL + tc.path, Code: 500}); !ok || *statusErr != want {
@@ -169,7 +174,7 @@ func TestFetch_BuildsDownloadWithTheirChecksum(t *testing.T) {
 	server := phpbuildtest.NewServer(t, current)
 	client := fastClient()
 
-	index, err := Fetch(t.Context(), client, server.URL)
+	index, err := Fetch(t.Context(), client, Sources{Downloads: server.URL})
 	if err != nil {
 		t.Fatalf("Fetch(%s) error = %v", server.URL, err)
 	}
