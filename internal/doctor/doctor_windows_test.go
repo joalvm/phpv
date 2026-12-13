@@ -5,8 +5,8 @@ import "testing"
 // pathCheck returns the result of the PATH check id, php_in_path or
 // composer_in_path, and runs no other check. The php.exe of a PATH test is
 // a text file, which the PHP checks would start: on Windows Server 2025,
-// text files started as programs from many goroutines at once make
-// kernel32 fail fast, and the whole test binary dies with 0xc0000409.
+// three or more text files started as programs at once make kernel32
+// fail fast, and the whole test binary dies with 0xc0000409.
 func pathCheck(t *testing.T, s *Service, id string) Result {
 	t.Helper()
 
