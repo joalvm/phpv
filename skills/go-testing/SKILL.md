@@ -32,6 +32,7 @@ Output that is long or shaped, like a rendered `php.ini`, a `--json` result or a
 ## Fakes instead of the real world
 
 - **PHP.** `phpexec/phpexectest` builds a fake `php.exe` from Go once, and every test binary reuses it (see Fast tests). It answers `-m`, `-r` and `-c` from fixtures, and can fail at startup the way a broken `php.ini` does.
+- **A file that is not a program.** A test writes a text file named `php.exe` or `composer.exe` when only its path matters, like a `PATH` check. Such a test runs only the code that reads the path, never a step that starts the file: on Windows Server 2025, text files started as programs from many goroutines at once make `kernel32` fail fast, and the whole test binary dies with `0xc0000409` and no output. Only a test of a PHP that cannot start starts one, once.
 - **Downloads.** `phpbuild/phpbuildtest` serves a fake downloads.php.net index, zips and `sha256sum.txt` through `httptest`. It can return a wrong checksum, a cut download or a 500.
 - **The test binary as a program.** A test may run its own binary as a program that a fake cannot be, chosen in `TestMain` by an environment variable, like the PHP that hangs in `phpexec`. Each run gets its own `GOCOVERDIR`, a `t.TempDir()`: under `-cover`, the binary writes its coverage there when it exits, and on Windows two copies that share the folder collide and print the error into the output the test reads.
 - **Registry.** `platform` takes the registry key as a parameter. Tests write under a throwaway test key and never touch the real `HKCU\Environment`.

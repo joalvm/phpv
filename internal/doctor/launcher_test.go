@@ -124,7 +124,9 @@ func TestLauncher_ACopyThatCannotBeReadIsAProblemAndTheNextCheckStillRuns(t *tes
 		t.Fatal(err)
 	}
 
-	f.activate(t, "8.5", "php.exe")
+	// The fake PHP is a program: Run starts the php.exe of the active
+	// version, and never a text file (pathCheck says why).
+	f.activateFake(t, "8.5")
 
 	got := f.service().Run(t.Context())
 
