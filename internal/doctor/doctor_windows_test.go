@@ -1,5 +1,27 @@
 package doctor
 
+import "testing"
+
+// pathCheck returns the result of the PATH check id, php_in_path or
+// composer_in_path, and runs no other check. The php.exe of a PATH test is
+// a text file, which the PHP checks would start: on Windows Server 2025,
+// three or more text files started as programs at once make kernel32
+// fail fast, and the whole test binary dies with 0xc0000409.
+func pathCheck(t *testing.T, s *Service, id string) Result {
+	t.Helper()
+
+	switch id {
+	case "php_in_path":
+		return s.phpInPath()
+	case "composer_in_path":
+		return s.composerInPath()
+	}
+
+	t.Fatalf("no PATH check %q", id)
+
+	return Result{}
+}
+
 // withPath returns the fixture whose terminal has the PATH path and no
 // other variable.
 func (f fixture) withPath(path string) fixture {

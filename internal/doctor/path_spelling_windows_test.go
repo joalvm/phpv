@@ -64,7 +64,7 @@ func TestInPath_NamesTheEntryThatWindowsDidNotExpand(t *testing.T) {
 				Message: Text{Key: "doctor." + tc.id + "_unexpanded", Args: []any{tc.entry}},
 				Hint:    Text{Key: "doctor." + tc.id + "_unexpanded_hint", Args: []any{tc.folder(f.home)}},
 			}
-			if diff := cmp.Diff(want, result(t, f.service().Run(t.Context()), tc.id)); diff != "" {
+			if diff := cmp.Diff(want, pathCheck(t, f.service(), tc.id)); diff != "" {
 				t.Errorf("%s over PATH %q, where no shell expands the variable (-want +got):\n%s", tc.id, tc.path, diff)
 			}
 		})
@@ -85,7 +85,7 @@ func TestInPath_KeepsTheOrdinaryProblemWhenNoUnexpandedEntryNamesPhpv(t *testing
 			f := variableFixture(t)
 			f.env["PATH"] = path
 
-			got := result(t, f.service().Run(t.Context()), "php_in_path")
+			got := pathCheck(t, f.service(), "php_in_path")
 			if got.Message.Key != "doctor.php_in_path_none" || got.Hint.Key != "doctor.php_in_path_none_setup" {
 				t.Errorf("php_in_path over PATH %q = %+v, want the problem that says PHP is not in the PATH", path, got)
 			}
@@ -99,7 +99,7 @@ func TestInPath_IsOkWhenTheEntryInFullComesBesideTheUnexpandedOne(t *testing.T) 
 	f := variableFixture(t)
 	f.env["PATH"] = pathOf(`%LOCALAPPDATA%\phpv\current`, f.home.CurrentPath())
 
-	got := result(t, f.service().Run(t.Context()), "php_in_path")
+	got := pathCheck(t, f.service(), "php_in_path")
 	if got.Status != StatusOK {
 		t.Errorf("php_in_path over an unexpanded entry and the entry in full = %+v, want ok", got)
 	}
@@ -156,7 +156,7 @@ func TestInPath_CountsAnotherSpellingOfTheFileOfPhpvAsPhpvs(t *testing.T) {
 			t.Parallel()
 
 			want := Result{ID: tc.id, Status: StatusOK, Message: Text{Key: "doctor." + tc.id + "_ok", Args: []any{tc.want}}}
-			if diff := cmp.Diff(want, result(t, f.withPath(tc.path).service().Run(t.Context()), tc.id)); diff != "" {
+			if diff := cmp.Diff(want, pathCheck(t, f.withPath(tc.path).service(), tc.id)); diff != "" {
 				t.Errorf("%s over PATH %q, another spelling of the folder of phpv (-want +got):\n%s", tc.id, tc.path, diff)
 			}
 		})
