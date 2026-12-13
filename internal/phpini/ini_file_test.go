@@ -63,6 +63,7 @@ func TestReadIni_ReadsEachFormOfAnExtensionLine(t *testing.T) {
 		{name: "the_three_forms_of_one_name", text: "extension=gd\nextension=php_gd.dll\nextension = gd.dll\n", names: []string{"gd"}},
 		{name: "zend_extension", text: "zend_extension=opcache\nzend_extension=php_xdebug.dll\n", names: []string{"opcache", "xdebug"}},
 		{name: "a_name_in_another_case", text: "extension=GD\nextension=PHP_Curl.DLL\n", names: []string{"curl", "gd"}},
+		{name: "the_line_in_another_case", text: "Extension=gd\nZEND_EXTENSION=opcache\n", names: []string{"gd", "opcache"}},
 		{name: "quotes_around_the_name", text: "extension=\"mbstring\"\nextension='php_zip.dll'\n", names: []string{"mbstring", "zip"}},
 		{name: "a_comment_after_the_name", text: "extension=gd ; images\n", names: []string{"gd"}},
 		{name: "a_path_with_backslashes", text: `extension=C:\php\ext\php_x.dll` + "\n", paths: []string{`C:\php\ext\php_x.dll`}},

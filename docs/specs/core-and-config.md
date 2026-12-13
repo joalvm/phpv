@@ -482,6 +482,7 @@ A layer file has only these two tables and flat keys. phpv rejects nested tables
 - **Setting values** are strings. phpv also accepts TOML integers and floats as written, and booleans as `On` or `Off`. A value with a line break or a double quote is rejected. Each value reaches `php.ini` as [Rendering php.ini](#rendering-phpini), Values, says.
 - **Encoding.** A layer is UTF-8. A byte order mark at its start, which some Windows editors write, is read past, and phpv keeps it when it edits the layer.
 - **`extension_dir`** is always `ext`, set by phpv. A layer cannot set it. PHP looks for that folder beside its `php.exe`, never in the current folder, so one `php.ini` works in a staging folder, in `versions\<minor>` and through `current`. An absolute path would break a phpv folder with letters beyond ASCII, like `C:\Users\José\...`: PHP loads extensions through Windows' ANSI functions, and reads such a path in a UTF-8 `php.ini` as another one. Checked with PHP 8.4.28 and 8.5.13 on 2026-12-10.
+- **`extension` and `zend_extension`**, in any case, are not settings. An extension is on or off in `[extensions]`, and phpv writes its line with the DLL file name, as [Rendering php.ini](#rendering-phpini) says. PHP reads these two names without case, and a setting line like `extension = gd` would load `ext\gd.dll` from the current folder too. A layer that holds one does not read. `phpv ini set` and the screen refuse them with `extension_directive`, and the hint names `phpv ext enable`.
 
 ### First global layer
 
@@ -559,7 +560,7 @@ A TOML library loses comments and order when it writes. phpv therefore reads lay
 
 `phpv ini import` moves the hand edits of a version's `php.ini` into its version layer:
 
-1. Read the effective directives of the current `php.ini`: every assignment that is not a comment, last value wins, plus every `extension=` and `zend_extension=`.
+1. Read the effective directives of the current `php.ini`: every assignment that is not a comment, last value wins, plus every `extension=` and `zend_extension=` line, its name read without case, as PHP reads it.
 2. Read the same way the `php.ini` that phpv renders for that version from the layers as they are now. With no layers yet, as in a migration, that is the base.
 3. Every difference goes to the version layer, except `extension_dir`: a new or changed directive with its value, an extension that appears as `true`, and an extension that disappears as `false`. A directive that disappears, and an entry that no layer can hold, like an extension loaded by its path, an extension whose DLL the version lacks, a value with a double quote, or an entry of a section whose name starts with `PATH` or `HOST`, in any case, which PHP applies only to some paths or hosts, stays out with a notice that names it.
 4. Back up the old file as `php.ini.phpv-bak` and regenerate, as [Writing safely](#writing-safely) says.

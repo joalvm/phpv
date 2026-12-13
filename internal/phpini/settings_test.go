@@ -131,6 +131,9 @@ func TestSetDirective_RefusesWhatNoLayerCanHoldBeforeItWritesAnything(t *testing
 	}{
 		{name: "extension_dir", req: directive("", "extension_dir", `C:\php\ext`), want: &ReservedError{Directive: "extension_dir"}},
 		{name: "extension_dir_with_a_bad_value", req: directive("", "extension_dir", `a"b`), want: &ReservedError{Directive: "extension_dir"}},
+		{name: "extension", req: directive("", "extension", "gd"), want: &ExtensionDirectiveError{Directive: "extension"}},
+		{name: "zend_extension_in_capitals", req: directive("8.5", "ZEND_EXTENSION", "xdebug"), want: &ExtensionDirectiveError{Directive: "ZEND_EXTENSION"}},
+		{name: "extension_in_mixed_case", req: directive("", "Extension", "php_gd.dll"), want: &ExtensionDirectiveError{Directive: "Extension"}},
 		{name: "a_double_quote", req: directive("", "error_log", `say "hi"`), want: &ValueError{Directive: "error_log", Err: ErrDoubleQuote}},
 		{name: "a_line_feed", req: directive("", "error_log", "a\nb"), want: &ValueError{Directive: "error_log", Err: ErrLineBreak}},
 		{name: "a_carriage_return", req: directive("", "error_log", "a\rb"), want: &ValueError{Directive: "error_log", Err: ErrLineBreak}},

@@ -43,6 +43,12 @@ const (
 	zendExtensionLine = "zend_extension"
 )
 
+// loadsExtension reports whether name, compared without case as PHP
+// does, is a line that loads an extension.
+func loadsExtension(name string) bool {
+	return strings.EqualFold(name, extensionLine) || strings.EqualFold(name, zendExtensionLine)
+}
+
 // lineKind is what a line of a php.ini is.
 type lineKind int
 
@@ -106,12 +112,12 @@ func conditionalSection(header string) string {
 // add notes the entry line of the section, which is "" outside a
 // conditional section.
 func (f *iniFile) add(section string, line iniLine) {
-	loadsExtension := line.name == extensionLine || line.name == zendExtensionLine
+	loads := loadsExtension(line.name)
 
 	if section != "" {
 		name := line.name
-		if loadsExtension {
-			name += "=" + line.value
+		if loads {
+			name = strings.ToLower(name) + "=" + line.value
 		}
 
 		f.conditional = append(f.conditional, conditionalEntry{section: section, name: name, value: line.value})
@@ -119,7 +125,7 @@ func (f *iniFile) add(section string, line iniLine) {
 		return
 	}
 
-	if !loadsExtension {
+	if !loads {
 		f.directives[line.name] = line.value
 
 		return

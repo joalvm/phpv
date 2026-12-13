@@ -188,6 +188,10 @@ func (l *Layer) readSettings(entries map[string]any) (string, error) {
 			return directive, ErrExtensionDir
 		}
 
+		if loadsExtension(directive) {
+			return directive, ErrExtensionDirective
+		}
+
 		value, err := settingValue(entries[directive])
 		if err != nil {
 			return directive, err

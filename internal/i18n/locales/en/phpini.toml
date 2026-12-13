@@ -164,6 +164,7 @@ rule_name = "a name takes only letters, digits, _, . and -"
 rule_extension_value = "an extension is true or false"
 rule_setting_value = "a setting is a string, a number or a boolean"
 rule_extension_dir = "phpv sets extension_dir itself"
+rule_extension_directive = "extension and zend_extension are not settings: turn an extension on in the extensions table"
 rule_line_break = "a value cannot hold a line break"
 rule_double_quote = "a value cannot hold a double quote"
 rule_unsafe_edit = "phpv cannot change this line without touching more than its key"
@@ -216,6 +217,10 @@ value_invalid_hint = "Give the value on one line, without a double quote"
 # %s is the directive, like extension_dir.
 extension_dir_reserved = "%s is set by phpv itself, so no layer can change it"
 extension_dir_reserved_hint = "Each version loads its extensions from the ext folder beside its php.exe"
+
+# %s is the directive as typed, like extension or zend_extension.
+extension_directive = "%s loads an extension, so it is no setting of a layer"
+extension_directive_hint = "Turn the extension on with phpv ext enable and its name, like phpv ext enable gd or phpv ext enable xdebug"
 
 no_active_version = "no PHP version is active"
 no_active_version_hint = "Choose one with phpv use, like phpv use 8.5, or name a version with --php"

@@ -166,6 +166,8 @@ func TestReadLayer_RejectsWhatTheFormatForbids(t *testing.T) {
 		{name: "key_outside_tables", text: "memory_limit = \"1G\"\n", wantKey: "memory_limit", wantErr: ErrTable},
 		{name: "table_as_a_value", text: "extensions = true\n", wantKey: "extensions", wantErr: ErrTable},
 		{name: "extension_dir", text: "[settings]\nextension_dir = \"ext\"\n", wantKey: "extension_dir", wantErr: ErrExtensionDir},
+		{name: "extension", text: "[settings]\nextension = \"gd\"\n", wantKey: "extension", wantErr: ErrExtensionDirective},
+		{name: "zend_extension_in_another_case", text: "[settings]\nZend_Extension = \"xdebug\"\n", wantKey: "Zend_Extension", wantErr: ErrExtensionDirective},
 		{name: "line_break", text: "[settings]\nerror_log = \"a\\nb\"\n", wantKey: "error_log", wantErr: ErrLineBreak},
 		{name: "carriage_return", text: "[settings]\nerror_log = \"a\\rb\"\n", wantKey: "error_log", wantErr: ErrLineBreak},
 		{name: "multiline_string", text: "[settings]\nerror_log = '''\na\nb'''\n", wantKey: "error_log", wantErr: ErrLineBreak},

@@ -267,6 +267,14 @@ func TestLayerEdit_RefusesWhatALayerCannotHold(t *testing.T) {
 			wantErr: ErrExtensionDir,
 		},
 		{
+			name: "zend_extension",
+			edit: func(path string, text []byte) ([]byte, error) {
+				return setSetting(path, text, "Zend_Extension", "xdebug")
+			},
+			wantKey: "Zend_Extension",
+			wantErr: ErrExtensionDirective,
+		},
+		{
 			name: "directive_name",
 			edit: func(path string, text []byte) ([]byte, error) {
 				return setSetting(path, text, "memory limit", "1G")
