@@ -162,6 +162,15 @@ Decided on 2026-12-09. Every text a user reads lives in a TOML file under `inter
 - **Discarded:** a translation library, like go-i18n, or gettext files. They bring plural rules and their own formats, at the cost of a dependency and of rewriting every text. phpv words its texts so that no number needs a plural form.
 - **Review when:** a text needs a plural form that its wording cannot avoid, or a translation platform needs another format.
 
+### D15. Fallback sources for downloads, with official checksums
+
+Decided on 2026-12-13. When `downloads.php.net` fails, phpv reads the release index from `www.php.net` and downloads a build from the next source of a fixed list; the VC++ installer comes from the next Microsoft link of its own list. A build from a source outside the PHP project is installed only with an official SHA-256. See [Download sources](#download-sources).
+
+- **Why:** phpv had one host for builds and one link for the runtime, and an outage of either stopped every install. The PHP project has no second host: `windows.php.net` redirects to `downloads.php.net`, and both are pull zones of one origin ([research](../research/download-sources.md)). The only copy with storage of its own is `shivammathur/php-builder-windows`, a third party, so its files are trusted for their checksum, never for their host.
+- **Discarded:** asking before a third-party source, or a setting that turns those sources on. The official checksum already decides whether a file is the official build; a question adds a step and no safety.
+- **Discarded:** a direct `download.visualstudio.microsoft.com` link pinned in phpv for the runtime. It ages with every runtime, and Microsoft does not promise that it lasts. The Authenticode signature, not the host, decides whether an installer runs.
+- **Review when:** the PHP project publishes builds on a second host, or `php-builder-windows` stops publishing.
+
 ## Architecture
 
 phpv is one Go binary, organized feature-first ([D11](#d11-feature-first-packages)): each capability owns one package with its use cases, its commands and its messages. Shared mechanics live in base packages below the features. The `go-architecture` skill holds the rules: what goes where, which package may import which, and how files split.
@@ -418,10 +427,25 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 4. When one patch has builds for two compilers, the higher compiler number wins. The PowerShell phpv took the first one listed.
 5. The latest patch of a minor version is the highest patch number, compared as numbers: 8.5.13 is newer than 8.5.9.
 6. A minor version with no build stops `phpv install` with an error that suggests `phpv list --remote`.
+7. When a listing or `sha256sum.txt` cannot be read, read the index from `https://www.php.net/backend/win-releases.json`, the same bytes as `releases/releases.json` through another pull zone of the CDN ([D15](#d15-fallback-sources-for-downloads-with-official-checksums)). For each minor version, its `nts-<compiler>-x64` entry gives the zip and its SHA-256; when a minor version has two, the higher compiler wins. That index holds only the minor versions that `releases/` lists, so a minor version that only `archives/` has is missing from it. A document phpv cannot read stops the index, as a `sha256sum.txt` does.
 
 ### Checksums
 
-`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A build of `archives/` has no line, so its download depends on HTTPS only, as in the PowerShell phpv; so does a build of `releases/` without its line. A line phpv cannot read stops the index, so a change of format never turns the check off.
+`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A line phpv cannot read stops the index, so a change of format never turns the check off. The index from `win-releases.json` gives the same SHA-256 in its `sha256` field.
+
+A build of `archives/` has no line. Its checksum comes from its SPDX document, `archives/<zip>.spdx.json`: the package whose `packageFileName` is the zip's name, and its `SHA256` checksum. The builds of 8.2.33, 8.3.33, 8.4.24, 8.5.10, 8.6.0 and later carry one (checked on 2026-12-12). A missing document, a 404, leaves the build without a checksum, and its download depends on HTTPS from `downloads.php.net` only, as in the PowerShell phpv; a document phpv cannot read, or without a package of that name, stops the install. A build without a checksum never downloads from a source outside the PHP project.
+
+### Download sources
+
+A build downloads from the first source of this list that gives it whole, with its checksum ([D15](#d15-fallback-sources-for-downloads-with-official-checksums)):
+
+1. Where the index found it: `releases/<zip>` or `releases/archives/<zip>`.
+2. `releases/archives/<zip>`, when the index found it in `releases/`: a patch leaves `releases/` for `archives/` when the next one comes out.
+3. `https://github.com/shivammathur/php-builder-windows/releases/download/php<major>.<minor>/<zip>`, only with a checksum. It holds only the latest patch of each minor version.
+4. `https://dl.cloudsmith.io/public/shivammathur/php-builder-windows/raw/files/<zip>`, only with a checksum.
+
+phpv moves to the next source after a network error, a timeout or a 4xx or 5xx status, once the retries of that source are spent, and after a file whose SHA-256 does not match, which it deletes. Before each source it says which URL it downloads, and before the next one that the last one failed. When every source fails, the error names the last failure and the hint lists every URL tried. A download that starts on `https` never follows a redirect to `http`. `--json` gives the URL that served the build in `source`.
+
 
 ### Running PHP
 
@@ -455,7 +479,7 @@ Every PHP build needs the Microsoft Visual C++ Redistributable, and PHP refuses 
 3. Read the linker version of `vcruntime140.dll` in the Windows system folder, `System32` for a 64-bit phpv. When the file is missing, the runtime is not installed.
 4. The runtime is enough when its major version is the same and its minor version, rounded down to its ten, is not lower. So a 14.50 runtime serves a PHP linked with 14.51, and a 14.44 runtime does not.
 5. When the runtime is missing or old, say which version PHP needs and which one is installed, and ask to install it. Without a terminal and without `--yes`, the answer is no.
-6. On yes, download `https://aka.ms/vc14/vc_redist.x64.exe`, Microsoft's permanent link to the latest v14 x64 runtime, to a temporary file. Its Authenticode signature must be valid and from Microsoft Corporation; otherwise delete the file and stop without running it. The check reads no revocation list, which would need the network.
+6. On yes, download the installer to a temporary file from the first of Microsoft's links that gives it ([D15](#d15-fallback-sources-for-downloads-with-official-checksums)): `https://aka.ms/vc14/vc_redist.x64.exe`, the permanent link to the latest v14 x64 runtime; `https://aka.ms/vs/18/release/vc_redist.x64.exe`, the same file on 2026-12-12; and, only when PHP needs 14.40 or less, `https://aka.ms/vs/17/release/vc_redist.x64.exe`, which serves 14.44. Every installer, from any link, passes the check below; the check after step 7 catches a link that served a runtime older than PHP needs. Its Authenticode signature must be valid and from Microsoft Corporation; otherwise delete the file and stop without running it. The check reads no revocation list, which would need the network.
 7. Run it as administrator, which shows the UAC prompt, with `/install /passive /norestart`, and wait. Exit code 0 means installed; 3010, installed with a restart of Windows pending; 1638, a newer runtime was already there. Any other code, or a refused UAC prompt, is a failure.
 8. Delete the installer. When the runtime still does not serve PHP, `phpv install` and `phpv update` stop before PHP runs, as their steps say. For a version installed already, warn that this PHP does not start without it, and give the download link.
 
