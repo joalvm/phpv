@@ -1,0 +1,68 @@
+name: Bug
+description: phpv does something wrong, fails, or shows a wrong text.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Write in English or Spanish. A vulnerability goes through the
+        Security tab instead, as SECURITY.md says.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what phpv did instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce it
+      description: The commands, in order, from a new terminal.
+      placeholder: |
+        phpv install 8.4
+        phpv use 8.4
+        php -v
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: What phpv printed, with --verbose if the command takes it. Remove anything private, like user names in paths.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: phpv version
+      description: The output of phpv --version.
+      placeholder: phpv v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: installed
+    attributes:
+      label: How phpv was installed
+      options:
+        - Install script (install.ps1)
+        - Scoop
+        - WinGet
+        - Release zip, by hand
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: The edition, version and build, as winver shows them.
+      placeholder: Windows 11 Pro 24H2, build 26100
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: phpv doctor
+      description: The output of phpv doctor, which says what phpv sees on this machine. Remove anything private.
+      render: text

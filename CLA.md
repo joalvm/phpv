@@ -4,7 +4,8 @@ Thank you for contributing to phpv. This agreement says what rights you grant ov
 contribute. It does not take your work away from you: you keep the copyright, and you can do
 whatever you want with your own contribution elsewhere.
 
-You sign it once, by commenting on your first pull request as the CLA Assistant bot asks you to.
+You sign it once, with your GitHub account, through the link that the CLA Assistant bot posts on
+your first pull request.
 Signing applies to every contribution you make to this project, past and future.
 
 ## 1. Definitions

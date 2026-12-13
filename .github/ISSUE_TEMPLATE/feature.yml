@@ -1,0 +1,28 @@
+name: Proposal
+description: Something phpv should do, or do differently.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Spanish. The design of phpv lives in docs/specs/core-and-config.md:
+        a proposal that changes one of its decisions says which one.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you cannot do today, or what takes too many steps, and when it happens to you.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The proposal
+      description: What phpv would do. A command and its output make it concrete.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today
+      description: The workaround you use, or another tool that does it.
