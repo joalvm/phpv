@@ -19,9 +19,26 @@ func UserSID(tb testing.TB) string {
 	return user.User.Sid.String()
 }
 
-// AccessList returns the access list of path in SDDL, like
-// D:P(A;OICI;FA;;;SY).
-func AccessList(tb testing.TB, path string) string {
+// Everyone is the SID of Everyone, which SDDL writes WD.
+const Everyone = "S-1-1-0"
+
+// Access is what the access list of a folder says. SDDL writes some SIDs
+// as short names, like LA for the built-in Administrator account, so the
+// tests compare SIDs in full instead.
+type Access struct {
+	// SDDL is the access list as text, for the messages of a test.
+	SDDL string
+
+	// Protected reports that the list takes nothing from the parent.
+	Protected bool
+
+	// Allowed maps the SID of each allow entry, like S-1-5-18, to the
+	// rights it grants.
+	Allowed map[string]windows.ACCESS_MASK
+}
+
+// ReadAccess returns what the access list of path says.
+func ReadAccess(tb testing.TB, path string) Access {
 	tb.Helper()
 
 	descriptor, err := windows.GetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
@@ -29,7 +46,31 @@ func AccessList(tb testing.TB, path string) string {
 		tb.Fatalf("read the access list of %s: %v", path, err)
 	}
 
-	return descriptor.String()
+	control, _, err := descriptor.Control()
+	if err != nil {
+		tb.Fatalf("read the control of the access list of %s: %v", path, err)
+	}
+
+	acl, _, err := descriptor.DACL()
+	if err != nil {
+		tb.Fatalf("read the access list of %s: %v", path, err)
+	}
+
+	access := Access{SDDL: descriptor.String(), Protected: control&windows.SE_DACL_PROTECTED != 0, Allowed: map[string]windows.ACCESS_MASK{}}
+
+	for i := range uint32(acl.AceCount) {
+		var ace *windows.ACCESS_ALLOWED_ACE
+		if err := windows.GetAce(acl, i, &ace); err != nil {
+			tb.Fatalf("read entry %d of the access list of %s: %v", i, path, err)
+		}
+
+		if ace.Header.AceType == windows.ACCESS_ALLOWED_ACE_TYPE {
+			sid := (*windows.SID)(unsafe.Pointer(&ace.SidStart))
+			access.Allowed[sid.String()] |= ace.Mask
+		}
+	}
+
+	return access
 }
 
 // OpenFolder creates the folder path with an access list that lets

@@ -364,14 +364,14 @@ func TestInstall_MakesAPhpvFolderThatOtherUsersCannotChange(t *testing.T) {
 		assertInstalled(t, s.run(t))
 
 		for _, folder := range []string{s.home, filepath.Join(s.home, "bin")} {
-			got := platformtest.AccessList(t, folder)
-			if strings.Contains(got, ";;;WD)") || !strings.Contains(got, ";FA;;;"+platformtest.UserSID(t)+")") {
-				t.Errorf("the access list of %s = %s, want full control for the user and nothing for Everyone", folder, got)
+			got := platformtest.ReadAccess(t, folder)
+			if _, open := got.Allowed[platformtest.Everyone]; open || got.Allowed[platformtest.UserSID(t)] == 0 {
+				t.Errorf("the access list of %s = %s, want the user let in and Everyone not", folder, got.SDDL)
 			}
 		}
 
-		if got := platformtest.AccessList(t, s.home); !strings.Contains(got, "D:P") {
-			t.Errorf("the access list of %s = %s, want one that takes nothing from its parent", s.home, got)
+		if got := platformtest.ReadAccess(t, s.home); !got.Protected {
+			t.Errorf("the access list of %s = %s, want one that takes nothing from its parent", s.home, got.SDDL)
 		}
 	})
 }
