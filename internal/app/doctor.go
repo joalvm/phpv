@@ -26,7 +26,17 @@ func doctorService(deps Deps) func() (*doctor.Service, error) {
 			Version:        deps.version(),
 			Composer:       composer.New(h, download.New(deps.Download), deps.ComposerURL),
 			CheckVCRuntime: deps.CheckVCRuntime,
-			VCRuntimeURL:   deps.VCRuntimeURL,
+			VCRuntimeURL:   deps.vcRuntimeLink(),
 		}), nil
 	}
+}
+
+// vcRuntimeLink returns the first link of the installer of the VC++
+// runtime that deps gives, or none, so that phpv doctor gives Microsoft's.
+func (deps Deps) vcRuntimeLink() string {
+	if len(deps.VCRuntimeURLs) == 0 {
+		return ""
+	}
+
+	return deps.VCRuntimeURLs[0]
 }

@@ -2,6 +2,7 @@ package versions
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,11 +11,20 @@ import (
 )
 
 // VCRedistURL is Microsoft's permanent link to the installer of the latest
-// VC++ runtime of version 14, for x64: the URL that a Service takes when
-// Options.VCRuntimeURL is empty, and that phpv doctor gives too.
+// VC++ runtime of version 14, for x64: the first link a Service downloads
+// it from, the one its hints give, and the one phpv doctor gives.
 const VCRedistURL = "https://aka.ms/vc14/vc_redist.x64.exe"
 
 const (
+	// vcRedistVS18URL is Microsoft's link to the installer of the runtime
+	// of Visual Studio 2026, the next one after VCRedistURL.
+	vcRedistVS18URL = "https://aka.ms/vs/18/release/vc_redist.x64.exe"
+
+	// vcRedistVS17URL is Microsoft's link to the installer of the runtime
+	// of Visual Studio 2022, which stays at 14.44: it serves only a build
+	// that needs 14.40 or less.
+	vcRedistVS17URL = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
+
 	// vcRedistName is the file the installer is downloaded to. Windows
 	// runs a file as a program by its .exe extension.
 	vcRedistName = "vc_redist.x64.exe"
@@ -114,7 +124,7 @@ func (s *Service) vcRuntimeAt(minor, phpExe string) (vcRuntimeResult, error) {
 		minor:  minor,
 		needed: runtime.Needed,
 		phpExe: phpExe,
-		link:   s.vcRuntimeURL,
+		link:   s.installerURLs(runtime.Needed)[0],
 	}
 
 	if runtime.Installed != (platform.LinkerVersion{}) {
@@ -122,6 +132,29 @@ func (s *Service) vcRuntimeAt(minor, phpExe string) (vcRuntimeResult, error) {
 	}
 
 	return result, nil
+}
+
+// vcRedistURLs returns Microsoft's links to the installer of a runtime of
+// needed or newer, in the order phpv tries them, as The VC++ runtime,
+// step 6, says.
+func vcRedistURLs(needed platform.LinkerVersion) []string {
+	urls := []string{VCRedistURL, vcRedistVS18URL}
+	if needed.Major < 14 || needed.Major == 14 && needed.Minor <= 40 {
+		urls = append(urls, vcRedistVS17URL)
+	}
+
+	return urls
+}
+
+// installerURLs returns the links that the installer of the runtime that
+// needed asks for is downloaded from: those of Options.VCRuntimeURLs when
+// it has any, and Microsoft's otherwise.
+func (s *Service) installerURLs(needed platform.LinkerVersion) []string {
+	if len(s.vcRuntimeURLs) > 0 {
+		return s.vcRuntimeURLs
+	}
+
+	return vcRedistURLs(needed)
 }
 
 // servedWorse reports whether the runtime serves the version of a worse
@@ -142,21 +175,20 @@ func servedWorse(a, b vcRuntimeResult) bool {
 // lacks, as The VC++ runtime, steps 6 to 8, says: it downloads the
 // installer into a folder of its own, runs it as administrator only when
 // Microsoft Corporation signed it, deletes the folder, and checks the
-// runtime again on the php.exe that vc read. It calls downloading with
-// the URL of the installer first, and stops on its error. What goes wrong
+// runtime again on the php.exe that vc read. It calls downloading before
+// each link of the installer, and stops on its error. What goes wrong
 // with the installer is the outcome, never an error: what a runtime that
 // is still lacking means is for the caller to say.
 func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, downloading announcer) (vcRuntimeResult, error) {
-	if err := downloading(s.vcRuntimeURL, ""); err != nil {
-		return vcRuntimeResult{}, err
-	}
-
 	dir, err := os.MkdirTemp("", "phpv-vc-runtime-")
 	if err != nil {
 		return vcRuntimeResult{}, fmt.Errorf("create a folder for the installer of the VC++ runtime: %w", err)
 	}
 
-	outcome := s.runVCInstaller(ctx, filepath.Join(dir, vcRedistName))
+	outcome, err := s.runVCInstaller(ctx, s.installerURLs(vc.needed), filepath.Join(dir, vcRedistName), downloading)
+	if err != nil {
+		return vcRuntimeResult{}, errors.Join(err, os.RemoveAll(dir))
+	}
 
 	if err := os.RemoveAll(dir); err != nil {
 		return vcRuntimeResult{}, fmt.Errorf("delete the installer of the VC++ runtime: %w", err)
@@ -172,26 +204,54 @@ func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, down
 	return after, nil
 }
 
-// runVCInstaller downloads the installer to path, checks its signature,
-// runs it as administrator with no restart, and returns what came of it.
-// Microsoft publishes no checksum of the installer: its signature stands
-// for one.
-func (s *Service) runVCInstaller(ctx context.Context, path string) vcOutcome {
-	if err := s.client.File(ctx, s.vcRuntimeURL, path, ""); err != nil {
-		return vcFailed
+// runVCInstaller downloads the installer to path from the first of urls
+// that gives it whole, checks its signature, runs it as administrator
+// with no restart, and returns what came of it. Microsoft publishes no
+// checksum of the installer: its signature stands for one, and a file
+// that downloaded whole and is refused ends the offer, with no other
+// link. The only error is that of downloading.
+func (s *Service) runVCInstaller(ctx context.Context, urls []string, path string, downloading announcer) (vcOutcome, error) {
+	var previous string
+
+	trying := func(url string, _ error) error {
+		if err := downloading(url, previous); err != nil {
+			return &announceError{err: err}
+		}
+
+		previous = url
+
+		return nil
+	}
+
+	if _, err := s.client.FileFrom(ctx, urls, path, "", trying); err != nil {
+		if announced, ok := errors.AsType[*announceError](err); ok {
+			return "", announced.err
+		}
+
+		return vcFailed, nil
 	}
 
 	if err := s.verifySignature(path, vcRedistSigner); err != nil {
-		return vcBadSignature
+		return vcBadSignature, nil
 	}
 
 	code, err := s.runElevated(path, []string{"/install", "/passive", "/norestart"})
 	if err != nil {
-		return vcFailed
+		return vcFailed, nil
 	}
 
-	return installerOutcome(code)
+	return installerOutcome(code), nil
 }
+
+// announceError is the error of downloading inside FileFrom, which stops
+// the offer instead of making it fail.
+type announceError struct {
+	err error
+}
+
+func (e *announceError) Error() string { return e.err.Error() }
+
+func (e *announceError) Unwrap() error { return e.err }
 
 // installerOutcome returns what an exit code of the installer means.
 func installerOutcome(code int) vcOutcome {

@@ -114,9 +114,10 @@ type Deps struct {
 	// means phpbuild.DefaultSources; a test gives its fake servers.
 	Sources phpbuild.Sources
 
-	// VCRuntimeURL is the URL of the installer of the VC++ runtime. Empty
-	// means Microsoft's; a test gives its fake server.
-	VCRuntimeURL string
+	// VCRuntimeURLs are the links of the installer of the VC++ runtime.
+	// Empty means Microsoft's; a test gives its fake server. phpv doctor
+	// gives the first.
+	VCRuntimeURLs []string
 
 	// ComposerURL is the base URL of getcomposer.org, where the release
 	// list and the files of Composer sit. Empty means getcomposer.org; a
@@ -271,7 +272,7 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			RunElevated:     deps.RunElevated,
 			Client:          client,
 			Sources:         deps.Sources,
-			VCRuntimeURL:    deps.VCRuntimeURL,
+			VCRuntimeURLs:   deps.VCRuntimeURLs,
 			SearchPath:      deps.Getenv("PATH"),
 			Composer:        composer.New(h, client, deps.ComposerURL),
 		}), nil

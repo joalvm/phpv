@@ -212,7 +212,7 @@ func (m machine) run(args ...string) run {
 		UninstallKey:    m.uninstallKey,
 		Broadcast:       m.broadcast,
 		Getwd:           func() (string, error) { return m.project, nil },
-		VCRuntimeURL:    windows.url,
+		VCRuntimeURLs:   []string{windows.url},
 		Download:        download.Options{Backoff: time.Millisecond},
 		BusyWait:        busyWait,
 	}

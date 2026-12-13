@@ -8,8 +8,6 @@
 package versions
 
 import (
-	"cmp"
-
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
@@ -45,9 +43,10 @@ type Options struct {
 	// Downloads means phpbuild.DefaultSources.
 	Sources phpbuild.Sources
 
-	// VCRuntimeURL is the URL of the installer of the VC++ runtime. Empty
-	// means Microsoft's permanent link to the latest one.
-	VCRuntimeURL string
+	// VCRuntimeURLs are the links of the installer of the VC++ runtime, in
+	// the order they are tried. Empty means Microsoft's, as vcRedistURLs
+	// gives them.
+	VCRuntimeURLs []string
 
 	// SearchPath is the PATH, as the environment of phpv holds it, where
 	// phpv use looks for the php.exe that a terminal runs.
@@ -68,7 +67,7 @@ type Service struct {
 	runElevated     func(path string, args []string) (int, error)
 	client          *download.Client
 	sources         phpbuild.Sources
-	vcRuntimeURL    string
+	vcRuntimeURLs   []string
 	searchPath      string
 	composer        *composer.Service
 }
@@ -84,7 +83,7 @@ func New(h home.Home, opts Options) *Service {
 		runElevated:     opts.RunElevated,
 		client:          opts.Client,
 		sources:         sourcesOr(opts.Sources),
-		vcRuntimeURL:    cmp.Or(opts.VCRuntimeURL, VCRedistURL),
+		vcRuntimeURLs:   opts.VCRuntimeURLs,
 		searchPath:      opts.SearchPath,
 		composer:        opts.Composer,
 	}

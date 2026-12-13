@@ -182,7 +182,7 @@ contains internal/app/app.go "Sources phpbuild.Sources"
 absent internal/app/app.go "DownloadsURL string"
 ```
 
-### [ ] Task 5: The VC++ installer from Microsoft's links
+### [x] Task 5: The VC++ installer from Microsoft's links
 
 - **Goal:** the offer of the VC++ runtime downloads the installer from the next of Microsoft's links when one fails.
 - **Delivery:**
