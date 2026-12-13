@@ -33,8 +33,9 @@ type DirectiveRequest struct {
 // stops it with a *PHPError, before any write.
 //
 // A name with something other than letters, digits, _, . and - is a
-// *NameError. extension_dir is a *ReservedError, and a value with a line
-// break or a double quote is a *ValueError.
+// *NameError. extension_dir is a *ReservedError, extension and
+// zend_extension, in any case, are an *ExtensionDirectiveError, and a value
+// with a line break or a double quote is a *ValueError.
 func (s *Service) SetDirective(ctx context.Context, req DirectiveRequest) (Writing, error) {
 	if err := checkDirective(req.Directive, req.Value); err != nil {
 		return Writing{}, err
@@ -65,6 +66,10 @@ func checkDirective(directive, value string) error {
 
 	if directive == extensionDir {
 		return &ReservedError{Directive: directive}
+	}
+
+	if loadsExtension(directive) {
+		return &ExtensionDirectiveError{Directive: directive}
 	}
 
 	if err := checkSettingText(value); err != nil {

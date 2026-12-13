@@ -108,6 +108,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *ReservedError) console.UserError {
 			return userError("extension_dir_reserved", []any{e.Directive})
 		}),
+		console.Typed(func(e *ExtensionDirectiveError) console.UserError {
+			return userError("extension_directive", []any{e.Directive})
+		}),
 		console.Typed(func(e *UnknownDirectiveError) console.UserError {
 			return userError("directive_unknown", []any{e.Directive, e.Version})
 		}),
@@ -180,6 +183,7 @@ func ruleText(err error) any {
 		{ErrExtensionValue, "extension_value"},
 		{ErrSettingValue, "setting_value"},
 		{ErrExtensionDir, "extension_dir"},
+		{ErrExtensionDirective, "extension_directive"},
 		{ErrLineBreak, "line_break"},
 		{ErrDoubleQuote, "double_quote"},
 		{ErrUnsafeEdit, "unsafe_edit"},

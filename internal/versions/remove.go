@@ -46,6 +46,12 @@ func (s *Service) uninstall(ctx context.Context, minor string) (result uninstall
 		return uninstallResult{}, err
 	}
 
+	// An old patch that an update set aside while a program ran from it
+	// would come back on the next clean-up once the version is gone.
+	if err := s.home.RetirePrevious(minor); err != nil {
+		return uninstallResult{}, err
+	}
+
 	aside, err := s.home.SetAside(minor)
 	if err != nil {
 		return uninstallResult{}, err

@@ -135,3 +135,36 @@ func removeProgram(path string) bool {
 
 	return err == nil || errors.Is(err, fs.ErrNotExist)
 }
+
+// RetirePrevious renames each folder that an update set aside for minor,
+// versions\.prev-<minor>-*, to versions\.old-<minor>-<random>, the name of a
+// folder that a removal starts on. phpv uninstall calls it before it sets
+// the version aside: a .prev- folder while versions\<minor> is missing is
+// what Clean puts back, and after an uninstall none may come back. Clean
+// then removes each one as it removes any .old- folder, now or after the
+// program that runs from it ends. When Windows does not let phpv rename a
+// folder, RetirePrevious stops with an *InUseError and the version stays
+// installed.
+func (h Home) RetirePrevious(minor string) error {
+	if _, err := h.VersionPath(minor); err != nil {
+		return err
+	}
+
+	entries, err := readLeftovers(h.VersionsDir())
+	if err != nil {
+		return err
+	}
+
+	for _, entry := range entries {
+		if of, ok := previousMinor(entry.Name()); !ok || of != minor {
+			continue
+		}
+
+		from := filepath.Join(h.VersionsDir(), entry.Name())
+		if err := platform.Rename(from, filepath.Join(h.VersionsDir(), oldPrefix+minor+"-"+rand.Text())); err != nil {
+			return &InUseError{Path: from, Err: err}
+		}
+	}
+
+	return nil
+}

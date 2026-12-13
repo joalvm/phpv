@@ -3,6 +3,7 @@ package home
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -165,5 +166,54 @@ func TestHome_SetAsidePreviousUsesItsOwnPrefixAndLeavesNoVersion(t *testing.T) {
 
 	if _, err := h.SetAsidePrevious("../8.5"); !isVersionError(err, "../8.5") {
 		t.Errorf("SetAsidePrevious(%q) error = %v, want a *VersionError with the value", "../8.5", err)
+	}
+}
+
+func TestHome_RetirePreviousLeavesNoFolderThatCleanPutsBack(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{ProductVersion: fileVersion})
+	writeVersion(t, h, "8.5", "8.5.13")
+	writeVersion(t, h, ".prev-8.5-AAAAAA", "8.5.12")
+	writeVersion(t, h, ".prev-8.5-BBBBBB", "8.5.11")
+	writeVersion(t, h, ".prev-8.4-CCCCCC", "8.4.16")
+
+	if err := h.RetirePrevious("8.5"); err != nil {
+		t.Fatalf("RetirePrevious(%q) in %s error = %v", "8.5", h.Root(), err)
+	}
+
+	entries, err := readLeftovers(h.VersionsDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var old []string
+
+	for _, entry := range entries {
+		switch name := entry.Name(); {
+		case strings.HasPrefix(name, ".prev-8.5-"):
+			t.Errorf("RetirePrevious(%q) left %s", "8.5", name)
+		case strings.HasPrefix(name, ".old-8.5-"):
+			old = append(old, name)
+		}
+	}
+
+	if len(old) != 2 {
+		t.Errorf("RetirePrevious(%q) made the .old- folders %q, want 2", "8.5", old)
+	}
+
+	// The update of 8.4 stays its own, and puts 8.4 back.
+	if err := os.RemoveAll(filepath.Join(h.VersionsDir(), "8.5")); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := h.Clean(); err != nil {
+		t.Fatalf("Clean() of %s error = %v", h.Root(), err)
+	}
+
+	assertEntries(t, h.VersionsDir(), "8.4")
+
+	if err := h.RetirePrevious("../8.5"); !isVersionError(err, "../8.5") {
+		t.Errorf("RetirePrevious(%q) error = %v, want a *VersionError with the value", "../8.5", err)
 	}
 }

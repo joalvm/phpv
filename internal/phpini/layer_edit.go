@@ -66,6 +66,10 @@ func checkSetting(directive, value string) error {
 		return ErrExtensionDir
 	}
 
+	if loadsExtension(directive) {
+		return ErrExtensionDirective
+	}
+
 	return checkSettingText(value)
 }
 

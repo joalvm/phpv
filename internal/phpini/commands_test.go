@@ -182,6 +182,15 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 				"Cada versión carga sus extensiones de la carpeta ext junto a su php.exe.\n",
 		},
 		{
+			name: "extension_directive",
+			err:  &ExtensionDirectiveError{Directive: "zend_extension"},
+			code: "extension_directive", exit: 1,
+			en: "phpv: zend_extension loads an extension, so it is no setting of a layer. " +
+				"Turn the extension on with phpv ext enable and its name, like phpv ext enable gd or phpv ext enable xdebug.\n",
+			es: "phpv: zend_extension carga una extensión, así que no es un ajuste de una capa. " +
+				"Activa la extensión con phpv ext enable y su nombre, como phpv ext enable gd o phpv ext enable xdebug.\n",
+		},
+		{
 			name: "no_active_version",
 			err:  &NoActiveVersionError{},
 			code: "no_active_version", exit: 1,
@@ -267,6 +276,8 @@ func TestErrorTable_NamesTheRuleOfEverySentinelInTheUsersLanguage(t *testing.T) 
 		{ErrExtensionValue, "an extension is true or false", "una extensión es true o false"},
 		{ErrSettingValue, "a setting is a string, a number or a boolean", "un ajuste es una cadena, un número o un booleano"},
 		{ErrExtensionDir, "phpv sets extension_dir itself", "phpv fija extension_dir por su cuenta"},
+		{ErrExtensionDirective, "extension and zend_extension are not settings: turn an extension on in the extensions table",
+			"extension y zend_extension no son ajustes: activa una extensión en la tabla extensions"},
 		{ErrLineBreak, "a value cannot hold a line break", "un valor no puede tener un salto de línea"},
 		{ErrDoubleQuote, "a value cannot hold a double quote", "un valor no puede tener comillas dobles"},
 		{ErrUnsafeEdit, "phpv cannot change this line without touching more than its key",

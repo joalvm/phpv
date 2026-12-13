@@ -33,6 +33,10 @@ var (
 	// ErrExtensionDir is extension_dir, which phpv sets itself to ext, the
 	// folder beside php.exe.
 	ErrExtensionDir = errors.New("extension_dir, which phpv sets itself")
+	// ErrExtensionDirective is a setting named extension or
+	// zend_extension, in any case: an extension is on or off in the
+	// extensions table, and phpv writes its line with the DLL file name.
+	ErrExtensionDirective = errors.New("extension or zend_extension, which load an extension")
 	// ErrLineBreak is a setting value with a line break.
 	ErrLineBreak = errors.New("a value with a line break")
 	// ErrDoubleQuote is a setting value with a double quote.
@@ -218,6 +222,20 @@ type ReservedError struct {
 // Error names the directive.
 func (e *ReservedError) Error() string {
 	return fmt.Sprintf("%s is set by phpv itself", e.Directive)
+}
+
+// ExtensionDirectiveError is a setting named extension or zend_extension,
+// in any case. Such a line would load a bare name, which PHP also looks
+// for in the current folder, so an extension is turned on with phpv ext
+// enable instead.
+type ExtensionDirectiveError struct {
+	// Directive is the directive as typed, like extension.
+	Directive string
+}
+
+// Error names the directive.
+func (e *ExtensionDirectiveError) Error() string {
+	return fmt.Sprintf("%s loads an extension, which phpv ext enable turns on", e.Directive)
 }
 
 // NoActiveVersionError is a command that reads the active version when no

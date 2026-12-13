@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
 
@@ -342,5 +343,35 @@ func TestInstall_A32BitMachineMakesNoRequest(t *testing.T) {
 
 		assertFailed(t, s.run(t), "64-bit Windows")
 		assertRequests(t, s.server, nil)
+	})
+}
+
+func TestInstall_MakesAPhpvFolderThatOtherUsersCannotChange(t *testing.T) {
+	t.Parallel()
+
+	eachShell(t, func(t *testing.T, sh shell) {
+		t.Helper()
+
+		// A folder like C:\phpv takes from the root of the drive that
+		// Authenticated Users may change what it holds.
+		open := filepath.Join(t.TempDir(), "abierta ñandú")
+		platformtest.OpenFolder(t, open)
+
+		s := newScenario(t, sh, zipsOf(t, "amd64"))
+		s.home = filepath.Join(open, "phpv")
+		s.env["PHPV_HOME"] = s.home
+
+		assertInstalled(t, s.run(t))
+
+		for _, folder := range []string{s.home, filepath.Join(s.home, "bin")} {
+			got := platformtest.ReadAccess(t, folder)
+			if _, open := got.Allowed[platformtest.Everyone]; open || got.Allowed[platformtest.UserSID(t)] == 0 {
+				t.Errorf("the access list of %s = %s, want the user let in and Everyone not", folder, got.SDDL)
+			}
+		}
+
+		if got := platformtest.ReadAccess(t, s.home); !got.Protected {
+			t.Errorf("the access list of %s = %s, want one that takes nothing from its parent", s.home, got.SDDL)
+		}
 	})
 }
