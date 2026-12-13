@@ -1,5 +1,6 @@
 {
   "scoop": false,
+  "winget": false,
   "current": "v0.1.0",
   "latest": "v0.1.1",
   "updated": true,

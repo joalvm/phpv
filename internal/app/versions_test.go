@@ -63,6 +63,10 @@ type machine struct {
 	// a run that gets none, which phpv setup refuses.
 	userEnvKey string
 	broadcast  func() error
+
+	// uninstallKey is the registry key that stands for the list of
+	// installed programs of the run, where WinGet lists its packages.
+	uninstallKey string
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -83,7 +87,7 @@ func newMachine(t *testing.T, patches map[string]string) machine {
 		writePHP(t, filepath.Join(root, "versions", minor), patch)
 	}
 
-	return machine{root: root, project: t.TempDir()}
+	return machine{root: root, project: t.TempDir(), uninstallKey: noUninstallEntries}
 }
 
 // writePHP writes a php.exe into dir whose patch is patch. An empty patch
@@ -204,6 +208,7 @@ func (m machine) run(args ...string) run {
 		Executable:      m.executable,
 		Version:         m.phpvVersion,
 		UserEnvKey:      m.userEnvKey,
+		UninstallKey:    m.uninstallKey,
 		Broadcast:       m.broadcast,
 		Getwd:           func() (string, error) { return m.project, nil },
 		VCRuntimeURL:    windows.url,

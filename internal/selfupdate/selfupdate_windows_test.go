@@ -19,6 +19,52 @@ import (
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
+func TestRun_AWinGetInstallGetsNoUpdateAndMakesNoRequest(t *testing.T) {
+	t.Parallel()
+
+	u := newUpdate(t, "v0.1.0", "v0.1.1")
+
+	key := platformtest.NewUninstallKey(t)
+	key.Add("joalvm.phpv_Microsoft.Winget.Source_8wekyb3d8bbwe", map[string]string{
+		"WinGetPackageIdentifier": "joalvm.phpv",
+		"InstallLocation":         filepath.Dir(u.exe),
+	})
+	u.opts.UninstallKey = key.Subkey
+
+	got, err := u.run(t)
+
+	want := Result{WinGet: true, Current: "v0.1.0", wingetPackage: "joalvm.phpv"}
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+		t.Errorf("Run() of a WinGet install = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
+	}
+
+	if requests := u.server.Requests(); len(requests) != 0 {
+		t.Errorf("a WinGet run asked the server for %v, want no request", requests)
+	}
+
+	u.assertUntouched(t)
+}
+
+func TestRun_AWinGetPackageElsewhereDoesNotStopTheUpdate(t *testing.T) {
+	t.Parallel()
+
+	u := newUpdate(t, "v0.1.0", "v0.1.1")
+
+	key := platformtest.NewUninstallKey(t)
+	key.Add("joalvm.phpv_Microsoft.Winget.Source_8wekyb3d8bbwe", map[string]string{
+		"WinGetPackageIdentifier": "joalvm.phpv",
+		"InstallLocation":         t.TempDir(),
+	})
+	u.opts.UninstallKey = key.Subkey
+
+	got, err := u.run(t)
+	if err != nil || !got.Updated || got.WinGet {
+		t.Errorf("Run() of a phpv beside a WinGet one = %+v, %v, want an update of the phpv that runs", got, err)
+	}
+
+	assertContent(t, u.exe, newPhpv)
+}
+
 // holdArg asks the test binary, started again, to run until it is killed.
 // See TestSelfupdate_HelperProcess.
 const holdArg = "hold"

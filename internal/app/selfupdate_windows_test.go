@@ -7,7 +7,70 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/platform/platformtest"
+	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
+
+// wingetMachine returns a machine whose running program sits in the folder
+// of a package that WinGet installed, and the server that must never be
+// asked.
+func wingetMachine(t *testing.T) (machine, *selfupdatetest.Server, string) {
+	t.Helper()
+
+	m, server, exe := releaseMachine(t, "v0.1.0", "v0.1.1")
+
+	key := platformtest.NewUninstallKey(t)
+	key.Add("joalvm.phpv_Microsoft.Winget.Source_8wekyb3d8bbwe", map[string]string{
+		"WinGetPackageIdentifier": "joalvm.phpv",
+		"InstallLocation":         filepath.Dir(exe),
+	})
+	m.uninstallKey = key.Subkey
+
+	return m, server, exe
+}
+
+func TestSelfUpdate_AWinGetInstallIsLeftToWinGet(t *testing.T) {
+	t.Parallel()
+
+	runs := map[string][]string{
+		"en/text": {"self-update"},
+		"en/json": {"self-update", "--json"},
+		"es/text": {"self-update"},
+		"es/json": {"self-update", "--json"},
+	}
+
+	for name, args := range runs {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			lang, _, _ := strings.Cut(name, "/")
+			assertLeftToWinGet(t, lang, args...)
+		})
+	}
+}
+
+// assertLeftToWinGet runs phpv with args in lang on a WinGet install, and
+// fails unless it prints its golden output, exits 0, asks the server for
+// nothing and leaves the phpv.exe that WinGet installed as it was.
+func assertLeftToWinGet(t *testing.T, lang string, args ...string) {
+	t.Helper()
+
+	m, server, exe := wingetMachine(t)
+
+	got := m.in(lang).run(args...)
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv %s on a WinGet install = exit %d, stderr %q, want exit 0 and nothing on stderr", strings.Join(args, " "), got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+
+	if requests := server.Requests(); len(requests) != 0 {
+		t.Errorf("phpv self-update on a WinGet install made the server get %v, want no request", requests)
+	}
+
+	if data, err := os.ReadFile(exe); err != nil || string(data) != oldPhpv {
+		t.Errorf("phpv.exe holds %q, %v, want the phpv that WinGet installed, untouched", data, err)
+	}
+}
 
 func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
 	t.Parallel()

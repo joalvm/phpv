@@ -187,6 +187,14 @@ func TestCommands_TheSecondLineSaysTheNextCommandCopiesTheLauncher(t *testing.T)
 			name: "scoop", lang: i18n.English, result: Result{Scoop: true, Current: "v0.1.0"},
 			want: "phpv was installed with Scoop. Update it with: scoop update phpv",
 		},
+		{
+			name: "winget", lang: i18n.English, result: Result{WinGet: true, Current: "v0.1.0", wingetPackage: "joalvm.phpv"},
+			want: "phpv was installed with WinGet. Update it with: winget upgrade --id joalvm.phpv",
+		},
+		{
+			name: "winget_in_spanish", lang: i18n.Lang("es"), result: Result{WinGet: true, Current: "v0.1.0", wingetPackage: "joalvm.phpv"},
+			want: "phpv se instaló con WinGet. Actualízalo con: winget upgrade --id joalvm.phpv",
+		},
 	}
 
 	for _, tc := range tests {
