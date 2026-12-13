@@ -51,7 +51,7 @@
 | VC++ links | `internal/versions/vc_runtime.go` | The ordered links for the runtime a build needs. |
 | Wiring | `internal/app/app.go` | `Deps` carries the sources; `cmd/phpv` leaves them empty for production. |
 
-### [ ] Task 1: One file from many sources
+### [x] Task 1: One file from many sources
 
 - **Goal:** a caller downloads one file from the first URL of a list that serves it whole and with its SHA-256, and learns which URL that was.
 - **Delivery:**

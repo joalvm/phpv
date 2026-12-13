@@ -2,6 +2,7 @@ package download
 
 import (
 	"errors"
+	"net/http"
 	"strconv"
 )
 
@@ -10,6 +11,10 @@ var (
 	errNoHeaders = errors.New("no response headers before the header timeout")
 	errSilent    = errors.New("the body stayed silent past the silence timeout")
 )
+
+// ErrInsecureRedirect reports a redirect from an https URL to an http
+// one. It is never retried, and phpv never follows it.
+var ErrInsecureRedirect = errors.New("a redirect from https to http")
 
 // StatusError reports a response whose status is not 200 OK. A 5xx or a
 // 429 was retried first; any other status was not.
@@ -21,6 +26,12 @@ type StatusError struct {
 // Error names the URL and its status.
 func (e *StatusError) Error() string {
 	return "get " + e.URL + ": status " + strconv.Itoa(e.Code)
+}
+
+// NotFound reports whether the server answered 404 Not Found, the status
+// of a file that is not there.
+func (e *StatusError) NotFound() bool {
+	return e.Code == http.StatusNotFound
 }
 
 // ChecksumError reports a download whose SHA-256 is not the expected one.
@@ -60,4 +71,35 @@ func (e *ReplaceError) Error() string {
 // Unwrap returns the error of the rename.
 func (e *ReplaceError) Unwrap() error {
 	return e.Err
+}
+
+// SourceFailure is the error of one URL of FileFrom.
+type SourceFailure struct {
+	URL string
+	Err error
+}
+
+// SourcesError reports a file that no URL of FileFrom gave whole and with
+// its sum. Failures holds the error of each URL, in the order they were
+// tried.
+type SourcesError struct {
+	Failures []SourceFailure
+}
+
+// Error names how many URLs failed, and the last one with its error.
+func (e *SourcesError) Error() string {
+	last := e.Failures[len(e.Failures)-1]
+
+	return "download from " + strconv.Itoa(len(e.Failures)) + " sources, the last " + last.URL + ": " + last.Err.Error()
+}
+
+// Unwrap returns the error of every URL, so errors.As finds the
+// *ChecksumError or the *StatusError of any of them.
+func (e *SourcesError) Unwrap() []error {
+	errs := make([]error, len(e.Failures))
+	for i, failure := range e.Failures {
+		errs[i] = failure.Err
+	}
+
+	return errs
 }

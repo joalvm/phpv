@@ -49,7 +49,7 @@ func (c *Client) attempt(req *http.Request, address string, consume func(io.Read
 
 	resp, err := c.send(req.WithContext(ctx), address, cancel)
 	if err != nil {
-		return req.Context().Err() == nil, err
+		return req.Context().Err() == nil && !errors.Is(err, ErrInsecureRedirect), err
 	}
 
 	defer closeInto(&err, resp.Body)
