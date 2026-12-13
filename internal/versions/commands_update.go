@@ -19,7 +19,7 @@ func (c commands) update() *cobra.Command {
 		Long:  c.texts.Text("versions.update_long"),
 		Args:  optionalVersion,
 		RunE: c.run(func(ctx context.Context, s *Service, args []string) error {
-			opts := updateOptions{force: force, downloading: c.announceDownload, offerRuntime: c.proposeVCRuntime(s)}
+			opts := updateOptions{force: force, downloading: c.announceSource, offerRuntime: c.proposeVCRuntime(s)}
 			if len(args) == 1 {
 				opts.minor = args[0]
 			}

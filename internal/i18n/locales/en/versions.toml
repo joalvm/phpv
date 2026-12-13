@@ -42,6 +42,8 @@ use_other_first = "The first php.exe in the PATH is not the active one: it is in
 # %s is the URL of the build, or of the installer of the VC++ runtime,
 # that phpv downloads.
 install_download = "Downloading %s."
+# %s is the URL that failed. The next line names the source phpv tries.
+download_next = "%s failed; trying the next source."
 # The first %s is the installed patch, like 8.5.13, and the second the
 # folder of the version.
 install_done = "Installed PHP %s in %s."
@@ -140,6 +142,13 @@ current_not_junction_hint = "Move that folder out of the phpv folder, then run t
 # %s is the URL that phpv could not download.
 download_failed = "could not download %s"
 download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
+# %s is the list of the URLs that phpv tried, in order.
+download_failed_sources_hint = "phpv tried %s. Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
+
+# %s is the URL of the SPDX document that gives the checksum of an
+# archived build.
+checksum_source = "could not read the checksum of the build in %s"
+checksum_source_hint = "phpv cannot check that build now, so it did not download it. Try again later"
 
 # %s is the lock file inside the phpv folder.
 locked = "another phpv holds the lock %s"

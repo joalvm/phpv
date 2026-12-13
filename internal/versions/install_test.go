@@ -77,10 +77,10 @@ func installer(h home.Home, server *phpbuildtest.Server) *Service {
 }
 
 // noDownload is the downloading of an install that must download nothing.
-func noDownload(t *testing.T) func(string) error {
+func noDownload(t *testing.T) func(string, string) error {
 	t.Helper()
 
-	return func(url string) error {
+	return func(url, _ string) error {
 		t.Errorf("install downloads %s, want no download", url)
 
 		return nil
@@ -94,7 +94,7 @@ func installOK(t *testing.T, s *Service, minor string) (installResult, []string)
 
 	var urls []string
 
-	result, err := s.install(t.Context(), minor, func(url string) error {
+	result, err := s.install(t.Context(), minor, func(url, _ string) error {
 		urls = append(urls, url)
 
 		return nil
@@ -167,7 +167,7 @@ func TestInstall_FirstVersionGetsTheGlobalLayerItsPHPIniAndCurrent(t *testing.T)
 
 	dir := filepath.Join(h.VersionsDir(), "8.5")
 	want := installResult{
-		Minor: "8.5", Patch: "8.5.13", Path: dir, Active: true,
+		Minor: "8.5", Patch: "8.5.13", Path: dir, Active: true, Source: server.URL + build.Path(),
 		Notices: []notice{{Code: noticeMissingDLL, Extension: "intl"}}, activated: true,
 
 		// The runtime was checked on the staged php.exe, before its folder
@@ -333,7 +333,7 @@ func TestInstall_LeavesNothingWhenTheDownloadFails(t *testing.T) {
 			server := phpbuildtest.NewServer(t, build)
 			server.Fail(build.Path(), tc.failure)
 
-			_, err := installer(h, server).install(t.Context(), "8.5", func(string) error { return nil }, noOffer(t))
+			_, err := installer(h, server).install(t.Context(), "8.5", func(string, string) error { return nil }, noOffer(t))
 			if !tc.match(err, server.URL+build.Path()) {
 				t.Errorf("install(8.5) of a download that fails as %s error = %v", tc.name, err)
 			}
@@ -382,7 +382,7 @@ func TestInstall_LeavesNothingWhenTheBuildFailsItsChecks(t *testing.T) {
 				writeLayer(t, h, "8.5", tc.layer)
 			}
 
-			_, err := installer(h, phpbuildtest.NewServer(t, tc.build)).install(t.Context(), "8.5", func(string) error { return nil }, noOffer(t))
+			_, err := installer(h, phpbuildtest.NewServer(t, tc.build)).install(t.Context(), "8.5", func(string, string) error { return nil }, noOffer(t))
 			if !tc.match(err) {
 				t.Errorf("install(8.5) of a build that fails as %s error = %v", tc.name, err)
 			}
@@ -542,7 +542,7 @@ func TestInstall_StopsWhenItCannotTellWhatItDownloads(t *testing.T) {
 	closed := errors.New("stderr is closed")
 
 	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))
-	if _, err := installer(h, server).install(t.Context(), "8.5", func(string) error { return closed }, noOffer(t)); !errors.Is(err, closed) {
+	if _, err := installer(h, server).install(t.Context(), "8.5", func(string, string) error { return closed }, noOffer(t)); !errors.Is(err, closed) {
 		t.Errorf("install(8.5) whose download line fails error = %v, want %v", err, closed)
 	}
 

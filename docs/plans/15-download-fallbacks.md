@@ -151,7 +151,7 @@ contains internal/phpbuild/spdx.go "ChecksumSourceError"
 contains internal/phpbuild/spdx.go "packageFileName"
 ```
 
-### [ ] Task 4: Install and update through the sources
+### [x] Task 4: Install and update through the sources
 
 - **Goal:** `phpv install` and `phpv update` survive the outage of `downloads.php.net`, say which source they use, and report the one that served each build.
 - **Delivery:**

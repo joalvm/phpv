@@ -146,8 +146,8 @@ func servedWorse(a, b vcRuntimeResult) bool {
 // the URL of the installer first, and stops on its error. What goes wrong
 // with the installer is the outcome, never an error: what a runtime that
 // is still lacking means is for the caller to say.
-func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, downloading func(url string) error) (vcRuntimeResult, error) {
-	if err := downloading(s.vcRuntimeURL); err != nil {
+func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, downloading announcer) (vcRuntimeResult, error) {
+	if err := downloading(s.vcRuntimeURL, ""); err != nil {
 		return vcRuntimeResult{}, err
 	}
 

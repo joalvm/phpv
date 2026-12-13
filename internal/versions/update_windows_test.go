@@ -57,7 +57,7 @@ func TestUpdate_PutsTheOldPatchBackWhenTheNewOneCannotTakeItsPlace(t *testing.T)
 
 	// A terminal opens in the staging folder while the build downloads, so
 	// the staging folder cannot be renamed into place.
-	_, err := s.update(t.Context(), updateOptions{minor: "8.5", downloading: func(string) error {
+	_, err := s.update(t.Context(), updateOptions{minor: "8.5", downloading: func(string, string) error {
 		openTerminal(t, filepath.Join(h.VersionsDir(), ".tmp-8.5"))
 
 		return nil

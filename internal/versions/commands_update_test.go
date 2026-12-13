@@ -51,13 +51,16 @@ func TestCommands_UpdateOfAPatchThatCannotBeReadNamesItsMinorVersionOnce(t *test
 func TestCommands_UpdateAsJSONPrintsOneDocument(t *testing.T) {
 	t.Parallel()
 
-	h, _, server := outdatedFolder(t, latestBuilds(t)...)
+	builds := latestBuilds(t)
+	h, _, server := outdatedFolder(t, builds...)
 
 	got := runCommand(t, i18n.English, installService(h, server), "update", "--json")
 	want := map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "updated", "reason": "", "notices": []any{}, "aside_later": ""},
-			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "reason": "", "notices": []any{}, "aside_later": ""},
+			map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "updated", "reason": "", "notices": []any{}, "aside_later": "",
+				"source": server.URL + builds[0].Path()},
+			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "reason": "", "notices": []any{}, "aside_later": "",
+				"source": server.URL + builds[1].Path()},
 		},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""},
 		"composer":   map[string]any{"outcome": "absent", "from": "", "to": ""},
@@ -93,7 +96,10 @@ func TestCommands_UpdateTellsWhatEachNewBuildSkips(t *testing.T) {
 
 	got = runCommand(t, i18n.English, installService(h, server), "update", "8.5", "--json")
 	intl := []any{map[string]any{"code": "missing_dll", "extension": "intl"}}
-	versions := []any{map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "reason": "", "notices": intl, "aside_later": ""}}
+	versions := []any{map[string]any{
+		"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "reason": "", "notices": intl, "aside_later": "",
+		"source": server.URL + builds[1].Path(),
+	}}
 
 	document, _ := decodeJSON(t, got).(map[string]any)
 	if diff := cmp.Diff(versions, document["versions"]); diff != "" || got.code != 0 || got.stderr != "" {
@@ -160,8 +166,10 @@ func TestCommands_UpdateKeepsThePatchOfEveryVersionWhoseNewBuildNeedsARuntimeTha
 
 	json := runInTerminal(t, i18n.English, typed("n\n"), service, "update", "--json")
 	versions := []any{
-		map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "kept", "reason": "vc_runtime_missing", "notices": []any{}, "aside_later": ""},
-		map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "kept", "reason": "vc_runtime_missing", "notices": []any{}, "aside_later": ""},
+		map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "kept", "reason": "vc_runtime_missing", "notices": []any{}, "aside_later": "",
+			"source": m.server.URL + builds[0].Path()},
+		map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "kept", "reason": "vc_runtime_missing", "notices": []any{}, "aside_later": "",
+			"source": m.server.URL + builds[1].Path()},
 	}
 	vc := map[string]any{"needed": "14.50", "installed": "14.44", "enough": false, "outcome": "refused"}
 
@@ -314,7 +322,7 @@ func updateFailures() []failure {
 		{name: "update_edited", args: []string{"update"}, service: outdated(0, "", true), code: "php_ini_edited", exit: 1},
 		{name: "update_server_error", args: []string{"update"}, service: outdated(phpbuildtest.ServerError, "", false), code: "download_failed", exit: 1},
 		{name: "update_wrong_checksum", args: []string{"update"}, service: outdated(phpbuildtest.WrongChecksum, "", false),
-			code: "checksum_mismatch", exit: 1},
+			code: "download_failed", exit: 1},
 		{name: "update_php_does_not_start", args: []string{"update"}, service: outdated(0, "phpv_test.startup_error = broken on purpose\n", false),
 			code: "php_startup_failed", exit: 1},
 		{name: "update_locked", args: []string{"update"}, service: lockedFolder, code: "locked", exit: 1},

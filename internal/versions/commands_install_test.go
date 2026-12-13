@@ -90,16 +90,17 @@ func TestCommands_InstallAsJSONHoldsTheNoticesAndPrintsNothingElse(t *testing.T)
 	t.Parallel()
 
 	h := newFolder(t, nil)
-	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))
+	build := fakeBuild(t, "8.5.13", "", commonDLLs())
+	server := phpbuildtest.NewServer(t, build)
 	service := installService(h, server)
 	dir := filepath.Join(h.VersionsDir(), "8.5")
 	enough := map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""}
 	refused := map[string]any{"outcome": "refused", "version": ""}
 
 	results := []map[string]any{
-		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": false, "active": true,
+		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": false, "active": true, "source": server.URL + build.Path(),
 			"notices": []any{map[string]any{"code": "missing_dll", "extension": "intl"}}, "vc_runtime": enough, "composer": refused},
-		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": true, "active": true, "notices": []any{}, "vc_runtime": enough, "composer": refused},
+		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": true, "active": true, "source": "", "notices": []any{}, "vc_runtime": enough, "composer": refused},
 	}
 
 	for _, want := range results {
@@ -365,7 +366,7 @@ func installFailures() []failure {
 		{name: "install_no_build", args: []string{"install", "8.6"}, service: failingBuild("", "", 0), code: "build_not_found", exit: 1},
 		{name: "install_server_error", args: install, service: failingBuild("", "", phpbuildtest.ServerError), code: "download_failed", exit: 1},
 		{name: "install_cut_download", args: install, service: failingBuild("", "", phpbuildtest.CutBody), code: "download_failed", exit: 1},
-		{name: "install_wrong_checksum", args: install, service: failingBuild("", "", phpbuildtest.WrongChecksum), code: "checksum_mismatch", exit: 1},
+		{name: "install_wrong_checksum", args: install, service: failingBuild("", "", phpbuildtest.WrongChecksum), code: "download_failed", exit: 1},
 		{name: "install_php_does_not_start", args: install, service: failingBuild("phpv_test.startup_error = broken on purpose\n", "", 0),
 			code: "php_startup_failed", exit: 1},
 		{name: "install_missing_dll", args: install, service: failingBuild("", "[extensions]\nxdebug = true\n", 0), code: "missing_dll", exit: 1},

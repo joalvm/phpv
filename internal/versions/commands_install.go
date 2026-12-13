@@ -15,7 +15,7 @@ func (c commands) install() *cobra.Command {
 		Long:  c.texts.Text("versions.install_long"),
 		Args:  oneVersion,
 		RunE: c.run(func(ctx context.Context, s *Service, args []string) error {
-			result, err := s.install(ctx, args[0], c.announceDownload, c.proposeVCRuntime(s))
+			result, err := s.install(ctx, args[0], c.announceSource, c.proposeVCRuntime(s))
 			if err != nil {
 				return err
 			}
@@ -48,6 +48,19 @@ func (c commands) install() *cobra.Command {
 // download starts.
 func (c commands) announceDownload(url string) error {
 	return c.out.Warn(c.texts.Text("versions.install_download", url))
+}
+
+// announceSource tells on stderr which URL phpv downloads, before the
+// download starts. When the URL before it failed, it first says so, and
+// that phpv tries the next source.
+func (c commands) announceSource(url, failed string) error {
+	if failed != "" {
+		if err := c.out.Warn(c.texts.Text("versions.download_next", failed)); err != nil {
+			return err
+		}
+	}
+
+	return c.announceDownload(url)
 }
 
 // warnInstalled tells on stderr the notices of an install, and that a real

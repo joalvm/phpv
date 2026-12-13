@@ -91,13 +91,24 @@ type store struct {
 	// the first request, so requests read it without the lock.
 	files map[string][]byte
 
-	// mu guards failures, which requests read while the test writes it.
+	// mu guards failures, which requests read while the test writes it,
+	// and asked, which requests write while the test reads it.
 	mu       sync.Mutex
 	failures map[string]Failure
+	asked    map[string]int
 }
 
 func newStore() store {
-	return store{files: map[string][]byte{}, failures: map[string]Failure{}}
+	return store{files: map[string][]byte{}, failures: map[string]Failure{}, asked: map[string]int{}}
+}
+
+// Asked returns how many requests path got, found or not. path is as for
+// Fail.
+func (s *store) Asked(path string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.asked[path]
 }
 
 // Server is a fake downloads.php.net. It closes when its test ends.
@@ -214,6 +225,10 @@ func (s *Server) sums(names []string) []byte {
 
 // serve answers a request of path with its body, failed as Fail asked.
 func (s *store) serve(w http.ResponseWriter, r *http.Request, path string) {
+	s.mu.Lock()
+	s.asked[path]++
+	s.mu.Unlock()
+
 	data, found := s.files[path]
 	if !found {
 		http.NotFound(w, r)

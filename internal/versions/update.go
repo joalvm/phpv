@@ -49,9 +49,9 @@ type updateOptions struct {
 	// force overwrites a php.ini edited by hand.
 	force bool
 
-	// downloading is called with the URL of each build before its
-	// download, and stops the update on its error.
-	downloading func(url string) error
+	// downloading is called before each URL that a build is downloaded
+	// from, and stops the update on its error.
+	downloading announcer
 
 	// offerRuntime is called when the VC++ runtime of Windows does not
 	// serve a staged build, before anything starts it, and at most once
@@ -97,6 +97,10 @@ type versionUpdate struct {
 	// Notices are the extensions that the global layer turns on and the
 	// new build lacks. Never nil, so JSON prints none as an empty array.
 	Notices []notice `json:"notices"`
+
+	// Source is the URL that served the build, and empty for a version
+	// that downloaded nothing.
+	Source string `json:"source"`
 
 	// AsideLater is the folder of the old patch when a program still runs
 	// from it, so a later run removes it, and empty otherwise.
@@ -300,13 +304,17 @@ func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opt
 // build after the offer, or when Windows does not let phpv set the old
 // folder aside, it removes the staging folder and the version keeps its
 // patch.
-func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downloading func(url string) error, runtimes *updateRuntime) (versionUpdate, error) {
+func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downloading announcer, runtimes *updateRuntime) (versionUpdate, error) {
 	done := update.versionUpdate
 
-	staging, vc, err := s.stageServed(ctx, update.Minor, update.build, downloading, runtimes.offerOnce)
+	tracked, source := trackSource(downloading)
+
+	staging, vc, err := s.stageServed(ctx, update.Minor, update.build, tracked, runtimes.offerOnce)
 	if err != nil {
 		return versionUpdate{}, err
 	}
+
+	done.Source = *source
 
 	runtimes.note(vc)
 

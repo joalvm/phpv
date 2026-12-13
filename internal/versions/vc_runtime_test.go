@@ -263,7 +263,7 @@ func installRuntimeOf85(t *testing.T, s *Service) (vcRuntimeResult, []string) {
 
 	var announced []string
 
-	got, err := s.installVCRuntime(t.Context(), vc, func(url string) error {
+	got, err := s.installVCRuntime(t.Context(), vc, func(url, _ string) error {
 		announced = append(announced, url)
 
 		return nil
@@ -312,7 +312,7 @@ func TestInstallVCRuntime_ReturnsACheckThatFailsAfterTheInstaller(t *testing.T) 
 		t.Fatalf("vcRuntimeOf(8.5) error = %v", err)
 	}
 
-	if got, err := s.installVCRuntime(t.Context(), vc, func(string) error { return nil }); !errors.Is(err, broken) {
+	if got, err := s.installVCRuntime(t.Context(), vc, func(string, string) error { return nil }); !errors.Is(err, broken) {
 		t.Errorf("installVCRuntime with a runtime that cannot be read after the installer = %+v, %v, want %v", got, err, broken)
 	}
 
@@ -327,7 +327,7 @@ func TestInstallVCRuntime_StopsWhenTheAnnouncementFails(t *testing.T) {
 	s := New(newFolder(t, nil), w.options(url))
 	closed := errors.New("stderr is closed")
 
-	_, err := s.installVCRuntime(t.Context(), vcRuntimeResult{minor: "8.5"}, func(string) error { return closed })
+	_, err := s.installVCRuntime(t.Context(), vcRuntimeResult{minor: "8.5"}, func(string, string) error { return closed })
 	if !errors.Is(err, closed) || sent.Load() != 0 || len(w.runs) != 0 {
 		t.Errorf("installVCRuntime with a failing announcement = %v, %d downloads, %d runs, want %v and nothing done",
 			err, sent.Load(), len(w.runs), closed)

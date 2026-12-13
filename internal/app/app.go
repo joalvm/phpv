@@ -110,9 +110,9 @@ type Deps struct {
 	// test runs the real installer of the VC++ runtime.
 	RunElevated func(path string, args []string) (int, error)
 
-	// DownloadsURL is the base URL of the PHP builds. Empty means
-	// downloads.php.net; a test gives its fake server.
-	DownloadsURL string
+	// Sources says where the index and the PHP builds come from. Zero
+	// means phpbuild.DefaultSources; a test gives its fake servers.
+	Sources phpbuild.Sources
 
 	// VCRuntimeURL is the URL of the installer of the VC++ runtime. Empty
 	// means Microsoft's; a test gives its fake server.
@@ -270,7 +270,7 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			VerifySignature: deps.VerifySignature,
 			RunElevated:     deps.RunElevated,
 			Client:          client,
-			Sources:         phpbuild.Sources{Downloads: deps.DownloadsURL},
+			Sources:         deps.Sources,
 			VCRuntimeURL:    deps.VCRuntimeURL,
 			SearchPath:      deps.Getenv("PATH"),
 			Composer:        composer.New(h, client, deps.ComposerURL),
