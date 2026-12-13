@@ -1,0 +1,1 @@
+phpv was installed with WinGet. Update it with: winget upgrade --id joalvm.phpv

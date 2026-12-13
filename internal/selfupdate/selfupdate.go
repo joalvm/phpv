@@ -1,9 +1,9 @@
 // Package selfupdate brings phpv to the newest release with phpv
 // self-update. It reads checksums.txt of the latest release, downloads the
 // zip of this machine's architecture, checks it against that file, and puts
-// the phpv.exe it holds in place of the running one. A phpv that Scoop
-// installed is left to Scoop, and the Composer launcher is refreshed from
-// the new phpv.exe. Its use cases never print: commands.go turns their
+// the phpv.exe it holds in place of the running one. A phpv that Scoop or
+// WinGet installed is left to it, and the Composer launcher is refreshed
+// from the new phpv.exe. Its use cases never print: commands.go turns their
 // results and errors into what the user reads.
 package selfupdate
 
@@ -18,6 +18,7 @@ import (
 	"github.com/joalvm/phpv/internal/buildinfo"
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // Options is what a Service takes from the program that runs phpv.
@@ -39,26 +40,34 @@ type Options struct {
 	// Composer refreshes the launcher of Composer once phpv is updated. Nil
 	// means no phpv folder is known, so no launcher lies there to refresh.
 	Composer *composer.Service
+
+	// UninstallKey is the registry key, below HKEY_CURRENT_USER and below
+	// HKEY_LOCAL_MACHINE, where Windows lists installed programs and WinGet
+	// the packages it installed: platform.UninstallKey in production, a
+	// throwaway key in tests.
+	UninstallKey string
 }
 
 // Service runs the update of one phpv.
 type Service struct {
-	client      *download.Client
-	exe         string
-	version     string
-	releasesURL string
-	composer    *composer.Service
+	client       *download.Client
+	exe          string
+	version      string
+	releasesURL  string
+	composer     *composer.Service
+	uninstallKey string
 }
 
 // New returns the Service that updates the phpv of opts, and downloads
 // through client.
 func New(client *download.Client, opts Options) *Service {
 	return &Service{
-		client:      client,
-		exe:         opts.Executable,
-		version:     opts.Version,
-		releasesURL: strings.TrimSuffix(opts.ReleasesURL, "/"),
-		composer:    opts.Composer,
+		client:       client,
+		exe:          opts.Executable,
+		version:      opts.Version,
+		releasesURL:  strings.TrimSuffix(opts.ReleasesURL, "/"),
+		composer:     opts.Composer,
+		uninstallKey: opts.UninstallKey,
 	}
 }
 
@@ -67,12 +76,15 @@ type Result struct {
 	// Scoop is true when Scoop installed phpv, so nothing was downloaded.
 	Scoop bool `json:"scoop"`
 
+	// WinGet is true when WinGet installed phpv, so nothing was downloaded.
+	WinGet bool `json:"winget"`
+
 	// Current is the version of the phpv that ran the command, as it was
 	// before the update.
 	Current string `json:"current"`
 
-	// Latest is the version of the latest release, and nil when Scoop
-	// installed phpv, which makes no request to read it.
+	// Latest is the version of the latest release, and nil when Scoop or
+	// WinGet installed phpv, which makes no request to read it.
 	Latest *string `json:"latest"`
 
 	// Updated is true when the new phpv.exe is in place.
@@ -89,20 +101,24 @@ type Result struct {
 	// launcherErr is why no launcher was copied after an update, when the
 	// copy failed; the update is done all the same.
 	launcherErr error
+
+	// wingetPackage is the identifier of the WinGet package that installed
+	// phpv, like joalvm.phpv, which the line that names the upgrade holds.
+	wingetPackage string
 }
 
-// Run updates the running phpv to the latest release. A phpv that Scoop
-// installed is left alone, and so is one that is the newest release. Until
+// Run updates the running phpv to the latest release. A phpv that Scoop or
+// WinGet installed is left alone, and so is one that is the newest release. Until
 // the new phpv.exe is in place, a failure leaves the old one where it was
 // and leaves no temporary file. After it, a launcher that cannot be copied
 // does not fail the update: Result says so.
 func (s *Service) Run(ctx context.Context) (Result, error) {
-	if s.exe == "" || s.releasesURL == "" {
+	if !s.complete() {
 		return Result{}, errIncomplete
 	}
 
-	if installedByScoop(s.exe) {
-		return Result{Scoop: true, Current: s.version}, nil
+	if result, managed, err := s.managed(); managed || err != nil {
+		return result, err
 	}
 
 	if !buildinfo.IsRelease(s.version) {
@@ -131,6 +147,34 @@ func (s *Service) Run(ctx context.Context) (Result, error) {
 	s.refreshLauncher(&result)
 
 	return result, nil
+}
+
+// complete reports whether the Service has what only the program that runs
+// phpv can give it.
+func (s *Service) complete() bool {
+	return s.exe != "" && s.releasesURL != "" && s.uninstallKey != ""
+}
+
+// managed returns the result of a phpv that a package manager installed,
+// Scoop or WinGet, and false for any other phpv. Such a phpv is left to its
+// package manager, which keeps track of the file it installed: WinGet
+// refuses to upgrade a phpv.exe whose SHA-256 is no longer the one it
+// installed.
+func (s *Service) managed() (Result, bool, error) {
+	if installedByScoop(s.exe) {
+		return Result{Scoop: true, Current: s.version}, true, nil
+	}
+
+	pkg, err := platform.NewWinGetPackages(s.uninstallKey).Of(s.exe)
+	if err != nil {
+		return Result{}, false, fmt.Errorf("find the WinGet package of %s: %w", s.exe, err)
+	}
+
+	if pkg == "" {
+		return Result{}, false, nil
+	}
+
+	return Result{WinGet: true, Current: s.version, wingetPackage: pkg}, true, nil
 }
 
 // refreshLauncher copies the phpv.exe that is now in place as the launcher

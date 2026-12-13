@@ -94,6 +94,8 @@ func (c commands) text(result Result) string {
 	switch {
 	case result.Scoop:
 		return c.texts.Text("selfupdate.scoop")
+	case result.WinGet:
+		return c.texts.Text("selfupdate.winget", result.wingetPackage)
 	case !result.Updated:
 		return c.texts.Text("selfupdate.newest", result.Current)
 	}

@@ -6,10 +6,10 @@ import (
 )
 
 // errIncomplete reports a Service that lacks what only the program that
-// runs phpv can give it: the path of the running binary and the URL of the
-// releases. It is a mistake of the program, never of the user, so no table
-// maps it.
-var errIncomplete = errors.New("self-update needs the path of the running phpv and the URL of its releases")
+// runs phpv can give it: the path of the running binary, the URL of the
+// releases and the registry key of installed programs. It is a mistake of
+// the program, never of the user, so no table maps it.
+var errIncomplete = errors.New("self-update needs the path of the running phpv, the URL of its releases and the registry key of installed programs")
 
 // notAReleaseError reports a running phpv whose version is no release, like
 // (devel) or a pseudo-version, so it cannot tell which release is newer.
