@@ -55,7 +55,7 @@ Open a new terminal, and `php -v` and `composer -V` run PHP 8.5. No Scoop? See [
 
 **Versions**
 
-- **Official builds only.** The NTS x64 builds that the PHP project publishes on [downloads.php.net](https://downloads.php.net/~windows/releases/), checked against their SHA-256 before they touch your disk.
+- **Official builds only.** The NTS x64 builds that the PHP project publishes on [downloads.php.net](https://downloads.php.net/~windows/releases/), checked against their SHA-256 before they touch your disk. When that host is down, phpv reads the index from www.php.net and takes the same zip from the next source, a mirror included, still checked against the official SHA-256.
 - **One switch, everywhere.** `phpv use 8.4` changes PHP for every open terminal, your IDE and Composer at once, through one stable path.
 - **Painless updates.** `phpv update` installs the newest patch in the same folder, so no path in your IDE or scripts ever changes.
 - **The Visual C++ runtime, handled.** phpv checks the runtime each build needs, and offers Microsoft's installer, signed and verified, when it is missing.
@@ -76,7 +76,7 @@ Open a new terminal, and `php -v` and `composer -V` run PHP 8.5. No Scoop? See [
 
 - **Verified downloads.** PHP builds, Composer and phpv itself are checked against SHA-256 checksums from their publisher.
 - **Signed releases.** Each release's `checksums.txt` is signed with [Sigstore](https://www.sigstore.dev/), from the workflow that built it. See [Verify a release](#verify-a-release).
-- **No telemetry.** phpv contacts downloads.php.net, getcomposer.org, Microsoft's download links and GitHub only, and only when a command needs them.
+- **No telemetry.** phpv contacts downloads.php.net and www.php.net, getcomposer.org, Microsoft's download links, GitHub, and the [php-builder-windows](https://github.com/shivammathur/php-builder-windows) mirrors on GitHub and Cloudsmith when the official host fails, and only when a command needs them.
 - **Your language.** Every message, in English and Spanish, chosen from your system.
 - **Scriptable.** Every command takes `--json`, with stable error codes.
 

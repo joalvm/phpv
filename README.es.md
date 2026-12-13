@@ -55,7 +55,7 @@ Abre una terminal nueva, y `php -v` y `composer -V` corren PHP 8.5. ¿Sin Scoop?
 
 **Versiones**
 
-- **Solo compilaciones oficiales.** Las NTS x64 que el proyecto PHP publica en [downloads.php.net](https://downloads.php.net/~windows/releases/), comprobadas contra su SHA-256 antes de tocar tu disco.
+- **Solo compilaciones oficiales.** Las NTS x64 que el proyecto PHP publica en [downloads.php.net](https://downloads.php.net/~windows/releases/), comprobadas contra su SHA-256 antes de tocar tu disco. Si ese host cae, phpv lee el índice de www.php.net y toma el mismo zip de la siguiente fuente, un espejo incluido, siempre comprobado contra el SHA-256 oficial.
 - **Un cambio, en todas partes.** `phpv use 8.4` cambia PHP en cada terminal abierta, en tu IDE y en Composer a la vez, a través de una ruta que no cambia.
 - **Actualizaciones sin dolor.** `phpv update` instala el parche más nuevo en la misma carpeta, así que ninguna ruta de tu IDE o tus scripts cambia.
 - **El runtime de Visual C++, resuelto.** phpv revisa el runtime que necesita cada compilación y ofrece el instalador de Microsoft, firmado y verificado, cuando falta.
@@ -76,7 +76,7 @@ Abre una terminal nueva, y `php -v` y `composer -V` corren PHP 8.5. ¿Sin Scoop?
 
 - **Descargas verificadas.** Las compilaciones de PHP, Composer y el propio phpv se comprueban contra los SHA-256 de quien los publica.
 - **Releases firmados.** El `checksums.txt` de cada release va firmado con [Sigstore](https://www.sigstore.dev/), desde el workflow que lo construyó. Mira [Verificar un release](#verificar-un-release).
-- **Sin telemetría.** phpv solo contacta downloads.php.net, getcomposer.org, los enlaces de descarga de Microsoft y GitHub, y solo cuando un comando lo necesita.
+- **Sin telemetría.** phpv solo contacta downloads.php.net y www.php.net, getcomposer.org, los enlaces de descarga de Microsoft, GitHub y, si el host oficial falla, los espejos de [php-builder-windows](https://github.com/shivammathur/php-builder-windows) en GitHub y Cloudsmith, y solo cuando un comando lo necesita.
 - **Tu idioma.** Cada mensaje, en español e inglés, según tu sistema.
 - **Para scripts.** Cada comando acepta `--json`, con códigos de error estables.
 
