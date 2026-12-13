@@ -124,7 +124,7 @@ contains internal/phpbuild/sources.go "shivammathur/php-builder-windows"
 matches internal/phpbuild/fetch.go /func Fetch\(ctx context\.Context, client texter, src Sources\)/
 ```
 
-### [ ] Task 3: The checksum of an archived build
+### [x] Task 3: The checksum of an archived build
 
 - **Goal:** a build of `archives/` without a line in `sha256sum.txt` gets the SHA-256 of its SPDX document, when it has one, before its download.
 - **Delivery:**
