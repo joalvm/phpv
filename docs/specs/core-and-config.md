@@ -145,7 +145,7 @@ Each user-facing capability owns one package, with its use cases, its commands a
 
 ### D13. Contributions under a CLA, and the name under TRADEMARKS.md
 
-Decided on 2026-12-09. Every contributor signs the CLA in `CLA.md` once, through CLA Assistant, before their first pull request is merged. CLA Assistant is linked after the first release; until then, the owner merges no pull request from another author. `TRADEMARKS.md` says what others may do with the name "phpv".
+Decided on 2026-12-09. Every contributor signs the CLA in `CLA.md` once, through CLA Assistant, before their first pull request is merged. CLA Assistant, at cla-assistant.io, reads the agreement from the public gist `joalvm/f4ebb6b0f78764db493daff91bf0f3d9`, which holds the same text as `CLA.md`, and a contributor signs with their GitHub account. It leaves out the owner, `dependabot[bot]` and `github-actions[bot]`. Its check, `license/cla`, is not required by the ruleset of `main`, so an outage of CLA Assistant blocks no merge: the owner merges a pull request from another author only when that check is green. A change to `CLA.md` changes the gist in the same step, and CLA Assistant then asks every contributor to sign the new text. `TRADEMARKS.md` says what others may do with the name "phpv".
 
 - **Why:** the CLA leaves contributors their copyright and gives the owner a license to use each contribution under any terms, so the project can change its license without asking every past contributor. Section 6 of Apache-2.0 says only that the license grants no rights to the name; `TRADEMARKS.md` says what a fork may and may not do with it.
 - **Discarded:** the DCO. It certifies where the code comes from, but gives no right to relicense it.

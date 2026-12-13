@@ -235,7 +235,7 @@ Después borra la carpeta de phpv (`%LOCALAPPDATA%\phpv` por defecto), quita sus
 
 ## Contribuir
 
-Los issues y los pull requests son bienvenidos. Tu primer pull request te pide firmar el [CLA](CLA.md), una sola vez: conservas el copyright de tu trabajo, y el proyecto puede cambiar su licencia más adelante. Quien contribuye, persona o agente, empieza por [AGENTS.md](AGENTS.md), en inglés.
+Los issues y los pull requests son bienvenidos. Tu primer pull request te pide firmar el [CLA](CLA.md), una sola vez: conservas el copyright de tu trabajo, y el proyecto puede cambiar su licencia más adelante. Quien participa sigue el [Código de conducta](CODE_OF_CONDUCT.md). [CONTRIBUTING.md](CONTRIBUTING.md) dice qué necesita una contribución, y quien contribuye, persona o agente, empieza por [AGENTS.md](AGENTS.md); todos en inglés.
 
 ## Licencia
 

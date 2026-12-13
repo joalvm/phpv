@@ -235,7 +235,7 @@ Then delete phpv's folder (`%LOCALAPPDATA%\phpv` by default), remove its `bin` a
 
 ## Contributing
 
-Issues and pull requests are welcome. Your first pull request asks you to sign the [CLA](CLA.md), once: you keep the copyright of your work, and the project can change its license later. Contributors and coding agents start at [AGENTS.md](AGENTS.md).
+Issues and pull requests are welcome. Your first pull request asks you to sign the [CLA](CLA.md), once: you keep the copyright of your work, and the project can change its license later. Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md). [CONTRIBUTING.md](CONTRIBUTING.md) says what a contribution needs, and contributors and coding agents start at [AGENTS.md](AGENTS.md).
 
 ## License
 
