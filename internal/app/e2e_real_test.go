@@ -27,6 +27,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -496,8 +497,8 @@ func realPHPVIn(t *testing.T, root, downloadsURL, project string, tweaks ...func
 
 				return 0, errors.New("the real end-to-end tests never run a program as administrator")
 			},
-			DownloadsURL: downloadsURL,
-			Getwd:        func() (string, error) { return project, nil },
+			Sources: phpbuild.Sources{Downloads: downloadsURL},
+			Getwd:   func() (string, error) { return project, nil },
 		}
 
 		for _, tweak := range tweaks {
@@ -550,8 +551,13 @@ func installReal(t *testing.T, phpv func(args ...string) run, root, minor string
 		notices = append(notices, map[string]any{"code": "missing_dll", "extension": extension})
 	}
 
+	// The source is the zip of the patch, from whichever source served it.
+	if source, _ := got["source"].(string); !strings.Contains(source, "/php-"+patch+"-nts-Win32-") {
+		t.Errorf("phpv install %s --json gives the source %q, want the zip of %s", minor, source, patch)
+	}
+
 	want := map[string]any{
-		"minor": minor, "patch": patch, "path": filepath.Join(root, "versions", minor),
+		"minor": minor, "patch": patch, "path": filepath.Join(root, "versions", minor), "source": got["source"],
 		"already_installed": false, "active": active, "notices": notices, "vc_runtime": got["vc_runtime"],
 		"composer": map[string]any{"outcome": "refused", "version": ""},
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/app"
 	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -202,7 +203,7 @@ func (m machine) run(args ...string) run {
 		CheckVCRuntime:  windows.checkVCRuntime,
 		VerifySignature: windows.verifySignature,
 		RunElevated:     windows.runElevated,
-		DownloadsURL:    m.downloadsURL,
+		Sources:         fakeSources(m.downloadsURL),
 		ComposerURL:     m.composerURL,
 		ReleasesURL:     m.releasesURL,
 		Executable:      m.executable,
@@ -211,7 +212,7 @@ func (m machine) run(args ...string) run {
 		UninstallKey:    m.uninstallKey,
 		Broadcast:       m.broadcast,
 		Getwd:           func() (string, error) { return m.project, nil },
-		VCRuntimeURL:    windows.url,
+		VCRuntimeURLs:   []string{windows.url},
 		Download:        download.Options{Backoff: time.Millisecond},
 		BusyWait:        busyWait,
 	}
@@ -528,4 +529,16 @@ func TestVersions_WithoutAPhpvFolderSaysWhatToSet(t *testing.T) {
 		assertOutput(t, args, nowhere.in("es").run(args...), failed(1, "phpv: "+spanishMessage+". "+spanishHint+".\n"))
 		assertJSON(t, nowhere, args, 1, errorJSON("no_home", message, hint))
 	}
+}
+
+// fakeSources returns the sources of a fake downloads.php.net at
+// downloads: its listings and its releases.json, and no mirror, so no
+// run reaches a real host. Empty downloads means the sources of the
+// release.
+func fakeSources(downloads string) phpbuild.Sources {
+	if downloads == "" {
+		return phpbuild.Sources{}
+	}
+
+	return phpbuild.Sources{Downloads: downloads, ReleasesJSON: downloads + "releases/releases.json"}
 }

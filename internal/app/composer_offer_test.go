@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
@@ -70,10 +71,13 @@ func TestInstall_ComposerAnsweredNoIsLeftAloneAndAskedAgainNextTime(t *testing.T
 func TestInstall_YesInstallsComposerWithoutAskingAndAJSONResultSaysSo(t *testing.T) {
 	t.Parallel()
 
-	m, _, _ := firstInstallMachine(t)
+	m, _, phpLines := firstInstallMachine(t)
+
+	// The first line of phpLines announces the URL that serves the build.
+	source := strings.TrimPrefix(strings.SplitN(phpLines, ".\n", 2)[0], "Downloading ")
 
 	assertJSON(t, m, []string{"install", "8.5", "--yes"}, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "active": true,
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "active": true, "source": source,
 		"notices":    []any{map[string]any{"code": "missing_dll", "extension": "intl"}},
 		"vc_runtime": servedRuntime(),
 		"composer":   map[string]any{"outcome": "installed", "version": "2.11.4"},

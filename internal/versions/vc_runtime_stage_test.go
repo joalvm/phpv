@@ -11,6 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -42,7 +43,7 @@ func stageOf85(t *testing.T, s *Service, offer runtimeOffer) (stagedDir string, 
 		t.Fatalf("Find(8.5) error = %v", err)
 	}
 
-	staging, vc, err := s.stageServed(t.Context(), "8.5", build, func(string) error { return nil }, offer)
+	staging, vc, err := s.stageServed(t.Context(), "8.5", build, func(string, string) error { return nil }, offer)
 
 	return staging.Dir(), vc, err
 }
@@ -59,7 +60,7 @@ func stagingMachine(t *testing.T, w *fakeWindows) (home.Home, *Service) {
 	url, _ := installerServer(t)
 
 	opts := w.options(url)
-	opts.DownloadsURL = server.URL
+	opts.Sources = phpbuild.Sources{Downloads: server.URL}
 
 	return h, New(h, opts)
 }
@@ -70,7 +71,7 @@ func installerOffer(s *Service, offered *[]string) runtimeOffer {
 	return func(ctx context.Context, vc vcRuntimeResult) (vcRuntimeResult, error) {
 		*offered = append(*offered, vc.phpExe)
 
-		return s.installVCRuntime(ctx, vc, func(string) error { return nil })
+		return s.installVCRuntime(ctx, vc, func(string, string) error { return nil })
 	}
 }
 

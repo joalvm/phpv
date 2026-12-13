@@ -32,6 +32,10 @@ type installResult struct {
 
 	AlreadyInstalled bool `json:"already_installed"`
 
+	// Source is the URL that served the build, and empty for a version
+	// installed already.
+	Source string `json:"source"`
+
 	// Active reports that the version is the active one when install
 	// ends.
 	Active bool `json:"active"`
@@ -87,7 +91,7 @@ type notice struct {
 // runtime still does not serve it. A version installed already is not
 // downloaded again: install reports its patch, and still makes it active
 // when no version is.
-func (s *Service) install(ctx context.Context, minor string, downloading func(url string) error, offer runtimeOffer) (result installResult, err error) {
+func (s *Service) install(ctx context.Context, minor string, downloading announcer, offer runtimeOffer) (result installResult, err error) {
 	dir, err := s.home.VersionPath(minor)
 	if err != nil {
 		return installResult{}, err
@@ -124,7 +128,7 @@ func (s *Service) install(ctx context.Context, minor string, downloading func(ur
 // steps 3 to 5, says, or reports the patch of minor when it is installed
 // already. The first global layer comes with the first version only: a
 // global layer that the user removed later stays removed.
-func (s *Service) put(ctx context.Context, minor string, downloading func(url string) error, offer runtimeOffer) (installResult, error) {
+func (s *Service) put(ctx context.Context, minor string, downloading announcer, offer runtimeOffer) (installResult, error) {
 	installed, err := s.home.Installed()
 	if err != nil {
 		return installResult{}, err
@@ -150,12 +154,27 @@ func (s *Service) put(ctx context.Context, minor string, downloading func(url st
 		}
 	}
 
-	generated, vc, err := s.putBuild(ctx, minor, build, downloading, offer)
+	tracked, source := trackSource(downloading)
+
+	generated, vc, err := s.putBuild(ctx, minor, build, tracked, offer)
 	if err != nil {
 		return installResult{}, err
 	}
 
-	return installResult{Minor: minor, Patch: build.Version.String(), Notices: noticesOf(generated.Skipped), VCRuntime: vc}, nil
+	return installResult{Minor: minor, Patch: build.Version.String(), Source: *source, Notices: noticesOf(generated.Skipped), VCRuntime: vc}, nil
+}
+
+// trackSource returns downloading, which also records each URL it is
+// called with, and where it records it: after a download that ends well,
+// the last URL is the one that served the build.
+func trackSource(downloading announcer) (announcer, *string) {
+	source := new(string)
+
+	return func(url, failed string) error {
+		*source = url
+
+		return downloading(url, failed)
+	}, source
 }
 
 // putBuild stages build and serves the VC++ runtime that it needs, as
@@ -165,7 +184,7 @@ func (s *Service) put(ctx context.Context, minor string, downloading func(url st
 // check of the runtime after the offer. When a step fails, or the runtime
 // does not serve the build, it removes the staging folder and the zip:
 // nothing is left.
-func (s *Service) putBuild(ctx context.Context, minor string, build phpbuild.Build, downloading func(url string) error, offer runtimeOffer) (phpini.GenerateResult, vcRuntimeResult, error) {
+func (s *Service) putBuild(ctx context.Context, minor string, build phpbuild.Build, downloading announcer, offer runtimeOffer) (phpini.GenerateResult, vcRuntimeResult, error) {
 	staging, vc, err := s.stageServed(ctx, minor, build, downloading, offer)
 	if err != nil {
 		return phpini.GenerateResult{}, vcRuntimeResult{}, err
@@ -190,7 +209,7 @@ func (s *Service) putBuild(ctx context.Context, minor string, build phpbuild.Bui
 // stage downloads build beside the staging folder of minor, checks its
 // sum, extracts it into the folder and deletes the zip. When a step
 // fails, it removes the staging folder and the zip.
-func (s *Service) stage(ctx context.Context, minor string, build phpbuild.Build, downloading func(url string) error) (home.Staging, error) {
+func (s *Service) stage(ctx context.Context, minor string, build phpbuild.Build, downloading announcer) (home.Staging, error) {
 	staging, err := s.home.NewStaging(minor)
 	if err != nil {
 		return home.Staging{}, err
@@ -204,15 +223,28 @@ func (s *Service) stage(ctx context.Context, minor string, build phpbuild.Build,
 }
 
 // fill downloads build into the zip of staging and extracts it into its
-// folder. A download that fails is a *downloadError of the build, which
-// wraps a *download.ChecksumError when the zip is not the one
-// sha256sum.txt lists.
-func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild.Build, downloading func(url string) error) error {
-	if err := downloading(build.URL); err != nil {
+// folder. An archived build without a line in sha256sum.txt takes the sum
+// of its SPDX document first, and one that cannot be read is a
+// *phpbuild.ChecksumSourceError, before any download. The zip comes from
+// the first source of the build that gives it whole, as Download sources
+// says. A download that fails everywhere is a *downloadError of the
+// build, which wraps a *download.SourcesError.
+func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild.Build, downloading announcer) error {
+	build, err := phpbuild.ArchivedChecksum(ctx, s.client, build)
+	if err != nil {
 		return err
 	}
 
-	if err := s.client.File(ctx, build.URL, staging.ZipPath(), build.SHA256); err != nil {
+	var previous string
+
+	trying := func(url string, _ error) error {
+		err := downloading(url, previous)
+		previous = url
+
+		return err
+	}
+
+	if _, err := s.client.FileFrom(ctx, build.SourceURLs(s.sources.Mirrors), staging.ZipPath(), build.SHA256, trying); err != nil {
 		return &downloadError{url: build.URL, err: err}
 	}
 

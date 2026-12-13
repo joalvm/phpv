@@ -99,7 +99,7 @@ func TestInstall_FirstVersionTellsWhereItIsAndBecomesActive(t *testing.T) {
 	}
 
 	assertJSON(t, m, install, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "notices": []any{},
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "source": "", "notices": []any{},
 		"vc_runtime": servedRuntime(), "composer": map[string]any{"outcome": "refused", "version": ""},
 	})
 }
@@ -142,12 +142,10 @@ func TestInstall_AFailedDownloadLeavesNothing(t *testing.T) {
 	failures := []struct {
 		name    string
 		failure phpbuildtest.Failure
-		code    string
-		message string
 	}{
-		{name: "wrong_checksum", failure: phpbuildtest.WrongChecksum, code: "checksum_mismatch", message: "%s does not match its SHA-256 checksum"},
-		{name: "cut_download", failure: phpbuildtest.CutBody, code: "download_failed", message: "could not download %s"},
-		{name: "server_error", failure: phpbuildtest.ServerError, code: "download_failed", message: "could not download %s"},
+		{name: "wrong_checksum", failure: phpbuildtest.WrongChecksum},
+		{name: "cut_download", failure: phpbuildtest.CutBody},
+		{name: "server_error", failure: phpbuildtest.ServerError},
 	}
 
 	for _, tc := range failures {
@@ -157,13 +155,18 @@ func TestInstall_AFailedDownloadLeavesNothing(t *testing.T) {
 			m, server := newMachine(t, nil).serve(t, build)
 			server.Fail(build.Path(), tc.failure)
 
+			// The build is not in releases/archives/ yet, its next source, and
+			// the fake servers have no mirror: the error names that last URL.
+			official, archive := server.URL+build.Path(), server.URL+"releases/archives/"+build.File()
+			lines := "Downloading " + official + ".\n" + official + " failed; trying the next source.\nDownloading " + archive + ".\n" +
+				"phpv: could not download " + archive + ". phpv tried " + official + ", " + archive + "."
+
 			got := m.run("install", "8.5")
-			if message := strings.Replace(tc.message, "%s", server.URL+build.Path(), 1); got.code != 1 || !strings.HasPrefix(got.stderr, "Downloading ") ||
-				!strings.Contains(got.stderr, "\nphpv: "+message+". ") {
-				t.Errorf("phpv install 8.5 of a download that fails as %s = %+v, want exit 1 and %q", tc.name, got, message)
+			if got.code != 1 || !strings.HasPrefix(got.stderr, lines) {
+				t.Errorf("phpv install 8.5 of a download that fails as %s = %+v, want exit 1 and %q", tc.name, got, lines)
 			}
 
-			assertCode(t, m, []string{"install", "8.5"}, tc.code)
+			assertCode(t, m, []string{"install", "8.5"}, "download_failed")
 			assertNothingInstalled(t, m, "8.5")
 		})
 	}

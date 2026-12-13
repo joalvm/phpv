@@ -9,6 +9,7 @@ import (
 	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
 
@@ -21,7 +22,7 @@ func updatingService(t *testing.T, h home.Home, site *composertest.Server) func(
 	t.Helper()
 
 	opts := composerOptions(h, site)
-	opts.DownloadsURL = phpbuildtest.NewServer(t, latestBuilds(t)...).URL
+	opts.Sources = phpbuild.Sources{Downloads: phpbuildtest.NewServer(t, latestBuilds(t)...).URL}
 
 	return serviceOf(h, opts)
 }

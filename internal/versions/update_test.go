@@ -13,6 +13,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -55,8 +56,8 @@ func writeGlobalLayer(t *testing.T, h home.Home, text string) {
 
 // recordURLs returns the downloading of an update that records each URL
 // in urls.
-func recordURLs(urls *[]string) func(string) error {
-	return func(url string) error {
+func recordURLs(urls *[]string) func(string, string) error {
+	return func(url, _ string) error {
 		*urls = append(*urls, url)
 
 		return nil
@@ -68,7 +69,7 @@ func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 	t.Helper()
 
 	if opts.downloading == nil {
-		opts.downloading = func(string) error { return nil }
+		opts.downloading = func(string, string) error { return nil }
 	}
 
 	if opts.offerRuntime == nil {
@@ -85,6 +86,8 @@ func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 
 // assertResult compares the versions of an update result with want. The
 // VC++ runtime of the result has tests of its own.
+// The URL that served each build changes with the port of the fake
+// server, so the tests of the sources check it on their own.
 func assertResult(t *testing.T, got, want updateResult) {
 	t.Helper()
 
@@ -92,6 +95,7 @@ func assertResult(t *testing.T, got, want updateResult) {
 		cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}),
 		cmpopts.EquateEmpty(),
 		cmpopts.IgnoreFields(updateResult{}, "VCRuntime"),
+		cmpopts.IgnoreFields(versionUpdate{}, "Source"),
 	}
 
 	if diff := cmp.Diff(want, got, opts); diff != "" {
@@ -125,6 +129,10 @@ func TestUpdate_MovesEveryVersionToItsLatestPatch(t *testing.T) {
 
 	if want := []string{server.URL + builds[0].Path(), server.URL + builds[1].Path()}; !cmp.Equal(urls, want) {
 		t.Errorf("update downloads %q, want %q", urls, want)
+	}
+
+	if sources := []string{got.Versions[0].Source, got.Versions[1].Source}; !cmp.Equal(sources, urls) {
+		t.Errorf("update gives the sources %q, want %q", sources, urls)
 	}
 
 	for _, minor := range []string{"8.4", "8.5"} {
@@ -329,7 +337,7 @@ func TestUpdate_KeepsTheOldPatchWhenTheNewOneFails(t *testing.T) {
 				server.Fail(tc.build.Path(), tc.fail)
 			}
 
-			if _, err := s.update(t.Context(), updateOptions{minor: "8.5", downloading: func(string) error { return nil }}); !tc.match(err) {
+			if _, err := s.update(t.Context(), updateOptions{minor: "8.5", downloading: func(string, string) error { return nil }}); !tc.match(err) {
 				t.Errorf("update(8.5) of a new patch that fails as %s error = %v", tc.name, err)
 			}
 
@@ -346,7 +354,7 @@ func TestUpdate_ChangesNothingWithoutTheIndexOrTheLock(t *testing.T) {
 	h := newFolder(t, map[string]string{"8.5": "8.5.12"})
 	server := phpbuildtest.NewServer(t)
 
-	unreachable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), DownloadsURL: server.URL + "missing/"})
+	unreachable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), Sources: phpbuild.Sources{Downloads: server.URL + "missing/"}})
 	if _, err := unreachable.update(t.Context(), updateOptions{downloading: noDownload(t)}); !isDownloadErrorOf(err, server.URL+"missing/") {
 		t.Errorf("update without an index error = %v, want a *downloadError of the index", err)
 	}

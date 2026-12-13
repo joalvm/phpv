@@ -6,7 +6,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -112,7 +114,7 @@ func (w *fakeWindows) options(url string) Options {
 		VerifySignature: w.verifySignature,
 		RunElevated:     w.runElevated,
 		Client:          download.New(download.Options{Backoff: time.Millisecond}),
-		VCRuntimeURL:    url,
+		VCRuntimeURLs:   []string{url},
 	}
 }
 
@@ -263,7 +265,7 @@ func installRuntimeOf85(t *testing.T, s *Service) (vcRuntimeResult, []string) {
 
 	var announced []string
 
-	got, err := s.installVCRuntime(t.Context(), vc, func(url string) error {
+	got, err := s.installVCRuntime(t.Context(), vc, func(url, _ string) error {
 		announced = append(announced, url)
 
 		return nil
@@ -312,7 +314,7 @@ func TestInstallVCRuntime_ReturnsACheckThatFailsAfterTheInstaller(t *testing.T) 
 		t.Fatalf("vcRuntimeOf(8.5) error = %v", err)
 	}
 
-	if got, err := s.installVCRuntime(t.Context(), vc, func(string) error { return nil }); !errors.Is(err, broken) {
+	if got, err := s.installVCRuntime(t.Context(), vc, func(string, string) error { return nil }); !errors.Is(err, broken) {
 		t.Errorf("installVCRuntime with a runtime that cannot be read after the installer = %+v, %v, want %v", got, err, broken)
 	}
 
@@ -327,9 +329,127 @@ func TestInstallVCRuntime_StopsWhenTheAnnouncementFails(t *testing.T) {
 	s := New(newFolder(t, nil), w.options(url))
 	closed := errors.New("stderr is closed")
 
-	_, err := s.installVCRuntime(t.Context(), vcRuntimeResult{minor: "8.5"}, func(string) error { return closed })
+	_, err := s.installVCRuntime(t.Context(), vcRuntimeResult{minor: "8.5"}, func(string, string) error { return closed })
 	if !errors.Is(err, closed) || sent.Load() != 0 || len(w.runs) != 0 {
 		t.Errorf("installVCRuntime with a failing announcement = %v, %d downloads, %d runs, want %v and nothing done",
 			err, sent.Load(), len(w.runs), closed)
+	}
+}
+
+// linkServer serves installerContent at /<name>/vc_redist.x64.exe for
+// each name of good, answers 503 for any other name, and counts the
+// requests of each path.
+func linkServer(t *testing.T, good ...string) (base string, asked func(name string) int) {
+	t.Helper()
+
+	var mu sync.Mutex
+
+	counts := map[string]int{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/"), "/vc_redist.x64.exe")
+
+		mu.Lock()
+		counts[name]++
+		mu.Unlock()
+
+		if !slices.Contains(good, name) {
+			http.Error(w, "a link the test made fail", http.StatusServiceUnavailable)
+
+			return
+		}
+
+		_, _ = w.Write([]byte(installerContent))
+	}))
+	t.Cleanup(server.Close)
+
+	return server.URL, func(name string) int {
+		mu.Lock()
+		defer mu.Unlock()
+
+		return counts[name]
+	}
+}
+
+func TestInstallVCRuntime_TakesTheNextLinkWhenOneFails(t *testing.T) {
+	t.Parallel()
+
+	base, _ := linkServer(t, "second")
+	first, second := base+"/first/vc_redist.x64.exe", base+"/second/vc_redist.x64.exe"
+	w := &fakeWindows{needs: map[string]platform.LinkerVersion{"8.5": {Major: 14, Minor: 44}}}
+	opts := w.options(first)
+	opts.VCRuntimeURLs = []string{first, second}
+	s := New(newFolder(t, nil), opts)
+
+	vc, err := s.vcRuntimeOf("8.5")
+	if err != nil {
+		t.Fatalf("vcRuntimeOf(8.5) error = %v", err)
+	}
+
+	var announced [][2]string
+
+	got, err := s.installVCRuntime(t.Context(), vc, func(url, failed string) error {
+		announced = append(announced, [2]string{url, failed})
+
+		return nil
+	})
+	if err != nil || got.Outcome != vcInstalled {
+		t.Fatalf("installVCRuntime with its first link down = %+v, %v, want the outcome installed", got, err)
+	}
+
+	if want := [][2]string{{first, ""}, {second, first}}; !cmp.Equal(want, announced) {
+		t.Errorf("installVCRuntime announced %q, want %q", announced, want)
+	}
+
+	assertInstallerRuns(t, w, 1)
+}
+
+func TestVCRedistURLs_GiveTheLinkOf2022OnlyToARuntimeItServes(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		needed platform.LinkerVersion
+		want   []string
+	}{
+		{needed: platform.LinkerVersion{Major: 14, Minor: 50}, want: []string{VCRedistURL, vcRedistVS18URL}},
+		{needed: platform.LinkerVersion{Major: 14, Minor: 41}, want: []string{VCRedistURL, vcRedistVS18URL}},
+		{needed: platform.LinkerVersion{Major: 14, Minor: 40}, want: []string{VCRedistURL, vcRedistVS18URL, vcRedistVS17URL}},
+		{needed: platform.LinkerVersion{Major: 14, Minor: 16}, want: []string{VCRedistURL, vcRedistVS18URL, vcRedistVS17URL}},
+	}
+
+	for _, tc := range tests {
+		if diff := cmp.Diff(tc.want, vcRedistURLs(tc.needed)); diff != "" {
+			t.Errorf("vcRedistURLs(%s) (-want +got):\n%s", tc.needed, diff)
+		}
+	}
+}
+
+func TestInstallVCRuntime_AnInstallerThatIsRefusedEndsTheOffer(t *testing.T) {
+	t.Parallel()
+
+	base, asked := linkServer(t, "first", "second")
+	w := &fakeWindows{unsigned: true}
+	opts := w.options("")
+	opts.VCRuntimeURLs = []string{base + "/first/vc_redist.x64.exe", base + "/second/vc_redist.x64.exe"}
+
+	got, _ := installRuntimeOf85(t, New(newFolder(t, nil), opts))
+
+	if got.Outcome != vcBadSignature || asked("second") != 0 || len(w.runs) != 0 {
+		t.Errorf("installVCRuntime of a refused installer = %+v, %d requests of the second link, %d runs; want bad_signature and nothing more",
+			got, asked("second"), len(w.runs))
+	}
+}
+
+func TestInstallVCRuntime_EveryLinkDownFails(t *testing.T) {
+	t.Parallel()
+
+	base, asked := linkServer(t)
+	w := &fakeWindows{}
+	opts := w.options("")
+	opts.VCRuntimeURLs = []string{base + "/first/vc_redist.x64.exe", base + "/second/vc_redist.x64.exe"}
+
+	got, announced := installRuntimeOf85(t, New(newFolder(t, nil), opts))
+
+	if got.Outcome != vcFailed || got.Enough || len(announced) != 2 || asked("second") == 0 || len(w.runs) != 0 {
+		t.Errorf("installVCRuntime with every link down = %+v, announced %q; want failed after both links and no run", got, announced)
 	}
 }

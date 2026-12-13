@@ -15,6 +15,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/selfupdate"
@@ -109,13 +110,14 @@ type Deps struct {
 	// test runs the real installer of the VC++ runtime.
 	RunElevated func(path string, args []string) (int, error)
 
-	// DownloadsURL is the base URL of the PHP builds. Empty means
-	// downloads.php.net; a test gives its fake server.
-	DownloadsURL string
+	// Sources says where the index and the PHP builds come from. Zero
+	// means phpbuild.DefaultSources; a test gives its fake servers.
+	Sources phpbuild.Sources
 
-	// VCRuntimeURL is the URL of the installer of the VC++ runtime. Empty
-	// means Microsoft's; a test gives its fake server.
-	VCRuntimeURL string
+	// VCRuntimeURLs are the links of the installer of the VC++ runtime.
+	// Empty means Microsoft's; a test gives its fake server. phpv doctor
+	// gives the first.
+	VCRuntimeURLs []string
 
 	// ComposerURL is the base URL of getcomposer.org, where the release
 	// list and the files of Composer sit. Empty means getcomposer.org; a
@@ -269,8 +271,8 @@ func versionsService(deps Deps) func() (*versions.Service, error) {
 			VerifySignature: deps.VerifySignature,
 			RunElevated:     deps.RunElevated,
 			Client:          client,
-			DownloadsURL:    deps.DownloadsURL,
-			VCRuntimeURL:    deps.VCRuntimeURL,
+			Sources:         deps.Sources,
+			VCRuntimeURLs:   deps.VCRuntimeURLs,
 			SearchPath:      deps.Getenv("PATH"),
 			Composer:        composer.New(h, client, deps.ComposerURL),
 		}), nil

@@ -83,7 +83,7 @@ func New(opts Options) *Client {
 	}
 
 	return &Client{
-		httpClient:     &http.Client{Transport: &http.Transport{Proxy: proxy}},
+		httpClient:     &http.Client{Transport: &http.Transport{Proxy: proxy}, CheckRedirect: checkRedirect},
 		userAgent:      opts.UserAgent,
 		headerTimeout:  cmp.Or(opts.HeaderTimeout, defaultHeaderTimeout),
 		silenceTimeout: cmp.Or(opts.SilenceTimeout, defaultSilenceTimeout),
@@ -91,6 +91,25 @@ func New(opts Options) *Client {
 		backoff:        cmp.Or(opts.Backoff, defaultBackoff),
 		busyWait:       cmp.Or(opts.BusyWait, platform.BusyWait),
 	}
+}
+
+// maxRedirects is the most redirects one request follows, as many as
+// net/http follows by default.
+const maxRedirects = 10
+
+// checkRedirect follows a redirect as net/http does by default, and
+// refuses one that leaves https for http: the download would then travel
+// in clear text, where anyone on the way can change it.
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= maxRedirects {
+		return fmt.Errorf("stopped after %d redirects", maxRedirects)
+	}
+
+	if via[0].URL.Scheme == "https" && req.URL.Scheme != "https" {
+		return ErrInsecureRedirect
+	}
+
+	return nil
 }
 
 // Text returns the body of url. A body over 16 MiB is an error.

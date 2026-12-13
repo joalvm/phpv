@@ -42,6 +42,8 @@ use_other_first = "El primer php.exe del PATH no es el de la versión activa: es
 # %s is the URL of the build, or of the installer of the VC++ runtime,
 # that phpv downloads.
 install_download = "Descargando %s."
+# %s is the URL that failed. The next line names the source phpv tries.
+download_next = "%s falló; se prueba con la siguiente fuente."
 # The first %s is the installed patch, like 8.5.13, and the second the
 # folder of the version.
 install_done = "PHP %s instalada en %s."
@@ -140,6 +142,13 @@ current_not_junction_hint = "Mueve esa carpeta fuera de la carpeta de phpv y vue
 # %s is the URL that phpv could not download.
 download_failed = "no se pudo descargar %s"
 download_failed_hint = "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"
+# %s is the list of the URLs that phpv tried, in order.
+download_failed_sources_hint = "phpv probó %s. Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"
+
+# %s is the URL of the SPDX document that gives the checksum of an
+# archived build.
+checksum_source = "no se pudo leer la suma de verificación de la compilación en %s"
+checksum_source_hint = "phpv no puede verificar esa compilación ahora, así que no la descargó. Vuelve a intentarlo más tarde"
 
 # %s is the lock file inside the phpv folder.
 locked = "otro phpv tiene el bloqueo %s"

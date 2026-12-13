@@ -68,7 +68,7 @@ func (c commands) askVCRuntime(ctx context.Context, s *Service, vc vcRuntimeResu
 		return vc, nil
 	}
 
-	vc, err = s.installVCRuntime(ctx, vc, c.announceDownload)
+	vc, err = s.installVCRuntime(ctx, vc, c.announceSource)
 	if err != nil {
 		return vcRuntimeResult{}, err
 	}

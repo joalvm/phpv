@@ -43,14 +43,20 @@ func parseFixtures(t *testing.T) Index {
 }
 
 // build returns the NTS x64 build of version and compiler, as a file of
-// folder under testBase, with sum. The file name writes the compiler as
+// folder under testBase, with sum, and its copy in releases/archives/
+// when folder is releases/. The file name writes the compiler as
 // given, and the build keeps it in lowercase.
 func build(t *testing.T, folder, version, compiler, sum string) Build {
 	t.Helper()
 
 	file := "php-" + version + "-nts-Win32-" + compiler + "-x64.zip"
 
-	return Build{Version: mustVersion(t, version), Compiler: strings.ToLower(compiler), File: file, URL: testBase + folder + file, SHA256: sum}
+	b := Build{Version: mustVersion(t, version), Compiler: strings.ToLower(compiler), File: file, URL: testBase + folder + file, SHA256: sum}
+	if folder == "releases/" {
+		b.ArchiveURL = testBase + "releases/archives/" + file
+	}
+
+	return b
 }
 
 func TestParse_RealListingsGiveTheLatestPatchOfEachMinorVersion(t *testing.T) {

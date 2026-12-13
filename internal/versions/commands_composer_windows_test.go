@@ -7,6 +7,7 @@ import (
 	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
 )
 
 func TestCommands_UpdateEndsWithOneWhenAVersionKeepsItsPatchWhateverComposerDid(t *testing.T) {
@@ -48,7 +49,7 @@ func TestCommands_UpdateEndsWithOneWhenAVersionKeepsItsPatchWhateverComposerDid(
 			}
 
 			opts := composerOptions(h, site)
-			opts.DownloadsURL = php.URL
+			opts.Sources = phpbuild.Sources{Downloads: php.URL}
 
 			got := runCommand(t, i18n.English, serviceOf(h, opts), "update", "--json")
 

@@ -49,12 +49,18 @@ type Build struct {
 	// File is the name of the zip, like php-8.5.13-nts-Win32-vs17-x64.zip.
 	File string
 
-	// URL is where the zip downloads from.
+	// URL is where the index found the zip.
 	URL string
 
-	// SHA256 is the sum that sha256sum.txt lists for the zip, in
-	// hexadecimal. It is empty when the file has no line there, as every
-	// build of archives/: its download then depends on HTTPS only.
+	// ArchiveURL is the URL of the same zip in releases/archives/, where a
+	// patch moves when the next one comes out. It is empty for a build the
+	// index found in archives/ already.
+	ArchiveURL string
+
+	// SHA256 is the sum that the PHP project publishes for the zip, in
+	// hexadecimal: its line of sha256sum.txt, or its value in
+	// releases.json. It is empty when the zip has none, as a build of
+	// archives/ until ArchivedChecksum reads its SPDX document.
 	SHA256 string
 }
 
@@ -119,9 +125,10 @@ func parse(releases, archives, sums string, base *url.URL) (Index, error) {
 		return Index{}, err
 	}
 
-	patches := listed(releases, base.JoinPath("releases"), checksums)
+	archive := base.JoinPath("releases", "archives")
+	patches := listed(releases, base.JoinPath("releases"), archive, checksums)
 
-	for version, older := range listed(archives, base.JoinPath("releases", "archives"), nil) {
+	for version, older := range listed(archives, archive, nil, nil) {
 		if _, found := patches[version]; !found {
 			patches[version] = older
 		}
@@ -175,8 +182,9 @@ func parseSums(text string) (map[string]string, error) {
 }
 
 // listed returns the build of each patch that listing names, as a file of
-// folder, with its sum from sums.
-func listed(listing string, folder *url.URL, sums map[string]string) map[Version]candidate {
+// folder, with its sum from sums. A non-nil archive is the folder where
+// the same file goes once a newer patch comes out.
+func listed(listing string, folder, archive *url.URL, sums map[string]string) map[Version]candidate {
 	found := map[Version]candidate{}
 
 	for _, name := range namePattern.FindAllString(listing, -1) {
@@ -190,6 +198,10 @@ func listed(listing string, folder *url.URL, sums map[string]string) map[Version
 		}
 
 		next.build.URL = folder.JoinPath(name).String()
+		if archive != nil {
+			next.build.ArchiveURL = archive.JoinPath(name).String()
+		}
+
 		next.build.SHA256 = sums[name]
 		found[next.build.Version] = next
 	}

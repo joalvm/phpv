@@ -18,6 +18,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpini"
 )
@@ -160,7 +161,7 @@ func TestCommands_ListRemoteMarksTheInstalledVersionsAndTheUpdates(t *testing.T)
 		phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"},
 	)
 	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"})
-	service := serviceOf(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), DownloadsURL: server.URL})
+	service := serviceOf(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), Sources: phpbuild.Sources{Downloads: server.URL}})
 
 	assertRun(t, runCommand(t, i18n.English, service, "list", "--remote"), ""+
 		"7.4  7.4.33\n"+
@@ -332,7 +333,7 @@ func useFailures() []failure {
 			t.Helper()
 
 			server := phpbuildtest.NewServer(t)
-			opts := Options{ProductVersion: readPatch, Client: download.New(download.Options{}), DownloadsURL: server.URL + "missing/"}
+			opts := Options{ProductVersion: readPatch, Client: download.New(download.Options{}), Sources: phpbuild.Sources{Downloads: server.URL + "missing/"}}
 
 			return serviceOf(newFolder(t, nil), opts)
 		}, code: "download_failed", exit: 1},

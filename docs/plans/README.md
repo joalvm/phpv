@@ -120,13 +120,12 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 12, 13.
 - **Status:** `done`
 
-### [ ] 15. Download fallbacks
+### [x] 15. Download fallbacks
 
 - **Delivers:** when `downloads.php.net` fails, the release index from `www.php.net`, and each build from the next source of a fixed list, a third-party mirror included, only with the official SHA-256. A build of `archives/` is checked against the SHA-256 of its SPDX document. The VC++ installer comes from the next of Microsoft's links ([spec D15](../specs/core-and-config.md#d15-fallback-sources-for-downloads-with-official-checksums)).
 - **For users:** an outage of `downloads.php.net` or of `aka.ms/vc14` no longer stops `phpv install` and `phpv update`, and an old build is checked like a current one.
-- **Plan:** [15-download-fallbacks.md](15-download-fallbacks.md)
 - **Needs:** 14.
-- **Status:** `planned`
+- **Status:** `done`
 
 ## After the first release
 
