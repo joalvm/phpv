@@ -1,13 +1,18 @@
+<div align="center">
+
 # phpv
 
-**PHP versions on Windows, without the `php.ini` headaches.**
+**The PHP version manager for Windows.**
+Install official PHP builds, switch versions in one command, and never hand-edit `php.ini` again.
 
-phpv installs official PHP builds and switches the active version for every terminal and your IDE at once. It also manages `php.ini` for you: turn an extension on once, and every version gets it. Composer always runs with the right PHP.
+[![Release](https://img.shields.io/github/v/release/joalvm/phpv?sort=semver)](https://github.com/joalvm/phpv/releases/latest)
+[![CI](https://github.com/joalvm/phpv/actions/workflows/ci.yml/badge.svg)](https://github.com/joalvm/phpv/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/joalvm/phpv)](LICENSE)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 
-[Leer en español](README.es.md)
+[Install](#install) · [Usage](#usage) · [How configuration works](#how-configuration-works) · [Leer en español](README.es.md)
 
-> [!NOTE]
-> phpv is in active development: expect changes before 1.0. The design lives in [docs/specs/core-and-config.md](docs/specs/core-and-config.md).
+</div>
 
 ```text
 $ phpv install 8.5
@@ -22,28 +27,56 @@ $ composer install
 # runs with PHP 8.5, whatever else is in your PATH
 ```
 
+phpv is one small binary that gives Windows what `nvm` and `pyenv` give other languages: every PHP version you need, side by side, and one command to move between them. It also owns the part that hurts most on Windows, `php.ini`: you say which extensions and settings you want, once, and phpv writes a working `php.ini` for every version.
+
+## Quick start
+
+```powershell
+scoop install https://github.com/joalvm/phpv/releases/latest/download/phpv.json
+phpv setup
+phpv install 8.5
+```
+
+Open a new terminal, and `php -v` and `composer -V` run PHP 8.5. No Scoop? See [Install](#install) for the one-line script.
+
 ## Why phpv
 
-If you write PHP on Windows, you know these:
-
-- **`ext-gd * -> it is missing from your system`.** Composer wants an extension, and you hunt for the right `php.ini` and the right line to uncomment.
-- **Versions drift apart.** You fix `memory_limit` in 8.4, switch to 8.5, and it is back to 128M.
-- **The wrong PHP.** Another `php.exe` sits earlier in your `PATH`, and Composer quietly uses it.
-- **Heavy stacks.** XAMPP, Laragon or Herd bring a web server, services or an installer you did not ask for.
-
-phpv fixes each one. It is one small binary, with no services and no admin rights.
+| On Windows today | With phpv |
+|---|---|
+| Composer says `ext-gd * -> it is missing from your system`, and you go looking for the right `php.ini` line. | `phpv ext sync` reads `composer.json` and `composer.lock` and turns on what your project needs. |
+| You raise `memory_limit` in 8.4, switch to 8.5, and it is back to 128M. | Settings live in layers: set it once, and every version gets it. |
+| Another `php.exe` sits earlier in your `PATH`, and Composer quietly runs it. | The `composer` command always runs the active PHP, and `phpv doctor` names the PHP that gets in the way. |
+| A full stack like XAMPP, or an installer with services, just to get a `php.exe`. | One binary. No services, no web server, no admin rights. |
+| Each new patch means downloading a zip and copying your `php.ini` over. | `phpv update` moves every version to its latest patch, and rebuilds `php.ini` from your layers. |
 
 ## Features
 
-- **Official builds.** Installs the latest patch of any PHP minor version from [downloads.php.net](https://downloads.php.net/~windows/releases/), checked against its SHA-256.
-- **One switch, everywhere.** `phpv use 8.4` changes PHP for every open terminal, your IDE and Composer, instantly.
-- **`php.ini` in layers.** A global layer for every version, and a layer per version for the exceptions. phpv writes `php.ini` for you, and checks that PHP starts before it saves.
-- **Extensions in one command.** `phpv ext enable gd`, or `phpv ext disable xdebug --php 8.4`.
-- **Your project tells phpv what it needs.** `phpv ext sync` reads `composer.json` and `composer.lock`, and turns on every missing extension.
+**Versions**
+
+- **Official builds only.** The NTS x64 builds that the PHP project publishes on [downloads.php.net](https://downloads.php.net/~windows/releases/), checked against their SHA-256 before they touch your disk.
+- **One switch, everywhere.** `phpv use 8.4` changes PHP for every open terminal, your IDE and Composer at once, through one stable path.
+- **Painless updates.** `phpv update` installs the newest patch in the same folder, so no path in your IDE or scripts ever changes.
+- **The Visual C++ runtime, handled.** phpv checks the runtime each build needs, and offers Microsoft's installer, signed and verified, when it is missing.
+
+**`php.ini` and extensions**
+
+- **Layers, not edits.** A global layer for every version and a layer per version for the exceptions, in plain TOML that keeps your comments.
+- **Safe writes.** phpv checks that PHP starts with the new `php.ini` before it saves it, and never overwrites a `php.ini` you edited by hand unless you say so.
+- **Extensions in one command.** `phpv ext enable gd intl`, `phpv ext disable xdebug --php 8.4`.
 - **A config screen.** `phpv config` shows every extension and setting across every version, side by side, and changes them with a keystroke.
-- **Composer, done right.** phpv installs and updates Composer, and starts it with the right PHP in cmd, PowerShell and Git Bash.
-- **`phpv doctor`.** Finds a competing PHP or Composer in your `PATH`, a missing Visual C++ runtime, a hand-edited `php.ini`, or an extension your project needs.
-- **English and Spanish.** phpv speaks your system's language.
+
+**Composer and diagnostics**
+
+- **Composer, done right.** phpv installs and updates Composer, and runs it with the active PHP in cmd, PowerShell and Git Bash.
+- **`phpv doctor`.** Finds a competing PHP or Composer in your `PATH`, a missing VC++ runtime, a hand-edited `php.ini`, a stale launcher, or an extension your project needs, and says what to do.
+
+**Built to trust**
+
+- **Verified downloads.** PHP builds, Composer and phpv itself are checked against SHA-256 checksums from their publisher.
+- **Signed releases.** Each release's `checksums.txt` is signed with [Sigstore](https://www.sigstore.dev/), from the workflow that built it. See [Verify a release](#verify-a-release).
+- **No telemetry.** phpv contacts downloads.php.net, getcomposer.org, Microsoft's download links and GitHub only, and only when a command needs them.
+- **Your language.** Every message, in English and Spanish, chosen from your system.
+- **Scriptable.** Every command takes `--json`, with stable error codes.
 
 ## Install
 
@@ -158,6 +191,19 @@ phpv self-update
 ```
 
 It installs the newest version of phpv, checked against its SHA-256, and refreshes the `composer` command. If you installed phpv with Scoop, run `scoop update phpv` instead; `phpv self-update` tells you so.
+
+## Verify a release
+
+Each release publishes `checksums.txt`, with the SHA-256 of both zips, and `checksums.txt.sigstore.json`, its keyless [cosign](https://docs.sigstore.dev/cosign/) signature from the release workflow. To check a download by hand, in the folder that holds the three files:
+
+```powershell
+cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
+  --certificate-identity "https://github.com/joalvm/phpv/.github/workflows/release.yml@refs/tags/v0.1.0" `
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+(Get-FileHash phpv_0.1.0_windows_amd64.zip -Algorithm SHA256).Hash
+```
+
+The first command prints `Verified OK`; the hash must match the line of that zip in `checksums.txt`. Use the tag and file names of the release you downloaded. Scoop and `phpv self-update` check the SHA-256 for you.
 
 ## How configuration works
 
