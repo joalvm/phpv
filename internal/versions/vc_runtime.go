@@ -213,9 +213,13 @@ func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, down
 func (s *Service) runVCInstaller(ctx context.Context, urls []string, path string, downloading announcer) (vcOutcome, error) {
 	var previous string
 
+	var stopped error
+
 	trying := func(url string, _ error) error {
 		if err := downloading(url, previous); err != nil {
-			return &announceError{err: err}
+			stopped = err
+
+			return err
 		}
 
 		previous = url
@@ -223,35 +227,32 @@ func (s *Service) runVCInstaller(ctx context.Context, urls []string, path string
 		return nil
 	}
 
-	if _, err := s.client.FileFrom(ctx, urls, path, "", trying); err != nil {
-		if announced, ok := errors.AsType[*announceError](err); ok {
-			return "", announced.err
-		}
-
-		return vcFailed, nil
+	_, downloadErr := s.client.FileFrom(ctx, urls, path, "", trying)
+	if stopped != nil {
+		return "", stopped
 	}
 
+	if downloadErr != nil {
+		return vcFailed, nil //nolint:nilerr // a download that fails everywhere is the outcome failed, not an error.
+	}
+
+	return s.runSigned(path), nil
+}
+
+// runSigned checks the signature of the installer at path, runs it as
+// administrator with no restart, and returns what came of it.
+func (s *Service) runSigned(path string) vcOutcome {
 	if err := s.verifySignature(path, vcRedistSigner); err != nil {
-		return vcBadSignature, nil
+		return vcBadSignature
 	}
 
 	code, err := s.runElevated(path, []string{"/install", "/passive", "/norestart"})
 	if err != nil {
-		return vcFailed, nil
+		return vcFailed
 	}
 
-	return installerOutcome(code), nil
+	return installerOutcome(code)
 }
-
-// announceError is the error of downloading inside FileFrom, which stops
-// the offer instead of making it fail.
-type announceError struct {
-	err error
-}
-
-func (e *announceError) Error() string { return e.err.Error() }
-
-func (e *announceError) Unwrap() error { return e.err }
 
 // installerOutcome returns what an exit code of the installer means.
 func installerOutcome(code int) vcOutcome {
