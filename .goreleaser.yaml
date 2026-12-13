@@ -79,6 +79,10 @@ release:
   github:
     owner: joalvm
     name: phpv
+  footer: |
+    ---
+
+    phpv is free and maintained in spare time. If it saves you time, [sponsor it on GitHub](https://github.com/sponsors/joalvm).
   extra_files:
     - glob: internal/installscript/install.ps1
       name_template: install.ps1
