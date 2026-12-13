@@ -2,6 +2,7 @@ package versions
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -46,6 +47,34 @@ func TestUninstall_LeavesTheFolderToTheProgramThatRunsFromIt(t *testing.T) {
 
 	if installed, err := h.Installed(); err != nil || len(installed) != 1 {
 		t.Errorf("Installed() after uninstall(8.4) = %v, %v, want only 8.5", installed, err)
+	}
+}
+
+func TestUninstall_RemovesForGoodAnOldPatchThatAProgramStillRunsFrom(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+
+	// An update of 8.4 set its old patch aside while a php -S ran from it,
+	// so the folder outlived the update.
+	previous := filepath.Join(h.VersionsDir(), ".prev-8.4-AAAAAA")
+	if err := os.MkdirAll(previous, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	runFrom(t, filepath.Join(previous, "php.exe"))
+
+	got := runCommand(t, i18n.English, serviceOf(h, Options{ProductVersion: readPatch}), "uninstall", "8.4")
+	if got.code != 0 || got.stdout != "Removed PHP 8.4.\n" {
+		t.Fatalf("phpv uninstall 8.4 while a program runs from its old patch = %+v, want it removed", got)
+	}
+
+	if _, err := h.Clean(); err != nil {
+		t.Fatalf("Clean() after uninstall(8.4) error = %v", err)
+	}
+
+	if installed, err := h.Installed(); err != nil || len(installed) != 1 || installed[0] != "8.5" {
+		t.Errorf("Installed() after uninstall(8.4) and a clean-up = %v, %v, want only 8.5", installed, err)
 	}
 }
 

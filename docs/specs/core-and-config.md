@@ -372,9 +372,10 @@ The command ends with exit code 1 when any version kept its old patch.
 
 1. The version must be installed, and it must not be the active one: then stop, and suggest `phpv use` with another version first.
 2. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
-3. Set the version folder aside. When Windows refuses, stop: name the version, and suggest closing the terminals open in its folder.
-4. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
-5. Keep `config\<minor>.toml`: installing the version again uses it.
+3. Rename each `.prev-<minor>-*` folder that is left, one that a program still runs from, to `.old-<minor>-<random>`. Otherwise the next clean-up would take it for an interrupted update and bring the version back. When Windows refuses, stop as in step 4: the version stays installed.
+4. Set the version folder aside. When Windows refuses, stop: name the version, and suggest closing the terminals open in its folder.
+5. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
+6. Keep `config\<minor>.toml`: installing the version again uses it.
 
 ### phpv use
 
