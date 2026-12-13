@@ -202,3 +202,65 @@ func TestWinGetPackages_OfFollowsTheLinkThatWinGetPutsOnThePath(t *testing.T) {
 		t.Errorf("Of(%q), a link to %q, = %q, %v, want joalvm.phpv and no error", link, exe, got, err)
 	}
 }
+
+// shortPath returns the 8.3 short name of the existing path, and skips the
+// test when the volume keeps no short names.
+func shortPath(t *testing.T, path string) string {
+	t.Helper()
+
+	long, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+
+	n, err := windows.GetShortPathName(long, &buf[0], uint32(len(buf)))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	short := windows.UTF16ToString(buf[:n])
+	if strings.EqualFold(short, path) {
+		t.Skipf("the volume of %s keeps no 8.3 short names", path)
+	}
+
+	return short
+}
+
+func TestWinGetPackages_OfMatchesAShortNameWithItsLongName(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		// short reports whether the program, and not the folder of the
+		// package, is given by its short name.
+		short bool
+	}{
+		{name: "a_short_folder_and_a_long_program", short: false},
+		{name: "a_long_folder_and_a_short_program", short: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			folder := packageFolder(t)
+			exe := filepath.Join(folder, "phpv.exe")
+			writeWinGetProgram(t, exe)
+
+			location := shortPath(t, folder)
+			if tt.short {
+				location, exe = folder, shortPath(t, exe)
+			}
+
+			key := platformtest.NewUninstallKey(t)
+			key.Add(wingetEntry, map[string]string{"WinGetPackageIdentifier": "joalvm.phpv", "InstallLocation": location})
+
+			got, err := NewWinGetPackages(key.Subkey).Of(exe)
+			if got != "joalvm.phpv" || err != nil {
+				t.Errorf("Of(%q) with the package in %q = %q, %v, want joalvm.phpv and no error", exe, location, got, err)
+			}
+		})
+	}
+}

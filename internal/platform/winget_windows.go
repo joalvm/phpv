@@ -62,13 +62,10 @@ func uninstallViews() []uninstallView {
 // Of returns the identifier of the WinGet package, like joalvm.phpv, whose
 // folder holds the program at exe, and "" when no package's folder does.
 // It follows first the symbolic link that WinGet's Links folder puts on
-// the PATH; a path that does not resolve is compared as it is. An entry
-// whose values are not text is no package of WinGet, which writes both as
-// text.
+// the PATH. An entry whose values are not text is no package of WinGet,
+// which writes both as text.
 func (w WinGetPackages) Of(exe string) (string, error) {
-	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = resolved
-	}
+	exe = longPath(exe)
 
 	for _, view := range uninstallViews() {
 		id, err := w.find(view, exe)
@@ -151,14 +148,15 @@ func textValue(key registry.Key, name string) (string, error) {
 }
 
 // folderHolds reports whether folder holds the program at exe, at any
-// depth. The paths compare without case, as Windows names them, and the
-// folder may end in a backslash.
+// depth. The paths compare without case, as Windows names them, the folder
+// may end in a backslash, and either may use 8.3 short names, like
+// RUNNER~1, since both compare as longPath returns them.
 func folderHolds(folder, exe string) bool {
 	if folder == "" {
 		return false
 	}
 
-	folder = filepath.Clean(folder)
+	folder = longPath(filepath.Clean(folder))
 
 	for dir := filepath.Dir(exe); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
 		if strings.EqualFold(dir, folder) {
@@ -167,4 +165,15 @@ func folderHolds(folder, exe string) bool {
 	}
 
 	return false
+}
+
+// longPath returns path with its links followed and its 8.3 short names
+// spelled out, as filepath.EvalSymlinks gives it, and path as it is when it
+// does not resolve, like a folder that no longer exists.
+func longPath(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+
+	return path
 }
