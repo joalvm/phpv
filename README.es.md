@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+  <img src="docs/assets/logo.svg" width="96" height="96" alt="">
+</picture>
+
 # phpv
 
 **El gestor de versiones de PHP para Windows.**
