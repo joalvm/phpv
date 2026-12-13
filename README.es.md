@@ -7,7 +7,7 @@ phpv instala las compilaciones oficiales de PHP y cambia la versión activa en t
 [Read in English](README.md)
 
 > [!NOTE]
-> phpv está en desarrollo, y la v0.1.0 todavía no salió. Este README describe la v0.1.0. El diseño está en [docs/specs/core-and-config.md](docs/specs/core-and-config.md), en inglés.
+> phpv está en desarrollo: espera cambios antes de la 1.0. El diseño está en [docs/specs/core-and-config.md](docs/specs/core-and-config.md), en inglés.
 
 ```text
 $ phpv install 8.5
