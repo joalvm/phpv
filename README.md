@@ -11,8 +11,9 @@ Install official PHP builds, switch versions in one command, and never hand-edit
 [![CI](https://github.com/joalvm/phpv/actions/workflows/ci.yml/badge.svg)](https://github.com/joalvm/phpv/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/joalvm/phpv)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+[![Sponsor](https://img.shields.io/badge/Sponsor-phpv-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/joalvm)
 
-[Install](#install) · [Usage](#usage) · [How configuration works](#how-configuration-works) · [Leer en español](README.es.md)
+[Install](#install) · [Usage](#usage) · [How configuration works](#how-configuration-works) · [Sponsor](#sponsor-phpv) · [Leer en español](README.es.md)
 
 </div>
 
@@ -280,6 +281,16 @@ Then delete phpv's folder (`%LOCALAPPDATA%\phpv` by default), remove its `bin` a
 - A PHP version per project, with a `.php-version` file.
 - Linux and macOS.
 - Composer 2.2 LTS for old PHP versions.
+
+## Sponsor phpv
+
+phpv is free and stays free. One developer builds and maintains it in their spare time. If phpv saves you or your team time, [sponsoring it on GitHub](https://github.com/sponsors/joalvm) keeps it moving. Sponsorship pays for:
+
+- **A code-signing certificate for `phpv.exe`.** Windows SmartScreen and antivirus engines are wary of unsigned programs, and a signed release earns their trust.
+- **Every new PHP release, tested on the day it ships**, on x64 and arm64.
+- **Time for the roadmap above**, starting with PECL extensions.
+
+A one-time sponsorship helps as much as a monthly one, and a company can sponsor from its GitHub organization, with its logo in this README. Can't sponsor? A star, a bug report or a word to a colleague helps too.
 
 ## Contributing
 

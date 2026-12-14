@@ -11,8 +11,9 @@ Instala las compilaciones oficiales de PHP, cambia de versión con un comando y 
 [![CI](https://github.com/joalvm/phpv/actions/workflows/ci.yml/badge.svg)](https://github.com/joalvm/phpv/actions/workflows/ci.yml)
 [![Licencia](https://img.shields.io/github/license/joalvm/phpv)](LICENSE)
 ![Windows 10 y 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+[![Patrocina](https://img.shields.io/badge/Patrocina-phpv-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/joalvm)
 
-[Instalación](#instalación) · [Uso](#uso) · [Cómo funciona la configuración](#cómo-funciona-la-configuración) · [Read in English](README.md)
+[Instalación](#instalación) · [Uso](#uso) · [Cómo funciona la configuración](#cómo-funciona-la-configuración) · [Patrocina](#patrocina-phpv) · [Read in English](README.md)
 
 </div>
 
@@ -280,6 +281,16 @@ Después borra la carpeta de phpv (`%LOCALAPPDATA%\phpv` por defecto), quita sus
 - Una versión de PHP por proyecto, con un archivo `.php-version`.
 - Linux y macOS.
 - Composer 2.2 LTS para versiones viejas de PHP.
+
+## Patrocina phpv
+
+phpv es gratis y lo seguirá siendo. Lo construye y mantiene una sola persona en su tiempo libre. Si phpv te ahorra tiempo a ti o a tu equipo, [patrocinarlo en GitHub](https://github.com/sponsors/joalvm) lo mantiene en marcha. El patrocinio paga:
+
+- **Un certificado de firma de código para `phpv.exe`.** Windows SmartScreen y los antivirus desconfían de los programas sin firma, y un release firmado se gana su confianza.
+- **Cada nueva versión de PHP, probada el día que sale**, en x64 y arm64.
+- **Tiempo para lo que viene**, empezando por las extensiones de PECL.
+
+Un patrocinio único ayuda tanto como uno mensual, y una empresa puede patrocinar desde su organización de GitHub, con su logo en este README. ¿No puedes patrocinar? Una estrella, un reporte de error o recomendarlo a un colega también ayuda.
 
 ## Contribuir
 
