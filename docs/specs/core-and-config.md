@@ -748,7 +748,7 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
   - `phpv.json`, the Scoop manifest, which points at the two zips of the release with their SHA-256.
 - Linux and macOS binaries are compiled in CI but published only after sub-project 4.
 - The `phpv.exe` of a release carries the tag as its module version, which `phpv --version` prints. A release whose binary does not fails before it publishes anything, and the snapshot build of every pull request fails when its binary carries no version.
-- The changelog comes from Conventional Commits: `feat` under Features, `fix` under Fixes, and the rest under Other.
+- The changelog comes from Conventional Commits: `feat` under Features, `fix` under Fixes, and the rest under Other. The release notes end with a line that points to GitHub Sponsors, as the Sponsor button of the repository and both READMEs do.
 - GoReleaser writes the Scoop manifest, the release publishes it, and no repository receives it, so the release needs no token beyond its own. When Scoop installs phpv, the manifest prints a line that says to run `phpv setup`: the Scoop manifest of GoReleaser has no field for notes.
 
 ### Install
