@@ -1,6 +1,6 @@
 ---
 name: go-testing
-description: How phpv tests its Go code as attacks, with where each test lives, table-driven tests and subtests, golden files, the fake php.exe and fake downloads, Windows-only tests, and the coverage gate. Use when writing, changing or reviewing a Go test, when fixing a bug, when adding a file or a package, and before calling a code change done.
+description: How phpv tests its Go code as attacks, with where each test lives, table-driven tests and subtests, golden files, the fake php.exe and fake downloads, fuzz tests, Windows-only tests, and the coverage gate. Use when writing, changing or reviewing a Go test, when fixing a bug, when adding a file or a package, and before calling a code change done.
 ---
 
 # Go testing
@@ -32,7 +32,7 @@ Output that is long or shaped, like a rendered `php.ini`, a `--json` result or a
 ## Fakes instead of the real world
 
 - **PHP.** `phpexec/phpexectest` builds a fake `php.exe` from Go once, and every test binary reuses it (see Fast tests). It answers `-m`, `-r` and `-c` from fixtures, and can fail at startup the way a broken `php.ini` does.
-- **A file that is not a program.** A test writes a text file named `php.exe` or `composer.exe` when only its path matters, like a `PATH` check. Such a test runs only the code that reads the path, never a step that starts the file: on Windows Server 2025, three or more text files started as programs at once make `kernel32` fail fast, and the whole test binary dies with `0xc0000409` and no output. Only a test of a PHP that cannot start starts one, once.
+- **A file that is not a program.** A test writes a text file named `php.exe` or `composer.exe` when only its path matters, like a `PATH` check. Such a test runs only the code that reads the path, never a step that starts the file: on Windows Server 2025, three or more text files started as programs at once make `kernel32` fail fast, and the whole test binary dies with `0xc0000409` and no output. Only a test of what phpv does with a file that Windows cannot start starts one: one such test in a package, which does not call `t.Parallel()`, so no two of these starts overlap in a test binary. A test of a PHP that starts and fails uses `phpexectest.Refuse` instead.
 - **Downloads.** `phpbuild/phpbuildtest` serves a fake downloads.php.net index, zips and `sha256sum.txt` through `httptest`. It can return a wrong checksum, a cut download or a 500.
 - **The test binary as a program.** A test may run its own binary as a program that a fake cannot be, chosen in `TestMain` by an environment variable, like the PHP that hangs in `phpexec`. Each run gets its own `GOCOVERDIR`, a `t.TempDir()`: under `-cover`, the binary writes its coverage there when it exits, and on Windows two copies that share the folder collide and print the error into the output the test reads.
 - **Registry.** `platform` takes the registry key as a parameter. Tests write under a throwaway test key and never touch the real `HKCU\Environment`.
@@ -51,12 +51,21 @@ Output that is long or shaped, like a rendered `php.ini`, a `--json` result or a
 | Composer | No `composer.json`, a `composer.lock` without `platform`, built-in extensions, an extension with no DLL. |
 | Screen | Key sequences through the model's `Update`, pending changes dropped with `esc`, a failed check that writes nothing. |
 
+## Fuzz tests
+
+A parser of text that phpv did not write, like a download, a file of a project or a file that a user edits, has a fuzz test.
+
+- **Where.** `FuzzX` sits in the `_test.go` of the file that holds the parser, one per parser.
+- **What it proves.** For any input the parser returns, with a result or an error: no panic and no hang. Where the parser has a property of its own, the fuzz test checks it too, like a result that holds only what the format allows.
+- **Seeds.** `f.Add` gives the inputs of the table test and the files of `testdata`. Go saves an input that fails in `testdata/fuzz/<FuzzX>/`: commit it with the fix, and it runs as a plain test from then on.
+- **How long.** `go test ./...` runs the seeds and the saved inputs only. CI fuzzes each target for 20 seconds, on Linux, with `go test -run '^$' -fuzz '^FuzzX$' -fuzztime 20s ./internal/<package>`: `-fuzz` takes one target of one package, so each target is one command. Run the same command on purpose after changing a parser.
+
 ## Fast tests
 
 The suite runs on every change, so its time is paid many times a day.
 
 - **Build once.** A Go program that a test runs, like phpv itself, is built once per test function: the test builds it, then runs its cases as parallel subtests. A fake that many packages run, like the fake `php.exe`, is built by its `<package>test` helper into a folder named after the hash of its source, so every test binary and every later run reuse the same build. `gochecknoglobals` holds in tests too, so no package variable carries a build from one test to another.
-- **No real waits.** A wait, a timeout or a backoff that production counts in seconds, like the 10-second lock or the download retries, is a parameter that the test sets in milliseconds. A test waits for a condition, never sleeps for a fixed time.
+- **No real waits.** A wait, a timeout or a backoff that production counts in seconds, like the 10-second lock, the 2 seconds of a busy rename or the download retries, is a parameter that the test sets in milliseconds. A rename inside `PHPV_HOME` waits the busy wait of its `home.Home`, so a test of a held file or folder sets `home.Options.BusyWait`. A test waits for a condition, never sleeps for a fixed time.
 - **One run in CI.** The race detector, the fast end-to-end tests and the coverage profile come from one `go test -race` run.
 
 ## Windows-only tests
@@ -65,7 +74,7 @@ A test of Windows behavior, like junctions or the registry, sits in a `_windows_
 
 ## Coverage
 
-CI fails when coverage drops under 85 % in any feature package or in `phpbuild`. Coverage shows what no test runs; it never proves a test attacks anything. A line covered only by a happy path still needs its attack.
+CI fails when coverage drops under 85 % in any feature package, in `phpbuild` or in `platform`. Coverage shows what no test runs; it never proves a test attacks anything. A line covered only by a happy path still needs its attack.
 
 ## Running tests
 
@@ -77,4 +86,4 @@ The touched and full test checks are in `AGENTS.md`. Beyond them:
 
 ## Done
 
-The tests are done when every new file has its test file, every piece in the table above meets its attacks, each bug fixed has the test that reproduced it, golden diffs were read, and the full suite passes with the coverage gate.
+The tests are done when every new file has its test file, every piece in the table above meets its attacks, every parser of outside text has its fuzz test, each bug fixed has the test that reproduced it, golden diffs were read, and the full suite passes with the coverage gate.

@@ -194,8 +194,8 @@ phpv/
 │   ├── platform/        base: junction, user PATH (registry), VC++ runtime, PE headers, UI language, editor
 │   ├── console/         base: text and --json output, questions, errors with hints, exit codes
 │   ├── i18n/            base: language choice, message lookup, the translation files in locales/
+│   ├── installscript/   script: install.ps1, the install script of every release, and the tests that run it
 │   └── conventions/     tests only: repository rules no linter covers
-├── install.ps1
 ├── .golangci.yml
 └── .goreleaser.yaml
 ```
@@ -208,7 +208,7 @@ phpv/
 
 `PHPV_HOME` defaults to `%LOCALAPPDATA%\phpv`, as in the PowerShell phpv, so an existing installation keeps its versions.
 
-When phpv or the install script creates the `PHPV_HOME` folder, it gives it an access list of its own. That list grants full control to the user, SYSTEM and Administrators, and takes nothing from the parent. It is set as the folder is created. Otherwise a folder like `C:\phpv` would take from the drive root that Authenticated Users may change what it holds. Every other local user could then replace `php.exe`, `phpv.exe`, a layer or a `php.ini`. A folder that already exists keeps its access list.
+When phpv or the install script creates the `PHPV_HOME` folder, it gives it an access list of its own. That list grants full control to the user, SYSTEM and Administrators, and takes nothing from the parent. It is set as the folder is created. Otherwise a folder like `C:\phpv` would take from the drive root that Authenticated Users may change what it holds. Every other local user could then replace `php.exe`, `phpv.exe`, a layer or a `php.ini`. A folder that already exists keeps its access list: `phpv doctor` reports it when other accounts can change what it holds ([Versions](#versions)).
 
 ```text
 %PHPV_HOME%
@@ -274,17 +274,30 @@ Commands take a minor version, like `8.5`, never a patch.
 
 | Check | `id` | A problem when | The fix it names | Skipped when |
 |---|---|---|---|---|
-| PHP in the `PATH` | `php_in_path` | The first `php` program that the terminal's `PATH` finds, as `phpv setup` finds them, is not `%PHPV_HOME%\current\php.exe`, or there is none. | For another PHP: remove its folder from the `PATH`, or uninstall it; the system `PATH` needs an administrator. For none: open a new terminal when the user `PATH` already holds `current`, and run `phpv setup` otherwise. For an entry of phpv that Windows did not expand: write it in full in the user `PATH`, then open a new terminal. | No version is active. |
+| PHP in the `PATH` | `php_in_path` | The first `php` program that the terminal's `PATH` finds, as `phpv setup` finds them, is not `%PHPV_HOME%\current\php.exe`, or there is none. The `php.exe` of an installed version, found in its own folder below `%PHPV_HOME%\versions` and not through `current`, is a problem too: that entry pins one version, whatever `phpv use` chooses. | For another PHP: remove its folder from the `PATH`, or uninstall it; the system `PATH` needs an administrator. For none: open a new terminal when the user `PATH` already holds `current`, and run `phpv setup` otherwise. For an entry of phpv that Windows did not expand: write it in full in the user `PATH`, then open a new terminal. For a pinned version: remove its folder from the `PATH`, run `phpv setup`, then open a new terminal. | No version is active. |
 | Composer in the `PATH` | `composer_in_path` | The first `composer` program is not `%PHPV_HOME%\bin\composer.exe`. | As for PHP. Composer-Setup puts its `composer.bat` in the system `PATH`, and its uninstaller removes it. | `bin\composer.exe` does not exist. |
 | The launcher | `launcher` | `bin\composer.exe` does not exist, or `bin\.launcher-version` differs from phpv's version. | Run `phpv setup`, with Composer closed. | phpv's version is not a release ([The launcher](#the-launcher)). |
 | VC++ runtime | `vc_runtime` | An installed version needs a newer runtime than the installed one, or none is installed. | Install the runtime from Microsoft's link. | No version is installed. |
-| The `php.ini` that PHP reads | `php_ini_read` | `php --ini` of the active version, run as a shell runs it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files. | Another file: unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
+| The `php.ini` that PHP reads | `php_ini_read` | The active version, started as a shell starts it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files. | Another file: when it is a `php-cli.ini`, which PHP reads in place of any `php.ini` ([The configuration file](https://www.php.net/manual/en/configuration.file.php)), delete or rename that file; otherwise unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
 | Edited `php.ini` | `php_ini_edited` | The `php.ini` of an installed version was edited by hand. | `phpv ini import` keeps the edits in a layer; `--force` on the next change discards them. | No version is installed. |
-| The project's extensions | `project_extensions` | The `composer.json` or `composer.lock` of the working folder asks for an `ext-*` that `php -m` of the active version, run as a shell runs it, does not list. | `phpv ext sync` turns on the ones whose DLL the build has; the others need PECL. | The folder has neither file, or no version is active. A file that cannot be read is a problem even then. |
+| The project's extensions | `project_extensions` | The `composer.json` or `composer.lock` of the working folder asks for an `ext-*` that the active version, started as a shell starts it, does not load. | For an extension that PHP tried to load and could not: PHP's own line, which holds the reason, like a library that the DLL needs; put that right, or turn the extension off with `phpv ext disable`. Otherwise `phpv ext sync` turns on the ones whose DLL the build has; the others need PECL. | The folder has neither file, or no version is active. A file that cannot be read is a problem even then. |
+| The phpv folder | `home_access` | The access list of the `PHPV_HOME` folder lets an account other than the user, SYSTEM and Administrators change what the folder holds. | Run the `icacls` command of the report, which leaves the folder as phpv creates it ([PHPV_HOME](#phpv_home)). | The folder does not exist. |
 
-Both `PATH` checks read the terminal's `PATH` as a shell does: each entry as it is written, so an entry that still holds `%VAR%` text finds nothing. When phpv's `current` or `bin` is in the `PATH` only through such an entry, the check names that entry. A path that reaches phpv's own `php.exe` or `composer.exe` under another spelling, like an 8.3 short name, counts as phpv's.
+Both `PATH` checks read the terminal's `PATH` as a shell does: each entry as it is written, so an entry that still holds `%VAR%` text finds nothing. When phpv's `current` or `bin` is in the `PATH` only through such an entry, the check names that entry. A path that reaches phpv's own `php.exe` or `composer.exe` under another spelling, like an 8.3 short name, counts as phpv's, and `current` under another spelling is still `current`. An `ok` names the program by the path that the `PATH` finds it at.
 
 `PHPRC` and `PHP_INI_SCAN_DIR` reach every PHP that a terminal runs, `composer` included, and phpv leaves them in place when it runs PHP as a shell does. So phpv does not remove them: `php_ini_read` names them when they change what PHP reads.
+
+**One start of PHP.** `php_ini_read` and `project_extensions` read one start of the active version, never two. phpv starts it as a shell does, with no `-n` and no `-c` and the environment unchanged, and with the four `-d` flags of [Writing safely](#writing-safely), step 4, which make PHP print its startup lines and change no file that it reads and no module that it loads. That start reports the `php.ini` that PHP loaded, the `.ini` files that it parsed besides it, the folders that it scans for them, and its modules.
+
+**An extension that does not load.** A startup line `Unable to load dynamic library '<library>'` or `Failed loading Zend extension '<library>'` names an extension when `<library>` is its name or the name of its DLL, `php_<name>.dll`, whatever the case. While the project asks for such an extension, `project_extensions` reports only those, each with PHP's line; the ones that are off and the ones without a DLL show on the run after. A build has the DLL of an extension when `phpv ext sync` would find it: a `php_<name>.dll` that exports what PHP looks for ([Rendering php.ini](#rendering-phpini)).
+
+**The phpv folder.** `home_access` reads the access list of the `PHPV_HOME` folder itself, not of what it holds. An account counts when an allow entry of that list grants it a right that changes the folder or what it holds: `FILE_ADD_FILE`, `FILE_ADD_SUBDIRECTORY`, `FILE_DELETE_CHILD`, `DELETE`, `WRITE_DAC`, `WRITE_OWNER`, `GENERIC_WRITE` or `GENERIC_ALL` ([File access rights constants](https://learn.microsoft.com/en-us/windows/win32/fileio/file-access-rights-constants)). An inherited entry counts, and so does one that applies only to what the folder holds. Five accounts never count: the user, SYSTEM (`S-1-5-18`), Administrators (`S-1-5-32-544`), TrustedInstaller (`S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464`) and `CREATOR OWNER` (`S-1-3-0`), which stands for whoever creates a file there. A folder with no access list lets every account in: it is a problem, reported as Everyone (`S-1-1-0`). The report names each account as Windows names it, with its SID, like `Everyone (S-1-1-0)`, or by its SID alone when Windows has no name for it. Its fix is this command, with the SIDs it found:
+
+```text
+icacls "<folder>" /inheritance:r /grant:r "*<SID of the user>:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /remove:g "*<SID>" "*<SID>"
+```
+
+On 2026-12-14, on Windows 11 build 26300, that command left a folder that Everyone and Authenticated Users could change with full control for those three accounts alone, protected from its parent, and what it held inherited the same. phpv itself never changes the access list of a folder that exists ([PHPV_HOME](#phpv_home)).
 
 ### Extensions
 
@@ -332,7 +345,7 @@ phpv composer update            download the latest stable composer.phar if newe
 - **Scope.** `ext` and `ini` change the global layer. `--php 8.4` changes the 8.4 layer instead. The flag is `--php`, not `--version`, because `phpv --version` prints phpv's own version.
 - **Target version.** `--php` must name an installed version: a value that is not a minor version is bad usage, exit code 2, and a version that is not installed stops with exit code 1. With `--php`, turning off an extension that the version lacks writes `false` and prints a notice, because it is harmless. Turning one on follows [Rendering php.ini](#rendering-phpini). Turning on an extension that no installed version has stops with exit code 1, so a typo never reaches a layer; with no version installed, the global layer takes any name.
 - **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on `phpv update` and on every command that changes a layer, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. A question reads one line: Enter or a yes word of the language answers yes, and anything else, or the end of input, answers no. Without a terminal on stdin, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. Color shows only on a terminal: `--no-color` turns it off, as does a `NO_COLOR` environment variable that is not empty. `--verbose` shows the full error chain and PHP's output.
-- **Streams.** The result of a command goes to stdout. Questions, warnings and notices go to stderr, so a script that reads stdout gets only the result. With `--json`, warnings and notices are fields of the result.
+- **Streams.** The result of a command goes to stdout. Questions, warnings, notices and the progress of a download ([Download sources](#download-sources)) go to stderr, so a script that reads stdout gets only the result. With `--json`, warnings and notices are fields of the result.
 - **No arguments.** `phpv` alone opens `phpv config` in an interactive terminal, and prints the help otherwise. An interactive terminal is a terminal on stdin and on stdout, without `--json`.
 - **Completion.** `phpv completion powershell|bash|zsh|fish`.
 - **Exit codes.** 0 success, 1 error, 2 bad usage, like a missing or extra argument, an unknown flag, or an unknown command. `phpv ext` alone prints its help, and `phpv ext enabel` is an unknown command.
@@ -356,7 +369,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
    1. Remove a staging folder `versions\.tmp-<minor>` that an interrupted run left.
    2. Download the zip beside it, as `versions\.tmp-<minor>.zip`, and check its [checksum](#checksums).
    3. Extract the zip into `versions\.tmp-<minor>`, and delete the zip.
-   4. Check the [VC++ runtime](#the-vc-runtime) that the staged `php.exe` needs, and offer to install it when it is missing or old. PHP refuses to start without it, so this comes before PHP runs. When the runtime still does not serve the build after the offer, because the answer was no, the installer was not signed by Microsoft or it failed, stop with code `vc_runtime_missing` and exit code 1: the message names the runtime PHP needs and the one installed, and the hint gives the download link and says to run the command again.
+   4. Check the [VC++ runtime](#the-vc-runtime) that the staged `php.exe` needs, and offer to install it when it is missing or old. PHP refuses to start without it, so this comes before PHP runs. When the runtime still does not serve the build after the offer, because the answer was no, the installer did not pass its checks or it failed, stop with code `vc_runtime_missing` and exit code 1: the message names the runtime PHP needs and the one installed, and the hint gives the download link and says to run the command again.
    5. Generate its `php.ini` from the layers, and check that PHP starts with it, as [Writing safely](#writing-safely), steps 4 and 5, does. `extension_dir` is `ext`, beside the staged `php.exe`, so the check loads the DLLs of the staged build, and the same file serves the final folder. The PowerShell phpv wrote a fixed `php.ini` instead.
 
    When a step fails, phpv removes the staging folder and the zip: nothing is left.
@@ -377,7 +390,13 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
 8. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
 9. Without a minor version, update Composer too, when `composer.phar` exists, as [Install and update](#install-and-update) says.
 
-The command ends with exit code 1 when any version kept its old patch.
+Steps 5 to 8 can also fail for a reason of their own, like a download that fails from every source or a new build that does not start with its `php.ini`. That version keeps its patch, with nothing staged left behind:
+
+- **Without a minor version,** phpv reports the version as failed, with the message and the hint of its error, and goes on with the next version and with step 9. With `--json`, the version has the status `failed`, its `reason` is the code of the error, and its `error` holds the `code`, the `message` and the `hint`, as [Errors](#errors) gives them; `error` is `null` for every other status.
+- **With a minor version,** the failure is the error of the command.
+- **A command that the user stops** stops at once, whatever the argument.
+
+The command ends with exit code 1 when any version kept its old patch or failed.
 
 ### phpv uninstall
 
@@ -399,7 +418,9 @@ The command ends with exit code 1 when any version kept its old patch.
 ### phpv list and phpv current
 
 - `phpv list` prints the installed versions, sorted as numbers, each with its patch, and `*` marks the active one. With none installed, it says so and suggests `phpv install 8.5`.
-- `phpv list --remote` prints the latest patch of each published minor version. It marks the installed ones, and for an installed version with an older patch it names the `phpv update` that brings the new one.
+- `phpv list --remote` prints one line per published minor version, under a header line: the version, its latest patch, its support state and a note. The note marks the installed ones, and for an installed version with an older patch it names the `phpv update` that brings the new one; its column has no header.
+  - **Support state.** `supported`, `security fixes only` or `end of life`, as the PHP project gives it at `https://www.php.net/releases/branches.php`: a JSON list with one entry per branch, whose `branch` is the minor version, like `8.5`, and whose `state` is `stable`, `security` or `eol`. On 2026-12-14 it listed 25 branches: 8.4 to 8.6 `stable`, 8.2 and 8.3 `security`, and every older one `eol`. With `--json`, each version has `support`: `supported`, `security`, `eol` or `unknown`.
+  - **Unknown.** A branch that the document lacks, and a state that is none of those three, is `unknown` and prints an empty cell. When the document cannot be read, every version is `unknown`: the list prints after a warning that says so, and still exits 0. The document has no other source, because the list is whole without it.
 - `phpv current` prints the active patch, like `8.5.13`. With no active version, it stops with exit code 1 and suggests `phpv use`.
 
 ### Set-aside folders
@@ -426,7 +447,7 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 3. A patch listed in `releases/` comes from there. `archives/` adds only the patches that `releases/` lacks.
 4. When one patch has builds for two compilers, the higher compiler number wins. The PowerShell phpv took the first one listed.
 5. The latest patch of a minor version is the highest patch number, compared as numbers: 8.5.13 is newer than 8.5.9.
-6. A minor version with no build stops `phpv install` with an error that suggests `phpv list --remote`.
+6. A minor version with no build stops `phpv install` with code `build_not_found` and exit code 1. Its hint names every published minor version, sorted as numbers, like `7.4, 8.0, 8.1`, so a version that PHP never published shows beside the ones that exist. With no published version, the hint names `phpv list --remote`.
 7. When a listing or `sha256sum.txt` cannot be read, read the index from `https://www.php.net/backend/win-releases.json`, the same bytes as `releases/releases.json` through another pull zone of the CDN ([D15](#d15-fallback-sources-for-downloads-with-official-checksums)). For each minor version, its `nts-<compiler>-x64` entry gives the zip and its SHA-256; when a minor version has two, the higher compiler wins. That index holds only the minor versions that `releases/` lists, so a minor version that only `archives/` has is missing from it. A document phpv cannot read stops the index, as a `sha256sum.txt` does.
 
 ### Checksums
@@ -446,10 +467,18 @@ A build downloads from the first source of this list that gives it whole, with i
 
 phpv moves to the next source after a network error, a timeout or a 4xx or 5xx status, once the retries of that source are spent, and after a file whose SHA-256 does not match, which it deletes. Before each source it says which URL it downloads, and before the next one that the last one failed. When every source fails, the error names the last failure and the hint lists every URL tried. A download that starts on `https` never follows a redirect to `http`. `--json` gives the URL that served the build in `source`.
 
+**Progress.** While phpv downloads a file, like a build, the VC++ installer, `composer.phar` or its own zip, it shows how far the download is, in one line of stderr that it rewrites in place: the megabytes received and, when the server gives the size of the file, that size and the percentage. A megabyte is 1,048,576 bytes, and each number has one decimal.
+
+- **When.** Only when stderr is a terminal and without `--json`. Otherwise phpv prints what it prints without it, so a log holds only whole lines.
+- **How.** The line changes ten times a second at most. It is written with a carriage return and spaces and no escape sequence, so it shows with `--no-color` too. It carries no URL, so it stays shorter than a terminal line.
+- **End.** phpv erases the line when the download ends or fails, and before any other line it prints.
+
 
 ### Running PHP
 
 phpv runs a version's `php.exe` for itself to list its modules, read its settings and check that it starts with a `php.ini`. Each of those runs starts in the folder of that `php.exe`, never in the user's current folder. Windows looks for the libraries that an extension imports in the current folder too, after the folder of `php.exe` and the system folders ([DLL search order](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order)), so a project could plant one: `php_pdo_firebird.dll` imports `fbclient.dll`, which the 8.5 build does not ship (checked on 2026-12-12). The Composer launcher is the one exception: Composer works on the current folder, so its PHP starts there.
+
+Each of those runs ends after 30 seconds at most, far above the fraction of a second that PHP takes to start. A PHP that still runs then, like one that a debugger holds while it waits for an IDE, is stopped, so it never keeps the lock of the phpv folder. The command stops with code `php_timeout` and exit code 1: the message names that `php.exe` and the wait, and the hint says to turn off what holds PHP, like a debugger that starts with every request, and to run the command again. `phpv doctor` reports it on the check that started that PHP, as it reports any check that could not run, with that message and that hint. The Composer launcher has no bound: Composer runs for as long as its command takes.
 
 ## Windows platform
 
@@ -457,18 +486,22 @@ phpv runs a version's `php.exe` for itself to list its modules, read its setting
 
 `%PHPV_HOME%\current` is a junction ([D9](#d9-one-global-active-version-through-a-junction)). phpv creates it when it is missing. It points an existing junction at another version by rewriting its target in place, in one step, so `current` never disappears in between; the PowerShell phpv deleted it and created a new one. On other systems, until sub-project 4, a symbolic link has the same role, switched by renaming a new link over the old one, so the portable tests run everywhere. On macOS, a `stat` that follows the link while the new one is renamed over it can fail with `EINVAL`, though the link never goes missing; sub-project 4 decides whether those systems need another switch.
 
+A junction needs a local volume that holds reparse points, as NTFS does: exFAT and FAT32 hold none ([`FILE_SUPPORTS_REPARSE_POINTS`](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getvolumeinformationw)), and a junction links folders of local volumes only ([Hard links and junctions](https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions)), so a network drive holds none either. On Windows, when the phpv folder is on such a volume, `phpv install`, before it downloads anything, and `phpv use`, before it changes anything, stop with code `junction_unsupported` and exit code 1: the message names the phpv folder, and the hint says to set `PHPV_HOME` to a folder on a local NTFS drive and to run `phpv setup` again. A junction that cannot be created leaves no `current` folder behind.
+
 ### The user PATH
 
 phpv adds folders at the front of the user `PATH` as the PowerShell phpv does, with one fix in step 3:
 
 1. Read the `Path` value of `HKCU\Environment` raw, without expanding its variables, like `%USERPROFILE%`.
-2. Split it at `;`, and drop the empty entries.
+2. Split it at `;`, and drop the empty entries. A `;` between double quotes belongs to its entry, as in the `PATH` that phpv searches for programs. The quotes are not part of the folder that the entry names, and phpv writes each entry back as it read it.
 3. Put each folder that is not in it yet at the front, in the order given. An entry names the same folder when it matches without case, without a trailing `\`, and with its variables expanded; the expansion is only for the comparison. The PowerShell phpv compared the raw text, so `%LOCALAPPDATA%\phpv\current` and its expanded form counted as two folders.
 4. Only when something changed, write the list back, joined with `;`, as `REG_EXPAND_SZ`, so the variables of the other entries stay unexpanded.
 5. Save `PHPV_HOME` as a user variable, the same way.
 6. Tell Windows that the environment changed, with a `WM_SETTINGCHANGE` broadcast for `Environment`, so new terminals and Explorer see the change. Open terminals keep their old `PATH`.
 
 Removing a folder, for the migration, follows the same steps and the same comparison.
+
+The code that reads and writes the user environment takes the name of its registry key, so tests use a key of their own ([Testing](#testing)). It refuses a key with no name before it opens anything: an empty name is the root of `HKCU`.
 
 ### The VC++ runtime
 
@@ -479,7 +512,8 @@ Every PHP build needs the Microsoft Visual C++ Redistributable, and PHP refuses 
 3. Read the linker version of `vcruntime140.dll` in the Windows system folder, `System32` for a 64-bit phpv. When the file is missing, the runtime is not installed.
 4. The runtime is enough when its major version is the same and its minor version, rounded down to its ten, is not lower. So a 14.50 runtime serves a PHP linked with 14.51, and a 14.44 runtime does not.
 5. When the runtime is missing or old, say which version PHP needs and which one is installed, and ask to install it. Without a terminal and without `--yes`, the answer is no.
-6. On yes, download the installer to a temporary file from the first of Microsoft's links that gives it ([D15](#d15-fallback-sources-for-downloads-with-official-checksums)): `https://aka.ms/vc14/vc_redist.x64.exe`, the permanent link to the latest v14 x64 runtime; `https://aka.ms/vs/18/release/vc_redist.x64.exe`, the same file on 2026-12-12; and, only when PHP needs 14.40 or less, `https://aka.ms/vs/17/release/vc_redist.x64.exe`, which serves 14.44. Every installer, from any link, passes the check below; the check after step 7 catches a link that served a runtime older than PHP needs. Its Authenticode signature must be valid and from Microsoft Corporation; otherwise delete the file and stop without running it. The check reads no revocation list, which would need the network.
+6. On yes, download the installer to a temporary file from the first of Microsoft's links that gives it ([D15](#d15-fallback-sources-for-downloads-with-official-checksums)): `https://aka.ms/vc14/vc_redist.x64.exe`, the permanent link to the latest v14 x64 runtime; `https://aka.ms/vs/18/release/vc_redist.x64.exe`, the same file on 2026-12-12; and, only when PHP needs 14.40 or less, `https://aka.ms/vs/17/release/vc_redist.x64.exe`, which serves 14.44. Every installer, from any link, passes the check below; the check after step 7 catches a link that served a runtime older than PHP needs. Two checks decide whether it runs. Its Authenticode signature must be valid and from Microsoft Corporation, and the version resource of the file must name the installer of the Redistributable: its `OriginalFilename` is `VC_redist.x64.exe`, whatever the case. Microsoft signs many programs, and only this one may run with administrator rights for phpv. A file that fails either check is deleted and never run; with `--json`, the `outcome` of `vc_runtime` is `bad_signature` for the first check and `not_the_runtime` for the second. The signature check reads no revocation list, which would need the network. On 2026-12-14, the installer 14.51.36247.0 carried that `OriginalFilename`; its product name changes from one version to the next ([download-sources.md](../research/download-sources.md)), so phpv does not read it.
+   - **The checked file is the file that runs.** phpv opens the installer for reading, shared for reading only, before the first check, and keeps it open until the installer ends. Meanwhile Windows refuses to write, delete or rename the file, and to rename its folder, so no other program puts another file in its place between the check and the run. On 2026-12-14, on Windows 11 build 26300, a program held so still started, through `CreateProcess` and through `ShellExecute`.
 7. Run it as administrator, which shows the UAC prompt, with `/install /passive /norestart`, and wait. Exit code 0 means installed; 3010, installed with a restart of Windows pending; 1638, a newer runtime was already there. Any other code, or a refused UAC prompt, is a failure.
 8. Delete the installer. When the runtime still does not serve PHP, `phpv install` and `phpv update` stop before PHP runs, as their steps say. For a version installed already, warn that this PHP does not start without it, and give the download link.
 
@@ -571,9 +605,9 @@ Every change to a layer follows the same steps. The layers are the source of tru
 
 1. Take `%PHPV_HOME%\.lock`, so the terminal UI and a command never write at the same time.
 2. Apply the change to the layer in memory. The layer file does not change yet.
-3. For each affected version, if the current `php.ini` hash does not match, someone edited it by hand. Stop, and name every such version. Suggest `phpv ini import`, or `--force` to overwrite. A version without a `php.ini` has no edit to lose.
+3. For each affected version, if the current `php.ini` hash does not match, someone edited it by hand. Stop, and name every such version. Suggest `phpv ini import`, or `--force` to overwrite. A version without a `php.ini` has no edit to lose. A layer file or a `php.ini` that the change would replace and that is read-only stops the command here too, as [Errors](#errors) says, before anything is written.
 4. For each affected version, render the new `php.ini` into a temporary file in the version folder, and run `php.exe -c <temporary file> -d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "echo 1;"`.
-5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`. A deprecation passes, even one that names `PHP Startup`, like `Deprecated: PHP Startup: Directive 'report_memleaks' is deprecated`: PHP 8.5 still starts.
+5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. Nothing changes: not the layer, not any `php.ini`. `phpv ext sync` alone goes on without an extension that does not load ([`phpv ext sync`](#phpv-ext-sync), step 5). A deprecation passes, even one that names `PHP Startup`, like `Deprecated: PHP Startup: Directive 'report_memleaks' is deprecated`: PHP 8.5 still starts.
 6. Otherwise, write the layer file, then rename each temporary file over its `php.ini`. Each write is one atomic step. A change of several layers, as `ctrl+s` in the terminal UI makes, writes them one after the other: if one cannot be written, the ones before it stay written, no `php.ini` changes, and the same change again finishes the job.
 7. If a rename fails, for example because a file is locked, phpv names the versions that kept their old `php.ini`. Running the same command again finishes the job: a command whose change leaves every layer as it was still regenerates each affected `php.ini` that differs from what the layers render, and each one that is missing. A `php.ini` that matches starts no PHP. One edited by hand, or without a phpv hash, is regenerated only with `--force`.
 
@@ -662,7 +696,8 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
 2. The target versions are the `--php` version, or every installed version for the global layer. With no version installed, stop with exit code 1 and suggest `phpv install`.
 3. A name is built into a version when `php -n -m` of that version lists it, read as Composer names extensions: in lowercase, with spaces as `-`. A name built into every target version is dropped, like `json`, `ctype` or `tokenizer`.
 4. Every other name with a DLL in some target version is turned on, as `phpv ext enable` does: in the global layer, or in the `--php` version's layer, names already on included, so running `ext sync` again finishes a `php.ini` that a failed rename left. `--dry-run` prints what would change and writes nothing. It makes the checks of a real run that read files, the hand-edit check included, so it stops where the real run stops; it does not start PHP with a new `php.ini`.
-5. For each target version where a name is neither built in nor has a DLL, print "not in the build: needs PECL", with the version. Sub-project 2 installs those. They do not change the exit code.
+5. PHP checks the new `php.ini` of every target version before phpv writes, as [Writing safely](#writing-safely) says. A name that this run turns on and that a startup line of some target version says PHP could not load ([Versions](#versions), an extension that does not load) is left out, for every target version: phpv takes it out of the change and checks again, until PHP starts clean or a check names no such name. It then writes the rest, prints one line per name left out and version, with PHP's line, and ends with exit code 1, with no error line. Any other startup problem, like a name that was on before and does not load, stops the command with nothing written. With `--json`, the document lists them in `not_loaded`, each as `{"name": "pdo_firebird", "version": "8.5", "reason": "<PHP's line>"}`, sorted by name and then by version as numbers; the list is empty when every name loaded, and for a `--dry-run`, which starts no PHP.
+6. For each target version where a name is neither built in nor has a DLL, print "not in the build: needs PECL", with the version. Sub-project 2 installs those. They do not change the exit code.
 
 ### Another Composer in the PATH
 
@@ -727,10 +762,12 @@ phpv config                                       active: 8.5
 ## Errors
 
 - **Format.** One line to stderr, `phpv: <what happened>. <what to do>.`, with exit code 1, or 2 for bad usage, like an unknown flag. With `--json`, the error is `{"error": {"code": "...", "message": "...", "hint": "..."}}` on stdout, the stream of every other `--json` output, so a script reads one stream. `code` is stable and English, like `version_active`; `message` and `hint` follow the language, so scripts decide by `code`.
-- **No partial state.** Versions, `php.ini`, `composer.phar` and `self-update` are written to a temporary path and renamed in one step. A `.tmp-*` or set-aside folder left by an interrupted run is removed on the next run.
+- **No partial state.** Versions, `php.ini`, `composer.phar` and `self-update` are written to a temporary path and renamed in one step. A `.tmp-*` or set-aside folder left by an interrupted run is removed on the next run. One exception: `phpv self-update` and the launcher copy write in `bin` without the lock, so a `.tmp-*` entry of `bin` that changed less than one minute ago may still be theirs, and stays for a later run. `--verbose` names each temporary entry that a clean-up leaves, and why.
 - **Busy files.** A rename that Windows refuses with access denied or a sharing violation, as an antivirus scanning a new `php.exe` causes, is tried again for up to 2 seconds before it fails, as Go's own tools do on Windows.
+- **Read-only files.** A layer file or a `php.ini` that phpv would replace and that is read-only, which on Windows is the read-only attribute, is no busy file: phpv does not wait for it. The command stops with code `file_read_only` and exit code 1, names the file, and says to clear its read-only attribute and to run the command again.
 - **Lock.** Commands that write take `%PHPV_HOME%\.lock`. A second writer waits up to 10 seconds, then stops with a message that names the lock. The lock is an exclusive lock on the file, and the system releases it when its process ends, even in a crash, so a lock never outlives its run.
 - **Network.** Every download has a timeout and up to 3 retries with backoff. Proxies come from `HTTPS_PROXY` and `NO_PROXY`.
+- **Size bounds.** A file download stops past 512 MiB, and the extraction of a build past 2 GiB, far above any real build: on 2026-12-14 the largest zip of `win-releases.json`, PHP 8.6.0, was 37.82 MB, and an installed PHP 8.5 folder measured 99 MB. A download past its bound is a failed download from that source, with nothing left on disk, and is not tried again from it. An extraction past its bound stops with code `build_too_large` and exit code 1, and removes the staging folder: the message names the zip and the bound, and the hint says to report it.
 - **Checksums.** Builds are checked as [Checksums](#checksums) says. Composer is checked against the `.sha256sum` of its release.
 - **VC++ runtime.** Checked, and offered when missing or old, as [The VC++ runtime](#the-vc-runtime) says.
 
@@ -742,10 +779,12 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
 
 - GoReleaser builds `phpv.exe` from the tag for Windows on `amd64` and `arm64`, and publishes:
   - `phpv_<version>_windows_amd64.zip` and `phpv_<version>_windows_arm64.zip`, each with `phpv.exe`, `LICENSE` and `NOTICE`, where `<version>` is the tag without its `v`;
-  - `checksums.txt`, with the SHA-256 of each zip;
+  - `checksums.txt`, with the SHA-256 of each zip and of `install.ps1`, so the signature of `checksums.txt` covers the install script too;
   - `checksums.txt.sigstore.json`, the cosign bundle that signs `checksums.txt`, keyless, with the identity of the release workflow;
   - `install.ps1`, the install script;
   - `phpv.json`, the Scoop manifest, which points at the two zips of the release with their SHA-256.
+- The release is the tag whose push started the workflow, also when its commit carries another tag: the release job gives GoReleaser that tag in `GORELEASER_CURRENT_TAG`.
+- After GoReleaser published the release, the release job attests the build provenance of every file that `checksums.txt` names, with `actions/attest`, so `gh attestation verify <file> --repo joalvm/phpv` checks a downloaded zip or `install.ps1`. An attestation that fails ends the run red and leaves the release published, with its `checksums.txt` signed by cosign as before.
 - Linux and macOS binaries are compiled in CI but published only after sub-project 4.
 - The `phpv.exe` of a release carries the tag as its module version, which `phpv --version` prints. A release whose binary does not fails before it publishes anything, and the snapshot build of every pull request fails when its binary carries no version.
 - The changelog comes from Conventional Commits: `feat` under Features, `fix` under Fixes, and the rest under Other. The release notes end with a line that points to GitHub Sponsors, as the Sponsor button of the repository and both READMEs do.
@@ -758,17 +797,20 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
 - **Script:** `irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex`. It runs in Windows PowerShell 5.1, the shell of most `irm | iex`, and in PowerShell 7, with TLS 1.2 on.
   - It reads `checksums.txt` of the latest release, and picks the zip of the machine's architecture: `amd64` or `arm64`, from `PROCESSOR_ARCHITEW6432` when it is set, else from `PROCESSOR_ARCHITECTURE`. Any other architecture stops it.
   - It downloads that zip and checks it against `checksums.txt`. A mismatch, a missing zip or a failed download stops it before it writes anything.
+  - A download that starts on `https` stays on it: a redirect to an address that is not `https` stops the script before it asks that address for anything, and the error names the address.
   - It puts `phpv.exe` in `%PHPV_HOME%\bin`, or in `%LOCALAPPDATA%\phpv\bin` when `PHPV_HOME` is not set, and runs `phpv setup`.
   - It never calls `exit`, which would close the shell that runs `irm | iex`. A failure throws an error instead, and a `phpv setup` that exits non-zero is such a failure.
   - Its few lines are in English, the one exception to [D14](#d14-texts-live-in-translation-files-one-folder-per-language): phpv's translations come with phpv, and `phpv setup` prints the rest in the user's language.
+  - It replaces a `phpv.exe` that runs by renaming it to `phpv.exe.old`, as `phpv self-update` does. When a phpv that still runs holds the `phpv.exe.old` of an earlier update, the script stops before it moves anything: the error names that file, and says to close the phpv that runs and to run the script again.
   - `PHPV_RELEASES_URL` replaces `https://github.com/joalvm/phpv/releases`, for tests and mirrors.
+  - `PHPV_INSTALL_RETRY_MS` replaces the 150 milliseconds that the script waits between two tries of a move that Windows refuses, for tests. A value that is not a whole number from 0 up stops the script before it downloads anything, and the error names the variable.
 
 `phpv setup` takes no argument, and runs these steps in order. Each one changes only what is missing, so a second run changes nothing and says so.
 
 1. Put `%PHPV_HOME%\bin` and then `%PHPV_HOME%\current` at the front of the user `PATH`, and save `PHPV_HOME`, as [The user PATH](#the-user-path) says, with one `WM_SETTINGCHANGE` broadcast at the end, only when something changed.
 2. Copy the running phpv binary to `%PHPV_HOME%\bin\composer.exe`, beside it and renamed in one step, and write phpv's version to `bin\.launcher-version`. A `composer.exe` that Windows keeps in use stops `phpv setup` with exit code 1, and names Composer to close.
 3. Migrate a PowerShell phpv installation, as [Migration from the PowerShell phpv](#migration-from-the-powershell-phpv) says.
-4. Warn about every other `php` program, like `php.exe` or `php.bat`, that the `PATH` of the running process finds outside `PHPV_HOME`, with its path: Windows puts the system `PATH` before the user `PATH`, so such a PHP wins. `phpv doctor` explains how to remove it.
+4. Warn about every other `php` program, like `php.exe` or `php.bat`, that the `PATH` of the running process finds outside `PHPV_HOME`, with its path: Windows puts the system `PATH` before the user `PATH`, so such a PHP wins. `phpv doctor` explains how to remove it. A program is inside `PHPV_HOME` when a folder above it is the `PHPV_HOME` folder itself, by its file and whatever its spelling, so an 8.3 short name of phpv's own PHP is not another PHP.
 
 It ends by saying that terminals opened before it keep the old `PATH`.
 
@@ -779,7 +821,8 @@ It ends by saying that terminals opened before it keep the old `PATH`.
 - **Not a release:** a phpv whose version is not a release, like `(devel)` or a pseudo-version ([The launcher](#the-launcher)), cannot tell which release is newer. It stops with `not_a_release` and downloads nothing.
 - **Installed by the script, or by hand:**
   - phpv reads `checksums.txt` of the latest release, under `releases/latest/download`, and takes the version and the SHA-256 of the zip of its architecture. Without that zip, or with a zip that holds no `phpv.exe`, it stops with `no_release_build`. When that version is not newer than its own, it says it is the newest release and writes nothing.
-  - It downloads the zip, checks it against `checksums.txt`, and takes `phpv.exe` out of it, beside the running executable. Windows does not let a running executable be overwritten, so phpv renames itself to `phpv.exe.old` and puts the new one in its place. Until the new one is in place, a failure leaves the old one where it was.
+  - It downloads the zip, checks it against `checksums.txt`, and takes `phpv.exe` out of it, beside the running executable. A new `phpv.exe` that is no Windows program for the architecture of the running phpv, by its PE header, stops the update with `no_release_build`, with the running one untouched. Windows does not let a running executable be overwritten, so phpv renames itself to `phpv.exe.old` and puts the new one in its place. Until the new one is in place, a failure leaves the old one where it was. phpv never waits with no `phpv.exe` in the folder: while Windows refuses the new file as busy, the old one goes back to its name before each wait.
+  - Before it downloads the zip of a newer release, phpv checks that it can create a file beside the running executable. When it cannot, as in a folder that needs administrator rights, it stops with `folder_not_writable` and exit code 1: the message names the folder, and the hint says to run the command from a terminal that may write there, or to install phpv with the install script, which puts it in the phpv folder.
   - It then refreshes `bin\composer.exe` from the new `phpv.exe`, as the refresh before every command does, so a missing launcher stays missing. A launcher that Composer keeps in use does not fail the update: the next phpv command copies it.
   - Every later phpv command but `phpv doctor`, which changes nothing, deletes `phpv.exe.old`. It leaves the file when a phpv started before the update still runs from it. While such a file remains, a new update stops with `phpv_in_use` before it downloads anything.
 - **Output:** `phpv updated from v0.1.0 to v0.1.1`, `phpv v0.1.1 is the newest release`, or the Scoop or WinGet line. With `--json`: `{"scoop": false, "winget": false, "current": "v0.1.0", "latest": "v0.1.1", "updated": true, "launcher_copied": true}`, where `latest` is `null` when Scoop or WinGet installed phpv.
@@ -793,9 +836,11 @@ It ends by saying that terminals opened before it keep the old `PATH`.
 | Fast end-to-end | The root command, run in-process by the tests of `internal/app`, against a temporary `PHPV_HOME`, a fake `php.exe` built in Go, which answers `-m`, `-r` and `-c` from fixtures, and an `httptest` server that serves the release index and zips. | Every OS; a case that needs Windows behavior, like a junction, sits in a `_windows_test.go` file. |
 | Real end-to-end | Downloads PHP 8.4 and 8.5 from downloads.php.net, with a cache, and runs install, use, ext, ini, composer, update and migration. | Windows, on `main` and every night. |
 
-Coverage is reported on every run. CI fails if it drops under 85 % in any feature package or in `phpbuild`. The coverage comes from the same `go test -race` run on Windows: CI never runs the suite twice for it.
+Coverage is reported on every run. CI fails if it drops under 85 % in any feature package, in `phpbuild` or in `platform`. The coverage comes from the same `go test -race` run on Windows: CI never runs the suite twice for it.
 
 Tests stay fast as phpv grows: a program that tests run, like phpv itself or the fake `php.exe`, is built once and reused, never once per test, and a wait that production counts in seconds is a parameter that a test sets in milliseconds. The `go-testing` skill holds how tests are written.
+
+What phpv reads from outside has a fuzz test: the release index, a layer file, a `php.ini` to import, `composer.json` and `composer.lock`, and `checksums.txt`. Each one proves that its parser ends with a result or an error for any input, never with a panic. `go test` runs their seeds as plain tests, and CI fuzzes each one for a short fixed time; the `go-testing` skill says where they live and for how long.
 
 ## CI and repository protection
 
@@ -805,15 +850,16 @@ Tests stay fast as phpv grows: a program that tests run, like phpv itself or the
   - lint: `go tool golangci-lint fmt --diff` with no output, `go vet`, `go tool golangci-lint run` for both `GOOS=windows` and `GOOS=linux`, each on a runner of that system because `go tool` builds a tool for `GOOS`, so every file behind a build tag is linted, `go tool deadcode -test ./...`, `go tool govulncheck ./...` and `go tool actionlint`;
   - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests and, once a gated package exists, the coverage gate, in one run;
   - the portable packages and a cross-compile on `ubuntu-latest` and `macos-latest`;
+  - the fuzz tests, each for a short fixed time, on `ubuntu-latest` ([Testing](#testing));
   - `goreleaser check` and a snapshot build, from the release plan on;
   - a final job named `ci` that passes only when every other job passed, and fails when one failed, was cancelled or was skipped. The ruleset on `main` requires this one name, so adding a job never touches the ruleset.
   - **Caches.** Each job keeps a Go cache of its own, keyed on the dependency files: the lint jobs keep the tools that `go tool` builds, and the test jobs keep their test builds. With one cache per system, the job that saved it first decided its content for every job, and the lint jobs rebuilt golangci-lint, about a minute, on every run. A pull request restores the caches of `main`, but the caches it saves stay in its own scope, so the run on `main` after a change of `go.mod` or `go.sum` is the one that saves the caches every later pull request restores.
 - **`e2e-real.yml`**, on `main` and every night. It catches a change in downloads.php.net early.
-- **`release.yml`**, on a `v*` tag: GoReleaser and cosign, which publish the release with its Scoop manifest. The snapshot build of `ci.yml` checks that manifest too, since a release without it would stop after it created a draft.
+- **`release.yml`**, on a `v*` tag: GoReleaser and cosign, which publish the release with its Scoop manifest, and then the attestation of its files. The snapshot build of `ci.yml` checks that manifest too, since a release without it would stop after it created a draft.
 - **`codeql.yml`**: CodeQL for Go, on pull requests and pushes to `main` that change Go code, and weekly. The push to `main` is no repeat: the alerts of `main` come only from an analysis of `main`.
 - **`go-version.yml`**, weekly and on demand: raises the `go` line of `go.mod` to the latest release, as [D12](#d12-always-the-latest-go-and-dependencies) says, in a pull request of its own. A pull request opened with the workflow token starts no workflow, so `go-version.yml` starts `ci.yml` on its branch through `workflow_dispatch`. The repository setting "Allow GitHub Actions to create and approve pull requests" is on.
 - **Dependabot**: weekly for Go modules, tools included, and GitHub Actions.
-- **Workflow security:** actions are pinned by commit SHA, with the version in a comment; the default token permission is `contents: read`. A job gets more only when it needs it: the release job `contents: write` and `id-token: write`, the `go-version.yml` job `contents: write`, `pull-requests: write` and `actions: write`, and the CodeQL job `security-events: write`.
+- **Workflow security:** actions are pinned by commit SHA, with the version in a comment; the default token permission is `contents: read`. A job gets more only when it needs it: the release job `contents: write`, `id-token: write`, `attestations: write` and `artifact-metadata: write`, the `go-version.yml` job `contents: write`, `pull-requests: write` and `actions: write`, and the CodeQL job `security-events: write`.
 
 ### Repository protection
 
