@@ -1,9 +1,10 @@
 // Command fakephp answers like php.exe of PHP 8.5.13 NTS x64, as run on
 // 2026-12-10, for what phpv's tests ask of PHP: -n, -c and -d to set it
 // up, -m for its modules, --ini for the files it reads, -r with "echo 1;",
-// with "echo getcwd();" for the folder it started in, or with the JSON of
-// ini_get_all(null, false), and a script file, whose lines tell it what to
-// do (script.go). Package phpexectest builds it once for every test
+// with "echo getcwd();" for the folder it started in, with the JSON of
+// ini_get_all(null, false), or with the code that reports the files and the
+// modules of one start, and a script file, whose lines tell it what to do
+// (script.go). Package phpexectest builds it once for every test
 // binary.
 package main
 
@@ -22,6 +23,10 @@ import (
 
 // settingsCall is the call in the code of -r that asks for the settings.
 const settingsCall = "ini_get_all(null, false)"
+
+// reportCall is the call in the code of -r that asks for the php.ini that
+// PHP loaded, with the other files it parsed and its modules.
+const reportCall = "php_ini_loaded_file()"
 
 // cwdCode is the code of -r that asks for the folder PHP started in.
 const cwdCode = "echo getcwd();"
@@ -165,6 +170,8 @@ func answer(inv invocation, proc process, out, errs *strings.Builder) int {
 		out.WriteString(proc.cwd)
 	case strings.Contains(inv.code, settingsCall):
 		printSettings(out, cfg, started)
+	case strings.Contains(inv.code, reportCall):
+		printReport(out, proc, cfg, started)
 	default:
 		fmt.Fprintf(errs, "fakephp: no answer for -r %q\n", inv.code)
 

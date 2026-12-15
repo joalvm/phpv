@@ -79,6 +79,7 @@ func TestRealPHP_DoctorFindsTheFilesThatTheRealPHPReadsAndTheEditsOfAPhpIni(t *t
 	}
 
 	assertDoctorFindsAnotherPhpIni(t, phpv)
+	assertDoctorFindsAPhpCliIni(t, phpv, filepath.Dir(ini))
 	assertDoctorFindsAHandEdit(t, phpv, ini)
 }
 
@@ -100,6 +101,32 @@ func assertDoctorFindsAnotherPhpIni(t *testing.T, phpv func(args ...string) run)
 	if read.Status != "problem" || !strings.Contains(read.Message, filepath.Join(other, "php.ini")) || !strings.Contains(read.Hint, "PHPRC") ||
 		!strings.Contains(read.Hint, other) || len(read.Items) != 1 {
 		t.Errorf("php_ini_read with PHPRC at %s = %+v, want a problem that names that php.ini, and PHPRC and its value in the hint", other, read)
+	}
+}
+
+// assertDoctorFindsAPhpCliIni writes a php-cli.ini beside the php.exe in
+// dir, and fails the test unless phpv doctor reports that the real PHP reads
+// it in place of the php.ini of phpv, with the hint about a php-cli.ini. It
+// removes the file after.
+func assertDoctorFindsAPhpCliIni(t *testing.T, phpv func(args ...string) run, dir string) {
+	t.Helper()
+
+	t.Setenv("PHPRC", "")
+
+	cli := filepath.Join(dir, "php-cli.ini")
+	if err := os.WriteFile(cli, []byte("memory_limit = 88M\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	read := doctorChecks(t, phpv, 1)["php_ini_read"]
+
+	if err := os.Remove(cli); err != nil {
+		t.Fatal(err)
+	}
+
+	if read.Status != "problem" || len(read.Items) != 1 || !strings.EqualFold(filepath.Base(read.Items[0]), "php-cli.ini") ||
+		!strings.Contains(read.Message, read.Items[0]) || !strings.Contains(read.Hint, "php-cli.ini") {
+		t.Errorf("php_ini_read with a php-cli.ini beside php.exe = %+v, want a problem that names that file, with php-cli.ini in the hint", read)
 	}
 }
 

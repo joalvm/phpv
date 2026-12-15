@@ -90,6 +90,7 @@ php_ini_read_other = "PHP lee %s, no el php.ini de phpv: %s"
 # first for its php.ini.
 php_ini_read_phprc_hint = "PHPRC vale %s, así que PHP lee el php.ini de esa carpeta: borra la variable PHPRC"
 php_ini_read_registry_hint = "PHPRC no está definida, así que el valor IniFilePath de HKEY_LOCAL_MACHINE\\SOFTWARE\\PHP puede nombrar la carpeta de ese php.ini: borra ese valor"
+php_ini_read_cli_hint = "PHP lee un php-cli.ini en lugar de cualquier php.ini, en la carpeta donde lo encuentre: borra ese archivo o cámbiale el nombre"
 # %s is the php.ini of phpv for the active version, which does not exist.
 php_ini_read_none = "PHP no lee ningún php.ini; el de phpv sería %s"
 php_ini_read_none_hint = "Ejecuta phpv config y pulsa ctrl+s: escribe el php.ini de cada versión"

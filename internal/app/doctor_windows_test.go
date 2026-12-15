@@ -599,11 +599,14 @@ func TestDoctor_ChangesNothing(t *testing.T) {
 		t.Errorf("the phpv folder after phpv doctor (-before +after):\n%s", diff)
 	}
 
-	// PHP only reports the files it reads and the modules it loads, for each
-	// run of the doctor: with no -c or -d, it writes nothing, and it checks
-	// nothing else.
-	if diff := cmp.Diff([]string{"--ini", "-m", "--ini", "-m"}, runs()); diff != "" {
-		t.Errorf("the runs of PHP by phpv doctor, twice (-want +got):\n%s", diff)
+	// PHP starts once for each run of the doctor, with no -n and no -c, and
+	// only the four flags that make it print its startup lines: it reports
+	// the files it reads and the modules it loads, writes nothing, and
+	// checks nothing else.
+	const start = "-d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "
+
+	if got := runs(); len(got) != 2 || !strings.HasPrefix(got[0], start) || !strings.HasPrefix(got[1], start) {
+		t.Errorf("the runs of PHP by phpv doctor, twice = %q, want one start each, with only the flags that print its startup lines", got)
 	}
 
 	if diff := cmp.Diff(beforeKey, key.Snapshot()); diff != "" || broadcasts.Load() != 0 {

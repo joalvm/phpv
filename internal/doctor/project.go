@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -14,15 +13,16 @@ import (
 )
 
 // projectExtensions checks that the active PHP loads every extension that
-// the Composer project in the working folder asks for. It runs php -m as a
-// shell runs it, so it sees the extensions that the user's php.ini and
-// environment turn on, and reads the names as Composer does. A missing
+// the Composer project in the working folder asks for. It reads the modules
+// of the start that started returns, which runs as a shell runs PHP, so it
+// sees the extensions that the user's php.ini and environment turn on, and
+// reads the names as Composer does. A missing
 // extension whose php_<name>.dll is in the ext folder of the active version
 // is one that phpv ext sync turns on, and every other needs PECL. It is
 // skipped when the folder has neither composer.json nor composer.lock, and
 // when no version is active. A PHP that does not start is a problem of its
 // own.
-func (s *Service) projectExtensions(ctx context.Context) Result {
+func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Result {
 	const id = "project_extensions"
 
 	dir, err := s.opts.Getwd()
@@ -48,13 +48,13 @@ func (s *Service) projectExtensions(ctx context.Context) Result {
 		return skip(id, say("no_active_version"))
 	}
 
-	return s.judgeProject(ctx, id, active, required)
+	return s.judgeProject(started, id, active, required)
 }
 
-// judgeProject runs the active version minor and compares the modules that
-// it loads with the extensions that the project requires.
-func (s *Service) judgeProject(ctx context.Context, id, minor string, required []string) Result {
-	loaded, err := s.loadedExtensions(ctx)
+// judgeProject compares the modules that the active version minor loads with
+// the extensions that the project requires.
+func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor string, required []string) Result {
+	loaded, err := loadedExtensions(started)
 	if startup, ok := errors.AsType[*phpexec.StartupError](err); ok {
 		return notStarting(id, minor, startup)
 	}
@@ -91,17 +91,16 @@ func sortMissing(required []string, loaded map[string]bool, extDir string) (turn
 }
 
 // loadedExtensions returns the modules that the active PHP loads when a
-// terminal runs it, named as Composer names extensions.
-func (s *Service) loadedExtensions(ctx context.Context) (map[string]bool, error) {
-	exe := filepath.Join(s.home.CurrentPath(), "php.exe")
-
-	modules, err := s.php(exe).LoadedModules(ctx)
+// terminal runs it, from the start that started returns, named as Composer
+// names extensions.
+func loadedExtensions(started func() (phpexec.Report, error)) (map[string]bool, error) {
+	report, err := started()
 	if err != nil {
 		return nil, err
 	}
 
-	loaded := make(map[string]bool, len(modules))
-	for _, module := range modules {
+	loaded := make(map[string]bool, len(report.Modules))
+	for _, module := range report.Modules {
 		loaded[composer.ExtensionName(module)] = true
 	}
 

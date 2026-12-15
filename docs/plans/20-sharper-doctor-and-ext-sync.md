@@ -69,7 +69,7 @@ No task adds a Go module.
 
 ## Tasks
 
-### [ ] Task 1: the doctor starts PHP once, and names a `php-cli.ini`
+### [x] Task 1: the doctor starts PHP once, and names a `php-cli.ini`
 
 **Goal:** `phpv doctor` starts the active PHP one time, and a `php-cli.ini` that PHP reads in place of the `php.ini` of phpv gets the hint that fixes it.
 
@@ -261,3 +261,6 @@ matches internal/phpini/errors_test.go /modules and settings/
 ```
 
 ## Debts
+
+- `CheckStartup` in `internal/phpexec/php.go` repeats the four `-d` flags that `internal/phpexec/report.go` holds; the plan forbids touching `CheckStartup`, so one owner for the flags waits for a later part.
+- A user `php.ini` that lists `php_ini_loaded_file`, `php_ini_scanned_files` or `getenv` in `disable_functions` makes the one start report no `php.ini` and no scan folder, where `php --ini` was unaffected; `-d disable_functions=` would fix it but departs from the four flags of the spec.

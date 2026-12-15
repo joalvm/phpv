@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -20,23 +21,45 @@ const iniPathVariable = "FAKEPHP_INI_FILE_PATH"
 const none = "(none)"
 
 // findIni returns the php.ini that PHP loads when it gets no -c, as
-// php_init_config does on Windows: the one in the folder that PHPRC names,
-// then the one in the folder that the registry value IniFilePath names (see
-// iniPathVariable), then the one beside php.exe. A folder without a php.ini
-// does not stop the search. It returns "" when no folder holds one.
+// php_init_config does on Windows. It looks in the folder that PHPRC names,
+// then in the folder that the registry value IniFilePath names (see
+// iniPathVariable), then in the folder of php.exe, for a php-cli.ini first:
+// one in any of the folders wins over a php.ini in any of them. A folder
+// without the file does not stop the search. It returns "" when no folder
+// holds one.
 func findIni(proc process) string {
-	for _, dir := range []string{proc.phprc, proc.iniPath, proc.dir} {
-		if dir == "" {
-			continue
-		}
+	for _, name := range []string{"php-cli.ini", "php.ini"} {
+		for _, dir := range []string{proc.phprc, proc.iniPath, proc.dir} {
+			if dir == "" {
+				continue
+			}
 
-		path := join(dir, "php.ini")
-		if info, err := os.Stat(path); err == nil && !info.IsDir() {
-			return path
+			path := join(dir, name)
+			if info, err := os.Stat(path); err == nil && !info.IsDir() {
+				return path
+			}
 		}
 	}
 
 	return ""
+}
+
+// printReport prints what the code of -r that reports one start prints, one
+// datum on each line after its label: the php.ini that PHP loaded, empty
+// when it loaded none; PHP_INI_SCAN_DIR, which is what getenv returns, empty
+// when it is not set; each other file that PHP parsed; and each module,
+// those of PHP and then those of Zend, so a module that is both comes twice.
+func printReport(out *strings.Builder, proc process, cfg config, started started) {
+	out.WriteString("ini:" + cfg.loaded + "\n")
+	out.WriteString("scan:" + proc.scanDir + "\n")
+
+	for _, file := range cfg.scanned {
+		out.WriteString("parsed:" + file + "\n")
+	}
+
+	for _, name := range append(slices.Clone(started.modules), started.zendModules...) {
+		out.WriteString("module:" + name + "\n")
+	}
 }
 
 // printIni prints what php --ini prints after PHP started: the folder that
