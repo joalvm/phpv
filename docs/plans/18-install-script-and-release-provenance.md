@@ -124,7 +124,7 @@ file internal/installscript/retry_windows_test.go
 matches internal/installscript/retry_windows_test.go /PHPV_INSTALL_RETRY_MS/
 ```
 
-### [ ] Task 3: `checksums.txt` names `install.ps1`
+### [x] Task 3: `checksums.txt` names `install.ps1`
 
 **Goal:** the cosign signature of `checksums.txt` covers the install script, so a user can check the script they downloaded as they check a zip. Today `release.extra_files` of `.goreleaser.yaml` publishes `install.ps1` beside a `checksums.txt` that names only the two zips.
 
