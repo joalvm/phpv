@@ -117,7 +117,27 @@ func (s *Service) install(ctx context.Context, rel release) (err error) {
 		return err
 	}
 
+	if err := checkProgram(freshPath); err != nil {
+		return err
+	}
+
 	return swap(s.exe, freshPath)
+}
+
+// checkProgram fails unless the file at path is a program of this machine:
+// a PE file of runtime.GOARCH. Anything else that a release holds under the
+// name phpv.exe, like a text file or a build for another machine, is a
+// release with no phpv.exe for this one, and must not take the place of the
+// phpv that runs. It reads the file and never starts it.
+func checkProgram(path string) error {
+	arch, err := platform.ReadArchitecture(path)
+
+	switch {
+	case errors.Is(err, platform.ErrNotPE), err == nil && arch != runtime.GOARCH:
+		return &noReleaseBuildError{arch: runtime.GOARCH}
+	default:
+		return err
+	}
 }
 
 // removeAll removes each file of paths, and leaves out the ones that are

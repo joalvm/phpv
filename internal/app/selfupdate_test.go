@@ -10,10 +10,16 @@ import (
 	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
 
-const (
-	oldPhpv = "the old phpv"
-	newPhpv = "the new phpv"
-)
+const oldPhpv = "the old phpv"
+
+// newPhpv returns the phpv.exe that the zip of a release holds in these
+// tests: a program of this machine, which the update checks before it puts
+// the file in place.
+func newPhpv(t *testing.T) string {
+	t.Helper()
+
+	return selfupdatetest.PhpvExe(t, runtime.GOARCH, "the new phpv")
+}
 
 // noUninstallEntries is a registry key that no test creates, so the
 // machine of a test lists no program that WinGet installed.
@@ -25,7 +31,7 @@ const noUninstallEntries = `Software\phpv-test-no-uninstall-entries`
 func releaseMachine(t *testing.T, current, latest string) (machine, *selfupdatetest.Server, string) {
 	t.Helper()
 
-	zip := selfupdatetest.PhpvZip(t, newPhpv)
+	zip := selfupdatetest.PhpvZip(t, newPhpv(t))
 
 	return releaseMachineOf(t, current, selfupdatetest.Release{
 		Version: latest,
@@ -169,7 +175,7 @@ func TestSelfUpdate_AnUpdateReplacesThePhpvThatRuns(t *testing.T) {
 
 	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
 
-	for path, want := range map[string]string{exe: newPhpv, exe + ".old": oldPhpv} {
+	for path, want := range map[string]string{exe: newPhpv(t), exe + ".old": oldPhpv} {
 		if got, err := os.ReadFile(path); err != nil || string(got) != want {
 			t.Errorf("%s holds %q, %v, want %q", path, got, err, want)
 		}
@@ -183,7 +189,7 @@ func TestSelfUpdate_AnUpdateCopiesTheNewPhpvAsTheLauncher(t *testing.T) {
 	launcher := withLauncher(t, m, "v0.1.0")
 
 	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
-	assertLauncherState(t, m, newPhpv, "v0.1.1")
+	assertLauncherState(t, m, newPhpv(t), "v0.1.1")
 
 	if _, err := os.Stat(launcher + ".old"); !os.IsNotExist(err) {
 		t.Errorf("stat of %s.old = %v, want none: the launcher is replaced, not set aside", launcher, err)
@@ -227,7 +233,7 @@ func failureCases(t *testing.T) []failureCase {
 
 	arch := runtime.GOARCH
 	other := map[string]string{"amd64": "arm64", "arm64": "amd64"}[arch]
-	zip := selfupdatetest.PhpvZip(t, newPhpv)
+	zip := selfupdatetest.PhpvZip(t, newPhpv(t))
 
 	return []failureCase{
 		{
@@ -274,7 +280,7 @@ func TestSelfUpdate_ReportsEachFailureWithItsCodeAndTexts(t *testing.T) {
 
 			release := selfupdatetest.Release{Version: "v0.1.1", Zips: tc.zips}
 			if release.Zips == nil {
-				zip := selfupdatetest.PhpvZip(t, newPhpv)
+				zip := selfupdatetest.PhpvZip(t, newPhpv(t))
 				release.Zips = map[string][]byte{"amd64": zip, "arm64": zip}
 			}
 
@@ -372,8 +378,8 @@ func TestSelfUpdate_APhpvFolderIsNoNeed(t *testing.T) {
 
 	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
 
-	if got, err := os.ReadFile(exe); err != nil || string(got) != newPhpv {
-		t.Errorf("phpv.exe holds %q, %v after the update, want %q", got, err, newPhpv)
+	if got, err := os.ReadFile(exe); err != nil || string(got) != newPhpv(t) {
+		t.Errorf("phpv.exe holds %q, %v after the update, want %q", got, err, newPhpv(t))
 	}
 }
 

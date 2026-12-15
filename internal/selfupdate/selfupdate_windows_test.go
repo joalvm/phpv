@@ -62,7 +62,7 @@ func TestRun_AWinGetPackageElsewhereDoesNotStopTheUpdate(t *testing.T) {
 		t.Errorf("Run() of a phpv beside a WinGet one = %+v, %v, want an update of the phpv that runs", got, err)
 	}
 
-	assertContent(t, u.exe, newPhpv)
+	assertContent(t, u.exe, newPhpv(t))
 }
 
 // holdArg asks the test binary, started again, to run until it is killed.
@@ -86,7 +86,7 @@ func TestRun_AnUpdateReplacesAPhpvThatRuns(t *testing.T) {
 		t.Fatalf("Run() of a phpv that runs = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 
-	assertContent(t, u.exe, newPhpv)
+	assertContent(t, u.exe, newPhpv(t))
 	assertEntries(t, filepath.Dir(u.exe), "phpv.exe", "phpv.exe.old")
 
 	if old, err := os.Stat(oldPath(u.exe)); err != nil || old.Size() != programSize(t) {
@@ -141,7 +141,7 @@ func TestRun_AnUpdateIsDoneWhenComposerKeepsTheLauncherInUse(t *testing.T) {
 		t.Error("Run() with a launcher in use kept no error of the copy, want the one that --verbose shows")
 	}
 
-	assertContent(t, u.exe, newPhpv)
+	assertContent(t, u.exe, newPhpv(t))
 	assertContent(t, u.home.LauncherPath(), "the old launcher")
 	assertContent(t, u.home.LauncherVersionPath(), "v0.1.0")
 	assertEntries(t, u.home.BinDir(), ".launcher-version", "composer.exe")
@@ -151,7 +151,7 @@ func TestClean_KeepsAnOldPhpvThatStillRunsAndDeletesItOnceItEnds(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	exe := writeFile(t, filepath.Join(dir, "phpv.exe"), newPhpv)
+	exe := writeFile(t, filepath.Join(dir, "phpv.exe"), newPhpv(t))
 
 	copyProgram(t, oldPath(exe))
 	helper := startHelper(t, oldPath(exe), t.TempDir())

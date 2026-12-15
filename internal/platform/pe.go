@@ -6,6 +6,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"slices"
 	"strconv"
 )
@@ -49,6 +51,87 @@ func ReadExports(path string) ([]string, error) {
 	slices.Sort(names)
 
 	return names, nil
+}
+
+// ErrNotPE is what ReadArchitecture reports, wrapped, for a file that is
+// no PE file: one that has no DOS header, no PE signature or no file header.
+var ErrNotPE = errors.New("not a PE file")
+
+// Where the headers of a PE file keep what ReadArchitecture reads: the DOS
+// header holds the offset of the PE signature at peOffsetField, and the
+// file header, which comes right after the signature, starts with the
+// machine.
+const (
+	dosHeaderSize = 0x40
+	peOffsetField = 0x3c
+	peSignature   = "PE\x00\x00"
+	machineSize   = 2
+)
+
+// ReadArchitecture returns the architecture of the PE file at path, named
+// the way GOARCH names it: amd64, arm64 or 386. Any other machine comes as
+// its number in hexadecimal, like 0x01c4. A file that is no PE file is an
+// error that matches ErrNotPE.
+//
+// It reads the DOS and file headers by hand, because debug/pe refuses a
+// machine it does not know, and phpv must name that machine in its message.
+func ReadArchitecture(path string) (string, error) {
+	machine, err := readMachine(path)
+	if err != nil {
+		return "", fmt.Errorf("read the architecture of %s: %w", path, err)
+	}
+
+	switch machine {
+	case pe.IMAGE_FILE_MACHINE_AMD64:
+		return "amd64", nil
+	case pe.IMAGE_FILE_MACHINE_ARM64:
+		return "arm64", nil
+	case pe.IMAGE_FILE_MACHINE_I386:
+		return "386", nil
+	default:
+		return fmt.Sprintf("0x%04x", machine), nil
+	}
+}
+
+// readMachine returns the machine of the file header of the PE file at path.
+func readMachine(path string) (machine uint16, err error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return 0, err
+	}
+
+	defer func() { err = errors.Join(err, file.Close()) }()
+
+	var dos [dosHeaderSize]byte
+	if err := readAt(file, dos[:], 0); err != nil {
+		return 0, err
+	}
+
+	if !bytes.HasPrefix(dos[:], []byte("MZ")) {
+		return 0, ErrNotPE
+	}
+
+	header := make([]byte, len(peSignature)+machineSize)
+	if err := readAt(file, header, int64(binary.LittleEndian.Uint32(dos[peOffsetField:]))); err != nil {
+		return 0, err
+	}
+
+	if !bytes.HasPrefix(header, []byte(peSignature)) {
+		return 0, ErrNotPE
+	}
+
+	return binary.LittleEndian.Uint16(header[len(peSignature):]), nil
+}
+
+// readAt fills buf from file at offset. A file that ends first is no PE
+// file.
+func readAt(file *os.File, buf []byte, offset int64) error {
+	_, err := file.ReadAt(buf, offset)
+	if errors.Is(err, io.EOF) {
+		return ErrNotPE
+	}
+
+	return err
 }
 
 // readImage opens the PE file at path and hands it to read.

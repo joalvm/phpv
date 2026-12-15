@@ -52,7 +52,7 @@ No task adds a module.
 
 ## Tasks
 
-### [ ] Task 1: the new `phpv.exe` is a program for this machine
+### [x] Task 1: the new `phpv.exe` is a program for this machine
 
 **Goal:** a release zip whose `phpv.exe` is a text file, a program of another system or of another architecture never takes the place of the running phpv.
 
