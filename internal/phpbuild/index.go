@@ -73,6 +73,11 @@ type Index struct {
 // NoBuildError reports a minor version with no build in the index.
 type NoBuildError struct {
 	Minor string
+
+	// Published are the minor versions the index has a build of, each once,
+	// oldest first and sorted as numbers: 8.10 comes after 8.9. It is empty
+	// for an index with no build.
+	Published []string
 }
 
 // Error names the minor version.
@@ -155,7 +160,18 @@ func (i Index) Find(minor string) (Build, error) {
 		}
 	}
 
-	return Build{}, &NoBuildError{Minor: minor}
+	return Build{}, &NoBuildError{Minor: minor, Published: i.minors()}
+}
+
+// minors returns the minor version of each build of the index, oldest first.
+func (i Index) minors() []string {
+	names := make([]string, 0, len(i.latest))
+
+	for _, build := range i.latest {
+		names = append(names, fmt.Sprintf("%d.%d", build.Version.Major, build.Version.Minor))
+	}
+
+	return names
 }
 
 // parseSums reads sha256sum.txt into the sum of each file it names. A

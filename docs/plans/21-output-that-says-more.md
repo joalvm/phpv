@@ -256,7 +256,7 @@ matches internal/i18n/locales/en/versions.toml /^remote_support_unread = /
 matches internal/i18n/locales/es/versions.toml /^remote_support_unread = /
 ```
 
-### [ ] Task 6: a version that PHP never published names the ones that exist
+### [x] Task 6: a version that PHP never published names the ones that exist
 
 **Goal:** `phpv install 9.9` ends with the versions the user can ask for.
 
@@ -287,3 +287,8 @@ matches internal/i18n/locales/es/versions.toml /^build_not_found_published_hint 
 ```
 
 ## Debts
+
+- The spec says each number of the progress line has one decimal, and this plan makes the percentage a whole number, rounded down: the code follows the plan, so the spec sentence should say that only the megabytes have a decimal.
+- `Options.ProgressEvery` below zero reports every read that brings bytes, because the Windows clock steps in about half a millisecond and the plan's "one nanosecond" does not report each read; the tests use it, and the plan should name it.
+- phpv has no signal handling, so a run cut by Ctrl-C is not covered by a test that ends in the middle of a download: only `Console.Report` is proven to erase the line.
+- The real end-to-end tests are changed but not run here (they need the network): `assertRemote` expects `support` to be `unknown`, since the zip cache serves no support document.

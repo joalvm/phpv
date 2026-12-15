@@ -178,6 +178,8 @@ locked_hint = "Wait until it ends, then run the command again"
 # %s is the minor version that downloads.php.net has no build of.
 build_not_found = "downloads.php.net publishes no build of PHP %s for Windows"
 build_not_found_hint = "See the published versions with phpv list --remote"
+# The %s is the published minor versions, like 7.4, 8.0, 8.1.
+build_not_found_published_hint = "Try one of the published versions: %s"
 
 # %s is the URL of the build.
 checksum_mismatch = "%s does not match its SHA-256 checksum"

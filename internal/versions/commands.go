@@ -64,7 +64,7 @@ func ErrorTable() console.Table {
 			return userError("junction_unsupported", []any{e.Folder})
 		}),
 		console.Typed(func(e *home.LockedError) console.UserError { return userError("locked", []any{e.Path}) }),
-		console.Typed(func(e *phpbuild.NoBuildError) console.UserError { return userError("build_not_found", []any{e.Minor}) }),
+		console.Typed(noBuild),
 		console.Typed(func(e *phpbuild.ChecksumSourceError) console.UserError {
 			return userError("checksum_source", []any{e.URL})
 		}),
@@ -132,6 +132,21 @@ func userError(code string, messageArgs []any, hintArgs ...any) console.UserErro
 		Code: code, MessageKey: "versions." + code, MessageArgs: messageArgs,
 		HintKey: "versions." + code + "_hint", HintArgs: hintArgs,
 	}
+}
+
+// noBuild is the user error of a minor version that downloads.php.net
+// publishes no build of. Its hint names the minor versions that it does
+// publish, so a version that never existed shows beside the ones that do,
+// and with none it points to phpv list --remote.
+func noBuild(e *phpbuild.NoBuildError) console.UserError {
+	if len(e.Published) == 0 {
+		return userError("build_not_found", []any{e.Minor})
+	}
+
+	user := userError("build_not_found", []any{e.Minor}, strings.Join(e.Published, ", "))
+	user.HintKey = "versions.build_not_found_published_hint"
+
+	return user
 }
 
 // versionInvalid is the user error of value, which is not a minor
