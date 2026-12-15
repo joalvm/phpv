@@ -143,7 +143,7 @@ matches internal/i18n/locales/en/versions.toml /^vc_not_the_runtime = /
 matches internal/i18n/locales/es/versions.toml /^vc_not_the_runtime = /
 ```
 
-### [ ] Task 3: the user environment refuses a key with no name
+### [x] Task 3: the user environment refuses a key with no name
 
 **Goal:** no code path of phpv can read or write the root of `HKCU` as if it were the user environment.
 
