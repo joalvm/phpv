@@ -335,6 +335,7 @@ func doctorKinds() map[string]doctorKind {
 		"no_ini":              {machine: noIniDoctor, code: 1},
 		"not_starting":        {machine: notStartingDoctor, code: 1},
 		"silent":              {machine: silentDoctor, code: 1},
+		"php_pinned":          {machine: pinnedDoctor, code: 1},
 		"project_ok":          {machine: loadedProjectDoctor, code: 0},
 		"project_missing":     {machine: missingProjectDoctor, code: 1},
 		"project_not_loading": {machine: notLoadingProjectDoctor, code: 1},

@@ -144,7 +144,7 @@ matches internal/i18n/locales/en/doctor.toml /^project_extensions_not_loading_hi
 matches internal/i18n/locales/es/doctor.toml /^project_extensions_not_loading_hint = /
 ```
 
-### [ ] Task 3: `php_in_path` reports a pinned version, and a quoted `;` stays in its entry
+### [x] Task 3: `php_in_path` reports a pinned version, and a quoted `;` stays in its entry
 
 **Goal:** a `PATH` entry for the folder of one version is a problem, an `ok` shows the path that the terminal runs, and a folder with a `;` in its name is one entry of the user `PATH`.
 
