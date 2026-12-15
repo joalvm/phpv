@@ -3,7 +3,7 @@
 # command adds it.
 
 doctor_short = "Informa de lo que impide que PHP o Composer funcionen bien"
-doctor_long = "phpv doctor ejecuta sus comprobaciones en orden e imprime una línea por cada una: ok, problema u omitido, y lo que encontró. Un problema agrega una línea que dice cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP y si un php.ini se editó a mano; y qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso."
+doctor_long = "phpv doctor ejecuta sus comprobaciones en orden e imprime una línea por cada una: ok, problema u omitido, y lo que encontró. Un problema agrega una línea que dice cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP y si un php.ini se editó a mano; qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga; y si otras cuentas del equipo pueden cambiar lo que contiene la carpeta de phpv. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso."
 
 # The words that start each line of the report, one per result. Keep them
 # short: the report pads them to the longest.
@@ -16,6 +16,7 @@ no_active_version = "Ninguna versión de PHP está activa"
 no_launcher = "El lanzador de Composer no está instalado"
 no_versions = "Ninguna versión de PHP está instalada"
 no_project = "La carpeta de trabajo no tiene composer.json ni composer.lock"
+no_home = "La carpeta de phpv no existe"
 # %s is the version of this phpv, like (devel).
 not_a_release = "La versión de este phpv, %s, no es un release, así que no se compara el lanzador"
 
@@ -129,3 +130,14 @@ project_extensions_pecl_hint = "Necesitan PECL, que phpv aún no instala: pon el
 # load and has no DLL for, each separated by commas.
 project_extensions_both = "PHP %s no carga estas extensiones del proyecto: %s; y no tiene DLL para estas: %s"
 project_extensions_both_hint = "Ejecuta phpv ext sync para activar las primeras; las otras necesitan PECL, que phpv aún no instala"
+
+home_access_ok = "Ninguna otra cuenta puede cambiar lo que contiene la carpeta de phpv"
+# The first %s is the phpv folder, and the second the accounts other than the
+# user, SYSTEM and the Administrators that can change what it holds, each as
+# its name and its SID, like Everyone (S-1-1-0), separated by commas.
+home_access_open = "Otras cuentas pueden cambiar lo que contiene la carpeta de phpv %s: %s"
+# The command is the same in every language. The first %s is the phpv folder,
+# the second the SID of the user, and the third the SID of each account of
+# the problem, each between double quotes after an asterisk, separated by
+# spaces.
+home_access_open_hint = 'Ejecuta este comando, que deja la carpeta como la crea phpv: icacls "%s" /inheritance:r /grant:r "*%s:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /remove:g %s'

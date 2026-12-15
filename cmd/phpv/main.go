@@ -39,6 +39,7 @@ func main() {
 		HoldFile:           platform.HoldFile,
 		VerifySignature:    platform.VerifySignature,
 		OriginalFilename:   platform.ReadOriginalFilename,
+		FolderAccess:       platform.ReadFolderAccess,
 		RunElevated:        platform.RunElevated,
 		UserEnvKey:         platform.UserEnvironmentKey,
 		Broadcast:          platform.BroadcastEnvironmentChange,

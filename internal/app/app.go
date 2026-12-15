@@ -128,6 +128,12 @@ type Deps struct {
 	// test, its own.
 	OriginalFilename func(path string) (string, error)
 
+	// FolderAccess reads which accounts can change a folder. cmd/phpv
+	// passes platform.ReadFolderAccess; a test, its own, so that no report
+	// of phpv doctor depends on the access list of a temporary folder. Nil
+	// means platform.ReadFolderAccess.
+	FolderAccess func(folder string) (platform.FolderAccess, error)
+
 	// RunElevated runs a program as administrator and returns its exit
 	// code. cmd/phpv passes platform.RunElevated; a test, its own, so no
 	// test runs the real installer of the VC++ runtime.

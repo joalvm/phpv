@@ -51,6 +51,13 @@
         "mbstring",
         "redis"
       ]
+    },
+    {
+      "id": "home_access",
+      "status": "ok",
+      "message": "No other account can change what the phpv folder holds",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 1

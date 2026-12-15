@@ -6,3 +6,4 @@ ok        PHP lee el php.ini de phpv: <root>/versions/8.5/php.ini.
 ok        Ningún php.ini se editó a mano.
 problema  composer.json no es JSON válido.
           Corrige el archivo, o ejecuta composer validate para ver qué le pasa.
+ok        Ninguna otra cuenta puede cambiar lo que contiene la carpeta de phpv.

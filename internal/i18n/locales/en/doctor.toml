@@ -3,7 +3,7 @@
 # command adds it.
 
 doctor_short = "Report what keeps PHP or Composer from running right"
-doctor_long = "phpv doctor runs its checks in order and prints one line for each: ok, problem or skipped, and what the check found. A problem adds a line that says how to fix it. The checks tell which php and which composer a terminal runs, and name any that runs before the one of phpv; whether the Composer launcher is there and up to date; whether the installed versions have the VC++ runtime that they need; which php.ini PHP reads, and whether a php.ini was edited by hand; and which extensions the composer.json or composer.lock of the current folder asks for that PHP does not load. phpv doctor only reads: it changes nothing, and it fixes nothing, but names the command that does. It exits with code 1 when a check finds a problem, and with 0 otherwise."
+doctor_long = "phpv doctor runs its checks in order and prints one line for each: ok, problem or skipped, and what the check found. A problem adds a line that says how to fix it. The checks tell which php and which composer a terminal runs, and name any that runs before the one of phpv; whether the Composer launcher is there and up to date; whether the installed versions have the VC++ runtime that they need; which php.ini PHP reads, and whether a php.ini was edited by hand; which extensions the composer.json or composer.lock of the current folder asks for that PHP does not load; and whether other accounts of the machine can change what the phpv folder holds. phpv doctor only reads: it changes nothing, and it fixes nothing, but names the command that does. It exits with code 1 when a check finds a problem, and with 0 otherwise."
 
 # The words that start each line of the report, one per result. Keep them
 # short: the report pads them to the longest.
@@ -16,6 +16,7 @@ no_active_version = "No PHP version is active"
 no_launcher = "The Composer launcher is not installed"
 no_versions = "No PHP version is installed"
 no_project = "The working folder has neither composer.json nor composer.lock"
+no_home = "The phpv folder does not exist"
 # %s is the version of this phpv, like (devel).
 not_a_release = "The version of this phpv, %s, is not a release, so the launcher is not compared"
 
@@ -129,3 +130,14 @@ project_extensions_pecl_hint = "They need PECL, which phpv does not install yet:
 # load and has no DLL for, each separated by commas.
 project_extensions_both = "PHP %s does not load these extensions of the project: %s; and it has no DLL for these: %s"
 project_extensions_both_hint = "Run phpv ext sync to turn on the first ones; the others need PECL, which phpv does not install yet"
+
+home_access_ok = "No other account can change what the phpv folder holds"
+# The first %s is the phpv folder, and the second the accounts other than the
+# user, SYSTEM and the Administrators that can change what it holds, each as
+# its name and its SID, like Everyone (S-1-1-0), separated by commas.
+home_access_open = "Other accounts can change what the phpv folder %s holds: %s"
+# The command is the same in every language. The first %s is the phpv folder,
+# the second the SID of the user, and the third the SID of each account of
+# the problem, each between double quotes after an asterisk, separated by
+# spaces.
+home_access_open_hint = 'Run this command, which leaves the folder as phpv creates it: icacls "%s" /inheritance:r /grant:r "*%s:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /remove:g %s'

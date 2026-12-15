@@ -110,23 +110,47 @@ func DenyNewFiles(tb testing.TB, path string) {
 
 	sid := UserSID(tb)
 
-	descriptor, err := windows.SecurityDescriptorFromString("D:P(D;;" + addFileMask + ";;;" + sid + ")(A;OICI;FA;;;" + sid + ")")
-	if err != nil {
-		tb.Fatalf("build an access list that refuses new files: %v", err)
-	}
-
-	acl, _, err := descriptor.DACL()
-	if err != nil {
-		tb.Fatalf("read the access list that refuses new files: %v", err)
-	}
-
-	var info windows.SECURITY_INFORMATION = windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
-
-	if err := windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, info, nil, nil, acl, nil); err != nil {
-		tb.Fatalf("refuse new files in %s: %v", path, err)
-	}
+	protect(tb, path, "D:P(D;;"+addFileMask+";;;"+sid+")(A;OICI;FA;;;"+sid+")")
 }
 
 // addFileMask is the right to create a file in a folder, FILE_ADD_FILE,
 // which SDDL writes in hexadecimal.
 const addFileMask = "0x2"
+
+// ShareFolder changes the access list of the folder at path so that the
+// account with sid can change what the folder holds, besides the user of
+// this process, who keeps full control. The access list is protected, and
+// passes both entries down to what the folder holds. The sid need not
+// belong to any account of the machine: a SID that Windows has no name for
+// is one that the report of the doctor gives by its number alone.
+func ShareFolder(tb testing.TB, path, sid string) {
+	tb.Helper()
+
+	protect(tb, path, "D:P(A;OICI;FA;;;"+UserSID(tb)+")(A;OICI;"+modifyMask+";;;"+sid+")")
+}
+
+// modifyMask is the right to read, write, execute and delete, the Modify of
+// the Security tab of Explorer, which SDDL writes in hexadecimal.
+const modifyMask = "0x1301bf"
+
+// protect replaces the access list of the folder at path with the one that
+// sddl writes, and takes nothing from the parent.
+func protect(tb testing.TB, path, sddl string) {
+	tb.Helper()
+
+	descriptor, err := windows.SecurityDescriptorFromString(sddl)
+	if err != nil {
+		tb.Fatalf("build the access list %s: %v", sddl, err)
+	}
+
+	acl, _, err := descriptor.DACL()
+	if err != nil {
+		tb.Fatalf("read the access list %s: %v", sddl, err)
+	}
+
+	var info windows.SECURITY_INFORMATION = windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
+
+	if err := windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, info, nil, nil, acl, nil); err != nil {
+		tb.Fatalf("set the access list %s on %s: %v", sddl, path, err)
+	}
+}

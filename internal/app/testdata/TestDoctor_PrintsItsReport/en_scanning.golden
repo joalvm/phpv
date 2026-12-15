@@ -6,3 +6,4 @@ problem  PHP also parses these .ini files: <tmp>/scan/10-redis.ini, <tmp>/scan/2
          PHP scans <tmp>/scan for them: unset the environment variable PHP_INI_SCAN_DIR.
 ok       No php.ini was edited by hand.
 skipped  The working folder has neither composer.json nor composer.lock.
+ok       No other account can change what the phpv folder holds.

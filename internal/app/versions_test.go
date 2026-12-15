@@ -80,6 +80,10 @@ type machine struct {
 
 	// mirrors are the mirrors of the PHP builds, or none.
 	mirrors []phpbuild.Mirror
+
+	// open are the accounts, besides its user, that can change the phpv
+	// folder of the machine, once the folder exists: none by default.
+	open []platform.Account
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -237,6 +241,7 @@ func (m machine) deps(args []string) app.Deps {
 		PHPWait:         m.phpWait,
 
 		OriginalFilename: windows.originalFilename,
+		FolderAccess:     m.readFolderAccess,
 	}
 
 	if m.typed != nil {

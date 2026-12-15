@@ -110,7 +110,8 @@ func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 				"skipped  No PHP version is installed.\n" +
 				"skipped  No PHP version is active.\n" +
 				"skipped  No PHP version is installed.\n" +
-				"skipped  The working folder has neither composer.json nor composer.lock.\n",
+				"skipped  The working folder has neither composer.json nor composer.lock.\n" +
+				"skipped  The phpv folder does not exist.\n",
 		},
 		{
 			// The words are padded to the longest of the language, problema.
@@ -121,7 +122,8 @@ func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 				"omitido   Ninguna versión de PHP está instalada.\n" +
 				"omitido   Ninguna versión de PHP está activa.\n" +
 				"omitido   Ninguna versión de PHP está instalada.\n" +
-				"omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.\n",
+				"omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.\n" +
+				"omitido   La carpeta de phpv no existe.\n",
 		},
 	}
 
@@ -163,7 +165,8 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 				"problem  " + current + " is a real folder, not the link that phpv switches.\n" +
 				"         Move that folder out of the phpv folder, then run the command again.\n" +
 				"skipped  No PHP version is installed.\n" +
-				"skipped  The working folder has neither composer.json nor composer.lock.\n",
+				"skipped  The working folder has neither composer.json nor composer.lock.\n" +
+				"ok       No other account can change what the phpv folder holds.\n",
 		},
 		{
 			// The status word is padded to the longest word of the language.
@@ -176,7 +179,8 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 				"problema  " + current + " es una carpeta real, no el enlace que phpv cambia.\n" +
 				"          Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n" +
 				"omitido   Ninguna versión de PHP está instalada.\n" +
-				"omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.\n",
+				"omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.\n" +
+				"ok        Ninguna otra cuenta puede cambiar lo que contiene la carpeta de phpv.\n",
 		},
 	}
 
@@ -272,6 +276,13 @@ func TestCommands_PrintsTheDocumentInEnglishWhateverTheLanguage(t *testing.T) {
       "id": "project_extensions",
       "status": "skipped",
       "message": "The working folder has neither composer.json nor composer.lock",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "home_access",
+      "status": "ok",
+      "message": "No other account can change what the phpv folder holds",
       "hint": "",
       "items": []
     }

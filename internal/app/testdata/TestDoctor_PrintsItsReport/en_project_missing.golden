@@ -6,3 +6,4 @@ ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
 ok       No php.ini was edited by hand.
 problem  PHP 8.5 does not load these extensions of the project: mbstring; and it has no DLL for these: redis.
          Run phpv ext sync to turn on the first ones; the others need PECL, which phpv does not install yet.
+ok       No other account can change what the phpv folder holds.

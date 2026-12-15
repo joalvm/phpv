@@ -210,7 +210,7 @@ tested internal/platform/folder_access_windows.go
 tested internal/platform/folder_access_other.go
 ```
 
-### [ ] Task 5: `phpv doctor` reports a phpv folder that others can change
+### [x] Task 5: `phpv doctor` reports a phpv folder that others can change
 
 **Goal:** the doctor says which accounts can change what phpv runs, and gives the command that makes the folder private.
 
@@ -252,3 +252,6 @@ matches internal/i18n/locales/es/doctor.toml /^home_access_open_hint = /
 ```
 
 ## Debts
+
+- The `icacls` command of the spec cannot remove an allow entry of a SID that no account holds: on Windows 11 build 26300, `icacls <folder> /remove:g "*S-1-9-4242-9"` and the same with `S-1-5-21-111-222-333-5555` exited with 1332 (`ERROR_NONE_MAPPED`) and changed nothing, and because `icacls` applies none of a command's arguments when one fails, a hint that lists such a SID with any other account leaves the whole folder as it was. The end-to-end test of `home_access` therefore runs the command on a folder that Everyone can change; a SID without a name only shows in the report.
+- The text report ends every hint with a period, so the `icacls` command of `home_access_open_hint` ends in `"*<SID>".` there; pasted as it shows, its last argument is not a SID. The `--json` hint has no period.

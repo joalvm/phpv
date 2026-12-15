@@ -48,6 +48,13 @@
       "message": "composer.json is not valid JSON",
       "hint": "Fix the file, or run composer validate to see what is wrong with it",
       "items": []
+    },
+    {
+      "id": "home_access",
+      "status": "ok",
+      "message": "No other account can change what the phpv folder holds",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 1
