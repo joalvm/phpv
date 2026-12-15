@@ -113,3 +113,20 @@ func TestComposerInstall_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testin
 
 	assertStays(t, copying)
 }
+
+func TestConfig_ACopyInBinThatCleanLeavesWritesNothingOverTheScreen(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	copying := plantCopy(t, m)
+
+	s := changeOneCell(t, m, "config", "--verbose")
+	s.press("ctrl+s")
+	s.waitFor("Applied. php.ini regenerated: 8.4, 8.5")
+
+	if got := s.quit(); got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv config --verbose = exit %d, stderr %q, want exit 0 and nothing on stderr, where the screen draws", got.code, got.stderr)
+	}
+
+	assertStays(t, copying)
+}

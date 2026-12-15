@@ -50,7 +50,9 @@ func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps, for
 		return errNoTerminal
 	}
 
-	out := newConsole(deps, readGlobalFlags(deps.Args), translator)
+	// The screen owns the terminal, so this console has no --verbose: a line
+	// of detail would land in the middle of what the screen draws.
+	out := newConsole(deps, globalFlags{}, translator)
 
 	service, err := phpiniService(deps, out)()
 	if err != nil {
