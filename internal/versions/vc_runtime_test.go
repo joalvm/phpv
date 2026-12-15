@@ -47,14 +47,20 @@ type fakeWindows struct {
 	holdErr    error
 	releaseErr error
 
+	// original is the OriginalFilename of every file, VC_redist.x64.exe
+	// when it is empty, and nameErr what reading it returns.
+	original string
+	nameErr  error
+
 	// checked holds the php.exe of each check of the runtime, held each
 	// file that was held, verified each file whose signature was checked,
-	// and runs the path and the arguments of each run of the installer.
-	// events is the order of the calls on the installer: hold, verify, run
-	// and release.
+	// named each file whose OriginalFilename was read, and runs the path
+	// and the arguments of each run of the installer. events is the order
+	// of the calls on the installer: hold, verify, name, run and release.
 	checked  []string
 	held     []string
 	verified []string
+	named    []string
 	runs     [][]string
 	events   []string
 
@@ -126,6 +132,21 @@ func (w *fakeWindows) verifySignature(path, signer string) error {
 	return nil
 }
 
+func (w *fakeWindows) originalFilename(path string) (string, error) {
+	w.events = append(w.events, "name")
+	w.named = append(w.named, path)
+
+	if w.nameErr != nil {
+		return "", w.nameErr
+	}
+
+	if w.original != "" {
+		return w.original, nil
+	}
+
+	return "VC_redist.x64.exe", nil
+}
+
 func (w *fakeWindows) runElevated(path string, args []string) (int, error) {
 	w.events = append(w.events, "run")
 	w.runs = append(w.runs, append([]string{path}, args...))
@@ -151,13 +172,14 @@ func (w *fakeWindows) runElevated(path string, args []string) (int, error) {
 // downloads the installer from url.
 func (w *fakeWindows) options(url string) Options {
 	return Options{
-		ProductVersion:  readPatch,
-		CheckVCRuntime:  w.checkVCRuntime,
-		HoldFile:        w.holdFile,
-		VerifySignature: w.verifySignature,
-		RunElevated:     w.runElevated,
-		Client:          download.New(download.Options{Backoff: time.Millisecond}),
-		VCRuntimeURLs:   []string{url},
+		ProductVersion:   readPatch,
+		CheckVCRuntime:   w.checkVCRuntime,
+		HoldFile:         w.holdFile,
+		VerifySignature:  w.verifySignature,
+		OriginalFilename: w.originalFilename,
+		RunElevated:      w.runElevated,
+		Client:           download.New(download.Options{Backoff: time.Millisecond}),
+		VCRuntimeURLs:    []string{url},
 	}
 }
 
@@ -268,6 +290,9 @@ func TestInstallVCRuntime_OutcomeFollowsTheInstaller(t *testing.T) {
 		{name: "installer_fails", windows: fakeWindows{exitCode: 1}, want: vcFailed, runs: 1},
 		{name: "uac_prompt_refused", windows: fakeWindows{runErr: errors.New("the user refused the UAC prompt")}, want: vcFailed, runs: 1},
 		{name: "bad_signature", windows: fakeWindows{unsigned: true}, want: vcBadSignature},
+		{name: "another_signed_program", windows: fakeWindows{original: "Cmd.Exe.MUI"}, want: vcNotTheRuntime},
+		{name: "name_in_another_case", windows: fakeWindows{original: "vc_redist.X64.EXE"}, want: vcInstalled, installed: "14.50", runs: 1},
+		{name: "name_cannot_be_read", windows: fakeWindows{nameErr: errors.New("the file has no version resource")}, want: vcNotTheRuntime},
 		{name: "hold_fails", windows: fakeWindows{holdErr: errors.New("another program is writing the installer")}, want: vcFailed},
 		{name: "download_fails", missing: true, want: vcFailed},
 	}

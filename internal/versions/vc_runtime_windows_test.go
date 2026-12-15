@@ -27,6 +27,10 @@ func attack(path string) []error {
 func assertAllBusy(t *testing.T, when string, errs []error) {
 	t.Helper()
 
+	if len(errs) == 0 {
+		t.Errorf("no program attacked the installer %s, so the test proves nothing", when)
+	}
+
 	for _, err := range errs {
 		if !platform.IsBusy(err) {
 			t.Errorf("a change of the installer %s = %v, want Windows to refuse it as busy", when, err)
@@ -42,7 +46,7 @@ func TestInstallVCRuntime_NoProgramChangesTheInstallerBetweenTheCheckAndTheRun(t
 	opts := w.options(url)
 	opts.HoldFile = platform.HoldFile
 
-	var atCheck, atRun []error
+	var atCheck, atName, atRun []error
 
 	var ranContent string
 
@@ -50,6 +54,11 @@ func TestInstallVCRuntime_NoProgramChangesTheInstallerBetweenTheCheckAndTheRun(t
 		atCheck = attack(path)
 
 		return w.verifySignature(path, signer)
+	}
+	opts.OriginalFilename = func(path string) (string, error) {
+		atName = attack(path)
+
+		return w.originalFilename(path)
 	}
 	opts.RunElevated = func(path string, args []string) (int, error) {
 		atRun = attack(path)
@@ -67,6 +76,7 @@ func TestInstallVCRuntime_NoProgramChangesTheInstallerBetweenTheCheckAndTheRun(t
 	got, _ := installRuntimeOf85(t, New(newFolder(t, nil), opts))
 
 	assertAllBusy(t, "while its signature was checked", atCheck)
+	assertAllBusy(t, "while its name was read", atName)
 	assertAllBusy(t, "while it ran", atRun)
 
 	if got.Outcome != vcInstalled || ranContent != installerContent {

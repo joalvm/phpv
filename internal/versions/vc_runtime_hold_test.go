@@ -10,7 +10,7 @@ import (
 func TestInstallVCRuntime_HoldsTheInstallerFromBeforeTheCheckUntilTheRunEnds(t *testing.T) {
 	t.Parallel()
 
-	ran := []string{"hold", "verify", "run", "release"}
+	ran := []string{"hold", "verify", "name", "run", "release"}
 	refused := []string{"hold", "verify", "release"}
 	handle := errors.New("the handle is not valid")
 

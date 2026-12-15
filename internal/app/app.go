@@ -123,6 +123,11 @@ type Deps struct {
 	// test, its own.
 	VerifySignature func(path, signer string) error
 
+	// OriginalFilename returns the OriginalFilename string of the version
+	// resource of a file. cmd/phpv passes platform.ReadOriginalFilename; a
+	// test, its own.
+	OriginalFilename func(path string) (string, error)
+
 	// RunElevated runs a program as administrator and returns its exit
 	// code. cmd/phpv passes platform.RunElevated; a test, its own, so no
 	// test runs the real installer of the VC++ runtime.
@@ -308,6 +313,8 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 			SearchPath:      deps.Getenv("PATH"),
 			Composer:        composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
 			PHPWait:         deps.PHPWait,
+
+			OriginalFilename: deps.OriginalFilename,
 		}), nil
 	}
 }

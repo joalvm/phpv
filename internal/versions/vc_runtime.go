@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -32,6 +33,11 @@ const (
 	// vcRedistSigner is the signer whose valid Authenticode signature
 	// the installer must carry before phpv runs it.
 	vcRedistSigner = "Microsoft Corporation"
+
+	// vcRedistOriginalName is the OriginalFilename that the version
+	// resource of the installer carries, in any case. Microsoft signs many
+	// other programs, which carry other names.
+	vcRedistOriginalName = "VC_redist.x64.exe"
 )
 
 // The exit codes of the installer that end well besides 0, the code of a
@@ -69,6 +75,11 @@ const (
 	// vcBadSignature is an installer that Microsoft Corporation did not
 	// sign, deleted without running it.
 	vcBadSignature vcOutcome = "bad_signature"
+
+	// vcNotTheRuntime is a file that Microsoft Corporation signed and whose
+	// version resource does not name the installer of the Redistributable,
+	// deleted without running it.
+	vcNotTheRuntime vcOutcome = "not_the_runtime"
 
 	// vcFailed is an installer that could not be downloaded or held, a UAC
 	// prompt refused, or an installer that ended with another code.
@@ -174,8 +185,9 @@ func servedWorse(a, b vcRuntimeResult) bool {
 // installVCRuntime installs the VC++ runtime that the version of vc
 // lacks, as The VC++ runtime, steps 6 to 8, says: it downloads the
 // installer into a folder of its own, runs it as administrator only when
-// Microsoft Corporation signed the file that it holds, deletes the
-// folder, and checks the runtime again on the php.exe that vc read. It
+// Microsoft Corporation signed the file that it holds and the file names
+// itself the installer of the Redistributable, deletes the folder, and
+// checks the runtime again on the php.exe that vc read. It
 // calls downloading before each link of the installer, and stops on its
 // error. What goes wrong with the installer is the outcome, never an
 // error: what a runtime that is still lacking means is for the caller to
@@ -206,11 +218,11 @@ func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, down
 }
 
 // runVCInstaller downloads the installer to path from the first of urls
-// that gives it whole, checks its signature while it holds the file, runs
-// it as administrator with no restart, and returns what came of it.
-// Microsoft publishes no checksum of the installer: its signature stands
-// for one, and a file that downloaded whole and is refused ends the offer,
-// with no other link. The only error is that of downloading.
+// that gives it whole, checks its signature and its name while it holds the
+// file, runs it as administrator with no restart, and returns what came of
+// it. Microsoft publishes no checksum of the installer: its signature
+// stands for one, and a file that downloaded whole and is refused ends the
+// offer, with no other link. The only error is that of downloading.
 func (s *Service) runVCInstaller(ctx context.Context, urls []string, path string, downloading announcer) (vcOutcome, error) {
 	var previous string
 
@@ -240,12 +252,12 @@ func (s *Service) runVCInstaller(ctx context.Context, urls []string, path string
 	return s.runSigned(path), nil
 }
 
-// runSigned holds the installer at path, checks its signature, runs it as
-// administrator with no restart, releases it, and returns what came of it.
-// The hold lasts from before the check until the run ends, so the file that
-// runs is the file that was checked: Windows refuses to write, delete or
-// rename it meanwhile. An installer that cannot be held is neither checked
-// nor run.
+// runSigned holds the installer at path, checks its signature and its
+// original file name, runs it as administrator with no restart, releases
+// it, and returns what came of it. The hold lasts from before the first
+// check until the run ends, so the file that runs is the file that was
+// checked: Windows refuses to write, delete or rename it meanwhile. An
+// installer that cannot be held is neither checked nor run.
 func (s *Service) runSigned(path string) vcOutcome {
 	held, err := s.holdFile(path)
 	if err != nil {
@@ -258,6 +270,10 @@ func (s *Service) runSigned(path string) vcOutcome {
 
 	if err := s.verifySignature(path, vcRedistSigner); err != nil {
 		return vcBadSignature
+	}
+
+	if name, err := s.originalName(path); err != nil || !strings.EqualFold(name, vcRedistOriginalName) {
+		return vcNotTheRuntime
 	}
 
 	code, err := s.runElevated(path, []string{"/install", "/passive", "/norestart"})

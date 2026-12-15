@@ -38,6 +38,7 @@ func main() {
 		CheckVCRuntime:     platform.CheckSystemVCRuntime,
 		HoldFile:           platform.HoldFile,
 		VerifySignature:    platform.VerifySignature,
+		OriginalFilename:   platform.ReadOriginalFilename,
 		RunElevated:        platform.RunElevated,
 		UserEnvKey:         platform.UserEnvironmentKey,
 		Broadcast:          platform.BroadcastEnvironmentChange,

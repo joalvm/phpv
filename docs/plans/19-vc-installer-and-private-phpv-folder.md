@@ -108,7 +108,7 @@ contains internal/app/app.go "HoldFile"
 contains cmd/phpv/main.go "platform.HoldFile"
 ```
 
-### [ ] Task 2: only the installer of the Redistributable runs
+### [x] Task 2: only the installer of the Redistributable runs
 
 **Goal:** a file that Microsoft signed and that is another program is deleted without running.
 

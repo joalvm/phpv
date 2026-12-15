@@ -235,6 +235,8 @@ func (m machine) deps(args []string) app.Deps {
 		Download:        download.Options{Backoff: time.Millisecond, ProgressEvery: -time.Nanosecond},
 		BusyWait:        busyWait,
 		PHPWait:         m.phpWait,
+
+		OriginalFilename: windows.originalFilename,
 	}
 
 	if m.typed != nil {

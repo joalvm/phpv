@@ -33,9 +33,11 @@ const vcMissing = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, 
 type vcWindows struct {
 	installed platform.LinkerVersion
 
-	// unsigned refuses the signature of every file, and exitCode is what
-	// the installer ends with.
+	// unsigned refuses the signature of every file, original is the
+	// OriginalFilename of every file, VC_redist.x64.exe when it is empty,
+	// and exitCode is what the installer ends with.
 	unsigned bool
+	original string
 	exitCode int
 
 	// url is where a fake server sends the installer, and sent counts
@@ -44,10 +46,12 @@ type vcWindows struct {
 	sent *atomic.Int32
 
 	// held holds each file that phpv held, verified each file whose
-	// signature was checked, and runs the path and the arguments of each run
-	// of the installer.
+	// signature was checked, named each file whose OriginalFilename was
+	// read, and runs the path and the arguments of each run of the
+	// installer.
 	held     []string
 	verified []string
+	named    []string
 	runs     [][]string
 }
 
@@ -96,6 +100,16 @@ func (w *vcWindows) verifySignature(path, signer string) error {
 	}
 
 	return nil
+}
+
+func (w *vcWindows) originalFilename(path string) (string, error) {
+	w.named = append(w.named, path)
+
+	if w.original != "" {
+		return w.original, nil
+	}
+
+	return "VC_redist.x64.exe", nil
 }
 
 func (w *vcWindows) runElevated(path string, args []string) (int, error) {

@@ -49,6 +49,10 @@ type Options struct {
 	// signature of the file at path, as platform.VerifySignature does.
 	VerifySignature func(path, signer string) error
 
+	// OriginalFilename returns the OriginalFilename string of the version
+	// resource of the file at path, as platform.ReadOriginalFilename does.
+	OriginalFilename func(path string) (string, error)
+
 	// RunElevated runs a program with args as administrator, waits until
 	// it ends, and returns its exit code, as platform.RunElevated does.
 	RunElevated func(path string, args []string) (int, error)
@@ -92,6 +96,7 @@ type Service struct {
 	checkVolume     func(dir string) error
 	holdFile        func(path string) (io.Closer, error)
 	verifySignature func(path, signer string) error
+	originalName    func(path string) (string, error)
 	runElevated     func(path string, args []string) (int, error)
 	client          *download.Client
 	sources         phpbuild.Sources
@@ -116,6 +121,7 @@ func New(h home.Home, opts Options) *Service {
 		checkVolume:     checkVolume,
 		holdFile:        opts.HoldFile,
 		verifySignature: opts.VerifySignature,
+		originalName:    opts.OriginalFilename,
 		runElevated:     opts.RunElevated,
 		client:          opts.Client,
 		sources:         sourcesOr(opts.Sources),
