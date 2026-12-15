@@ -12,12 +12,14 @@ import (
 // tlsProtocols is what a shell runs before the script: it sets the
 // protocols the shell allows to the value of PHPV_TEST_TLS, and it records
 // the protocols in force at each download, since the fake release speaks
-// plain HTTP and cannot tell them.
+// plain HTTP and cannot tell them. The function takes every parameter the
+// script gives Invoke-WebRequest and passes them on as they came.
 const tlsProtocols = `[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]$env:PHPV_TEST_TLS; ` +
 	`$global:Tls = @(); ` +
-	`function Invoke-WebRequest { param([switch]$UseBasicParsing, $Uri, $OutFile); ` +
+	`function Invoke-WebRequest { [CmdletBinding()] param([switch]$UseBasicParsing, $Uri, $OutFile, [switch]$PassThru, ` +
+	`$MaximumRedirection, [switch]$SkipHttpErrorCheck, [switch]$AllowInsecureRedirect); ` +
 	`$global:Tls += [string][Net.ServicePointManager]::SecurityProtocol; ` +
-	`Microsoft.PowerShell.Utility\Invoke-WebRequest -UseBasicParsing -Uri $Uri -OutFile $OutFile }; `
+	`Microsoft.PowerShell.Utility\Invoke-WebRequest @PSBoundParameters }; `
 
 // tlsLines are the lines that tell the protocols at each download and the
 // protocols the shell has once the script ends.

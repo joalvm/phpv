@@ -57,7 +57,7 @@ No task adds a Go module.
 
 ## Tasks
 
-### [ ] Task 1: the script refuses a download that leaves `https`
+### [x] Task 1: the script refuses a download that leaves `https`
 
 **Goal:** a release address or a mirror that redirects down to plain `http` cannot make the script fetch a file over a connection anyone can change. `Save-Download` in `internal/installscript/install.ps1` calls `Invoke-WebRequest` with no rule for redirects.
 

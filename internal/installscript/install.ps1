@@ -107,9 +107,69 @@
         }
     }
 
+    # One request, with no redirect followed: a redirect comes back as the
+    # answer, with its Location header, and the caller decides whether to ask
+    # that address. Windows PowerShell 5.1 reports the redirect as a
+    # non-terminating error, which is silenced here. PowerShell 7 needs two
+    # more parameters: it reports any status but 2xx as an error unless told
+    # not to, and from 7.4 it stops at a redirect from https to http without
+    # saying where to, unless told to pass it on.
+    function Get-Answer($url, $path) {
+        $options = @{
+            UseBasicParsing    = $true
+            Uri                = $url
+            OutFile            = $path
+            PassThru           = $true
+            MaximumRedirection = 0
+            ErrorAction        = 'SilentlyContinue'
+        }
+
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $options.SkipHttpErrorCheck = $true
+
+            $version = $PSVersionTable.PSVersion
+            if ($version.Major -gt 7 -or ($version.Major -eq 7 -and $version.Minor -ge 4)) {
+                $options.AllowInsecureRedirect = $true
+            }
+        }
+
+        Invoke-WebRequest @options
+    }
+
+    # Both shells follow a redirect wherever it leads, and Windows PowerShell
+    # 5.1 follows one from https to http, so the redirects are followed here:
+    # each one is read and checked before its address is asked. A download
+    # that starts on https stays on https. The shells follow 50 redirects, and
+    # so does this.
     function Save-Download($url, $path) {
+        $secure = $url -match '^https:'
+        $current = $url
+
         try {
-            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $path
+            for ($redirects = 0; ; $redirects++) {
+                $answer = Get-Answer $current $path
+                $code = [int]$answer.StatusCode
+                $location = @($answer.Headers['Location'])[0]
+
+                if ($code -ge 200 -and $code -lt 300) {
+                    return
+                }
+
+                if ($code -lt 300 -or $code -ge 400 -or -not $location) {
+                    throw "$current answered $code $($answer.StatusDescription)."
+                }
+
+                if ($redirects -ge 50) {
+                    throw "More than 50 redirects."
+                }
+
+                $next = [Uri]::new([Uri]$current, $location).AbsoluteUri
+                if ($secure -and $next -notmatch '^https:') {
+                    throw "$current redirects to $next, which is not https: a download that starts on https stays on it."
+                }
+
+                $current = $next
+            }
         }
         catch {
             throw "Could not download $url. $($_.Exception.Message)"
