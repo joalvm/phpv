@@ -127,7 +127,7 @@ tested internal/console/progress.go
 matches internal/console/console.go /StderrIsTerminal +bool/
 ```
 
-### [ ] Task 3: `phpv install` and `phpv update` show the progress of a download
+### [x] Task 3: `phpv install` and `phpv update` show the progress of a download
 
 **Goal:** in a terminal, every file that phpv downloads shows one line with the megabytes received, and with the size and the percentage when the server gives the size.
 

@@ -73,6 +73,13 @@ type machine struct {
 	// or 0 for the default of phpv: a test with a PHP that never ends sets
 	// it to a few milliseconds.
 	phpWait time.Duration
+
+	// stderrTerminal is stderr being a terminal, where a download shows its
+	// progress.
+	stderrTerminal bool
+
+	// mirrors are the mirrors of the PHP builds, or none.
+	mirrors []phpbuild.Mirror
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -190,6 +197,12 @@ func environOf(env map[string]string) []string {
 
 // run runs phpv with args on the machine.
 func (m machine) run(args ...string) run {
+	return runDeps(m.deps(args))
+}
+
+// deps returns the dependencies of a run of phpv args on the machine. Its
+// downloads report every read, so a test sees the progress of a small file.
+func (m machine) deps(args []string) app.Deps {
 	env := map[string]string{"PHPV_HOME": m.root, "PATH": m.path, "PHPV_LANG": m.lang}
 	maps.Copy(env, m.env)
 
@@ -218,7 +231,7 @@ func (m machine) run(args ...string) run {
 		Broadcast:       m.broadcast,
 		Getwd:           func() (string, error) { return m.project, nil },
 		VCRuntimeURLs:   []string{windows.url},
-		Download:        download.Options{Backoff: time.Millisecond},
+		Download:        download.Options{Backoff: time.Millisecond, ProgressEvery: -time.Nanosecond},
 		BusyWait:        busyWait,
 		PHPWait:         m.phpWait,
 	}
@@ -228,7 +241,10 @@ func (m machine) run(args ...string) run {
 		deps.StdinIsTerminal = true
 	}
 
-	return runDeps(deps)
+	deps.StderrIsTerminal = m.stderrTerminal
+	deps.Sources.Mirrors = m.mirrors
+
+	return deps
 }
 
 // succeed runs phpv with args on the machine, and stops the test unless
