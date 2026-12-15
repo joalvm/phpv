@@ -71,7 +71,7 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
 	root.PersistentFlags().Bool("yes", false, "")
-	table := slices.Concat(ErrorTable(), phpini.ErrorTable())
+	table := slices.Concat(ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
 
 	root.AddCommand(Commands(translator, out, service, table)...)
 	root.SetArgs(args)

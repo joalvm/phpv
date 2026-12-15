@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -98,6 +99,10 @@ func TestAside_RemoveKeepsAFolderWhoseDLLAProgramLoaded(t *testing.T) {
 	inUse, err := h.Clean()
 	if diff := cmp.Diff([]string{aside.Path()}, inUse); err != nil || diff != "" {
 		t.Errorf("Clean() while a program uses php8ts.dll error = %v, folders in use (-want +got):\n%s", err, diff)
+	}
+
+	if paths := log.paths(); !slices.Equal(paths, []string{aside.Path(), aside.Path()}) {
+		t.Errorf("Remove() and then Clean() told Left of %q, want %s from each", paths, aside.Path())
 	}
 
 	release()

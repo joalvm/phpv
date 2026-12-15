@@ -27,8 +27,8 @@ type commands struct {
 	// service builds the Service when a command runs.
 	service func() (*Service, error)
 
-	// table maps the errors of every feature, so a result that holds an
-	// error words it as the command that fails with it does.
+	// table maps the errors of every feature, so an error that does not end
+	// the command is worded as the command that fails with it words it.
 	table console.Table
 }
 
@@ -36,8 +36,8 @@ type commands struct {
 // uninstall, with their texts from texts and their results printed
 // through out. service builds the Service of a command when it runs, not
 // before, so the help of phpv needs no phpv folder. table maps every error
-// that a command of phpv reports, and phpv update words with it the error
-// of a version that failed.
+// that a command of phpv reports: the error of a version that failed, and
+// the one that left Composer as it was, are worded with it.
 func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error), table console.Table) []*cobra.Command {
 	c := commands{texts: texts, out: out, service: service, table: table}
 

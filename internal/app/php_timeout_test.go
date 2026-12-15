@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
@@ -72,4 +73,38 @@ func TestExt_APHPThatNeverEndsIsReportedInSpanishToo(t *testing.T) {
 
 	enable := []string{"ext", "enable", "gd"}
 	assertOutput(t, enable, m.in("es").run(enable...), failed(1, want))
+}
+
+func TestComposerUpdate_APHPThatNeverEndsStopsTheCommandAfterTheWait(t *testing.T) {
+	t.Parallel()
+
+	m, _ := updateMachine(t, versionPhar("2.10.1")...)
+	phpexectest.Hang(t, m.version("8.5"))
+
+	m.phpWait = 300 * time.Millisecond
+
+	update := []string{"composer", "update"}
+	assertOutput(t, update, m.run(update...), failed(1, "phpv: "+activeExe(m)+" did not end within 0.3 seconds. "+
+		"Turn off what holds PHP, like a debugger that starts with every request, then run the command again.\n"))
+}
+
+func TestUpdate_APHPThatNeverEndsLeavesComposerAsItWasAfterTheWait(t *testing.T) {
+	t.Parallel()
+
+	m := hangingMachine(t)
+	m.composerURL = composertest.NewServer(t, composertest.Release{Version: "2.11.4"}).URL
+	writePharOf(t, m, scriptOf(versionPhar("2.10.1")...))
+
+	update := []string{"update"}
+	assertOutput(t, update, m.run(update...), run{
+		stdout: "PHP 8.5 is up to date: 8.5.13.\n",
+		stderr: "phpv: " + activeExe(m) + " did not end within 0.3 seconds.\n" +
+			"phpv left Composer as it was. Run phpv composer update to try again.\n",
+	})
+}
+
+// activeExe is the php.exe of the active version of m, as phpv starts it
+// for Composer.
+func activeExe(m machine) string {
+	return filepath.Join(m.current(), "php.exe")
 }
