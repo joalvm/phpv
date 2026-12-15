@@ -184,7 +184,7 @@ contains internal/i18n/locales/en/versions.toml "junction_unsupported_hint"
 contains internal/i18n/locales/es/versions.toml "junction_unsupported_hint"
 ```
 
-### [ ] Task 4: `phpv update` goes on past a version that fails
+### [x] Task 4: `phpv update` goes on past a version that fails
 
 **Goal:** `phpv update`, with no argument, reports every version: the ones it updated, the ones that kept their patch, and the ones whose update failed, each failure with its own message and hint. Today `applyUpdates`, in `internal/versions/update.go`, returns an empty result at the first error of `updateVersion`: the versions already updated are not reported, and the later ones are not tried.
 
@@ -266,3 +266,4 @@ contains internal/i18n/locales/es/versions.toml "build_too_large_hint"
 ## Debts
 
 - `phpv setup` migrates the php.ini of installed versions through `phpini.New(s.home).Migrate` in `internal/setup/migrate.go`, which keeps the default wait: `Deps.PHPWait` does not reach it.
+- `updateVersion`, in `internal/versions/update.go`, returns the error of removing the set-aside folder after the new patch is in place, so `phpv update` reports that version as failed, keeping its old patch, when it is already updated.

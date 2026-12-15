@@ -26,14 +26,20 @@ type commands struct {
 
 	// service builds the Service when a command runs.
 	service func() (*Service, error)
+
+	// table maps the errors of every feature, so a result that holds an
+	// error words it as the command that fails with it does.
+	table console.Table
 }
 
 // Commands returns phpv list, current, use, install, update and
 // uninstall, with their texts from texts and their results printed
 // through out. service builds the Service of a command when it runs, not
-// before, so the help of phpv needs no phpv folder.
-func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
-	c := commands{texts: texts, out: out, service: service}
+// before, so the help of phpv needs no phpv folder. table maps every error
+// that a command of phpv reports, and phpv update words with it the error
+// of a version that failed.
+func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error), table console.Table) []*cobra.Command {
+	c := commands{texts: texts, out: out, service: service, table: table}
 
 	return []*cobra.Command{c.list(), c.current(), c.use(), c.install(), c.update(), c.uninstall()}
 }

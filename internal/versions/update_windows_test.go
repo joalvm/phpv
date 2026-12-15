@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
 
 func TestUpdate_KeepsTheVersionThatATerminalHoldsAndUpdatesTheOthers(t *testing.T) {
@@ -123,5 +124,39 @@ func TestCommands_UpdateEndsWithOneWhenAVersionKeepsItsPatch(t *testing.T) {
 
 	if got.code != 1 || got.stdout != want {
 		t.Errorf("phpv update 8.5 with 8.5 held = %+v, want exit 1 and %q", got, want)
+	}
+}
+
+func TestCommands_UpdateReportsAVersionThatIsKeptAndOneThatFailed(t *testing.T) {
+	t.Parallel()
+
+	u := outdatedThree(t, "")
+	u.server.Fail(u.builds[1].Path(), phpbuildtest.ServerError)
+	openTerminal(t, filepath.Join(u.home.VersionsDir(), "8.3"))
+
+	got := runCommand(t, i18n.English, u.service(), "update", "--json")
+	document, _ := decodeJSON(t, got).(map[string]any)
+	versions, _ := document["versions"].([]any)
+
+	if got.code != 1 || got.stderr != "" || len(versions) != 3 {
+		t.Fatalf("phpv update --json with 8.3 held and 8.4 failing = %+v, want exit 1 and three versions", got)
+	}
+
+	for i, want := range []struct{ status, reason string }{{"kept", "version_in_use"}, {"failed", "download_failed"}, {"updated", ""}} {
+		version, _ := versions[i].(map[string]any)
+		if version["status"] != want.status || version["reason"] != want.reason {
+			t.Errorf("version %d of phpv update --json = %+v, want status %q and reason %q", i, version, want.status, want.reason)
+		}
+	}
+
+	// The run above updated 8.5, so this one finds it up to date.
+	text := runCommand(t, i18n.English, u.service(), "update")
+	held := "PHP 8.3 keeps 8.3.20, because a terminal or a program works in " + filepath.Join(u.home.VersionsDir(), "8.3") +
+		". Close it, then run phpv update 8.3 again.\n"
+	message, hint := u.failedDownload(1)
+	failed := "PHP 8.4 keeps 8.4.15, because its update failed: " + message + ". " + hint + ".\n"
+
+	if want := held + failed + "PHP 8.5 is up to date: 8.5.13.\n"; text.code != 1 || !strings.HasPrefix(text.stdout, want) {
+		t.Errorf("phpv update with 8.3 held and 8.4 failing = exit %d, stdout %q, want exit 1 and the lines %q", text.code, text.stdout, want)
 	}
 }

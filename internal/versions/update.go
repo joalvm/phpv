@@ -27,6 +27,11 @@ const (
 	// statusKept is a version that keeps its patch, for the reason that
 	// its reason says.
 	statusKept = "kept"
+
+	// statusFailed is a version whose update failed, so it keeps its patch:
+	// its reason is the code of the error, and its error says what went
+	// wrong.
+	statusFailed = "failed"
 )
 
 // Why a version kept its patch, as phpv update --json says it.
@@ -71,10 +76,10 @@ type updateResult struct {
 	Composer composerUpdateResult `json:"composer"`
 }
 
-// kept reports whether a version kept its old patch, which ends phpv
-// update with exit code 1.
-func (r updateResult) kept() bool {
-	return slices.ContainsFunc(r.Versions, func(v versionUpdate) bool { return v.Status == statusKept })
+// incomplete reports whether a version kept its old patch or failed, which
+// ends phpv update with exit code 1.
+func (r updateResult) incomplete() bool {
+	return slices.ContainsFunc(r.Versions, func(v versionUpdate) bool { return v.Status == statusKept || v.Status == statusFailed })
 }
 
 // versionUpdate is what phpv update did with one version.
@@ -90,9 +95,13 @@ type versionUpdate struct {
 
 	Status string `json:"status"`
 
-	// Reason says why a version kept its patch, and is empty for any other
-	// status.
+	// Reason says why a version kept its patch, or the code of the error
+	// that failed its update, and is empty for any other status.
 	Reason string `json:"reason"`
+
+	// Error is what failed the update of a version, as phpv update <minor>
+	// reports it for the same failure, and nil for any other status.
+	Error *updateFailure `json:"error"`
 
 	// Notices are the extensions that the global layer turns on and the
 	// new build lacks. Never nil, so JSON prints none as an empty array.
@@ -112,6 +121,18 @@ type versionUpdate struct {
 	// output tells them.
 	heldFolder string
 	runtime    vcRuntimeResult
+
+	// err is the error that failed the update, which the command words with
+	// the error table of the run.
+	err error
+}
+
+// updateFailure is the error of a version whose update failed, worded as
+// phpv update <minor> words it.
+type updateFailure struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Hint    string `json:"hint"`
 }
 
 // pendingUpdate is a version that phpv update looks at, with the latest
@@ -128,7 +149,9 @@ type pendingUpdate struct {
 // after it cleans what earlier runs left. Before any download it stops on
 // a php.ini edited by hand, unless forced. A version whose folder Windows
 // does not let phpv move, or whose new build needs a VC++ runtime that
-// Windows lacks, keeps its patch, and the others go on.
+// Windows lacks, keeps its patch, and the others go on. So does one whose
+// update fails, when no minor version limits the update: it comes back as
+// failed, with its error, and a context that ends stops the update.
 func (s *Service) update(ctx context.Context, opts updateOptions) (result updateResult, err error) {
 	if opts.minor != "" {
 		if _, err := s.home.VersionPath(opts.minor); err != nil {
@@ -274,7 +297,9 @@ func (s *Service) checkHandEdits(pending []pendingUpdate) error {
 }
 
 // applyUpdates moves each outdated version of pending to its build, and
-// returns what happened to every version.
+// returns what happened to every version. A version whose update fails
+// keeps its patch and the others go on, unless opts names one version, or
+// ctx ended: then the error is the error of the update.
 func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opts updateOptions) (updateResult, error) {
 	result := updateResult{Versions: make([]versionUpdate, 0, len(pending))}
 	runtimes := &updateRuntime{offer: opts.offerRuntime}
@@ -288,7 +313,11 @@ func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opt
 
 		done, err := s.updateVersion(ctx, update, opts.downloading, runtimes)
 		if err != nil {
-			return updateResult{}, err
+			if opts.minor != "" || ctx.Err() != nil {
+				return updateResult{}, err
+			}
+
+			done = failedUpdate(update.versionUpdate, err)
 		}
 
 		result.Versions = append(result.Versions, done)
@@ -297,6 +326,14 @@ func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opt
 	result.VCRuntime = runtimes.result()
 
 	return result, nil
+}
+
+// failedUpdate returns update as a version that keeps its patch because err
+// failed its update.
+func failedUpdate(update versionUpdate, err error) versionUpdate {
+	update.Status, update.err = statusFailed, err
+
+	return update
 }
 
 // updateVersion moves an outdated version to its build, as phpv update,

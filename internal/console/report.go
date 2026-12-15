@@ -82,6 +82,17 @@ func (c *Console) Describe(err error, table Table) (message, hint string) {
 	return c.describe(userError(err, table))
 }
 
+// Diagnose returns the code, the message and the hint of err, as Report
+// words them in the user's language and finds them, without printing
+// them: for a result that holds an error among its data, like a version
+// that phpv update could not update. Describe returns the last two.
+func (c *Console) Diagnose(err error, table Table) (code, message, hint string) {
+	user := userError(err, table)
+	message, hint = c.describe(user)
+
+	return user.Code, message, hint
+}
+
 // describe returns the message and the hint of user in the user's
 // language.
 func (c *Console) describe(user *UserError) (message, hint string) {
