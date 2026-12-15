@@ -71,3 +71,7 @@ func nameOf(text string) string {
 
 	return name.String()
 }
+
+func errAsFolderNotWritable(err error) (*folderNotWritableError, bool) {
+	return errors.AsType[*folderNotWritableError](err)
+}

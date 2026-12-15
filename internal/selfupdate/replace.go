@@ -136,3 +136,21 @@ func removeAll(paths ...string) error {
 
 	return errors.Join(errs...)
 }
+
+// checkFolder fails unless phpv can create a file in the folder of the
+// running phpv.exe, where install writes the zip and the new phpv.exe, and
+// removes it. It leaves no entry behind when it passes.
+func (s *Service) checkFolder() error {
+	dir := filepath.Dir(s.exe)
+
+	probe, err := os.CreateTemp(dir, ".tmp-"+executableName+"-*")
+	if err != nil {
+		return &folderNotWritableError{folder: dir, err: err}
+	}
+
+	if err := errors.Join(probe.Close(), os.Remove(probe.Name())); err != nil {
+		return &folderNotWritableError{folder: dir, err: err}
+	}
+
+	return nil
+}

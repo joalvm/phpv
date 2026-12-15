@@ -113,7 +113,7 @@ no-match internal/selfupdate/replace.go /^func swap\(/
 matches internal/selfupdate/swap.go /IsBusy/
 ```
 
-### [ ] Task 3: a folder that phpv cannot write says `folder_not_writable`
+### [x] Task 3: a folder that phpv cannot write says `folder_not_writable`
 
 **Goal:** a phpv that someone put in a folder that needs administrator rights says so before it downloads anything. Today `Service.install` asks `Client.File` to write the zip beside the executable, the file cannot be created, and the update ends with `download_failed`, which names a URL that works.
 

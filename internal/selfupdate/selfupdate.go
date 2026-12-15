@@ -139,6 +139,10 @@ func (s *Service) Run(ctx context.Context) (Result, error) {
 		return result, nil
 	}
 
+	if err := s.checkFolder(); err != nil {
+		return Result{}, err
+	}
+
 	if err := s.install(ctx, latest); err != nil {
 		return Result{}, err
 	}
