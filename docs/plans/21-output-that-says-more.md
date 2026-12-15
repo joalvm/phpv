@@ -60,7 +60,7 @@ No task adds a Go module.
 
 ## Tasks
 
-### [ ] Task 1: the download client reports how far a file is
+### [x] Task 1: the download client reports how far a file is
 
 **Goal:** a caller of the client learns, while a file downloads, how many bytes arrived and how many the server announced.
 
