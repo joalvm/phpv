@@ -1,8 +1,8 @@
 # Plans
 
-The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Each part stands on the ones it needs, and none reaches into a later one.
+phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Parts 01 to 15 built the first release. Parts 16 to 22 pay what it left open: its follow-ups and the weak points a review of the product found. Each part stands on the ones it needs, and none reaches into a later one.
 
-- **The part in progress** is the first one that is not `done`.
+- **The part in progress** is the first one that is not `done`. Parts 16, 17 and 18 need none of each other, so they can be built at the same time.
 - **A plan is written when its part opens,** anchored against the code the earlier parts left. A part marked `no plan` waits for its plan; its line "Before its plan" names what the orchestrator settles first.
 - **A finished plan is deleted** when the part is reviewed and closed. Its entry stays here, marked `done`, saying what it delivered.
 - **How:** the `plan-writing` skill writes, reviews and closes a plan; the `plan-execution` skill builds it.
@@ -127,13 +127,87 @@ The first release of phpv, sub-project 1 of [the spec](../specs/core-and-config.
 - **Needs:** 14.
 - **Status:** `done`
 
-## After the first release
+### [ ] 16. Commands that fail well
 
-Work that waits for `v0.1.0`, with no plan of its own:
+- **Delivers:** five failures that today end in a wait without end, a wrong message or lost work.
+  - **A PHP that hangs.** Every PHP that phpv starts for itself ends after 30 seconds, with the error `php_timeout`, so a PHP that a debugger holds never keeps the lock.
+  - **A read-only file.** A read-only layer or `php.ini` stops the command before it writes anything, with `file_read_only`, where today it reads as a busy file.
+  - **A volume without junctions.** `phpv install` and `phpv use` stop with `junction_unsupported` on exFAT, FAT32 or a network drive, before they download or change anything, and a junction that cannot be created leaves no `current` folder.
+  - **An update that fails for one version.** `phpv update` reports that version as `failed` and goes on with the others and with Composer.
+  - **Size bounds.** A download stops past 512 MiB and the extraction of a build past 2 GiB.
+- **For users:** a command that cannot finish says why and what to do, in seconds, and never hangs or loses what it already did.
+- **Needs:** 15.
+- **Plan:** [16-commands-that-fail-well.md](16-commands-that-fail-well.md)
+- **Status:** `planned`
+
+### [ ] 17. A self-update that cannot break phpv
+
+- **Delivers:** `phpv self-update` checks that the new `phpv.exe` is a Windows program for this machine before the swap, never waits with no `phpv.exe` in its folder, and says `folder_not_writable` before it downloads when it cannot write beside its executable. The clean-up of another phpv leaves the files a self-update or a launcher copy still needs, and `--verbose` names each temporary entry a clean-up leaves.
+- **For users:** an update either finishes or leaves the phpv that was there, and two phpv at once do not undo each other.
+- **Needs:** 15.
+- **Plan:** [17-self-update-that-cannot-break.md](17-self-update-that-cannot-break.md)
+- **Status:** `planned`
+
+### [ ] 18. Install script and release provenance
+
+- **Delivers:** the install script refuses a download that leaves `https`, names a held `phpv.exe.old` and says to close the phpv that runs, and takes its retry wait from `PHPV_INSTALL_RETRY_MS`, so its tests wait milliseconds. `checksums.txt` names `install.ps1`, so the cosign signature covers the script. Each release attests the build provenance of its files, and publishes the tag whose push started it.
+- **For users:** every file of a release, the install script included, can be checked against the workflow that built it, with `cosign` or with `gh attestation verify`.
+- **Needs:** 15.
+- **Plan:** [18-install-script-and-release-provenance.md](18-install-script-and-release-provenance.md)
+- **Status:** `planned`
+
+### [ ] 19. The VC++ installer and a private phpv folder
+
+- **Delivers:** the VC++ installer that runs elevated is the file that phpv checked, and is the Visual C++ Redistributable, not only any program that Microsoft signed. `platform.NewUserEnv` refuses an empty key instead of opening the root of `HKCU`. `phpv doctor` reports a `PHPV_HOME` that other users can write, like one the user created at the root of a drive before phpv ran.
+- **For users:** the one step of phpv that asks for administrator rights runs only Microsoft's runtime installer, and the doctor says when another account of the machine could change what phpv runs.
+- **Needs:** 16, which changes `internal/versions` and `internal/platform` first.
+- **Plan:** [19-vc-installer-and-private-phpv-folder.md](19-vc-installer-and-private-phpv-folder.md)
+- **Status:** `planned`
+
+### [ ] 20. A sharper doctor and `ext sync`
+
+- **Delivers:**
+  - **`php_ini_read`** names a `php-cli.ini` beside `php.exe`, which PHP reads before `php.ini`, instead of the registry's `IniFilePath`.
+  - **`project_extensions`** gives PHP's own reason for an extension whose DLL is on but does not load, like `pdo_firebird` without `fbclient.dll`, tells a DLL by its exports, as `phpv ext sync` does, and names an extension's DLL through the rule of `internal/phpini`, not a copy of it.
+  - **`php_in_path`** reports a `PATH` entry for `versions\<active>` as a problem, since it pins one version past `phpv use`, and an `ok` names the path that the terminal runs. A `;` inside a quoted `PATH` entry stays part of the folder.
+  - **The doctor starts PHP once** for both PHP checks, not twice.
+  - **`phpv setup`** tells phpv's own PHP by its file, as the doctor does, so an 8.3 short name of it is not another PHP.
+  - **`phpv ext sync`** turns on the extensions it can and reports the one that does not load, instead of stopping on it.
+  - **`PHPError.Error()`** names modules and settings, as its text does. Fast tests show that a `PHP_INI_SCAN_DIR` with no `.ini` file is `ok`, and that `php --ini` printed in the ANSI code page reads right.
+- **For users:** the doctor names the real cause in the cases where it now points at the wrong file or says `ok`, and `ext sync` gets a project as far as it can.
+- **Needs:** 16, which bounds the PHP that the doctor starts.
+- **Plan:** [20-sharper-doctor-and-ext-sync.md](20-sharper-doctor-and-ext-sync.md)
+- **Status:** `planned`
+
+### [ ] 21. Output that says more
+
+- **Delivers:** `phpv install` and `phpv update` show how far a download is. `phpv list --remote` has a header and says which versions PHP still supports. A version that PHP never published gets a hint with the versions that exist.
+- **For users:** a 35 MB download no longer looks like a hang, and the list says which version to pick.
+- **Needs:** 16, which changes the download client and the output of `phpv update` first.
+- **Plan:** [21-output-that-says-more.md](21-output-that-says-more.md)
+- **Status:** `planned`
+
+### [ ] 22. Steady tests and fuzzing
+
+- **Delivers:**
+  - **Short waits.** A held layer, a held set-aside folder and a version that a terminal holds take the short busy wait in tests, as the other held files do. The Service of the version commands takes `Deps.LockWait` and the busy wait of the run, and a test shows it: `TestInstall_TwoAtOnceInstallTheVersionOnce` failed once in 18 runs of the whole suite under stress on the CI image, after 16 s, because the second `install` waits for the lock only the default 10 s.
+  - **No text file started as `php.exe`.** The tests of `versions`, `phpini`, `composer`, `phpexec` and `app` still start one, up to nine times a run and some from parallel tests: three such starts at once can fail fast on Windows Server 2025, as the doctor tests did. These tests read what they check without starting PHP, or start such a file only one at a time.
+  - **A truer fake PHP.** It loads extension DLLs in the order of the real one, so a test can plant a DLL in the current folder.
+  - **The real end-to-end test of `phpv setup`** checks `old_files`.
+  - **Fuzzing** of what phpv reads from outside: the release index in `phpbuild`, the layer files and the `php.ini` import in `phpini`, `composer.json` and `composer.lock` in `composer`, and `checksums.txt` in `selfupdate`.
+  - **Coverage of `internal/platform`** at the 85 % that the feature packages hold.
+- **For users:** nothing changes on screen. A red CI run means a real bug.
+- **Needs:** 16, 17 and 20, whose tests land first.
+- **Plan:** [22-steady-tests-and-fuzzing.md](22-steady-tests-and-fuzzing.md)
+- **Status:** `planned`
+
+## Without a plan
+
+Work that needs no executor, or that waits for something outside the code:
 
 - [x] **Contributions.** CLA Assistant asks a contributor's pull request for the signature of `CLA.md` ([spec D13](../specs/core-and-config.md#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)). Issue forms for a bug and a proposal, a pull request template and the Code of Conduct, Contributor Covenant 3.0, say what a contribution needs.
-- [ ] **Doctor follow-ups.** `php_ini_read` names a `php-cli.ini` beside `php.exe`, which PHP reads before `php.ini`, instead of the registry's `IniFilePath`. `project_extensions` gives PHP's own reason for an extension whose DLL is on but does not load, like `pdo_firebird` without `fbclient.dll`, and tells a DLL by its exports, as `phpv ext sync` does. The doctor starts PHP once for both PHP checks, not twice. A `;` inside a quoted `PATH` entry stays part of the folder. `phpv setup` tells phpv's own PHP by its file, as the doctor does, so an 8.3 short name of it is not another PHP. A `PATH` entry for `versions\<active>` reaches the same `php.exe` as `current`, so `php_in_path` says `ok`, though that entry pins one version past `phpv use`: it is a problem, and an `ok` names the path that the terminal runs. `PHPError.Error()` names modules and settings, as its text does. Fast tests show that a `PHP_INI_SCAN_DIR` with no `.ini` file is `ok`, and that `php --ini` printed in the ANSI code page reads right.
-- [ ] **Release follow-ups.** `phpv self-update` checks that the new `phpv.exe` is a program for this machine before the swap, and stops with `no_release_build` otherwise. `home.Clean` of another phpv leaves the temporary files of a self-update or of a launcher copy while that run still needs them. A held layer, a held set-aside folder and a version that a terminal holds take the short busy wait in tests, as the other held files do. `--verbose` names a temporary entry that `home.Clean` leaves because it is busy or denied. The real end-to-end test of `phpv setup` checks `old_files`. A write beside the executable that fails, like in a folder without rights, has its own error row. A test shows that `versions` takes the busy wait of the run, as the other services do. A release run publishes the tag whose push started it, even when its commit also carries a tag that is not a release. The tests of the install script set its retry wait in milliseconds. When a running phpv holds the `phpv.exe.old` of an earlier update, the install script names that file and says to close that phpv, as `phpv_in_use` does for `phpv self-update`.
-- [ ] **Hardening follow-ups.** A test makes the junction write fail and checks that no `current` folder is left, on a `PHPV_HOME` without junctions like exFAT. `phpv self-update` leaves no moment without a `phpv.exe` while the new file is held. Every PHP that phpv starts for itself ends after a bounded time, with an error that names it, so a PHP that hangs, as with Xdebug waiting for an IDE, never holds the lock. A read-only `php.ini` or layer is reported as read-only, not as a busy file or `unexpected`. When one version of a multi-version `phpv update` fails, the versions already updated are reported and the later ones are still tried. The VC++ installer that runs elevated is the file that was checked: phpv holds it open without write or delete sharing, or keeps it in a folder only the user can write to. A download and a build extraction stop past a bound far above any real build. The documentation says what cosign signs and the identity to verify, `.github/workflows/release.yml@refs/tags/<tag>` with issuer `token.actions.githubusercontent.com`, and `install.ps1` is in `checksums.txt` or SECURITY.md says it is not. `phpv ext sync` turns on the extensions it can and reports the one that does not load, instead of stopping on it. `platform.NewUserEnv` refuses an empty key instead of opening the root of `HKCU`. The doctor names an extension's DLL through the rule of `internal/phpini`, not a copy of it. The fake PHP of the tests loads extension DLLs in the order of the real one, so a test can plant a DLL in the current folder. On a volume without junctions, like a network share, exFAT or FAT32, `phpv install` and `phpv use` say that the volume of `PHPV_HOME` cannot hold the link phpv needs and name a local NTFS folder, instead of `unexpected`. The install script refuses a download that left https, as Windows PowerShell 5.1 follows a redirect down to http. `phpv doctor` reports a `PHPV_HOME` that other users can write, like one the user created at the root of a drive before phpv ran. The VC++ installer is checked to be the Visual C++ Redistributable, not only any program signed by Microsoft. The tests of `versions`, `phpini`, `composer`, `phpexec` and `app` still start a text file as `php.exe`, up to nine times a run and some from parallel tests, as the `update` command's Composer step does from three parallel subtests: three such starts at once can fail fast on Windows Server 2025, as the doctor tests did, so these tests read what they check without starting PHP, or start such a file only one at a time. `TestInstall_TwoAtOnceInstallTheVersionOnce` failed once in 18 runs of the whole suite under stress on the CI image, after 16 s: the second `install` waits for the lock only the default 10 s, as the Service of the version commands does not take `Deps.LockWait`, so a first install slowed past that makes it fail; the test gives that wait room for a slow first install.
-- [ ] **WinGet.** The owner submits `joalvm.phpv` 0.1.0 to `microsoft/winget-pkgs` from their own account, which signs the Microsoft CLA, as a portable zip package ([spec D10](../specs/core-and-config.md#d10-scoop-and-an-install-script-first-winget-next)). Once it is accepted, both READMEs give `winget install joalvm.phpv`, and the `winget` pipe of GoReleaser opens the pull request of each later release from a fork, with a classic token that has only `public_repo`.
+- [ ] **WinGet.** The owner's pull request `microsoft/winget-pkgs#505711` submits `joalvm.phpv` 0.2.0 from their own account, which signs the Microsoft CLA, as a portable zip package ([spec D10](../specs/core-and-config.md#d10-scoop-and-an-install-script-first-winget-next)). Once it is accepted, both READMEs give `winget install joalvm.phpv`, and the `winget` pipe of GoReleaser opens the pull request of each later release from a fork, with a classic token that has only `public_repo`.
 - [ ] **Official Scoop bucket.** When phpv meets the criteria of the Extras bucket, a package-request issue there replaces the release link in both READMEs.
+- [ ] **Documentation.** The orchestrator's own work, in both READMEs and `SECURITY.md`: what cosign signs and the identity to verify, `.github/workflows/release.yml@refs/tags/<tag>` with issuer `token.actions.githubusercontent.com`; once part 18 ships, that `checksums.txt` names `install.ps1` and how `gh attestation verify` checks a file; a comparison with the other ways to manage PHP on Windows; a recording of `phpv config`; how to turn on shell completion; where the changes of each release are listed; and, as parts 19 to 21 ship, the doctor's check of the phpv folder and of a pinned version, the progress of a download, and the support column of `phpv list --remote`.
+- [ ] **Website.** After parts 16 to 22, on the GitHub Pages of the repository. It needs its own design first.
+- [ ] **Code signing.** Open as [Q4 of the spec](../specs/core-and-config.md#open-questions): no part depends on it.
