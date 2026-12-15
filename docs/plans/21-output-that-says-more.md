@@ -166,7 +166,7 @@ matches internal/i18n/locales/en/app.toml /^download_progress_unsized = /
 matches internal/i18n/locales/es/app.toml /^download_progress_unsized = /
 ```
 
-### [ ] Task 4: `phpbuild` reads which versions PHP still supports
+### [x] Task 4: `phpbuild` reads which versions PHP still supports
 
 **Goal:** a caller gets, for each minor version, whether PHP supports it, gives it only security fixes, or ended it.
 
