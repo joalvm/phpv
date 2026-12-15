@@ -101,7 +101,7 @@ contains internal/i18n/locales/es/app.toml "php_timeout_hint"
 matches internal/composer/update.go /TimeoutError/
 ```
 
-### [ ] Task 2: a read-only layer or `php.ini` says `file_read_only`
+### [x] Task 2: a read-only layer or `php.ini` says `file_read_only`
 
 **Goal:** a file that the user or a tool marked read-only stops the command at once, before it writes anything, with an error that names the file. Today `platform.IsBusy` in `internal/platform/rename_windows.go` reads the `ERROR_ACCESS_DENIED` of that rename as a busy file, so phpv waits the busy wait and reports `php_ini_not_renamed` or `unexpected`.
 

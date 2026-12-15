@@ -74,3 +74,17 @@ func (e *InUseError) Error() string {
 func (e *InUseError) Unwrap() error {
 	return e.Err
 }
+
+// ReadOnlyError reports a file that phpv would replace and that is
+// read-only. Windows refuses to replace it as access denied, which is also
+// how it refuses a file that a program holds, so phpv checks the file first
+// and does not wait for it.
+type ReadOnlyError struct {
+	// Path is the read-only file.
+	Path string
+}
+
+// Error names the file.
+func (e *ReadOnlyError) Error() string {
+	return fmt.Sprintf("%s is read-only", e.Path)
+}

@@ -105,8 +105,9 @@ type editCopy struct {
 // The copy lives in a folder of the system's temporary folder, named like
 // the layer file, and Edit removes the folder before it returns. Edit
 // takes the lock of the phpv folder before the editor opens and holds it
-// until it returns, through every round, and it checks the version and the
-// hand edits of php.ini first, so the user never edits in vain.
+// until it returns, through every round, and it checks the version, the
+// hand edits of php.ini and the read-only files first, so the user never
+// edits in vain.
 //
 // A text editor that does not wait, like Notepad, needs a user who can say
 // when the copy is saved: without one, Edit returns platform.ErrNoEditor
@@ -130,6 +131,10 @@ func (s *Service) edit(ctx context.Context, req EditRequest) (EditResult, error)
 		if err := checkHandEdits(versions); err != nil {
 			return EditResult{}, err
 		}
+	}
+
+	if err := checkReadOnly([]string{path}, versions); err != nil {
+		return EditResult{}, err
 	}
 
 	start, err := startingText(path, req.Version, len(versions))

@@ -216,6 +216,9 @@ func errorTable() console.Table {
 		console.Typed(func(e *phpexec.TimeoutError) console.UserError {
 			return console.UserError{Code: "php_timeout", MessageKey: "app.php_timeout", MessageArgs: []any{e.Exe, e.Wait.Seconds()}, HintKey: "app.php_timeout_hint"}
 		}),
+		console.Typed(func(e *home.ReadOnlyError) console.UserError {
+			return console.UserError{Code: "file_read_only", MessageKey: "app.file_read_only", MessageArgs: []any{e.Path}, HintKey: "app.file_read_only_hint"}
+		}),
 	}
 
 	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable(), selfupdate.ErrorTable())
