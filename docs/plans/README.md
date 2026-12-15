@@ -153,13 +153,12 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 15.
 - **Status:** `done`
 
-### [ ] 19. The VC++ installer and a private phpv folder
+### [x] 19. The VC++ installer and a private phpv folder
 
 - **Delivers:** the VC++ installer that runs elevated is the file that phpv checked, and is the Visual C++ Redistributable, not only any program that Microsoft signed. `platform.NewUserEnv` refuses an empty key instead of opening the root of `HKCU`. `phpv doctor` reports a `PHPV_HOME` that other users can write, like one the user created at the root of a drive before phpv ran.
 - **For users:** the one step of phpv that asks for administrator rights runs only Microsoft's runtime installer, and the doctor says when another account of the machine could change what phpv runs.
 - **Needs:** 16, which changes `internal/versions` and `internal/platform` first.
-- **Plan:** [19-vc-installer-and-private-phpv-folder.md](19-vc-installer-and-private-phpv-folder.md)
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [ ] 20. A sharper doctor and `ext sync`
 
