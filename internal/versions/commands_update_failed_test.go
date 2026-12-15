@@ -20,7 +20,8 @@ const (
 )
 
 // threeOutdated is a phpv folder where 8.3.20, 8.4.15 and 8.5.12 are
-// installed, 8.5 is active, and a composer.phar of 2.10.1 is there.
+// installed, 8.5 is active, and a composer.phar is there that tells no
+// version: the builds hold a php.exe, which Composer runs on Windows only.
 type threeOutdated struct {
 	home   home.Home
 	server *phpbuildtest.Server
@@ -40,7 +41,7 @@ func outdatedThree(t *testing.T, extra string) threeOutdated {
 	h := newFolder(t, map[string]string{"8.3": "8.3.20", "8.4": "8.4.15", "8.5": "8.5.12"})
 	activate(t, h, "8.5")
 	writeGlobalLayer(t, h, "[extensions]\ncurl = true\n")
-	writePhar(t, h, "stdout Composer version 2.10.1 2026-12-09 16:36:26\n")
+	writePhar(t, h, "stdout no version\n")
 
 	builds := []phpbuildtest.Build{
 		fakeBuild(t, "8.3.21", "", commonDLLs()),
@@ -119,7 +120,7 @@ func TestCommands_UpdateGoesOnPastAVersionWhoseDownloadFails(t *testing.T) {
 			updatedJSON("8.5", "8.5.12", "8.5.13", u.url(2)),
 		},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""},
-		"composer":   map[string]any{"outcome": "updated", "from": "2.10.1", "to": "2.11.4"},
+		"composer":   map[string]any{"outcome": "updated", "from": "", "to": "2.11.4"},
 	}
 
 	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.code != 1 || got.stderr != "" {
@@ -141,7 +142,7 @@ func TestCommands_UpdatePrintsTheMessageAndTheHintOfAVersionThatFailed(t *testin
 	wantStdout := "Updated PHP 8.3 from 8.3.20 to 8.3.21.\n" +
 		"PHP 8.4 keeps 8.4.15, because its update failed: " + message + ". " + hint + ".\n" +
 		"Updated PHP 8.5 from 8.5.12 to 8.5.13.\n" +
-		"Updated Composer from 2.10.1 to 2.11.4.\n"
+		"Replaced composer.phar, whose version phpv could not read, with Composer 2.11.4.\n"
 
 	if got.code != 1 || got.stdout != wantStdout || strings.Contains(got.stderr, "phpv:") {
 		t.Errorf("phpv update with the build of 8.4 down = exit %d, stdout %q, stderr %q, want exit 1 and stdout %q", got.code, got.stdout, got.stderr, wantStdout)

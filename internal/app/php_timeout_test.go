@@ -1,6 +1,9 @@
 package app_test
 
 import (
+	"errors"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -84,7 +87,7 @@ func TestComposerUpdate_APHPThatNeverEndsStopsTheCommandAfterTheWait(t *testing.
 	m.phpWait = 300 * time.Millisecond
 
 	update := []string{"composer", "update"}
-	assertOutput(t, update, m.run(update...), failed(1, "phpv: "+activeExe(m)+" did not end within 0.3 seconds. "+
+	assertOutput(t, update, m.run(update...), failed(1, "phpv: "+activeExe(t, m)+" did not end within 0.3 seconds. "+
 		"Turn off what holds PHP, like a debugger that starts with every request, then run the command again.\n"))
 }
 
@@ -92,19 +95,34 @@ func TestUpdate_APHPThatNeverEndsLeavesComposerAsItWasAfterTheWait(t *testing.T)
 	t.Parallel()
 
 	m := hangingMachine(t)
+	linkActivePHP(t, m)
+
 	m.composerURL = composertest.NewServer(t, composertest.Release{Version: "2.11.4"}).URL
 	writePharOf(t, m, scriptOf(versionPhar("2.10.1")...))
 
 	update := []string{"update"}
 	assertOutput(t, update, m.run(update...), run{
 		stdout: "PHP 8.5 is up to date: 8.5.13.\n",
-		stderr: "phpv: " + activeExe(m) + " did not end within 0.3 seconds.\n" +
+		stderr: "phpv: " + activeExe(t, m) + " did not end within 0.3 seconds.\n" +
 			"phpv left Composer as it was. Run phpv composer update to try again.\n",
 	})
 }
 
-// activeExe is the php.exe of the active version of m, as phpv starts it
-// for Composer.
-func activeExe(m machine) string {
-	return filepath.Join(m.current(), "php.exe")
+// activeExe is the PHP of the active version of m that phpv starts for
+// Composer: php.exe on Windows, and php on every other system.
+func activeExe(t *testing.T, m machine) string {
+	t.Helper()
+
+	return filepath.Join(m.current(), filepath.Base(phpexectest.Build(t)))
+}
+
+// linkActivePHP puts the fake PHP where phpv looks for the PHP of Composer,
+// unless the build of the active version of m holds it already, as on
+// Windows.
+func linkActivePHP(t *testing.T, m machine) {
+	t.Helper()
+
+	if err := os.Link(phpexectest.Build(t), activeExe(t, m)); err != nil && !errors.Is(err, fs.ErrExist) {
+		t.Fatalf("link the fake PHP as the PHP of Composer: %v", err)
+	}
 }
