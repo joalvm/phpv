@@ -168,7 +168,7 @@ contains internal/platform/user_env_windows.go "ErrNoUserEnvKey"
 contains internal/platform/user_env_windows_test.go "ErrNoUserEnvKey"
 ```
 
-### [ ] Task 4: `platform` reads which other accounts can change a folder
+### [x] Task 4: `platform` reads which other accounts can change a folder
 
 **Goal:** a caller gets the accounts, other than the user and Windows itself, that the access list of a folder lets change it.
 
