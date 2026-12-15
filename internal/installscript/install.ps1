@@ -13,7 +13,8 @@
 #
 # PHPV_HOME names the phpv folder, which is %LOCALAPPDATA%\phpv without it.
 # PHPV_RELEASES_URL replaces https://github.com/joalvm/phpv/releases, for
-# tests and mirrors.
+# tests and mirrors. PHPV_INSTALL_RETRY_MS replaces the 150 milliseconds that
+# the script waits between two tries of a move that Windows refuses, for tests.
 
 & {
     # Everything below runs in a scope of its own, so these two settings and
@@ -49,11 +50,24 @@
         $phpvHome = Join-Path $env:LOCALAPPDATA 'phpv'
     }
 
+    # The milliseconds to wait between two tries of a move: 150, or the whole
+    # number of PHPV_INSTALL_RETRY_MS. Digits only and within an Int32, which
+    # is what Start-Sleep takes, so a sign, a fraction or a value too big stops
+    # the script now, before it downloads anything.
+    $retryMs = 150
+    if ($env:PHPV_INSTALL_RETRY_MS) {
+        $digits = [Globalization.NumberStyles]::None
+        $invariant = [Globalization.CultureInfo]::InvariantCulture
+        if (-not [int]::TryParse($env:PHPV_INSTALL_RETRY_MS, $digits, $invariant, [ref]$retryMs)) {
+            throw "PHPV_INSTALL_RETRY_MS is '$($env:PHPV_INSTALL_RETRY_MS)', and it must be a whole number of milliseconds from 0 to $([int]::MaxValue)."
+        }
+    }
+
     # Windows holds a file for a moment while a virus scanner reads it, and
-    # refuses to move it meanwhile. A move that fails is tried again for about
-    # a second and a half before it counts as failed, and then it throws its
-    # error. It never overwrites: Move-Item -Force deletes the file it
-    # replaces before it moves, so a move that fails after that leaves
+    # refuses to move it meanwhile. A move that fails is tried ten times, with
+    # the wait above between two tries, before it counts as failed, and then
+    # it throws its error. It never overwrites: Move-Item -Force deletes the
+    # file it replaces before it moves, so a move that fails after that leaves
     # nothing, and no move of this script takes it.
     function Move-Retried($from, $to) {
         for ($try = 1; ; $try++) {
@@ -65,7 +79,7 @@
                 if ($try -ge 10) {
                     throw
                 }
-                Start-Sleep -Milliseconds 150
+                Start-Sleep -Milliseconds $retryMs
             }
         }
     }
@@ -107,9 +121,69 @@
         }
     }
 
+    # One request, with no redirect followed: a redirect comes back as the
+    # answer, with its Location header, and the caller decides whether to ask
+    # that address. Windows PowerShell 5.1 reports the redirect as a
+    # non-terminating error, which is silenced here. PowerShell 7 needs two
+    # more parameters: it reports any status but 2xx as an error unless told
+    # not to, and from 7.4 it stops at a redirect from https to http without
+    # saying where to, unless told to pass it on.
+    function Get-Answer($url, $path) {
+        $options = @{
+            UseBasicParsing    = $true
+            Uri                = $url
+            OutFile            = $path
+            PassThru           = $true
+            MaximumRedirection = 0
+            ErrorAction        = 'SilentlyContinue'
+        }
+
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $options.SkipHttpErrorCheck = $true
+
+            $version = $PSVersionTable.PSVersion
+            if ($version.Major -gt 7 -or ($version.Major -eq 7 -and $version.Minor -ge 4)) {
+                $options.AllowInsecureRedirect = $true
+            }
+        }
+
+        Invoke-WebRequest @options
+    }
+
+    # Both shells follow a redirect wherever it leads, and Windows PowerShell
+    # 5.1 follows one from https to http, so the redirects are followed here:
+    # each one is read and checked before its address is asked. A download
+    # that starts on https stays on https. The shells follow 50 redirects, and
+    # so does this.
     function Save-Download($url, $path) {
+        $secure = $url -match '^https:'
+        $current = $url
+
         try {
-            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $path
+            for ($redirects = 0; ; $redirects++) {
+                $answer = Get-Answer $current $path
+                $code = [int]$answer.StatusCode
+                $location = @($answer.Headers['Location'])[0]
+
+                if ($code -ge 200 -and $code -lt 300) {
+                    return
+                }
+
+                if ($code -lt 300 -or $code -ge 400 -or -not $location) {
+                    throw "$current answered $code $($answer.StatusDescription)."
+                }
+
+                if ($redirects -ge 50) {
+                    throw "More than 50 redirects."
+                }
+
+                $next = [Uri]::new([Uri]$current, $location).AbsoluteUri
+                if ($secure -and $next -notmatch '^https:') {
+                    throw "$current redirects to $next, which is not https: a download that starts on https stays on it."
+                }
+
+                $current = $next
+            }
         }
         catch {
             throw "Could not download $url. $($_.Exception.Message)"
@@ -186,9 +260,14 @@
                 # renamed to phpv.exe.old, which the next phpv command
                 # deletes. It comes back if the new file cannot take its
                 # place. A phpv.exe.old that an earlier update left is no
-                # more than a leftover; one that runs stays, and stops this.
+                # more than a leftover; one that runs stays, and stops this
+                # before anything moves.
                 $old = "$target.old"
                 Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue
+                if (Test-Path -LiteralPath $old) {
+                    throw "$old is held by a phpv that still runs, left by an earlier update. Close that phpv, then run this script again."
+                }
+
                 Move-Retried $target $old
 
                 try {

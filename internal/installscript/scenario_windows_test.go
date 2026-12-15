@@ -40,9 +40,13 @@ func managed() []string {
 		"PROCESSOR_ARCHITECTURE", "PROCESSOR_ARCHITEW6432", "NO_PROXY",
 		"PHPV_TEST_SCRIPT", "PHPV_STANDIN_LOG", "PHPV_STANDIN_EXIT",
 		"PHPV_TEST_FAIL_FRESH", "PHPV_TEST_FAIL_ASIDE", "PHPV_TEST_FAIL_TARGET", "PHPV_TEST_FAIL_OLD",
-		"PHPV_TEST_TLS",
+		"PHPV_TEST_TLS", "PHPV_TEST_CERT", "PHPV_INSTALL_RETRY_MS",
 	}
 }
+
+// utf8Output makes the shell print in UTF-8, so a path with letters beyond
+// ASCII, like the ones of a scenario, reads back as it is.
+const utf8Output = `[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; `
 
 // shell is a PowerShell that runs the script.
 type shell struct {
@@ -150,6 +154,10 @@ type scenario struct {
 
 	// env holds the variables the shell gets, over those it inherits.
 	env map[string]string
+
+	// prelude is what the shell runs before every command, like the lines
+	// that make it trust the certificate of a test server.
+	prelude string
 }
 
 // newScenario starts a fake release page whose latest release has zips, and
@@ -189,6 +197,9 @@ func newScenario(t *testing.T, sh shell, zips map[string][]byte) *scenario {
 		"NO_PROXY":               "127.0.0.1,localhost",
 		"PHPV_TEST_SCRIPT":       script,
 		"PHPV_STANDIN_LOG":       s.log,
+
+		// A few milliseconds, so no test waits the 150 that a real retry does.
+		"PHPV_INSTALL_RETRY_MS": "5",
 	}
 
 	return s
@@ -241,14 +252,15 @@ func (s *scenario) runPlain(t *testing.T) (output string, code int) {
 	return s.command(t, plain)
 }
 
-// command runs command in the shell, with the variables of the scenario.
+// command runs command in the shell, after the output encoding and the
+// prelude of the scenario, with the variables of the scenario.
 func (s *scenario) command(t *testing.T, command string) (output string, code int) {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, s.shell.path, "-NoProfile", "-NonInteractive", "-Command", command)
+	cmd := exec.CommandContext(ctx, s.shell.path, "-NoProfile", "-NonInteractive", "-Command", utf8Output+s.prelude+command)
 	cmd.Env = s.environ()
 	cmd.Dir = filepath.Dir(s.temp)
 

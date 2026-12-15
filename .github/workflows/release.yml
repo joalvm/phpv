@@ -21,14 +21,24 @@ defaults:
     shell: bash
 
 jobs:
+  # After GoReleaser publishes the release, the job attests the provenance of
+  # every file that checksums.txt lists: the zips and install.ps1. A user
+  # proves that a file came out of this workflow with
+  # gh attestation verify <file> --repo joalvm/phpv, with no identity to
+  # type. The step runs after the release is published, so an attestation
+  # that fails leaves a published release and a red run.
   release:
     name: release
     runs-on: ubuntu-latest
     permissions:
       # contents: write publishes the release; id-token: write lets cosign
-      # sign keyless, with the identity of this workflow.
+      # sign keyless, and the attestation step get its signing certificate,
+      # with the identity of this workflow; attestations: write stores the
+      # attestation; artifact-metadata: write stores the record of each file.
       contents: write
       id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       # The whole history: the changelog reads it, and the module version
       # of phpv.exe comes from the tag.
@@ -51,3 +61,12 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The tag of the push, not the tag that git picks: when the commit
+          # of a release carries another tag too, GoReleaser would publish
+          # that one, and the first hook would judge it.
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
+      # The attestation of every file that checksums.txt lists. It needs no
+      # other input: the checksums name the subjects.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/checksums.txt

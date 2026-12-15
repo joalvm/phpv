@@ -1,10 +1,13 @@
 package installscript
 
 import (
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
 
 // holdNewFile is what a shell runs before the script to hold the new file
@@ -75,6 +78,66 @@ func withoutHeldFile(files map[string]string) map[string]string {
 	}
 
 	return kept
+}
+
+func TestInstall_AnOldFileThatARunningPhpvHoldsStopsTheScriptBeforeItMovesAnything(t *testing.T) {
+	t.Parallel()
+
+	eachShell(t, func(t *testing.T, sh shell) {
+		t.Helper()
+
+		s := newScenario(t, sh, zipsOf(t, "amd64"))
+		s.installPhpv(t, []byte(older))
+
+		// The phpv.exe.old of an earlier update, which still runs.
+		old := s.phpv() + ".old"
+		if err := os.WriteFile(old, standIn(t), 0o700); err != nil {
+			t.Fatalf("write %s: %v", old, err)
+		}
+
+		keepRunning(t, old)
+
+		before := s.files(t)
+
+		assertFailed(t, s.run(t), old, "still runs", "Close that phpv", "run this script again")
+
+		if diff := cmp.Diff(before, s.files(t)); diff != "" {
+			t.Errorf("files of the phpv folder (-before +after):\n%s", diff)
+		}
+
+		// The check comes after the downloads, so the release saw them.
+		assertRequests(t, s.server, []string{
+			selfupdatetest.LatestChecksumsPath, s.release.ChecksumsPath(), s.release.ZipPath("amd64"),
+		})
+
+		s.assertClean(t)
+	})
+}
+
+func TestInstall_AnOldFileThatNoProgramHoldsIsRemovedAndTheScriptInstalls(t *testing.T) {
+	t.Parallel()
+
+	eachShell(t, func(t *testing.T, sh shell) {
+		t.Helper()
+
+		s := newScenario(t, sh, zipsOf(t, "amd64"))
+		s.installPhpv(t, []byte(older))
+
+		old := s.phpv() + ".old"
+		if err := os.WriteFile(old, standIn(t), 0o700); err != nil {
+			t.Fatalf("write %s: %v", old, err)
+		}
+
+		assertInstalled(t, s.run(t))
+
+		want := map[string]string{
+			"bin/phpv.exe": phpvOf(t, "amd64"),
+			"php.toml":     "memory_limit = '1G'\n",
+		}
+		if diff := cmp.Diff(want, s.files(t)); diff != "" {
+			t.Errorf("files of the phpv folder (-want +got):\n%s", diff)
+		}
+	})
 }
 
 func TestInstall_ANewFileHeldLongerThanTheRetriesLeavesTheOldPhpvAsItWas(t *testing.T) {
