@@ -69,3 +69,21 @@ func (e *downloadError) Error() string {
 func (e *downloadError) Unwrap() error {
 	return e.err
 }
+
+// folderNotWritableError reports a folder beside the running phpv.exe where
+// phpv cannot create a file, as a folder that needs administrator rights
+// refuses it: the update has nowhere to write its zip and its new phpv.exe.
+type folderNotWritableError struct {
+	folder string
+	err    error
+}
+
+// Error names the folder and the cause.
+func (e *folderNotWritableError) Error() string {
+	return fmt.Sprintf("create a file in %s: %v", e.folder, e.err)
+}
+
+// Unwrap returns the error of the file that could not be created.
+func (e *folderNotWritableError) Unwrap() error {
+	return e.err
+}

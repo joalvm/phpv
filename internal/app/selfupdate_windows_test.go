@@ -97,7 +97,7 @@ func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
 			assertGolden(t, got.stdout)
 			assertLauncherState(t, m, "the old launcher", "v0.1.0")
 
-			if data, err := os.ReadFile(exe); err != nil || string(data) != newPhpv {
+			if data, err := os.ReadFile(exe); err != nil || string(data) != newPhpv(t) {
 				t.Errorf("phpv.exe holds %q, %v, want the new phpv: the update is done", data, err)
 			}
 		})

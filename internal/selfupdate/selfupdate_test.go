@@ -16,10 +16,7 @@ import (
 	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
 
-const (
-	oldPhpv = "the old phpv"
-	newPhpv = "the new phpv"
-)
+const oldPhpv = "the old phpv"
 
 // update is one machine for phpv self-update: a phpv.exe that runs, a phpv
 // folder, a fake release page, and the options that tie them.
@@ -45,7 +42,7 @@ func otherArch() string {
 func newUpdate(t *testing.T, current, latest string) update {
 	t.Helper()
 
-	zip := selfupdatetest.PhpvZip(t, newPhpv)
+	zip := selfupdatetest.PhpvZip(t, newPhpv(t))
 	release := selfupdatetest.Release{Version: latest, Zips: map[string][]byte{runtime.GOARCH: zip, otherArch(): zip}}
 
 	return withRelease(t, current, release)
@@ -277,10 +274,10 @@ func TestRun_AnUpdatePutsTheNewPhpvInPlaceAndKeepsTheOldOneAsOld(t *testing.T) {
 				t.Fatalf("Run() = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 			}
 
-			assertContent(t, u.exe, newPhpv)
+			assertContent(t, u.exe, newPhpv(t))
 			assertContent(t, oldPath(u.exe), oldPhpv)
 			assertEntries(t, filepath.Dir(u.exe), "phpv.exe", "phpv.exe.old")
-			assertContent(t, u.home.LauncherPath(), newPhpv)
+			assertContent(t, u.home.LauncherPath(), newPhpv(t))
 			assertContent(t, u.home.LauncherVersionPath(), tc.latest)
 
 			wantRequests := append(u.checksumRequests(), u.release.ZipPath(runtime.GOARCH))
@@ -324,7 +321,7 @@ func TestRun_WithoutALauncherTheUpdateCopiesNone(t *testing.T) {
 		t.Errorf("Run() without a launcher = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 
-	assertContent(t, u.exe, newPhpv)
+	assertContent(t, u.exe, newPhpv(t))
 
 	if _, err := os.Stat(u.home.BinDir()); !os.IsNotExist(err) {
 		t.Errorf("stat of bin after an update without a launcher = %v, want no folder", err)
@@ -344,7 +341,7 @@ func TestRun_WithoutAPhpvFolderTheUpdateRefreshesNoLauncher(t *testing.T) {
 		t.Errorf("Run() without a phpv folder = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 
-	assertContent(t, u.exe, newPhpv)
+	assertContent(t, u.exe, newPhpv(t))
 }
 
 func TestRun_AnOldPhpvThatCanBeDeletedIsDeletedFirst(t *testing.T) {
@@ -357,7 +354,7 @@ func TestRun_AnOldPhpvThatCanBeDeletedIsDeletedFirst(t *testing.T) {
 		t.Fatalf("Run() = %v, want nil", err)
 	}
 
-	assertContent(t, u.exe, newPhpv)
+	assertContent(t, u.exe, newPhpv(t))
 	assertContent(t, oldPath(u.exe), oldPhpv)
 	assertEntries(t, filepath.Dir(u.exe), "phpv.exe", "phpv.exe.old")
 }
@@ -440,7 +437,7 @@ func TestRun_AReleaseThatHoldsNoPhpvExeLeavesTheFolderAsItWas(t *testing.T) {
 func TestRun_AReleaseWithoutTheZipOfThisArchitectureStopsBeforeAnyZip(t *testing.T) {
 	t.Parallel()
 
-	release := selfupdatetest.Release{Version: "v0.1.1", Zips: map[string][]byte{otherArch(): selfupdatetest.PhpvZip(t, newPhpv)}}
+	release := selfupdatetest.Release{Version: "v0.1.1", Zips: map[string][]byte{otherArch(): selfupdatetest.PhpvZip(t, newPhpv(t))}}
 	u := withRelease(t, "v0.1.0", release)
 
 	_, err := u.run(t)
@@ -494,7 +491,7 @@ func TestClean(t *testing.T) {
 		t.Parallel()
 
 		dir := t.TempDir()
-		exe := writeFile(t, filepath.Join(dir, "phpv.exe"), newPhpv)
+		exe := writeFile(t, filepath.Join(dir, "phpv.exe"), newPhpv(t))
 		writeFile(t, oldPath(exe), oldPhpv)
 		writeFile(t, filepath.Join(dir, "phpv.exe.keep"), "another file")
 
@@ -503,14 +500,14 @@ func TestClean(t *testing.T) {
 		}
 
 		assertEntries(t, dir, "phpv.exe", "phpv.exe.keep")
-		assertContent(t, exe, newPhpv)
+		assertContent(t, exe, newPhpv(t))
 	})
 
 	t.Run("does_nothing_without_an_old_phpv", func(t *testing.T) {
 		t.Parallel()
 
 		dir := t.TempDir()
-		exe := writeFile(t, filepath.Join(dir, "phpv.exe"), newPhpv)
+		exe := writeFile(t, filepath.Join(dir, "phpv.exe"), newPhpv(t))
 
 		if err := Clean(exe); err != nil {
 			t.Errorf("Clean(%s) without an old phpv = %v, want nil", exe, err)

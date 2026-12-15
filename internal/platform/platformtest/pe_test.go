@@ -36,6 +36,17 @@ func TestWritePE_WritesTheFormatAndLinkerVersionAsked(t *testing.T) {
 			machine: pe.IMAGE_FILE_MACHINE_I386,
 			pe32:    true,
 		},
+		{
+			name:    "machine_asked_in_PE32_plus",
+			file:    platformtest.PE{Machine: pe.IMAGE_FILE_MACHINE_ARM64},
+			machine: pe.IMAGE_FILE_MACHINE_ARM64,
+		},
+		{
+			name:    "machine_asked_in_PE32",
+			file:    platformtest.PE{Machine: pe.IMAGE_FILE_MACHINE_ARMNT, PE32: true},
+			machine: pe.IMAGE_FILE_MACHINE_ARMNT,
+			pe32:    true,
+		},
 	}
 
 	for _, tc := range tests {

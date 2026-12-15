@@ -27,7 +27,7 @@ func isLauncher(executable string) bool {
 func launch(deps Deps) int {
 	out := newConsole(deps, globalFlags{}, newTranslator(deps))
 
-	service, err := composerService(deps)()
+	service, err := composerService(deps, out)()
 	if err != nil {
 		return out.Report(err, errorTable())
 	}

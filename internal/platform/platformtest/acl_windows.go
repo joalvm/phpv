@@ -96,3 +96,37 @@ func OpenFolder(tb testing.TB, path string) {
 		tb.Fatalf("create the open folder %s: %v", path, err)
 	}
 }
+
+// DenyNewFiles changes the access list of the folder at path so that the
+// user of this process cannot create a file in it, as in a folder that
+// needs administrator rights to write. The user keeps every other right:
+// to read, change and delete what the folder holds, and to remove the
+// folder, so a test cleans up after itself without administrator rights.
+// The access list is protected, and passes full control of the user down to
+// what the folder holds, and none of the refusal: a folder inside it takes
+// new files.
+func DenyNewFiles(tb testing.TB, path string) {
+	tb.Helper()
+
+	sid := UserSID(tb)
+
+	descriptor, err := windows.SecurityDescriptorFromString("D:P(D;;" + addFileMask + ";;;" + sid + ")(A;OICI;FA;;;" + sid + ")")
+	if err != nil {
+		tb.Fatalf("build an access list that refuses new files: %v", err)
+	}
+
+	acl, _, err := descriptor.DACL()
+	if err != nil {
+		tb.Fatalf("read the access list that refuses new files: %v", err)
+	}
+
+	var info windows.SECURITY_INFORMATION = windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
+
+	if err := windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, info, nil, nil, acl, nil); err != nil {
+		tb.Fatalf("refuse new files in %s: %v", path, err)
+	}
+}
+
+// addFileMask is the right to create a file in a folder, FILE_ADD_FILE,
+// which SDDL writes in hexadecimal.
+const addFileMask = "0x2"

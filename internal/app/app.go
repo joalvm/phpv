@@ -221,14 +221,14 @@ func newClient(deps Deps) *download.Client {
 
 // composerService returns what builds the Service of the composer commands
 // from deps when one of them runs.
-func composerService(deps Deps) func() (*composer.Service, error) {
+func composerService(deps Deps, out *console.Console) func() (*composer.Service, error) {
 	return func() (*composer.Service, error) {
 		root, err := home.Resolve(deps.Getenv)
 		if err != nil {
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion})
+		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
 		return composer.New(h, newClient(deps), deps.ComposerURL), nil
 	}
@@ -237,7 +237,7 @@ func composerService(deps Deps) func() (*composer.Service, error) {
 // phpiniService returns what builds the Service of the ext and ini
 // commands from deps when one of them runs. Its text editor is the program
 // of EDITOR, with the streams of the run.
-func phpiniService(deps Deps) func() (*phpini.Service, error) {
+func phpiniService(deps Deps, out *console.Console) func() (*phpini.Service, error) {
 	return func() (*phpini.Service, error) {
 		root, err := home.Resolve(deps.Getenv)
 		if err != nil {
@@ -246,7 +246,7 @@ func phpiniService(deps Deps) func() (*phpini.Service, error) {
 
 		editor := platform.Editor{Command: deps.Getenv("EDITOR"), Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr}
 
-		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion})
+		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
 		return phpini.New(h).WithEditor(editor), nil
 	}
@@ -255,14 +255,14 @@ func phpiniService(deps Deps) func() (*phpini.Service, error) {
 // versionsService returns what builds the Service of the version commands
 // from deps when one of them runs: the help and --version of phpv need no
 // phpv folder.
-func versionsService(deps Deps) func() (*versions.Service, error) {
+func versionsService(deps Deps, out *console.Console) func() (*versions.Service, error) {
 	return func() (*versions.Service, error) {
 		root, err := home.Resolve(deps.Getenv)
 		if err != nil {
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion})
+		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 		client := newClient(deps)
 
 		return versions.New(h, versions.Options{

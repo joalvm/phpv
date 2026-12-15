@@ -30,6 +30,11 @@ no_release_build_hint = "Try again later, or report the release in the repositor
 phpv_in_use = "%s is still in use by a phpv that an earlier update left running"
 phpv_in_use_hint = "Close that phpv, then run phpv self-update again"
 
+# %s is the folder of phpv.exe where phpv cannot create a file, like
+# C:\Program Files\phpv.
+folder_not_writable = "phpv cannot create files in %s, the folder of phpv.exe, so it cannot update itself there"
+folder_not_writable_hint = "Run phpv self-update from a terminal that may write in that folder, or install phpv with the install script, which puts it in the phpv folder"
+
 # %s is the URL that phpv could not download.
 download_failed = "could not download %s"
 download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
