@@ -8,6 +8,7 @@
 package versions
 
 import (
+	"cmp"
 	"time"
 
 	"github.com/joalvm/phpv/internal/composer"
@@ -17,6 +18,10 @@ import (
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 )
+
+// defaultMaxBuildSize is the bound that a zero Options.MaxBuildSize stands
+// for, 2 GiB.
+const defaultMaxBuildSize = 2 << 30
 
 // Options holds what a Service takes from the system, so a test can
 // stand in for it.
@@ -67,6 +72,10 @@ type Options struct {
 	// PHPWait is how long a run of PHP that the Service starts may take,
 	// like the check of a new php.ini. Zero means the default of phpexec.
 	PHPWait time.Duration
+
+	// MaxBuildSize bounds what the zip of a build may unpack to, in bytes,
+	// whatever sizes the zip declares. Zero means 2 GiB.
+	MaxBuildSize int64
 }
 
 // Service runs the use cases of the version commands in one phpv folder.
@@ -83,6 +92,7 @@ type Service struct {
 	vcRuntimeURLs   []string
 	searchPath      string
 	composer        *composer.Service
+	maxBuildSize    int64
 }
 
 // New returns the Service of the phpv folder of h.
@@ -105,6 +115,7 @@ func New(h home.Home, opts Options) *Service {
 		vcRuntimeURLs:   opts.VCRuntimeURLs,
 		searchPath:      opts.SearchPath,
 		composer:        opts.Composer,
+		maxBuildSize:    cmp.Or(opts.MaxBuildSize, defaultMaxBuildSize),
 	}
 }
 

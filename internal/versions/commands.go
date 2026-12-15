@@ -71,6 +71,9 @@ func ErrorTable() console.Table {
 		console.Typed(sourcesFailed),
 		console.Typed(func(e *download.ChecksumError) console.UserError { return userError("checksum_mismatch", []any{e.URL}) }),
 		console.Typed(func(e *downloadError) console.UserError { return userError("download_failed", []any{e.url}) }),
+		console.Typed(func(e *buildTooLargeError) console.UserError {
+			return userError("build_too_large", []any{e.zip, e.bound})
+		}),
 		console.Sentinel(errNoVersions, userError("no_versions", nil)),
 		console.Typed(func(e *activeVersionError) console.UserError { return userError("version_active", []any{e.minor}) }),
 		console.Typed(func(e *home.InUseError) console.UserError {

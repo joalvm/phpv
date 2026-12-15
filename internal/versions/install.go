@@ -235,7 +235,8 @@ func (s *Service) stage(ctx context.Context, minor string, build phpbuild.Build,
 // *phpbuild.ChecksumSourceError, before any download. The zip comes from
 // the first source of the build that gives it whole, as Download sources
 // says. A download that fails everywhere is a *downloadError of the
-// build, which wraps a *download.SourcesError.
+// build, which wraps a *download.SourcesError. A zip that unpacks to more
+// than the bound of the Service is a *buildTooLargeError.
 func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild.Build, downloading announcer) error {
 	build, err := phpbuild.ArchivedChecksum(ctx, s.client, build)
 	if err != nil {
@@ -255,7 +256,7 @@ func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild
 		return &downloadError{url: build.URL, err: err}
 	}
 
-	if err := unzip(staging.ZipPath(), staging.Dir()); err != nil {
+	if err := unzip(staging.ZipPath(), staging.Dir(), s.maxBuildSize); err != nil {
 		return err
 	}
 

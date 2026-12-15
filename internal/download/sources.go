@@ -14,10 +14,11 @@ import (
 // returns. Each URL gets the retries of File.
 //
 // Any error of one URL moves on to the next: a network error, a timeout,
-// any status, a sum that does not match, or a redirect to http. Two
-// errors stop at once: the end of ctx, and a *ReplaceError, which is about
-// dest and not about the source. When every URL fails, the error is a
-// *SourcesError. dest changes only on success, as with File.
+// any status, a sum that does not match, a file larger than
+// Options.MaxFileSize, or a redirect to http. Two errors stop at once: the
+// end of ctx, and a *ReplaceError, which is about dest and not about the
+// source. When every URL fails, the error is a *SourcesError. dest changes
+// only on success, as with File.
 func (c *Client) FileFrom(ctx context.Context, urls []string, dest, sha256 string, trying func(url string, failed error) error) (string, error) {
 	if len(urls) == 0 {
 		return "", fmt.Errorf("download %s: no URL to download it from", filepath.Base(dest))

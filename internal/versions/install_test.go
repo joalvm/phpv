@@ -68,12 +68,19 @@ func commonDLLs() map[string]platformtest.PE {
 // retries that wait a millisecond, on a machine whose VC++ runtime serves
 // every PHP.
 func installer(h home.Home, server *phpbuildtest.Server) *Service {
-	return New(h, Options{
+	return New(h, installOptions(server))
+}
+
+// installOptions returns the options of a Service that installs from
+// server, with retries that wait a millisecond, on a machine whose VC++
+// runtime serves every PHP.
+func installOptions(server *phpbuildtest.Server) Options {
+	return Options{
 		ProductVersion: readPatch,
 		CheckVCRuntime: enoughRuntime,
 		Client:         download.New(download.Options{Backoff: time.Millisecond}),
 		Sources:        phpbuild.Sources{Downloads: server.URL},
-	})
+	}
 }
 
 // noDownload is the downloading of an install that must download nothing.

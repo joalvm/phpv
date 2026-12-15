@@ -30,6 +30,11 @@ func TestErrors_NameTheURLAndWhatWentWrong(t *testing.T) {
 			err:  &ReplaceError{URL: address, Dest: "composer.phar", Err: errors.New("rename a b: the file is in use")},
 			want: "save " + address + ": rename a b: the file is in use",
 		},
+		{
+			name: "size",
+			err:  &SizeError{URL: address, Bound: 536870912},
+			want: "the file at " + address + " passes 536870912 bytes",
+		},
 	}
 
 	for _, tc := range tests {

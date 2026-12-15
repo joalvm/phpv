@@ -27,7 +27,7 @@ func TestUnzip_RefusesAWindowsNameThatLeavesTheFolder(t *testing.T) {
 
 			dir := emptyFolder(t)
 
-			if _, ok := errors.AsType[*unsafeEntryError](unzip(path, dir)); !ok {
+			if _, ok := errors.AsType[*unsafeEntryError](unzip(path, dir, defaultMaxBuildSize)); !ok {
 				t.Errorf("unzip of a zip with %q gave no *unsafeEntryError", entry)
 			}
 

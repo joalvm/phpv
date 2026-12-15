@@ -169,6 +169,10 @@ build_not_found_hint = "See the published versions with phpv list --remote"
 checksum_mismatch = "%s does not match its SHA-256 checksum"
 checksum_mismatch_hint = "Run the command again, and if it fails again, check that no proxy changes the downloads"
 
+# %s is the zip of the build, and %d the most bytes that it may unpack to.
+build_too_large = "the zip %s unpacks to more than %d bytes"
+build_too_large_hint = "No real PHP build is that large. Report it as an issue of phpv on GitHub"
+
 no_versions = "no PHP version is installed"
 no_versions_hint = "Install one with phpv install 8.5"
 

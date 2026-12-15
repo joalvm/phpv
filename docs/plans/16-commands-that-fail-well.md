@@ -224,7 +224,7 @@ contains internal/i18n/locales/es/versions.toml "update_failed"
 matches internal/versions/update_test.go /statusFailed|"failed"/
 ```
 
-### [ ] Task 5: a download and an extraction stop past a bound
+### [x] Task 5: a download and an extraction stop past a bound
 
 **Goal:** a source that serves a file without end, or a zip that unpacks to far more than a build, cannot fill the disk. Today `Client.File`, in `internal/download/client.go`, and `unzip`, in `internal/versions/unzip.go`, write whatever they are given; only `Client.Text` has a bound, `maxTextSize`.
 
@@ -267,3 +267,4 @@ contains internal/i18n/locales/es/versions.toml "build_too_large_hint"
 
 - `phpv setup` migrates the php.ini of installed versions through `phpini.New(s.home).Migrate` in `internal/setup/migrate.go`, which keeps the default wait: `Deps.PHPWait` does not reach it.
 - `updateVersion`, in `internal/versions/update.go`, returns the error of removing the set-aside folder after the new patch is in place, so `phpv update` reports that version as failed, keeping its old patch, when it is already updated.
+- `build_too_large` names the staging zip, `.tmp-<minor>.zip`, which phpv removes right after: the message would help more by naming the version that was being installed.
