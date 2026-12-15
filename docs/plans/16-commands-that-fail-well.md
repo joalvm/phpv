@@ -142,7 +142,7 @@ contains internal/i18n/locales/es/app.toml "file_read_only_hint"
 matches internal/phpini /ReadOnlyError/
 ```
 
-### [ ] Task 3: a volume without junctions says `junction_unsupported`
+### [x] Task 3: a volume without junctions says `junction_unsupported`
 
 **Goal:** a `PHPV_HOME` on exFAT, FAT32 or a network drive stops `phpv install` before it downloads and `phpv use` before it changes anything, with an error that names the folder and the fix. Today both end in `unexpected`, and `install` only after its download.
 

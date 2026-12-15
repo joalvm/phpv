@@ -54,6 +54,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *platform.NotJunctionError) console.UserError {
 			return userError("current_not_junction", []any{e.Path})
 		}),
+		console.Typed(func(e *platform.JunctionUnsupportedError) console.UserError {
+			return userError("junction_unsupported", []any{e.Folder})
+		}),
 		console.Typed(func(e *home.LockedError) console.UserError { return userError("locked", []any{e.Path}) }),
 		console.Typed(func(e *phpbuild.NoBuildError) console.UserError { return userError("build_not_found", []any{e.Minor}) }),
 		console.Typed(func(e *phpbuild.ChecksumSourceError) console.UserError {

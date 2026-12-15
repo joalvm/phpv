@@ -139,6 +139,10 @@ no_active_version_hint = "Choose one with phpv use, like phpv use 8.5"
 current_not_junction = "%s is a real folder, not the link that phpv switches"
 current_not_junction_hint = "Move that folder out of the phpv folder, then run the command again"
 
+# %s is the phpv folder.
+junction_unsupported = "%s is on a drive that cannot hold the link that phpv switches"
+junction_unsupported_hint = "Set PHPV_HOME to a folder on a local NTFS drive, then run phpv setup again"
+
 # %s is the URL that phpv could not download.
 download_failed = "could not download %s"
 download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"

@@ -372,6 +372,42 @@ func installFailures() []failure {
 		{name: "install_missing_dll", args: install, service: failingBuild("", "[extensions]\nxdebug = true\n", 0), code: "missing_dll", exit: 1},
 		{name: "install_runtime_missing", args: install, service: runtimeMissing, code: "vc_runtime_missing", exit: 1},
 		{name: "install_locked", args: install, service: lockedFolder, code: "locked", exit: 1},
+		{name: "install_volume_without_junctions", args: install, service: withoutJunctions, code: "junction_unsupported", exit: 1},
 		{name: "install_patch", args: []string{"install", "8.5.13"}, service: failingBuild("", "", 0), code: "version_invalid", exit: 2},
+	}
+}
+
+func TestCommands_AVolumeWithoutJunctionsNamesTheFolderAndTheFixInEnglishAndSpanish(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.5": "8.5.13"})
+	service := serviceOf(h, Options{ProductVersion: readPatch, CheckJunctionVolume: refusingVolume})
+
+	tests := []struct {
+		name string
+		lang i18n.Lang
+		args []string
+		want string
+	}{
+		{
+			name: "install_in_english", lang: i18n.English, args: []string{"install", "8.5"},
+			want: "phpv: " + h.Root() + " is on a drive that cannot hold the link that phpv switches. " +
+				"Set PHPV_HOME to a folder on a local NTFS drive, then run phpv setup again.\n",
+		},
+		{
+			name: "use_in_spanish", lang: "es", args: []string{"use", "8.5"},
+			want: "phpv: " + h.Root() + " está en una unidad que no admite el enlace que phpv cambia. " +
+				"Define PHPV_HOME como una carpeta de una unidad NTFS local y vuelve a ejecutar phpv setup.\n",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got, want := runCommand(t, tc.lang, service, tc.args...), (commandRun{code: 1, stderr: tc.want}); got != want {
+				t.Errorf("phpv %v on a volume without junctions = %+v, want %+v", tc.args, got, want)
+			}
+		})
 	}
 }

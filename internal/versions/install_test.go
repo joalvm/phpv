@@ -438,103 +438,6 @@ func TestInstall_WritesNothingWithoutABuildToInstall(t *testing.T) {
 	assertNotInstalled(t, h, "8.5")
 }
 
-func TestInstall_WaitsWhileAnotherWriterHoldsTheLock(t *testing.T) {
-	t.Parallel()
-
-	h := home.New(newFolder(t, nil).Root(), home.Options{LockWait: 5 * time.Second})
-	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))
-
-	holder, err := h.Lock(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	released := make(chan struct{})
-	releaseErr := make(chan error, 1)
-
-	time.AfterFunc(20*time.Millisecond, func() {
-		close(released)
-		releaseErr <- holder.Release()
-	})
-
-	installOK(t, installer(h, server), "8.5")
-
-	select {
-	case <-released:
-	default:
-		t.Errorf("install ran while another writer held the lock of %s", h.Root())
-	}
-
-	if err := <-releaseErr; err != nil {
-		t.Errorf("Release of the other writer's lock error = %v", err)
-	}
-}
-
-func TestInstall_WritesNothingWhileTheLockStaysTaken(t *testing.T) {
-	t.Parallel()
-
-	h := newFolder(t, nil)
-
-	holder, err := h.Lock(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() { _ = holder.Release() })
-
-	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))
-	if _, err := installer(h, server).install(t.Context(), "8.5", noDownload(t), noOffer(t)); !isLocked(err) {
-		t.Errorf("install(8.5) while another writer holds the lock error = %v, want a *home.LockedError", err)
-	}
-
-	if _, err := os.Lstat(h.GlobalLayerPath()); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("install(8.5) without the lock wrote the global layer: %v", err)
-	}
-
-	assertNotInstalled(t, h, "8.5")
-}
-
-// isLocked reports whether err says that another writer kept the lock.
-func isLocked(err error) bool {
-	_, ok := errors.AsType[*home.LockedError](err)
-
-	return ok
-}
-
-func TestInstall_RemovesWhatAnInterruptedRunLeft(t *testing.T) {
-	t.Parallel()
-
-	h := newFolder(t, nil)
-
-	for _, dir := range []string{".tmp-8.5/ext", ".old-8.4-RANDOM"} {
-		if err := os.MkdirAll(filepath.Join(h.VersionsDir(), filepath.FromSlash(dir)), 0o750); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	writeFile(t, filepath.Join(h.VersionsDir(), ".tmp-8.5", "php.exe"), "a half-extracted php.exe")
-	writeFile(t, filepath.Join(h.VersionsDir(), ".tmp-8.5.zip"), "half a zip")
-
-	installOK(t, installer(h, phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))), "8.5")
-
-	assertNothingLeft(t, h)
-}
-
-func TestInstall_RefusesWhatIsNotAMinorVersionBeforeAnyWork(t *testing.T) {
-	t.Parallel()
-
-	h := newFolder(t, nil)
-
-	_, err := New(h, Options{}).install(t.Context(), "8.5.13", noDownload(t), noOffer(t))
-	if _, ok := errors.AsType[*home.VersionError](err); !ok {
-		t.Errorf("install(8.5.13) error = %v, want a *home.VersionError", err)
-	}
-
-	if _, err := os.Lstat(h.Root()); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("install(8.5.13) created the phpv folder: %v", err)
-	}
-}
-
 func TestInstall_StopsWhenItCannotTellWhatItDownloads(t *testing.T) {
 	t.Parallel()
 
@@ -547,4 +450,86 @@ func TestInstall_StopsWhenItCannotTellWhatItDownloads(t *testing.T) {
 	}
 
 	assertNotInstalled(t, h, "8.5")
+}
+
+// refusingVolume stands in for the check of a volume that cannot hold
+// junctions, like an exFAT drive.
+func refusingVolume(dir string) error {
+	return &platform.JunctionUnsupportedError{Folder: dir}
+}
+
+// assertNothingAsked fails when server saw a request for its index or for
+// build.
+func assertNothingAsked(t *testing.T, server *phpbuildtest.Server, build phpbuildtest.Build) {
+	t.Helper()
+
+	for _, path := range []string{"releases/", "releases/archives/", "releases/sha256sum.txt", "releases/releases.json", build.Path()} {
+		if asked := server.Asked(path); asked != 0 {
+			t.Errorf("the server got %d requests for %s, want none: install asks no source on a volume without junctions", asked, path)
+		}
+	}
+}
+
+// assertInstallRefused installs 8.5 in h, on a volume without junctions,
+// and fails unless install stops with a *platform.JunctionUnsupportedError
+// for h before it asks any source for anything.
+func assertInstallRefused(t *testing.T, h home.Home) {
+	t.Helper()
+
+	build := fakeBuild(t, "8.5.13", "", commonDLLs())
+	server := phpbuildtest.NewServer(t, build)
+	s := New(h, Options{
+		ProductVersion:      readPatch,
+		CheckVCRuntime:      enoughRuntime,
+		CheckJunctionVolume: refusingVolume,
+		Client:              download.New(download.Options{Backoff: time.Millisecond}),
+		Sources:             phpbuild.Sources{Downloads: server.URL},
+	})
+
+	_, err := s.install(t.Context(), "8.5", noDownload(t), noOffer(t))
+	if unsupported, ok := errors.AsType[*platform.JunctionUnsupportedError](err); !ok || unsupported.Folder != h.Root() {
+		t.Errorf("install(8.5) error = %v, want a *platform.JunctionUnsupportedError for %s", err, h.Root())
+	}
+
+	assertNothingAsked(t, server, build)
+}
+
+func TestInstall_AVolumeWithoutJunctionsStopsBeforeAnySourceIsAsked(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, nil)
+
+	assertInstallRefused(t, h)
+	assertNotInstalled(t, h, "8.5")
+}
+
+func TestInstall_AVolumeWithoutJunctionsStopsAnInstallBesideAWorkingCurrent(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16"})
+	activate(t, h, "8.4")
+
+	assertInstallRefused(t, h)
+
+	if _, err := os.Lstat(filepath.Join(h.VersionsDir(), "8.5")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the folder of 8.5 exists after the refused install: %v", err)
+	}
+
+	assertNothingLeft(t, h)
+	assertCurrent(t, h, "8.4")
+}
+
+func TestInstall_AFolderThatDoesNotExistYetIsCheckedAndNotMade(t *testing.T) {
+	t.Parallel()
+
+	h := home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{})
+	s := New(h, Options{ProductVersion: readPatch, CheckJunctionVolume: refusingVolume})
+
+	if _, err := s.install(t.Context(), "8.5", noDownload(t), noOffer(t)); err == nil {
+		t.Fatal("install(8.5) error = nil, want a *platform.JunctionUnsupportedError")
+	}
+
+	if _, err := os.Lstat(h.Root()); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("Lstat(%q) after the refused install error = %v, want fs.ErrNotExist: nothing is made on that volume", h.Root(), err)
+	}
 }

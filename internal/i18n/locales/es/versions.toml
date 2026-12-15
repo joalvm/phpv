@@ -139,6 +139,10 @@ no_active_version_hint = "Elige una con phpv use, como phpv use 8.5"
 current_not_junction = "%s es una carpeta real, no el enlace que phpv cambia"
 current_not_junction_hint = "Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando"
 
+# %s is the phpv folder.
+junction_unsupported = "%s está en una unidad que no admite el enlace que phpv cambia"
+junction_unsupported_hint = "Define PHPV_HOME como una carpeta de una unidad NTFS local y vuelve a ejecutar phpv setup"
+
 # %s is the URL that phpv could not download.
 download_failed = "no se pudo descargar %s"
 download_failed_hint = "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"

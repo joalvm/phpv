@@ -29,6 +29,12 @@ type Options struct {
 	// the one Windows has, as platform.CheckSystemVCRuntime does.
 	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
 
+	// CheckJunctionVolume returns a *platform.JunctionUnsupportedError when
+	// the volume of a folder cannot hold the junction that phpv use
+	// switches, as platform.CheckJunctionVolume does. Nil means that
+	// function.
+	CheckJunctionVolume func(dir string) error
+
 	// VerifySignature checks that signer made the valid Authenticode
 	// signature of the file at path, as platform.VerifySignature does.
 	VerifySignature func(path, signer string) error
@@ -69,6 +75,7 @@ type Service struct {
 	ini             *phpini.Service
 	productVersion  func(path string) (string, error)
 	checkRuntime    func(phpExe string) (platform.VCRuntime, error)
+	checkVolume     func(dir string) error
 	verifySignature func(path, signer string) error
 	runElevated     func(path string, args []string) (int, error)
 	client          *download.Client
@@ -80,11 +87,17 @@ type Service struct {
 
 // New returns the Service of the phpv folder of h.
 func New(h home.Home, opts Options) *Service {
+	checkVolume := opts.CheckJunctionVolume
+	if checkVolume == nil {
+		checkVolume = platform.CheckJunctionVolume
+	}
+
 	return &Service{
 		home:            h,
 		ini:             phpini.New(h).WithPHPWait(opts.PHPWait),
 		productVersion:  opts.ProductVersion,
 		checkRuntime:    opts.CheckVCRuntime,
+		checkVolume:     checkVolume,
 		verifySignature: opts.VerifySignature,
 		runElevated:     opts.RunElevated,
 		client:          opts.Client,

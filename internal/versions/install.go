@@ -84,7 +84,10 @@ type notice struct {
 
 // install installs the latest patch of minor, as phpv install, steps 1
 // to 5 and 7, says, with the lock of the phpv folder held all along, after
-// it cleans what earlier runs left. It calls downloading with the URL of
+// it cleans what earlier runs left. Before it takes the lock or asks a
+// source for anything, it returns the *platform.JunctionUnsupportedError of
+// a phpv folder on a volume that cannot hold junctions, whatever the
+// version and the state of current. It calls downloading with the URL of
 // the build before it downloads it, and stops on its error. When the
 // VC++ runtime that the staged build needs is missing, it calls offer
 // before anything starts the build, and returns a *vcRuntimeError when the
@@ -94,6 +97,10 @@ type notice struct {
 func (s *Service) install(ctx context.Context, minor string, downloading announcer, offer runtimeOffer) (result installResult, err error) {
 	dir, err := s.home.VersionPath(minor)
 	if err != nil {
+		return installResult{}, err
+	}
+
+	if err := s.checkVolume(s.home.Root()); err != nil {
 		return installResult{}, err
 	}
 
