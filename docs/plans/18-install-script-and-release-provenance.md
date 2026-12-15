@@ -150,7 +150,7 @@ matches .github/workflows/ci.yml /install\.ps1/
 matches internal/installscript/install_windows_test.go /install\.ps1/
 ```
 
-### [ ] Task 4: each release attests the provenance of its files
+### [x] Task 4: each release attests the provenance of its files
 
 **Goal:** `gh attestation verify <file> --repo joalvm/phpv` proves that a zip or the install script came out of this repository's release workflow, with no identity to type.
 
