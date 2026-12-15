@@ -1,6 +1,9 @@
 package phpexec
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestStartupError_Error(t *testing.T) {
 	t.Parallel()
@@ -40,5 +43,15 @@ func TestStartupError_Error(t *testing.T) {
 				t.Errorf("Error() = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestTimeoutError_Error(t *testing.T) {
+	t.Parallel()
+
+	err := TimeoutError{Exe: `C:\php\php.exe`, Wait: 30 * time.Second}
+
+	if got, want := err.Error(), `run C:\php\php.exe: it did not end within 30s`; got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
 	}
 }

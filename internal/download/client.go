@@ -27,6 +27,7 @@ const (
 	defaultSilenceTimeout = 30 * time.Second
 	defaultRetries        = 3
 	defaultBackoff        = time.Second
+	defaultMaxFileSize    = 512 << 20
 )
 
 // Options tunes a Client. Its zero value holds the production values;
@@ -53,6 +54,12 @@ type Options struct {
 	// next one. Zero means 1 second.
 	Backoff time.Duration
 
+	// MaxFileSize bounds a file that File saves, in bytes. A file whose
+	// Content-Length is larger is refused before its body is read, and a
+	// body that passes the bound stops as soon as it does, both with a
+	// *SizeError. Zero means 512 MiB.
+	MaxFileSize int64
+
 	// BusyWait is how long a file that takes the place of another waits
 	// for Windows to let go of that one, which a program that runs it
 	// holds. Zero means platform.BusyWait, 2 seconds; a test sets
@@ -72,6 +79,7 @@ type Client struct {
 	silenceTimeout time.Duration
 	retries        int
 	backoff        time.Duration
+	maxFileSize    int64
 	busyWait       time.Duration
 }
 
@@ -89,6 +97,7 @@ func New(opts Options) *Client {
 		silenceTimeout: cmp.Or(opts.SilenceTimeout, defaultSilenceTimeout),
 		retries:        cmp.Or(opts.Retries, defaultRetries),
 		backoff:        cmp.Or(opts.Backoff, defaultBackoff),
+		maxFileSize:    cmp.Or(opts.MaxFileSize, defaultMaxFileSize),
 		busyWait:       cmp.Or(opts.BusyWait, platform.BusyWait),
 	}
 }
@@ -116,7 +125,7 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 func (c *Client) Text(ctx context.Context, url string) (string, error) {
 	var text string
 
-	err := c.get(ctx, url, func(body io.Reader) error {
+	err := c.get(ctx, url, func(body io.Reader, _ int64) error {
 		read, err := io.ReadAll(io.LimitReader(body, maxTextSize+1))
 		if err != nil {
 			return fmt.Errorf("download %s: %w", url, err)
@@ -138,8 +147,18 @@ func (c *Client) Text(ctx context.Context, url string) (string, error) {
 // dest, which takes dest's place in one rename once the whole body is
 // there and, when sha256 is not empty, its SHA-256 matches. A failure
 // removes the temporary file and leaves dest as it was.
+//
+// A file larger than Options.MaxFileSize is a *SizeError, from its
+// Content-Length before the body is read, or as soon as the body passes
+// the bound. It is not retried.
 func (c *Client) File(ctx context.Context, url, dest, sha256 string) error {
-	return c.get(ctx, url, func(body io.Reader) error {
-		return save(body, url, dest, sha256, c.busyWait)
+	return c.get(ctx, url, func(body io.Reader, size int64) error {
+		if size > c.maxFileSize {
+			return &SizeError{URL: url, Bound: c.maxFileSize}
+		}
+
+		capped := &cappedBody{body: body, url: url, bound: c.maxFileSize, left: c.maxFileSize}
+
+		return save(capped, url, dest, sha256, c.busyWait)
 	})
 }

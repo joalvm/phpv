@@ -30,6 +30,17 @@ no_home_hint = "Define PHPV_HOME con la carpeta donde phpv guarda sus versiones 
 no_terminal = "phpv config necesita una terminal en su entrada y en su salida, y no --json"
 no_terminal_hint = "Ejecuta phpv ext list o phpv ini list para leer las mismas tablas"
 
+# A run of PHP that phpv started for itself did not end in time, like the
+# check of a new php.ini. The first %s is the path of php.exe, and %g the
+# seconds that phpv waited.
+php_timeout = "%s no terminó en %g segundos"
+php_timeout_hint = "Desactiva lo que retiene PHP, como un depurador que se inicia con cada solicitud, y vuelve a ejecutar el comando"
+
+# A layer file or a php.ini that phpv would replace and that is read-only. %s
+# is the path of the file.
+file_read_only = "%s es de solo lectura"
+file_read_only_hint = "Quita el atributo de solo lectura de ese archivo y vuelve a ejecutar el comando"
+
 config_short = "Abre la pantalla que muestra cada capa y la cambia"
 config_long = """
 Abre una pantalla con dos pestañas, Extensiones y Ajustes, que muestra la capa global y la capa de cada versión instalada una junto a otra, como las imprimen phpv ext list y phpv ini list. Muévete con las flechas, cambia una celda y pulsa ctrl+s para aplicar todos los cambios de una vez: cada versión afectada se comprueba una sola vez y no se escribe nada salvo que pasen todas las comprobaciones. Pulsa ? para ver todas las teclas.

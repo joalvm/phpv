@@ -15,7 +15,7 @@ install_short = "Install the latest patch of a version"
 install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one. When Windows lacks the Visual C++ Redistributable that PHP needs, phpv offers to install it. When composer.phar is missing, phpv offers to install Composer too: --yes accepts, and without a terminal or with --json phpv asks nothing and installs it only with --yes."
 
 update_short = "Move installed versions to their latest patch"
-update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it. Without a version, phpv also updates composer.phar when it exists, as phpv composer update does; a failure of that update only warns."
+update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, a version whose update fails keeps it too, with its error in the result, the others go on, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it. Without a version, phpv also updates composer.phar when it exists, as phpv composer update does; a failure of that update only warns."
 flag_force = "Overwrite a php.ini edited by hand"
 
 uninstall_short = "Remove an installed version"
@@ -73,6 +73,9 @@ update_kept = "PHP %s keeps %s, because a terminal or a program works in %s. Clo
 # like 14.40, the URL of the installer of the runtime, and the minor
 # version again.
 update_kept_runtime = "PHP %s keeps %s, because its new patch needs the Visual C++ Redistributable %s or newer. Install it from %s, then run phpv update %s again."
+# The minor version, its patch, then the message and the hint of the error
+# that failed its update.
+update_failed = "PHP %s keeps %s, because its update failed: %s. %s."
 # %s is the folder of an old patch that a running program still uses.
 aside_later = "A running program still uses %s, so phpv removes it on a later run."
 # %s is the minor version, like 8.4.
@@ -139,6 +142,10 @@ no_active_version_hint = "Choose one with phpv use, like phpv use 8.5"
 current_not_junction = "%s is a real folder, not the link that phpv switches"
 current_not_junction_hint = "Move that folder out of the phpv folder, then run the command again"
 
+# %s is the phpv folder.
+junction_unsupported = "%s is on a drive that cannot hold the link that phpv switches"
+junction_unsupported_hint = "Set PHPV_HOME to a folder on a local NTFS drive, then run phpv setup again"
+
 # %s is the URL that phpv could not download.
 download_failed = "could not download %s"
 download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
@@ -161,6 +168,10 @@ build_not_found_hint = "See the published versions with phpv list --remote"
 # %s is the URL of the build.
 checksum_mismatch = "%s does not match its SHA-256 checksum"
 checksum_mismatch_hint = "Run the command again, and if it fails again, check that no proxy changes the downloads"
+
+# %s is the zip of the build, and %d the most bytes that it may unpack to.
+build_too_large = "the zip %s unpacks to more than %d bytes"
+build_too_large_hint = "No real PHP build is that large. Report it as an issue of phpv on GitHub"
 
 no_versions = "no PHP version is installed"
 no_versions_hint = "Install one with phpv install 8.5"

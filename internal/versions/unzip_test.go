@@ -4,6 +4,8 @@ import (
 	"archive/zip"
 	"bytes"
 	"errors"
+	"hash/crc32"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -12,11 +14,14 @@ import (
 )
 
 // zipEntry is an entry of a zip that a test writes: its name, its content
-// and its mode, where 0 is a regular file.
+// and its mode, where 0 is a regular file. When declared is not 0, the
+// header of the entry declares that size, which its content does not have,
+// and the content is stored as it is.
 type zipEntry struct {
-	name string
-	body string
-	mode fs.FileMode
+	name     string
+	body     string
+	mode     fs.FileMode
+	declared uint64
 }
 
 // writeZip writes a zip at path that holds entries, in their order.
@@ -28,12 +33,7 @@ func writeZip(t *testing.T, path string, entries ...zipEntry) {
 	archive := zip.NewWriter(&data)
 
 	for _, entry := range entries {
-		header := &zip.FileHeader{Name: entry.name, Method: zip.Deflate}
-		if entry.mode != 0 {
-			header.SetMode(entry.mode)
-		}
-
-		file, err := archive.CreateHeader(header)
+		file, err := createEntry(archive, entry)
 		if err != nil {
 			t.Fatalf("add %s to the zip: %v", entry.name, err)
 		}
@@ -50,6 +50,26 @@ func writeZip(t *testing.T, path string, entries ...zipEntry) {
 	if err := os.WriteFile(path, data.Bytes(), 0o600); err != nil {
 		t.Fatalf("write the zip %s: %v", path, err)
 	}
+}
+
+// createEntry adds entry to archive and returns the writer of its content.
+func createEntry(archive *zip.Writer, entry zipEntry) (io.Writer, error) {
+	if entry.declared != 0 {
+		return archive.CreateRaw(&zip.FileHeader{
+			Name:               entry.name,
+			Method:             zip.Store,
+			CRC32:              crc32.ChecksumIEEE([]byte(entry.body)),
+			CompressedSize64:   uint64(len(entry.body)),
+			UncompressedSize64: entry.declared,
+		})
+	}
+
+	header := &zip.FileHeader{Name: entry.name, Method: zip.Deflate}
+	if entry.mode != 0 {
+		header.SetMode(entry.mode)
+	}
+
+	return archive.CreateHeader(header)
 }
 
 // emptyFolder returns a new empty folder, inside a folder of its own, so
@@ -78,7 +98,7 @@ func TestUnzip_ExtractsTheFilesAndFoldersOfABuild(t *testing.T) {
 	)
 
 	dir := emptyFolder(t)
-	if err := unzip(path, dir); err != nil {
+	if err := unzip(path, dir, defaultMaxBuildSize); err != nil {
 		t.Fatalf("unzip(%q) error = %v", path, err)
 	}
 
@@ -109,7 +129,7 @@ func TestUnzip_LetsAProgramRun(t *testing.T) {
 	writeZip(t, path, zipEntry{name: "php.exe", body: "a program"}, zipEntry{name: "php.ini-development", body: "[PHP]"})
 
 	dir := emptyFolder(t)
-	if err := unzip(path, dir); err != nil {
+	if err := unzip(path, dir, defaultMaxBuildSize); err != nil {
 		t.Fatalf("unzip(%q) error = %v", path, err)
 	}
 
@@ -143,7 +163,7 @@ func TestUnzip_RefusesAnEntryThatLeavesTheFolderBeforeItWritesAnything(t *testin
 			writeZip(t, path, zipEntry{name: "php.exe", body: "a program"}, tc.entry)
 
 			dir := emptyFolder(t)
-			err := unzip(path, dir)
+			err := unzip(path, dir, defaultMaxBuildSize)
 
 			unsafe, ok := errors.AsType[*unsafeEntryError](err)
 			if !ok || unsafe.name != tc.entry.name {
@@ -169,7 +189,7 @@ func TestUnzip_ReportsAZipItCannotRead(t *testing.T) {
 	writeZip(t, duplicated, zipEntry{name: "php.exe", body: "one"}, zipEntry{name: "php.exe", body: "two"})
 
 	for _, path := range []string{broken, duplicated, filepath.Join(t.TempDir(), "missing.zip")} {
-		if err := unzip(path, emptyFolder(t)); err == nil {
+		if err := unzip(path, emptyFolder(t), defaultMaxBuildSize); err == nil {
 			t.Errorf("unzip(%q) error = nil, want an error", path)
 		}
 	}

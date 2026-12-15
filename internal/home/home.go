@@ -60,10 +60,11 @@ type Options struct {
 	// or fail.
 	TempAge time.Duration
 
-	// Left is called by Clean once for each temporary entry it leaves, in
-	// any folder, with its path and the reason: the error of a removal that
-	// Windows denied because another program holds the entry, or a reason
-	// that says the entry of bin is too young. Nil means nobody is told.
+	// Left is called once for each entry that Clean leaves, in any folder,
+	// and for a folder that Aside.Remove leaves, with its path and the
+	// reason: the error of a removal that Windows denied because another
+	// program uses the entry, or a reason that says the temporary entry of
+	// bin is too young. Nil means nobody is told.
 	Left func(path string, reason error)
 }
 

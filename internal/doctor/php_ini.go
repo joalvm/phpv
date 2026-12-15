@@ -38,7 +38,7 @@ func (s *Service) phpIniRead(ctx context.Context) Result {
 
 	exe := filepath.Join(s.home.CurrentPath(), "php.exe")
 
-	loaded, err := phpexec.NewWithEnviron(exe, s.opts.Environ).LoadedIni(ctx)
+	loaded, err := s.php(exe).LoadedIni(ctx)
 	if startup, ok := errors.AsType[*phpexec.StartupError](err); ok {
 		return notStarting(id, active, startup)
 	}

@@ -29,7 +29,7 @@ func (s *Service) Generate(ctx context.Context, minor, dir string) (GenerateResu
 		return GenerateResult{}, err
 	}
 
-	b := build{minor: minor, dir: dir}
+	b := build{minor: minor, dir: dir, wait: s.phpWait}
 
 	base, merged, err := b.mergeLayers(global, version)
 	if err != nil {

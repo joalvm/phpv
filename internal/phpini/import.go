@@ -92,12 +92,16 @@ type importItem struct {
 // changes because of it. When req names its version, Import regenerates
 // it from the layers if its php.ini differs from what they render now or
 // is missing, as a command that changes nothing does, and starts no PHP
-// for a php.ini that matches. Under the lock of the phpv folder, PHP must
-// start cleanly with every new php.ini before Import writes anything:
-// one that does not stops it with a *CheckError, and no version changes,
-// no backup included. Then it backs up each old php.ini, writes the
-// layers, and renames the new php.ini files over the old ones; a failed
-// rename returns the result with a *RenameError, as ApplyChanges does.
+// for a php.ini that matches.
+//
+// Under the lock of the phpv folder, a layer or a php.ini that Import would
+// replace and that is read-only stops it with a *home.ReadOnlyError, and
+// PHP must start cleanly with every new php.ini: one that does not stops it
+// with a *CheckError. Both come before Import writes anything, so no
+// version changes, no backup included. Then it backs up each old php.ini,
+// writes the layers, and renames the new php.ini files over the old ones; a
+// failed rename returns the result with a *RenameError, as ApplyChanges
+// does.
 func (s *Service) Import(ctx context.Context, req ImportRequest) (ImportResult, error) {
 	return withLock(ctx, s, func() (ImportResult, error) { return s.importEdits(ctx, req) })
 }
@@ -118,6 +122,10 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 		return ImportResult{}, err
 	}
 
+	if err := checkImportsWritable(items); err != nil {
+		return ImportResult{}, err
+	}
+
 	staged, err := s.stageImports(ctx, items, global)
 	if err != nil {
 		return ImportResult{}, err
@@ -135,6 +143,25 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 	}
 
 	return s.regenerateUnedited(ctx, items, result)
+}
+
+// checkImportsWritable returns the *home.ReadOnlyError of the first file
+// that items would replace and that is read-only, as checkReadOnly does:
+// the layers that change, then each php.ini that Import writes.
+func checkImportsWritable(items []importItem) error {
+	var (
+		layers   editedLayers
+		versions []build
+	)
+
+	for _, item := range items {
+		if item.writes {
+			layers = append(layers, item.layer)
+			versions = append(versions, item.target.build)
+		}
+	}
+
+	return checkReadOnly(layers.changedPaths(), versions)
 }
 
 // regenerateUnedited regenerates, from the layers, each of items whose

@@ -1,6 +1,7 @@
 package versions
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -95,7 +96,7 @@ func assertResult(t *testing.T, got, want updateResult) {
 		cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}),
 		cmpopts.EquateEmpty(),
 		cmpopts.IgnoreFields(updateResult{}, "VCRuntime"),
-		cmpopts.IgnoreFields(versionUpdate{}, "Source"),
+		cmpopts.IgnoreFields(versionUpdate{}, "Source", "err"),
 	}
 
 	if diff := cmp.Diff(want, got, opts); diff != "" {
@@ -396,4 +397,77 @@ func TestCopyMissingDLLs_ReportsANewExtFolderItCannotWrite(t *testing.T) {
 	if err := copyMissingDLLs(old, target); err == nil {
 		t.Errorf("copyMissingDLLs into a file = nil, want an error")
 	}
+}
+
+func TestUpdate_GoesOnPastAVersionThatFails(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		extra string
+		fail  phpbuildtest.Failure
+		match func(err error) bool
+	}{
+		{name: "server_error", fail: phpbuildtest.ServerError, match: func(err error) bool {
+			_, ok := errors.AsType[*downloadError](err)
+
+			return ok
+		}},
+		{name: "php_does_not_start", extra: "phpv_test.startup_error = broken on purpose\n", match: func(err error) bool {
+			_, ok := errors.AsType[*phpini.CheckError](err)
+
+			return ok
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			u := outdatedThree(t, tc.extra)
+			if tc.fail != 0 {
+				u.server.Fail(u.builds[1].Path(), tc.fail)
+			}
+
+			got := updateOK(t, installer(u.home, u.server), updateOptions{})
+			assertResult(t, got, updateResult{Versions: []versionUpdate{
+				{Minor: "8.3", From: "8.3.20", To: "8.3.21", Status: statusUpdated},
+				{Minor: "8.4", From: "8.4.15", To: "8.4.16", Status: statusFailed},
+				{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusUpdated},
+			}})
+
+			if !tc.match(got.Versions[1].err) {
+				t.Errorf("update of a new 8.4 that fails as %s: the error of 8.4 = %v", tc.name, got.Versions[1].err)
+			}
+
+			assertThreeOnDisk(t, u)
+		})
+	}
+}
+
+func TestUpdate_StopsAtOnceWhenTheContextEnds(t *testing.T) {
+	t.Parallel()
+
+	u := outdatedThree(t, "")
+	ctx, cancel := context.WithCancel(t.Context())
+
+	t.Cleanup(cancel)
+
+	downloading := func(url, _ string) error {
+		if url == u.url(1) {
+			cancel()
+		}
+
+		return nil
+	}
+
+	got, err := installer(u.home, u.server).update(ctx, updateOptions{downloading: downloading, offerRuntime: noOffer(t)})
+	if !errors.Is(err, context.Canceled) || len(got.Versions) != 0 {
+		t.Errorf("update with the context ended while 8.4 downloads = %+v, %v, want no result and %v", got, err, context.Canceled)
+	}
+
+	assertPatch(t, u.home, "8.3", "8.3.21")
+	assertPatch(t, u.home, "8.4", "8.4.15")
+	assertPatch(t, u.home, "8.5", "8.5.12")
+	assertNothingLeft(t, u.home)
 }

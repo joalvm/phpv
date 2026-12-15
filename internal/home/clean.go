@@ -25,17 +25,17 @@ var errYoung = errors.New("too young to remove: another phpv may still be writin
 // staging folder, a zip, a temporary download or a file that a write left
 // before its rename, in versions, in each version folder, in config, in
 // composer and in bin. It returns the set-aside folders that a program
-// still runs from, which a later run removes.
+// still uses, which a later run removes.
 //
 // A temporary entry stays when another program holds it open, which is no
 // error: the write it belongs to is still going on. One of bin stays too
 // while it is younger than Options.TempAge, because another phpv writes
 // there without the lock, the copy of its launcher and its own phpv.exe,
 // and renames them a moment later; the other folders are written under the
-// lock. Options.Left hears of each entry that stays, and why. Nothing else
-// changes, current included, and a missing folder leaves nothing to clean.
-// When a folder cannot be put back, Clean returns the error and removes
-// nothing.
+// lock. Options.Left hears of each entry that stays, a set-aside folder
+// included, and why. Nothing else changes, current included, and a missing
+// folder leaves nothing to clean. When a folder cannot be put back, Clean
+// returns the error and removes nothing.
 func (h Home) Clean() ([]string, error) {
 	if err := h.restoreInterrupted(); err != nil {
 		return nil, err
@@ -84,9 +84,9 @@ func (h Home) cleanVersions() ([]string, error) {
 
 // removeLeftover removes the entry of versions at path when its name marks
 // what an earlier run left, or the temporary files inside it when it is a
-// version folder, and reports whether a program still runs from path. A
-// link named like a version is no version folder, so Clean never reaches
-// outside the phpv folder through one.
+// version folder, and reports whether path is a set-aside folder that a
+// program still uses. A link named like a version is no version folder, so
+// Clean never reaches outside the phpv folder through one.
 func (h Home) removeLeftover(path string, entry fs.DirEntry) (bool, error) {
 	name := entry.Name()
 
@@ -94,9 +94,7 @@ func (h Home) removeLeftover(path string, entry fs.DirEntry) (bool, error) {
 	case isTemporary(name):
 		return false, h.removeTemporary(path)
 	case isSetAside(name):
-		removed, err := Aside{path: path}.Remove()
-
-		return !removed && err == nil, err
+		return !Aside{path: path, left: h.left}.Remove(), nil
 	case entry.IsDir() && ValidateMinor(name) == nil:
 		return false, h.removeTemporaries(path, 0)
 	default:

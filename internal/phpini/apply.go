@@ -105,8 +105,10 @@ type VersionResult struct {
 // made in the order given. It holds the lock of the phpv folder all along.
 //
 // It writes nothing, no layer and no php.ini, when a layer breaks a rule,
-// when a php.ini was edited by hand, unless opts.Force, and when PHP does
-// not start cleanly with a new php.ini, in any one version. When a rename
+// when a php.ini was edited by hand, unless opts.Force, when a layer file
+// or a php.ini that it would replace is read-only, which opts.Force does
+// not pass (a *home.ReadOnlyError), and when PHP does not start cleanly
+// with a new php.ini, in any one version. When a rename
 // fails, the other versions still get their php.ini, and ApplyChanges
 // returns its result with a *RenameError. When a layer cannot be written
 // after PHP started cleanly with every new php.ini, no php.ini is written,
@@ -182,7 +184,7 @@ func (s *Service) folders(minors []string) ([]build, error) {
 			return nil, err
 		}
 
-		versions = append(versions, build{minor: minor, dir: dir})
+		versions = append(versions, build{minor: minor, dir: dir, wait: s.phpWait})
 	}
 
 	return versions, nil

@@ -8,6 +8,9 @@
 package versions
 
 import (
+	"cmp"
+	"time"
+
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
@@ -15,6 +18,10 @@ import (
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 )
+
+// defaultMaxBuildSize is the bound that a zero Options.MaxBuildSize stands
+// for, 2 GiB.
+const defaultMaxBuildSize = 2 << 30
 
 // Options holds what a Service takes from the system, so a test can
 // stand in for it.
@@ -26,6 +33,12 @@ type Options struct {
 	// CheckVCRuntime compares the VC++ runtime that a php.exe needs with
 	// the one Windows has, as platform.CheckSystemVCRuntime does.
 	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
+
+	// CheckJunctionVolume returns a *platform.JunctionUnsupportedError when
+	// the volume of a folder cannot hold the junction that phpv use
+	// switches, as platform.CheckJunctionVolume does. Nil means that
+	// function.
+	CheckJunctionVolume func(dir string) error
 
 	// VerifySignature checks that signer made the valid Authenticode
 	// signature of the file at path, as platform.VerifySignature does.
@@ -55,6 +68,14 @@ type Options struct {
 	// Composer installs and updates the composer.phar that phpv install
 	// offers and phpv update updates.
 	Composer *composer.Service
+
+	// PHPWait is how long a run of PHP that the Service starts may take,
+	// like the check of a new php.ini. Zero means the default of phpexec.
+	PHPWait time.Duration
+
+	// MaxBuildSize bounds what the zip of a build may unpack to, in bytes,
+	// whatever sizes the zip declares. Zero means 2 GiB.
+	MaxBuildSize int64
 }
 
 // Service runs the use cases of the version commands in one phpv folder.
@@ -63,6 +84,7 @@ type Service struct {
 	ini             *phpini.Service
 	productVersion  func(path string) (string, error)
 	checkRuntime    func(phpExe string) (platform.VCRuntime, error)
+	checkVolume     func(dir string) error
 	verifySignature func(path, signer string) error
 	runElevated     func(path string, args []string) (int, error)
 	client          *download.Client
@@ -70,15 +92,22 @@ type Service struct {
 	vcRuntimeURLs   []string
 	searchPath      string
 	composer        *composer.Service
+	maxBuildSize    int64
 }
 
 // New returns the Service of the phpv folder of h.
 func New(h home.Home, opts Options) *Service {
+	checkVolume := opts.CheckJunctionVolume
+	if checkVolume == nil {
+		checkVolume = platform.CheckJunctionVolume
+	}
+
 	return &Service{
 		home:            h,
-		ini:             phpini.New(h),
+		ini:             phpini.New(h).WithPHPWait(opts.PHPWait),
 		productVersion:  opts.ProductVersion,
 		checkRuntime:    opts.CheckVCRuntime,
+		checkVolume:     checkVolume,
 		verifySignature: opts.VerifySignature,
 		runElevated:     opts.RunElevated,
 		client:          opts.Client,
@@ -86,6 +115,7 @@ func New(h home.Home, opts Options) *Service {
 		vcRuntimeURLs:   opts.VCRuntimeURLs,
 		searchPath:      opts.SearchPath,
 		composer:        opts.Composer,
+		maxBuildSize:    cmp.Or(opts.MaxBuildSize, defaultMaxBuildSize),
 	}
 }
 

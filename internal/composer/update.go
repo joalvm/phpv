@@ -100,12 +100,18 @@ func (s *Service) update(ctx context.Context, downloading func(url string) error
 // the php.ini beside it, on composer.phar --version --no-ansi, as the
 // launcher runs it. The version is unknown, the zero version, when no PHP
 // is active, when PHP or Composer fails, or when what Composer prints
-// holds no version. Only a context that ends is an error.
+// holds no version. Only a context that ends and a PHP that outlives its
+// wait are errors: a PHP that a debugger holds is no sign of an old
+// Composer, and the command stops, not guesses.
 func (s *Service) installed(ctx context.Context) (version, error) {
-	php := phpexec.New(s.activePHP())
+	php := phpexec.New(s.activePHP()).WithWait(s.phpWait)
 
 	out, err := php.Script(ctx, filepath.Join(s.home.CurrentPath(), "php.ini"), s.home.ComposerPharPath(), "--version", "--no-ansi")
 	if err != nil {
+		if timeout, ok := errors.AsType[*phpexec.TimeoutError](err); ok {
+			return version{}, timeout
+		}
+
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return version{}, fmt.Errorf("read the version of composer.phar: %w", ctxErr)
 		}

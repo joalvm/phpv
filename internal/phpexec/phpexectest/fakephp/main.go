@@ -114,6 +114,10 @@ func run(args []string, proc process, stdout, stderr io.Writer) int {
 		return deliver(code, &out, &errs, stdout, stderr)
 	}
 
+	if hangs(proc.dir) {
+		return hang(proc, stderr)
+	}
+
 	inv, err := parseArgs(args)
 	if err != nil {
 		fmt.Fprintf(&errs, "fakephp: %v\n", err)

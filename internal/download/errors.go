@@ -103,3 +103,19 @@ func (e *SourcesError) Unwrap() []error {
 
 	return errs
 }
+
+// SizeError reports a file that is larger than the bound of the client,
+// Options.MaxFileSize: its Content-Length says so, or its body passes the
+// bound while it is read. It is never retried: the same server sends the
+// same file again.
+type SizeError struct {
+	URL string
+
+	// Bound is the largest size, in bytes, that a file may have.
+	Bound int64
+}
+
+// Error names the URL and the bound.
+func (e *SizeError) Error() string {
+	return "the file at " + e.URL + " passes " + strconv.FormatInt(e.Bound, 10) + " bytes"
+}

@@ -42,9 +42,11 @@ type useResult struct {
 
 // use makes minor, an installed version, the active one: it points
 // current at its folder, in one step, under the lock, after it cleans
-// what earlier runs left. A current that is a real folder stays as it is:
-// use returns the *platform.NotJunctionError. Then use checks which
-// php.exe the PATH starts.
+// what earlier runs left. A phpv folder on a volume that cannot hold
+// junctions is a *platform.JunctionUnsupportedError, before current is
+// touched. A current that is a real folder stays as it is: use returns the
+// *platform.NotJunctionError. Then use checks which php.exe the PATH
+// starts.
 func (s *Service) use(ctx context.Context, minor string) (result useResult, err error) {
 	dir, err := s.home.VersionPath(minor)
 	if err != nil {
@@ -69,6 +71,10 @@ func (s *Service) use(ctx context.Context, minor string) (result useResult, err 
 
 	if !installed {
 		return useResult{}, &notInstalledError{minor: minor}
+	}
+
+	if err := s.checkVolume(s.home.Root()); err != nil {
+		return useResult{}, err
 	}
 
 	if err := platform.SetJunction(s.home.CurrentPath(), dir); err != nil {

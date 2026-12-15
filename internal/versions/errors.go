@@ -65,6 +65,19 @@ func (e *unsafeEntryError) Error() string {
 	return fmt.Sprintf("the zip %s holds %q, which leaves its folder or is no file", e.zip, e.name)
 }
 
+// buildTooLargeError reports a zip of a build that unpacks to more bytes
+// than the bound of the Service, Options.MaxBuildSize. No real build is so
+// large: it is a file that is not a build, or a zip made to fill the disk.
+type buildTooLargeError struct {
+	zip   string
+	bound int64
+}
+
+// Error names the zip and the bound.
+func (e *buildTooLargeError) Error() string {
+	return fmt.Sprintf("the zip %s unpacks to more than %d bytes", e.zip, e.bound)
+}
+
 // vcRuntimeError reports a build whose php.exe needs a VC++ runtime that
 // Windows lacks, still after the offer to install it, so phpv stops before
 // PHP starts.

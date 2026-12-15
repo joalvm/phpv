@@ -7,8 +7,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestUninstall_RefusesAVersionThatATerminalHolds(t *testing.T) {
@@ -43,6 +46,22 @@ func TestUninstall_LeavesTheFolderToTheProgramThatRunsFromIt(t *testing.T) {
 	got := runCommand(t, i18n.English, serviceOf(h, Options{ProductVersion: readPatch}), "uninstall", "8.4")
 	if got.code != 0 || got.stdout != "Removed PHP 8.4.\n" || !strings.Contains(got.stderr, "phpv removes it on a later run") {
 		t.Errorf("phpv uninstall 8.4 while its php.exe runs = %+v, want it removed and a note", got)
+	}
+
+	if installed, err := h.Installed(); err != nil || len(installed) != 1 {
+		t.Errorf("Installed() after uninstall(8.4) = %v, %v, want only 8.5", installed, err)
+	}
+}
+
+func TestUninstall_LeavesTheFolderToTheProgramThatLoadedItsDLL(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+	platformtest.LoadDLL(t, filepath.Join(h.VersionsDir(), "8.4", "php8ts.dll"))
+
+	got := runCommand(t, i18n.English, serviceOf(h, Options{ProductVersion: readPatch}), "uninstall", "8.4", "--json")
+	if want := map[string]any{"minor": "8.4", "removed": false}; got.code != 0 || !cmp.Equal(decodeJSON(t, got), any(want)) {
+		t.Errorf("phpv uninstall 8.4 --json while a program uses its php8ts.dll = %+v, want exit 0 and %v", got, want)
 	}
 
 	if installed, err := h.Installed(); err != nil || len(installed) != 1 {

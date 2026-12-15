@@ -57,7 +57,7 @@ func (s *Service) migrate(ctx context.Context, env platform.UserEnv, result *Res
 		return err
 	}
 
-	migrated, err := phpini.New(s.home).Migrate(ctx)
+	migrated, err := phpini.New(s.home).WithPHPWait(s.opts.PHPWait).Migrate(ctx)
 	if edited, ok := errors.AsType[*phpini.EditedError](err); ok {
 		return &editedError{edited: edited}
 	}

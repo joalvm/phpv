@@ -3,7 +3,6 @@ package versions
 import (
 	"context"
 	"errors"
-	"slices"
 
 	"github.com/joalvm/phpv/internal/composer"
 )
@@ -136,7 +135,7 @@ func (c commands) updateComposer(ctx context.Context, s *Service, minor string) 
 // phpv composer command that tries again: command is install or update.
 // With --json, the outcome of the result says it instead.
 func (c commands) warnComposerFailed(why error, command string) error {
-	if err := c.out.Explain(why, slices.Concat(ErrorTable(), composer.ErrorTable())); err != nil {
+	if err := c.out.Explain(why, c.table); err != nil {
 		return err
 	}
 

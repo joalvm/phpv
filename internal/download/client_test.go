@@ -105,11 +105,11 @@ func TestNew_ZeroOptionsTakeTheProductionValues(t *testing.T) {
 
 	client := New(Options{})
 
-	got := []any{client.headerTimeout, client.silenceTimeout, client.retries, client.backoff}
-	want := []any{30 * time.Second, 30 * time.Second, 3, time.Second}
+	got := []any{client.headerTimeout, client.silenceTimeout, client.retries, client.backoff, client.maxFileSize}
+	want := []any{30 * time.Second, 30 * time.Second, 3, time.Second, int64(512 << 20)}
 
 	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("New(Options{}) timeouts, retries and backoff (-want +got):\n%s", diff)
+		t.Errorf("New(Options{}) timeouts, retries, backoff and bound of a file (-want +got):\n%s", diff)
 	}
 
 	transport, ok := client.httpClient.Transport.(*http.Transport)

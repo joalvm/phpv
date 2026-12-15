@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 )
 
 // settingsCode prints the JSON of every setting that PHP knows, with the
@@ -21,6 +22,9 @@ type PHP struct {
 	// environ returns the environment that PHP starts from: phpv's own,
 	// except in tests.
 	environ func() []string
+
+	// wait is how long a run may take: zero means DefaultWait.
+	wait time.Duration
 }
 
 // New returns the PHP whose executable is at exe.

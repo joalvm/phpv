@@ -38,11 +38,13 @@ func (c commands) update() *cobra.Command {
 				return err
 			}
 
+			c.wordFailures(result)
+
 			if err := c.out.Print(c.updateText(result), result); err != nil {
 				return err
 			}
 
-			if result.kept() {
+			if result.incomplete() {
 				return console.ErrIncomplete
 			}
 
@@ -86,10 +88,26 @@ func (c commands) warnUpdated(result updateResult) error {
 	return nil
 }
 
+// wordFailures gives each version of result whose update failed its
+// reason and its error, with the code, the message and the hint that phpv
+// update <minor> reports for the same error, found in the table of the run.
+// It changes result.Versions in place.
+func (c commands) wordFailures(result updateResult) {
+	for i, update := range result.Versions {
+		if update.Status != statusFailed {
+			continue
+		}
+
+		code, message, hint := c.out.Diagnose(update.err, c.table)
+		result.Versions[i].Reason = code
+		result.Versions[i].Error = &updateFailure{Code: code, Message: message, Hint: hint}
+	}
+}
+
 // updateText returns what phpv update prints on stdout: one line per
-// version, up to date, updated from one patch to the other, or kept on
-// its patch with how to free its folder or which runtime to install, then
-// the line of Composer.
+// version, up to date, updated from one patch to the other, kept on its
+// patch with how to free its folder or which runtime to install, or kept
+// on it because its update failed, then the line of Composer.
 func (c commands) updateText(result updateResult) string {
 	lines := make([]string, 0, len(result.Versions))
 
@@ -110,6 +128,8 @@ func (c commands) updateLine(update versionUpdate) string {
 	switch {
 	case update.Status == statusCurrent:
 		return c.texts.Text("versions.update_current", update.Minor, cmp.Or(update.To, update.Minor))
+	case update.Status == statusFailed:
+		return c.texts.Text("versions.update_failed", update.Minor, cmp.Or(update.From, update.Minor), update.Error.Message, update.Error.Hint)
 	case update.Reason == reasonVCRuntimeMissing:
 		return c.texts.Text("versions.update_kept_runtime", update.Minor, cmp.Or(update.From, update.Minor), update.runtime.Needed, update.runtime.link, update.Minor)
 	case update.Status == statusKept:

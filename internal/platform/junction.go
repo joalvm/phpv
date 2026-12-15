@@ -36,3 +36,15 @@ func checkJunctionTarget(target string) error {
 
 	return nil
 }
+
+// JunctionUnsupportedError reports a folder on a volume that cannot hold
+// junctions, like an exFAT or FAT32 drive or a network drive.
+type JunctionUnsupportedError struct {
+	// Folder is the folder that was checked.
+	Folder string
+}
+
+// Error names the folder.
+func (e *JunctionUnsupportedError) Error() string {
+	return e.Folder + " is on a volume that cannot hold junctions"
+}

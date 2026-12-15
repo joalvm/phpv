@@ -84,6 +84,34 @@ func TestFileFrom_MovesOnFromOtherBytesAndNeverSavesThem(t *testing.T) {
 	}
 }
 
+func TestFileFrom_MovesOnFromAFileThatIsTooLargeAndTellsTheNextSourceWhy(t *testing.T) {
+	t.Parallel()
+
+	huge, hugeRequests := serve(t, declares(t, 2*bound))
+	official, _ := serve(t, text(t, "a build"))
+	dir := t.TempDir()
+
+	var tries []try
+
+	got, err := New(bounded()).FileFrom(t.Context(), []string{huge.URL, official.URL}, filepath.Join(dir, "php.zip"), sha("a build"), recorder(&tries))
+	if err != nil || got != official.URL {
+		t.Fatalf("FileFrom() = %q, %v; want %q", got, err, official.URL)
+	}
+
+	want := []try{{URL: huge.URL}, {URL: official.URL, Failed: (&SizeError{URL: huge.URL, Bound: bound}).Error()}}
+	if diff := cmp.Diff(want, tries); diff != "" {
+		t.Errorf("FileFrom() calls of trying (-want +got):\n%s", diff)
+	}
+
+	if n := hugeRequests.Load(); n != 1 {
+		t.Errorf("FileFrom() sent %d requests to the source that is too large, want 1", n)
+	}
+
+	if diff := cmp.Diff(map[string]string{"php.zip": "a build"}, files(t, dir)); diff != "" {
+		t.Errorf("FileFrom() left (-want +got):\n%s", diff)
+	}
+}
+
 // failedURLs returns the URL of each failure of err, in order.
 func failedURLs(err *SourcesError) []string {
 	urls := make([]string, 0, len(err.Failures))
