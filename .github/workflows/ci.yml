@@ -209,7 +209,21 @@ jobs:
               exit 1
             fi
           done
-          (cd dist && sha256sum --check --strict checksums.txt)
+          # GoReleaser hashes install.ps1 where it sits in the repository and
+          # does not copy it to dist, so sha256sum finds it only in the
+          # checkout: the other lines are checked here, and its line below.
+          (cd dist && grep -v '  install\.ps1$' checksums.txt | sha256sum --check --strict)
+          script=internal/installscript/install.ps1
+          lines="$(grep -c '  install\.ps1$' dist/checksums.txt || true)"
+          if [ "$lines" != 1 ]; then
+            echo "::error::checksums.txt has $lines lines for install.ps1, not 1"
+            exit 1
+          fi
+          want="$(sha256sum "$script" | cut -d ' ' -f 1)"
+          if ! grep -q "^$want  install\.ps1\$" dist/checksums.txt; then
+            echo "::error::checksums.txt does not give install.ps1 the hash $want of $script"
+            exit 1
+          fi
           # release.extra_files publishes the Scoop manifest from this path:
           # a release without it stops after it created a draft.
           manifest=dist/scoop/phpv.json

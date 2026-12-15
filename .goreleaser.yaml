@@ -57,6 +57,11 @@ archives:
 checksum:
   name_template: checksums.txt
   algorithm: sha256
+  # The install script is published beside the zips, so its checksum goes in
+  # the file that cosign signs: a user checks the script as they check a zip.
+  extra_files:
+    - glob: internal/installscript/install.ps1
+      name_template: install.ps1
 
 # Keyless: cosign signs checksums.txt with the identity of the release
 # workflow, which the OIDC token of the job proves. The bundle holds the

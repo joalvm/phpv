@@ -148,13 +148,12 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Plan:** [17-self-update-that-cannot-break.md](17-self-update-that-cannot-break.md)
 - **Status:** `planned`
 
-### [ ] 18. Install script and release provenance
+### [x] 18. Install script and release provenance
 
 - **Delivers:** the install script refuses a download that leaves `https`, names a held `phpv.exe.old` and says to close the phpv that runs, and takes its retry wait from `PHPV_INSTALL_RETRY_MS`, so its tests wait milliseconds. `checksums.txt` names `install.ps1`, so the cosign signature covers the script. Each release attests the build provenance of its files, and publishes the tag whose push started it.
 - **For users:** every file of a release, the install script included, can be checked against the workflow that built it, with `cosign` or with `gh attestation verify`.
 - **Needs:** 15.
-- **Plan:** [18-install-script-and-release-provenance.md](18-install-script-and-release-provenance.md)
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [ ] 19. The VC++ installer and a private phpv folder
 

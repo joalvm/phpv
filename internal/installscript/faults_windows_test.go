@@ -36,15 +36,21 @@ type moves struct {
 	fresh, aside, target, old int
 }
 
+// setMoveFaults sets the variables that moveFaults reads, so the moves of m
+// fail.
+func (s *scenario) setMoveFaults(m moves) {
+	s.env["PHPV_TEST_FAIL_FRESH"] = strconv.Itoa(m.fresh)
+	s.env["PHPV_TEST_FAIL_ASIDE"] = strconv.Itoa(m.aside)
+	s.env["PHPV_TEST_FAIL_TARGET"] = strconv.Itoa(m.target)
+	s.env["PHPV_TEST_FAIL_OLD"] = strconv.Itoa(m.old)
+}
+
 // runWithMoveFaults runs the script in the wrapper, with the moves of m made
 // to fail, and returns everything the shell printed.
 func (s *scenario) runWithMoveFaults(t *testing.T, m moves) string {
 	t.Helper()
 
-	s.env["PHPV_TEST_FAIL_FRESH"] = strconv.Itoa(m.fresh)
-	s.env["PHPV_TEST_FAIL_ASIDE"] = strconv.Itoa(m.aside)
-	s.env["PHPV_TEST_FAIL_TARGET"] = strconv.Itoa(m.target)
-	s.env["PHPV_TEST_FAIL_OLD"] = strconv.Itoa(m.old)
+	s.setMoveFaults(m)
 
 	out, _ := s.command(t, moveFaults+wrapperBody+injectedLine+`exit 0`)
 
@@ -56,9 +62,17 @@ func (s *scenario) runWithMoveFaults(t *testing.T, m moves) string {
 func injected(t *testing.T, output string) []string {
 	t.Helper()
 
-	_, rest, found := strings.Cut(output, "INJECTED=")
+	return listed(t, output, "INJECTED=")
+}
+
+// listed returns the items of the line that starts with key, which the
+// shell printed as a list separated by commas.
+func listed(t *testing.T, output, key string) []string {
+	t.Helper()
+
+	_, rest, found := strings.Cut(output, key)
 	if !found {
-		t.Fatalf("the shell did not say which moves failed:\n%s", output)
+		t.Fatalf("the shell did not print %s:\n%s", key, output)
 	}
 
 	line, _, _ := strings.Cut(rest, "\n")

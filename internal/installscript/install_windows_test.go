@@ -156,6 +156,43 @@ func TestInstall_AcceptsAReleasesURLWithATrailingSlash(t *testing.T) {
 	})
 }
 
+// A release lists install.ps1 in checksums.txt, so the signature of the file
+// covers the script. The script finds its zip among the lines wherever the
+// line of install.ps1 is.
+func TestInstall_FindsItsZipInAChecksumsThatAlsoNamesInstallPs1(t *testing.T) {
+	t.Parallel()
+
+	script := selfupdatetest.Sum([]byte("the install script")) + "  install.ps1\n"
+
+	tests := []struct {
+		name string
+		text func(zips string) string
+	}{
+		{name: "before the zips", text: func(zips string) string { return script + zips }},
+		{name: "after the zips", text: func(zips string) string { return zips + script }},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			eachShell(t, func(t *testing.T, sh shell) {
+				t.Helper()
+
+				s := newScenario(t, sh, zipsOf(t, "amd64"))
+				s.server.Serve(s.release.ChecksumsPath(), tc.text(s.release.Checksums()))
+
+				assertInstalled(t, s.run(t))
+
+				want := map[string]string{"bin/phpv.exe": phpvOf(t, "amd64")}
+				if diff := cmp.Diff(want, s.files(t)); diff != "" {
+					t.Errorf("files of the phpv folder (-want +got):\n%s", diff)
+				}
+
+				s.assertClean(t)
+			})
+		})
+	}
+}
+
 func TestInstall_ReplacesAnOlderPhpvAndKeepsTheRest(t *testing.T) {
 	t.Parallel()
 
