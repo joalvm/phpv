@@ -80,7 +80,7 @@ matches internal/platform/pe_test.go /ReadArchitecture/
 matches internal/selfupdate/replace.go /ReadArchitecture/
 ```
 
-### [ ] Task 2: the swap never waits with no `phpv.exe`
+### [x] Task 2: the swap never waits with no `phpv.exe`
 
 **Goal:** while Windows holds the new file busy, as an antivirus that scans it does, another terminal still finds `phpv.exe`. Today `swap`, in `internal/selfupdate/replace.go`, moves the running file aside and then calls `platform.Rename` for the new one, which tries again for up to `platform.BusyWait`, 2 seconds, with no `phpv.exe` in the folder.
 

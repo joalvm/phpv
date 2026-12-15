@@ -66,23 +66,6 @@ func extractExecutable(zipPath, dest string, perm fs.FileMode) error {
 	return nil
 }
 
-// swap puts the file at fresh in place of the running phpv at exe, which
-// becomes exe.old. Until the new file is in place a failure leaves exe
-// where it was: when the second rename fails, the first one is undone.
-func swap(exe, fresh string) error {
-	old := oldPath(exe)
-
-	if err := platform.Rename(exe, old); err != nil {
-		return fmt.Errorf("move %s aside as %s: %w", exe, old, err)
-	}
-
-	if err := platform.Rename(fresh, exe); err != nil {
-		return fmt.Errorf("put %s in place of %s: %w", fresh, exe, errors.Join(err, platform.Rename(old, exe)))
-	}
-
-	return nil
-}
-
 // install downloads the zip of rel beside the running phpv, checks it,
 // takes phpv.exe out of it and puts it in place of the running one. The
 // zip and the new file sit beside the executable under .tmp- names, so the
@@ -121,7 +104,7 @@ func (s *Service) install(ctx context.Context, rel release) (err error) {
 		return err
 	}
 
-	return swap(s.exe, freshPath)
+	return swap(s.exe, freshPath, busyWaits())
 }
 
 // checkProgram fails unless the file at path is a program of this machine:
