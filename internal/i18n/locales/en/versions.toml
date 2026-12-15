@@ -2,7 +2,7 @@
 # and uninstall, with the offer of the VC++ runtime of install and update.
 
 list_short = "List the installed versions, or the published ones"
-list_long = "phpv list prints each installed minor version of PHP with its patch, and * marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, marks the installed ones, and names the phpv update that brings a newer patch."
+list_long = "phpv list prints each installed minor version of PHP with its patch, and * marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, marks the installed ones, names the phpv update that brings a newer patch, and says which versions PHP still supports."
 flag_remote = "List the versions that downloads.php.net publishes"
 
 current_short = "Print the active patch, like 8.5.13"
@@ -29,6 +29,20 @@ list_none = "No PHP version is installed. Install one with phpv install 8.5."
 # like 8.5.1, and the second the minor version, like 8.5.
 remote_installed = "installed"
 remote_update = "%s installed: run phpv update %s"
+
+# The header line of phpv list --remote. The note column has no header.
+remote_header_version = "VERSION"
+remote_header_patch = "LATEST"
+remote_header_support = "SUPPORT"
+
+# The support column of phpv list --remote: how far the PHP project
+# supports a minor version. A version whose state is unknown has none.
+support_supported = "supported"
+support_security = "security fixes only"
+support_eol = "end of life"
+
+# The warning of phpv list --remote when php.net does not give the states.
+remote_support_unread = "Could not read from php.net which versions PHP supports, so the support column is empty."
 
 # The first %s is the minor version, like 8.5, and the second its patch,
 # like 8.5.13.

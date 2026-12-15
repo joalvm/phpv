@@ -203,7 +203,7 @@ matches internal/phpbuild/sources.go /Branches +string/
 matches internal/phpbuild/phpbuildtest/server.go /[Bb]ranches/
 ```
 
-### [ ] Task 5: `phpv list --remote` has a header and a support state
+### [x] Task 5: `phpv list --remote` has a header and a support state
 
 **Goal:** the remote list says what each column is and which versions PHP still supports.
 

@@ -2,7 +2,7 @@
 # and uninstall, with the offer of the VC++ runtime of install and update.
 
 list_short = "Lista las versiones instaladas, o las publicadas"
-list_long = "phpv list imprime cada versión menor de PHP instalada con su parche, y * marca la activa. Con --remote, imprime el último parche de cada versión menor que publica downloads.php.net, marca las instaladas y nombra el phpv update que trae un parche más nuevo."
+list_long = "phpv list imprime cada versión menor de PHP instalada con su parche, y * marca la activa. Con --remote, imprime el último parche de cada versión menor que publica downloads.php.net, marca las instaladas, nombra el phpv update que trae un parche más nuevo, y dice qué versiones sigue soportando PHP."
 flag_remote = "Lista las versiones que publica downloads.php.net"
 
 current_short = "Imprime el parche activo, como 8.5.13"
@@ -29,6 +29,22 @@ list_none = "No hay ninguna versión de PHP instalada. Instala una con phpv inst
 # like 8.5.1, and the second the minor version, like 8.5.
 remote_installed = "instalada"
 remote_update = "%s instalada: ejecuta phpv update %s"
+
+# La línea de encabezado de phpv list --remote. La columna de la nota no
+# tiene encabezado.
+remote_header_version = "VERSIÓN"
+remote_header_patch = "ÚLTIMA"
+remote_header_support = "SOPORTE"
+
+# La columna de soporte de phpv list --remote: hasta dónde da soporte el
+# proyecto PHP a una versión menor. Una versión de estado desconocido no
+# lleva ninguno.
+support_supported = "soportada"
+support_security = "solo correcciones de seguridad"
+support_eol = "fin de vida"
+
+# El aviso de phpv list --remote cuando php.net no da los estados.
+remote_support_unread = "No se pudo leer de php.net qué versiones soporta PHP, así que la columna de soporte queda vacía."
 
 # The first %s is the minor version, like 8.5, and the second its patch,
 # like 8.5.13.

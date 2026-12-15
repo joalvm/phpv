@@ -116,7 +116,7 @@ La primera versión que instalas queda activa. Si falta el runtime de Visual C++
 phpv install 8.4          instala el último parche de 8.4
 phpv use 8.4              cambia a 8.4 cada terminal, el IDE y Composer
 phpv list                 las versiones instaladas; * marca la activa
-phpv list --remote        las versiones que puedes instalar, y cuáles tienen un parche nuevo
+phpv list --remote        las versiones que puedes instalar, cuáles tienen un parche nuevo y cuáles soporta PHP
 phpv current              el parche activo, como 8.4.16
 phpv update               actualiza cada versión instalada, y Composer
 phpv update 8.4           actualiza solo 8.4

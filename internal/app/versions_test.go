@@ -348,16 +348,24 @@ func TestList_RemoteNamesTheUpdateOfAnOlderPatch(t *testing.T) {
 		phpbuildtest.Build{Version: "8.4.16", Compiler: "vs17"},
 		phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"},
 	)
+	server.SetSupport(t, map[string]string{"8.4": "security", "8.5": "stable"})
+
 	m := newMachine(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"})
 	m.downloadsURL = server.URL
 
 	remote := []string{"list", "--remote"}
-	assertOutput(t, remote, m.run(remote...), printed("8.4  8.4.16  installed\n8.5  8.5.13  8.5.1 installed: run phpv update 8.5\n"))
-	assertOutput(t, remote, m.in("es").run(remote...), printed("8.4  8.4.16  instalada\n8.5  8.5.13  8.5.1 instalada: ejecuta phpv update 8.5\n"))
+	assertOutput(t, remote, m.run(remote...), printed(""+
+		"VERSION  LATEST  SUPPORT\n"+
+		"8.4      8.4.16  security fixes only  installed\n"+
+		"8.5      8.5.13  supported            8.5.1 installed: run phpv update 8.5\n"))
+	assertOutput(t, remote, m.in("es").run(remote...), printed(""+
+		"VERSIÓN  ÚLTIMA  SOPORTE\n"+
+		"8.4      8.4.16  solo correcciones de seguridad  instalada\n"+
+		"8.5      8.5.13  soportada                       8.5.1 instalada: ejecuta phpv update 8.5\n"))
 
 	assertJSON(t, m, remote, 0, map[string]any{"versions": []any{
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16"},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1"},
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "security"},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "supported"},
 	}})
 }
 
@@ -554,13 +562,17 @@ func TestVersions_WithoutAPhpvFolderSaysWhatToSet(t *testing.T) {
 }
 
 // fakeSources returns the sources of a fake downloads.php.net at
-// downloads: its listings and its releases.json, and no mirror, so no
-// run reaches a real host. Empty downloads means the sources of the
-// release.
+// downloads: its listings, its releases.json and its support document,
+// and no mirror, so no run reaches a real host. Empty downloads means the
+// sources of the release.
 func fakeSources(downloads string) phpbuild.Sources {
 	if downloads == "" {
 		return phpbuild.Sources{}
 	}
 
-	return phpbuild.Sources{Downloads: downloads, ReleasesJSON: downloads + "releases/releases.json"}
+	return phpbuild.Sources{
+		Downloads:    downloads,
+		ReleasesJSON: downloads + "releases/releases.json",
+		Branches:     downloads + phpbuildtest.BranchesPath,
+	}
 }
