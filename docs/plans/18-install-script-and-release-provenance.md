@@ -91,7 +91,7 @@ file internal/installscript/redirect_windows_test.go
 matches internal/installscript/redirect_windows_test.go /NewTLSServer/
 ```
 
-### [ ] Task 2: a held `phpv.exe.old` is named, and the retry wait is a value
+### [x] Task 2: a held `phpv.exe.old` is named, and the retry wait is a value
 
 **Goal:** a user whose earlier phpv still runs learns what to close, and the tests of the script stop waiting the real retry time. Today the script tries to delete `phpv.exe.old` with errors silenced, then `Move-Retried` moves `phpv.exe` onto that name ten times, 150 milliseconds apart, and throws the raw error of `Move-Item`.
 
