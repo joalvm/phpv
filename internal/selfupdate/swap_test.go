@@ -12,7 +12,7 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
-// watchWaits returns the waits of a test: four of 10ms that do not sleep.
+// watchWaits returns the waits of a test: four of a second that do not sleep.
 // Each wait reads the file at path and keeps what it saw, its content or
 // the error of the read, then calls onWait with its number, from 1. A test
 // that holds the new file releases it from onWait.
@@ -22,8 +22,8 @@ func watchWaits(t *testing.T, path string, onWait func(n int)) (w waits, seen *[
 	seen = new([]string)
 
 	return waits{
-		interval: 10 * time.Millisecond,
-		total:    40 * time.Millisecond,
+		interval: time.Second,
+		total:    4 * time.Second,
 		sleep: func(time.Duration) {
 			data, err := os.ReadFile(path)
 			if err != nil {

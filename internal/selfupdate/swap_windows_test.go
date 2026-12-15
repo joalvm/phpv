@@ -93,7 +93,7 @@ func TestSwap_ANewFileThatStaysBusyEndsAfterTheTotalWithTheOldFileInPlace(t *tes
 	assertEntries(t, dir, ".tmp-fresh", "phpv.exe")
 }
 
-func TestSwap_ABusyNewFileMakesEveryWaitCountTheTotal(t *testing.T) {
+func TestSwap_ABusyNewFileMakesOnlyTheWaitsOfTheTotal(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
@@ -102,12 +102,19 @@ func TestSwap_ABusyNewFileMakesEveryWaitCountTheTotal(t *testing.T) {
 	holdOpen(t, fresh)
 
 	w, seen := watchWaits(t, exe, func(int) {})
+	start := time.Now()
 
 	if err := swap(exe, fresh, w); err == nil {
 		t.Fatal("swap of a file that stays busy = nil, want an error")
 	}
 
-	// Four waits of 10ms make the 40ms of the total.
+	// The waits of this test do not sleep, so a swap that takes time waited
+	// somewhere else: with the old file aside, where no wait sees it.
+	if elapsed := time.Since(start); elapsed >= w.interval {
+		t.Errorf("swap with waits that do not sleep took %v, want far less than %v", elapsed, w.interval)
+	}
+
+	// Four waits of a second make the four seconds of the total.
 	if diff := cmp.Diff([]string{oldPhpv, oldPhpv, oldPhpv, oldPhpv}, *seen); diff != "" {
 		t.Errorf("what the file of the executable held at each wait (-want +got):\n%s", diff)
 	}

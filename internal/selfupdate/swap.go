@@ -38,9 +38,10 @@ func busyWaits() waits {
 //
 // Windows refuses a rename as busy while another program holds a file, as
 // an antivirus does while it scans a new phpv.exe. swap tries again after
-// each wait, until the waits make w.total, and never waits with the old
-// file aside: the path of the executable holds a file at every wait. Any
-// other refusal ends swap at once.
+// each wait, until the waits make w.total, with the old file back at exe:
+// the path of the executable holds a file at every wait. Only an old file
+// that becomes busy while it is aside keeps the path empty, until Windows
+// lets it go back. Any other refusal ends swap at once.
 func swap(exe, fresh string, w waits) error {
 	for waited := time.Duration(0); ; waited += w.interval {
 		busy, err := attempt(exe, fresh, w.total)

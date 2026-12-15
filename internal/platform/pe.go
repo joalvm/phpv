@@ -74,7 +74,7 @@ const (
 // error that matches ErrNotPE.
 //
 // It reads the DOS and file headers by hand, because debug/pe refuses a
-// machine it does not know, and phpv must name that machine in its message.
+// machine it does not know, and a file for such a machine is still a PE file.
 func ReadArchitecture(path string) (string, error) {
 	machine, err := readMachine(path)
 	if err != nil {

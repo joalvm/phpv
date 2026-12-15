@@ -81,6 +81,10 @@ func (c commands) selfUpdate() *cobra.Command {
 				c.out.Trace("could not copy the new phpv as the Composer launcher: %v", result.launcherErr)
 			}
 
+			if result.leftErr != nil {
+				c.out.Trace("could not remove a temporary file of the update: %v", result.leftErr)
+			}
+
 			if err != nil {
 				return err
 			}

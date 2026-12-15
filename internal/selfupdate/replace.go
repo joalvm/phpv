@@ -69,42 +69,58 @@ func extractExecutable(zipPath, dest string, perm fs.FileMode) error {
 // install downloads the zip of rel beside the running phpv, checks it,
 // takes phpv.exe out of it and puts it in place of the running one. The
 // zip and the new file sit beside the executable under .tmp- names, so the
-// final renames stay on one volume, and a failed run removes them.
-func (s *Service) install(ctx context.Context, rel release) (err error) {
+// final renames stay on one volume. It creates the zip empty before it asks
+// for it, so a folder where phpv cannot write stops it with no download.
+//
+// Every run removes both files. left is why one of them stays, as when an
+// antivirus holds the zip: it is no failure of an update that is done, so
+// err is nil then.
+func (s *Service) install(ctx context.Context, rel release) (left, err error) {
 	dir := filepath.Dir(s.exe)
 	zipPath := filepath.Join(dir, ".tmp-"+executableName+"-"+rand.Text()+".zip")
 	freshPath := filepath.Join(dir, ".tmp-"+executableName+"-"+rand.Text())
 
-	defer func() {
-		if cleanup := removeAll(zipPath, freshPath); cleanup != nil {
-			err = errors.Join(err, cleanup)
-		}
-	}()
+	defer func() { left = removeAll(zipPath, freshPath) }()
+
+	if err := createEmpty(zipPath); err != nil {
+		return nil, &folderNotWritableError{folder: dir, err: err}
+	}
 
 	url := s.releasesURL + "/download/" + rel.version + "/" + rel.zip
 	if err := s.client.File(ctx, url, zipPath, rel.sum); err != nil {
-		return &downloadError{url: url, err: err}
+		return nil, &downloadError{url: url, err: err}
 	}
 
 	info, err := os.Stat(s.exe)
 	if err != nil {
-		return fmt.Errorf("look for %s: %w", s.exe, err)
+		return nil, fmt.Errorf("look for %s: %w", s.exe, err)
 	}
 
 	err = extractExecutable(zipPath, freshPath, info.Mode().Perm())
 	if errors.Is(err, errNoExecutable) {
-		return &noReleaseBuildError{arch: runtime.GOARCH}
+		return nil, &noReleaseBuildError{arch: runtime.GOARCH}
 	}
 
+	if err != nil {
+		return nil, err
+	}
+
+	if err := checkProgram(freshPath); err != nil {
+		return nil, err
+	}
+
+	return nil, swap(s.exe, freshPath, busyWaits())
+}
+
+// createEmpty creates a file at path with nothing in it, and fails when
+// there is one.
+func createEmpty(path string) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
 
-	if err := checkProgram(freshPath); err != nil {
-		return err
-	}
-
-	return swap(s.exe, freshPath, busyWaits())
+	return file.Close()
 }
 
 // checkProgram fails unless the file at path is a program of this machine:
@@ -135,22 +151,4 @@ func removeAll(paths ...string) error {
 	}
 
 	return errors.Join(errs...)
-}
-
-// checkFolder fails unless phpv can create a file in the folder of the
-// running phpv.exe, where install writes the zip and the new phpv.exe, and
-// removes it. It leaves no entry behind when it passes.
-func (s *Service) checkFolder() error {
-	dir := filepath.Dir(s.exe)
-
-	probe, err := os.CreateTemp(dir, ".tmp-"+executableName+"-*")
-	if err != nil {
-		return &folderNotWritableError{folder: dir, err: err}
-	}
-
-	if err := errors.Join(probe.Close(), os.Remove(probe.Name())); err != nil {
-		return &folderNotWritableError{folder: dir, err: err}
-	}
-
-	return nil
 }
