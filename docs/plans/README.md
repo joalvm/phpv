@@ -140,13 +140,12 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Plan:** [16-commands-that-fail-well.md](16-commands-that-fail-well.md)
 - **Status:** `planned`
 
-### [ ] 17. A self-update that cannot break phpv
+### [x] 17. A self-update that cannot break phpv
 
 - **Delivers:** `phpv self-update` checks that the new `phpv.exe` is a Windows program for this machine before the swap, never waits with no `phpv.exe` in its folder, and says `folder_not_writable` before it downloads when it cannot write beside its executable. The clean-up of another phpv leaves the files a self-update or a launcher copy still needs, and `--verbose` names each temporary entry a clean-up leaves.
 - **For users:** an update either finishes or leaves the phpv that was there, and two phpv at once do not undo each other.
 - **Needs:** 15.
-- **Plan:** [17-self-update-that-cannot-break.md](17-self-update-that-cannot-break.md)
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [x] 18. Install script and release provenance
 
