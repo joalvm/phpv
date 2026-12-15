@@ -36,40 +36,82 @@ func (f fixture) openFolder(t *testing.T, sid string) fixture {
 	return f
 }
 
-func TestHomeAccess_AnAccountWithoutANameIsAProblemThatNamesItsSID(t *testing.T) {
+// openParent returns the fixture whose phpv folder exists and takes from its
+// parent that the account with sid can change what it holds, as a folder in
+// the root of a drive does.
+func (f fixture) openParent(t *testing.T, sid string) fixture {
+	t.Helper()
+
+	parent := filepath.Dir(f.home.Root())
+	if err := os.MkdirAll(parent, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	platformtest.ShareFolder(t, parent, sid)
+
+	if err := os.Mkdir(f.home.Root(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	return f
+}
+
+func TestHomeAccess_TheCommandsOfTheHintMakeAnOpenFolderPrivate(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t).realAccess().openFolder(t, strangerSID)
+	// Windows names Everyone, and has no name for the stranger, whose entry
+	// icacls cannot remove by its SID.
+	tests := []struct {
+		name string
+		open func(f fixture, t *testing.T, sid string) fixture
+		sid  string
+	}{
+		{name: "a_named_account", open: fixture.openFolder, sid: platformtest.Everyone},
+		{name: "an_account_without_a_name", open: fixture.openFolder, sid: strangerSID},
+		{name: "an_account_that_the_parent_lets_in", open: fixture.openParent, sid: platformtest.Everyone},
+		{name: "an_account_without_a_name_that_the_parent_lets_in", open: fixture.openParent, sid: strangerSID},
+	}
 
-	got := f.service().homeAccess()
-	if got.Status != StatusProblem || got.Err != nil || !cmp.Equal(got.Items, []string{strangerSID}) {
-		t.Errorf("home_access over a folder that %s can change = %+v, want a problem that names that SID", strangerSID, got)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := tc.open(newFixture(t).realAccess(), t, tc.sid)
+
+			problem := f.service().homeAccess()
+			if problem.Status != StatusProblem || problem.Err != nil || len(problem.Items) != 1 || !strings.Contains(problem.Items[0], tc.sid) {
+				t.Fatalf("home_access over a folder that %s can change = %+v, want a problem that names its SID", tc.sid, problem)
+			}
+
+			for _, command := range commandsOf(t, i18n.English, problem.Hint) {
+				runIcacls(t, command)
+			}
+
+			want := Result{ID: "home_access", Status: StatusOK, Message: Text{Key: "doctor.home_access_ok"}}
+			if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
+				t.Errorf("home_access after the commands of its hint (-want +got):\n%s", diff)
+			}
+
+			access := platformtest.ReadAccess(t, f.home.Root())
+			if _, ok := access.Allowed[platformtest.UserSID(t)]; !ok || !access.Protected || len(access.Allowed) != 3 {
+				t.Errorf("the access list after the commands of the hint = %s, want the user, SYSTEM and Administrators, and nothing from the parent", access.SDDL)
+			}
+		})
 	}
 }
 
-func TestHomeAccess_TheCommandOfTheHintMakesAFolderThatEveryoneCouldChangePrivate(t *testing.T) {
-	t.Parallel()
+// runIcacls runs command, an icacls command as a user pastes it.
+func runIcacls(t *testing.T, command string) {
+	t.Helper()
 
-	f := newFixture(t).realAccess().openFolder(t, platformtest.Everyone)
-
-	problem := f.service().homeAccess()
-	if problem.Status != StatusProblem || problem.Err != nil || len(problem.Items) != 1 || !strings.HasSuffix(problem.Items[0], " ("+platformtest.Everyone+")") {
-		t.Fatalf("home_access over a folder that Everyone can change = %+v, want a problem that names Everyone with its SID", problem)
-	}
-
-	args, err := windows.DecomposeCommandLine(commandLine(t, i18n.English, problem.Hint))
+	args, err := windows.DecomposeCommandLine(command)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	icacls := filepath.Join(os.Getenv("SystemRoot"), "System32", "icacls.exe")
 	if out, err := exec.CommandContext(t.Context(), icacls, args[1:]...).CombinedOutput(); err != nil {
-		t.Fatalf("%s %q = %v, output:\n%s", icacls, args[1:], err, out)
-	}
-
-	want := Result{ID: "home_access", Status: StatusOK, Message: Text{Key: "doctor.home_access_ok"}}
-	if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
-		t.Errorf("home_access after the command of its hint (-want +got):\n%s", diff)
+		t.Fatalf("%s = %v, output:\n%s", command, err, out)
 	}
 }
 

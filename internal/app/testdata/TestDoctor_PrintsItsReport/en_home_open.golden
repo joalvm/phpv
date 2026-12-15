@@ -6,4 +6,4 @@ ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
 ok       No php.ini was edited by hand.
 skipped  The working folder has neither composer.json nor composer.lock.
 problem  Other accounts can change what the phpv folder <root> holds: Everyone (S-1-1-0), S-1-9-4242-9.
-         Run this command, which leaves the folder as phpv creates it: icacls "<root>" /inheritance:r /grant:r "*S-1-5-21-1111111111-2222222222-3333333333-1001:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /remove:g "*S-1-1-0" "*S-1-9-4242-9".
+         Run icacls "<root>" /reset and then icacls "<root>" /inheritance:r /grant:r "*S-1-5-21-1111111111-2222222222-3333333333-1001:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" to leave the folder as phpv creates it.

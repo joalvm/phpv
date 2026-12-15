@@ -80,11 +80,17 @@ func (w *vcWindows) checkVCRuntime(string) (platform.VCRuntime, error) {
 	return platform.VCRuntime{Needed: needed, Installed: w.installed, Enough: enough}, nil
 }
 
-// holdFile holds the file for real, as phpv does, and records it.
+// holdFile holds the file for real, as phpv does, and records it. No other
+// system can hold a file, so there it only records it.
 func (w *vcWindows) holdFile(path string) (io.Closer, error) {
 	w.held = append(w.held, path)
 
-	return platform.HoldFile(path)
+	held, err := platform.HoldFile(path)
+	if errors.Is(err, errors.ErrUnsupported) {
+		return io.NopCloser(nil), nil
+	}
+
+	return held, err
 }
 
 func (w *vcWindows) verifySignature(path, signer string) error {

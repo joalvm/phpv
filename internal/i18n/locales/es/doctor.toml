@@ -136,8 +136,7 @@ home_access_ok = "Ninguna otra cuenta puede cambiar lo que contiene la carpeta d
 # user, SYSTEM and the Administrators that can change what it holds, each as
 # its name and its SID, like Everyone (S-1-1-0), separated by commas.
 home_access_open = "Otras cuentas pueden cambiar lo que contiene la carpeta de phpv %s: %s"
-# The command is the same in every language. The first %s is the phpv folder,
-# the second the SID of the user, and the third the SID of each account of
-# the problem, each between double quotes after an asterisk, separated by
-# spaces.
-home_access_open_hint = 'Ejecuta este comando, que deja la carpeta como la crea phpv: icacls "%s" /inheritance:r /grant:r "*%s:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /remove:g %s'
+# The commands are the same in every language, and no period or comma
+# touches them, so each can be copied whole. The first %s and the second are
+# the phpv folder, and the third is the SID of the user.
+home_access_open_hint = 'Ejecuta icacls "%s" /reset y luego icacls "%s" /inheritance:r /grant:r "*%s:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" para dejar la carpeta como la crea phpv'

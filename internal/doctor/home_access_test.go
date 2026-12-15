@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -114,7 +115,7 @@ func TestHomeAccess_ANamedAccountAndOneWithoutANameAreTwoItemsInOrder(t *testing
 		ID:      "home_access",
 		Status:  StatusProblem,
 		Message: Text{Key: "doctor.home_access_open", Args: []any{folder, "Everyone (S-1-1-0), S-1-9-4242-9"}},
-		Hint:    Text{Key: "doctor.home_access_open_hint", Args: []any{folder, userSID, `"*S-1-1-0" "*S-1-9-4242-9"`}},
+		Hint:    Text{Key: "doctor.home_access_open_hint", Args: []any{folder, folder, userSID}},
 		Items:   []string{"Everyone (S-1-1-0)", "S-1-9-4242-9"},
 	}
 	if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
@@ -122,7 +123,7 @@ func TestHomeAccess_ANamedAccountAndOneWithoutANameAreTwoItemsInOrder(t *testing
 	}
 }
 
-func TestHomeAccess_TheHintIsTheSameCommandInEveryLanguageAndTheFolderIsOneArgument(t *testing.T) {
+func TestHomeAccess_TheHintHoldsTheSameTwoCommandsInEveryLanguageWithTheFolderQuoted(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t).withAccess(&accessList{others: []platform.Account{everyone(), stranger()}})
@@ -133,17 +134,15 @@ func TestHomeAccess_TheHintIsTheSameCommandInEveryLanguageAndTheFolderIsOneArgum
 	}
 
 	want := []string{
-		"icacls", folder, "/inheritance:r",
-		"/grant:r", "*" + userSID + ":(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F",
-		"/remove:g", "*S-1-1-0", "*S-1-9-4242-9",
+		`icacls "` + folder + `" /reset`,
+		`icacls "` + folder + `" /inheritance:r /grant:r "*` + userSID + `:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"`,
 	}
 
 	hint := f.service().homeAccess().Hint
 
 	for _, lang := range []i18n.Lang{i18n.English, "es"} {
-		got := splitCommand(commandLine(t, lang, hint))
-		if diff := cmp.Diff(want, got); diff != "" {
-			t.Errorf("the arguments of the command in the hint in %s (-want +got):\n%s", lang, diff)
+		if diff := cmp.Diff(want, commandsOf(t, lang, hint)); diff != "" {
+			t.Errorf("the commands in the hint in %s (-want +got):\n%s", lang, diff)
 		}
 	}
 }
@@ -160,9 +159,15 @@ func TestHomeAccess_AFolderThatCannotBeReadIsAProblemOfACheckThatCannotRun(t *te
 	}
 }
 
-// commandLine renders the hint in lang and returns the icacls command that it
-// holds, which runs to the end of the text.
-func commandLine(t *testing.T, lang i18n.Lang, hint Text) string {
+// icaclsCommand is an icacls command in a text: the quoted folder, and then
+// switches and quoted accounts up to the first plain word. A period or a
+// comma that touches the command is part of what a user would copy, so it
+// is part of the match.
+var icaclsCommand = regexp.MustCompile(`icacls "[^"]*"(?: /\S+| "[^"]*"\S*)+`)
+
+// commandsOf renders the hint in lang and returns the icacls commands that
+// it holds, in order.
+func commandsOf(t *testing.T, lang i18n.Lang, hint Text) []string {
 	t.Helper()
 
 	translator, err := i18n.New(lang)
@@ -170,48 +175,6 @@ func commandLine(t *testing.T, lang i18n.Lang, hint Text) string {
 		t.Fatal(err)
 	}
 
-	text := translator.Text(hint.Key, hint.Args...)
-
-	_, command, found := strings.Cut(text, "icacls ")
-	if !found {
-		t.Fatalf("the hint in %s is %q, want it to hold an icacls command", lang, text)
-	}
-
-	return "icacls " + command
-}
-
-// splitCommand splits a command line into its arguments, where a double
-// quote opens and closes a part of an argument that may hold spaces.
-func splitCommand(line string) []string {
-	var (
-		args    []string
-		current strings.Builder
-		quoted  bool
-		started bool
-	)
-
-	for _, r := range line {
-		switch {
-		case r == '"':
-			quoted = !quoted
-			started = true
-		case r == ' ' && !quoted:
-			if started {
-				args = append(args, current.String())
-				current.Reset()
-
-				started = false
-			}
-		default:
-			current.WriteRune(r)
-
-			started = true
-		}
-	}
-
-	if started {
-		args = append(args, current.String())
-	}
-
-	return args
+	// The text report ends the hint with a period.
+	return icaclsCommand.FindAllString(sentence(translator.Text(hint.Key, hint.Args...)), -1)
 }

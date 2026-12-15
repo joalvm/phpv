@@ -12,8 +12,8 @@ import (
 // can change what the phpv folder holds, since an account that can replace
 // a php.exe or a php.ini changes what the user runs next. It is skipped
 // when the folder does not exist. A problem names the accounts, and its
-// hint is the icacls command that leaves the folder private: the check
-// only reports, it never runs the command or changes the access list.
+// hint is the two icacls commands that leave the folder private: the check
+// only reports, it never runs them or changes the access list.
 func (s *Service) homeAccess() Result {
 	const id = "home_access"
 
@@ -33,15 +33,13 @@ func (s *Service) homeAccess() Result {
 	}
 
 	items := make([]string, 0, len(access.Others))
-	removals := make([]string, 0, len(access.Others))
 
 	for _, other := range access.Others {
 		items = append(items, describeAccount(other))
-		removals = append(removals, `"*`+other.SID+`"`)
 	}
 
 	message := say("home_access_open", folder, strings.Join(items, ", "))
-	hint := say("home_access_open_hint", folder, access.User, strings.Join(removals, " "))
+	hint := say("home_access_open_hint", folder, folder, access.User)
 
 	return problem(id, message, hint, items)
 }
