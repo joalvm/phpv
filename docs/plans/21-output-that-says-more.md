@@ -95,7 +95,7 @@ matches internal/download/client.go /Progress +func\(Progress\)/
 matches internal/download/client.go /ProgressEvery +time\.Duration/
 ```
 
-### [ ] Task 2: the console shows one progress line, and erases it
+### [x] Task 2: the console shows one progress line, and erases it
 
 **Goal:** a command can show a line that it rewrites in place on stderr, and no other line of phpv ever ends glued to it.
 

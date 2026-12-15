@@ -41,11 +41,14 @@ type translator interface {
 // Report prints err as the user reads it and returns the exit code: 0
 // for nil, ExitUsage for bad usage, ExitError otherwise. A user error
 // already in the chain wins; then the first row of table that matches;
-// then the unexpected error. ErrIncomplete prints nothing.
+// then the unexpected error. ErrIncomplete prints nothing. Report ends the
+// run, so it erases a line of progress that still shows, whatever err is.
 //
 // A write that fails here has no stream left to report to, and the exit
 // code already says the command failed, so Report does not return it.
 func (c *Console) Report(err error, table Table) int {
+	c.ClearProgress()
+
 	if err == nil {
 		return ExitOK
 	}
@@ -107,6 +110,8 @@ func (c *Console) Explain(err error, table Table) error {
 	if c.opts.JSON {
 		return nil
 	}
+
+	c.ClearProgress()
 
 	user := userError(err, table)
 
