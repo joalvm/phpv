@@ -167,6 +167,58 @@ func TestSyncExtensions_DryRunStopsAtAReadOnlyFileUnlessThereIsNothingToWrite(t 
 	}
 }
 
+func TestImport_StopsAtAReadOnlyFileBeforeWritingAnything(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		// readOnly returns the file of 8.5 that becomes read-only.
+		readOnly func(t *testing.T, h home.Home) string
+	}{
+		{name: "the_layer_of_a_version", readOnly: func(t *testing.T, h home.Home) string { t.Helper(); return mustLayerPath(t, h, "8.5") }},
+		{name: "the_php_ini_of_a_version", readOnly: func(t *testing.T, h home.Home) string { t.Helper(); return iniPath(t, h, "8.5") }},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h, s := readOnlyService(t)
+			applyOK(t, s, Change{Version: "8.5", Edits: []Edit{SetSetting{Directive: "display_errors", Value: "On"}}}, ApplyOptions{})
+
+			// 8.4 comes first, and nothing of it stops the import.
+			handEdit(t, h, "8.4", appendLines("display_errors = Off\n"))
+			handEdit(t, h, "8.5", appendLines("log_errors = On\n"))
+
+			path := tc.readOnly(t, h)
+			platformtest.ReadOnly(t, path)
+
+			before := snapshot(t, h.Root())
+
+			_, err := s.Import(t.Context(), ImportRequest{})
+
+			assertReadOnlyError(t, err, path)
+			assertNothingWritten(t, h, before)
+		})
+	}
+}
+
+func TestImport_AReadOnlyLayerThatTakesNothingStopsNothing(t *testing.T) {
+	t.Parallel()
+
+	h, s := readOnlyService(t)
+	applyOK(t, s, Change{Version: "8.5", Edits: []Edit{SetSetting{Directive: "display_errors", Value: "On"}}}, ApplyOptions{})
+
+	// A comment is a hand edit that no layer takes, so only the php.ini is
+	// written again.
+	handEdit(t, h, "8.5", appendLines("; a note\n"))
+	platformtest.ReadOnly(t, mustLayerPath(t, h, "8.5"))
+
+	if got := importOK(t, s, ""); len(got.Versions) != 1 || !got.Versions[0].Written {
+		t.Errorf("Import(everything) with nothing for a read-only layer = %+v, want the php.ini of 8.5 written", got)
+	}
+}
+
 func TestEdit_AReadOnlyFileStopsBeforeTheEditorOpens(t *testing.T) {
 	t.Parallel()
 

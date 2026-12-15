@@ -8,7 +8,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
+
+// outputWait is how long a run waits for the end of the output of a PHP
+// that has ended. A program that PHP started inherits that output, and can
+// hold it open long after.
+const outputWait = time.Second
 
 // output is what one run of PHP printed, and the code it exited with.
 type output struct {
@@ -48,7 +54,8 @@ func (p PHP) shell(ctx context.Context, args ...string) (output, error) {
 // project, PHP would load a DLL that the project planted there. The path
 // of php.exe is absolute, as the phpv folder is.
 //
-// The run ends after the wait of p, which stops PHP.
+// The run ends after the wait of p, which stops PHP, and at most outputWait
+// later when a program that PHP started still holds its output.
 func (p PHP) capture(ctx context.Context, environ []string, args ...string) (output, error) {
 	wait := p.bound()
 
@@ -58,6 +65,7 @@ func (p PHP) capture(ctx context.Context, environ []string, args ...string) (out
 	cmd := exec.CommandContext(runCtx, p.exe, args...)
 	cmd.Env = environ
 	cmd.Dir = filepath.Dir(p.exe)
+	cmd.WaitDelay = outputWait
 
 	var stdout, stderr strings.Builder
 

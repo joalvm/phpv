@@ -2,7 +2,6 @@ package versions
 
 import (
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -58,9 +57,9 @@ func TestCommands_InstallNamesTheZipAndTheBoundOfABuildThatIsTooLarge(t *testing
 	t.Parallel()
 
 	h := newFolder(t, nil)
-	opts := installOptions(phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs())))
+	build := fakeBuild(t, "8.5.13", "", commonDLLs())
+	opts := installOptions(phpbuildtest.NewServer(t, build))
 	opts.MaxBuildSize = 1 << 10
-	zip := filepath.Join(h.VersionsDir(), ".tmp-8.5.zip")
 
 	tests := []struct {
 		lang i18n.Lang
@@ -68,11 +67,11 @@ func TestCommands_InstallNamesTheZipAndTheBoundOfABuildThatIsTooLarge(t *testing
 	}{
 		{
 			lang: i18n.English,
-			want: "phpv: the zip " + zip + " unpacks to more than 1024 bytes. No real PHP build is that large. Report it as an issue of phpv on GitHub.\n",
+			want: "phpv: the zip " + build.File() + " unpacks to more than 1024 bytes. No real PHP build is that large. Report it as an issue of phpv on GitHub.\n",
 		},
 		{
 			lang: "es",
-			want: "phpv: el zip " + zip + " se descomprime en más de 1024 bytes. Ninguna compilación real de PHP es tan grande. " +
+			want: "phpv: el zip " + build.File() + " se descomprime en más de 1024 bytes. Ninguna compilación real de PHP es tan grande. " +
 				"Reporta el problema como un issue de phpv en GitHub.\n",
 		},
 	}

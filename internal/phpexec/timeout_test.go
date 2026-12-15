@@ -3,7 +3,10 @@ package phpexec
 import (
 	"context"
 	"errors"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -100,6 +103,102 @@ func TestPHP_ContextOfTheCallerEndsBeforeTheWait(t *testing.T) {
 			}
 		})
 	}
+}
+
+// childVariable names the file where the stand-in writes the process id of
+// its child.
+const childVariable = "PHPEXEC_TEST_CHILD"
+
+// startChild starts a stand-in that hangs and that inherits the output of
+// this one, as a program that PHP starts does, and writes its process id
+// into the file that childVariable names.
+func startChild() {
+	child := exec.Command(os.Args[0])
+	child.Env = append(os.Environ(), standInVariable+"=hang")
+	child.Stdout, child.Stderr = os.Stdout, os.Stderr
+
+	if err := child.Start(); err != nil {
+		panic(err)
+	}
+
+	path := os.Getenv(childVariable)
+	if err := os.WriteFile(path+".tmp", []byte(strconv.Itoa(child.Process.Pid)), 0o600); err != nil {
+		panic(err)
+	}
+
+	if err := os.Rename(path+".tmp", path); err != nil {
+		panic(err)
+	}
+}
+
+func TestPHP_AStoppedPHPWhoseChildHoldsItsOutputEndsTheRun(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "child.pid")
+	php := standIn(t, "hang_with_a_child")
+	environ := php.environ
+	php.environ = func() []string { return append(environ(), childVariable+"="+path) }
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	ended := make(chan error, 1)
+	go func() { ended <- php.CheckStartup(ctx, "") }()
+
+	stopWithTest(t, waitForPid(t, path))
+	cancel()
+
+	select {
+	case err := <-ended:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("CheckStartup that its caller stopped error = %v, want %v", err, context.Canceled)
+		}
+	case <-time.After(20 * time.Second):
+		t.Errorf("CheckStartup still runs 20 seconds after its PHP was stopped: it waits for the child that holds the output")
+	}
+}
+
+// waitForPid returns the process id that the file at path holds, once the
+// stand-in wrote it.
+func waitForPid(t *testing.T, path string) int {
+	t.Helper()
+
+	ticker := time.NewTicker(20 * time.Millisecond)
+	defer ticker.Stop()
+
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); <-ticker.C {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+
+		pid, err := strconv.Atoi(string(text))
+		if err != nil {
+			t.Fatalf("read the process id of the child: %v", err)
+		}
+
+		return pid
+	}
+
+	t.Fatalf("the stand-in started no child in 30 seconds")
+
+	return 0
+}
+
+// stopWithTest kills the process pid when the test ends, and waits until it
+// is gone: it runs the test binary, which Windows could not delete before.
+func stopWithTest(t *testing.T, pid int) {
+	t.Helper()
+
+	child, err := os.FindProcess(pid)
+	if err != nil {
+		t.Fatalf("find the child %d of the stand-in: %v", pid, err)
+	}
+
+	t.Cleanup(func() {
+		_ = child.Kill()
+		_, _ = child.Wait()
+	})
 }
 
 func TestPHP_AttachIsNotBoundByTheWait(t *testing.T) {

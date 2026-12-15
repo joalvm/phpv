@@ -28,6 +28,9 @@ const (
 // running.
 type Aside struct {
 	path string
+
+	// left hears why Remove leaves the folder, as Options.Left says.
+	left func(path string, reason error)
 }
 
 // SetAside renames the folder of a minor version, like 8.5, to
@@ -56,7 +59,7 @@ func (h Home) setAside(minor, prefix string) (Aside, error) {
 		return Aside{}, err
 	}
 
-	aside := Aside{path: filepath.Join(h.VersionsDir(), prefix+minor+"-"+rand.Text())}
+	aside := Aside{path: filepath.Join(h.VersionsDir(), prefix+minor+"-"+rand.Text()), left: h.left}
 
 	err = platform.Rename(version, aside.path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -79,28 +82,39 @@ func (a Aside) Path() string {
 }
 
 // Remove deletes the set-aside folder the way Windows allows while a
-// program may still run from it: its .exe files first, then the rest. At
-// the first .exe that Windows refuses to delete, because a process runs
-// it, Remove stops, leaves the rest intact for that process, and returns
-// false: a later run removes the folder. It returns true once the folder is
-// gone.
-func (a Aside) Remove() (bool, error) {
+// program may still use it: its .exe files first, then the rest, and
+// reports whether the folder is gone. At the first .exe that Windows
+// refuses to delete, because a process runs it, Remove stops and leaves the
+// rest intact for that process. Windows also refuses to delete a DLL that a
+// program loaded, like the php8ts.dll of a web server: what remains then
+// stays too. Either way a later run removes the folder, so it is no error
+// for the command, which did its work before: Options.Left hears why the
+// folder stays.
+func (a Aside) Remove() bool {
+	if err := a.remove(); err != nil {
+		a.left(a.path, err)
+
+		return false
+	}
+
+	return true
+}
+
+// remove deletes the .exe files of the folder, then the rest. Its error
+// says why the folder stays.
+func (a Aside) remove() error {
 	programs, err := findPrograms(a.path)
 	if err != nil {
-		return false, err
+		return err
 	}
 
 	for _, program := range programs {
-		if !removeProgram(program) {
-			return false, nil
+		if err := removeProgram(program); err != nil {
+			return err
 		}
 	}
 
-	if err := os.RemoveAll(a.path); err != nil {
-		return false, fmt.Errorf("remove the set-aside folder %s: %w", a.path, err)
-	}
-
-	return true, nil
+	return os.RemoveAll(a.path)
 }
 
 // findPrograms returns the .exe files below dir, whatever the case of
@@ -126,14 +140,17 @@ func findPrograms(dir string) ([]string, error) {
 	return programs, nil
 }
 
-// removeProgram deletes the program at path, and reports whether it is
-// gone. Windows refuses to delete the program of a running process with
-// access denied, and one that another process reads with a sharing
-// violation: either way, the folder waits for a later run.
-func removeProgram(path string) bool {
+// removeProgram deletes the program at path, which may be gone already.
+// Windows refuses to delete the program of a running process with access
+// denied, and one that another process reads with a sharing violation:
+// either way, the folder waits for a later run.
+func removeProgram(path string) error {
 	err := os.Remove(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 
-	return err == nil || errors.Is(err, fs.ErrNotExist)
+	return err
 }
 
 // RetirePrevious renames each folder that an update set aside for minor,

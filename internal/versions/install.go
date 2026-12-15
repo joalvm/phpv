@@ -257,6 +257,12 @@ func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild
 	}
 
 	if err := unzip(staging.ZipPath(), staging.Dir(), s.maxBuildSize); err != nil {
+		// The zip in versions goes away with the staging folder, so the error
+		// names the file that the PHP project publishes.
+		if tooLarge, ok := errors.AsType[*buildTooLargeError](err); ok {
+			tooLarge.zip = build.File
+		}
+
 		return err
 	}
 

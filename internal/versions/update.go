@@ -111,8 +111,8 @@ type versionUpdate struct {
 	// that downloaded nothing.
 	Source string `json:"source"`
 
-	// AsideLater is the folder of the old patch when a program still runs
-	// from it, so a later run removes it, and empty otherwise.
+	// AsideLater is the folder of the old patch when a program still uses
+	// it, so a later run removes it, and empty otherwise.
 	AsideLater string `json:"aside_later"`
 
 	// heldFolder is the folder of a kept version, which a terminal or a
@@ -381,13 +381,8 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 		return done, nil
 	}
 
-	removed, err := aside.Remove()
-	if err != nil {
-		return versionUpdate{}, err
-	}
-
 	done.Status, done.Notices = statusUpdated, noticesOf(skipped)
-	if !removed {
+	if !aside.Remove() {
 		done.AsideLater = aside.Path()
 	}
 

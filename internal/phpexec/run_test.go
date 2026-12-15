@@ -21,11 +21,16 @@ import (
 const standInVariable = "PHPEXEC_TEST_STAND_IN"
 
 // TestMain runs the tests, or, run as a stand-in, behaves like a PHP that
-// hangs, that outlives a short wait and ends on its own, that fails before
+// hangs, that hangs with a child that holds its output, that outlives a
+// short wait and ends on its own, that fails before
 // it runs a line, or that is no PHP at all.
 func TestMain(m *testing.M) {
 	switch os.Getenv(standInVariable) {
 	case "hang":
+		time.Sleep(time.Minute)
+		os.Exit(0)
+	case "hang_with_a_child":
+		startChild()
 		time.Sleep(time.Minute)
 		os.Exit(0)
 	case "slow":

@@ -24,9 +24,8 @@ func TestHome_SetAsideThenRemoveAFreeFolder(t *testing.T) {
 	assertContent(t, filepath.Join(aside.Path(), "php.exe"), "8.5.12")
 	assertInstalled(t, h, "8.4")
 
-	removed, err := aside.Remove()
-	if err != nil || !removed {
-		t.Fatalf("Remove() of %s = %v, %v, want true, nil", aside.Path(), removed, err)
+	if !aside.Remove() {
+		t.Fatalf("Remove() of %s = false, want it gone", aside.Path())
 	}
 
 	assertEntries(t, h.VersionsDir(), "8.4")
@@ -103,9 +102,8 @@ func TestAside_RemoveDeletesTheProgramsOfEveryFolder(t *testing.T) {
 
 	aside := mustSetAside(t, h, "8.5")
 
-	removed, err := aside.Remove()
-	if err != nil || !removed {
-		t.Fatalf("Remove() of %s = %v, %v, want true, nil", aside.Path(), removed, err)
+	if !aside.Remove() {
+		t.Fatalf("Remove() of %s = false, want it gone", aside.Path())
 	}
 
 	assertEntries(t, h.VersionsDir())

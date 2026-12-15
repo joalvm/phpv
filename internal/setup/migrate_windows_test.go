@@ -7,9 +7,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
@@ -207,6 +209,27 @@ func assertKept(t *testing.T, m powerShellMachine) {
 		if exists(filepath.Join(m.home.ComposerDir(), name)) {
 			t.Errorf("composer\\%s is left after the migration, want it deleted", name)
 		}
+	}
+}
+
+func TestRun_AMigrationWhosePHPNeverEndsStopsAfterTheWait(t *testing.T) {
+	t.Parallel()
+
+	const wait = 300 * time.Millisecond
+
+	m := newPowerShellMachine(t)
+	m.options.PHPWait = wait
+
+	dir := filepath.Dir(m.backupOf(t, "8.4"))
+	phpexectest.Hang(t, dir)
+
+	_, err := m.service().Run(t.Context())
+	if timeout, ok := errors.AsType[*phpexec.TimeoutError](err); !ok || timeout.Wait != wait || timeout.Exe != filepath.Join(dir, "php.exe") {
+		t.Errorf("Run() with a PHP 8.4 that never ends error = %v, want a *phpexec.TimeoutError of it after %s", err, wait)
+	}
+
+	if exists(m.backupOf(t, "8.4")) || !exists(filepath.Join(m.home.ComposerDir(), "composer.bat")) {
+		t.Errorf("Run() that stopped in the layers wrote a backup or deleted a launcher, want neither")
 	}
 }
 
