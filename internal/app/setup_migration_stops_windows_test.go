@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
 // handEdit rewrites the php.ini of minor as a php.ini that phpv generated
@@ -42,4 +45,17 @@ func TestSetup_AHandEditedPHPIniStopsTheMigrationAndHintsAtIniImportInsteadOfFor
 			assertGolden(t, got.stderr)
 		})
 	}
+}
+
+func TestSetup_APHPThatNeverEndsStopsTheMigrationAfterTheWait(t *testing.T) {
+	t.Parallel()
+
+	m := powerShellMachine(t)
+	phpexectest.Hang(t, m.version("8.4"))
+
+	m.phpWait = 300 * time.Millisecond
+
+	setup := []string{"setup"}
+	assertOutput(t, setup, m.run(setup...), failed(1, "phpv: "+filepath.Join(m.version("8.4"), "php.exe")+" did not end within 0.3 seconds. "+
+		"Turn off what holds PHP, like a debugger that starts with every request, then run the command again.\n"))
 }

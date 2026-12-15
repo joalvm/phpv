@@ -27,6 +27,7 @@ func doctorService(deps Deps) func() (*doctor.Service, error) {
 			Composer:       composer.New(h, download.New(deps.Download), deps.ComposerURL),
 			CheckVCRuntime: deps.CheckVCRuntime,
 			VCRuntimeURL:   deps.vcRuntimeLink(),
+			PHPWait:        deps.PHPWait,
 		}), nil
 	}
 }

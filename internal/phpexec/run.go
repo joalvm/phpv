@@ -8,7 +8,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
+
+// outputWait is how long a run waits for the end of the output of a PHP
+// that has ended. A program that PHP started inherits that output, and can
+// hold it open long after.
+const outputWait = time.Second
 
 // output is what one run of PHP printed, and the code it exited with.
 type output struct {
@@ -21,7 +27,8 @@ type output struct {
 // "", and args. PHP gets phpv's environment without the variables that
 // would make it read another php.ini. The error is for a PHP that did not
 // run to its end: one that cannot start, or that ctx stopped. A PHP that
-// ran returns its output, whatever its exit code.
+// ran returns its output, whatever its exit code. A PHP that outlives its
+// wait is stopped, and the error is a *TimeoutError.
 func (p PHP) start(ctx context.Context, ini string, args ...string) (output, error) {
 	flags := []string{"-n"}
 	if ini != "" {
@@ -46,10 +53,19 @@ func (p PHP) shell(ctx context.Context, args ...string) (output, error) {
 // then in the system folders, then in the current folder: started in a
 // project, PHP would load a DLL that the project planted there. The path
 // of php.exe is absolute, as the phpv folder is.
+//
+// The run ends after the wait of p, which stops PHP, and at most outputWait
+// later when a program that PHP started still holds its output.
 func (p PHP) capture(ctx context.Context, environ []string, args ...string) (output, error) {
-	cmd := exec.CommandContext(ctx, p.exe, args...)
+	wait := p.bound()
+
+	runCtx, cancel := context.WithTimeoutCause(ctx, wait, &TimeoutError{Exe: p.exe, Wait: wait})
+	defer cancel()
+
+	cmd := exec.CommandContext(runCtx, p.exe, args...)
 	cmd.Env = environ
 	cmd.Dir = filepath.Dir(p.exe)
+	cmd.WaitDelay = outputWait
 
 	var stdout, stderr strings.Builder
 
@@ -57,9 +73,9 @@ func (p PHP) capture(ctx context.Context, environ []string, args ...string) (out
 
 	err := cmd.Run()
 
-	// A PHP that ctx killed exits with an error code of its own.
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return output{}, fmt.Errorf("run %s: %w", p.exe, ctxErr)
+	// A PHP that the context killed exits with an error code of its own.
+	if runCtx.Err() != nil {
+		return output{}, p.stopped(runCtx)
 	}
 
 	exit, exited := errors.AsType[*exec.ExitError](err)
@@ -73,6 +89,17 @@ func (p PHP) capture(ctx context.Context, environ []string, args ...string) (out
 	}
 
 	return out, nil
+}
+
+// stopped returns the error of a run that runCtx ended. Its cause says which
+// came first: the wait, a *TimeoutError, or the end of the context of the
+// caller, so a caller that gives up never gets a *TimeoutError.
+func (p PHP) stopped(runCtx context.Context) error {
+	if timeout, ok := errors.AsType[*TimeoutError](context.Cause(runCtx)); ok {
+		return timeout
+	}
+
+	return fmt.Errorf("run %s: %w", p.exe, runCtx.Err())
 }
 
 // withoutIniVariables returns environ without PHPRC, which names the

@@ -3,10 +3,12 @@ package platform
 import (
 	"encoding/binary"
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"golang.org/x/sys/windows"
@@ -140,5 +142,33 @@ func TestMountPointTarget_RefusesDataThatRunsPastItsEnd(t *testing.T) {
 				t.Errorf("mountPointTarget(%v) = %q, want an error", tc.data, got)
 			}
 		})
+	}
+}
+
+func TestSetJunction_LeavesNoFolderAtTheLinkWhenTheJunctionCannotBeWritten(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	link := filepath.Join(root, "current")
+
+	// Windows holds the target of a junction in 16 KiB of reparse data at
+	// most: a folder far below the root that a path of 4,000 letters
+	// reaches is a target that no junction can name, on any volume.
+	target := root
+	for len(target) < 4500 {
+		target = filepath.Join(target, strings.Repeat("a", 200))
+	}
+
+	if err := os.MkdirAll(target, 0o750); err != nil {
+		t.Fatalf("MkdirAll(%q) error = %v", target, err)
+	}
+
+	err := SetJunction(link, target)
+	if !errors.Is(err, windows.ERROR_INVALID_REPARSE_DATA) {
+		t.Errorf("SetJunction(%q, a folder of %d letters) error = %v, want one that matches ERROR_INVALID_REPARSE_DATA", link, len(target), err)
+	}
+
+	if _, err := os.Lstat(link); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("Lstat(%q) after the failed SetJunction error = %v, want fs.ErrNotExist: no folder at the link", link, err)
 	}
 }

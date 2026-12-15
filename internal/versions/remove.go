@@ -11,8 +11,8 @@ type uninstallResult struct {
 	Minor string `json:"minor"`
 
 	// Removed reports that the files of the version are gone. When a
-	// program still runs from them, the version is uninstalled all the
-	// same, and a later run removes them.
+	// program still uses them, the version is uninstalled all the same, and
+	// a later run removes them.
 	Removed bool `json:"removed"`
 
 	// aside is the folder that a later run removes, when Removed is
@@ -57,13 +57,8 @@ func (s *Service) uninstall(ctx context.Context, minor string) (result uninstall
 		return uninstallResult{}, err
 	}
 
-	removed, err := aside.Remove()
-	if err != nil {
-		return uninstallResult{}, err
-	}
-
-	result = uninstallResult{Minor: minor, Removed: removed}
-	if !removed {
+	result = uninstallResult{Minor: minor, Removed: aside.Remove()}
+	if !result.Removed {
 		result.aside = aside.Path()
 	}
 

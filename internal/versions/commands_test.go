@@ -71,10 +71,12 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
 	root.PersistentFlags().Bool("yes", false, "")
-	root.AddCommand(Commands(translator, out, service)...)
+	table := slices.Concat(ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
+
+	root.AddCommand(Commands(translator, out, service, table)...)
 	root.SetArgs(args)
 
-	code := out.Report(root.Execute(), slices.Concat(ErrorTable(), phpini.ErrorTable()))
+	code := out.Report(root.Execute(), table)
 
 	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
 }
@@ -297,6 +299,17 @@ func installed(t *testing.T) func() (*Service, error) {
 	return serviceOf(h, Options{ProductVersion: readPatch})
 }
 
+// withoutJunctions returns what builds a Service of a phpv folder on a
+// volume that cannot hold junctions, where 8.4 is installed and active.
+func withoutJunctions(t *testing.T) func() (*Service, error) {
+	t.Helper()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16"})
+	activate(t, h, "8.4")
+
+	return serviceOf(h, Options{ProductVersion: readPatch, CheckJunctionVolume: refusingVolume})
+}
+
 // failures returns the ways the version commands fail.
 func failures() []failure {
 	return slices.Concat(useFailures(), installFailures(), updateFailures())
@@ -329,6 +342,7 @@ func useFailures() []failure {
 			return serviceOf(h, Options{ProductVersion: readPatch})
 		}, code: "current_not_junction", exit: 1},
 		{name: "use_locked", args: []string{"use", "8.4"}, service: lockedFolder, code: "locked", exit: 1},
+		{name: "use_volume_without_junctions", args: []string{"use", "8.4"}, service: withoutJunctions, code: "junction_unsupported", exit: 1},
 		{name: "list_remote_unreachable", args: []string{"list", "--remote"}, service: func(t *testing.T) func() (*Service, error) {
 			t.Helper()
 

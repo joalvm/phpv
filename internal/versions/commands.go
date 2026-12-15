@@ -26,14 +26,20 @@ type commands struct {
 
 	// service builds the Service when a command runs.
 	service func() (*Service, error)
+
+	// table maps the errors of every feature, so an error that does not end
+	// the command is worded as the command that fails with it words it.
+	table console.Table
 }
 
 // Commands returns phpv list, current, use, install, update and
 // uninstall, with their texts from texts and their results printed
 // through out. service builds the Service of a command when it runs, not
-// before, so the help of phpv needs no phpv folder.
-func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
-	c := commands{texts: texts, out: out, service: service}
+// before, so the help of phpv needs no phpv folder. table maps every error
+// that a command of phpv reports: the error of a version that failed, and
+// the one that left Composer as it was, are worded with it.
+func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error), table console.Table) []*cobra.Command {
+	c := commands{texts: texts, out: out, service: service, table: table}
 
 	return []*cobra.Command{c.list(), c.current(), c.use(), c.install(), c.update(), c.uninstall()}
 }
@@ -54,6 +60,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *platform.NotJunctionError) console.UserError {
 			return userError("current_not_junction", []any{e.Path})
 		}),
+		console.Typed(func(e *platform.JunctionUnsupportedError) console.UserError {
+			return userError("junction_unsupported", []any{e.Folder})
+		}),
 		console.Typed(func(e *home.LockedError) console.UserError { return userError("locked", []any{e.Path}) }),
 		console.Typed(func(e *phpbuild.NoBuildError) console.UserError { return userError("build_not_found", []any{e.Minor}) }),
 		console.Typed(func(e *phpbuild.ChecksumSourceError) console.UserError {
@@ -62,6 +71,9 @@ func ErrorTable() console.Table {
 		console.Typed(sourcesFailed),
 		console.Typed(func(e *download.ChecksumError) console.UserError { return userError("checksum_mismatch", []any{e.URL}) }),
 		console.Typed(func(e *downloadError) console.UserError { return userError("download_failed", []any{e.url}) }),
+		console.Typed(func(e *buildTooLargeError) console.UserError {
+			return userError("build_too_large", []any{e.zip, e.bound})
+		}),
 		console.Sentinel(errNoVersions, userError("no_versions", nil)),
 		console.Typed(func(e *activeVersionError) console.UserError { return userError("version_active", []any{e.minor}) }),
 		console.Typed(func(e *home.InUseError) console.UserError {

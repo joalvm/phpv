@@ -10,7 +10,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // holdArg asks the test binary, started again, to run until it is killed.
@@ -42,7 +48,9 @@ func TestHome_SetAsideRefusesAFolderInUse(t *testing.T) {
 func TestAside_RemoveKeepsAFolderAProgramRunsFrom(t *testing.T) {
 	t.Parallel()
 
-	h := New(t.TempDir(), Options{})
+	var log leftLog
+
+	h := New(t.TempDir(), Options{Left: log.add})
 	version := filepath.Join(h.VersionsDir(), "8.5")
 	makeFolders(t, version, "ext")
 	writeTestFile(t, filepath.Join(version, "php.ini"), "memory_limit = -1\n")
@@ -56,14 +64,64 @@ func TestAside_RemoveKeepsAFolderAProgramRunsFrom(t *testing.T) {
 
 	aside := mustSetAside(t, h, "8.5")
 
-	removed, err := aside.Remove()
-	if err != nil || removed {
-		t.Fatalf("Remove() of %s while its php.exe runs = %v, %v, want false, nil", aside.Path(), removed, err)
+	if aside.Remove() {
+		t.Fatalf("Remove() of %s while its php.exe runs = true, want it kept", aside.Path())
 	}
 
+	assertLeftOnce(t, &log, aside.Path())
 	assertEntries(t, aside.Path(), "ext", "php.exe", "php.ini")
 	assertContent(t, filepath.Join(aside.Path(), "php.ini"), "memory_limit = -1\n")
 	assertContent(t, filepath.Join(aside.Path(), "ext", "php_curl.dll"), "curl")
+}
+
+func TestAside_RemoveKeepsAFolderWhoseDLLAProgramLoaded(t *testing.T) {
+	t.Parallel()
+
+	var log leftLog
+
+	h := New(t.TempDir(), Options{Left: log.add})
+	version := filepath.Join(h.VersionsDir(), "8.5")
+	makeFolders(t, version)
+	writeTestFile(t, filepath.Join(version, "php.exe"), "8.5.12")
+
+	// A web server that runs PHP inside itself loads the DLL of PHP and runs
+	// no php.exe.
+	release := platformtest.LoadDLL(t, filepath.Join(version, "php8ts.dll"))
+
+	aside := mustSetAside(t, h, "8.5")
+	if aside.Remove() {
+		t.Fatalf("Remove() of %s while a program uses its php8ts.dll = true, want it kept", aside.Path())
+	}
+
+	assertLeftOnce(t, &log, aside.Path())
+
+	// The next command cleans up first, and the same program still runs.
+	inUse, err := h.Clean()
+	if diff := cmp.Diff([]string{aside.Path()}, inUse); err != nil || diff != "" {
+		t.Errorf("Clean() while a program uses php8ts.dll error = %v, folders in use (-want +got):\n%s", err, diff)
+	}
+
+	if paths := log.paths(); !slices.Equal(paths, []string{aside.Path(), aside.Path()}) {
+		t.Errorf("Remove() and then Clean() told Left of %q, want %s from each", paths, aside.Path())
+	}
+
+	release()
+
+	if inUse, err := h.Clean(); err != nil || len(inUse) != 0 {
+		t.Errorf("Clean() once the program let php8ts.dll go = %q, %v, want no folder in use and no error", inUse, err)
+	}
+
+	assertEntries(t, h.VersionsDir())
+}
+
+// assertLeftOnce fails unless log heard once of the folder at path, with
+// the error by which Windows refused to delete a file of it.
+func assertLeftOnce(t *testing.T, log *leftLog, path string) {
+	t.Helper()
+
+	if len(log.calls) != 1 || log.calls[0].path != path || !platform.IsBusy(log.calls[0].reason) {
+		t.Errorf("Remove() told Left %+v, want one call for %s with the refusal of Windows", log.calls, path)
+	}
 }
 
 // TestHome_HelperProcess is no test on its own: the Windows tests start the

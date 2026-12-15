@@ -68,6 +68,11 @@ type machine struct {
 	// uninstallKey is the registry key that stands for the list of
 	// installed programs of the run, where WinGet lists its packages.
 	uninstallKey string
+
+	// phpWait is how long the PHP that a command starts for itself may take,
+	// or 0 for the default of phpv: a test with a PHP that never ends sets
+	// it to a few milliseconds.
+	phpWait time.Duration
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -215,6 +220,7 @@ func (m machine) run(args ...string) run {
 		VCRuntimeURLs:   []string{windows.url},
 		Download:        download.Options{Backoff: time.Millisecond},
 		BusyWait:        busyWait,
+		PHPWait:         m.phpWait,
 	}
 
 	if m.typed != nil {

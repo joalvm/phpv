@@ -51,6 +51,10 @@ func (s *Service) regenerate(ctx context.Context, versions []build, edited edite
 		}
 	}
 
+	if err := checkReadOnly(edited.changedPaths(), versions); err != nil {
+		return ApplyResult{}, err
+	}
+
 	staged, err := s.stage(ctx, versions, edited)
 	if err != nil {
 		return ApplyResult{}, err

@@ -22,7 +22,8 @@ type Streams struct {
 // as it does when a user runs it from a shell. A stream of streams that is
 // an *os.File reaches PHP as that file, so PHP sees the terminal; any other
 // stream is copied. It returns the exit code of PHP, whatever it is. The
-// error is for a PHP that cannot start, or that ctx stopped.
+// error is for a PHP that cannot start, or that ctx stopped. It has no wait:
+// Composer runs for as long as its command takes.
 func (p PHP) Attach(ctx context.Context, args []string, streams Streams) (int, error) {
 	cmd := exec.CommandContext(ctx, p.exe, args...)
 	cmd.Env = p.environ()

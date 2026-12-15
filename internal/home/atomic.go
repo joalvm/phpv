@@ -14,8 +14,14 @@ import (
 // content or the new one, never half of either. It writes a temporary file
 // in the folder of path, syncs it to disk, and renames it over path. On any
 // failure it removes the temporary file, path keeps what it held, and the
-// error names path. The folder of path must exist.
+// error names path. A path that is read-only is a *ReadOnlyError, before any
+// write: Windows would refuse the rename as a busy file. The folder of path
+// must exist.
 func WriteFile(path string, data []byte) error {
+	if IsReadOnly(path) {
+		return fmt.Errorf("write %s: %w", path, &ReadOnlyError{Path: path})
+	}
+
 	temp := filepath.Join(filepath.Dir(path), ".tmp-"+filepath.Base(path)+"-"+rand.Text())
 
 	if err := writeTemp(temp, data); err != nil {

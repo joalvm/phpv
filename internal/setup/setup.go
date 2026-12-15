@@ -9,6 +9,7 @@ package setup
 
 import (
 	"context"
+	"time"
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/home"
@@ -20,7 +21,8 @@ const homeVariable = "PHPV_HOME"
 
 // Options is what a Service takes from the process that runs phpv. A
 // Service refuses to run, before it writes anything, without every field
-// but Version, so a test that forgets one never reaches the real registry.
+// but Version and PHPWait, so a test that forgets one never reaches the
+// real registry.
 type Options struct {
 	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds
 	// the user environment: platform.UserEnvironmentKey in production, a
@@ -46,6 +48,10 @@ type Options struct {
 	// Getenv reads the environment of the running process, whose PATH finds
 	// the other PHPs.
 	Getenv func(string) string
+
+	// PHPWait is how long a run of PHP may take when a migration checks a
+	// new php.ini. Zero means the default of phpexec.
+	PHPWait time.Duration
 }
 
 // Service runs the steps of phpv setup in one phpv folder.

@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/home"
@@ -210,4 +211,40 @@ func TestUse_AnUnreadablePatchIsEmpty(t *testing.T) {
 	}
 
 	assertCurrent(t, h, "8.5")
+}
+
+func TestUse_AVolumeWithoutJunctionsLeavesCurrentWhereItWas(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+	activate(t, h, "8.4")
+
+	_, err := New(h, Options{ProductVersion: readPatch, CheckJunctionVolume: refusingVolume}).use(t.Context(), "8.5")
+	if unsupported, ok := errors.AsType[*platform.JunctionUnsupportedError](err); !ok || unsupported.Folder != h.Root() {
+		t.Errorf("use(8.5) error = %v, want a *platform.JunctionUnsupportedError for %s", err, h.Root())
+	}
+
+	assertCurrent(t, h, "8.4")
+}
+
+func TestUse_ChecksTheVolumeOfThePhpvFolder(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.5": "8.5.13"})
+
+	var checked []string
+
+	service := New(h, Options{ProductVersion: readPatch, CheckJunctionVolume: func(dir string) error {
+		checked = append(checked, dir)
+
+		return nil
+	}})
+
+	if _, err := service.use(t.Context(), "8.5"); err != nil {
+		t.Fatalf("use(8.5) error = %v", err)
+	}
+
+	if want := []string{h.Root()}; !slices.Equal(checked, want) {
+		t.Errorf("use(8.5) checked the volumes of %q, want %q", checked, want)
+	}
 }

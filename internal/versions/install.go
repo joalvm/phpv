@@ -84,7 +84,10 @@ type notice struct {
 
 // install installs the latest patch of minor, as phpv install, steps 1
 // to 5 and 7, says, with the lock of the phpv folder held all along, after
-// it cleans what earlier runs left. It calls downloading with the URL of
+// it cleans what earlier runs left. Before it takes the lock or asks a
+// source for anything, it returns the *platform.JunctionUnsupportedError of
+// a phpv folder on a volume that cannot hold junctions, whatever the
+// version and the state of current. It calls downloading with the URL of
 // the build before it downloads it, and stops on its error. When the
 // VC++ runtime that the staged build needs is missing, it calls offer
 // before anything starts the build, and returns a *vcRuntimeError when the
@@ -94,6 +97,10 @@ type notice struct {
 func (s *Service) install(ctx context.Context, minor string, downloading announcer, offer runtimeOffer) (result installResult, err error) {
 	dir, err := s.home.VersionPath(minor)
 	if err != nil {
+		return installResult{}, err
+	}
+
+	if err := s.checkVolume(s.home.Root()); err != nil {
 		return installResult{}, err
 	}
 
@@ -228,7 +235,8 @@ func (s *Service) stage(ctx context.Context, minor string, build phpbuild.Build,
 // *phpbuild.ChecksumSourceError, before any download. The zip comes from
 // the first source of the build that gives it whole, as Download sources
 // says. A download that fails everywhere is a *downloadError of the
-// build, which wraps a *download.SourcesError.
+// build, which wraps a *download.SourcesError. A zip that unpacks to more
+// than the bound of the Service is a *buildTooLargeError.
 func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild.Build, downloading announcer) error {
 	build, err := phpbuild.ArchivedChecksum(ctx, s.client, build)
 	if err != nil {
@@ -248,7 +256,13 @@ func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild
 		return &downloadError{url: build.URL, err: err}
 	}
 
-	if err := unzip(staging.ZipPath(), staging.Dir()); err != nil {
+	if err := unzip(staging.ZipPath(), staging.Dir(), s.maxBuildSize); err != nil {
+		// The zip in versions goes away with the staging folder, so the error
+		// names the file that the PHP project publishes.
+		if tooLarge, ok := errors.AsType[*buildTooLargeError](err); ok {
+			tooLarge.zip = build.File
+		}
+
 		return err
 	}
 

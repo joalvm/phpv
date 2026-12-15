@@ -10,10 +10,11 @@ import (
 	"time"
 )
 
-// get sends a GET of address and hands the body to consume, again after
-// a failure that a retry may fix, waiting a backoff that doubles each
-// time. consume names address in its errors.
-func (c *Client) get(ctx context.Context, address string, consume func(io.Reader) error) error {
+// get sends a GET of address and hands the body to consume, with its
+// Content-Length, -1 when the response has none, again after a failure
+// that a retry may fix, waiting a backoff that doubles each time. consume
+// names address in its errors.
+func (c *Client) get(ctx context.Context, address string, consume func(body io.Reader, size int64) error) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return fmt.Errorf("get %s: %w", address, err)
@@ -43,7 +44,7 @@ func (c *Client) get(ctx context.Context, address string, consume func(io.Reader
 // whether a retry may fix its failure: a failure of the network or of
 // the server may pass, one of consume or of the caller's context does
 // not.
-func (c *Client) attempt(req *http.Request, address string, consume func(io.Reader) error) (retry bool, err error) {
+func (c *Client) attempt(req *http.Request, address string, consume func(io.Reader, int64) error) (retry bool, err error) {
 	ctx, cancel := context.WithCancelCause(req.Context())
 	defer cancel(nil)
 
@@ -61,7 +62,7 @@ func (c *Client) attempt(req *http.Request, address string, consume func(io.Read
 	body := watch(resp.Body, c.silenceTimeout, cancel)
 	defer body.timer.Stop()
 
-	if err := consume(body); err != nil {
+	if err := consume(body, resp.ContentLength); err != nil {
 		return req.Context().Err() == nil && body.failed, err
 	}
 

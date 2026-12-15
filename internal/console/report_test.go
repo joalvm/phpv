@@ -369,3 +369,74 @@ func TestDescribe_SaysWhatReportPrintsForTheSameError(t *testing.T) {
 		t.Errorf("Report(%v) printed %q, want the line of Describe, %q", err, got.stderr, want)
 	}
 }
+
+func TestDiagnose_GivesTheCodeTheMessageAndTheHint(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		texts       fakeTranslator
+		err         error
+		wantCode    string
+		wantMessage string
+		wantHint    string
+	}{
+		{
+			name:        "sentinel_through_wrapping",
+			texts:       english(),
+			err:         fmt.Errorf("use 8.4: %w", errNotInstalled),
+			wantCode:    "not_installed",
+			wantMessage: "PHP 8.4 is not installed",
+			wantHint:    "Run phpv install 8.4",
+		},
+		{
+			name:        "typed_fields_in_spanish",
+			texts:       spanish(),
+			err:         &activeError{Version: "8.5"},
+			wantCode:    "version_active",
+			wantMessage: "PHP 8.5 es la versión activa",
+			wantHint:    "Cambia antes a otra versión",
+		},
+		{
+			name:        "a_user_error_in_the_chain_wins_over_the_table",
+			texts:       english(),
+			err:         fmt.Errorf("check: %w", usageError()),
+			wantCode:    "usage",
+			wantMessage: "unknown flag --bogus",
+			wantHint:    "Run phpv --help",
+		},
+		{
+			name:        "unmapped_is_unexpected",
+			texts:       english(),
+			err:         errors.New("disk on fire"),
+			wantCode:    CodeUnexpected,
+			wantMessage: "something unexpected happened",
+			wantHint:    "Report it",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			code, message, hint := New(Options{Translator: tc.texts}).Diagnose(tc.err, testTable())
+			if code != tc.wantCode || message != tc.wantMessage || hint != tc.wantHint {
+				t.Errorf("Diagnose(%v) = %q, %q, %q, want %q, %q, %q", tc.err, code, message, hint, tc.wantCode, tc.wantMessage, tc.wantHint)
+			}
+		})
+	}
+}
+
+func TestDiagnose_SaysWhatReportPrintsInJSONForTheSameError(t *testing.T) {
+	t.Parallel()
+
+	err := fmt.Errorf("use 8.4: %w", errNotInstalled)
+	code, message, hint := New(Options{Translator: english()}).Diagnose(err, testTable())
+
+	got := runReport(t, Options{Translator: english(), JSON: true}, err)
+	want := fmt.Sprintf("{\n  \"error\": {\n    \"code\": %q,\n    \"message\": %q,\n    \"hint\": %q\n  }\n}\n", code, message, hint)
+
+	if got.stdout != want {
+		t.Errorf("Report(%v) in JSON printed %q, want the document of Diagnose, %q", err, got.stdout, want)
+	}
+}

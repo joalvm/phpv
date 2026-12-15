@@ -25,6 +25,7 @@ func setupService(deps Deps, out *console.Console) func() (*setup.Service, error
 			Version:    deps.version(),
 			Composer:   composer.New(h, newClient(deps), deps.ComposerURL),
 			Getenv:     deps.Getenv,
+			PHPWait:    deps.PHPWait,
 		}), nil
 	}
 }

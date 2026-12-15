@@ -71,3 +71,35 @@ func fill(file *os.File, body io.Reader) (sum string, err error) {
 
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
+
+// cappedBody reads a body of at most bound bytes. The first byte past the
+// bound fails the read with a *SizeError, and no byte past it comes out.
+type cappedBody struct {
+	body  io.Reader
+	url   string
+	bound int64
+
+	// left is how many bytes may still come out.
+	left int64
+}
+
+// Read reads the body. It asks for one byte more than may come out, so a
+// body that has more than the bound is seen, and one of exactly the bound
+// is not an error.
+func (b *cappedBody) Read(p []byte) (int, error) {
+	if int64(len(p)) > b.left+1 {
+		p = p[:b.left+1]
+	}
+
+	n, err := b.body.Read(p)
+	if int64(n) > b.left {
+		n = int(b.left)
+		b.left = 0
+
+		return n, &SizeError{URL: b.url, Bound: b.bound}
+	}
+
+	b.left -= int64(n)
+
+	return n, err
+}

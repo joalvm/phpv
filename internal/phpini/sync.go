@@ -125,7 +125,8 @@ func (s *Service) syncWriting(ctx context.Context, req SyncRequest, enable []str
 // without a version and without writing a thing, not even the first global
 // layer. It stops where setExtensions stops: a php.ini that someone edited
 // by hand is an *EditedError, unless req.Force, when the change has a name
-// to turn on.
+// to turn on, and a layer file or a php.ini that is read-only is a
+// *home.ReadOnlyError, even with req.Force.
 func (s *Service) wouldEnable(req ExtensionRequest) (Writing, error) {
 	path, targets, err := s.target(req.Version)
 	if err != nil {
@@ -146,6 +147,12 @@ func (s *Service) wouldEnable(req ExtensionRequest) (Writing, error) {
 
 	if len(edits) > 0 && !req.Force {
 		if err := checkHandEdits(targets); err != nil {
+			return Writing{}, err
+		}
+	}
+
+	if len(edits) > 0 {
+		if err := checkReadOnly([]string{path}, targets); err != nil {
 			return Writing{}, err
 		}
 	}
