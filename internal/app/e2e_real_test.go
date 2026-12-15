@@ -491,6 +491,7 @@ func realPHPVIn(t *testing.T, root, downloadsURL, project string, tweaks ...func
 			Getenv:          func(name string) string { return env[name] },
 			ProductVersion:  platform.ReadProductVersion,
 			CheckVCRuntime:  platform.CheckSystemVCRuntime,
+			HoldFile:        platform.HoldFile,
 			VerifySignature: platform.VerifySignature,
 			RunElevated: func(path string, _ []string) (int, error) {
 				t.Errorf("phpv ran %s as administrator: no real end-to-end test runs the VC++ installer", path)

@@ -36,6 +36,7 @@ func main() {
 		UILanguage:         platform.UserUILanguage(),
 		ProductVersion:     platform.ReadProductVersion,
 		CheckVCRuntime:     platform.CheckSystemVCRuntime,
+		HoldFile:           platform.HoldFile,
 		VerifySignature:    platform.VerifySignature,
 		RunElevated:        platform.RunElevated,
 		UserEnvKey:         platform.UserEnvironmentKey,

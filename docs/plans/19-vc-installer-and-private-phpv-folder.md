@@ -73,7 +73,7 @@ No task adds a Go module.
 
 ## Tasks
 
-### [ ] Task 1: the installer that runs is the file that phpv checked
+### [x] Task 1: the installer that runs is the file that phpv checked
 
 **Goal:** from before its signature check until it ends, no other program can replace the installer of the VC++ runtime.
 

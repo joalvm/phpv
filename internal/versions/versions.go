@@ -9,6 +9,7 @@ package versions
 
 import (
 	"cmp"
+	"io"
 	"time"
 
 	"github.com/joalvm/phpv/internal/composer"
@@ -39,6 +40,10 @@ type Options struct {
 	// switches, as platform.CheckJunctionVolume does. Nil means that
 	// function.
 	CheckJunctionVolume func(dir string) error
+
+	// HoldFile keeps the file at path from being written, deleted or renamed
+	// until the Closer it returns is closed, as platform.HoldFile does.
+	HoldFile func(path string) (io.Closer, error)
 
 	// VerifySignature checks that signer made the valid Authenticode
 	// signature of the file at path, as platform.VerifySignature does.
@@ -85,6 +90,7 @@ type Service struct {
 	productVersion  func(path string) (string, error)
 	checkRuntime    func(phpExe string) (platform.VCRuntime, error)
 	checkVolume     func(dir string) error
+	holdFile        func(path string) (io.Closer, error)
 	verifySignature func(path, signer string) error
 	runElevated     func(path string, args []string) (int, error)
 	client          *download.Client
@@ -108,6 +114,7 @@ func New(h home.Home, opts Options) *Service {
 		productVersion:  opts.ProductVersion,
 		checkRuntime:    opts.CheckVCRuntime,
 		checkVolume:     checkVolume,
+		holdFile:        opts.HoldFile,
 		verifySignature: opts.VerifySignature,
 		runElevated:     opts.RunElevated,
 		client:          opts.Client,

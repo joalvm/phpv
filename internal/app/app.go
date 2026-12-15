@@ -113,6 +113,11 @@ type Deps struct {
 	// a test, its own, so a fake build needs no real runtime.
 	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
 
+	// HoldFile keeps a file from being written, deleted or renamed until
+	// the Closer it returns is closed. cmd/phpv passes platform.HoldFile;
+	// a test, its own.
+	HoldFile func(path string) (io.Closer, error)
+
 	// VerifySignature checks that signer made the valid Authenticode
 	// signature of a file. cmd/phpv passes platform.VerifySignature; a
 	// test, its own.
@@ -294,6 +299,7 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 		return versions.New(h, versions.Options{
 			ProductVersion:  deps.ProductVersion,
 			CheckVCRuntime:  deps.CheckVCRuntime,
+			HoldFile:        deps.HoldFile,
 			VerifySignature: deps.VerifySignature,
 			RunElevated:     deps.RunElevated,
 			Client:          client,

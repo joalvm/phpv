@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -42,8 +43,10 @@ type vcWindows struct {
 	url  string
 	sent *atomic.Int32
 
-	// verified holds each file whose signature was checked, and runs the
-	// path and the arguments of each run of the installer.
+	// held holds each file that phpv held, verified each file whose
+	// signature was checked, and runs the path and the arguments of each run
+	// of the installer.
+	held     []string
 	verified []string
 	runs     [][]string
 }
@@ -71,6 +74,13 @@ func (w *vcWindows) checkVCRuntime(string) (platform.VCRuntime, error) {
 	enough := w.installed.Major == needed.Major && w.installed.Minor >= needed.Minor
 
 	return platform.VCRuntime{Needed: needed, Installed: w.installed, Enough: enough}, nil
+}
+
+// holdFile holds the file for real, as phpv does, and records it.
+func (w *vcWindows) holdFile(path string) (io.Closer, error) {
+	w.held = append(w.held, path)
+
+	return platform.HoldFile(path)
 }
 
 func (w *vcWindows) verifySignature(path, signer string) error {
@@ -143,14 +153,18 @@ func vcWarning(w *vcWindows) string {
 	return "PHP 8.5 does not start without the Visual C++ Redistributable. Install it from " + w.url + ".\n"
 }
 
-// assertInstallerRan fails unless phpv downloaded the installer once,
-// checked its signature, ran it as administrator runs times with the
+// assertInstallerRan fails unless phpv downloaded the installer once, held
+// the file that it checked, ran it as administrator runs times with the
 // flags of an install with no restart, and deleted it.
 func assertInstallerRan(t *testing.T, w *vcWindows, runs int) {
 	t.Helper()
 
 	if w.sent.Load() != 1 || len(w.verified) != 1 {
 		t.Fatalf("phpv downloaded the installer %d times and checked %q, want once", w.sent.Load(), w.verified)
+	}
+
+	if diff := cmp.Diff(w.verified, w.held); diff != "" {
+		t.Errorf("the files that phpv held (-checked +held):\n%s", diff)
 	}
 
 	var want [][]string

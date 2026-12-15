@@ -219,6 +219,7 @@ func (m machine) deps(args []string) app.Deps {
 		Environ:         func() []string { return environOf(env) },
 		ProductVersion:  readPatch,
 		CheckVCRuntime:  windows.checkVCRuntime,
+		HoldFile:        windows.holdFile,
 		VerifySignature: windows.verifySignature,
 		RunElevated:     windows.runElevated,
 		Sources:         fakeSources(m.downloadsURL),
