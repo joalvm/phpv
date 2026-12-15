@@ -50,7 +50,9 @@ func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps, for
 		return errNoTerminal
 	}
 
-	service, err := phpiniService(deps)()
+	out := newConsole(deps, readGlobalFlags(deps.Args), translator)
+
+	service, err := phpiniService(deps, out)()
 	if err != nil {
 		return err
 	}

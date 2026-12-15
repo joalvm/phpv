@@ -143,7 +143,7 @@ contains internal/i18n/locales/en/selfupdate.toml "folder_not_writable_hint"
 contains internal/i18n/locales/es/selfupdate.toml "folder_not_writable_hint"
 ```
 
-### [ ] Task 4: a clean-up leaves what another phpv still needs, and says what it leaves
+### [x] Task 4: a clean-up leaves what another phpv still needs, and says what it leaves
 
 **Goal:** two phpv at once do not undo each other. `phpv self-update` and the launcher copy of `internal/composer/launcher_copy.go` write `.tmp-` files in `bin` without the lock of the phpv folder, and `home.Clean`, which every command that takes the lock runs, removes every `.tmp-` entry of `bin` that no program holds open at that instant: between the write and the rename of the other phpv, its file can go. And today a temporary entry that stays, because it is held, stays without a word.
 
@@ -179,3 +179,5 @@ matches internal/app /Left:/
 ```
 
 ## Debts
+
+- `phpv config --verbose` can write the line of a kept temporary entry on stderr while the screen draws on the terminal; the screen builds its own console for it, and no test draws the screen with an entry kept.

@@ -8,12 +8,12 @@ import (
 // selfupdateService returns what builds the Service of phpv self-update
 // from deps when the command runs. A machine without a phpv folder has no
 // Composer launcher to refresh, so it still updates phpv.
-func selfupdateService(deps Deps) func() (*selfupdate.Service, error) {
+func selfupdateService(deps Deps, out *console.Console) func() (*selfupdate.Service, error) {
 	return func() (*selfupdate.Service, error) {
 		client := newClient(deps)
 
 		// A phpv folder that no variable names has no launcher to refresh.
-		service, _ := composerService(deps)()
+		service, _ := composerService(deps, out)()
 
 		return selfupdate.New(client, selfupdate.Options{
 			Executable:   deps.Executable,

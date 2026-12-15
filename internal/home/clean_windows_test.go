@@ -1,12 +1,17 @@
 package home
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 func TestHome_CleanKeepsASetAsideFolderUntilItsProgramEnds(t *testing.T) {
@@ -181,8 +186,9 @@ func TestHome_CleanSkipsATemporaryEntryThatAnotherProgramHoldsOpen(t *testing.T)
 	}
 }
 
-// holdAll writes each file of held and holds it open, and returns what
-// releases each, by the name that held gives it.
+// holdAll writes each file of held, old enough for Clean to remove it, and
+// holds it open. It returns what releases each, by the name that held gives
+// it.
 func holdAll(t *testing.T, held map[string]string) map[string]func() {
 	t.Helper()
 
@@ -194,9 +200,39 @@ func holdAll(t *testing.T, held map[string]string) map[string]func() {
 		}
 
 		writeTestFile(t, path, "being written")
+		makeOld(t, path, time.Hour)
 
 		releases[name] = holdOpen(t, path)
 	}
 
 	return releases
+}
+
+func TestHome_CleanTellsWhichTemporaryFilesItLeftWhenAnotherProgramHoldsThem(t *testing.T) {
+	t.Parallel()
+
+	var log leftLog
+
+	h := New(t.TempDir(), Options{Left: log.add})
+	held := map[string]string{
+		"config_file":   filepath.Join(h.ConfigDir(), ".tmp-global.toml-K3LQ7A"),
+		"launcher_copy": filepath.Join(h.BinDir(), ".tmp-composer.exe-K3LQ7A"),
+	}
+
+	holdAll(t, held)
+
+	if inUse, err := h.Clean(); err != nil || len(inUse) != 0 {
+		t.Fatalf("Clean() while another program holds temporary files = %q, %v, want no folder in use and no error", inUse, err)
+	}
+
+	want := slices.Sorted(maps.Values(held))
+	if diff := cmp.Diff(want, slices.Sorted(slices.Values(log.paths()))); diff != "" {
+		t.Errorf("paths that Clean told Left (-want +got):\n%s", diff)
+	}
+
+	for _, call := range log.calls {
+		if !platform.IsBusy(call.reason) || !strings.Contains(call.reason.Error(), call.path) {
+			t.Errorf("reason that Clean gave Left for %s = %v, want the busy error of its removal, which names it", call.path, call.reason)
+		}
+	}
 }

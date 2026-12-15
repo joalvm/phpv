@@ -57,17 +57,17 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
 	root.AddCommand(newConfigCommand(translator, deps))
-	root.AddCommand(versions.Commands(translator, out, versionsService(deps))...)
-	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps), deps.Getwd)...)
-	root.AddCommand(composer.Commands(translator, out, composerService(deps))...)
+	root.AddCommand(versions.Commands(translator, out, versionsService(deps, out))...)
+	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps, out), deps.Getwd)...)
+	root.AddCommand(composer.Commands(translator, out, composerService(deps, out))...)
 
 	// phpv setup copies the launcher itself, and says so in its document.
 	// phpv doctor changes nothing, and reports a stale launcher instead.
-	setupCommands := setup.Commands(translator, out, setupService(deps))
+	setupCommands := setup.Commands(translator, out, setupService(deps, out))
 	root.AddCommand(setupCommands...)
 	doctorCommands := doctor.Commands(translator, out, doctorService(deps), errorTable())
 	root.AddCommand(doctorCommands...)
-	root.AddCommand(selfupdate.Commands(translator, out, selfupdateService(deps))...)
+	root.AddCommand(selfupdate.Commands(translator, out, selfupdateService(deps, out))...)
 
 	// The refresh waits for the command that runs, so it comes after what
 	// cobra does before it: the text of a double click ends the run first,
