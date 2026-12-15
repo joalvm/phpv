@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"golang.org/x/sys/windows"
 
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // variableFixture returns a fixture whose phpv folder is the phpv folder of
@@ -105,34 +105,6 @@ func TestInPath_IsOkWhenTheEntryInFullComesBesideTheUnexpandedOne(t *testing.T) 
 	}
 }
 
-// shortPath returns the 8.3 spelling of path, or skips the test when the
-// volume gives its folders no short names.
-func shortPath(t *testing.T, path string) string {
-	t.Helper()
-
-	long, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	size, err := windows.GetShortPathName(long, nil, 0)
-	if err != nil {
-		t.Fatalf("GetShortPathName of %s: %v", path, err)
-	}
-
-	buffer := make([]uint16, size)
-	if _, err := windows.GetShortPathName(long, &buffer[0], size); err != nil {
-		t.Fatalf("GetShortPathName of %s: %v", path, err)
-	}
-
-	short := windows.UTF16ToString(buffer)
-	if short == path {
-		t.Skipf("the volume of %s gives no short name to its folders", path)
-	}
-
-	return short
-}
-
 func TestComposerInPath_CountsAShortNameOfTheBinFolderAsPhpvs(t *testing.T) {
 	t.Parallel()
 
@@ -140,7 +112,7 @@ func TestComposerInPath_CountsAShortNameOfTheBinFolderAsPhpvs(t *testing.T) {
 	f.activate(t, "8.5", "php.exe")
 	writeFiles(t, f.home.BinDir(), "composer.exe")
 
-	bin := shortPath(t, f.home.BinDir())
+	bin := platformtest.ShortPath(t, f.home.BinDir())
 	want := Result{
 		ID: "composer_in_path", Status: StatusOK,
 		Message: Text{Key: "doctor.composer_in_path_ok", Args: []any{filepath.Join(bin, "composer.exe")}},

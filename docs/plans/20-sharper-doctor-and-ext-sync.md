@@ -176,7 +176,7 @@ matches internal/i18n/locales/es/doctor.toml /^php_in_path_pinned_hint = /
 no-match internal/platform/user_env_windows.go /strings\.Split\(raw, ";"\)/
 ```
 
-### [ ] Task 4: `phpv setup` tells phpv's own PHP by its file
+### [x] Task 4: `phpv setup` tells phpv's own PHP by its file
 
 **Goal:** `phpv setup` no longer warns about phpv's own PHP when the `PATH` spells its folder another way.
 

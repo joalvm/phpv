@@ -1,8 +1,8 @@
 package setup
 
 import (
+	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -24,13 +24,26 @@ func (s *Service) otherPHP() []string {
 	return others
 }
 
-// isBelow reports whether path lies inside the folder root, compared as
-// the system compares paths.
+// isBelow reports whether path lies inside the folder root: one of the
+// folders above path is root itself, as the system tells by the file, so
+// any spelling of the folders, like their 8.3 names or their case, finds
+// it. A root or a folder that Windows cannot read is no folder above path.
 func isBelow(root, path string) bool {
-	rel, err := filepath.Rel(root, path)
+	rootInfo, err := os.Stat(root)
 	if err != nil {
 		return false
 	}
 
-	return rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	for dir := filepath.Dir(path); ; {
+		if info, err := os.Stat(dir); err == nil && os.SameFile(rootInfo, info) {
+			return true
+		}
+
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return false
+		}
+
+		dir = parent
+	}
 }

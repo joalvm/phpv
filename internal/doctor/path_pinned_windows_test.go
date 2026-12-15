@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // pinnedFixture returns a fixture with the versions 8.5, the active one, and
@@ -78,8 +80,8 @@ func TestPHPInPath_ReportsTheFolderOfAVersionThatPinsIt(t *testing.T) {
 		},
 		{
 			name: "a_version_by_a_short_name",
-			path: pathOf(shortPath(t, other), f.home.CurrentPath()),
-			want: pinned(filepath.Join(shortPath(t, other), "php.exe")),
+			path: pathOf(platformtest.ShortPath(t, other), f.home.CurrentPath()),
+			want: pinned(filepath.Join(platformtest.ShortPath(t, other), "php.exe")),
 		},
 		{
 			name: "a_foreign_php_first_keeps_its_own_problem",
@@ -115,7 +117,7 @@ func TestPHPInPath_NamesTheFileThatTheTerminalRunsWhenCurrentIsFirst(t *testing.
 		want string
 	}{
 		{name: "current", path: pathOf(current, other), want: filepath.Join(current, "php.exe")},
-		{name: "current_by_a_short_name_of_its_parent", path: pathOf(shortPath(t, current), other), want: filepath.Join(shortPath(t, current), "php.exe")},
+		{name: "current_by_a_short_name_of_its_parent", path: pathOf(platformtest.ShortPath(t, current), other), want: filepath.Join(platformtest.ShortPath(t, current), "php.exe")},
 	}
 
 	for _, tc := range tests {
