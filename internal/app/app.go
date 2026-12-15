@@ -308,19 +308,18 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 		client := newClient(deps)
 
 		return versions.New(h, versions.Options{
-			ProductVersion:  deps.ProductVersion,
-			CheckVCRuntime:  deps.CheckVCRuntime,
-			HoldFile:        deps.HoldFile,
-			VerifySignature: deps.VerifySignature,
-			RunElevated:     deps.RunElevated,
-			Client:          client,
-			Sources:         deps.Sources,
-			VCRuntimeURLs:   deps.VCRuntimeURLs,
-			SearchPath:      deps.Getenv("PATH"),
-			Composer:        composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
-			PHPWait:         deps.PHPWait,
-
+			ProductVersion:   deps.ProductVersion,
+			CheckVCRuntime:   deps.CheckVCRuntime,
+			HoldFile:         deps.HoldFile,
+			VerifySignature:  deps.VerifySignature,
 			OriginalFilename: deps.OriginalFilename,
+			RunElevated:      deps.RunElevated,
+			Client:           client,
+			Sources:          deps.Sources,
+			VCRuntimeURLs:    deps.VCRuntimeURLs,
+			SearchPath:       deps.Getenv("PATH"),
+			Composer:         composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
+			PHPWait:          deps.PHPWait,
 		}), nil
 	}
 }
