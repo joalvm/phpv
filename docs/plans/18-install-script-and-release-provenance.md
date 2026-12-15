@@ -176,7 +176,7 @@ contains .github/workflows/release.yml "subject-checksums: dist/checksums.txt"
 contains .github/workflows/release.yml "attestations: write"
 ```
 
-### [ ] Task 5: a release publishes the tag that was pushed
+### [x] Task 5: a release publishes the tag that was pushed
 
 **Goal:** when the commit of a release also carries another tag, the run that the push of `vX.Y.Z` started publishes `vX.Y.Z`. Today GoReleaser picks the tag from git, and the `before` hook of `.goreleaser.yaml`, `.github/scripts/check-tag.sh`, judges whichever tag that is.
 
