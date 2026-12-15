@@ -92,11 +92,20 @@ func TestHomeAccess_TheCommandsOfTheHintMakeAnOpenFolderPrivate(t *testing.T) {
 				t.Errorf("home_access after the commands of its hint (-want +got):\n%s", diff)
 			}
 
-			access := platformtest.ReadAccess(t, f.home.Root())
-			if _, ok := access.Allowed[platformtest.UserSID(t)]; !ok || !access.Protected || len(access.Allowed) != 3 {
-				t.Errorf("the access list after the commands of the hint = %s, want the user, SYSTEM and Administrators, and nothing from the parent", access.SDDL)
-			}
+			assertPrivate(t, f.home.Root())
 		})
+	}
+}
+
+// assertPrivate fails unless the access list of folder lets in the user and
+// two more accounts, SYSTEM and Administrators, and takes nothing from its
+// parent.
+func assertPrivate(t *testing.T, folder string) {
+	t.Helper()
+
+	access := platformtest.ReadAccess(t, folder)
+	if _, ok := access.Allowed[platformtest.UserSID(t)]; !ok || !access.Protected || len(access.Allowed) != 3 {
+		t.Errorf("the access list of %s = %s, want the user, SYSTEM and Administrators, and nothing from the parent", folder, access.SDDL)
 	}
 }
 
