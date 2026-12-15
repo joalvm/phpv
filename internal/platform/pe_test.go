@@ -202,10 +202,14 @@ func TestPEReaders_RefuseAFileCutInsideAHeader(t *testing.T) {
 	tests := []struct {
 		name string
 		at   func(l peLayout) int
+		// noMachine marks a cut before the machine of the file header, which
+		// is all that ReadArchitecture reads: a cut after it still names the
+		// machine.
+		noMachine bool
 	}{
-		{name: "empty", at: func(peLayout) int { return 0 }},
-		{name: "DOS_header", at: func(peLayout) int { return dosPEOffset }},
-		{name: "PE_signature", at: func(l peLayout) int { return l.signature + 2 }},
+		{name: "empty", at: func(peLayout) int { return 0 }, noMachine: true},
+		{name: "DOS_header", at: func(peLayout) int { return dosPEOffset }, noMachine: true},
+		{name: "PE_signature", at: func(l peLayout) int { return l.signature + 2 }, noMachine: true},
 		{name: "file_header", at: func(l peLayout) int { return l.signature + 14 }},
 		{name: "optional_header", at: func(l peLayout) int { return l.optionalHeader + 50 }},
 		{name: "data_directories", at: func(l peLayout) int { return l.exportEntry + 4 }},
@@ -219,6 +223,10 @@ func TestPEReaders_RefuseAFileCutInsideAHeader(t *testing.T) {
 			path := writeChangedPE(t, func(data []byte, l peLayout) []byte { return data[:tc.at(l)] })
 
 			assertNotRead(t, path)
+
+			if tc.noMachine {
+				assertNotPE(t, path)
+			}
 		})
 	}
 }
@@ -252,7 +260,10 @@ func TestPEReaders_RefuseAFileThatIsNotPE(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			assertNotRead(t, writeChangedPE(t, tc.change))
+			path := writeChangedPE(t, tc.change)
+
+			assertNotRead(t, path)
+			assertNotPE(t, path)
 		})
 	}
 }
@@ -340,6 +351,10 @@ func TestPEReaders_MissingFileMatchesErrNotExist(t *testing.T) {
 	if _, err := ReadExports(path); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("ReadExports(%q) error = %v, want one that matches fs.ErrNotExist", path, err)
 	}
+
+	if _, err := ReadArchitecture(path); !errors.Is(err, fs.ErrNotExist) || errors.Is(err, ErrNotPE) {
+		t.Errorf("ReadArchitecture(%q) error = %v, want one that matches fs.ErrNotExist and not ErrNotPE", path, err)
+	}
 }
 
 // writePE writes the file that file describes in a new temporary folder,
@@ -421,6 +436,17 @@ func readLayout(t *testing.T, data []byte) peLayout {
 	l.firstName = offset(binary.LittleEndian.Uint32(data[l.nameTable:]))
 
 	return l
+}
+
+// assertNotPE fails unless ReadArchitecture says that the file at path is no
+// PE file, and names the path.
+func assertNotPE(t *testing.T, path string) {
+	t.Helper()
+
+	arch, err := ReadArchitecture(path)
+	if !errors.Is(err, ErrNotPE) || !strings.Contains(err.Error(), path) {
+		t.Errorf("ReadArchitecture(%q) = %q, %v, want an ErrNotPE that names the path", path, arch, err)
+	}
 }
 
 // assertNotRead fails unless both ReadLinkerVersion and ReadExports refuse

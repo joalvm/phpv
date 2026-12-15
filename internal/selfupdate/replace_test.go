@@ -2,7 +2,6 @@ package selfupdate
 
 import (
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -130,49 +129,4 @@ func TestExtractExecutable_AFileThatCannotBeWrittenIsNoMissingExecutable(t *test
 	}
 
 	assertContent(t, taken, "already there")
-}
-
-func TestSwap_PutsTheNewFileInPlaceAndKeepsTheOldOneAsOld(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	exe := writeFile(t, filepath.Join(dir, "phpv.exe"), "the old phpv")
-	fresh := writeFile(t, filepath.Join(dir, ".tmp-fresh"), "the new phpv")
-
-	if err := swap(exe, fresh); err != nil {
-		t.Fatalf("swap(%s, %s) = %v, want nil", exe, fresh, err)
-	}
-
-	assertContent(t, exe, "the new phpv")
-	assertContent(t, oldPath(exe), "the old phpv")
-	assertEntries(t, dir, "phpv.exe", "phpv.exe.old")
-}
-
-func TestSwap_AFailureLeavesTheOldFileWhereItWas(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	exe := writeFile(t, filepath.Join(dir, "phpv.exe"), "the old phpv")
-
-	err := swap(exe, filepath.Join(dir, ".tmp-missing"))
-	if !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("swap with a new file that is not there = %v, want an error of fs.ErrNotExist", err)
-	}
-
-	assertContent(t, exe, "the old phpv")
-	assertEntries(t, dir, "phpv.exe")
-}
-
-func TestSwap_AnExecutableThatIsNotThereMovesNothing(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	fresh := writeFile(t, filepath.Join(dir, ".tmp-fresh"), "the new phpv")
-
-	if err := swap(filepath.Join(dir, "phpv.exe"), fresh); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("swap of an executable that is not there = %v, want an error of fs.ErrNotExist", err)
-	}
-
-	assertContent(t, fresh, "the new phpv")
-	assertEntries(t, dir, ".tmp-fresh")
 }

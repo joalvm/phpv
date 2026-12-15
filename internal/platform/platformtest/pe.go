@@ -4,6 +4,7 @@
 package platformtest
 
 import (
+	"cmp"
 	"debug/pe"
 	"encoding/binary"
 	"os"
@@ -50,6 +51,11 @@ type PE struct {
 	Exports []string
 	// PE32 asks for a PE32 file for x86 instead of a PE32+ file for x64.
 	PE32 bool
+	// Machine is the machine of the file header, like
+	// pe.IMAGE_FILE_MACHINE_ARM64. Zero keeps the machine of the format:
+	// x64 for PE32+ and x86 for PE32. The optional header stays the one that
+	// PE32 asks for.
+	Machine uint16
 }
 
 // WritePE writes the file that p describes at path, and stops the test
@@ -118,10 +124,10 @@ func (p PE) headers(sectionSize uint32, exports pe.DataDirectory) []byte {
 // header that go with the format p asks for.
 func (p PE) optionalHeader(sectionSize uint32, exports pe.DataDirectory) (uint16, any) {
 	if p.PE32 {
-		return pe.IMAGE_FILE_MACHINE_I386, p.optionalHeader32(sectionSize, exports)
+		return cmp.Or(p.Machine, pe.IMAGE_FILE_MACHINE_I386), p.optionalHeader32(sectionSize, exports)
 	}
 
-	return pe.IMAGE_FILE_MACHINE_AMD64, p.optionalHeader64(sectionSize, exports)
+	return cmp.Or(p.Machine, pe.IMAGE_FILE_MACHINE_AMD64), p.optionalHeader64(sectionSize, exports)
 }
 
 func (p PE) optionalHeader32(sectionSize uint32, exports pe.DataDirectory) *pe.OptionalHeader32 {

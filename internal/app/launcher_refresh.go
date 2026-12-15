@@ -20,7 +20,7 @@ func refreshLauncher(deps Deps, out *console.Console) {
 		return
 	}
 
-	service, err := composerService(deps)()
+	service, err := composerService(deps, out)()
 	if err != nil {
 		return
 	}

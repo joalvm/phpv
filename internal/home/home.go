@@ -19,6 +19,10 @@ import (
 // stops.
 const defaultLockWait = 10 * time.Second
 
+// defaultTempAge is how old a temporary entry of bin must be before Clean
+// removes it.
+const defaultTempAge = time.Minute
+
 // Home is the folder where phpv keeps everything. app builds it once from
 // the environment and hands it down. Every method derives its paths from
 // the root, so a test points a Home at a temporary folder.
@@ -26,7 +30,9 @@ type Home struct {
 	root           string
 	lockWait       time.Duration
 	busyWait       time.Duration
+	tempAge        time.Duration
 	productVersion func(path string) (string, error)
+	left           func(path string, reason error)
 }
 
 // Options tunes a Home.
@@ -46,6 +52,19 @@ type Options struct {
 	// platform.ReadProductVersion; a test gives one that reads a fake
 	// php.exe.
 	ProductVersion func(path string) (string, error)
+
+	// TempAge is how old a .tmp- entry of bin must be before Clean removes
+	// it: another phpv writes the copy of its launcher and its own new
+	// phpv.exe there without the lock, and renames them into place a moment
+	// later. Zero means one minute; a test sets an age that its files pass
+	// or fail.
+	TempAge time.Duration
+
+	// Left is called by Clean once for each temporary entry it leaves, in
+	// any folder, with its path and the reason: the error of a removal that
+	// Windows denied because another program holds the entry, or a reason
+	// that says the entry of bin is too young. Nil means nobody is told.
+	Left func(path string, reason error)
 }
 
 // New returns the Home at root, an absolute path like the one Resolve
@@ -56,11 +75,18 @@ func New(root string, opts Options) Home {
 		productVersion = platform.ReadProductVersion
 	}
 
+	left := opts.Left
+	if left == nil {
+		left = func(string, error) {}
+	}
+
 	return Home{
 		root:           root,
 		lockWait:       cmp.Or(opts.LockWait, defaultLockWait),
 		busyWait:       cmp.Or(opts.BusyWait, platform.BusyWait),
+		tempAge:        cmp.Or(opts.TempAge, defaultTempAge),
 		productVersion: productVersion,
+		left:           left,
 	}
 }
 

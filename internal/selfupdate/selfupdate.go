@@ -102,6 +102,10 @@ type Result struct {
 	// copy failed; the update is done all the same.
 	launcherErr error
 
+	// leftErr is why a temporary file of the update stays beside phpv.exe,
+	// and nil when none does.
+	leftErr error
+
 	// wingetPackage is the identifier of the WinGet package that installed
 	// phpv, like joalvm.phpv, which the line that names the upgrade holds.
 	wingetPackage string
@@ -109,9 +113,9 @@ type Result struct {
 
 // Run updates the running phpv to the latest release. A phpv that Scoop or
 // WinGet installed is left alone, and so is one that is the newest release. Until
-// the new phpv.exe is in place, a failure leaves the old one where it was
-// and leaves no temporary file. After it, a launcher that cannot be copied
-// does not fail the update: Result says so.
+// the new phpv.exe is in place, a failure leaves the old one where it was.
+// After it, neither a launcher that cannot be copied nor a temporary file
+// that cannot be removed fails the update: Result says so.
 func (s *Service) Run(ctx context.Context) (Result, error) {
 	if !s.complete() {
 		return Result{}, errIncomplete
@@ -139,11 +143,13 @@ func (s *Service) Run(ctx context.Context) (Result, error) {
 		return result, nil
 	}
 
-	if err := s.install(ctx, latest); err != nil {
-		return Result{}, err
+	left, err := s.install(ctx, latest)
+	if err != nil {
+		return Result{leftErr: left}, err
 	}
 
 	result.Updated = true
+	result.leftErr = left
 	s.refreshLauncher(&result)
 
 	return result, nil

@@ -40,6 +40,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *inUseError) console.UserError {
 			return userError("phpv_in_use", []any{e.path})
 		}),
+		console.Typed(func(e *folderNotWritableError) console.UserError {
+			return userError("folder_not_writable", []any{e.folder})
+		}),
 		console.Typed(func(e *downloadError) console.UserError {
 			return userError("download_failed", []any{e.url})
 		}),
@@ -76,6 +79,10 @@ func (c commands) selfUpdate() *cobra.Command {
 			result, err := s.Run(cmd.Context())
 			if result.launcherErr != nil {
 				c.out.Trace("could not copy the new phpv as the Composer launcher: %v", result.launcherErr)
+			}
+
+			if result.leftErr != nil {
+				c.out.Trace("could not remove a temporary file of the update: %v", result.leftErr)
 			}
 
 			if err != nil {

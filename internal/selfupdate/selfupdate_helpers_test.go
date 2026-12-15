@@ -2,11 +2,22 @@ package selfupdate
 
 import (
 	"errors"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
+
+// newPhpv returns the phpv.exe that the zip of a release holds in these
+// tests: a program of this machine, which the update checks before it puts
+// the file in place.
+func newPhpv(t *testing.T) string {
+	t.Helper()
+
+	return selfupdatetest.PhpvExe(t, runtime.GOARCH, "the new phpv")
+}
 
 func asNotARelease(err error) (*notAReleaseError, bool) {
 	return errors.AsType[*notAReleaseError](err)
@@ -59,4 +70,8 @@ func nameOf(text string) string {
 	}
 
 	return name.String()
+}
+
+func errAsFolderNotWritable(err error) (*folderNotWritableError, bool) {
+	return errors.AsType[*folderNotWritableError](err)
 }
