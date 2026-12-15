@@ -127,7 +127,7 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 14.
 - **Status:** `done`
 
-### [ ] 16. Commands that fail well
+### [x] 16. Commands that fail well
 
 - **Delivers:** five failures that today end in a wait without end, a wrong message or lost work.
   - **A PHP that hangs.** Every PHP that phpv starts for itself ends after 30 seconds, with the error `php_timeout`, so a PHP that a debugger holds never keeps the lock.
@@ -137,8 +137,7 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
   - **Size bounds.** A download stops past 512 MiB and the extraction of a build past 2 GiB.
 - **For users:** a command that cannot finish says why and what to do, in seconds, and never hangs or loses what it already did.
 - **Needs:** 15.
-- **Plan:** [16-commands-that-fail-well.md](16-commands-that-fail-well.md)
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [x] 17. A self-update that cannot break phpv
 
