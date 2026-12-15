@@ -1,0 +1,56 @@
+{
+  "checks": [
+    {
+      "id": "php_in_path",
+      "status": "ok",
+      "message": "PHP runs from <root>/current/php.exe",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "composer_in_path",
+      "status": "ok",
+      "message": "Composer runs from <root>/bin/composer.exe",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "launcher",
+      "status": "ok",
+      "message": "The Composer launcher is the one of phpv v0.2.0",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "vc_runtime",
+      "status": "ok",
+      "message": "The Visual C++ Redistributable 14.44 serves every installed PHP",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_read",
+      "status": "ok",
+      "message": "PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "php_ini_edited",
+      "status": "ok",
+      "message": "No php.ini was edited by hand",
+      "hint": "",
+      "items": []
+    },
+    {
+      "id": "project_extensions",
+      "status": "problem",
+      "message": "PHP 8.5 fails to load these extensions of the project: pdo_firebird",
+      "hint": "Run php --version in a terminal to see the lines of PHP that say why, then put that right or turn the extension off with phpv ext disable",
+      "items": [
+        "Warning: PHP Startup: Unable to load dynamic library 'php_pdo_firebird.dll' (tried: ext/php_pdo_firebird.dll (The specified module could not be found), ext/php_php_pdo_firebird.dll.dll (The specified module could not be found)) in Unknown on line 0"
+      ]
+    }
+  ],
+  "problems": 1
+}

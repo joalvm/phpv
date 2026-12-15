@@ -1,0 +1,8 @@
+ok        PHP se ejecuta desde <root>/current/php.exe.
+ok        Composer se ejecuta desde <root>/bin/composer.exe.
+ok        El lanzador de Composer es el de phpv v0.2.0.
+ok        El Visual C++ Redistributable 14.44 sirve a todas las versiones de PHP instaladas.
+ok        PHP lee el php.ini de phpv: <root>/versions/8.5/php.ini.
+ok        Ningún php.ini se editó a mano.
+problema  PHP 8.5 no logra cargar estas extensiones del proyecto: pdo_firebird.
+          Ejecuta php --version en una terminal para ver las líneas de PHP que dicen por qué, y luego corrígelo o desactiva la extensión con phpv ext disable.

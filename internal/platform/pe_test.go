@@ -223,6 +223,7 @@ func TestPEReaders_RefuseAFileCutInsideAHeader(t *testing.T) {
 			path := writeChangedPE(t, func(data []byte, l peLayout) []byte { return data[:tc.at(l)] })
 
 			assertNotRead(t, path)
+			assertReadersSayNotPE(t, path)
 
 			if tc.noMachine {
 				assertNotPE(t, path)
@@ -263,6 +264,7 @@ func TestPEReaders_RefuseAFileThatIsNotPE(t *testing.T) {
 			path := writeChangedPE(t, tc.change)
 
 			assertNotRead(t, path)
+			assertReadersSayNotPE(t, path)
 			assertNotPE(t, path)
 		})
 	}
@@ -446,6 +448,20 @@ func assertNotPE(t *testing.T, path string) {
 	arch, err := ReadArchitecture(path)
 	if !errors.Is(err, ErrNotPE) || !strings.Contains(err.Error(), path) {
 		t.Errorf("ReadArchitecture(%q) = %q, %v, want an ErrNotPE that names the path", path, arch, err)
+	}
+}
+
+// assertReadersSayNotPE fails unless both ReadLinkerVersion and ReadExports
+// report, for the file at path, an error that matches ErrNotPE.
+func assertReadersSayNotPE(t *testing.T, path string) {
+	t.Helper()
+
+	if version, err := ReadLinkerVersion(path); !errors.Is(err, ErrNotPE) {
+		t.Errorf("ReadLinkerVersion(%q) = %v, %v, want an ErrNotPE", path, version, err)
+	}
+
+	if names, err := ReadExports(path); !errors.Is(err, ErrNotPE) {
+		t.Errorf("ReadExports(%q) = %q, %v, want an ErrNotPE", path, names, err)
 	}
 }
 

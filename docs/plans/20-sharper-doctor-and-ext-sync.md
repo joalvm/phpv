@@ -108,7 +108,7 @@ matches internal/i18n/locales/en/doctor.toml /^php_ini_read_cli_hint = /
 matches internal/i18n/locales/es/doctor.toml /^php_ini_read_cli_hint = /
 ```
 
-### [ ] Task 2: `project_extensions` gives PHP's reason for an extension that does not load
+### [x] Task 2: `project_extensions` gives PHP's reason for an extension that does not load
 
 **Goal:** for an extension that is on and whose DLL fails to load, the doctor shows PHP's own line, and no longer says to run `phpv ext sync`.
 

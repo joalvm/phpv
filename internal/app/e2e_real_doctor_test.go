@@ -218,3 +218,50 @@ func assertDoctorLeavesOnlyRedis(t *testing.T, phpv func(args ...string) run) {
 		t.Errorf("project_extensions after phpv ext sync = %+v, want only redis left: the problem %q, with PECL in the hint", got, wantMessage)
 	}
 }
+
+// TestRealPHP_DoctorGivesTheLineOfAnExtensionThatThePHPFailsToLoad does not
+// call t.Parallel, for the reason of the test above.
+func TestRealPHP_DoctorGivesTheLineOfAnExtensionThatThePHPFailsToLoad(t *testing.T) {
+	t.Setenv("PHPRC", "")
+	t.Setenv("PHP_INI_SCAN_DIR", "")
+
+	root := filepath.Join(t.TempDir(), "phpv ñandú")
+	project := t.TempDir()
+
+	manifest := `{"require": {"ext-json": "*", "ext-pdo_firebird": "*", "ext-redis": "*"}}`
+	if err := os.WriteFile(filepath.Join(project, "composer.json"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	phpv := realPHPVIn(t, root, startZipCache(t), project)
+	installReal(t, phpv, root, "8.5", true)
+
+	// phpv refuses to write a php.ini that PHP fails to start with, so the
+	// line goes in by hand. The DLL of pdo_firebird is in ext, and it needs
+	// fbclient.dll, which no build holds.
+	ini := filepath.Join(root, "versions", "8.5", "php.ini")
+	original := readText(t, ini)
+
+	if err := os.WriteFile(ini, []byte(original+"extension=php_pdo_firebird.dll\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got := doctorChecks(t, phpv, 1)["project_extensions"]
+
+	wantMessage := "PHP 8.5 fails to load these extensions of the project: pdo_firebird"
+	if got.Status != "problem" || got.Message != wantMessage || !strings.Contains(got.Hint, "phpv ext disable") || len(got.Items) != 1 ||
+		!strings.Contains(got.Items[0], "Unable to load dynamic library 'php_pdo_firebird.dll'") {
+		t.Errorf("project_extensions with pdo_firebird on and no fbclient.dll = %+v, want the problem %q, with the line of PHP as its only item and phpv ext disable in the hint", got, wantMessage)
+	}
+
+	// With the line gone, the other extensions show: pdo_firebird has its DLL,
+	// and redis has none.
+	if err := os.WriteFile(ini, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	wantAfter := "PHP 8.5 does not load these extensions of the project: pdo_firebird; and it has no DLL for these: redis"
+	if after := doctorChecks(t, phpv, 1)["project_extensions"]; after.Message != wantAfter {
+		t.Errorf("project_extensions with the line of pdo_firebird gone = %+v, want the message %q", after, wantAfter)
+	}
+}

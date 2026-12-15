@@ -122,6 +122,11 @@ project_extensions_ok = "PHP %s carga todas las extensiones que pide el proyecto
 project_extensions_missing = "PHP %s no carga estas extensiones del proyecto: %s"
 project_extensions_sync_hint = "Ejecuta phpv ext sync para activarlas"
 # The first %s is the active minor version, like 8.5, and the second the
+# extensions of the project that are on in a php.ini and that PHP fails to
+# load, like pdo_firebird, separated by commas.
+project_extensions_not_loading = "PHP %s no logra cargar estas extensiones del proyecto: %s"
+project_extensions_not_loading_hint = "Ejecuta php --version en una terminal para ver las líneas de PHP que dicen por qué, y luego corrígelo o desactiva la extensión con phpv ext disable"
+# The first %s is the active minor version, like 8.5, and the second the
 # extensions of the project that it does not load and has no DLL for, like
 # redis, separated by commas.
 project_extensions_pecl = "PHP %s no tiene DLL para estas extensiones del proyecto: %s"

@@ -1,7 +1,9 @@
 package phpini
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -45,17 +47,62 @@ func readDLLs(dir string) (map[string]extensionKind, error) {
 			continue
 		}
 
-		exports, err := platform.ReadExports(filepath.Join(dir, entry.Name()))
+		kind, ok, err := readKind(filepath.Join(dir, entry.Name()))
 		if err != nil {
 			return nil, fmt.Errorf("list the extensions in %s: %w", dir, err)
 		}
 
-		if kind, ok := kindOf(exports); ok {
+		if ok {
 			dlls[name] = kind
 		}
 	}
 
 	return dlls, nil
+}
+
+// HasExtensionDLL reports whether the ext folder extDir holds the DLL of
+// the extension called name, in lowercase, as phpv ext sync finds it: a
+// php_<name>.dll that exports what PHP looks for. A folder that does not
+// exist has none, and neither does a file that is no PE file, which PHP
+// cannot load as an extension either. A DLL whose exports cannot be read is
+// an error.
+func HasExtensionDLL(extDir, name string) (bool, error) {
+	entries, err := os.ReadDir(extDir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("list the extensions in %s: %w", extDir, err)
+	}
+
+	for _, entry := range entries {
+		if found, ok := extensionName(entry.Name()); !ok || found != name || entry.IsDir() {
+			continue
+		}
+
+		_, ok, err := readKind(filepath.Join(extDir, entry.Name()))
+		if err != nil && !errors.Is(err, platform.ErrNotPE) {
+			return false, fmt.Errorf("read the extension %s in %s: %w", name, extDir, err)
+		}
+
+		return ok, nil
+	}
+
+	return false, nil
+}
+
+// readKind returns how php.ini loads the DLL at path, and whether it is an
+// extension at all.
+func readKind(path string) (extensionKind, bool, error) {
+	exports, err := platform.ReadExports(path)
+	if err != nil {
+		return "", false, err
+	}
+
+	kind, ok := kindOf(exports)
+
+	return kind, ok, nil
 }
 
 // extensionName returns the name of the extension that a file called
@@ -69,6 +116,21 @@ func extensionName(file string) (string, bool) {
 	name, ok = strings.CutSuffix(name, ".dll")
 
 	return name, ok && name != ""
+}
+
+// ExtensionOf returns the extension that a library names, as a php.ini
+// writes the value of an extension line, and as PHP prints it in a line that
+// says it could not load it: the name of the extension, like gd, or the name
+// of its DLL, php_gd.dll, in any case. It returns the name in lowercase. A
+// library that is neither, like a path, comes back in lowercase as it is.
+func ExtensionOf(library string) string {
+	library = strings.ToLower(library)
+
+	if name, ok := extensionName(library); ok {
+		return name
+	}
+
+	return library
 }
 
 // dllFileName returns the file name of the DLL of the extension called name,

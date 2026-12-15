@@ -227,7 +227,7 @@ func silentDoctor(t *testing.T) machine {
 }
 
 // withProject writes manifest as the composer.json of the working folder of
-// the machine, and the files of dlls as DLLs of the ext folder of its active
+// the machine, and a DLL for each of dlls in the ext folder of its active
 // version.
 func withProject(t *testing.T, m machine, manifest string, dlls ...string) machine {
 	t.Helper()
@@ -242,9 +242,7 @@ func withProject(t *testing.T, m machine, manifest string, dlls ...string) machi
 	}
 
 	for _, name := range dlls {
-		if err := os.WriteFile(filepath.Join(ext, "php_"+name+".dll"), []byte("a DLL"), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		platformtest.WritePE(t, filepath.Join(ext, "php_"+name+".dll"), platformtest.PE{Exports: []string{"get_module"}})
 	}
 
 	return m
@@ -327,21 +325,22 @@ func noRuntimeDoctor(t *testing.T) machine {
 
 func doctorKinds() map[string]doctorKind {
 	return map[string]doctorKind{
-		"healthy":         {machine: healthyDoctor, code: 0},
-		"troubled":        {machine: troubledDoctor, code: 1},
-		"empty":           {machine: emptyDoctor, code: 0},
-		"fresh":           {machine: freshDoctor, code: 1},
-		"no_runtime":      {machine: noRuntimeDoctor, code: 1},
-		"registry":        {machine: registryDoctor, code: 1},
-		"scanning":        {machine: scanningDoctor, code: 1},
-		"no_ini":          {machine: noIniDoctor, code: 1},
-		"not_starting":    {machine: notStartingDoctor, code: 1},
-		"silent":          {machine: silentDoctor, code: 1},
-		"project_ok":      {machine: loadedProjectDoctor, code: 0},
-		"project_missing": {machine: missingProjectDoctor, code: 1},
-		"project_invalid": {machine: invalidProjectDoctor, code: 1},
-		"stale_launcher":  {machine: staleDoctor, code: 1},
-		"home_open":       {machine: openHomeDoctor, code: 1},
+		"healthy":             {machine: healthyDoctor, code: 0},
+		"troubled":            {machine: troubledDoctor, code: 1},
+		"empty":               {machine: emptyDoctor, code: 0},
+		"fresh":               {machine: freshDoctor, code: 1},
+		"no_runtime":          {machine: noRuntimeDoctor, code: 1},
+		"registry":            {machine: registryDoctor, code: 1},
+		"scanning":            {machine: scanningDoctor, code: 1},
+		"no_ini":              {machine: noIniDoctor, code: 1},
+		"not_starting":        {machine: notStartingDoctor, code: 1},
+		"silent":              {machine: silentDoctor, code: 1},
+		"project_ok":          {machine: loadedProjectDoctor, code: 0},
+		"project_missing":     {machine: missingProjectDoctor, code: 1},
+		"project_not_loading": {machine: notLoadingProjectDoctor, code: 1},
+		"project_invalid":     {machine: invalidProjectDoctor, code: 1},
+		"stale_launcher":      {machine: staleDoctor, code: 1},
+		"home_open":           {machine: openHomeDoctor, code: 1},
 	}
 }
 

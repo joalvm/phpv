@@ -122,6 +122,11 @@ project_extensions_ok = "PHP %s loads every extension that the project asks for"
 project_extensions_missing = "PHP %s does not load these extensions of the project: %s"
 project_extensions_sync_hint = "Run phpv ext sync to turn them on"
 # The first %s is the active minor version, like 8.5, and the second the
+# extensions of the project that are on in a php.ini and that PHP fails to
+# load, like pdo_firebird, separated by commas.
+project_extensions_not_loading = "PHP %s fails to load these extensions of the project: %s"
+project_extensions_not_loading_hint = "Run php --version in a terminal to see the lines of PHP that say why, then put that right or turn the extension off with phpv ext disable"
+# The first %s is the active minor version, like 8.5, and the second the
 # extensions of the project that it does not load and has no DLL for, like
 # redis, separated by commas.
 project_extensions_pecl = "PHP %s has no DLL for these extensions of the project: %s"
