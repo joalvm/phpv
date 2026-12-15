@@ -10,9 +10,11 @@ import (
 	"cmp"
 	"context"
 	"os"
+	"time"
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -55,6 +57,10 @@ type Options struct {
 	// hint of a runtime that is missing or old gives. Empty means Microsoft's
 	// permanent link to the latest one.
 	VCRuntimeURL string
+
+	// PHPWait is how long a run of PHP may take before the check that
+	// started it stops it. Zero means the default of phpexec.
+	PHPWait time.Duration
 }
 
 // Service runs the checks of phpv doctor over one phpv folder.
@@ -92,4 +98,10 @@ func (s *Service) Run(ctx context.Context) Report {
 		s.phpIniEdited(),
 		s.projectExtensions(ctx),
 	}}
+}
+
+// php returns the PHP at exe, which starts from the environment of the run
+// and is stopped after the wait of the Service.
+func (s *Service) php(exe string) phpexec.PHP {
+	return phpexec.NewWithEnviron(exe, s.opts.Environ).WithWait(s.opts.PHPWait)
 }

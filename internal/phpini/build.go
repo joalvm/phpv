@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/joalvm/phpv/internal/phpexec"
 )
@@ -18,6 +19,9 @@ type build struct {
 	minor string
 	// dir is its folder.
 	dir string
+	// wait is how long a run of its PHP may take: zero means the default
+	// of phpexec.
+	wait time.Duration
 }
 
 // iniPath returns the path of the php.ini of b.
@@ -77,7 +81,7 @@ func (b build) stageIni(ctx context.Context, text []byte) (string, error) {
 
 // php returns the PHP of b.
 func (b build) php() phpexec.PHP {
-	return phpexec.New(filepath.Join(b.dir, "php.exe"))
+	return phpexec.New(filepath.Join(b.dir, "php.exe")).WithWait(b.wait)
 }
 
 // settings returns the settings that the PHP of b knows, with the value it

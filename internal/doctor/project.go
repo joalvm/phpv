@@ -95,7 +95,7 @@ func sortMissing(required []string, loaded map[string]bool, extDir string) (turn
 func (s *Service) loadedExtensions(ctx context.Context) (map[string]bool, error) {
 	exe := filepath.Join(s.home.CurrentPath(), "php.exe")
 
-	modules, err := phpexec.NewWithEnviron(exe, s.opts.Environ).LoadedModules(ctx)
+	modules, err := s.php(exe).LoadedModules(ctx)
 	if err != nil {
 		return nil, err
 	}

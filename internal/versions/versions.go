@@ -8,6 +8,8 @@
 package versions
 
 import (
+	"time"
+
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
@@ -55,6 +57,10 @@ type Options struct {
 	// Composer installs and updates the composer.phar that phpv install
 	// offers and phpv update updates.
 	Composer *composer.Service
+
+	// PHPWait is how long a run of PHP that the Service starts may take,
+	// like the check of a new php.ini. Zero means the default of phpexec.
+	PHPWait time.Duration
 }
 
 // Service runs the use cases of the version commands in one phpv folder.
@@ -76,7 +82,7 @@ type Service struct {
 func New(h home.Home, opts Options) *Service {
 	return &Service{
 		home:            h,
-		ini:             phpini.New(h),
+		ini:             phpini.New(h).WithPHPWait(opts.PHPWait),
 		productVersion:  opts.ProductVersion,
 		checkRuntime:    opts.CheckVCRuntime,
 		verifySignature: opts.VerifySignature,

@@ -6,6 +6,8 @@
 package phpini
 
 import (
+	"time"
+
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -17,6 +19,9 @@ type Service struct {
 	home home.Home
 	// editor opens the copy of a layer that Edit gives the user.
 	editor Editor
+	// phpWait is how long a run of PHP that the Service starts may take:
+	// zero means the default of phpexec.
+	phpWait time.Duration
 }
 
 // New returns the Service that works in the phpv folder h. Its text
@@ -30,6 +35,16 @@ func New(h home.Home) *Service {
 func (s *Service) WithEditor(editor Editor) *Service {
 	copied := *s
 	copied.editor = editor
+
+	return &copied
+}
+
+// WithPHPWait returns a Service like s whose runs of PHP, which read the
+// modules and the settings of a version and check a new php.ini, are
+// stopped after wait. Zero means the default of phpexec.
+func (s *Service) WithPHPWait(wait time.Duration) *Service {
+	copied := *s
+	copied.phpWait = wait
 
 	return &copied
 }

@@ -6,11 +6,15 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpexec"
+	"github.com/joalvm/phpv/internal/phpini"
 )
 
 func TestReadGlobalFlags_ReadsYes(t *testing.T) {
@@ -242,4 +246,51 @@ func commandPaths(t *testing.T, translator *i18n.Translator) [][]string {
 	}
 
 	return paths
+}
+
+// matchedRow returns the user error that the first row of the table that
+// matches err builds, and whether one does.
+func matchedRow(err error) (*console.UserError, bool) {
+	for _, row := range errorTable() {
+		if user, ok := row(err); ok {
+			return user, true
+		}
+	}
+
+	return nil, false
+}
+
+func TestErrorTable_APHPThatOutlivedItsWaitIsAPHPTimeoutWhateverWrapsIt(t *testing.T) {
+	t.Parallel()
+
+	timeout := &phpexec.TimeoutError{Exe: `C:\phpv\versions\8.5\php.exe`, Wait: 30 * time.Second}
+
+	tests := []struct {
+		name string
+		err  error
+	}{
+		{name: "alone", err: timeout},
+		{name: "in_a_php_that_did_not_run", err: &phpini.PHPError{Version: "8.5", Err: timeout}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := matchedRow(tc.err)
+			if !ok {
+				t.Fatalf("no row of the error table matches %v", tc.err)
+			}
+
+			want := console.UserError{
+				Code:        "php_timeout",
+				MessageKey:  "app.php_timeout",
+				MessageArgs: []any{timeout.Exe, 30.0},
+				HintKey:     "app.php_timeout_hint",
+			}
+			if diff := cmp.Diff(want, *got); diff != "" {
+				t.Errorf("the row of %v (-want +got):\n%s", tc.err, diff)
+			}
+		})
+	}
 }

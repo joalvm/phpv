@@ -16,6 +16,7 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
+	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/selfupdate"
@@ -86,6 +87,13 @@ type Deps struct {
 	// defaults to, 2 seconds. cmd/phpv leaves it zero; a test sets it in
 	// milliseconds, so a file that stays held does not cost seconds.
 	BusyWait time.Duration
+
+	// PHPWait is how long a run of PHP that a command starts for itself may
+	// take, like the check of a new php.ini, before phpv stops it; zero is
+	// the wait that the phpexec package defaults to, 30 seconds. The PHP of
+	// the Composer launcher has no bound. cmd/phpv leaves it zero; a test
+	// sets it in milliseconds, so a PHP that never ends costs no seconds.
+	PHPWait time.Duration
 
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
@@ -205,6 +213,9 @@ func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 		console.Sentinel(errNoTerminal, console.UserError{Code: "no_terminal", MessageKey: "app.no_terminal", HintKey: "app.no_terminal_hint"}),
+		console.Typed(func(e *phpexec.TimeoutError) console.UserError {
+			return console.UserError{Code: "php_timeout", MessageKey: "app.php_timeout", MessageArgs: []any{e.Exe, e.Wait.Seconds()}, HintKey: "app.php_timeout_hint"}
+		}),
 	}
 
 	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable(), selfupdate.ErrorTable())
@@ -230,7 +241,7 @@ func composerService(deps Deps, out *console.Console) func() (*composer.Service,
 
 		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
-		return composer.New(h, newClient(deps), deps.ComposerURL), nil
+		return composer.New(h, newClient(deps), deps.ComposerURL).WithPHPWait(deps.PHPWait), nil
 	}
 }
 
@@ -248,7 +259,7 @@ func phpiniService(deps Deps, out *console.Console) func() (*phpini.Service, err
 
 		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
-		return phpini.New(h).WithEditor(editor), nil
+		return phpini.New(h).WithEditor(editor).WithPHPWait(deps.PHPWait), nil
 	}
 }
 
@@ -274,7 +285,8 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 			Sources:         deps.Sources,
 			VCRuntimeURLs:   deps.VCRuntimeURLs,
 			SearchPath:      deps.Getenv("PATH"),
-			Composer:        composer.New(h, client, deps.ComposerURL),
+			Composer:        composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
+			PHPWait:         deps.PHPWait,
 		}), nil
 	}
 }

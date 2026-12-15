@@ -182,7 +182,7 @@ func (s *Service) folders(minors []string) ([]build, error) {
 			return nil, err
 		}
 
-		versions = append(versions, build{minor: minor, dir: dir})
+		versions = append(versions, build{minor: minor, dir: dir, wait: s.phpWait})
 	}
 
 	return versions, nil

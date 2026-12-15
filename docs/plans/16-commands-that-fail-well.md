@@ -59,7 +59,7 @@ No task adds a module.
 
 ## Tasks
 
-### [ ] Task 1: a PHP that hangs ends with `php_timeout`
+### [x] Task 1: a PHP that hangs ends with `php_timeout`
 
 **Goal:** no command waits on a PHP that never ends. After the wait, phpv stops that PHP, releases the lock and says which `php.exe` hung.
 
@@ -264,3 +264,5 @@ contains internal/i18n/locales/es/versions.toml "build_too_large_hint"
 ```
 
 ## Debts
+
+- `phpv setup` migrates the php.ini of installed versions through `phpini.New(s.home).Migrate` in `internal/setup/migrate.go`, which keeps the default wait: `Deps.PHPWait` does not reach it.

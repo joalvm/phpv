@@ -3,6 +3,7 @@ package phpexec
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 // StartupError is a php.ini that PHP does not start cleanly with, or a PHP
@@ -37,4 +38,17 @@ func (e *StartupError) Error() string {
 	}
 
 	return fmt.Sprintf("start %s with %s: %s", e.Exe, ini, strings.Join(e.Lines, "; "))
+}
+
+// TimeoutError is a PHP that phpv stopped because it ran past its wait.
+type TimeoutError struct {
+	// Exe is the path of the php.exe that did not end.
+	Exe string
+	// Wait is how long phpv let it run.
+	Wait time.Duration
+}
+
+// Error names the php.exe and the wait.
+func (e *TimeoutError) Error() string {
+	return fmt.Sprintf("run %s: it did not end within %s", e.Exe, e.Wait)
 }

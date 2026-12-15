@@ -8,6 +8,7 @@ package composer
 import (
 	"cmp"
 	"strings"
+	"time"
 
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
@@ -22,6 +23,10 @@ type Service struct {
 	home    home.Home
 	client  *download.Client
 	baseURL string
+
+	// phpWait is how long the run of PHP that reads the version of
+	// composer.phar may take: zero means the default of phpexec.
+	phpWait time.Duration
 }
 
 // New returns the Service of the phpv folder of h, which downloads
@@ -34,6 +39,16 @@ func New(h home.Home, client *download.Client, baseURL string) *Service {
 		client:  client,
 		baseURL: strings.TrimSuffix(cmp.Or(baseURL, DefaultURL), "/"),
 	}
+}
+
+// WithPHPWait returns a Service like s whose run of PHP, the one that asks
+// composer.phar for its version, is stopped after wait. Zero means the
+// default of phpexec. The PHP of the launcher has no bound.
+func (s *Service) WithPHPWait(wait time.Duration) *Service {
+	copied := *s
+	copied.phpWait = wait
+
+	return &copied
 }
 
 // Present reports whether composer.phar is there, so a command that offers
