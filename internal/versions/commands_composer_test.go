@@ -3,6 +3,7 @@ package versions
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,7 +11,6 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/composer/composertest"
-	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
@@ -18,12 +18,6 @@ import (
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
-
-// composerQuestion is what phpv install asks, with the choices of English and
-// the line of the arrow that waits for the answer.
-func composerQuestion() string {
-	return consoletest.Question("Composer is not installed; install it now?", "[yes/no]")
-}
 
 // composerFolder returns a phpv folder where PHP 8.5.13 is installed and
 // active, and a fake getcomposer.org whose stable releases are 2.2.34 and
@@ -51,7 +45,8 @@ func composerOptions(h home.Home, site *composertest.Server) Options {
 		ProductVersion: readPatch,
 		CheckVCRuntime: enoughRuntime,
 		Client:         client,
-		Composer:       composer.New(h, client, site.URL),
+		Composer:       composer.New(h, client, site.URL).WithClock(steppingClock()),
+		Now:            steppingClock(),
 	}
 }
 
@@ -88,37 +83,24 @@ func installedComposer(t *testing.T, h home.Home, version string) {
 	writePhar(t, h, "stdout Composer version "+version+" 2026-12-09 16:36:26\n")
 }
 
-// composerDownloading is the line that tells the download of release.
-func composerDownloading(site *composertest.Server, version string) string {
-	return "Downloading " + site.URL + "/download/" + version + "/composer.phar.\n"
-}
-
 func TestCommands_InstallOffersComposerWhenItsPharIsMissing(t *testing.T) {
 	t.Parallel()
 
-	const installed = "PHP 8.5.13 is already installed. Run phpv update 8.5 to get its latest patch.\n"
-
 	tests := []struct {
-		name       string
-		typed      *string
-		args       []string
-		stdout     string
-		stderr     func(site *composertest.Server) string
-		downloaded bool
+		name  string
+		typed *string
+		args  []string
+
+		// downloaded tells whether Composer is installed after the run, and
+		// asked whether phpv asked.
+		downloaded, asked bool
 	}{
 		{name: "no_terminal_asks_nothing"},
-		{name: "answer_yes", typed: typed("y\n"), stdout: "Installed Composer 2.11.4.\n", downloaded: true,
-			stderr: func(site *composertest.Server) string {
-				return composerQuestion() + composerDownloading(site, "2.11.4")
-			}},
-		{name: "enter_answers_yes", typed: typed("\n"), stdout: "Installed Composer 2.11.4.\n", downloaded: true,
-			stderr: func(site *composertest.Server) string {
-				return composerQuestion() + composerDownloading(site, "2.11.4")
-			}},
-		{name: "answer_no", typed: typed("n\n"), stderr: func(*composertest.Server) string { return composerQuestion() }},
-		{name: "end_of_input", typed: typed(""), stderr: func(*composertest.Server) string { return composerQuestion() + "\n" }},
-		{name: "yes_flag_asks_nothing", args: []string{"--yes"}, stdout: "Installed Composer 2.11.4.\n", downloaded: true,
-			stderr: func(site *composertest.Server) string { return composerDownloading(site, "2.11.4") }},
+		{name: "answer_yes", typed: typed("y\n"), downloaded: true, asked: true},
+		{name: "enter_answers_yes", typed: typed("\n"), downloaded: true, asked: true},
+		{name: "answer_no", typed: typed("n\n"), asked: true},
+		{name: "end_of_input", typed: typed(""), asked: true},
+		{name: "yes_flag_asks_nothing", args: []string{"--yes"}, downloaded: true},
 	}
 
 	for _, tc := range tests {
@@ -126,15 +108,12 @@ func TestCommands_InstallOffersComposerWhenItsPharIsMissing(t *testing.T) {
 			t.Parallel()
 
 			h, site := composerFolder(t)
-			want := commandRun{stdout: installed + tc.stdout}
-
-			if tc.stderr != nil {
-				want.stderr = tc.stderr(site)
-			}
 
 			got := runInTerminal(t, i18n.English, tc.typed, serviceOf(h, composerOptions(h, site)), append([]string{"install", "8.5"}, tc.args...)...)
-			if got != want {
-				t.Errorf("phpv install 8.5 %q = %+v, want %+v", tc.args, got, want)
+
+			installed := strings.Contains(collapsed(got.stdout), "DONE Composer 2.11.4 installed.")
+			if asked := strings.Contains(got.stderr, "Composer is not installed. Install it now? [yes/no]"); got.code != 0 || installed != tc.downloaded || asked != tc.asked {
+				t.Errorf("phpv install 8.5 %q = %+v, want exit 0, Composer installed %v and the question asked %v", tc.args, got, tc.downloaded, tc.asked)
 			}
 
 			if _, err := os.Stat(h.ComposerPharPath()); (err == nil) != tc.downloaded {
@@ -155,36 +134,27 @@ func TestCommands_InstallAsksNothingWhenComposerIsThere(t *testing.T) {
 	writePhar(t, h, "a phar")
 
 	got := runInTerminal(t, i18n.English, typed("y\n"), serviceOf(h, composerOptions(h, site)), "install", "8.5")
-	want := commandRun{stdout: "PHP 8.5.13 is already installed. Run phpv update 8.5 to get its latest patch.\n"}
-
-	if got != want || len(site.Requests()) != 0 {
-		t.Errorf("phpv install 8.5 with composer.phar = %+v, %d requests, want %+v and none", got, len(site.Requests()), want)
+	if got.stderr != "" || got.code != 0 || strings.Contains(got.stdout, "Composer") || len(site.Requests()) != 0 {
+		t.Errorf("phpv install 8.5 with composer.phar = %+v, %d requests, want nothing of Composer and no request", got, len(site.Requests()))
 	}
 }
 
 func TestCommands_InstallOfANewVersionOffersComposerAfterIt(t *testing.T) {
 	t.Parallel()
 
-	h := newFolder(t, nil)
-	site := composertest.NewServer(t, composertest.Release{Version: "2.11.4"})
-	build := fakeBuild(t, "8.5.13", "", commonDLLs())
-	php := phpbuildtest.NewServer(t, build)
+	assertEnglish(t, func(t *testing.T) scene {
+		t.Helper()
 
-	opts := composerOptions(h, site)
-	opts.Sources = phpbuild.Sources{Downloads: php.URL}
+		h := newFolder(t, nil)
+		site := composertest.NewServer(t, composertest.Release{Version: "2.11.4"})
+		php := phpbuildtest.NewServer(t, completeBuild(t))
 
-	got := runCommand(t, i18n.English, serviceOf(h, opts), "install", "8.5", "--yes")
-	want := commandRun{
-		stdout: "Installed PHP 8.5.13 in " + filepath.Join(h.VersionsDir(), "8.5") + ".\n" +
-			"PHP 8.5 is the active version now.\nInstalled Composer 2.11.4.\n",
-		stderr: "Downloading " + php.URL + build.Path() + ".\n" +
-			"PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.\n" +
-			composerDownloading(site, "2.11.4"),
-	}
+		opts := composerOptions(h, site)
+		opts.Sources = phpbuild.Sources{Downloads: php.URL}
+		opts.SearchPath = h.CurrentPath()
 
-	if got != want {
-		t.Errorf("phpv install 8.5 --yes = %+v, want %+v", got, want)
-	}
+		return scene{service: serviceOf(h, opts)}
+	}, "install", "8.5", "--yes")
 }
 
 func TestCommands_InstallSaysWhatItDidWithComposerInSpanish(t *testing.T) {
@@ -193,13 +163,9 @@ func TestCommands_InstallSaysWhatItDidWithComposerInSpanish(t *testing.T) {
 	h, site := composerFolder(t)
 
 	got := runInTerminal(t, "es", typed("s\n"), serviceOf(h, composerOptions(h, site)), "install", "8.5")
-	want := commandRun{
-		stdout: "PHP 8.5.13 ya está instalada. Ejecuta phpv update 8.5 para obtener su último parche.\nComposer 2.11.4 instalado.\n",
-		stderr: consoletest.Question("Composer no está instalado; ¿instalarlo ahora?", "[sí/no]") + "Descargando " + site.URL + "/download/2.11.4/composer.phar.\n",
-	}
-
-	if got != want {
-		t.Errorf("phpv install 8.5 in Spanish = %+v, want %+v", got, want)
+	if line := "LISTO Composer 2.11.4 instalado."; got.code != 0 || !strings.Contains(collapsed(got.stdout), line) ||
+		!strings.Contains(got.stderr, "Composer no está instalado. ¿Instalarlo ahora? [sí/no]") {
+		t.Errorf("phpv install 8.5 in Spanish = %+v, want exit 0, %q on stdout and the question in Spanish", got, line)
 	}
 }
 
@@ -207,21 +173,17 @@ func TestCommands_InstallWarnsOfAComposerItCannotInstallAndExitsZero(t *testing.
 	t.Parallel()
 
 	tests := []struct {
-		name   string
-		fail   func(site *composertest.Server)
-		stderr func(site *composertest.Server) string
+		name    string
+		fail    func(site *composertest.Server)
+		message func(site *composertest.Server) string
 	}{
 		{name: "release_list_down", fail: func(site *composertest.Server) { site.Fail("/versions", composertest.ServerError) },
-			stderr: func(site *composertest.Server) string {
-				return consoletest.Explained("Could not download " + site.URL + "/versions")
-			}},
+			message: func(site *composertest.Server) string { return "Could not download " + site.URL + "/versions." }},
 		{name: "wrong_checksum", fail: func(site *composertest.Server) {
 			site.Fail("/download/2.11.4/composer.phar", composertest.WrongChecksum)
-		},
-			stderr: func(site *composertest.Server) string {
-				return composerDownloading(site, "2.11.4") +
-					consoletest.Explained(site.URL+"/download/2.11.4/composer.phar does not match its SHA-256 checksum")
-			}},
+		}, message: func(site *composertest.Server) string {
+			return site.URL + "/download/2.11.4/composer.phar does not match its SHA-256 checksum."
+		}},
 	}
 
 	for _, tc := range tests {
@@ -231,15 +193,10 @@ func TestCommands_InstallWarnsOfAComposerItCannotInstallAndExitsZero(t *testing.
 			h, site := composerFolder(t)
 			tc.fail(site)
 
-			args := []string{"install", "8.5", "--yes"}
-			got := runCommand(t, i18n.English, serviceOf(h, composerOptions(h, site)), args...)
-			want := commandRun{
-				stdout: "PHP 8.5.13 is already installed. Run phpv update 8.5 to get its latest patch.\n",
-				stderr: tc.stderr(site) + "phpv left Composer as it was. Run phpv composer install to try again.\n",
-			}
-
-			if got != want {
-				t.Errorf("phpv %q with a failed Composer = %+v, want %+v", args, got, want)
+			got := runCommand(t, i18n.English, serviceOf(h, composerOptions(h, site)), "install", "8.5", "--yes")
+			if line := "WARNING " + tc.message(site) + " → Try again with phpv composer install"; got.code != 0 || got.stderr != "" ||
+				!strings.Contains(collapsed(got.stdout), line) {
+				t.Errorf("phpv install 8.5 --yes with a failed Composer = %+v, want exit 0, nothing on stderr and %q on stdout", got, line)
 			}
 
 			if _, err := os.Stat(h.ComposerPharPath()); err == nil {

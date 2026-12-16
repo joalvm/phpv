@@ -31,17 +31,17 @@ func outdatedMachine(t *testing.T) (machine, *phpbuildtest.Server, []phpbuildtes
 func TestUpdate_MovesOneVersionThenEveryVersion(t *testing.T) {
 	t.Parallel()
 
-	m, server, builds := outdatedMachine(t)
+	m, _, _ := outdatedMachine(t)
 
-	assertOutput(t, []string{"update", "8.4"}, m.run("update", "8.4"), run{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\n",
-		stderr: "Downloading " + server.URL + builds[0].Path() + ".\n",
-	})
+	one := m.run("update", "8.4")
+	assertShows(t, []string{"update", "8.4"}, one, 0, "PHP 8.4 8.4.15 → 8.4.16 UPDATED", "DONE 1 update installed.")
 
-	assertOutput(t, []string{"update"}, m.in("es").run("update"), run{
-		stdout: "PHP 8.4 está al día: 8.4.16.\nPHP 8.5 actualizada de 8.5.12 a 8.5.13.\n",
-		stderr: "Descargando " + server.URL + builds[1].Path() + ".\n",
-	})
+	if one.stderr != "" {
+		t.Errorf("phpv update 8.4 printed %q on stderr, want nothing", one.stderr)
+	}
+
+	assertShows(t, []string{"update"}, m.in("es").run("update"), 0,
+		"PHP 8.5 8.5.12 → 8.5.13 ACTUALIZADA", "PHP 8.4 8.4.16 AL DÍA", "LISTO 1 actualización instalada.")
 
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
 	assertJSON(t, m, []string{"update"}, 0, map[string]any{
@@ -99,7 +99,7 @@ func writeLayer(t *testing.T, m machine, minor, text string) {
 func TestUpdate_StopsOnAPHPIniEditedByHandUntilForced(t *testing.T) {
 	t.Parallel()
 
-	m, server, builds := outdatedMachine(t)
+	m, _, _ := outdatedMachine(t)
 	edited := filepath.Join(m.version("8.5"), "php.ini")
 
 	if err := os.WriteFile(edited, []byte("; my own php.ini\n"), 0o600); err != nil {
@@ -115,10 +115,8 @@ func TestUpdate_StopsOnAPHPIniEditedByHandUntilForced(t *testing.T) {
 	// Nothing was downloaded: every version keeps its patch.
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.12\n"))
 
-	assertOutput(t, []string{"update", "--force"}, m.run("update", "--force"), run{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nUpdated PHP 8.5 from 8.5.12 to 8.5.13.\n",
-		stderr: "Downloading " + server.URL + builds[0].Path() + ".\nDownloading " + server.URL + builds[1].Path() + ".\n",
-	})
+	assertShows(t, []string{"update", "--force"}, m.run("update", "--force"), 0,
+		"PHP 8.5 8.5.12 → 8.5.13 UPDATED", "PHP 8.4 8.4.15 → 8.4.16 UPDATED", "DONE 2 updates installed.")
 }
 
 func TestUpdate_ReportsWhatItCannotUpdate(t *testing.T) {
@@ -165,7 +163,7 @@ func TestUpdate_PutsBackTheVersionThatAnInterruptedUpdateSetAside(t *testing.T) 
 	t.Parallel()
 
 	build := fakeBuild(t, "8.5.13", "")
-	m, server := newMachine(t, map[string]string{"8.4": "8.4.16"}).serve(t, build)
+	m, _ := newMachine(t, map[string]string{"8.4": "8.4.16"}).serve(t, build)
 
 	// An update killed between setting 8.5.12 aside and moving the new
 	// build in leaves 8.5 without a folder, and current dangling. An
@@ -181,10 +179,7 @@ func TestUpdate_PutsBackTheVersionThatAnInterruptedUpdateSetAside(t *testing.T) 
 	writePHP(t, filepath.Join(m.root, "versions", ".tmp-8.5"), "8.5.13")
 
 	update := []string{"update", "8.5"}
-	assertOutput(t, update, m.run(update...), run{
-		stdout: "Updated PHP 8.5 from 8.5.12 to 8.5.13.\n",
-		stderr: "Downloading " + server.URL + build.Path() + ".\n",
-	})
+	assertShows(t, update, m.run(update...), 0, "PHP 8.5 8.5.12 → 8.5.13 UPDATED", "DONE 1 update installed.")
 
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
 

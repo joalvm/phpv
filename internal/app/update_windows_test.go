@@ -48,12 +48,10 @@ func TestUpdate_KeepsAVersionThatATerminalHoldsAndEndsWithOne(t *testing.T) {
 	openTerminal(t, m.version("8.5"))
 
 	update := []string{"update"}
-	assertOutput(t, update, m.run(update...), run{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nPHP 8.5 keeps 8.5.12, because a terminal or a program works in " + m.version("8.5") +
-			". Close it, then run phpv update 8.5 again.\n",
-		stderr: "Downloading " + server.URL + builds[0].Path() + ".\nDownloading " + server.URL + builds[1].Path() + ".\n",
-		code:   1,
-	})
+	assertShows(t, update, m.run(update...), 1,
+		"PHP 8.5 8.5.12 KEPT", "PHP 8.4 8.4.15 → 8.4.16 UPDATED",
+		"WARNING PHP 8.5 keeps 8.5.12, because a terminal or a program works in "+m.version("8.5")+".",
+		"→ Close it, then run phpv update 8.5 again", "DONE 1 update installed.")
 
 	assertJSON(t, m, update, 1, map[string]any{
 		"versions": []any{

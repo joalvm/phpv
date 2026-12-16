@@ -84,14 +84,20 @@ func TestInstall_FirstVersionTellsWhereItIsAndBecomesActive(t *testing.T) {
 	t.Parallel()
 
 	build := fakeBuild(t, "8.5.13", "")
-	m, server := newMachine(t, nil).serve(t, build)
+	m, _ := newMachine(t, nil).serve(t, build)
 
 	install := []string{"install", "8.5"}
-	assertOutput(t, install, m.run(install...), run{
-		stdout: "Installed PHP 8.5.13 in " + m.version("8.5") + ".\nPHP 8.5 is the active version now.\n",
-		stderr: "Downloading " + server.URL + build.Path() + ".\n" +
-			"PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.\n",
-	})
+	got := m.run(install...)
+	assertShows(t, install, got, 0,
+		"INFO Installing PHP 8.5.13 for Windows x64.",
+		"Download the zip", "Check its SHA-256", "Write and check php.ini",
+		"WARNING PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.",
+		"DONE PHP 8.5.13 installed.",
+		"DONE PHP 8.5.13 is the active version.")
+
+	if got.stderr != "" {
+		t.Errorf("phpv install 8.5 asked or traced %q on stderr, want nothing: the first version asks nothing", got.stderr)
+	}
 
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
 
@@ -101,7 +107,7 @@ func TestInstall_FirstVersionTellsWhereItIsAndBecomesActive(t *testing.T) {
 	}
 
 	assertJSON(t, m, install, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "source": "", "notices": []any{},
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "activated": false, "active": true, "source": "", "notices": []any{},
 		"vc_runtime": servedRuntime(), "composer": map[string]any{"outcome": "refused", "version": ""},
 	})
 }
@@ -114,8 +120,10 @@ func TestInstall_ASecondVersionLeavesTheActiveOne(t *testing.T) {
 	m.succeed(t, "install", "8.4")
 
 	got := m.run("install", "8.5")
-	if want := "PHP 8.5.13 instalada en " + m.version("8.5") + ".\n"; got.code != 0 || got.stdout != want {
-		t.Errorf("phpv install 8.5 after 8.4 = %+v, want stdout %q", got, want)
+	assertShows(t, []string{"install", "8.5"}, got, 0, "LISTO PHP 8.5.13 instalada.")
+
+	if strings.Contains(got.stdout, "es la versión activa") {
+		t.Errorf("phpv install 8.5 after 8.4 printed %q, want 8.4 to stay the active version", got.stdout)
 	}
 
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.4.16\n"))
@@ -129,10 +137,10 @@ func TestInstall_AnInstalledVersionSaysSoAndBecomesActiveWhenNoneIs(t *testing.T
 	m.downloadsURL = phpbuildtest.NewServer(t).URL + "missing/"
 
 	install := []string{"install", "8.5"}
-	assertOutput(t, install, m.run(install...),
-		printed("PHP 8.5.1 is already installed. Run phpv update 8.5 to get its latest patch.\nPHP 8.5 is the active version now.\n"))
-	assertOutput(t, install, m.in("es").run(install...),
-		printed("PHP 8.5.1 ya está instalada. Ejecuta phpv update 8.5 para obtener su último parche.\n"))
+	assertShows(t, install, m.run(install...), 0,
+		"DONE PHP 8.5.1 is already installed.", "Its newest patch: phpv update 8.5", "DONE PHP 8.5.1 is the active version.")
+	assertShows(t, install, m.in("es").run(install...), 0,
+		"LISTO PHP 8.5.1 ya está instalada.", "Su parche más nuevo: phpv update 8.5")
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.1\n"))
 }
 
@@ -160,13 +168,14 @@ func TestInstall_AFailedDownloadLeavesNothing(t *testing.T) {
 			// The build is not in releases/archives/ yet, its next source, and
 			// the fake servers have no mirror: the error names that last URL.
 			official, archive := server.URL+build.Path(), server.URL+"releases/archives/"+build.File()
-			lines := "Downloading " + official + ".\n" + official + " failed; trying the next source.\nDownloading " + archive + ".\n" +
-				consoletest.ErrorBlock("Could not download "+archive, "phpv tried "+consoletest.Piece(official+", "+archive)+
-					". Check the internet connection, and the proxy in HTTPS_PROXY, then try again")
+			failure := consoletest.ErrorBlock("Could not download "+archive, "phpv tried "+consoletest.Piece(official+", "+archive)+
+				". Check the internet connection, and the proxy in HTTPS_PROXY, then try again")
 
 			got := m.run("install", "8.5")
-			if got.code != 1 || !strings.HasPrefix(got.stderr, lines) {
-				t.Errorf("phpv install 8.5 of a download that fails as %s = %+v, want exit 1 and %q", tc.name, got, lines)
+			assertShows(t, []string{"install", "8.5"}, got, 1, "INFO Installing PHP 8.5.13 for Windows x64.", "WARNING Could not download from "+official+".", "Trying "+archive+".")
+
+			if got.code != 1 || !strings.HasSuffix(got.stderr, failure) || strings.Contains(got.stdout, "DONE") {
+				t.Errorf("phpv install 8.5 of a download that fails as %s = %+v, want exit 1, no DONE and the error %q on stderr", tc.name, got, failure)
 			}
 
 			assertCode(t, m, []string{"install", "8.5"}, "download_failed")
@@ -234,7 +243,7 @@ func TestInstall_TwoAtOnceInstallTheVersionOnce(t *testing.T) {
 			t.Errorf("phpv install 8.5 beside another = %+v, want exit 0", got)
 		}
 
-		if strings.HasPrefix(got.stdout, "Installed PHP 8.5.13") {
+		if strings.Contains(got.stdout, "DONE  PHP 8.5.13 installed.") {
 			installed++
 		}
 	}

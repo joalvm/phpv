@@ -1,0 +1,20 @@
+
+  INFO  Instalando PHP 8.5.13 para Windows x64.
+
+  Descargar el zip ..................................... 2,7 MB en 100 ms LISTO
+  Comprobar su SHA-256 .................................................. LISTO
+  Visual C++ Redistributable ...................................... 14.44 LISTO
+  Escribir y comprobar php.ini ................................... 100 ms LISTO
+
+  AVISO  PHP 8.5 omite intl, que la capa global activa: su compilación no trae
+         php_intl.dll.
+
+  LISTO  PHP 8.5.13 instalada.
+
+  LISTO  PHP 8.5.13 es la versión activa.
+
+  Para todas las terminales, el IDE y Composer.
+--- stderr ---
+
+  ¿Usar PHP 8.5 de ahora en adelante? [sí/no]
+  › 

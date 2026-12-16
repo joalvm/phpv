@@ -14,6 +14,7 @@ import (
 	"io/fs"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/joalvm/phpv/internal/buildinfo"
 	"github.com/joalvm/phpv/internal/composer"
@@ -46,6 +47,10 @@ type Options struct {
 	// the packages it installed: platform.UninstallKey in production, a
 	// throwaway key in tests.
 	UninstallKey string
+
+	// Now is the clock that measures how long the download takes. Nil means
+	// time.Now.
+	Now func() time.Time
 }
 
 // Service runs the update of one phpv.
@@ -56,11 +61,17 @@ type Service struct {
 	releasesURL  string
 	composer     *composer.Service
 	uninstallKey string
+	now          func() time.Time
 }
 
 // New returns the Service that updates the phpv of opts, and downloads
 // through client.
 func New(client *download.Client, opts Options) *Service {
+	now := opts.Now
+	if now == nil {
+		now = time.Now
+	}
+
 	return &Service{
 		client:       client,
 		exe:          opts.Executable,
@@ -68,6 +79,7 @@ func New(client *download.Client, opts Options) *Service {
 		releasesURL:  strings.TrimSuffix(opts.ReleasesURL, "/"),
 		composer:     opts.Composer,
 		uninstallKey: opts.UninstallKey,
+		now:          now,
 	}
 }
 
@@ -109,6 +121,11 @@ type Result struct {
 	// wingetPackage is the identifier of the WinGet package that installed
 	// phpv, like joalvm.phpv, which the line that names the upgrade holds.
 	wingetPackage string
+
+	// size is how many bytes the download of the zip had, and took how long
+	// it took, which the step of the download prints.
+	size int64
+	took time.Duration
 }
 
 // Run updates the running phpv to the latest release. A phpv that Scoop or
@@ -143,12 +160,13 @@ func (s *Service) Run(ctx context.Context) (Result, error) {
 		return result, nil
 	}
 
-	left, err := s.install(ctx, latest)
+	got, left, err := s.install(ctx, latest)
 	if err != nil {
 		return Result{leftErr: left}, err
 	}
 
 	result.Updated = true
+	result.size, result.took = got.size, got.took
 	result.leftErr = left
 	s.refreshLauncher(&result)
 

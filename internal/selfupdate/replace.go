@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"time"
 
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -72,10 +73,10 @@ func extractExecutable(zipPath, dest string, perm fs.FileMode) error {
 // final renames stay on one volume. It creates the zip empty before it asks
 // for it, so a folder where phpv cannot write stops it with no download.
 //
-// Every run removes both files. left is why one of them stays, as when an
-// antivirus holds the zip: it is no failure of an update that is done, so
-// err is nil then.
-func (s *Service) install(ctx context.Context, rel release) (left, err error) {
+// Every run removes both files. got is the size of the zip and the time its
+// download took. left is why one of them stays, as when an antivirus holds
+// the zip: it is no failure of an update that is done, so err is nil then.
+func (s *Service) install(ctx context.Context, rel release) (got downloaded, left, err error) {
 	dir := filepath.Dir(s.exe)
 	zipPath := filepath.Join(dir, ".tmp-"+executableName+"-"+rand.Text()+".zip")
 	freshPath := filepath.Join(dir, ".tmp-"+executableName+"-"+rand.Text())
@@ -83,33 +84,58 @@ func (s *Service) install(ctx context.Context, rel release) (left, err error) {
 	defer func() { left = removeAll(zipPath, freshPath) }()
 
 	if err := createEmpty(zipPath); err != nil {
-		return nil, &folderNotWritableError{folder: dir, err: err}
+		return downloaded{}, nil, &folderNotWritableError{folder: dir, err: err}
 	}
 
 	url := s.releasesURL + "/download/" + rel.version + "/" + rel.zip
+
+	started := s.now()
 	if err := s.client.File(ctx, url, zipPath, rel.sum); err != nil {
-		return nil, &downloadError{url: url, err: err}
+		return downloaded{}, nil, &downloadError{url: url, err: err}
+	}
+
+	got, err = s.measure(zipPath, started)
+	if err != nil {
+		return downloaded{}, nil, err
 	}
 
 	info, err := os.Stat(s.exe)
 	if err != nil {
-		return nil, fmt.Errorf("look for %s: %w", s.exe, err)
+		return downloaded{}, nil, fmt.Errorf("look for %s: %w", s.exe, err)
 	}
 
 	err = extractExecutable(zipPath, freshPath, info.Mode().Perm())
 	if errors.Is(err, errNoExecutable) {
-		return nil, &noReleaseBuildError{arch: runtime.GOARCH}
+		return downloaded{}, nil, &noReleaseBuildError{arch: runtime.GOARCH}
 	}
 
 	if err != nil {
-		return nil, err
+		return downloaded{}, nil, err
 	}
 
 	if err := checkProgram(freshPath); err != nil {
-		return nil, err
+		return downloaded{}, nil, err
 	}
 
-	return nil, swap(s.exe, freshPath, busyWaits())
+	return got, nil, swap(s.exe, freshPath, busyWaits())
+}
+
+// downloaded is what the download of the zip of a release came to: its size
+// in bytes and how long it took.
+type downloaded struct {
+	size int64
+	took time.Duration
+}
+
+// measure returns the size of the zip at path, whose download began at
+// started.
+func (s *Service) measure(path string, started time.Time) (downloaded, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return downloaded{}, fmt.Errorf("look at the zip %s: %w", path, err)
+	}
+
+	return downloaded{size: info.Size(), took: s.now().Sub(started)}, nil
 }
 
 // createEmpty creates a file at path with nothing in it, and fails when

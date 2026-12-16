@@ -10,19 +10,20 @@ composer_install_long = "phpv composer install downloads the newest stable relea
 composer_update_short = "Update composer.phar to the newest release of its line"
 composer_update_long = "phpv composer update asks the Composer that is installed for its version, and downloads the newest stable release of its line from getcomposer.org when that release is newer, so a Composer 2.2 LTS stays on 2.2. When phpv cannot read the version, it downloads the newest stable release, unless composer.phar is that release already. Without composer.phar, it stops and names phpv composer install."
 
-# %s is the URL of the file of Composer that phpv downloads.
-downloading = "Downloading %s."
-# The first %s is the release installed, like 2.11.4, and the second the
-# path of composer.phar.
-install_done = "Installed Composer %s in %s."
-# %s is the path of the composer.phar that is there.
-install_present = "Composer is already installed in %s. Run phpv composer update to get its newest release."
+# The step of the download of composer.phar, a leader line that ends in DONE.
+step_download = "Download composer.phar"
+# The size of the download, like 3.1 MB, then how long it took, like 410 ms.
+step_download_datum = "%s in %s"
+# %s is the release installed, like 2.11.4.
+install_done = "Composer %s installed."
+install_present = "Composer is already installed."
+install_present_detail = "Its newest release: `phpv composer update`"
 # The first %s is the version that composer.phar was, like 2.10.1, and the
 # second the version it is now.
-update_done = "Updated Composer from %s to %s."
+update_done = "Composer updated from %s to %s."
 # %s is the version that composer.phar is now, over a composer.phar whose
 # version phpv could not read.
-update_replaced = "Replaced composer.phar, whose version phpv could not read, with Composer %s."
+update_replaced = "composer.phar, whose version phpv could not read, is now Composer %s."
 # %s is the version that composer.phar is, the newest of its line.
 up_to_date = "Composer %s is up to date."
 

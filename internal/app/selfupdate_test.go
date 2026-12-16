@@ -103,42 +103,79 @@ func withLauncher(t *testing.T, m machine, version string) string {
 	return launcher
 }
 
+// selfUpdateScenario is a machine where phpv self-update does something, and
+// the lines that it prints in each language, read with collapsed.
+type selfUpdateScenario struct {
+	machine func(t *testing.T) machine
+	english []string
+	spanish []string
+}
+
+// lines returns what phpv self-update prints in lang.
+func (sc selfUpdateScenario) lines(lang string) []string {
+	if lang == "es" {
+		return sc.spanish
+	}
+
+	return sc.english
+}
+
+// selfUpdateScenarios returns the scenarios of TestSelfUpdate_PrintsWhatItDid
+// by name.
+func selfUpdateScenarios() map[string]selfUpdateScenario {
+	return map[string]selfUpdateScenario{
+		"updated": {
+			machine: func(t *testing.T) machine {
+				t.Helper()
+
+				m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
+
+				return m
+			},
+			english: []string{"Download phpv v0.1.1", "DONE phpv updated from v0.1.0 to v0.1.1."},
+			spanish: []string{"Descargar phpv v0.1.1", "LISTO phpv se actualizó de v0.1.0 a v0.1.1."},
+		},
+		"updated_with_a_launcher": {
+			machine: func(t *testing.T) machine {
+				t.Helper()
+
+				m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
+				withLauncher(t, m, "v0.1.0")
+
+				return m
+			},
+			english: []string{"Download phpv v0.1.1", "DONE phpv updated from v0.1.0 to v0.1.1."},
+			spanish: []string{"Descargar phpv v0.1.1", "LISTO phpv se actualizó de v0.1.0 a v0.1.1."},
+		},
+		"newest": {
+			machine: func(t *testing.T) machine {
+				t.Helper()
+
+				m, _, _ := releaseMachine(t, "v0.1.1", "v0.1.1")
+
+				return m
+			},
+			english: []string{"DONE phpv v0.1.1 is the newest release."},
+			spanish: []string{"LISTO phpv v0.1.1 es la versión más reciente."},
+		},
+		"scoop": {
+			machine: func(t *testing.T) machine {
+				t.Helper()
+
+				m, _ := scoopMachine(t)
+
+				return m
+			},
+			english: []string{"INFO phpv was installed with Scoop.", "→ Update it with scoop update phpv"},
+			spanish: []string{"INFO phpv se instaló con Scoop.", "→ Actualízalo con scoop update phpv"},
+		},
+	}
+}
+
 func TestSelfUpdate_PrintsWhatItDid(t *testing.T) {
 	t.Parallel()
 
-	scenarios := map[string]func(t *testing.T) machine{
-		"updated": func(t *testing.T) machine {
-			t.Helper()
-
-			m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
-
-			return m
-		},
-		"updated_with_a_launcher": func(t *testing.T) machine {
-			t.Helper()
-
-			m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
-			withLauncher(t, m, "v0.1.0")
-
-			return m
-		},
-		"newest": func(t *testing.T) machine {
-			t.Helper()
-
-			m, _, _ := releaseMachine(t, "v0.1.1", "v0.1.1")
-
-			return m
-		},
-		"scoop": func(t *testing.T) machine {
-			t.Helper()
-
-			m, _ := scoopMachine(t)
-
-			return m
-		},
-	}
-
-	for name, scenario := range scenarios {
+	for name, scenario := range selfUpdateScenarios() {
 		for _, lang := range []string{"en", "es"} {
 			t.Run(name+"/"+lang, func(t *testing.T) {
 				t.Parallel()
@@ -146,18 +183,14 @@ func TestSelfUpdate_PrintsWhatItDid(t *testing.T) {
 				t.Run("text", func(t *testing.T) {
 					t.Parallel()
 
-					got := scenario(t).in(lang).run("self-update")
-					if got.code != 0 || got.stderr != "" {
-						t.Errorf("phpv self-update = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-					}
-
-					assertGolden(t, got.stdout)
+					got := scenario.machine(t).in(lang).run("self-update")
+					assertShowsWithStderr(t, []string{"self-update"}, got, run{}, scenario.lines(lang)...)
 				})
 
 				t.Run("json", func(t *testing.T) {
 					t.Parallel()
 
-					got := scenario(t).in(lang).run("self-update", "--json")
+					got := scenario.machine(t).in(lang).run("self-update", "--json")
 					if got.code != 0 || got.stderr != "" {
 						t.Errorf("phpv self-update --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 					}
@@ -174,7 +207,7 @@ func TestSelfUpdate_AnUpdateReplacesThePhpvThatRuns(t *testing.T) {
 
 	m, _, exe := releaseMachine(t, "v0.1.0", "v0.1.1")
 
-	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
+	assertShows(t, []string{"self-update"}, m.run("self-update"), 0, "DONE phpv updated from v0.1.0 to v0.1.1.")
 
 	for path, want := range map[string]string{exe: newPhpv(t), exe + ".old": oldPhpv} {
 		if got, err := os.ReadFile(path); err != nil || string(got) != want {
@@ -189,7 +222,7 @@ func TestSelfUpdate_AnUpdateCopiesTheNewPhpvAsTheLauncher(t *testing.T) {
 	m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
 	launcher := withLauncher(t, m, "v0.1.0")
 
-	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
+	assertShows(t, []string{"self-update"}, m.run("self-update"), 0, "DONE phpv updated from v0.1.0 to v0.1.1.")
 	assertLauncherState(t, m, newPhpv(t), "v0.1.1")
 
 	if _, err := os.Stat(launcher + ".old"); !os.IsNotExist(err) {
@@ -202,8 +235,7 @@ func TestSelfUpdate_AScoopInstallMakesNoRequest(t *testing.T) {
 
 	m, server := scoopMachine(t)
 
-	want := "phpv was installed with Scoop. Update it with: scoop update phpv\n"
-	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed(want))
+	assertShows(t, []string{"self-update"}, m.run("self-update"), 0, "INFO phpv was installed with Scoop.", "→ Update it with scoop update phpv")
 
 	if requests := server.Requests(); len(requests) != 0 {
 		t.Errorf("phpv self-update on a Scoop install made the server get %v, want no request", requests)
@@ -377,7 +409,7 @@ func TestSelfUpdate_APhpvFolderIsNoNeed(t *testing.T) {
 	m, _, exe := releaseMachine(t, "v0.1.0", "v0.1.1")
 	m = m.withEnv("PHPV_HOME", "")
 
-	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
+	assertShows(t, []string{"self-update"}, m.run("self-update"), 0, "DONE phpv updated from v0.1.0 to v0.1.1.")
 
 	if got, err := os.ReadFile(exe); err != nil || string(got) != newPhpv(t) {
 		t.Errorf("phpv.exe holds %q, %v after the update, want %q", got, err, newPhpv(t))

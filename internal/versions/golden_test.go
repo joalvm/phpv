@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
-	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -27,25 +27,10 @@ type scene struct {
 	// names maps what the output holds and changes with each run, like a
 	// temporary folder, to the text that a golden file holds in its place.
 	names map[string]string
-}
 
-// look is how a command shows in the terminal: in a language, with or
-// without color.
-type look struct {
-	name  string
-	lang  i18n.Lang
-	color bool
-}
-
-// looks returns the three looks that a golden test reads: English with and
-// without color, and Spanish without it. The color of a tone does not depend
-// on the language.
-func looks() []look {
-	return []look{
-		{name: "english", lang: i18n.English},
-		{name: "english_color", lang: i18n.English, color: true},
-		{name: "spanish", lang: "es"},
-	}
+	// typed is what the user types at the questions: nil when stdin is no
+	// terminal, so phpv asks nothing.
+	typed *string
 }
 
 // serverAddress matches the address of a fake server, whose port changes with
@@ -61,16 +46,34 @@ func serverAddress() *regexp.Regexp {
 func assertLooks(t *testing.T, setup func(t *testing.T) scene, args ...string) {
 	t.Helper()
 
-	for _, l := range looks() {
-		t.Run(l.name, func(t *testing.T) {
-			t.Parallel()
+	assertIn(t, consoletest.Looks(), setup, args...)
+}
 
-			machine := setup(t)
-			got := execute(t, l.lang, console.Options{Color: l.color, StderrColor: l.color}, machine.service, args...)
+// assertEnglish is assertLooks for English without color alone, which is
+// what a test reads when the case differs from the others in what it prints
+// and not in how.
+func assertEnglish(t *testing.T, setup func(t *testing.T) scene, args ...string) {
+	t.Helper()
 
-			assertGolden(t, printed(got, machine.names))
-		})
-	}
+	assertIn(t, consoletest.Looks()[:1], setup, args...)
+}
+
+// assertIn is assertLooks over the looks that it gets.
+func assertIn(t *testing.T, in []consoletest.Look, setup func(t *testing.T) scene, args ...string) {
+	t.Helper()
+
+	consoletest.EachLook(t, in, func(t *testing.T, l consoletest.Look) string {
+		t.Helper()
+
+		machine := setup(t)
+		opts := console.Options{Color: l.Color, StderrColor: l.Color}
+
+		if machine.typed != nil {
+			opts.Stdin, opts.StdinIsTerminal, opts.StderrIsTerminal = strings.NewReader(*machine.typed), true, true
+		}
+
+		return printed(execute(t, l.Lang, opts, machine.service, args...), machine.names)
+	})
 }
 
 // printed returns what a run printed as a golden file holds it, with names
@@ -94,34 +97,6 @@ func printed(got commandRun, names map[string]string) string {
 	}
 
 	return result
-}
-
-// assertGolden compares got with testdata/<TestName>.golden, or rewrites the
-// file when the tests run with -update. A subtest has its file in a folder
-// that its test names.
-func assertGolden(t *testing.T, got string) {
-	t.Helper()
-
-	name := filepath.Join("testdata", filepath.FromSlash(t.Name())+".golden")
-
-	if flag.Lookup("update").Value.String() == "true" {
-		if err := os.MkdirAll(filepath.Dir(name), 0o750); err != nil {
-			t.Fatalf("create the folder of %s: %v", name, err)
-		}
-
-		if err := os.WriteFile(name, []byte(got), 0o600); err != nil {
-			t.Fatalf("write %s: %v", name, err)
-		}
-	}
-
-	want, err := os.ReadFile(name)
-	if err != nil {
-		t.Fatalf("read %s: %v", name, err)
-	}
-
-	if got != string(want) {
-		t.Errorf("output differs from %s\ngot:\n%s\nwant:\n%s", name, got, want)
-	}
 }
 
 // withExtensions puts a DLL of each name in the ext folder of minor in the

@@ -85,6 +85,10 @@ type Options struct {
 	// MaxBuildSize bounds what the zip of a build may unpack to, in bytes,
 	// whatever sizes the zip declares. Zero means 2 GiB.
 	MaxBuildSize int64
+
+	// Now is the clock that measures how long a step takes. Nil means
+	// time.Now.
+	Now func() time.Time
 }
 
 // Service runs the use cases of the version commands in one phpv folder.
@@ -104,6 +108,7 @@ type Service struct {
 	searchPath      string
 	composer        *composer.Service
 	maxBuildSize    int64
+	now             func() time.Time
 }
 
 // New returns the Service of the phpv folder of h.
@@ -111,6 +116,11 @@ func New(h home.Home, opts Options) *Service {
 	checkVolume := opts.CheckJunctionVolume
 	if checkVolume == nil {
 		checkVolume = platform.CheckJunctionVolume
+	}
+
+	now := opts.Now
+	if now == nil {
+		now = time.Now
 	}
 
 	return &Service{
@@ -129,6 +139,7 @@ func New(h home.Home, opts Options) *Service {
 		searchPath:      opts.SearchPath,
 		composer:        opts.Composer,
 		maxBuildSize:    cmp.Or(opts.MaxBuildSize, defaultMaxBuildSize),
+		now:             now,
 	}
 }
 

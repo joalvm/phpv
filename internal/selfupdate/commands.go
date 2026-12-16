@@ -89,28 +89,60 @@ func (c commands) selfUpdate() *cobra.Command {
 				return err
 			}
 
-			return c.out.Print(c.text(result), result)
+			return c.report(result)
 		},
 	}
 }
 
-// text returns what phpv self-update tells the user: one line, and after an
-// update that left the launcher of Composer in use, a second line that says
-// the next phpv command copies it.
-func (c commands) text(result Result) string {
+// report prints what phpv self-update did: for a phpv that Scoop or WinGet
+// installed, what they run to update it; for the newest release, that it is
+// that; after an update, the step of the download, a warning when Composer
+// keeps the launcher in use, and DONE with both versions.
+func (c commands) report(result Result) error {
 	switch {
 	case result.Scoop:
-		return c.texts.Text("selfupdate.scoop")
+		return c.managedBy(result, "selfupdate.scoop", "selfupdate.scoop_next")
 	case result.WinGet:
-		return c.texts.Text("selfupdate.winget", result.wingetPackage)
+		return c.managedBy(result, "selfupdate.winget", "selfupdate.winget_next", result.wingetPackage)
 	case !result.Updated:
-		return c.texts.Text("selfupdate.newest", result.Current)
+		if err := c.out.Done("selfupdate.newest", result.Current); err != nil {
+			return err
+		}
+
+		return c.out.Document(result)
 	}
 
-	line := c.texts.Text("selfupdate.updated", result.Current, *result.Latest)
+	if err := c.out.Leader(console.Leader{
+		Label: console.Text{Key: "selfupdate.step_download", Args: []any{*result.Latest}},
+		Datum: []console.Piece{console.Faint("selfupdate.step_download_datum", c.out.Megabytes(result.size), c.out.Elapsed(result.took))},
+		State: console.Done(),
+	}); err != nil {
+		return err
+	}
+
 	if result.launcherLater {
-		line += "\n" + c.texts.Text("selfupdate.launcher_later")
+		if err := c.out.Warning("selfupdate.launcher_later"); err != nil {
+			return err
+		}
 	}
 
-	return line
+	if err := c.out.Done("selfupdate.updated", result.Current, *result.Latest); err != nil {
+		return err
+	}
+
+	return c.out.Document(result)
+}
+
+// managedBy says that a package manager installed phpv, and the command that
+// updates it. args are the arguments of that command.
+func (c commands) managedBy(result Result, message, next string, args ...any) error {
+	if err := c.out.Info(message); err != nil {
+		return err
+	}
+
+	if err := c.out.Next(next, args...); err != nil {
+		return err
+	}
+
+	return c.out.Document(result)
 }

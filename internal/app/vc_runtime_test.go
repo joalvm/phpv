@@ -20,13 +20,13 @@ import (
 // server of vcWindows sends, and the only file vcWindows finds signed.
 const installerContent = "the installer of the VC++ runtime"
 
-// alreadyInstalled is what phpv install 8.5 prints on stdout when 8.5.13
-// is installed and active.
-const alreadyInstalled = "PHP 8.5.13 is already installed. Run phpv update 8.5 to get its latest patch.\n"
+// alreadyInstalled is the line that ends phpv install 8.5 when 8.5.13 is
+// installed and active, read with collapsed.
+const alreadyInstalled = "DONE PHP 8.5.13 is already installed."
 
 // vcMissing is the line of a PHP 8.5 that needs the runtime 14.40 on a
-// Windows that has none.
-const vcMissing = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none.\n"
+// Windows that has none, read with collapsed.
+const vcMissing = "WARNING PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none."
 
 // vcWindows stands in for the VC++ runtime of Windows and its installer,
 // through the system functions of app.Deps: every php.exe needs 14.40,
@@ -162,16 +162,10 @@ func lackingRuntime(t *testing.T, w vcWindows) machine {
 	return m
 }
 
-// downloadingInstaller is the line that announces the download of the
-// installer of w.
-func downloadingInstaller(w *vcWindows) string {
-	return "Downloading " + w.url + ".\n"
-}
-
-// vcWarning is the warning of a PHP 8.5 that does not start, with the
-// link of the installer of w.
-func vcWarning(w *vcWindows) string {
-	return "PHP 8.5 does not start without the Visual C++ Redistributable. Install it from " + w.url + ".\n"
+// vcWarning is the lines of a PHP 8.5 that does not start, with the link of
+// the installer of w, read with collapsed.
+func vcWarning(w *vcWindows) []string {
+	return []string{"WARNING PHP 8.5 does not start without the Visual C++ Redistributable.", "→ Install it from " + w.url}
 }
 
 // assertInstallerRan fails unless phpv downloaded the installer once, held
@@ -202,6 +196,24 @@ func assertInstallerRan(t *testing.T, w *vcWindows, runs int) {
 	}
 }
 
+// keptForRuntime returns the lines of phpv update when no runtime serves the
+// new patch of 8.4 and 8.5: warning, which tells why, then 8.5 and 8.4 kept,
+// and for each version a warning and the way to update it once the runtime
+// is there, read with collapsed.
+func keptForRuntime(w *vcWindows, newest, patch string, warnings ...string) []string {
+	lines := append([]string{}, warnings...)
+
+	lines = append(lines, "PHP 8.5 8.5.12 KEPT", "PHP 8.4 8.4.15 KEPT")
+
+	for _, kept := range [][2]string{{newest, patch}, {"8.4", "8.4.15"}} {
+		lines = append(lines,
+			"WARNING PHP "+kept[0]+" keeps "+kept[1]+", because its new patch needs the Visual C++ Redistributable 14.40 or newer.",
+			"→ Install it from "+w.url+", then run phpv update "+kept[0]+" again")
+	}
+
+	return lines
+}
+
 func TestVCRuntime_EnoughAsksNothing(t *testing.T) {
 	t.Parallel()
 
@@ -209,10 +221,10 @@ func TestVCRuntime_EnoughAsksNothing(t *testing.T) {
 	m.typed = typed("y\n")
 
 	install := []string{"install", "8.5"}
-	assertOutput(t, install, m.run(install...), printed(alreadyInstalled))
+	assertShowsWithStderr(t, install, m.run(install...), run{}, alreadyInstalled)
 
 	assertJSON(t, m, install, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "source": "", "notices": []any{},
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "activated": false, "source": "", "notices": []any{},
 		"vc_runtime": servedRuntime(), "composer": presentComposer(),
 	})
 
@@ -227,19 +239,19 @@ func TestVCRuntime_YesDownloadsChecksAndRunsTheInstaller(t *testing.T) {
 	tests := []struct {
 		name     string
 		exitCode int
-		outcome  func(w *vcWindows) string
+		outcome  func(w *vcWindows) []string
 	}{
-		{name: "installed", exitCode: 0, outcome: func(*vcWindows) string {
-			return "Installed the Visual C++ Redistributable.\n"
+		{name: "installed", exitCode: 0, outcome: func(*vcWindows) []string {
+			return []string{"Visual C++ Redistributable 14.50 INSTALLED"}
 		}},
-		{name: "restart_pending", exitCode: 3010, outcome: func(*vcWindows) string {
-			return "Installed the Visual C++ Redistributable. Restart Windows to finish.\n"
+		{name: "restart_pending", exitCode: 3010, outcome: func(*vcWindows) []string {
+			return []string{"Visual C++ Redistributable 14.50 INSTALLED", "WARNING Restart Windows to finish installing the Visual C++ Redistributable."}
 		}},
-		{name: "newer_present", exitCode: 1638, outcome: func(*vcWindows) string {
-			return "Windows already has a newer Visual C++ Redistributable.\n"
+		{name: "newer_present", exitCode: 1638, outcome: func(*vcWindows) []string {
+			return []string{"WARNING Windows already has a newer Visual C++ Redistributable.", "Visual C++ Redistributable 14.50 DONE"}
 		}},
-		{name: "failed", exitCode: 1, outcome: func(w *vcWindows) string {
-			return "phpv could not install the Visual C++ Redistributable.\n" + vcWarning(w)
+		{name: "failed", exitCode: 1, outcome: func(w *vcWindows) []string {
+			return append([]string{"WARNING phpv could not install the Visual C++ Redistributable."}, vcWarning(w)...)
 		}},
 	}
 
@@ -250,10 +262,8 @@ func TestVCRuntime_YesDownloadsChecksAndRunsTheInstaller(t *testing.T) {
 			m := lackingRuntime(t, vcWindows{exitCode: tc.exitCode})
 
 			install := []string{"install", "8.5", "--yes"}
-			assertOutput(t, install, m.run(install...), run{
-				stdout: alreadyInstalled,
-				stderr: vcMissing + downloadingInstaller(m.windows) + tc.outcome(m.windows),
-			})
+			want := append(append([]string{vcMissing}, tc.outcome(m.windows)...), alreadyInstalled)
+			assertShowsWithStderr(t, install, m.run(install...), run{}, want...)
 
 			assertInstallerRan(t, m.windows, 1)
 		})
@@ -269,7 +279,7 @@ func TestVCRuntime_FirstInstallOffersItAndHoldsTheOutcomeInJSON(t *testing.T) {
 	writePharOf(t, m, "a composer.phar, so that phpv offers no Composer")
 
 	assertJSON(t, m, []string{"install", "8.5", "--yes"}, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "active": true, "source": server.URL + build.Path(),
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "active": true, "activated": true, "source": server.URL + build.Path(),
 		"notices":    []any{map[string]any{"code": "missing_dll", "extension": "intl"}},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.50", "enough": true, "outcome": "restart_pending"},
 		"composer":   presentComposer(),
@@ -285,12 +295,10 @@ func TestVCRuntime_RefusedQuestionPrintsTheWarningAndTheLink(t *testing.T) {
 	m.typed = typed("no\n")
 
 	install := []string{"install", "8.5"}
-	assertOutput(t, install, m.run(install...), run{
-		stdout: "PHP 8.5.13 ya está instalada. Ejecuta phpv update 8.5 para obtener su último parche.\n",
-		stderr: "PHP 8.5 necesita el Visual C++ Redistributable 14.40 o posterior, y Windows no tiene ninguno.\n" +
-			consoletest.Question("¿Instalar ahora el último Visual C++ Redistributable de Microsoft? Windows pide permisos de administrador.", "[sí/no]") +
-			"PHP 8.5 no arranca sin el Visual C++ Redistributable. Instálalo desde " + m.windows.url + ".\n",
-	})
+	asked := consoletest.Question("¿Instalar ahora el último Visual C++ Redistributable de Microsoft? Windows pide permisos de administrador.", "[sí/no]")
+	assertShowsWithStderr(t, install, m.run(install...), run{stderr: asked},
+		"AVISO PHP 8.5 necesita el Visual C++ Redistributable 14.40 o posterior, y Windows no tiene ninguno.",
+		"AVISO PHP 8.5 no arranca sin el Visual C++ Redistributable.", "→ Instálalo desde "+m.windows.url, "LISTO PHP 8.5.13 ya está instalada.")
 
 	if m.windows.sent.Load() != 0 || len(m.windows.runs) != 0 {
 		t.Errorf("phpv install answered no downloaded %d installers and ran %d", m.windows.sent.Load(), len(m.windows.runs))
@@ -303,12 +311,9 @@ func TestVCRuntime_BadSignatureNeverRunsTheInstallerAndDeletesIt(t *testing.T) {
 	m := lackingRuntime(t, vcWindows{unsigned: true})
 
 	install := []string{"install", "8.5", "--yes"}
-	assertOutput(t, install, m.run(install...), run{
-		stdout: alreadyInstalled,
-		stderr: vcMissing + downloadingInstaller(m.windows) +
-			"The installer of the Visual C++ Redistributable is not signed by Microsoft Corporation, so phpv deleted it without running it.\n" +
-			vcWarning(m.windows),
-	})
+	want := append([]string{vcMissing, "WARNING The installer of the Visual C++ Redistributable is not signed by Microsoft Corporation, so phpv deleted it without running it."},
+		vcWarning(m.windows)...)
+	assertShowsWithStderr(t, install, m.run(install...), run{}, append(want, alreadyInstalled)...)
 
 	assertInstallerRan(t, m.windows, 0)
 }
@@ -319,10 +324,10 @@ func TestVCRuntime_WithoutATerminalOrYesNothingIsAskedOrInstalled(t *testing.T) 
 	m := lackingRuntime(t, vcWindows{})
 
 	install := []string{"install", "8.5"}
-	assertOutput(t, install, m.run(install...), run{stdout: alreadyInstalled, stderr: vcMissing + vcWarning(m.windows)})
+	assertShowsWithStderr(t, install, m.run(install...), run{}, append(append([]string{vcMissing}, vcWarning(m.windows)...), alreadyInstalled)...)
 
 	assertJSON(t, m, install, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "source": "", "notices": []any{},
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "activated": false, "source": "", "notices": []any{},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "", "enough": false, "outcome": "refused"},
 		"composer":   presentComposer(),
 	})
@@ -335,16 +340,13 @@ func TestVCRuntime_WithoutATerminalOrYesNothingIsAskedOrInstalled(t *testing.T) 
 func TestVCRuntime_UpdateChecksTheRuntimeOfTheNewPatch(t *testing.T) {
 	t.Parallel()
 
-	m, server, builds := outdatedMachine(t)
+	m, _, _ := outdatedMachine(t)
 	m.windows = newVCWindows(t, vcWindows{})
 
 	update := []string{"update", "8.4", "--yes"}
-	assertOutput(t, update, m.run(update...), run{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\n",
-		stderr: "Downloading " + server.URL + builds[0].Path() + ".\n" +
-			"PHP 8.4 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none.\n" +
-			downloadingInstaller(m.windows) + "Installed the Visual C++ Redistributable.\n",
-	})
+	assertShowsWithStderr(t, update, m.run(update...), run{},
+		"WARNING PHP 8.4 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none.",
+		"Visual C++ Redistributable 14.50 INSTALLED", "PHP 8.4 8.4.15 → 8.4.16 UPDATED", "DONE 1 update installed.")
 
 	assertInstallerRan(t, m.windows, 1)
 }
@@ -353,7 +355,7 @@ func TestVCRuntime_FirstInstallWithoutAnAnswerStopsBeforePHPStartsAndLeavesNothi
 	t.Parallel()
 
 	build := fakeBuild(t, "8.5.13", "")
-	m, server := newMachine(t, nil).serve(t, build)
+	m, _ := newMachine(t, nil).serve(t, build)
 	m.windows = newVCWindows(t, vcWindows{})
 
 	const message = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none"
@@ -361,8 +363,8 @@ func TestVCRuntime_FirstInstallWithoutAnAnswerStopsBeforePHPStartsAndLeavesNothi
 	install := []string{"install", "8.5"}
 	hint := "Install it from " + m.windows.url + ", then run the command again"
 
-	assertOutput(t, install, m.run(install...), failed(1,
-		"Downloading "+server.URL+build.Path()+".\n"+vcMissing+consoletest.ErrorBlock(message, hint)))
+	assertShowsWithStderr(t, install, m.run(install...), run{code: 1, stderr: consoletest.ErrorBlock(message, hint)},
+		"INFO Installing PHP 8.5.13 for Windows x64.", "Download the zip", "Check its SHA-256", vcMissing)
 	assertJSON(t, m, install, 1, errorJSON("vc_runtime_missing", message, hint))
 
 	if _, err := os.Stat(m.version("8.5")); !errors.Is(err, fs.ErrNotExist) {
@@ -379,24 +381,14 @@ func TestVCRuntime_FirstInstallWithoutAnAnswerStopsBeforePHPStartsAndLeavesNothi
 func TestVCRuntime_UpdateKeepsEveryPatchWhenTheRuntimeIsRefusedAndAsksOnce(t *testing.T) {
 	t.Parallel()
 
-	m, server, builds := outdatedMachine(t)
+	m, _, _ := outdatedMachine(t)
 	m.windows = newVCWindows(t, vcWindows{installed: platform.LinkerVersion{Major: 14, Minor: 38}})
 	m.typed = typed("n\n")
 
-	kept := func(minor, patch string) string {
-		return "PHP " + minor + " keeps " + patch + ", because its new patch needs the Visual C++ Redistributable 14.40 or newer. " +
-			"Install it from " + m.windows.url + ", then run phpv update " + minor + " again.\n"
-	}
-
 	update := []string{"update"}
-	assertOutput(t, update, m.run(update...), run{
-		stdout: kept("8.4", "8.4.15") + kept("8.5", "8.5.12"),
-		stderr: "Downloading " + server.URL + builds[0].Path() + ".\n" +
-			"PHP 8.4 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n" +
-			consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]") +
-			"Downloading " + server.URL + builds[1].Path() + ".\n",
-		code: 1,
-	})
+	asked := consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]")
+	assertShowsWithStderr(t, update, m.run(update...), run{code: 1, stderr: asked},
+		keptForRuntime(m.windows, "8.5", "8.5.12", "WARNING PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.")...)
 
 	assertPrintedGolden(t, m.run("list"))
 

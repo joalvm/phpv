@@ -272,7 +272,7 @@ func TestCommands_ListWithoutRemoteAsksNoSupport(t *testing.T) {
 	service := remoteService(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"}, sourcesOf(server))
 
 	got := runCommand(t, i18n.English, service, "list")
-	assertGolden(t, printed(got, nil))
+	consoletest.Golden(t, printed(got, nil))
 
 	if again := runCommand(t, i18n.English, service, "list", "--remote=false"); again != got {
 		t.Errorf("phpv list --remote=false = %+v, want what phpv list prints: %+v", again, got)

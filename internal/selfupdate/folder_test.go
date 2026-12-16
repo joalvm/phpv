@@ -46,7 +46,7 @@ func TestRun_TheNewestReleaseInAFolderThatRefusesANewFileSaysSo(t *testing.T) {
 	got, err := u.run(t)
 
 	want := Result{Current: "v0.1.1", Latest: ptr("v0.1.1")}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload()); err != nil || diff != "" {
 		t.Errorf("Run() with no newer release = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 

@@ -1,11 +1,11 @@
 package versions
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -15,80 +15,82 @@ func typed(text string) *string {
 	return &text
 }
 
+// runtimeScene returns the setup of a golden test of phpv install 8.5, on a
+// phpv folder where PHP 8.5 is installed, and on the Windows w, where a
+// fake Microsoft sends the installer of the VC++ runtime.
+func runtimeScene(w *fakeWindows, typed *string) func(*testing.T) scene {
+	return func(t *testing.T) scene {
+		t.Helper()
+
+		h := newFolder(t, map[string]string{"8.5": "8.5.13"})
+		activate(t, h, "8.5")
+		writePhar(t, h, "a phar, so phpv offers no Composer")
+
+		url, _ := installerServer(t)
+
+		return scene{service: serviceOf(h, w.options(url)), typed: typed}
+	}
+}
+
+func TestCommands_InstallOffersTheVCRuntimeAndSaysWhenWindowsMustRestart(t *testing.T) {
+	t.Parallel()
+
+	// Each look runs on its own Windows, which the installer changes.
+	assertLooks(t, func(t *testing.T) scene {
+		t.Helper()
+
+		return runtimeScene(&fakeWindows{exitCode: 3010}, typed("\n"))(t)
+	}, "install", "8.5")
+}
+
 func TestCommands_InstallOffersTheVCRuntimeThatWindowsLacks(t *testing.T) {
 	t.Parallel()
 
 	const (
-		missing = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none.\n"
-		old     = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n"
+		needs   = "WARNING PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has"
+		without = "WARNING PHP 8.5 does not start without the Visual C++ Redistributable."
 	)
-
-	question := consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]")
-
-	downloading := func(url string) string { return "Downloading " + url + ".\n" }
-	warning := func(url string) string {
-		return "PHP 8.5 does not start without the Visual C++ Redistributable. Install it from " + url + ".\n"
-	}
 
 	tests := []struct {
 		name    string
 		windows fakeWindows
 		typed   *string
-		yes     bool
-		stderr  func(url string) string
-		runs    int
+		args    []string
+
+		// line is a sentence that stdout holds, asked tells whether phpv
+		// asked, and runs counts the runs of the installer.
+		line  string
+		asked bool
+		runs  int
 	}{
-		{name: "no_terminal_asks_nothing", stderr: func(url string) string { return missing + warning(url) }},
-		{name: "answer_no", typed: typed("n\n"), stderr: func(url string) string { return missing + question + warning(url) }},
-		{name: "end_of_input", typed: typed(""), stderr: func(url string) string { return missing + question + "\n" + warning(url) }},
-		{name: "yes_installs", yes: true, runs: 1, stderr: func(url string) string {
-			return missing + downloading(url) + "Installed the Visual C++ Redistributable.\n"
-		}},
-		{name: "enter_installs_with_a_restart_pending", windows: fakeWindows{exitCode: 3010}, typed: typed("\n"), runs: 1, stderr: func(url string) string {
-			return missing + question + downloading(url) + "Installed the Visual C++ Redistributable. Restart Windows to finish.\n"
-		}},
+		{name: "no_terminal_asks_nothing", line: without},
+		{name: "answer_no", typed: typed("n\n"), line: without, asked: true},
+		{name: "end_of_input", typed: typed(""), line: without, asked: true},
+		{name: "yes_flag_installs", args: []string{"--yes"}, line: "14.50 INSTALLED", runs: 1},
+		{name: "enter_installs_with_a_restart_pending", windows: fakeWindows{exitCode: 3010}, typed: typed("\n"), asked: true, runs: 1,
+			line: "WARNING Restart Windows to finish installing the Visual C++ Redistributable."},
 		{name: "old_runtime_and_a_newer_one_present", windows: fakeWindows{installed: platform.LinkerVersion{Major: 14, Minor: 38}, exitCode: 1638},
-			yes: true, runs: 1, stderr: func(url string) string {
-				return old + downloading(url) + "Windows already has a newer Visual C++ Redistributable.\n"
-			}},
-		{name: "installer_fails", windows: fakeWindows{exitCode: 1}, yes: true, runs: 1, stderr: func(url string) string {
-			return missing + downloading(url) + "phpv could not install the Visual C++ Redistributable.\n" + warning(url)
-		}},
-		{name: "bad_signature", windows: fakeWindows{unsigned: true}, yes: true, stderr: func(url string) string {
-			return missing + downloading(url) +
-				"The installer of the Visual C++ Redistributable is not signed by Microsoft Corporation, so phpv deleted it without running it.\n" +
-				warning(url)
-		}},
+			args: []string{"--yes"}, runs: 1, line: needs + " 14.38."},
+		{name: "installer_fails", windows: fakeWindows{exitCode: 1}, args: []string{"--yes"}, runs: 1,
+			line: "WARNING phpv could not install the Visual C++ Redistributable."},
+		{name: "bad_signature", windows: fakeWindows{unsigned: true}, args: []string{"--yes"},
+			line: "WARNING The installer of the Visual C++ Redistributable is not signed by Microsoft Corporation, so phpv deleted it without running it."},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			h := newFolder(t, map[string]string{"8.5": "8.5.13"})
-			activate(t, h, "8.5")
-			writePhar(t, h, "a phar, so phpv offers no Composer")
-
-			url, _ := installerServer(t)
 			w := &tc.windows
+			m := runtimeScene(w, tc.typed)(t)
 
-			args := []string{"install", "8.5"}
-			if tc.yes {
-				args = append(args, "--yes")
+			got := runInTerminal(t, i18n.English, tc.typed, m.service, append([]string{"install", "8.5"}, tc.args...)...)
+			if line := collapsed(got.stdout); got.code != 0 || !strings.Contains(line, tc.line) {
+				t.Errorf("phpv install 8.5 %q = %+v, want exit 0 and the sentence %q on stdout", tc.args, got, tc.line)
 			}
 
-			got := runInTerminal(t, i18n.English, tc.typed, serviceOf(h, w.options(url)), args...)
-			want := commandRun{
-				stdout: "PHP 8.5.13 is already installed. Run phpv update 8.5 to get its latest patch.\n",
-				stderr: tc.stderr(url),
-			}
-
-			if got != want {
-				t.Errorf("phpv %q = %+v, want %+v", args, got, want)
-			}
-
-			if len(w.runs) != tc.runs {
-				t.Errorf("phpv %q ran the installer %d times, want %d", args, len(w.runs), tc.runs)
+			if asked := strings.Contains(got.stderr, "[yes/no]"); asked != tc.asked || len(w.runs) != tc.runs {
+				t.Errorf("phpv install 8.5 %q asked %v and ran the installer %d times, want %v and %d", tc.args, asked, len(w.runs), tc.asked, tc.runs)
 			}
 		})
 	}

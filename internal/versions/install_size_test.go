@@ -30,7 +30,7 @@ func TestInstall_RefusesABuildThatUnpacksPastTheBoundAndLeavesNothing(t *testing
 	opts := installOptions(phpbuildtest.NewServer(t, build))
 	opts.MaxBuildSize = unpackedSize(build) - 1
 
-	_, err := New(h, opts).install(t.Context(), "8.5", func(string, string) error { return nil }, noOffer(t))
+	_, err := New(h, opts).install(t.Context(), "8.5", quiet{}, noOffer(t))
 
 	if tooLarge, ok := errors.AsType[*buildTooLargeError](err); !ok || tooLarge.bound != opts.MaxBuildSize {
 		t.Fatalf("install(8.5) of a build one byte over the bound %d error = %v, want a *buildTooLargeError of that bound", opts.MaxBuildSize, err)

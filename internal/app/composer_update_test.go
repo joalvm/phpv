@@ -86,29 +86,28 @@ func TestComposerUpdate_PrintsWhatItDid(t *testing.T) {
 	tests := []struct {
 		name    string
 		phar    []string
-		english string
-		spanish string
-		told    bool
+		english []string
+		spanish []string
 	}{
 		{
-			name: "replaced_a_known_version", phar: versionPhar("2.10.0"), told: true,
-			english: "Updated Composer from 2.10.0 to 2.11.4.",
-			spanish: "Composer actualizado de 2.10.0 a 2.11.4.",
+			name: "replaced_a_known_version", phar: versionPhar("2.10.0"),
+			english: []string{"Download composer.phar", "DONE Composer updated from 2.10.0 to 2.11.4."},
+			spanish: []string{"Descargar composer.phar", "LISTO Composer actualizado de 2.10.0 a 2.11.4."},
 		},
 		{
-			name: "replaced_an_unknown_version", phar: []string{"a composer.phar that is no Composer"}, told: true,
-			english: "Replaced composer.phar, whose version phpv could not read, with Composer 2.11.4.",
-			spanish: "composer.phar sustituido por Composer 2.11.4, porque phpv no pudo leer su versión.",
+			name: "replaced_an_unknown_version", phar: []string{"a composer.phar that is no Composer"},
+			english: []string{"Download composer.phar", "DONE composer.phar, whose version phpv could not read, is now Composer 2.11.4."},
+			spanish: []string{"Descargar composer.phar", "LISTO composer.phar, cuya versión phpv no pudo leer, es ahora Composer 2.11.4."},
 		},
 		{
 			name: "up_to_date", phar: versionPhar("2.11.4"),
-			english: "Composer 2.11.4 is up to date.",
-			spanish: "Composer 2.11.4 está al día.",
+			english: []string{"DONE Composer 2.11.4 is up to date."},
+			spanish: []string{"LISTO Composer 2.11.4 está al día."},
 		},
 		{
 			name: "a_preview_stays", phar: versionPhar("2.12.0-RC1"),
-			english: "Composer 2.12.0-RC1 is up to date.",
-			spanish: "Composer 2.12.0-RC1 está al día.",
+			english: []string{"DONE Composer 2.12.0-RC1 is up to date."},
+			spanish: []string{"LISTO Composer 2.12.0-RC1 está al día."},
 		},
 	}
 
@@ -116,18 +115,19 @@ func TestComposerUpdate_PrintsWhatItDid(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			english, server := updateMachine(t, tc.phar...)
-			spanishMachine, spanishServer := updateMachine(t, tc.phar...)
-
-			told, toldSpanish := "", ""
-			if tc.told {
-				told = "Downloading " + server.URL + "/download/2.11.4/composer.phar.\n"
-				toldSpanish = "Descargando " + spanishServer.URL + "/download/2.11.4/composer.phar.\n"
-			}
+			english, _ := updateMachine(t, tc.phar...)
+			spanish, _ := updateMachine(t, tc.phar...)
 
 			args := []string{"composer", "update"}
-			assertOutput(t, args, english.run(args...), run{stdout: tc.english + "\n", stderr: told})
-			assertOutput(t, args, spanishMachine.in("es").run(args...), run{stdout: tc.spanish + "\n", stderr: toldSpanish})
+			got := english.run(args...)
+			assertShows(t, args, got, 0, tc.english...)
+
+			gotSpanish := spanish.in("es").run(args...)
+			assertShows(t, args, gotSpanish, 0, tc.spanish...)
+
+			if got.stderr != "" || gotSpanish.stderr != "" {
+				t.Errorf("phpv composer update printed %q and %q on stderr, want nothing", got.stderr, gotSpanish.stderr)
+			}
 		})
 	}
 }
@@ -239,10 +239,6 @@ func TestComposerUpdate_ReportsEachFailureAndLeavesComposerPharAsItWas(t *testin
 		prepare func(server *composertest.Server)
 		path    string
 		english consoletest.Template
-
-		// announced reports that phpv said it downloads the file, as it
-		// does before it asks for it.
-		announced bool
 	}{
 		{
 			name:    "list_breaks_the_rules",
@@ -257,18 +253,16 @@ func TestComposerUpdate_ReportsEachFailureAndLeavesComposerPharAsItWas(t *testin
 			english: consoletest.Template{Message: "Could not download %s", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
 		},
 		{
-			name:      "file_download_fails",
-			prepare:   func(s *composertest.Server) { s.Fail(newest.URLPath(), composertest.ServerError) },
-			path:      newest.URLPath(),
-			announced: true,
-			english:   consoletest.Template{Message: "Could not download %s", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
+			name:    "file_download_fails",
+			prepare: func(s *composertest.Server) { s.Fail(newest.URLPath(), composertest.ServerError) },
+			path:    newest.URLPath(),
+			english: consoletest.Template{Message: "Could not download %s", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
 		},
 		{
-			name:      "file_does_not_match_its_checksum",
-			prepare:   func(s *composertest.Server) { s.Fail(newest.URLPath(), composertest.WrongChecksum) },
-			path:      newest.URLPath(),
-			announced: true,
-			english:   consoletest.Template{Message: "%s does not match its SHA-256 checksum", Hint: "Run the command again, and if it fails again, check that no proxy changes the downloads"},
+			name:    "file_does_not_match_its_checksum",
+			prepare: func(s *composertest.Server) { s.Fail(newest.URLPath(), composertest.WrongChecksum) },
+			path:    newest.URLPath(),
+			english: consoletest.Template{Message: "%s does not match its SHA-256 checksum", Hint: "Run the command again, and if it fails again, check that no proxy changes the downloads"},
 		},
 	}
 
@@ -282,13 +276,8 @@ func TestComposerUpdate_ReportsEachFailureAndLeavesComposerPharAsItWas(t *testin
 			before := pharOf(t, m)
 			url := server.URL + tc.path
 
-			told := ""
-			if tc.announced {
-				told = "Downloading " + url + ".\n"
-			}
-
 			args := []string{"composer", "update"}
-			assertOutput(t, args, m.run(args...), failed(1, told+tc.english.Fill(url)))
+			assertOutput(t, args, m.run(args...), failed(1, tc.english.Fill(url)))
 
 			if got := pharOf(t, m); got != before {
 				t.Errorf("composer.phar after a failed phpv composer update = %q, want it as it was, %q", got, before)

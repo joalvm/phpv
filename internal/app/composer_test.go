@@ -48,24 +48,21 @@ func writePhar(t *testing.T, m machine) {
 func TestComposerInstall_PrintsWhatItInstalled(t *testing.T) {
 	t.Parallel()
 
-	english, server := composerMachine(t)
-	spanishMachine, _ := composerMachine(t)
+	english, _ := composerMachine(t)
+	spanish, _ := composerMachine(t)
 
-	file := server.URL + "/download/2.11.4/composer.phar"
-	phar := english.pharPath()
+	got := english.run("composer", "install")
+	assertShows(t, []string{"composer", "install"}, got, 0, "Download composer.phar", "DONE Composer 2.11.4 installed.")
 
-	assertOutput(t, []string{"composer", "install"}, english.run("composer", "install"),
-		run{stdout: "Installed Composer 2.11.4 in " + phar + ".\n", stderr: "Downloading " + file + ".\n"})
+	if got.stderr != "" {
+		t.Errorf("phpv composer install printed %q on stderr, want nothing: its URL shows only with --verbose", got.stderr)
+	}
 
 	if content := pharOf(t, english); content != string(composertest.Release{Version: "2.11.4"}.Content()) {
 		t.Errorf("composer.phar = %q, want the file of 2.11.4", content)
 	}
 
-	spanishFile := spanishMachine.composerURL + "/download/2.11.4/composer.phar"
-	spanishPhar := spanishMachine.pharPath()
-
-	assertOutput(t, []string{"composer", "install"}, spanishMachine.in("es").run("composer", "install"),
-		run{stdout: "Composer 2.11.4 instalado en " + spanishPhar + ".\n", stderr: "Descargando " + spanishFile + ".\n"})
+	assertShows(t, []string{"composer", "install"}, spanish.in("es").run("composer", "install"), 0, "Descargar composer.phar", "LISTO Composer 2.11.4 instalado.")
 }
 
 func TestComposerInstall_SaysThatComposerIsThereAndDownloadsNothing(t *testing.T) {
@@ -74,12 +71,10 @@ func TestComposerInstall_SaysThatComposerIsThereAndDownloadsNothing(t *testing.T
 	m, server := composerMachine(t)
 	writePhar(t, m)
 
-	phar := m.pharPath()
-
 	assertOutput(t, []string{"composer", "install"}, m.run("composer", "install"),
-		printed("Composer is already installed in "+phar+". Run phpv composer update to get its newest release.\n"))
+		printed(consoletest.Done("Composer is already installed.")+consoletest.Detail("Its newest release: phpv composer update")))
 	assertOutput(t, []string{"composer", "install"}, m.in("es").run("composer", "install"),
-		printed("Composer ya está instalado en "+phar+". Ejecuta phpv composer update para obtener su última versión.\n"))
+		printed("\n  LISTO  Composer ya está instalado.\n\n  Su última versión: phpv composer update\n"))
 
 	if requests := server.Requests(); len(requests) != 0 {
 		t.Errorf("the server got %v, want no request: composer.phar is there", requests)
@@ -131,10 +126,6 @@ func TestComposerInstall_ReportsEachFailureWithItsCodeAndTexts(t *testing.T) {
 		path    string
 		english consoletest.Template
 		spanish consoletest.Template
-
-		// announced is the file of the release being the URL that fails:
-		// phpv said it downloads it before it did.
-		announced bool
 	}{
 		{
 			name:    "list_breaks_the_rules",
@@ -158,20 +149,18 @@ func TestComposerInstall_ReportsEachFailureWithItsCodeAndTexts(t *testing.T) {
 			spanish: consoletest.Template{Message: "No se pudo descargar %s", Hint: "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"},
 		},
 		{
-			name:      "file_download_fails",
-			prepare:   func(s *composertest.Server) { s.Fail(release.URLPath(), composertest.ServerError) },
-			path:      release.URLPath(),
-			announced: true,
-			english:   consoletest.Template{Message: "Could not download %s", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
-			spanish:   consoletest.Template{Message: "No se pudo descargar %s", Hint: "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"},
+			name:    "file_download_fails",
+			prepare: func(s *composertest.Server) { s.Fail(release.URLPath(), composertest.ServerError) },
+			path:    release.URLPath(),
+			english: consoletest.Template{Message: "Could not download %s", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
+			spanish: consoletest.Template{Message: "No se pudo descargar %s", Hint: "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"},
 		},
 		{
-			name:      "file_does_not_match_its_checksum",
-			prepare:   func(s *composertest.Server) { s.Fail(release.URLPath(), composertest.WrongChecksum) },
-			path:      release.URLPath(),
-			announced: true,
-			english:   consoletest.Template{Message: "%s does not match its SHA-256 checksum", Hint: "Run the command again, and if it fails again, check that no proxy changes the downloads"},
-			spanish:   consoletest.Template{Message: "%s no coincide con su suma SHA-256", Hint: "Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"},
+			name:    "file_does_not_match_its_checksum",
+			prepare: func(s *composertest.Server) { s.Fail(release.URLPath(), composertest.WrongChecksum) },
+			path:    release.URLPath(),
+			english: consoletest.Template{Message: "%s does not match its SHA-256 checksum", Hint: "Run the command again, and if it fails again, check that no proxy changes the downloads"},
+			spanish: consoletest.Template{Message: "%s no coincide con su suma SHA-256", Hint: "Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"},
 		},
 	}
 
@@ -185,13 +174,8 @@ func TestComposerInstall_ReportsEachFailureWithItsCodeAndTexts(t *testing.T) {
 			url := server.URL + tc.path
 			args := []string{"composer", "install"}
 
-			told, toldSpanish := "", ""
-			if tc.announced {
-				told, toldSpanish = "Downloading "+url+".\n", "Descargando "+url+".\n"
-			}
-
-			assertOutput(t, args, m.run(args...), failed(1, told+tc.english.Fill(url)))
-			assertOutput(t, args, m.in("es").run(args...), failed(1, toldSpanish+tc.spanish.Fill(url)))
+			assertOutput(t, args, m.run(args...), failed(1, tc.english.Fill(url)))
+			assertOutput(t, args, m.in("es").run(args...), failed(1, tc.spanish.Fill(url)))
 
 			if _, err := os.Lstat(m.pharPath()); err == nil {
 				t.Errorf("composer.phar exists after a failed install, want it missing")

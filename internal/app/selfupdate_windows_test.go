@@ -33,36 +33,46 @@ func TestSelfUpdate_AWinGetInstallIsLeftToWinGet(t *testing.T) {
 	t.Parallel()
 
 	runs := map[string][]string{
-		"en/text": {"self-update"},
-		"en/json": {"self-update", "--json"},
-		"es/text": {"self-update"},
-		"es/json": {"self-update", "--json"},
+		"en/text": {"INFO phpv was installed with WinGet.", "→ Update it with winget upgrade --id joalvm.phpv"},
+		"en/json": nil,
+		"es/text": {"INFO phpv se instaló con WinGet.", "→ Actualízalo con winget upgrade --id joalvm.phpv"},
+		"es/json": nil,
 	}
 
-	for name, args := range runs {
+	for name, want := range runs {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			lang, _, _ := strings.Cut(name, "/")
-			assertLeftToWinGet(t, lang, args...)
+			lang, kind, _ := strings.Cut(name, "/")
+			assertLeftToWinGet(t, lang, kind, want)
 		})
 	}
 }
 
-// assertLeftToWinGet runs phpv with args in lang on a WinGet install, and
-// fails unless it prints its golden output, exits 0, asks the server for
-// nothing and leaves the phpv.exe that WinGet installed as it was.
-func assertLeftToWinGet(t *testing.T, lang string, args ...string) {
+// assertLeftToWinGet runs phpv in lang on a WinGet install, and fails unless
+// it prints the lines of want, or its golden document when kind is json,
+// exits 0, asks the server for nothing and leaves the phpv.exe that WinGet
+// installed as it was.
+func assertLeftToWinGet(t *testing.T, lang, kind string, want []string) {
 	t.Helper()
 
 	m, server, exe := wingetMachine(t)
+
+	args := []string{"self-update"}
+	if kind == "json" {
+		args = append(args, "--json")
+	}
 
 	got := m.in(lang).run(args...)
 	if got.code != 0 || got.stderr != "" {
 		t.Errorf("phpv %s on a WinGet install = exit %d, stderr %q, want exit 0 and nothing on stderr", strings.Join(args, " "), got.code, got.stderr)
 	}
 
-	assertGolden(t, got.stdout)
+	if kind == "json" {
+		assertGolden(t, got.stdout)
+	} else {
+		assertShows(t, args, got, 0, want...)
+	}
 
 	if requests := server.Requests(); len(requests) != 0 {
 		t.Errorf("phpv self-update on a WinGet install made the server get %v, want no request", requests)
@@ -95,7 +105,12 @@ func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
 				t.Errorf("phpv self-update with the launcher in use = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 			}
 
-			assertGolden(t, got.stdout)
+			want := []string{"WARNING Composer keeps the launcher in use. The next phpv command copies it.", "DONE phpv updated from v0.1.0 to v0.1.1."}
+			if lang == "es" {
+				want = []string{"AVISO Composer mantiene en uso el lanzador. El siguiente comando de phpv lo copia.", "LISTO phpv se actualizó de v0.1.0 a v0.1.1."}
+			}
+
+			assertShows(t, []string{"self-update"}, got, 0, want...)
 			assertLauncherState(t, m, "the old launcher", "v0.1.0")
 
 			if data, err := os.ReadFile(exe); err != nil || string(data) != newPhpv(t) {

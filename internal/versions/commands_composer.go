@@ -1,10 +1,12 @@
 package versions
 
 import (
+	"cmp"
 	"context"
 	"errors"
 
 	"github.com/joalvm/phpv/internal/composer"
+	"github.com/joalvm/phpv/internal/console"
 )
 
 // composerOutcome is what a Composer step of phpv install or phpv update
@@ -63,6 +65,10 @@ type composerUpdateResult struct {
 	// To is the version that composer.phar is, or would be, empty for the
 	// outcomes absent, skipped and failed.
 	To string `json:"to"`
+
+	// err is the error of an update that failed, which the report words
+	// after the versions.
+	err error
 }
 
 // offerComposer is step 8 of phpv install: when composer.phar is missing,
@@ -92,82 +98,79 @@ func (c commands) offerComposer(ctx context.Context, s *Service) (composerInstal
 	return c.installComposer(ctx, s)
 }
 
-// installComposer installs Composer and tells what came of it. Another
-// phpv that installed it first leaves it present.
+// installComposer installs Composer and tells what came of it: the step of
+// the download, then DONE with the release. Another phpv that installed it
+// first leaves it present.
 func (c commands) installComposer(ctx context.Context, s *Service) (composerInstallResult, error) {
-	installed, err := s.composer.Install(ctx, c.announceDownload)
+	installed, err := s.composer.Install(ctx, c.traceDownload)
 
 	switch {
 	case err != nil:
 		return composerInstallResult{Outcome: composerFailed}, c.warnComposerFailed(err, "install")
 	case installed.AlreadyInstalled:
 		return composerInstallResult{Outcome: composerPresent}, nil
-	default:
-		return composerInstallResult{Outcome: composerInstalled, Version: installed.Version}, nil
 	}
+
+	if err := c.downloadStep("versions.step_composer", installed.Size, installed.Took); err != nil {
+		return composerInstallResult{}, err
+	}
+
+	return composerInstallResult{Outcome: composerInstalled, Version: installed.Version}, c.out.Done("versions.composer_installed", installed.Version)
 }
 
 // updateComposer is step 10 of phpv update: without a version, and when
-// composer.phar exists, it updates Composer as phpv composer update does.
-// minor is the version that the user named, or empty. A failure only warns:
+// composer.phar exists, it updates Composer as phpv composer update does,
+// and prints its line. minor is the version that the user named, or empty. A
+// failure only warns, after the versions: the result holds its error, and
 // the exit code of phpv update stays what it was.
 func (c commands) updateComposer(ctx context.Context, s *Service, minor string) (composerUpdateResult, error) {
 	if minor != "" {
 		return composerUpdateResult{Outcome: composerSkipped}, nil
 	}
 
-	updated, err := s.composer.Update(ctx, c.announceDownload)
-
-	switch {
-	case errors.Is(err, composer.ErrNotInstalled):
-		return composerUpdateResult{Outcome: composerAbsent}, nil
-	case err != nil:
-		return composerUpdateResult{Outcome: composerFailed}, c.warnComposerFailed(err, "update")
-	case updated.Updated:
-		return composerUpdateResult{Outcome: composerUpdated, From: updated.From, To: updated.To}, nil
-	default:
-		return composerUpdateResult{Outcome: composerUpToDate, From: updated.From, To: updated.To}, nil
+	updated, err := s.composer.Update(ctx, c.traceDownload)
+	if err != nil {
+		return notUpdated(err)
 	}
+
+	if updated.Updated {
+		return composerUpdateResult{Outcome: composerUpdated, From: updated.From, To: updated.To}, c.out.Leader(composerMoved(updated.From, updated.To))
+	}
+
+	return composerUpdateResult{Outcome: composerUpToDate, From: updated.From, To: updated.To}, c.out.Leader(composerKept(updated.From, updated.To))
 }
 
-// warnComposerFailed tells on stderr why Composer could not be installed
-// or updated, as an error reads, and that phpv left it as it was, with the
-// phpv composer command that tries again: command is install or update.
-// With --json, the outcome of the result says it instead.
+// notUpdated is the result of phpv update for a Composer that did not
+// update: absent when there is no composer.phar, failed with the error of
+// the update otherwise. Neither ends the command.
+func notUpdated(why error) (composerUpdateResult, error) {
+	if errors.Is(why, composer.ErrNotInstalled) {
+		return composerUpdateResult{Outcome: composerAbsent}, nil
+	}
+
+	return composerUpdateResult{Outcome: composerFailed, err: why}, nil
+}
+
+// composerMoved returns the line of Composer in phpv update when it moved:
+// the release that it moved from and to.
+func composerMoved(from, to string) console.Leader {
+	return console.Leader{Label: console.Value("Composer"), Datum: []console.Piece{movedPiece(from, to)}, State: console.Updated()}
+}
+
+// composerKept returns the line of Composer in phpv update when it keeps its
+// release: the release that it keeps.
+func composerKept(from, to string) console.Leader {
+	return console.Leader{Label: console.Value("Composer"), Datum: []console.Piece{patchPiece(cmp.Or(from, to))}, State: console.UpToDate()}
+}
+
+// warnComposerFailed tells why Composer could not be installed or updated,
+// as an error reads, and the phpv composer command that tries again: command
+// is install or update. With --json, the outcome of the result says it
+// instead.
 func (c commands) warnComposerFailed(why error, command string) error {
-	if err := c.out.Explain(why, c.table); err != nil {
+	if err := c.out.WarningOf(why, c.table); err != nil {
 		return err
 	}
 
-	return c.out.Warn(c.texts.Text("versions.composer_failed", command))
-}
-
-// composerInstallLine returns the line that phpv install prints on stdout
-// for the Composer it installed, and "" for any other outcome.
-func (c commands) composerInstallLine(result composerInstallResult) string {
-	if result.Outcome != composerInstalled {
-		return ""
-	}
-
-	return c.texts.Text("versions.composer_installed", result.Version)
-}
-
-// composerUpdateLine returns the line that phpv update prints on stdout for
-// the Composer it looked at, and "" for the outcomes that say nothing: no
-// composer.phar, an update of one version, and a failure, which went to
-// stderr.
-func (c commands) composerUpdateLine(result composerUpdateResult) string {
-	switch result.Outcome {
-	case composerUpToDate:
-		return c.texts.Text("versions.composer_up_to_date", result.From)
-	case composerUpdated:
-		if result.From == "" {
-			return c.texts.Text("versions.composer_replaced", result.To)
-		}
-
-		return c.texts.Text("versions.composer_updated", result.From, result.To)
-	case composerPresent, composerInstalled, composerRefused, composerFailed, composerAbsent, composerSkipped:
-	}
-
-	return ""
+	return c.out.Next("versions.composer_failed_next", command)
 }

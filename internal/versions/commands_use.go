@@ -24,11 +24,21 @@ func (c commands) use() *cobra.Command {
 	}
 }
 
-// used prints the report of phpv use: a warning when php in the PATH is not
-// the active version, with the step that fixes it, then which version is
-// active now and what that reaches. With --json, the warning is a field of
-// the result instead.
+// used prints the report of phpv use, and its document.
 func (c commands) used(result useResult) error {
+	if err := c.printActive(result); err != nil {
+		return err
+	}
+
+	return c.out.Document(result)
+}
+
+// printActive prints the blocks that say which version is active now: a
+// warning when php in the PATH is not the active version, with the step that
+// fixes it, then which version is active now and what that reaches. With
+// --json, the warning is a field of the result instead. phpv install prints
+// them too when it makes the version active.
+func (c commands) printActive(result useResult) error {
 	if err := c.warnPath(result); err != nil {
 		return err
 	}
@@ -37,11 +47,7 @@ func (c commands) used(result useResult) error {
 		return err
 	}
 
-	if err := c.out.Detail("versions.use_done_detail"); err != nil {
-		return err
-	}
-
-	return c.out.Document(result)
+	return c.out.Detail("versions.use_done_detail")
 }
 
 // warnPath warns when php in the PATH is not the active version, and says

@@ -250,6 +250,7 @@ func (m machine) deps(args []string) app.Deps {
 		LockWait:         m.lockWait,
 		BusyWait:         busyWait,
 		PHPWait:          m.phpWait,
+		Now:              steppingClock(),
 	}
 
 	// A question reaches the user where stdin and stderr are terminals.
@@ -304,6 +305,56 @@ func assertOutput(t *testing.T, args []string, got, want run) {
 	if got != want {
 		t.Errorf("phpv %v = exit %d, stdout %q, stderr %q, want exit %d, stdout %q, stderr %q",
 			args, got.code, got.stdout, got.stderr, want.code, want.stdout, want.stderr)
+	}
+}
+
+// collapsed returns text on one line, with every run of white space as one
+// space and the dots that a leader line puts between its label and its datum
+// taken out.
+func collapsed(text string) string {
+	var words []string
+
+	for _, word := range strings.Fields(text) {
+		if strings.Trim(word, ".") != "" {
+			words = append(words, word)
+		}
+	}
+
+	return strings.Join(words, " ")
+}
+
+// assertShows fails unless the run of phpv args exited with code and printed
+// on stdout every line of want in this order, read with collapsed.
+func assertShows(t *testing.T, args []string, got run, code int, want ...string) {
+	t.Helper()
+
+	rest := collapsed(got.stdout)
+
+	for _, line := range want {
+		i := strings.Index(rest, line)
+		if i < 0 {
+			t.Errorf("phpv %v printed %q, want the line %q after the ones before it", args, got.stdout, line)
+
+			return
+		}
+
+		rest = rest[i+len(line):]
+	}
+
+	if got.code != code {
+		t.Errorf("phpv %v = exit %d, stderr %q, want exit %d", args, got.code, got.stderr, code)
+	}
+}
+
+// assertShowsWithStderr is assertShows, with the exit code and the stderr of
+// ends, which is exactly what the command asked or said there.
+func assertShowsWithStderr(t *testing.T, args []string, got, ends run, want ...string) {
+	t.Helper()
+
+	assertShows(t, args, got, ends.code, want...)
+
+	if got.stderr != ends.stderr {
+		t.Errorf("phpv %v printed %q on stderr, want %q", args, got.stderr, ends.stderr)
 	}
 }
 

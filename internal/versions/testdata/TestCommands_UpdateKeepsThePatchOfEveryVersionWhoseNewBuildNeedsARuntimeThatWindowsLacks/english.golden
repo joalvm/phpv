@@ -1,0 +1,25 @@
+
+  INFO  Looking for new patches.
+
+  WARNING  PHP 8.5 needs the Visual C++ Redistributable 14.50 or newer, and
+           Windows has 14.44.
+
+  PHP 8.5 ......................................................... 8.5.12 KEPT
+  PHP 8.4 ......................................................... 8.4.15 KEPT
+
+  WARNING  PHP 8.5 keeps 8.5.12, because its new patch needs the Visual C++
+           Redistributable 14.50 or newer.
+
+  → Install it from http://127.0.0.1:PORT/vc_redist.x64.exe, then run phpv
+    update 8.5 again
+
+  WARNING  PHP 8.4 keeps 8.4.15, because its new patch needs the Visual C++
+           Redistributable 14.50 or newer.
+
+  → Install it from http://127.0.0.1:PORT/vc_redist.x64.exe, then run phpv
+    update 8.4 again
+--- stderr ---
+
+  Install the latest Visual C++ Redistributable from Microsoft now? Windows
+  asks for administrator rights. [yes/no]
+  › --- exit code 1 ---

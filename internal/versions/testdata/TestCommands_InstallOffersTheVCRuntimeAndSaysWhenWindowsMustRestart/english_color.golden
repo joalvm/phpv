@@ -1,0 +1,16 @@
+
+ [30;43m WARNING [0m PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and
+           Windows has none.
+
+  Visual C++ Redistributable [90m..................................[0m [90m14.50[0m [1;36mINSTALLED[0m
+
+ [30;43m WARNING [0m Restart Windows to finish installing the Visual C++ Redistributable.
+
+ [30;42m DONE [0m PHP 8.5.13 is already installed.
+
+  [90mIts newest patch: [0m[36mphpv update 8.5[0m
+--- stderr ---
+
+  Install the latest Visual C++ Redistributable from Microsoft now? Windows
+  asks for administrator rights. [[33myes[0m/no]
+  › 

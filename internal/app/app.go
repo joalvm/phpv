@@ -109,6 +109,12 @@ type Deps struct {
 	// sets it in milliseconds, so a PHP that never ends costs no seconds.
 	PHPWait time.Duration
 
+	// Now is the clock that measures how long the steps of a command take, as
+	// the download of install and the write of a php.ini. Nil is time.Now;
+	// a test sets one that advances by a fixed time, so the times that a
+	// command prints are the same on every run.
+	Now func() time.Time
+
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
 
@@ -281,7 +287,7 @@ func composerService(deps Deps, out *console.Console) func() (*composer.Service,
 
 		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
-		return composer.New(h, newClient(deps), deps.ComposerURL).WithPHPWait(deps.PHPWait), nil
+		return composer.New(h, newClient(deps), deps.ComposerURL).WithPHPWait(deps.PHPWait).WithClock(deps.Now), nil
 	}
 }
 
@@ -327,8 +333,9 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 			Sources:          deps.Sources,
 			VCRuntimeURLs:    deps.VCRuntimeURLs,
 			SearchPath:       deps.Getenv("PATH"),
-			Composer:         composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
+			Composer:         composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait).WithClock(deps.Now),
 			PHPWait:          deps.PHPWait,
+			Now:              deps.Now,
 		}), nil
 	}
 }

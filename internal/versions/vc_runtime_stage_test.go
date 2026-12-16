@@ -43,7 +43,7 @@ func stageOf85(t *testing.T, s *Service, offer runtimeOffer) (stagedDir string, 
 		t.Fatalf("Find(8.5) error = %v", err)
 	}
 
-	staging, vc, err := s.stageServed(t.Context(), "8.5", build, func(string, string) error { return nil }, offer)
+	staging, vc, err := s.stageServed(t.Context(), "8.5", build, quiet{}, offer)
 
 	return staging.Dir(), vc, err
 }

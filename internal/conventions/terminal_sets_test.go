@@ -35,42 +35,17 @@ var quoted = regexp.MustCompile("`([^`]+)`")
 // between backticks, or several, which pair with the ones of the Spanish
 // cell by their order.
 func specWords(spec, first string) ([]word, error) {
+	rows, err := tableRows(spec, first)
+	if err != nil {
+		return nil, err
+	}
+
 	var words []word
 
-	inTable := false
-
-	for _, line := range strings.Split(spec, "\n") {
-		if !strings.HasPrefix(line, "|") {
-			if inTable {
-				break
-			}
-
-			continue
-		}
-
-		cells := strings.Split(strings.Trim(strings.TrimSpace(line), "|"), "|")
-
-		if !inTable {
-			if strings.TrimSpace(cells[0]) != first {
-				continue
-			}
-
-			if len(cells) < 2 || strings.TrimSpace(cells[1]) != "In Spanish" {
-				return nil, fmt.Errorf("%w: %s", errNoSpanishColumn, first)
-			}
-
-			inTable = true
-
-			continue
-		}
-
-		if strings.HasPrefix(strings.TrimSpace(cells[0]), "---") {
-			continue
-		}
-
+	for _, cells := range rows {
 		en, es := quoted.FindAllStringSubmatch(cells[0], -1), quoted.FindAllStringSubmatch(cells[1], -1)
 		if len(en) != len(es) {
-			return nil, fmt.Errorf("the row %q has %d words in English and %d in Spanish", strings.TrimSpace(line), len(en), len(es))
+			return nil, fmt.Errorf("the row %q has %d words in English and %d in Spanish", "|"+strings.Join(cells, "|")+"|", len(en), len(es))
 		}
 
 		for i := range en {
@@ -78,11 +53,55 @@ func specWords(spec, first string) ([]word, error) {
 		}
 	}
 
-	if !inTable {
+	return words, nil
+}
+
+// tableRows returns the cells of each row of the first table of spec whose
+// header starts with first, without the header and the line under it. The
+// second column of the table must be the Spanish one.
+func tableRows(spec, first string) ([][]string, error) {
+	table := tableLines(spec, first)
+	if table == nil {
 		return nil, fmt.Errorf("the spec has no table that starts with %q", first)
 	}
 
-	return words, nil
+	if header := tableCells(table[0]); len(header) < 2 || strings.TrimSpace(header[1]) != "In Spanish" {
+		return nil, fmt.Errorf("%w: %s", errNoSpanishColumn, first)
+	}
+
+	var rows [][]string
+
+	for _, line := range table[1:] {
+		if cells := tableCells(line); !strings.HasPrefix(strings.TrimSpace(cells[0]), "---") {
+			rows = append(rows, cells)
+		}
+	}
+
+	return rows, nil
+}
+
+// tableLines returns the lines of the first table of spec whose header
+// starts with first, the header included, or nil when there is none.
+func tableLines(spec, first string) []string {
+	var table []string
+
+	for _, line := range strings.Split(spec, "\n") {
+		switch {
+		case !strings.HasPrefix(line, "|") && table != nil:
+			return table
+		case !strings.HasPrefix(line, "|"):
+			continue
+		case table != nil || strings.TrimSpace(tableCells(line)[0]) == first:
+			table = append(table, line)
+		}
+	}
+
+	return table
+}
+
+// tableCells returns the cells of a line of a table.
+func tableCells(line string) []string {
+	return strings.Split(strings.Trim(strings.TrimSpace(line), "|"), "|")
 }
 
 // textWords returns the words that a translation of English and one of

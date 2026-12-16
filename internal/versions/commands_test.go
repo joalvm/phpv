@@ -100,7 +100,11 @@ const unreachable = "http://127.0.0.1:1"
 // has no getcomposer.org.
 func serviceOf(h home.Home, opts Options) func() (*Service, error) {
 	if opts.Composer == nil {
-		opts.Composer = composer.New(h, opts.Client, unreachable)
+		opts.Composer = composer.New(h, opts.Client, unreachable).WithClock(steppingClock())
+	}
+
+	if opts.Now == nil {
+		opts.Now = steppingClock()
 	}
 
 	return func() (*Service, error) {

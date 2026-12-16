@@ -5,6 +5,9 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
@@ -74,4 +77,28 @@ func nameOf(text string) string {
 
 func errAsFolderNotWritable(err error) (*folderNotWritableError, bool) {
 	return errors.AsType[*folderNotWritableError](err)
+}
+
+// downloadStep is how long the clock of a test says each download took.
+const downloadStep = 250 * time.Millisecond
+
+// steppingClock returns a clock that moves downloadStep forward at each call,
+// so the time that a download took does not depend on the machine.
+func steppingClock() func() time.Time {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	return func() time.Time {
+		now = now.Add(downloadStep)
+
+		return now
+	}
+}
+
+// ignoreDownload is the cmp option that leaves out of a Result the size and
+// the time of the download, which TestRun_ReportsTheSizeOfTheZipAndHowLongItsDownloadTook
+// reads.
+func ignoreDownload() cmp.Option {
+	return cmp.FilterPath(func(p cmp.Path) bool {
+		return p.Last().String() == ".size" || p.Last().String() == ".took"
+	}, cmp.Ignore())
 }

@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -100,11 +101,13 @@ func TestUpdate_APHPThatNeverEndsLeavesComposerAsItWasAfterTheWait(t *testing.T)
 	writePharOf(t, m, scriptOf(versionPhar("2.10.1")...))
 
 	update := []string{"update"}
-	assertOutput(t, update, m.run(update...), run{
-		stdout: "PHP 8.5 is up to date: 8.5.13.\n",
-		stderr: consoletest.Explained(consoletest.Piece(activeExe(t, m))+" did not end within 0.3 seconds") +
-			"phpv left Composer as it was. Run phpv composer update to try again.\n",
-	})
+	got := m.run(update...)
+	assertShows(t, update, got, 0,
+		"PHP 8.5 8.5.13 UP TO DATE", "WARNING "+activeExe(t, m)+" did not end within 0.3 seconds.", "→ Try again with phpv composer update")
+
+	if got.stderr != "" || strings.Contains(got.stdout, "DONE") {
+		t.Errorf("phpv update with a PHP that never ends = %+v, want the warning on stdout, nothing on stderr and no DONE: nothing was installed", got)
+	}
 }
 
 // activeExe is the PHP of the active version of m that phpv starts for

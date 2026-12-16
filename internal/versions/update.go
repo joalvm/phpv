@@ -53,9 +53,10 @@ type updateOptions struct {
 	// force overwrites a php.ini edited by hand.
 	force bool
 
-	// downloading is called before each URL that a build is downloaded
-	// from, and stops the update on its error.
-	downloading announcer
+	// steps hears the update: that it looks for patches, each source that a
+	// download is tried from, and each version when it ends. An error of
+	// steps stops the update.
+	steps steps
 
 	// offerRuntime is called when the VC++ runtime of Windows does not
 	// serve a staged build, before anything starts it, and at most once
@@ -150,7 +151,9 @@ type pendingUpdate struct {
 // does not let phpv move, or whose new build needs a VC++ runtime that
 // Windows lacks, keeps its patch, and the others go on. So does one whose
 // update fails, when no minor version limits the update: it comes back as
-// failed, with its error, and a context that ends stops the update.
+// failed, with its error, and a context that ends stops the update. The
+// versions update newest first, and opts.steps hears each one when it ends,
+// but the result keeps them in ascending order.
 func (s *Service) update(ctx context.Context, opts updateOptions) (result updateResult, err error) {
 	if opts.minor != "" {
 		if _, err := s.home.VersionPath(opts.minor); err != nil {
@@ -178,6 +181,10 @@ func (s *Service) update(ctx context.Context, opts updateOptions) (result update
 		if err := s.checkHandEdits(pending); err != nil {
 			return updateResult{}, err
 		}
+	}
+
+	if err := opts.steps.looking(); err != nil {
+		return updateResult{}, err
 	}
 
 	return s.applyUpdates(ctx, pending, opts)
@@ -295,36 +302,51 @@ func (s *Service) checkHandEdits(pending []pendingUpdate) error {
 	return nil
 }
 
-// applyUpdates moves each outdated version of pending to its build, and
-// returns what happened to every version. A version whose update fails
-// keeps its patch and the others go on, unless opts names one version, or
-// ctx ended: then the error is the error of the update.
+// applyUpdates moves each outdated version of pending to its build, newest
+// first, and returns what happened to every version, in the order of
+// pending. A version whose update fails keeps its patch and the others go
+// on, unless opts names one version, or ctx ended: then the error is the
+// error of the update. opts.steps hears each version as it ends.
 func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opts updateOptions) (updateResult, error) {
-	result := updateResult{Versions: make([]versionUpdate, 0, len(pending))}
+	result := updateResult{Versions: make([]versionUpdate, len(pending))}
 	runtimes := &updateRuntime{offer: opts.offerRuntime}
 
-	for _, update := range pending {
-		if !update.outdated {
-			result.Versions = append(result.Versions, update.versionUpdate)
-
-			continue
-		}
-
-		done, err := s.updateVersion(ctx, update, opts.downloading, runtimes)
+	for i := len(pending) - 1; i >= 0; i-- {
+		done, err := s.applyUpdate(ctx, pending[i], opts, runtimes)
 		if err != nil {
-			if opts.minor != "" || ctx.Err() != nil {
-				return updateResult{}, err
-			}
-
-			done = failedUpdate(update.versionUpdate, err)
+			return updateResult{}, err
 		}
 
-		result.Versions = append(result.Versions, done)
+		result.Versions[i] = done
+
+		if err := opts.steps.ended(done); err != nil {
+			return updateResult{}, err
+		}
 	}
 
 	result.VCRuntime = runtimes.result()
 
 	return result, nil
+}
+
+// applyUpdate moves update to its build when it is outdated, and returns
+// what happened to it. The error of a version that fails is the version
+// failed, unless opts names one version or ctx ended.
+func (s *Service) applyUpdate(ctx context.Context, update pendingUpdate, opts updateOptions, runtimes *updateRuntime) (versionUpdate, error) {
+	if !update.outdated {
+		return update.versionUpdate, nil
+	}
+
+	done, err := s.updateVersion(ctx, update, opts.steps, runtimes)
+	if err == nil {
+		return done, nil
+	}
+
+	if opts.minor != "" || ctx.Err() != nil {
+		return versionUpdate{}, err
+	}
+
+	return failedUpdate(update.versionUpdate, err), nil
 }
 
 // failedUpdate returns update as a version that keeps its patch because err
@@ -340,17 +362,17 @@ func failedUpdate(update versionUpdate, err error) versionUpdate {
 // build after the offer, or when Windows does not let phpv set the old
 // folder aside, it removes the staging folder and the version keeps its
 // patch.
-func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downloading announcer, runtimes *updateRuntime) (versionUpdate, error) {
+func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, st steps, runtimes *updateRuntime) (versionUpdate, error) {
 	done := update.versionUpdate
 
-	tracked, source := trackSource(downloading)
+	tracked := &tracking{steps: st}
 
 	staging, vc, err := s.stageServed(ctx, update.Minor, update.build, tracked, runtimes.offerOnce)
 	if err != nil {
 		return versionUpdate{}, err
 	}
 
-	done.Source = *source
+	done.Source = tracked.url
 
 	runtimes.note(vc)
 
@@ -364,7 +386,7 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 		return done, nil
 	}
 
-	aside, skipped, err := s.swap(ctx, update.Minor, staging)
+	aside, skipped, err := s.swap(ctx, update.Minor, staging, st)
 	if err != nil {
 		if discardErr := staging.Discard(); discardErr != nil {
 			return versionUpdate{}, errors.Join(err, discardErr)
@@ -394,14 +416,14 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 // returns the set-aside folder and the extensions that the global layer
 // turns on and the new build lacks. When the rename fails, it puts the old
 // folder back, so the version never goes missing.
-func (s *Service) swap(ctx context.Context, minor string, staging home.Staging) (home.Aside, []phpini.SkippedExtension, error) {
+func (s *Service) swap(ctx context.Context, minor string, staging home.Staging, st steps) (home.Aside, []phpini.SkippedExtension, error) {
 	dir := filepath.Join(s.home.VersionsDir(), minor)
 
 	if err := copyMissingDLLs(filepath.Join(dir, "ext"), filepath.Join(staging.Dir(), "ext")); err != nil {
 		return home.Aside{}, nil, err
 	}
 
-	generated, err := s.ini.Generate(ctx, minor, staging.Dir())
+	generated, err := s.generate(ctx, st, minor, staging.Dir())
 	if err != nil {
 		return home.Aside{}, nil, err
 	}

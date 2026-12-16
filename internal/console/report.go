@@ -67,7 +67,7 @@ func (c *Console) Report(err error, table Table) int {
 		message, hint := c.describe(user)
 		_ = c.writeJSON(errorDocument{Error: errorBody{Code: user.Code, Message: message, Hint: hint}})
 	} else {
-		_ = c.errorBlock(user)
+		_ = c.errorBlock(&c.stderr, user)
 	}
 
 	if c.opts.Verbose {
@@ -81,21 +81,21 @@ func (c *Console) Report(err error, table Table) int {
 	return ExitError
 }
 
-// errorMessage prints the message of user as an ERROR block on stderr, with a
+// errorMessage prints the message of user on s as a block of kind, with a
 // period at its end.
-func (c *Console) errorMessage(user *UserError) error {
+func (c *Console) errorMessage(s *stream, kind badgeKind, user *UserError) error {
 	message := c.render(user.MessageKey, user.MessageArgs)
 	if !strings.HasSuffix(message, ".") {
 		message += "."
 	}
 
-	return c.badge(&c.stderr, badgeError, badgeError.wordKey(), marked(message, TonePlain))
+	return c.badge(s, kind, kind.wordKey(), marked(message, TonePlain))
 }
 
-// errorBlock prints the message of user as an ERROR block on stderr, and
-// then its hint after an arrow.
-func (c *Console) errorBlock(user *UserError) error {
-	if err := c.errorMessage(user); err != nil {
+// errorBlock prints the message of user as an ERROR block on s, and then its
+// hint after an arrow.
+func (c *Console) errorBlock(s *stream, user *UserError) error {
+	if err := c.errorMessage(s, badgeError, user); err != nil {
 		return err
 	}
 
@@ -103,7 +103,7 @@ func (c *Console) errorBlock(user *UserError) error {
 		return nil
 	}
 
-	return c.next(&c.stderr, marked(c.render(user.HintKey, user.HintArgs), TonePlain))
+	return c.next(s, marked(c.render(user.HintKey, user.HintArgs), TonePlain))
 }
 
 // Describe returns the message and the hint of err, as Report words them
@@ -141,7 +141,22 @@ func (c *Console) Explain(err error, table Table) error {
 		return nil
 	}
 
-	return c.errorMessage(userError(err, table))
+	return c.errorMessage(&c.stderr, badgeError, userError(err, table))
+}
+
+// ProblemOf prints err as the report of a command that goes on after it: its
+// message in an ERROR block on stdout, as Report words it, and its hint after
+// an arrow, like each version that phpv update could not update. The error
+// that ends a command is Report's.
+func (c *Console) ProblemOf(err error, table Table) error {
+	return c.errorBlock(&c.stdout, userError(err, table))
+}
+
+// WarningOf prints the message of err, as Report words it, in a WARNING block
+// on stdout, without its hint: for a problem that leaves the command done, with
+// a step of its own after it, like a Composer that phpv could not update.
+func (c *Console) WarningOf(err error, table Table) error {
+	return c.errorMessage(&c.stdout, badgeWarning, userError(err, table))
 }
 
 func userError(err error, table Table) *UserError {

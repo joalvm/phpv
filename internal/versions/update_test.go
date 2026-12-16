@@ -55,22 +55,21 @@ func writeGlobalLayer(t *testing.T, h home.Home, text string) {
 	writeFile(t, h.GlobalLayerPath(), text)
 }
 
-// recordURLs returns the downloading of an update that records each URL
-// in urls.
-func recordURLs(urls *[]string) func(string, string) error {
-	return func(url, _ string) error {
+// recordURLs returns the steps of an update that record each URL in urls.
+func recordURLs(urls *[]string) steps {
+	return hearing(func(url, _ string) error {
 		*urls = append(*urls, url)
 
 		return nil
-	}
+	})
 }
 
 // updateOK runs update with opts and stops the test when it fails.
 func updateOK(t *testing.T, s *Service, opts updateOptions) updateResult {
 	t.Helper()
 
-	if opts.downloading == nil {
-		opts.downloading = func(string, string) error { return nil }
+	if opts.steps == nil {
+		opts.steps = quiet{}
 	}
 
 	if opts.offerRuntime == nil {
@@ -93,7 +92,7 @@ func assertResult(t *testing.T, got, want updateResult) {
 	t.Helper()
 
 	opts := cmp.Options{
-		cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}),
+		cmp.AllowUnexported(versionUpdate{}, vcRuntimeResult{}, composerUpdateResult{}),
 		cmpopts.EquateEmpty(),
 		cmpopts.IgnoreFields(updateResult{}, "VCRuntime"),
 		cmpopts.IgnoreFields(versionUpdate{}, "Source", "err"),
@@ -122,17 +121,19 @@ func TestUpdate_MovesEveryVersionToItsLatestPatch(t *testing.T) {
 
 	var urls []string
 
-	got := updateOK(t, s, updateOptions{downloading: recordURLs(&urls)})
+	got := updateOK(t, s, updateOptions{steps: recordURLs(&urls)})
 	assertResult(t, got, updateResult{Versions: []versionUpdate{
 		{Minor: "8.4", From: "8.4.15", To: "8.4.16", Status: statusUpdated},
 		{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusUpdated},
 	}})
 
-	if want := []string{server.URL + builds[0].Path(), server.URL + builds[1].Path()}; !cmp.Equal(urls, want) {
+	// The newest version updates first, and the result keeps the versions
+	// in ascending order.
+	if want := []string{server.URL + builds[1].Path(), server.URL + builds[0].Path()}; !cmp.Equal(urls, want) {
 		t.Errorf("update downloads %q, want %q", urls, want)
 	}
 
-	if sources := []string{got.Versions[0].Source, got.Versions[1].Source}; !cmp.Equal(sources, urls) {
+	if sources := []string{got.Versions[1].Source, got.Versions[0].Source}; !cmp.Equal(sources, urls) {
 		t.Errorf("update gives the sources %q, want %q", sources, urls)
 	}
 
@@ -173,7 +174,7 @@ func TestUpdate_LeavesAVersionWithoutANewerPatch(t *testing.T) {
 	var urls []string
 
 	server := phpbuildtest.NewServer(t, builds...)
-	got := updateOK(t, installer(h, server), updateOptions{downloading: recordURLs(&urls)})
+	got := updateOK(t, installer(h, server), updateOptions{steps: recordURLs(&urls)})
 
 	// 8.4 has the latest patch, and its php.ini, edited by hand, stops
 	// nothing. Nothing publishes 9.0. The patch of 8.5 cannot be read, so
@@ -237,7 +238,7 @@ func TestUpdate_StopsBeforeAnyDownloadOnAPHPIniEditedByHandUntilForced(t *testin
 	ini := filepath.Join(h.VersionsDir(), "8.5", "php.ini")
 	writeFile(t, ini, "; my own php.ini\n")
 
-	_, err := s.update(t.Context(), updateOptions{downloading: noDownload(t)})
+	_, err := s.update(t.Context(), updateOptions{steps: noDownload(t)})
 
 	edited, ok := errors.AsType[*phpini.EditedError](err)
 	if want := []phpini.EditedFile{{Version: "8.5", Path: ini}}; !ok || !cmp.Equal(edited.Files, want) {
@@ -297,7 +298,7 @@ func TestUpdate_RefusesWhatItCannotUpdate(t *testing.T) {
 			h := newFolder(t, tc.patches)
 			s := installer(h, phpbuildtest.NewServer(t, latestBuilds(t)...))
 
-			if _, err := s.update(t.Context(), updateOptions{minor: tc.minor, downloading: noDownload(t)}); !tc.match(err) {
+			if _, err := s.update(t.Context(), updateOptions{minor: tc.minor, steps: noDownload(t)}); !tc.match(err) {
 				t.Errorf("update(%q) error = %v", tc.minor, err)
 			}
 
@@ -338,7 +339,7 @@ func TestUpdate_KeepsTheOldPatchWhenTheNewOneFails(t *testing.T) {
 				server.Fail(tc.build.Path(), tc.fail)
 			}
 
-			if _, err := s.update(t.Context(), updateOptions{minor: "8.5", downloading: func(string, string) error { return nil }}); !tc.match(err) {
+			if _, err := s.update(t.Context(), updateOptions{minor: "8.5", steps: quiet{}}); !tc.match(err) {
 				t.Errorf("update(8.5) of a new patch that fails as %s error = %v", tc.name, err)
 			}
 
@@ -356,7 +357,7 @@ func TestUpdate_ChangesNothingWithoutTheIndexOrTheLock(t *testing.T) {
 	server := phpbuildtest.NewServer(t)
 
 	unreachable := New(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), Sources: phpbuild.Sources{Downloads: server.URL + "missing/"}})
-	if _, err := unreachable.update(t.Context(), updateOptions{downloading: noDownload(t)}); !isDownloadErrorOf(err, server.URL+"missing/") {
+	if _, err := unreachable.update(t.Context(), updateOptions{steps: noDownload(t)}); !isDownloadErrorOf(err, server.URL+"missing/") {
 		t.Errorf("update without an index error = %v, want a *downloadError of the index", err)
 	}
 
@@ -367,7 +368,7 @@ func TestUpdate_ChangesNothingWithoutTheIndexOrTheLock(t *testing.T) {
 
 	t.Cleanup(func() { _ = holder.Release() })
 
-	if _, err := installer(h, server).update(t.Context(), updateOptions{downloading: noDownload(t)}); !isLocked(err) {
+	if _, err := installer(h, server).update(t.Context(), updateOptions{steps: noDownload(t)}); !isLocked(err) {
 		t.Errorf("update while another writer holds the lock error = %v, want a *home.LockedError", err)
 	}
 
@@ -461,13 +462,14 @@ func TestUpdate_StopsAtOnceWhenTheContextEnds(t *testing.T) {
 		return nil
 	}
 
-	got, err := installer(u.home, u.server).update(ctx, updateOptions{downloading: downloading, offerRuntime: noOffer(t)})
+	got, err := installer(u.home, u.server).update(ctx, updateOptions{steps: hearing(downloading), offerRuntime: noOffer(t)})
 	if !errors.Is(err, context.Canceled) || len(got.Versions) != 0 {
 		t.Errorf("update with the context ended while 8.4 downloads = %+v, %v, want no result and %v", got, err, context.Canceled)
 	}
 
-	assertPatch(t, u.home, "8.3", "8.3.21")
+	// 8.5 updated before 8.4 began to download, and 8.3 never began.
+	assertPatch(t, u.home, "8.3", "8.3.20")
 	assertPatch(t, u.home, "8.4", "8.4.15")
-	assertPatch(t, u.home, "8.5", "8.5.12")
+	assertPatch(t, u.home, "8.5", "8.5.13")
 	assertNothingLeft(t, u.home)
 }

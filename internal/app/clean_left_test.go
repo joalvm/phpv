@@ -104,26 +104,31 @@ func TestUse_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 func TestComposerInstall_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 	t.Parallel()
 
-	quiet, server := composerMachine(t)
+	quiet, _ := composerMachine(t)
 	copying := plantCopy(t, quiet)
-	file := server.URL + "/download/2.11.4/composer.phar"
 
 	install := []string{"composer", "install"}
-	assertOutput(t, install, quiet.run(install...),
-		run{stdout: "Installed Composer 2.11.4 in " + quiet.pharPath() + ".\n", stderr: "Downloading " + file + ".\n"})
+	got := quiet.run(install...)
+	assertShows(t, install, got, 0, "DONE Composer 2.11.4 installed.")
+
+	if got.stderr != "" {
+		t.Errorf("phpv composer install with a copy in bin printed %q on stderr, want nothing without --verbose", got.stderr)
+	}
+
 	assertStays(t, copying)
 
 	loud, loudServer := composerMachine(t)
 	copying = plantCopy(t, loud)
 
 	verbose := []string{"composer", "install", "--verbose"}
-	got := loud.run(verbose...)
+	got = loud.run(verbose...)
 
 	if got.code != 0 {
 		t.Errorf("phpv %v = exit %d, want exit 0", verbose, got.code)
 	}
 
-	assertDetailNaming(t, verbose, strings.TrimSuffix(got.stderr, "Downloading "+loudServer.URL+"/download/2.11.4/composer.phar.\n"), copying)
+	assertDetailNaming(t, verbose, got.stderr, copying)
+	assertDetailNaming(t, verbose, got.stderr, "downloading "+loudServer.URL+"/download/2.11.4/composer.phar")
 
 	assertStays(t, copying)
 }

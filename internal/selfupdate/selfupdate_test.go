@@ -62,6 +62,7 @@ func withRelease(t *testing.T, current string, release selfupdatetest.Release) u
 			Executable: exe, Version: current, ReleasesURL: server.URL,
 			Composer:     composer.New(h, testClient(), ""),
 			UninstallKey: noUninstallEntries,
+			Now:          steppingClock(),
 		},
 	}
 }
@@ -147,7 +148,7 @@ func TestRun_AScoopInstallGetsNoUpdateAndMakesNoRequest(t *testing.T) {
 	got, err := u.run(t)
 
 	want := Result{Scoop: true, Current: "v0.1.0"}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload()); err != nil || diff != "" {
 		t.Errorf("Run() of a Scoop install = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 
@@ -235,7 +236,7 @@ func TestRun_TheNewestReleaseWritesNothing(t *testing.T) {
 			got, err := u.run(t)
 
 			want := Result{Current: tc.current, Latest: ptr(tc.latest)}
-			if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+			if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload()); err != nil || diff != "" {
 				t.Errorf("Run() with phpv %s and the latest %s = %+v, %v, want %+v (-want +got):\n%s", tc.current, tc.latest, got, err, want, diff)
 			}
 
@@ -270,7 +271,7 @@ func TestRun_AnUpdatePutsTheNewPhpvInPlaceAndKeepsTheOldOneAsOld(t *testing.T) {
 			got, err := u.run(t)
 
 			want := Result{Current: tc.current, Latest: ptr(tc.latest), Updated: true, LauncherCopied: true}
-			if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+			if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload()); err != nil || diff != "" {
 				t.Fatalf("Run() = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 			}
 
@@ -317,7 +318,7 @@ func TestRun_WithoutALauncherTheUpdateCopiesNone(t *testing.T) {
 	got, err := u.run(t)
 
 	want := Result{Current: "v0.1.0", Latest: ptr("v0.1.1"), Updated: true}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload()); err != nil || diff != "" {
 		t.Errorf("Run() without a launcher = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 
@@ -337,7 +338,7 @@ func TestRun_WithoutAPhpvFolderTheUpdateRefreshesNoLauncher(t *testing.T) {
 	got, err := u.run(t)
 
 	want := Result{Current: "v0.1.0", Latest: ptr("v0.1.1"), Updated: true}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload()); err != nil || diff != "" {
 		t.Errorf("Run() without a phpv folder = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 

@@ -3,7 +3,6 @@ package versions
 import (
 	"cmp"
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -19,17 +18,13 @@ func (c commands) update() *cobra.Command {
 		Long:  c.texts.Text("versions.update_long"),
 		Args:  optionalVersion,
 		RunE: c.run(func(ctx context.Context, s *Service, args []string) error {
-			opts := updateOptions{force: force, downloading: c.announceSource, offerRuntime: c.proposeVCRuntime(s)}
+			opts := updateOptions{force: force, steps: updateSteps{c: c}, offerRuntime: c.proposeVCRuntime(s)}
 			if len(args) == 1 {
 				opts.minor = args[0]
 			}
 
 			result, err := s.update(ctx, opts)
 			if err != nil {
-				return err
-			}
-
-			if err := c.warnUpdated(result); err != nil {
 				return err
 			}
 
@@ -40,7 +35,7 @@ func (c commands) update() *cobra.Command {
 
 			c.wordFailures(result)
 
-			if err := c.out.Print(c.updateText(result), result); err != nil {
+			if err := c.updated(result); err != nil {
 				return err
 			}
 
@@ -66,26 +61,104 @@ func optionalVersion(cmd *cobra.Command, args []string) error {
 	return oneVersion(cmd, args)
 }
 
-// warnUpdated tells on stderr, for each version, what its new build
-// skips, and the folder of its old patch when a running program keeps it
-// until a later run removes it. With --json, both are fields of the
-// result instead.
-func (c commands) warnUpdated(result updateResult) error {
-	for _, update := range result.Versions {
-		if err := c.warnNotices(update.Minor, update.Notices); err != nil {
-			return err
-		}
-
-		if update.AsideLater == "" {
-			continue
-		}
-
-		if err := c.out.Warn(c.texts.Text("versions.aside_later", update.AsideLater)); err != nil {
+// updated prints the report of phpv update after the line of each version
+// and of Composer: what each version needs from the user, newest first, then
+// what Composer needs, the restart that Windows asks for, and DONE with what
+// phpv installed.
+func (c commands) updated(result updateResult) error {
+	for i := len(result.Versions) - 1; i >= 0; i-- {
+		if err := c.warnUpdated(result.Versions[i]); err != nil {
 			return err
 		}
 	}
 
-	return nil
+	if result.Composer.err != nil {
+		if err := c.warnComposerFailed(result.Composer.err, "update"); err != nil {
+			return err
+		}
+	}
+
+	if err := c.warnRestart(result.VCRuntime); err != nil {
+		return err
+	}
+
+	if err := c.updateDone(result); err != nil {
+		return err
+	}
+
+	return c.out.Document(result)
+}
+
+// warnUpdated prints what a version needs from the user: what its new build
+// skips, the folder of its old patch when a running program keeps it until a
+// later run removes it, why it keeps its patch with the step that lets it
+// move, or the error that failed its update. With --json, they are fields of
+// the result instead.
+func (c commands) warnUpdated(update versionUpdate) error {
+	if err := c.warnNotices(update.Minor, update.Notices); err != nil {
+		return err
+	}
+
+	if update.AsideLater != "" {
+		if err := c.out.Warning("versions.aside_later", update.AsideLater); err != nil {
+			return err
+		}
+	}
+
+	switch update.Status {
+	case statusKept:
+		return c.warnKept(update)
+	case statusFailed:
+		return c.out.ProblemOf(update.err, c.table)
+	default:
+		return nil
+	}
+}
+
+// warnKept says why a version keeps its patch, and what to do about it.
+func (c commands) warnKept(update versionUpdate) error {
+	patch := cmp.Or(update.From, update.Minor)
+
+	if update.Reason == reasonVCRuntimeMissing {
+		if err := c.out.Warning("versions.update_kept_runtime", update.Minor, patch, update.runtime.Needed); err != nil {
+			return err
+		}
+
+		return c.out.Next("versions.update_kept_runtime_next", update.runtime.link, update.Minor)
+	}
+
+	if err := c.out.Warning("versions.update_kept", update.Minor, patch, update.heldFolder); err != nil {
+		return err
+	}
+
+	return c.out.Next("versions.update_kept_next", update.Minor)
+}
+
+// updateDone says how many updates phpv installed, PHP and Composer together,
+// or that everything is up to date. When nothing was installed and a version
+// was kept or failed, or Composer failed, nothing went well, so it says
+// nothing.
+func (c commands) updateDone(result updateResult) error {
+	installed := 0
+
+	for _, update := range result.Versions {
+		if update.Status == statusUpdated {
+			installed++
+		}
+	}
+
+	if result.Composer.Outcome == composerUpdated {
+		installed++
+	}
+
+	switch {
+	case installed > 0:
+		return c.out.Done(c.texts.Plural("versions.update_done", installed), installed)
+	case result.incomplete() || result.Composer.Outcome == composerFailed:
+		return nil
+	default:
+		return c.out.Done("versions.update_nothing")
+	}
 }
 
 // wordFailures gives each version of result whose update failed its
@@ -101,43 +174,6 @@ func (c commands) wordFailures(result updateResult) {
 		code, message, hint := c.out.Diagnose(update.err, c.table)
 		result.Versions[i].Reason = code
 		result.Versions[i].Error = &updateFailure{Code: code, Message: message, Hint: hint}
-	}
-}
-
-// updateText returns what phpv update prints on stdout: one line per
-// version, up to date, updated from one patch to the other, kept on its
-// patch with how to free its folder or which runtime to install, or kept
-// on it because its update failed, then the line of Composer.
-func (c commands) updateText(result updateResult) string {
-	lines := make([]string, 0, len(result.Versions))
-
-	for _, update := range result.Versions {
-		lines = append(lines, c.updateLine(update))
-	}
-
-	if line := c.composerUpdateLine(result.Composer); line != "" {
-		lines = append(lines, line)
-	}
-
-	return strings.Join(lines, "\n")
-}
-
-// updateLine returns the line of one version. A patch that cannot be read
-// is never shown: the minor version stands for it.
-func (c commands) updateLine(update versionUpdate) string {
-	switch {
-	case update.Status == statusCurrent:
-		return c.texts.Text("versions.update_current", update.Minor, cmp.Or(update.To, update.Minor))
-	case update.Status == statusFailed:
-		return c.texts.Text("versions.update_failed", update.Minor, cmp.Or(update.From, update.Minor), update.Error.Message, update.Error.Hint)
-	case update.Reason == reasonVCRuntimeMissing:
-		return c.texts.Text("versions.update_kept_runtime", update.Minor, cmp.Or(update.From, update.Minor), update.runtime.Needed, update.runtime.link, update.Minor)
-	case update.Status == statusKept:
-		return c.texts.Text("versions.update_kept", update.Minor, cmp.Or(update.From, update.Minor), update.heldFolder, update.Minor)
-	case update.From == "":
-		return c.texts.Text("versions.update_done_minor", update.Minor, update.To)
-	default:
-		return c.texts.Text("versions.update_done", update.Minor, update.From, update.To)
 	}
 }
 
