@@ -1,7 +1,6 @@
 # Texts of the phpv command: its help, its flags and its usage errors.
 
-root_short = "Instala PHP en Windows, cambia de versión y genera cada php.ini"
-root_long = "phpv instala las builds oficiales de PHP para Windows y cambia la versión activa a través de una carpeta del PATH. Genera el php.ini de cada versión a partir de capas, una global y una por versión, así que un ajuste escrito una vez llega a todas las versiones. Composer siempre se ejecuta con el PHP activo."
+root_short = "PHP en Windows: versiones, extensiones y Composer"
 
 flag_help = "Muestra la ayuda de un comando"
 flag_version = "Muestra la versión de phpv"
@@ -16,7 +15,6 @@ flag_yes = "Responde que sí a todas las preguntas"
 # hint ends with a period. A message starts with a capital letter, unless it
 # starts with an argument or with a name like phpv. What is between two
 # backticks is a command that the user can type, so it prints in color.
-unknown_command = "Comando desconocido %q"
 unknown_flag = "Opción desconocida %q"
 flag_needs_value = "La opción %q necesita un valor"
 # The first %q is the value the user gave, and the second the flag, like
@@ -49,7 +47,7 @@ file_read_only_hint = "Quita el atributo de solo lectura de ese archivo y vuelve
 write_failed = "no se pudo escribir %s"
 write_failed_hint = "Revisa que el disco tenga espacio libre, que puedas escribir en esa carpeta y que ningún otro programa use ese archivo, y vuelve a ejecutar el comando"
 
-config_short = "Abre la pantalla que muestra cada capa y la cambia"
+config_short = "Extensiones y ajustes en una pantalla"
 config_long = """
 Abre una pantalla con dos pestañas, Extensiones y Ajustes, que muestra la capa global y la capa de cada versión instalada una junto a otra, como las imprimen phpv ext list y phpv ini list. Muévete con las flechas, cambia una celda y pulsa ctrl+s para aplicar todos los cambios de una vez: cada versión afectada se comprueba una sola vez y no se escribe nada salvo que pasen todas las comprobaciones. Pulsa ? para ver todas las teclas.
 
@@ -80,9 +78,17 @@ usage_title = "Uso"
 commands_title = "Comandos"
 flags_title = "Opciones"
 global_flags_title = "Opciones globales"
-# %s is the command, like phpv. [command] stays in English, as in the usage
-# line above it.
-more_help = "Ejecuta %s [command] --help para saber más de un comando"
+# %s is a command, like phpv sync. The words between backticks print as a
+# command that the user can run.
+more_help = "Más de un comando: `%s --help`"
+# The titles of the groups of commands in the help of phpv.
+group_project = "Tu proyecto"
+group_versions = "Versiones"
+group_configuration = "Configuración"
+group_machine = "Esta máquina"
+# The line of phpv sync in the help of phpv, and the one that ext and ini share.
+help_sync = "Deja listo el PHP y las extensiones que pide composer.json"
+help_ext_ini = "Lo mismo, con comandos"
 
 # The text that a double click on phpv.exe shows for five seconds, in a
 # console that would close at once. It names the commands that help.

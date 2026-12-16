@@ -203,11 +203,11 @@ func TestComposer_RefusesABadUsageWithExitCode2(t *testing.T) {
 	}{
 		{
 			name: "unknown_command_in_english", args: []string{"composer", "instal"},
-			message: `Unknown command "instal" in "phpv composer"`, hint: "Run phpv composer --help",
+			message: `phpv composer has no command "instal"`, hint: "Did you mean phpv composer install?",
 		},
 		{
 			name: "unknown_command_in_spanish", env: spanish(), args: []string{"composer", "instal"},
-			message: `Comando desconocido "instal" en "phpv composer"`, hint: "Ejecuta phpv composer --help",
+			message: `phpv composer no tiene el comando "instal"`, hint: "¿Quisiste decir phpv composer install?",
 		},
 		{
 			name: "argument_for_install", args: []string{"composer", "install", "2.11.4"},

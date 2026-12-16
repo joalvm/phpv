@@ -1,15 +1,41 @@
 # Texts of phpv doctor, the command that reports why PHP or Composer may not
-# run as phpv sets them up. The text of a line has no final period: the
-# command adds it.
+# run as phpv sets them up. A message and a hint have no final period: the
+# screen adds it. A title, a datum and a label have none either.
 
-doctor_short = "Report what keeps PHP or Composer from running right"
-doctor_long = "phpv doctor runs its checks in order and prints one line for each: ok, problem or skipped, and what the check found. A problem adds a line that says how to fix it. The checks tell which php and which composer a terminal runs, and name any that runs before the one of phpv; whether the Composer launcher is there and up to date; whether the installed versions have the VC++ runtime that they need; which php.ini PHP reads, and whether a php.ini was edited by hand; which extensions the composer.json or composer.lock of the current folder asks for that PHP does not load; and whether other accounts of the machine can change what the phpv folder holds. phpv doctor only reads: it changes nothing, and it fixes nothing, but names the command that does. It exits with code 1 when a check finds a problem, and with 0 otherwise."
+doctor_short = "Find what keeps PHP and Composer from working"
+doctor_long = "phpv doctor runs its checks and prints one line for each, in four sections: what it checks, a short datum, and OK, PROBLEM or SKIPPED. Below them, each problem says what the check found and how to fix it. The checks tell which php and which composer a terminal runs, and name any that runs before the one of phpv; whether the Composer launcher is there and up to date; whether the installed versions have the VC++ runtime that they need; which php.ini PHP reads, and whether a php.ini was edited by hand; which extensions the composer.json or composer.lock of the current folder asks for that PHP does not load; and whether other accounts of the machine can change what the phpv folder holds. phpv doctor only reads: it changes nothing, and it fixes nothing, but names the command that does. It exits with code 1 when a check finds a problem, and with 0 otherwise. With --json it prints the checks, with their message and their hint, as a document."
 
-# The words that start each line of the report, one per result. Keep them
-# short: the report pads them to the longest.
-ok = "ok"
-problem = "problem"
-skipped = "skipped"
+# The opening block of the report.
+title = "Checking PHP, Composer and your project"
+
+# The title of each section of the report.
+section_terminal = "Terminal"
+section_machine = "This machine"
+section_php_ini = "php.ini"
+section_project = "Project"
+
+# The name of each check, on the left of its line. The keys end with the id of
+# the check.
+label_php_in_path = "PHP"
+label_composer_in_path = "Composer"
+label_launcher = "Composer launcher"
+label_vc_runtime = "Visual C++ Redistributable"
+label_home_access = "phpv folder"
+label_php_ini_read = "The one PHP reads"
+label_php_ini_edited = "Hand edits"
+label_project_extensions = "Extensions"
+
+# The badge that counts the problems, in the colors of an error. %d is how
+# many.
+problems_one = "%d PROBLEM"
+problems_many = "%d PROBLEMS"
+
+# The last block of a report with no problem.
+all_fine = "Everything is fine."
+
+# The title of the problem of a check that could not run. %s is the name of
+# the check, as its line shows it.
+check_failed_title = "Could not run the check: %s"
 
 # The reasons for a skipped check.
 no_active_version = "No PHP version is active"
@@ -157,3 +183,86 @@ home_access_open = "Other accounts can change what the phpv folder %s holds: %s"
 # touches them, so each can be copied whole. The first %s and the second are
 # the phpv folder, and the third is the SID of the user.
 home_access_open_hint = 'Run icacls "%s" /reset and then icacls "%s" /inheritance:r /grant:r "*%s:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" to leave the folder as phpv creates it'
+
+# What a terminal shows of each result, besides its message. The title of a
+# problem names it in a few words. The datum of every result is on the right
+# of its line: at most 30 characters, a path or a number of the machine aside.
+# Both take the key of the message that they belong to, with the ending
+# _title or _datum.
+
+php_in_path_pinned_title = "The terminal runs a PHP pinned to one version"
+php_in_path_pinned_datum = "pinned to one version"
+php_in_path_other_title = "The terminal finds another PHP first"
+php_in_path_other_datum = "another PHP first"
+# %s is the paths of the programs that the terminal finds first, separated by
+# commas.
+php_in_path_other_found = "It is at %s, so phpv use has no effect"
+# %s is the folder of the first of those programs.
+php_in_path_other_fix = "Remove %s from the system PATH, or uninstall that PHP"
+php_in_path_none_title = "The terminal does not find the PHP of phpv"
+php_in_path_none_datum = "not in the PATH"
+php_in_path_unexpanded_title = "The PATH has an entry that Windows did not expand"
+php_in_path_unexpanded_datum = "PATH not expanded"
+
+composer_in_path_other_title = "The terminal finds another Composer first"
+composer_in_path_other_datum = "another Composer first"
+composer_in_path_none_title = "The terminal does not find the Composer of phpv"
+composer_in_path_none_datum = "not in the PATH"
+composer_in_path_unexpanded_title = "The PATH has an entry that Windows did not expand"
+composer_in_path_unexpanded_datum = "PATH not expanded"
+
+launcher_ok_datum = "the one of this phpv"
+launcher_missing_title = "The Composer launcher is missing"
+launcher_missing_datum = "missing"
+launcher_stale_title = "The Composer launcher is not the one of this phpv"
+launcher_stale_datum = "out of date"
+
+vc_runtime_missing_title = "Windows has no Visual C++ Redistributable"
+vc_runtime_missing_datum = "not installed"
+vc_runtime_old_title = "The Visual C++ Redistributable is too old"
+# %s is the runtime that Windows has, like 14.38.
+vc_runtime_old_datum = "%s, too old"
+
+php_ini_read_none_title = "PHP reads no php.ini"
+php_ini_read_none_datum = "no php.ini"
+php_ini_read_other_title = "PHP reads another php.ini"
+php_ini_read_other_datum = "another php.ini"
+php_ini_read_scan_title = "PHP parses extra .ini files"
+php_ini_read_scan_datum = "extra .ini files"
+php_not_starting_title = "The active PHP does not start"
+php_not_starting_datum = "PHP does not start"
+php_not_starting_code_title = "The active PHP does not start"
+php_not_starting_code_datum = "PHP does not start"
+
+php_ini_edited_ok_datum = "none"
+php_ini_edited_title = "A php.ini was edited by hand"
+
+project_extensions_ok_datum = "all loaded"
+project_extensions_missing_title = "PHP does not load what the project asks for"
+project_extensions_missing_datum = "not loaded"
+project_extensions_off_title = "A layer turns off what the project asks for"
+project_extensions_off_datum = "turned off"
+project_extensions_not_loading_title = "PHP fails to load an extension of the project"
+project_extensions_not_loading_datum = "does not load"
+project_extensions_pecl_title = "The project asks for extensions that have no DLL"
+project_extensions_pecl_datum = "needs PECL"
+project_extensions_both_title = "The project asks for extensions that PHP lacks"
+project_extensions_both_datum = "not loaded, needs PECL"
+
+home_access_ok_datum = "no one else can change it"
+home_access_open_title = "Other accounts can change the phpv folder"
+home_access_open_datum = "others can change it"
+# The steps of the fix, one on each line, each with its command whole. %s is
+# the phpv folder, and the second %s of the last is the SID of the user.
+home_access_open_reset = 'Run `icacls "%s" /reset`'
+home_access_open_inherit = 'Then run `icacls "%s" /inheritance:r /grant:r "*%s:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"` to leave the folder as phpv creates it'
+
+# The datum of each reason for a skipped check, and of a check that could not
+# run.
+no_active_version_datum = "no active PHP"
+no_launcher_datum = "no launcher"
+no_versions_datum = "no PHP installed"
+no_project_datum = "no composer.json here"
+no_home_datum = "no phpv folder"
+not_a_release_datum = "development build"
+could_not_check = "could not check"

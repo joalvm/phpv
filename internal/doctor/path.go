@@ -23,6 +23,11 @@ type program struct {
 	// folder is the folder of phpv that the user PATH holds so a terminal
 	// finds want: current for PHP, bin for Composer.
 	folder string
+
+	// ownWords reports whether a terminal words the problem of another program
+	// first with texts of its own, which name the folder to remove, and not
+	// with the message and the hint of the document.
+	ownWords bool
 }
 
 // phpInPath checks that the first php of the PATH is the one of the active
@@ -43,7 +48,7 @@ func (s *Service) phpInPath() Result {
 	}
 
 	current := s.home.CurrentPath()
-	p := program{id: id, name: "php", want: filepath.Join(current, "php.exe"), folder: current}
+	p := program{id: id, name: "php", want: filepath.Join(current, "php.exe"), folder: current, ownWords: true}
 	found := platform.FindPrograms(p.name, s.opts.Getenv)
 
 	if len(found) > 0 && s.home.PinsVersion(found[0]) {
@@ -77,10 +82,23 @@ func (s *Service) inPath(p program, found []string) Result {
 	case at == "":
 		return s.notFound(p)
 	case len(before) > 0:
-		return problem(p.id, say(p.id+"_other", strings.Join(before, ", ")), say(p.id+"_other_hint"), before)
+		return s.otherFirst(p, before)
 	default:
-		return pass(p.id, say(p.id+"_ok", at))
+		return pass(p.id, say(p.id+"_ok", at)).withDatum(s.fromFolderName(at))
 	}
+}
+
+// otherFirst returns the problem of the programs before, which a terminal
+// runs before the file of phpv for p.
+func (s *Service) otherFirst(p program, before []string) Result {
+	list := strings.Join(before, ", ")
+	result := problem(p.id, say(p.id+"_other", list), say(p.id+"_other_hint"), before)
+
+	if !p.ownWords {
+		return result
+	}
+
+	return result.onScreen(say(p.id+"_other_found", list), say(p.id+"_other_fix", filepath.Dir(before[0])))
 }
 
 // notFound words the problem of a PATH that finds no file of phpv for p. When

@@ -27,6 +27,7 @@ const (
 	blockTable
 	blockListing
 	blockLegend
+	blockFinding
 )
 
 // joins reports whether a block of this kind goes on the block of prev with
@@ -39,7 +40,7 @@ func (k blockKind) joins(prev blockKind) bool {
 		return prev == blockLeader || prev == blockSection
 	case blockDetail, blockNext:
 		return prev == k
-	case blockNone, blockBadge, blockSection, blockTable, blockListing, blockLegend:
+	case blockNone, blockBadge, blockSection, blockTable, blockListing, blockLegend, blockFinding:
 		return false
 	}
 
@@ -120,6 +121,7 @@ const (
 	BadgePHP        Badge = "console.badge_php"
 	BadgeExtensions Badge = "console.badge_extensions"
 	BadgeSettings   Badge = "console.badge_settings"
+	BadgeDoctor     Badge = "console.badge_doctor"
 )
 
 // emit writes the lines of one block on s, after an empty line unless the
@@ -175,14 +177,23 @@ func (s *stream) hanging(first string, hang int, text styledText) []string {
 // badge has a space on each side of its word, and it starts where the text of
 // the other blocks does. Without color, the word does.
 func (c *Console) badge(s *stream, kind badgeKind, wordKey string, text styledText) error {
-	word := c.opts.Translator.Text(wordKey)
+	return c.worded(s, kind, c.opts.Translator.Text(wordKey), text)
+}
+
+// worded prints a block that opens with a badge of kind that says word, and
+// goes on with text, two spaces after it. A block with no text ends with the
+// badge.
+func (c *Console) worded(s *stream, kind badgeKind, word string, text styledText) error {
 	if s.color {
 		word = " " + word + " "
 	}
 
-	margin := strings.Repeat(" ", indent)
+	first := strings.Repeat(" ", indent) + s.paintCodes(kind.codes(), word)
+	if len(text.runes) > 0 {
+		first += "  "
+	}
 
-	return c.emit(s, blockBadge, s.hanging(margin+s.paintCodes(kind.codes(), word)+"  ", indent+len([]rune(word))+2, text))
+	return c.emit(s, blockBadge, s.hanging(first, indent+len([]rune(word))+2, text))
 }
 
 // paintCodes returns text inside the sequence of codes when the stream shows
@@ -224,6 +235,13 @@ func (c *Console) Problem(key string, args ...any) error {
 	return c.badge(&c.stdout, badgeError, badgeError.wordKey(), marked(c.render(key, args), TonePlain))
 }
 
+// Tally prints a badge in the colors of ERROR that counts what went wrong,
+// like 1 PROBLEM, and says nothing after it. key is the text of the count,
+// which takes args.
+func (c *Console) Tally(key string, args ...any) error {
+	return c.worded(&c.stdout, badgeError, c.text(key, args), styledText{})
+}
+
 // Detail prints a faint line of what the user may want to know.
 func (c *Console) Detail(key string, args ...any) error {
 	return c.detail(&c.stdout, marked(c.render(key, args), ToneFaint))
@@ -247,9 +265,15 @@ func (c *Console) Next(key string, args ...any) error {
 
 // next prints text on s as a block of next steps.
 func (c *Console) next(s *stream, text styledText) error {
+	return c.emit(s, blockNext, s.arrowed(text))
+}
+
+// arrowed returns the lines of text after an arrow, wrapped under its first
+// letter.
+func (s *stream) arrowed(text styledText) []string {
 	arrow := strings.Repeat(" ", indent) + s.paintTone(ToneAccent, "→") + " "
 
-	return c.emit(s, blockNext, s.hanging(arrow, indent+2, text))
+	return s.hanging(arrow, indent+2, text)
 }
 
 // Section prints the title of a section, in strong text. The leader lines

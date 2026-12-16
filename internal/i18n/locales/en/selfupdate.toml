@@ -1,7 +1,7 @@
 # Texts of phpv self-update, the command that brings phpv to the newest
 # release.
 
-self_update_short = "Update phpv to the newest release"
+self_update_short = "Update phpv"
 self_update_long = "phpv self-update reads the latest release of phpv, downloads the zip for this machine, checks it against the checksums of the release, and puts the phpv.exe it holds in place of the running one. The old phpv.exe stays as phpv.exe.old until the next phpv command deletes it. It also copies the new phpv as the Composer launcher, when the launcher exists. A phpv that Scoop installed is left to Scoop: run scoop update phpv. A phpv that WinGet installed is left to WinGet: run winget upgrade --id joalvm.phpv."
 
 # The step of the download of the new phpv, a leader line that ends in DONE.

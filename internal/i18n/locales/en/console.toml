@@ -101,11 +101,13 @@ few_arguments = "The number of arguments of %q must be at least %d"
 # %q is the command, like phpv ini list, and %d the most arguments it
 # takes.
 many_arguments = "The number of arguments of %q must be at most %d"
-# The first %q is the word that the user typed after a group of commands,
-# and the second %q the group, like phpv ext.
-unknown_command = "Unknown command %q in %q"
+# The first %s is a command or a group of commands, like phpv or phpv ext, and
+# the %q is the word that the user typed after it.
+unknown_command = "%s has no command %q"
 # %s is the command that prints the help, like phpv use --help.
 usage_hint = "Run `%s`"
+# %s is the command that the word is close to, like phpv install.
+did_you_mean = "Did you mean `%s`?"
 
 # The two answers that follow a question, like "Install it now? [yes/no]". Enter
 # answers yes, and phpv shows yes in the warning tone to say so.

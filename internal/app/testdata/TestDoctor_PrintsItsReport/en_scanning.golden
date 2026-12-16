@@ -1,9 +1,27 @@
-ok       PHP runs from <root>/current/php.exe.
-ok       Composer runs from <root>/bin/composer.exe.
-ok       The Composer launcher is the one of phpv v0.2.0.
-ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
-problem  PHP also parses these .ini files: <tmp>/scan/10-redis.ini, <tmp>/scan/20-xdebug.ini.
-         PHP scans <tmp>/scan for them: unset the environment variable PHP_INI_SCAN_DIR.
-ok       No php.ini was edited by hand.
-skipped  The working folder has neither composer.json nor composer.lock.
-ok       No other account can change what the phpv folder holds.
+
+  DOCTOR  Checking PHP, Composer and your project
+
+  Terminal
+  PHP ........................................... phpv ñandú/current/php.exe OK
+  Composer ..................................... phpv ñandú/bin/composer.exe OK
+  Composer launcher ................................... the one of this phpv OK
+
+  This machine
+  Visual C++ Redistributable ......................................... 14.44 OK
+  phpv folder .................................... no one else can change it OK
+
+  php.ini
+  The one PHP reads .................................. extra .ini files PROBLEM
+  Hand edits .......................................................... none OK
+
+  Project
+  Extensions .................................... no composer.json here SKIPPED
+
+  1 PROBLEM
+
+  PHP parses extra .ini files
+  PHP also parses these .ini files:
+  <tmp>/scan/10-redis.ini, <tmp>/scan/20-xdebug.ini.
+  → PHP scans
+    <tmp>/scan
+    for them: unset the environment variable PHP_INI_SCAN_DIR.

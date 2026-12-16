@@ -65,7 +65,7 @@ func (s *Service) judgeIni(id, own string, loaded phpexec.LoadedIni) Result {
 
 		return problem(id, say("php_ini_read_scan", strings.Join(loaded.Additional, ", ")), say("php_ini_read_scan_hint", scan), loaded.Additional)
 	default:
-		return pass(id, say("php_ini_read_ok", own))
+		return pass(id, say("php_ini_read_ok", own)).withDatum(s.insideFolder(own))
 	}
 }
 
@@ -150,5 +150,7 @@ func (s *Service) phpIniEdited() Result {
 		return pass(id, say("php_ini_edited_ok"))
 	}
 
-	return problem(id, say("php_ini_edited", strings.Join(edited, ", ")), say("php_ini_edited_hint"), paths)
+	list := strings.Join(edited, ", ")
+
+	return problem(id, say("php_ini_edited", list), say("php_ini_edited_hint"), paths).withDatum(value(list))
 }

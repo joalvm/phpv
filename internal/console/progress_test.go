@@ -233,11 +233,6 @@ func TestEveryOutput_ErasesTheLineBeforeItsFirstByte(t *testing.T) {
 			wantStderr: erase,
 		},
 		{
-			name:       "warn",
-			call:       func(c *Console) error { return c.Warn("careful") },
-			wantStderr: erase + "careful\n",
-		},
-		{
 			name:       "ask",
 			opts:       Options{StdinIsTerminal: true, Stdin: strings.NewReader("y\n")},
 			call:       func(c *Console) error { _, err := c.Ask("fake.install_it"); return err },
@@ -298,15 +293,15 @@ func TestProgress_AfterAnotherOutputStartsOnAFreshLine(t *testing.T) {
 
 	c.Progress("a.zip", 5*megabyte, -1)
 
-	if err := c.Warn("careful"); err != nil {
-		t.Fatalf("Warn() error = %v", err)
+	if err := c.Explain(errors.New("careful"), nil); err != nil {
+		t.Fatalf("Explain() error = %v", err)
 	}
 
 	c.Progress("a.zip", megabyte, -1)
 
-	// The warning erased the line, so the shorter one that follows covers
+	// The error erased the line, so the shorter one that follows covers
 	// nothing: it is not a rewrite of the eight columns.
-	if want := shown + erase + "careful\n" + "\r  1.0 MB"; stderr.String() != want {
-		t.Errorf("Progress(), Warn(), Progress() wrote %q, want %q", stderr.String(), want)
+	if want := shown + erase + "\n  ERROR  something unexpected happened.\n" + "\r  1.0 MB"; stderr.String() != want {
+		t.Errorf("Progress(), Explain(), Progress() wrote %q, want %q", stderr.String(), want)
 	}
 }

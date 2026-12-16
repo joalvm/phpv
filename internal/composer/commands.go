@@ -13,7 +13,7 @@ import (
 // word follows it, and reports the word that is none of its commands as a
 // bad usage otherwise.
 func runGroup(cmd *cobra.Command, args []string) error {
-	if err := console.GroupArguments(cmd.CommandPath(), args); err != nil {
+	if err := console.GroupArguments(cmd.CommandPath(), args, cmd.SuggestionsFor); err != nil {
 		return err
 	}
 

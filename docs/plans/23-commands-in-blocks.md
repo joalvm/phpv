@@ -351,7 +351,7 @@ no-match internal/phpini/commands.go /strings\.Join\(lines, "\\n"\)/
 no-match internal/setup/commands.go /strings\.Join\(c\.lines/
 ```
 
-### [ ] Task 6: doctor, the help, and one look for all
+### [x] Task 6: doctor, the help, and one look for all
 
 **Goal:** `phpv doctor` reads as a check list, the help tells what phpv is for, and no command prints the old way.
 
@@ -428,3 +428,10 @@ matches internal/app/usage.go /SuggestionsFor/
 - `phpv ini get` has no topic badge: the plan shows two leader lines and nothing above them.
 - `phpv ext enable` and the like on a machine with no PHP installed print the name lines alone, with no `php.ini` line, as there is no `php.ini` to write.
 - The tests of `internal/phpini/screen` and the other tests outside `internal/console` that still hold an escape sequence in a string are left as they are.
+- `phpv sync` is in the help, as the approved drawing of the help has it, before the command exists: `phpv ext sync` is the only one today, so the row and the line at the end of the help point to a command that is not there yet.
+- Only the PHP of `php_in_path` has the words of the screen for what was found and what to do; the Composer of `composer_in_path` still says the message and the hint of the document.
+- A list of names inside a message of `phpv doctor`, like the extensions or the versions, is one word that cannot wrap, so a long one makes a line wider than the screen; only the accounts of `home_access` are a `console.List`, since the document shares the other arguments.
+- A step of `home_access` that holds an `icacls` command with the folder and the three accounts is longer than a line, so its command wraps, each line with the color of a command.
+- `Finding` and `FindingOf` are a block of the console that `docs/specs/terminal.md` and the skill `terminal-design` do not list yet.
+- The test that lays out the leader lines covers the ones of `phpv doctor`, whose texts are fixed; the leaders of the other commands hold versions, sizes and paths, so their width depends on the data.
+- In every output, the colored space of a badge starts one column before the drawing of the owner, the arrow of a next step has no accent color, and a faint state like `SKIPPED` or `ALREADY SO` is bold, where the drawings have it plain.
