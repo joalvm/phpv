@@ -1,5 +1,7 @@
 package phpini
 
+import "github.com/joalvm/phpv/internal/console"
+
 // printEdit prints how an edit ended: what it changed, when it applied the
 // copy; when the copy did not change, that the layer was not written and
 // the versions that were regenerated all the same; and otherwise that
@@ -9,13 +11,17 @@ func (c commands) printEdit(result EditResult) error {
 
 	switch {
 	case result.Outcome == EditApplied:
-		return c.printWritingOf(w)
+		if err := c.printWriting(changing(), w); err != nil {
+			return err
+		}
+
+		return c.out.Document(w)
 	case result.Outcome == EditUnchanged && len(w.Versions) > 0:
 		if err := c.out.Info("phpini.edit_unchanged_layer"); err != nil {
 			return err
 		}
 
-		if err := c.printChanges(w); err != nil {
+		if err := c.printChanges(w, console.AlreadySo()); err != nil {
 			return err
 		}
 

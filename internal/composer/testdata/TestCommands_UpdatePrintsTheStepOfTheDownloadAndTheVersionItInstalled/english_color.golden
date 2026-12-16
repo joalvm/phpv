@@ -1,4 +1,4 @@
 
-  Download composer.phar [90m................................[0m [90m0.0 MB in 250 ms[0m [1;32mDONE[0m
+  Download composer.phar [2;90m................................[0m [90m0.0 MB in 250 ms[0m [1;32mDONE[0m
 
- [30;42m DONE [0m Composer updated from 2.10.0 to 2.11.4.
+  [1;38;5;16;42m DONE [0m  Composer updated from 2.10.0 to 2.11.4.

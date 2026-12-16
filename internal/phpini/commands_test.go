@@ -161,8 +161,8 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "missing_dll",
 			err:  &MissingDLLError{Version: "8.5", Extension: "opcache"},
 			code: "missing_dll", exit: 1,
-			en: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer"),
-			es: consoletest.ErrorBlock("PHP 8.5 no tiene php_opcache.dll, así que su capa no puede activar esa extensión", "Elige una versión que tenga php_opcache.dll, o ejecuta phpv ext reset opcache --php 8.5 para dejarla fuera de esa capa"),
+			en: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext reset opcache --php 8.5` to leave it out of that layer"),
+			es: consoletest.ErrorBlock("PHP 8.5 no tiene php_opcache.dll, así que su capa no puede activar esa extensión", "Elige una versión que tenga php_opcache.dll, o ejecuta `phpv ext reset opcache --php 8.5` para dejarla fuera de esa capa"),
 		},
 		{
 			name: "php_ini_edited",
@@ -196,8 +196,8 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "extension_directive",
 			err:  &ExtensionDirectiveError{Directive: "zend_extension"},
 			code: "extension_directive", exit: 1,
-			en: consoletest.ErrorBlock("zend_extension loads an extension, so it is no setting of a layer", "Turn the extension on with phpv ext enable and its name, like phpv ext enable gd or phpv ext enable xdebug"),
-			es: consoletest.ErrorBlock("zend_extension carga una extensión, así que no es un ajuste de una capa", "Activa la extensión con phpv ext enable y su nombre, como phpv ext enable gd o phpv ext enable xdebug"),
+			en: consoletest.ErrorBlock("zend_extension loads an extension, so it is no setting of a layer", "Turn the extension on with phpv ext enable and its name, like `phpv ext enable gd` or `phpv ext enable xdebug`"),
+			es: consoletest.ErrorBlock("zend_extension carga una extensión, así que no es un ajuste de una capa", "Activa la extensión con phpv ext enable y su nombre, como `phpv ext enable gd` o `phpv ext enable xdebug`"),
 		},
 		{
 			name: "no_active_version",

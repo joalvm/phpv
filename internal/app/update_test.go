@@ -41,7 +41,7 @@ func TestUpdate_MovesOneVersionThenEveryVersion(t *testing.T) {
 	}
 
 	assertShows(t, []string{"update"}, m.in("es").run("update"), 0,
-		"PHP 8.5 8.5.12 → 8.5.13 ACTUALIZADA", "PHP 8.4 8.4.16 AL DÍA", "LISTO 1 actualización instalada.")
+		"PHP 8.4 8.4.16 AL DÍA", "PHP 8.5 8.5.12 → 8.5.13 ACTUALIZADA", "LISTO 1 actualización instalada.")
 
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.13\n"))
 	assertJSON(t, m, []string{"update"}, 0, map[string]any{
@@ -107,8 +107,9 @@ func TestUpdate_StopsOnAPHPIniEditedByHandUntilForced(t *testing.T) {
 	}
 
 	update := []string{"update"}
-	assertOutput(t, update, m.run(update...),
-		failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
+	assertShowsWithStderr(t, update, m.run(update...),
+		failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")),
+		"INFO Looking for new patches.")
 	assertJSON(t, m, update, 1, errorJSON("php_ini_edited", "Someone edited the php.ini of PHP 8.5 by hand",
 		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
 
@@ -116,7 +117,7 @@ func TestUpdate_StopsOnAPHPIniEditedByHandUntilForced(t *testing.T) {
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.12\n"))
 
 	assertShows(t, []string{"update", "--force"}, m.run("update", "--force"), 0,
-		"PHP 8.5 8.5.12 → 8.5.13 UPDATED", "PHP 8.4 8.4.15 → 8.4.16 UPDATED", "DONE 2 updates installed.")
+		"PHP 8.4 8.4.15 → 8.4.16 UPDATED", "PHP 8.5 8.5.12 → 8.5.13 UPDATED", "DONE 2 updates installed.")
 }
 
 func TestUpdate_ReportsWhatItCannotUpdate(t *testing.T) {
@@ -141,7 +142,7 @@ func TestUninstall_RemovesAVersionAndKeepsItsLayer(t *testing.T) {
 
 	uninstall := []string{"uninstall", "8.4"}
 	assertOutput(t, uninstall, m.run(uninstall...), printed(
-		consoletest.Done("PHP 8.4 removed.")+consoletest.Detail("Its settings stay in config\\8.4.toml, in case you install it again.")))
+		consoletest.Done("PHP 8.4 removed.")+consoletest.Detail("Its settings stay in config\\8.4.toml in case you install it again.")))
 
 	if _, err := os.Lstat(m.version("8.4")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("the folder of 8.4 after phpv uninstall 8.4: %v, want it gone", err)

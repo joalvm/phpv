@@ -34,6 +34,10 @@ func progressConsole(opts Options) (*Console, *bytes.Buffer, *bytes.Buffer) {
 	return New(opts), &stdout, &stderr
 }
 
+// opening is what a colored stderr gets before the first line of progress of
+// a.zip.
+const opening = "\n  Downloading a.zip\n"
+
 // bar returns the line of progress that has full full cells out of 52, and
 // after them rest.
 func bar(full int, rest string) string {
@@ -69,7 +73,7 @@ func TestProgress_DrawsTheBarOfTheBytesReceived(t *testing.T) {
 
 			c, stdout, stderr := progressConsole(Options{StderrIsTerminal: true, Translator: tc.texts})
 
-			c.Progress(tc.received, tc.total)
+			c.Progress("a.zip", tc.received, tc.total)
 
 			if stderr.String() != tc.want || stdout.Len() != 0 {
 				t.Errorf("Progress(%d, %d) wrote stderr %q, stdout %q, want stderr %q and no stdout",
@@ -79,10 +83,10 @@ func TestProgress_DrawsTheBarOfTheBytesReceived(t *testing.T) {
 	}
 }
 
-func TestProgress_PaintsTheFullCellsInTheAccentToneAndTheRestFaintOnlyOnAColoredStderr(t *testing.T) {
+func TestProgress_NamesTheFileAndPaintsTheBarOnlyOnAColoredStderr(t *testing.T) {
 	t.Parallel()
 
-	colored := "\r  \x1b[36m" + strings.Repeat("█", 33) + "\x1b[0m" + "\x1b[90m" + strings.Repeat("░", 19) + "\x1b[0m" +
+	colored := "\r  \x1b[36m" + strings.Repeat("█", 33) + "\x1b[0m" + "\x1b[2;90m" + strings.Repeat("░", 19) + "\x1b[0m" +
 		"  64 %  " + "\x1b[90m32.0 of 50.0 MB\x1b[0m"
 
 	tests := []struct {
@@ -90,10 +94,10 @@ func TestProgress_PaintsTheFullCellsInTheAccentToneAndTheRestFaintOnlyOnAColored
 		opts Options
 		want string
 	}{
-		{name: "stderr_colored", opts: Options{StderrColor: true}, want: colored},
+		{name: "stderr_colored", opts: Options{StderrColor: true}, want: opening + colored},
 		{name: "only_stdout_colored", opts: Options{Color: true}, want: bar(33, "  64 %  32.0 of 50.0 MB")},
 		{name: "no_color", want: bar(33, "  64 %  32.0 of 50.0 MB")},
-		{name: "megabytes_without_a_bar", opts: Options{StderrColor: true}, want: "\r  \x1b[90m12.0 MB\x1b[0m"},
+		{name: "megabytes_without_a_bar", opts: Options{StderrColor: true}, want: opening + "\r  \x1b[90m12.0 MB\x1b[0m"},
 	}
 
 	for _, tc := range tests {
@@ -104,9 +108,9 @@ func TestProgress_PaintsTheFullCellsInTheAccentToneAndTheRestFaintOnlyOnAColored
 			c, _, stderr := progressConsole(tc.opts)
 
 			if tc.name == "megabytes_without_a_bar" {
-				c.Progress(12*megabyte, -1)
+				c.Progress("a.zip", 12*megabyte, -1)
 			} else {
-				c.Progress(32*megabyte, fiftyMB)
+				c.Progress("a.zip", 32*megabyte, fiftyMB)
 			}
 
 			if stderr.String() != tc.want {
@@ -126,17 +130,18 @@ func TestProgress_RewritesTheLineAndCoversWhatRemainsOfALongerOne(t *testing.T) 
 	for _, color := range []bool{false, true} {
 		c, _, stderr := progressConsole(Options{StderrIsTerminal: true, StderrColor: color})
 
-		c.Progress(32*megabyte, fiftyMB)
-		c.Progress(megabyte, -1)
+		c.Progress("a.zip", 32*megabyte, fiftyMB)
+		c.Progress("a.zip", megabyte, -1)
 
 		// With color the escape sequences are in the text and out of the width, so
-		// the spaces that cover the rest are the same.
-		got := stderr.String()
+		// the spaces that cover the rest are the same, and the name of the file
+		// shows once.
+		got, want := stderr.String(), long+short
 		if color {
-			got = stripSequences(got)
+			got, want = stripSequences(got), opening+want
 		}
 
-		if want := long + short; got != want {
+		if got != want {
 			t.Errorf("a bar then a line of megabytes with color %v wrote %q, want %q", color, got, want)
 		}
 	}
@@ -153,7 +158,7 @@ func TestClearProgress_ErasesTheLineOnceAndThenWritesNothing(t *testing.T) {
 		t.Fatalf("ClearProgress() with no line wrote %q, want nothing", stderr.String())
 	}
 
-	c.Progress(5*megabyte, -1)
+	c.Progress("a.zip", 5*megabyte, -1)
 	c.ClearProgress()
 	c.ClearProgress()
 
@@ -162,18 +167,25 @@ func TestClearProgress_ErasesTheLineOnceAndThenWritesNothing(t *testing.T) {
 	}
 }
 
-func TestClearProgress_CountsTheColumnsThatShowAndNotTheBytesOfColor(t *testing.T) {
+func TestClearProgress_GoesBackToTheLineWhereTheBlockStartedOnAColoredStderr(t *testing.T) {
 	t.Parallel()
 
 	c, _, stderr := progressConsole(Options{StderrIsTerminal: true, StderrColor: true})
 
-	c.Progress(32*megabyte, fiftyMB)
+	c.Progress("a.zip", 32*megabyte, fiftyMB)
 	before := stderr.Len()
 
 	c.ClearProgress()
 
-	if want := "\r" + strings.Repeat(" ", 77) + "\r"; stderr.String()[before:] != want {
-		t.Errorf("ClearProgress() after a bar of 77 columns on a colored stderr wrote %q, want %q", stderr.String()[before:], want)
+	// The bar is two lines below the empty one that opens the block.
+	if want := "\r\x1b[2A\x1b[J"; stderr.String()[before:] != want {
+		t.Errorf("ClearProgress() on a colored stderr wrote %q, want %q", stderr.String()[before:], want)
+	}
+
+	c.Progress("b.zip", 5*megabyte, -1)
+
+	if want := "\n  Downloading b.zip\n"; !strings.Contains(stderr.String()[before:], want) {
+		t.Errorf("Progress() of another file wrote %q, want it to name the file as %q", stderr.String()[before:], want)
 	}
 }
 
@@ -194,7 +206,7 @@ func TestProgress_WritesNothingWithoutATerminalOnStderrOrWithJSON(t *testing.T) 
 
 			c, stdout, stderr := progressConsole(tc.opts)
 
-			c.Progress(5*megabyte, -1)
+			c.Progress("a.zip", 5*megabyte, -1)
 			c.ClearProgress()
 
 			if stdout.Len() != 0 || stderr.Len() != 0 {
@@ -219,11 +231,6 @@ func TestEveryOutput_ErasesTheLineBeforeItsFirstByte(t *testing.T) {
 			call:       func(c *Console) error { return c.Print("done", nil) },
 			wantStdout: "done\n",
 			wantStderr: erase,
-		},
-		{
-			name:       "warn",
-			call:       func(c *Console) error { return c.Warn("careful") },
-			wantStderr: erase + "careful\n",
 		},
 		{
 			name:       "ask",
@@ -266,7 +273,7 @@ func TestEveryOutput_ErasesTheLineBeforeItsFirstByte(t *testing.T) {
 			tc.opts.StderrIsTerminal = true
 			c, stdout, stderr := progressConsole(tc.opts)
 
-			c.Progress(5*megabyte, -1)
+			c.Progress("a.zip", 5*megabyte, -1)
 
 			if err := tc.call(c); err != nil {
 				t.Fatalf("%s error = %v", tc.name, err)
@@ -284,17 +291,17 @@ func TestProgress_AfterAnotherOutputStartsOnAFreshLine(t *testing.T) {
 
 	c, _, stderr := progressConsole(Options{StderrIsTerminal: true})
 
-	c.Progress(5*megabyte, -1)
+	c.Progress("a.zip", 5*megabyte, -1)
 
-	if err := c.Warn("careful"); err != nil {
-		t.Fatalf("Warn() error = %v", err)
+	if err := c.Explain(errors.New("careful"), nil); err != nil {
+		t.Fatalf("Explain() error = %v", err)
 	}
 
-	c.Progress(megabyte, -1)
+	c.Progress("a.zip", megabyte, -1)
 
-	// The warning erased the line, so the shorter one that follows covers
+	// The error erased the line, so the shorter one that follows covers
 	// nothing: it is not a rewrite of the eight columns.
-	if want := shown + erase + "careful\n" + "\r  1.0 MB"; stderr.String() != want {
-		t.Errorf("Progress(), Warn(), Progress() wrote %q, want %q", stderr.String(), want)
+	if want := shown + erase + "\n  ERROR  something unexpected happened.\n" + "\r  1.0 MB"; stderr.String() != want {
+		t.Errorf("Progress(), Explain(), Progress() wrote %q, want %q", stderr.String(), want)
 	}
 }

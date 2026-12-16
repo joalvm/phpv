@@ -5,6 +5,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"slices"
@@ -114,6 +115,13 @@ type Deps struct {
 	// a test sets one that advances by a fixed time, so the times that a
 	// command prints are the same on every run.
 	Now func() time.Time
+
+	// Interruptible returns a context that ends when the user presses Ctrl-C,
+	// and the function that gives Ctrl-C back its meaning, which is to end
+	// the program. cmd/phpv passes one over the signals of the process, and a
+	// download of a file uses it, as download.Options.Interruptible says. Nil
+	// leaves Ctrl-C alone; a test passes a context that it ends.
+	Interruptible func(ctx context.Context) (context.Context, context.CancelFunc)
 
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
@@ -254,6 +262,7 @@ func Run(deps Deps) int {
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
+		console.Sentinel(download.ErrInterrupted, console.UserError{Code: "interrupted", MessageKey: "app.interrupted"}),
 		console.Sentinel(errNoTerminal, console.UserError{Code: "no_terminal", MessageKey: "app.no_terminal", HintKey: "app.no_terminal_hint"}),
 		console.Typed(func(e *phpexec.TimeoutError) console.UserError {
 			return console.UserError{Code: "php_timeout", MessageKey: "app.php_timeout", MessageArgs: []any{e.Exe, e.Wait.Seconds()}, HintKey: "app.php_timeout_hint"}
@@ -276,11 +285,12 @@ func writeFailed(path string) console.UserError {
 }
 
 // newClient returns the download client of a run: the options of deps, with
-// the wait of the run for a busy destination, and the report of the run.
+// the wait of the run for a busy destination, its report, and its Ctrl-C.
 func newClient(deps Deps) *download.Client {
 	options := deps.Download
 	options.BusyWait = deps.BusyWait
 	options.Progress = deps.progress
+	options.Interruptible = deps.Interruptible
 
 	return download.New(options)
 }

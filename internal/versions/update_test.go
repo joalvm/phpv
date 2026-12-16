@@ -127,13 +127,13 @@ func TestUpdate_MovesEveryVersionToItsLatestPatch(t *testing.T) {
 		{Minor: "8.5", From: "8.5.12", To: "8.5.13", Status: statusUpdated},
 	}})
 
-	// The newest version updates first, and the result keeps the versions
-	// in ascending order.
-	if want := []string{server.URL + builds[1].Path(), server.URL + builds[0].Path()}; !cmp.Equal(urls, want) {
+	// The versions update from the oldest to the newest, as the result has
+	// them.
+	if want := []string{server.URL + builds[0].Path(), server.URL + builds[1].Path()}; !cmp.Equal(urls, want) {
 		t.Errorf("update downloads %q, want %q", urls, want)
 	}
 
-	if sources := []string{got.Versions[1].Source, got.Versions[0].Source}; !cmp.Equal(sources, urls) {
+	if sources := []string{got.Versions[0].Source, got.Versions[1].Source}; !cmp.Equal(sources, urls) {
 		t.Errorf("update gives the sources %q, want %q", sources, urls)
 	}
 
@@ -508,9 +508,9 @@ func TestUpdate_StopsAtOnceWhenTheContextEnds(t *testing.T) {
 		t.Errorf("update with the context ended while 8.4 downloads = %+v, %v, want no result and %v", got, err, context.Canceled)
 	}
 
-	// 8.5 updated before 8.4 began to download, and 8.3 never began.
-	assertPatch(t, u.home, "8.3", "8.3.20")
+	// 8.3 updated before 8.4 began to download, and 8.5 never began.
+	assertPatch(t, u.home, "8.3", "8.3.21")
 	assertPatch(t, u.home, "8.4", "8.4.15")
-	assertPatch(t, u.home, "8.5", "8.5.13")
+	assertPatch(t, u.home, "8.5", "8.5.12")
 	assertNothingLeft(t, u.home)
 }

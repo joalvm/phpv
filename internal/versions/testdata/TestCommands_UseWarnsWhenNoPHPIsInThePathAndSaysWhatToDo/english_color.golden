@@ -1,8 +1,8 @@
 
- [30;43m WARNING [0m No php is in the PATH.
+  [1;38;5;16;43m WARNING [0m  No php is in the PATH.
 
-  → Run [36mphpv setup[0m, then open a new terminal
+  [36m→[0m Run [36mphpv setup[0m, then open a new terminal
 
- [30;42m DONE [0m PHP 8.5.13 is the active version.
+  [1;38;5;16;42m DONE [0m  PHP 8.5.13 is the active version.
 
-  [90mFor every terminal, the IDE and Composer.[0m
+  [90mIt reaches every terminal, the IDE and Composer.[0m

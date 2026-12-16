@@ -4,4 +4,4 @@
   8.5  8.5.13 .......................................................... ACTIVA
   8.4  8.4.28 .................................................................
 
-  Cambia: phpv use 8.4   Mira las publicadas: phpv list --remote
+  Cambiar: phpv use 8.4   Ver las publicadas: phpv list --remote

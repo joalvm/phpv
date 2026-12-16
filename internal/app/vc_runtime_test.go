@@ -197,15 +197,15 @@ func assertInstallerRan(t *testing.T, w *vcWindows, runs int) {
 }
 
 // keptForRuntime returns the lines of phpv update when no runtime serves the
-// new patch of 8.4 and 8.5: warning, which tells why, then 8.5 and 8.4 kept,
+// new patch of 8.4 and 8.5: warnings, which tell why, then 8.4 and 8.5 kept,
 // and for each version a warning and the way to update it once the runtime
 // is there, read with collapsed.
-func keptForRuntime(w *vcWindows, newest, patch string, warnings ...string) []string {
+func keptForRuntime(w *vcWindows, warnings ...string) []string {
 	lines := append([]string{}, warnings...)
 
-	lines = append(lines, "PHP 8.5 8.5.12 KEPT", "PHP 8.4 8.4.15 KEPT")
+	lines = append(lines, "PHP 8.4 8.4.15 KEPT", "PHP 8.5 8.5.12 KEPT")
 
-	for _, kept := range [][2]string{{newest, patch}, {"8.4", "8.4.15"}} {
+	for _, kept := range [][2]string{{"8.4", "8.4.15"}, {"8.5", "8.5.12"}} {
 		lines = append(lines,
 			"WARNING PHP "+kept[0]+" keeps "+kept[1]+", because its new patch needs the Visual C++ Redistributable 14.40 or newer.",
 			"→ Install it from "+w.url+", then run phpv update "+kept[0]+" again")
@@ -388,7 +388,7 @@ func TestVCRuntime_UpdateKeepsEveryPatchWhenTheRuntimeIsRefusedAndAsksOnce(t *te
 	update := []string{"update"}
 	asked := consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]")
 	assertShowsWithStderr(t, update, m.run(update...), run{code: 1, stderr: asked},
-		keptForRuntime(m.windows, "8.5", "8.5.12", "WARNING PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.")...)
+		keptForRuntime(m.windows, "WARNING PHP 8.4 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.")...)
 
 	assertPrintedGolden(t, m.run("list"))
 

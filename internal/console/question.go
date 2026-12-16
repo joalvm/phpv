@@ -8,13 +8,13 @@ import (
 )
 
 // prompt is the line that waits for an answer, with the cursor after it.
-const prompt = "  › "
+const prompt = "›"
 
 // Ask asks a question that the user answers yes or no, and returns the
 // answer. With Yes, the answer is yes and nothing is asked. With JSON, or
 // when stdin or stderr is not a terminal, nothing is asked either, and the
 // answer is no. Otherwise Ask prints the text of key after an empty line, with
-// the two answers of the language and yes in the warning tone, and a line of
+// the two answers of the language, yes in the warning tone, and a line of
 // the arrow below it on stderr, and reads one line from stdin: Enter, or a yes
 // word of the language in any case, answers yes, and a no word answers no. Any
 // other text prints the line of the arrow again and reads another. The end of
@@ -37,7 +37,7 @@ func (c *Console) Ask(key string, args ...any) (bool, error) {
 	}
 
 	for {
-		if err := c.write(prompt); err != nil {
+		if err := c.write(strings.Repeat(" ", indent) + c.stderr.paintTone(ToneAccent, prompt) + " "); err != nil {
 			return false, fmt.Errorf("ask %q: %w", key, err)
 		}
 
@@ -62,9 +62,9 @@ func (c *Console) question(key string, args []any) string {
 	texts := c.opts.Translator
 
 	text := marked(c.render(key, args), TonePlain).spaced(
-		literal("[", TonePlain).
+		literal("[", ToneGood).
 			joined(literal(texts.Text("console.yes"), ToneWarning)).
-			joined(literal("/"+texts.Text("console.no")+"]", TonePlain)),
+			joined(literal("/"+texts.Text("console.no")+"]", ToneGood)),
 	)
 
 	return strings.Join(c.stderr.hanging(strings.Repeat(" ", indent), indent, text), "\n") + "\n"

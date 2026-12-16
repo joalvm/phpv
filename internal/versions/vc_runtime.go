@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -225,7 +226,8 @@ func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, down
 // file, runs it as administrator with no restart, and returns what came of
 // it. Microsoft publishes no checksum of the installer: its signature
 // stands for one, and a file that downloaded whole and is refused ends the
-// offer, with no other link. The only error is that of downloading.
+// offer, with no other link. The only errors are that of downloading and
+// download.ErrInterrupted.
 func (s *Service) runVCInstaller(ctx context.Context, urls []string, path string, downloading announcer) (vcOutcome, error) {
 	var previous string
 
@@ -246,6 +248,10 @@ func (s *Service) runVCInstaller(ctx context.Context, urls []string, path string
 	_, downloadErr := s.client.FileFrom(ctx, urls, path, "", trying)
 	if stopped != nil {
 		return "", stopped
+	}
+
+	if errors.Is(downloadErr, download.ErrInterrupted) {
+		return "", downloadErr
 	}
 
 	if downloadErr != nil {

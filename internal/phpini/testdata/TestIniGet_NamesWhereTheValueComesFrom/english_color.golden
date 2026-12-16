@@ -1,6 +1,6 @@
 
-  nosuch.directive [90m..........................................................[0m 1
-  Set by [90m..[0m PHP 8.5 [90m<home>/config/8.5.toml[0m
+  nosuch.directive [2;90m..........................................................[0m [1m1[0m
+  Set by [2;90m..............................................[0m PHP 8.5 [90mconfig/8.5.toml[0m
 
- [30;43m WARNING [0m PHP 8.5 does not know nosuch.directive, which a layer sets: PHP does
-           not use it until an extension that adds it is on.
+  [1;38;5;16;43m WARNING [0m  PHP 8.5 does not know nosuch.directive, which a layer sets: PHP
+             does not use it until an extension that adds it is on.

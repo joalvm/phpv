@@ -148,9 +148,9 @@ func TestUpdate_EachDownloadShowsAndErasesItsOwnLine(t *testing.T) {
 
 	screen, code := m.onTerminal().together("update")
 
-	// The versions update newest first, and each line of a version comes
+	// The versions update oldest first, and each line of a version comes
 	// after the progress of its own download.
-	order := regexp.MustCompile(`(?s)^\n  INFO  Looking for new patches\.\n<progress>\n  PHP 8\.5 [. ]*8\.5\.12 → 8\.5\.13 UPDATED\n<progress>  PHP 8\.4 `)
+	order := regexp.MustCompile(`(?s)^\n  INFO  Looking for new patches\.\n<progress>\n  PHP 8\.4 [. ]*8\.4\.15 → 8\.4\.16 UPDATED\n<progress>  PHP 8\.5 `)
 	lines := withoutProgress(screen)
 
 	if code != 0 || !order.MatchString(lines) || strings.Contains(lines, "\r") {

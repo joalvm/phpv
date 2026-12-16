@@ -118,7 +118,7 @@ func TestErrorTable_MapsEachErrorToItsCodeAndTexts(t *testing.T) {
 	}{
 		{
 			name: "not_a_release", err: &notAReleaseError{version: "(devel)"}, code: "not_a_release",
-			want: consoletest.ErrorBlock("This phpv is (devel), which is not a release, so it cannot tell which release is newer", "Install phpv with the install script or with Scoop, then run phpv self-update"),
+			want: consoletest.ErrorBlock("This phpv is (devel), which is not a release, so it cannot tell which release is newer", "Install phpv with the install script or with Scoop, then run `phpv self-update`"),
 		},
 		{
 			name: "no_release_build", err: &noReleaseBuildError{arch: "arm64"}, code: "no_release_build",

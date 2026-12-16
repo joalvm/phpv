@@ -181,7 +181,7 @@ func TestConfig_TakesNoArgument(t *testing.T) {
 	m := newMachine(t, nil)
 
 	got := m.runOn(both(), "config", "ext")
-	if got.code != 2 || !strings.Contains(got.stderr, `Unknown command "ext"`) {
+	if got.code != 2 || !strings.Contains(got.stderr, `phpv config has no command "ext"`) {
 		t.Errorf("phpv config ext = %+v, want a usage error, exit 2, for the command ext", got)
 	}
 }

@@ -53,6 +53,13 @@ func ErrorTable() console.Table {
 		console.Sentinel(home.ErrEmptyVersion, versionInvalid("")),
 		console.Typed(func(e *home.VersionError) console.UserError { return versionInvalid(e.Value) }),
 		console.Typed(func(e *notInstalledError) console.UserError {
+			if e.removing {
+				return console.UserError{
+					Code: "version_not_installed", MessageKey: "versions.version_not_installed", MessageArgs: []any{e.minor},
+					HintKey: "versions.version_not_installed_list_hint",
+				}
+			}
+
 			return userError("version_not_installed", []any{e.minor}, e.minor)
 		}),
 		console.Sentinel(errNoActiveVersion, userError("no_active_version", nil)),
@@ -64,7 +71,7 @@ func ErrorTable() console.Table {
 			return userError("junction_unsupported", []any{e.Folder})
 		}),
 		console.Typed(func(e *home.LockedError) console.UserError { return userError("locked", []any{e.Path}) }),
-		console.Typed(noBuild),
+		console.Typed(notPublished),
 		console.Typed(func(e *phpbuild.ChecksumSourceError) console.UserError {
 			return userError("checksum_source", []any{e.URL})
 		}),
@@ -134,17 +141,27 @@ func userError(code string, messageArgs []any, hintArgs ...any) console.UserErro
 	}
 }
 
-// noBuild is the user error of a minor version that downloads.php.net
-// publishes no build of. Its hint names the minor versions that it does
-// publish, so a version that never existed shows beside the ones that do,
-// and with none it points to phpv list --remote.
-func noBuild(e *phpbuild.NoBuildError) console.UserError {
-	if len(e.Published) == 0 {
-		return userError("build_not_found", []any{e.Minor})
+// notPublished is the user error of a minor version that downloads.php.net
+// publishes no build of. Its hint names the versions that the user can choose,
+// and says how many more have no support. With none to choose, it points to
+// phpv list --remote.
+func notPublished(e *notPublishedError) console.UserError {
+	user := userError("build_not_found", []any{e.minor})
+	if len(e.published) == 0 {
+		return user
 	}
 
-	user := userError("build_not_found", []any{e.Minor}, strings.Join(e.Published, ", "))
-	user.HintKey = "versions.build_not_found_published_hint"
+	user.HintArgs = []any{console.List(e.published)}
+
+	switch e.ended {
+	case 0:
+		user.HintKey = "versions.build_not_found_published_hint"
+	case 1:
+		user.HintKey = "versions.build_not_found_ended_hint_one"
+	default:
+		user.HintKey = "versions.build_not_found_ended_hint_many"
+		user.HintArgs = append(user.HintArgs, e.ended)
+	}
 
 	return user
 }

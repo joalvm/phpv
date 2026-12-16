@@ -1,9 +1,26 @@
-ok       PHP runs from <root>/current/php.exe.
-ok       Composer runs from <root>/bin/composer.exe.
-ok       The Composer launcher is the one of phpv v0.2.0.
-ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
-ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
-ok       No php.ini was edited by hand.
-problem  PHP 8.5 fails to load these extensions of the project: pdo_firebird. PHP says: Warning: PHP Startup: Unable to load dynamic library 'php_pdo_firebird.dll' (tried: ext/php_pdo_firebird.dll (The specified module could not be found), ext/php_php_pdo_firebird.dll.dll (The specified module could not be found)) in Unknown on line 0.
-         Put right what PHP says, like a library that the DLL needs, or turn the extension off with phpv ext disable.
-ok       No other account can change what the phpv folder holds.
+
+  DOCTOR  Checking PHP, Composer and your project
+
+  Terminal
+  PHP ........................................... phpv ñandú/current/php.exe OK
+  Composer ..................................... phpv ñandú/bin/composer.exe OK
+  Composer launcher ................................... the one of this phpv OK
+
+  This machine
+  Visual C++ Redistributable ......................................... 14.44 OK
+  phpv folder .................................... no one else can change it OK
+
+  php.ini
+  The one PHP reads ................................... versions/8.5/php.ini OK
+  Hand edits .......................................................... none OK
+
+  Project
+  Extensions ............................................ does not load PROBLEM
+
+  1 PROBLEM
+
+  PHP fails to load an extension of the project
+  PHP 8.5 cannot load pdo_firebird, and says:
+  Warning: PHP Startup: Unable to load dynamic library 'php_pdo_firebird.dll' (tried: ext/php_pdo_firebird.dll (The specified module could not be found), ext/php_php_pdo_firebird.dll.dll (The specified module could not be found)) in Unknown on line 0.
+  → Put right what PHP says, like a library that the DLL needs, or turn the
+    extension off with phpv ext disable.

@@ -294,7 +294,7 @@ func TestCommandIniEdit_ACopyThatTurnsOnAMissingDLLIsAnErrorThatPrintsNoResult(t
 	got := runCommand(t, "en", s.WithEditor(waitingEditor(fake)), "ini", "edit", "--php", "8.5")
 
 	wantError := consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on",
-		"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer. "+
+		"Choose a version that has php_opcache.dll, or run `phpv ext reset opcache --php 8.5` to leave it out of that layer. "+
 			"What you wrote is in "+fake.Opened(t, 1))
 	if got.code != 1 || got.stdout != "" || got.stderr != wantError {
 		t.Errorf("phpv ini edit --php 8.5 = exit %d, stdout %q, stderr %q, want exit 1, no result and stderr %q", got.code, got.stdout, got.stderr, wantError)

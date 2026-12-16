@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 )
 
@@ -50,5 +51,14 @@ func TestCommands_UninstallAsJSONKeepsItsDocument(t *testing.T) {
 	want := map[string]any{"minor": "8.4", "removed": true}
 	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.stderr != "" || got.code != 0 {
 		t.Errorf("phpv uninstall 8.4 --json = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)
+	}
+}
+
+func TestCommands_UninstallOfAVersionThatIsNotThereNamesTheList(t *testing.T) {
+	t.Parallel()
+
+	got := runCommand(t, i18n.English, uninstallScene(t).service, "uninstall", "8.3")
+	if want := consoletest.ErrorBlock("PHP 8.3 is not installed", "See the installed ones with `phpv list`"); got.code != 1 || got.stderr != want {
+		t.Errorf("phpv uninstall 8.3 with no PHP 8.3 = exit %d, stderr %q, want exit 1 and %q", got.code, got.stderr, want)
 	}
 }

@@ -1,12 +1,12 @@
 package versions
 
 import (
-	"cmp"
 	"context"
 	"errors"
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/download"
 )
 
 // composerOutcome is what a Composer step of phpv install or phpv update
@@ -105,6 +105,8 @@ func (c commands) installComposer(ctx context.Context, s *Service) (composerInst
 	installed, err := s.composer.Install(ctx, c.traceDownload)
 
 	switch {
+	case errors.Is(err, download.ErrInterrupted):
+		return composerInstallResult{}, err
 	case err != nil:
 		return composerInstallResult{Outcome: composerFailed}, c.warnComposerFailed(err, "install")
 	case installed.AlreadyInstalled:
@@ -137,15 +139,20 @@ func (c commands) updateComposer(ctx context.Context, s *Service, minor string) 
 		return composerUpdateResult{Outcome: composerUpdated, From: updated.From, To: updated.To}, c.out.Leader(composerMoved(updated.From, updated.To))
 	}
 
-	return composerUpdateResult{Outcome: composerUpToDate, From: updated.From, To: updated.To}, c.out.Leader(composerKept(updated.From, updated.To))
+	return composerUpdateResult{Outcome: composerUpToDate, From: updated.From, To: updated.To}, c.out.Leader(composerKept())
 }
 
 // notUpdated is the result of phpv update for a Composer that did not
 // update: absent when there is no composer.phar, failed with the error of
-// the update otherwise. Neither ends the command.
+// the update otherwise. Neither ends the command, but an interruption of the
+// user does.
 func notUpdated(why error) (composerUpdateResult, error) {
 	if errors.Is(why, composer.ErrNotInstalled) {
 		return composerUpdateResult{Outcome: composerAbsent}, nil
+	}
+
+	if errors.Is(why, download.ErrInterrupted) {
+		return composerUpdateResult{}, why
 	}
 
 	return composerUpdateResult{Outcome: composerFailed, err: why}, nil
@@ -154,13 +161,13 @@ func notUpdated(why error) (composerUpdateResult, error) {
 // composerMoved returns the line of Composer in phpv update when it moved:
 // the release that it moved from and to.
 func composerMoved(from, to string) console.Leader {
-	return console.Leader{Label: console.Value("Composer"), Datum: []console.Piece{movedPiece(from, to)}, State: console.Updated()}
+	return console.Leader{Label: console.Value("Composer"), Datum: console.Moved(from, to), State: console.Updated()}
 }
 
-// composerKept returns the line of Composer in phpv update when it keeps its
-// release: the release that it keeps.
-func composerKept(from, to string) console.Leader {
-	return console.Leader{Label: console.Value("Composer"), Datum: []console.Piece{patchPiece(cmp.Or(from, to))}, State: console.UpToDate()}
+// composerKept returns the line of Composer in phpv update when it was the
+// newest release of its line.
+func composerKept() console.Leader {
+	return console.Leader{Label: console.Value("Composer"), State: console.UpToDate()}
 }
 
 // warnComposerFailed tells why Composer could not be installed or updated,

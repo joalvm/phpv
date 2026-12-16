@@ -49,7 +49,7 @@ func TestUpdate_KeepsAVersionThatATerminalHoldsAndEndsWithOne(t *testing.T) {
 
 	update := []string{"update"}
 	assertShows(t, update, m.run(update...), 1,
-		"PHP 8.5 8.5.12 KEPT", "PHP 8.4 8.4.15 → 8.4.16 UPDATED",
+		"PHP 8.4 8.4.15 → 8.4.16 UPDATED", "PHP 8.5 8.5.12 KEPT",
 		"WARNING PHP 8.5 keeps 8.5.12, because a terminal or a program works in "+m.version("8.5")+".",
 		"→ Close it, then run phpv update 8.5 again", "DONE 1 update installed.")
 

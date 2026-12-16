@@ -6,7 +6,9 @@
 package main
 
 import (
+	"context"
 	"os"
+	"os/signal"
 
 	"github.com/joalvm/phpv/internal/app"
 	"github.com/joalvm/phpv/internal/platform"
@@ -47,5 +49,12 @@ func main() {
 		ReleasesURL:        "https://github.com/joalvm/phpv/releases",
 		UninstallKey:       platform.UninstallKey,
 		ExplainDoubleClick: true,
+		Interruptible:      untilCtrlC,
 	}))
+}
+
+// untilCtrlC returns a context that ends when the user presses Ctrl-C, which
+// ends the program again once the function it returns is called.
+func untilCtrlC(ctx context.Context) (context.Context, context.CancelFunc) {
+	return signal.NotifyContext(ctx, os.Interrupt)
 }

@@ -1,6 +1,7 @@
 package versions
 
 import (
+	"bytes"
 	"flag"
 	"os"
 	"path/filepath"
@@ -74,6 +75,29 @@ func assertIn(t *testing.T, in []consoletest.Look, setup func(t *testing.T) scen
 
 		return printed(execute(t, l.Lang, opts, machine.service, args...), machine.names)
 	})
+}
+
+// assertScreen runs phpv with args on the scene of setup, in a terminal with
+// color and in Spanish, and compares what the user sees with the approved
+// screen name.
+func assertScreen(t *testing.T, name string, setup func(t *testing.T) scene, args ...string) {
+	t.Helper()
+
+	machine := setup(t)
+
+	var screen bytes.Buffer
+
+	answers := ""
+	if machine.typed != nil {
+		answers = *machine.typed
+	}
+
+	execute(t, "es", console.Options{
+		Stdout: &screen, Stderr: &screen, Color: true, StderrColor: true,
+		Stdin: consoletest.Keyboard(&screen, answers), StdinIsTerminal: true, StderrIsTerminal: true,
+	}, machine.service, args...)
+
+	consoletest.Screen(t, name, screen.String())
 }
 
 // printed returns what a run printed as a golden file holds it, with names

@@ -1,0 +1,24 @@
+
+  [1;97;48;5;24m DOCTOR [0m  Checking PHP, Composer and your project
+
+  [1mTerminal[0m
+  PHP [2;90m...............................................[0m [90manother PHP first[0m [1;91mPROBLEM[0m
+  Composer [2;90m...........................................[0m [90mphpv\bin\composer.exe[0m [1;32mOK[0m
+  Composer launcher [2;90m...................................[0m [90mthe one of this phpv[0m [1;32mOK[0m
+
+  [1mThis machine[0m
+  Visual C++ Redistributable [2;90m.........................................[0m [90m14.50[0m [1;32mOK[0m
+  phpv folder [2;90m....................................[0m [90mno one else can change it[0m [1;32mOK[0m
+
+  [1mphp.ini[0m
+  The one PHP reads [2;90m...................................[0m [90mversions\8.5\php.ini[0m [1;32mOK[0m
+  Hand edits [2;90m..........................................................[0m [90mnone[0m [1;32mOK[0m
+
+  [1mProject[0m
+  Extensions [2;90m....................................[0m [90mno composer.json here[0m [90mSKIPPED[0m
+
+  [1;97;41m 1 PROBLEM [0m
+
+  [1mThe terminal finds another PHP first[0m
+  It is at C:\xampp\php\php.exe, so phpv use has no effect.
+  [36m→[0m Remove C:\xampp\php from the system PATH, or uninstall XAMPP.

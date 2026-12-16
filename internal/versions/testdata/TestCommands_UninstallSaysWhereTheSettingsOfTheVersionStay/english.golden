@@ -1,4 +1,4 @@
 
   DONE  PHP 8.4 removed.
 
-  Its settings stay in config\8.4.toml, in case you install it again.
+  Its settings stay in config\8.4.toml in case you install it again.

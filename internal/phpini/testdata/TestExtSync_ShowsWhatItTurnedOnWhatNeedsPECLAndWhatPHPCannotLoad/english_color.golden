@@ -1,17 +1,17 @@
 
- [97;44m INFO [0m Turning on what the project requires in every version.
+  [1;97;44m INFO [0m  Turning on what the project requires in every version.
 
-  intl [90m..............................................................[0m [1;32mTURNED ON[0m
-  curl [90m.............................................................[0m [1;90mALREADY SO[0m
-  php.ini of 8.4 [90m..................................................[0m [90m100 ms[0m [1;32mDONE[0m
-  php.ini of 8.5 [90m..................................................[0m [90m100 ms[0m [1;32mDONE[0m
+  intl [2;90m..............................................................[0m [1;32mTURNED ON[0m
+  curl [2;90m.........................................................[0m [90mALREADY ACTIVE[0m
+  php.ini of 8.4 [2;90m..................................................[0m [90m100 ms[0m [1;32mDONE[0m
+  php.ini of 8.5 [2;90m..................................................[0m [90m100 ms[0m [1;32mDONE[0m
 
   [90mBuilt in, no DLL needed: ctype, json[0m
 
- [30;43m WARNING [0m redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv
-           does not install yet.
+  [1;38;5;16;43m WARNING [0m  redis is not in the build of PHP 8.4, 8.5: it needs PECL, which
+             phpv does not install yet.
 
- [97;41m ERROR [0m gd does not load in PHP 8.4, so phpv left it out.
+  [1;97;41m ERROR [0m  gd does not load in PHP 8.4, so phpv left it out.
 
   [90mWarning: PHP Startup: Unable to load dynamic library 'php_gd.dll' (tried: ext/php_gd.dll (The specified module could not be found), ext/php_php_gd.dll.dll (The specified module could not be found)) in Unknown on line 0[0m
 --- exit code 1 ---

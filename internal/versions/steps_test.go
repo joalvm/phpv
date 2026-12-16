@@ -288,7 +288,7 @@ func TestInstall_AStepThatFailsStopsTheInstallAndLeavesNothing(t *testing.T) {
 	}
 }
 
-func TestUpdate_TellsLookingFirstAndEachVersionNewestFirstWhenItEnds(t *testing.T) {
+func TestUpdate_TellsLookingFirstAndEachVersionOldestFirstWhenItEnds(t *testing.T) {
 	t.Parallel()
 
 	builds := latestBuilds(t)
@@ -305,7 +305,7 @@ func TestUpdate_TellsLookingFirstAndEachVersionNewestFirstWhenItEnds(t *testing.
 		}
 	}
 
-	want := []string{"looking", "ended 8.5 updated", "ended 8.4 updated"}
+	want := []string{"looking", "ended 8.4 updated", "ended 8.5 updated"}
 	if diff := cmp.Diff(want, order); diff != "" {
 		t.Errorf("update told (-want +got):\n%s", diff)
 	}

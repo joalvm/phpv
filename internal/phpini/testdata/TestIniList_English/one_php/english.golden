@@ -1,8 +1,8 @@
 
   SETTINGS  3 directives
 
-  directive         global           8.4  effective 8.4
+  directive          all               8.4     effective 8.4
   ─────────────────────────────────────────────────────────────────────────────
-  error_log         C:/José/php.log  ·    C:/José/php.log
-  memory_limit      512M             ·    512M
-  nosuch.directive  1                ·    ·
+  error_log          C:/José/php.log   ·       C:/José/php.log
+  memory_limit       512M              ·       512M
+  nosuch.directive   1                 ·       ·

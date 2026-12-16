@@ -162,7 +162,7 @@ func (s *Service) put(ctx context.Context, minor string, st steps, offer runtime
 
 	build, err := index.Find(minor)
 	if err != nil {
-		return installResult{}, err
+		return installResult{}, s.notPublished(ctx, err)
 	}
 
 	if err := st.installing(build.Version.String()); err != nil {
@@ -183,6 +183,35 @@ func (s *Service) put(ctx context.Context, minor string, st steps, offer runtime
 	}
 
 	return installResult{Minor: minor, Patch: build.Version.String(), Source: tracked.url, Notices: noticesOf(generated.Skipped), VCRuntime: vc}, nil
+}
+
+// notPublished returns err, the error of a minor version with no build, as the
+// *notPublishedError that names the versions to choose from. Any other error
+// comes back as it is.
+func (s *Service) notPublished(ctx context.Context, err error) error {
+	noBuild, ok := errors.AsType[*phpbuild.NoBuildError](err)
+	if !ok {
+		return err
+	}
+
+	found := &notPublishedError{minor: noBuild.Minor, err: err}
+
+	if len(noBuild.Published) == 0 {
+		return found
+	}
+
+	// The support only shortens the list, so without it the list is whole.
+	support, supportErr := phpbuild.FetchSupport(ctx, s.client, s.sources)
+
+	for _, minor := range slices.Backward(noBuild.Published) {
+		if supportErr == nil && support[minor] == phpbuild.SupportEOL {
+			found.ended++
+		} else {
+			found.published = append(found.published, minor)
+		}
+	}
+
+	return found
 }
 
 // putBuild stages build and serves the VC++ runtime that it needs, as

@@ -8,18 +8,48 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 )
 
+// work is how a writing command says what it does: the text that opens it,
+// whose key ends in _every for the global layer and in _only for the layer of
+// a version, and the state of a name that was already as it asks.
+type work struct {
+	opening string
+	already console.State
+}
+
+// changing is the work of a command that changes a layer in any way.
+func changing() work {
+	return work{opening: "phpini.changing", already: console.AlreadySo()}
+}
+
+// workOf returns the work of a command that puts extensions in state.
+func workOf(state ExtensionState) work {
+	switch state {
+	case ExtensionOn:
+		return work{opening: "phpini.turning_on", already: console.AlreadyActive()}
+	case ExtensionOff:
+		return work{opening: "phpini.turning_off", already: console.AlreadySo()}
+	case ExtensionInherit:
+	}
+
+	return changing()
+}
+
 // printAfter runs a writing command and prints what it did, or returns the
 // error that stopped it, with nothing printed. A failed rename is the one
 // error that prints first: the php.ini that got its new text and the one that
 // did not are the report, and the error follows it.
-func (c commands) printAfter(ctx context.Context, write func(context.Context) (Writing, error)) error {
+func (c commands) printAfter(ctx context.Context, w work, write func(context.Context) (Writing, error)) error {
 	writing, err := write(ctx)
 
 	switch {
 	case err == nil:
-		return c.printWritingOf(writing)
+		if printErr := c.printWriting(w, writing); printErr != nil {
+			return printErr
+		}
+
+		return c.out.Document(writing)
 	case renamed(err):
-		if printErr := c.printWriting(writing); printErr != nil {
+		if printErr := c.printWriting(w, writing); printErr != nil {
 			return printErr
 		}
 	}
@@ -35,40 +65,30 @@ func renamed(err error) bool {
 	return ok
 }
 
-// printWritingOf prints what a writing command did, and w as its document
-// with --json.
-func (c commands) printWritingOf(w Writing) error {
-	if err := c.printWriting(w); err != nil {
-		return err
-	}
-
-	return c.out.Document(w)
-}
-
-// printWriting prints what a writing command did: the versions that it
-// changes, each name that changed or stayed as it was, each php.ini that it
+// printWriting prints what a writing command did: which versions its work
+// reaches, each name that changed or stayed as it was, each php.ini that it
 // regenerated, and last, each skipped extension and each notice.
-func (c commands) printWriting(w Writing) error {
-	if err := c.printChanging(w.Layer); err != nil {
+func (c commands) printWriting(w work, writing Writing) error {
+	if err := c.printOpening(w, writing.Layer); err != nil {
 		return err
 	}
 
-	return c.printChanges(w)
+	return c.printChanges(writing, w.already)
 }
 
-// printChanging says which versions a command changes, by the layer it
-// writes: the global layer reaches every version.
-func (c commands) printChanging(layer string) error {
+// printOpening says which versions the work of a command reaches, by the layer
+// it writes: the global layer reaches every version.
+func (c commands) printOpening(w work, layer string) error {
 	if layer == globalLayerName {
-		return c.out.Info("phpini.changing_every")
+		return c.out.Info(w.opening + "_every")
 	}
 
-	return c.out.Info("phpini.changing_only", layer)
+	return c.out.Info(w.opening+"_only", layer)
 }
 
-// printChanges prints each name that w changed or left as it was, each
-// php.ini that it regenerated, and then its warnings.
-func (c commands) printChanges(w Writing) error {
+// printChanges prints each name that w changed, or that was already as the
+// command asks, each php.ini that it regenerated, and then its warnings.
+func (c commands) printChanges(w Writing, already console.State) error {
 	for _, changed := range w.Changed {
 		if err := c.out.Leader(c.changeLeader(changed)); err != nil {
 			return err
@@ -76,7 +96,7 @@ func (c commands) printChanges(w Writing) error {
 	}
 
 	for _, name := range w.Unchanged {
-		if err := c.out.Leader(console.Leader{Label: console.Value(name), State: console.AlreadySo()}); err != nil {
+		if err := c.out.Leader(console.Leader{Label: console.Value(name), State: already}); err != nil {
 			return err
 		}
 	}
@@ -107,7 +127,7 @@ func (c commands) changeLeader(changed ChangedName) console.Leader {
 		return line
 	}
 
-	line.Datum = []console.Piece{c.valueMoved(changed.Old, changed.Value)}
+	line.Datum = c.valueMoved(changed.Old, changed.Value)
 
 	line.State = console.Done()
 	if changed.Value == nil {
@@ -134,17 +154,17 @@ func extensionStateOf(state ExtensionState) console.State {
 // valueMoved returns the datum of a directive that changed: the value that
 // its layer had, if it had one, and the one it has now, or · when it has
 // none and so inherits.
-func (c commands) valueMoved(old, now *string) console.Piece {
-	after := c.texts.Text("phpini.cell_inherit")
+func (c commands) valueMoved(old, now *string) []console.Piece {
+	before, after := "", c.texts.Text("phpini.cell_inherit")
 	if now != nil {
 		after = shownValue(*now)
 	}
 
-	if old == nil {
-		return console.Piece{Text: console.Value(after), Tone: console.TonePlain}
+	if old != nil {
+		before = shownValue(*old)
 	}
 
-	return console.Plain("phpini.value_moved", shownValue(*old), after)
+	return console.Moved(before, after)
 }
 
 // shownValue returns value as the user reads it: the empty value is "".

@@ -58,7 +58,7 @@ func TestExtSync_SkipsAProjectKeyThatIsNoExtensionName(t *testing.T) {
 
 	// The valid names are handled as in a project without the other keys.
 	assertShowsWithStderr(t, text, got, run{},
-		"gd TURNED ON", "intl ALREADY SO", "Built in, no DLL needed: ctype", "DONE Dry run: nothing was written.")
+		"gd TURNED ON", "intl ALREADY ACTIVE", "Built in, no DLL needed: ctype", "DONE Dry run: nothing was written.")
 	assertNoControlCharacter(t, text, got)
 
 	document := append(text, "--json")

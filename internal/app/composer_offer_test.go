@@ -37,7 +37,7 @@ func TestInstall_OffersComposerAfterTheVersionAndInstallsItOnYes(t *testing.T) {
 	install := []string{"install", "8.5"}
 	got := m.run(install...)
 	assertShows(t, install, got, 0,
-		"DONE PHP 8.5.13 is the active version.", "Download composer.phar", "DONE Composer 2.11.4 installed.")
+		"DONE PHP 8.5.13 is the active version in every terminal.", "Download composer.phar", "DONE Composer 2.11.4 installed.")
 
 	if !strings.HasSuffix(got.stderr, composerQuestion()) {
 		t.Errorf("phpv install 8.5 asked %q on stderr, want it to end with the question %q", got.stderr, composerQuestion())
@@ -99,7 +99,7 @@ func TestInstall_ComposerThatCannotBeInstalledOnlyWarns(t *testing.T) {
 	install := []string{"install", "8.5"}
 	got := m.run(install...)
 	assertShows(t, install, got, 0,
-		"DONE PHP 8.5.13 is the active version.",
+		"DONE PHP 8.5.13 is the active version in every terminal.",
 		"WARNING Could not download "+server.URL+"/versions.", "→ Try again with phpv composer install")
 
 	if strings.Contains(got.stderr, "ERROR") {
@@ -128,5 +128,5 @@ func TestUpdate_UpdatesComposerOnlyWhenNoVersionIsNamed(t *testing.T) {
 	}
 
 	assertShows(t, []string{"update"}, m.run("update"), 0,
-		"PHP 8.5 8.5.12 → 8.5.13 UPDATED", "PHP 8.4 8.4.16 UP TO DATE", "Composer 2.11.4 UPDATED", "DONE 2 updates installed.")
+		"PHP 8.4 8.4.16 UP TO DATE", "PHP 8.5 8.5.12 → 8.5.13 UPDATED", "Composer 2.11.4 UPDATED", "DONE 2 updates installed.")
 }

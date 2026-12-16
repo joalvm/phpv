@@ -140,10 +140,17 @@ func strayCodeSymbols(root, allowed string) ([]string, error) {
 	return stray, err
 }
 
-// strayTextSymbols returns where a translation file under root has a symbol
-// that is not in allowed, with the symbol. Comments do not count: phpv never
-// shows them.
-func strayTextSymbols(root, allowed string) ([]string, error) {
+// textLetters are the letters outside ASCII that each language of phpv
+// writes, by the name of its folder under the translation files.
+func textLetters() map[string]string {
+	return map[string]string{"en": "", "es": "áéíóúüñÁÉÍÓÚÜÑ"}
+}
+
+// strayCharacters returns where a translation file under root has a
+// character outside ASCII that is neither a letter of its language, in
+// letters, nor a punctuation mark of the texts, nor one of symbols, with
+// the character. Comments do not count: phpv never shows them.
+func strayCharacters(root, symbols string, letters map[string]string) ([]string, error) {
 	files, err := filepath.Glob(filepath.Join(root, "*", "*.toml"))
 	if err != nil || len(files) == 0 {
 		return nil, errors.Join(err, errors.New("no translation file under "+root))
@@ -152,22 +159,29 @@ func strayTextSymbols(root, allowed string) ([]string, error) {
 	var stray []string
 
 	for _, file := range files {
+		lang := filepath.Base(filepath.Dir(file))
+
+		own, known := letters[lang]
+		if !known {
+			return nil, errors.New("the letters of " + lang + " are not in the test")
+		}
+
 		text, err := os.ReadFile(file)
 		if err != nil {
 			return nil, err
 		}
 
-		name := filepath.Base(filepath.Dir(file)) + "/" + filepath.Base(file)
-		for _, symbol := range strayInText(string(text), allowed+textPunctuation) {
-			stray = append(stray, name+":"+symbol)
+		name := lang + "/" + filepath.Base(file)
+		for _, found := range strayInText(string(text), symbols+textPunctuation+own) {
+			stray = append(stray, name+":"+found)
 		}
 	}
 
 	return stray, nil
 }
 
-// strayInText returns the line and the symbol of each one in text, the
-// content of a translation file, that is not in allowed.
+// strayInText returns the line and the character of each one outside ASCII
+// in text, the content of a translation file, that is not in allowed.
 func strayInText(text, allowed string) []string {
 	var stray []string
 
@@ -177,7 +191,7 @@ func strayInText(text, allowed string) []string {
 		}
 
 		for _, r := range line {
-			if isSymbolOutside(r, allowed) {
+			if r > unicode.MaxASCII && !strings.ContainsRune(allowed, r) {
 				stray = append(stray, fmt.Sprintf("%d %c", i+1, r))
 			}
 		}
@@ -250,22 +264,30 @@ func TestStrayDrawing_ReportsWhatTheCodeDrawsOnItsOwn(t *testing.T) {
 	}
 }
 
-func TestStrayTextSymbols_ReportsTheSymbolsOfTheTextsAlone(t *testing.T) {
+func TestStrayCharacters_ReportsWhatTheTextsHaveThatTheirLanguageDoesNotWrite(t *testing.T) {
 	t.Parallel()
 
 	root := filepath.Join("testdata", "terminal", "locales")
 
-	got, err := strayTextSymbols(root, "→")
+	got, err := strayCharacters(root, "→", textLetters())
 	if err != nil {
-		t.Fatalf("strayTextSymbols(%q) error = %v", root, err)
+		t.Fatalf("strayCharacters(%q) error = %v", root, err)
 	}
 
-	if diff := cmp.Diff([]string{"es/texts.toml:3 ✓"}, got); diff != "" {
-		t.Errorf("strayTextSymbols(%q) (-want +got):\n%s", root, diff)
+	// The arrow and the letters of Spanish are allowed in each language that
+	// writes them: a Spanish letter in English, a symbol that is not in the
+	// table and a letter of another language are not.
+	want := []string{"en/texts.toml:4 ñ", "es/texts.toml:3 ✓", "es/texts.toml:5 Ł", "es/texts.toml:5 ź"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("strayCharacters(%q) (-want +got):\n%s", root, diff)
 	}
 
-	if _, err := strayTextSymbols(t.TempDir(), ""); err == nil {
-		t.Error("strayTextSymbols(an empty folder) error = nil, want an error")
+	if _, err := strayCharacters(t.TempDir(), "", nil); err == nil {
+		t.Error("strayCharacters(an empty folder) error = nil, want an error")
+	}
+
+	if _, err := strayCharacters(root, "→", map[string]string{"en": ""}); err == nil {
+		t.Error("strayCharacters(a language that the test has no letters for) error = nil, want an error")
 	}
 }
 
@@ -285,9 +307,9 @@ func TestTerminalDesign_RepositoryPasses(t *testing.T) {
 		t.Fatalf("strayCodeSymbols(%q) error = %v", root, err)
 	}
 
-	inTexts, err := strayTextSymbols(filepath.Join(root, "internal", "i18n", "locales"), symbols)
+	inTexts, err := strayCharacters(filepath.Join(root, "internal", "i18n", "locales"), symbols, textLetters())
 	if err != nil {
-		t.Fatalf("strayTextSymbols() error = %v", err)
+		t.Fatalf("strayCharacters() error = %v", err)
 	}
 
 	if len(escapes) != 0 {
@@ -295,6 +317,6 @@ func TestTerminalDesign_RepositoryPasses(t *testing.T) {
 	}
 
 	if stray := slices.Concat(inCode, inTexts); len(stray) != 0 {
-		t.Errorf("symbols that the table of docs/specs/terminal.md does not have: %q, want none", stray)
+		t.Errorf("symbols that the table of docs/specs/terminal.md does not have, or letters that their language does not write: %q, want none", stray)
 	}
 }

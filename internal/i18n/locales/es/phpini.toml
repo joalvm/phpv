@@ -12,20 +12,20 @@ flag_dry_run = "No escribe nada: dice qué cambiaría el comando"
 flag_changed = "Solo las directivas que fija una capa"
 
 ext_list_short = "Lista las extensiones de cada capa"
-ext_list_long = "phpv ext list imprime una fila por cada extensión que una versión instalada tiene como DLL o que una capa nombra. La columna global y la de cada versión muestran lo que dice esa capa: activada, desactivada, o · cuando deja la decisión a la capa inferior. La columna de una versión muestra falta para una extensión de la que la versión no tiene DLL, salvo que su capa la desactive. Con --php 8.5, muestra la capa global y esa versión solamente. Con --json, imprime la misma tabla como un documento, que además dice si cada versión carga cada extensión."
+ext_list_long = "phpv ext list imprime una fila por cada extensión que una versión instalada tiene como DLL o que una capa nombra. La columna todas, que es la capa global, y la de cada versión muestran lo que dice esa capa: on, off, o · cuando deja la decisión a la capa inferior. La columna de una versión muestra falta para una extensión de la que la versión no tiene DLL, salvo que su capa la desactive. Con --php 8.5, muestra la capa global y esa versión solamente. Con --json, imprime la misma tabla como un documento, que además dice si cada versión carga cada extensión."
 
 # The headers of the tables of phpv ext list and phpv ini list. The %s of
 # header_effective is the minor version, like 8.5.
 header_extension = "extensión"
-header_global = "global"
+header_global = "todas"
 header_directive = "directiva"
 header_effective = "efectivo %s"
 # The cells of the tables: what a layer says of an extension, and a version
 # that has no DLL for it. cell_inherit is also the cell of a directive that a
 # layer does not set, or that the PHP of a version does not know. Keep · as
 # it is.
-cell_on = "activada"
-cell_off = "desactivada"
+cell_on = "on"
+cell_off = "off"
 cell_inherit = "·"
 cell_missing = "falta"
 
@@ -68,29 +68,29 @@ ext_sync_long = "phpv ext sync lee composer.json y composer.lock de la carpeta a
 # global layer, or only one. %s is the minor version, like 8.5.
 changing_every = "Cambiando todas las versiones."
 changing_only = "Cambiando solo PHP %s."
+turning_on_every = "Activando en todas las versiones."
+turning_on_only = "Activando solo en PHP %s."
+turning_off_every = "Desactivando en todas las versiones."
+turning_off_only = "Desactivando solo en PHP %s."
 
 # The label of the line of a php.ini that a command regenerated, with the
 # time PHP took to start with it. %s is the minor version, like 8.5.
 ini_label = "php.ini de %s"
 
-# The datum of a directive that changed: its old value, an arrow and the new
-# one.
-value_moved = "%s → %s"
-
 # The words of phpv ext list. ext_list_title has how many extensions some
 # layer names and how many no layer names; ext_list_none takes its place when
-# no layer names any, with how many are off everywhere, and ext_list_empty
-# when there is no extension at all. The first two
-# lines below the table say what its marks mean, and ext_list_change says
-# the commands that change what it shows. Keep · and missing as they are:
-# they are the cells of the table.
-ext_list_title = "%d con ajustes, %d desactivadas en todas partes"
-ext_list_none = "Ninguna extensión tiene ajustes: %d desactivadas en todas partes"
+# no layer names any, with how many are not on, and ext_list_empty when there is
+# no extension at all. The names that no layer names follow ext_list_off.
+# ext_list_marks says what the cells · and missing mean, ext_list_inherit takes
+# its place in a table with no missing, and ext_list_change says the commands
+# that change the table. The spaces are part of these texts.
+ext_list_title = "%d con ajustes, %d sin activar"
+ext_list_none = "Ninguna extensión tiene ajustes: %d sin activar"
 ext_list_empty = "No hay extensiones que listar"
-ext_list_off = "Desactivadas en todas partes: %s"
-ext_list_inherit = "· sigue la capa inferior"
-ext_list_missing = "falta: la versión no tiene su DLL"
-ext_list_change = "Cambiar: `phpv ext enable gd`   En una pantalla: `phpv config`"
+ext_list_off = "Sin activar:"
+ext_list_inherit = "·  usa lo de la columna todas"
+ext_list_marks = "·  usa lo de la columna todas      falta  la build no trae su DLL"
+ext_list_change = "Cambiar: `phpv ext enable gd`   o en pantalla: `phpv config`"
 
 # The topic of phpv ini list: how many directives it lists.
 ini_list_title_one = "%d directiva"
@@ -116,7 +116,7 @@ get_layer_base = "el php.ini de la compilación"
 # Who sets the directive that phpv ini get prints, as the datum of its second
 # line. The label is get_set_by, and the file of the layer follows. %s is the
 # minor version, like 8.5.
-get_set_by = "Fijada por"
+get_set_by = "Lo fija"
 get_layer_global = "todas las versiones"
 get_layer_version = "PHP %s"
 

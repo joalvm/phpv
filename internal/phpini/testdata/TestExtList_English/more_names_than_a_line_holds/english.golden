@@ -1,8 +1,7 @@
 
-  EXTENSIONS  No extension has settings: 31 off everywhere
+  EXTENSIONS  No extension has settings: 31 not turned on
 
-  Off everywhere: bcmath, bz2, calendar, curl, dba, exif, ffi, fileinfo,
-  gettext, gmp, iconv, imap, intl, ldap, mbstring, mysqli, odbc, openssl,
-  pdo_mysql, pdo_pgsql, pdo_sqlite, pgsql, shmop, snmp, soap, sockets, sodium,
-  sqlite3, tidy, xsl, zip
-  Change: phpv ext enable gd   On a screen: phpv config
+  Not turned on: bcmath, bz2, calendar, curl, dba, exif, ffi, fileinfo,
+  gettext, gmp, iconv, imap, intl, ldap, mbstring, mysqli, odbc and more
+
+  Change: phpv ext enable gd   or on a screen: phpv config

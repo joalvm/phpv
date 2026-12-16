@@ -53,8 +53,9 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 }
 
 // execute is runCommand with the console options of opts, which hold what
-// the run does not fill in: its color, and its stdin. Without a stdin, the
-// run has an empty one that is no terminal.
+// the run does not fill in: its color, its stdin, and both its outputs when
+// the test reads them itself. Without a stdin, the run has an empty one that
+// is no terminal.
 func execute(t *testing.T, lang i18n.Lang, opts console.Options, service func() (*Service, error), args ...string) commandRun {
 	t.Helper()
 
@@ -65,7 +66,11 @@ func execute(t *testing.T, lang i18n.Lang, opts console.Options, service func() 
 
 	var stdout, stderr bytes.Buffer
 
-	opts.Stdout, opts.Stderr, opts.Translator = &stdout, &stderr, translator
+	if opts.Stdout == nil {
+		opts.Stdout, opts.Stderr = &stdout, &stderr
+	}
+
+	opts.Translator = translator
 	opts.Yes = slices.Contains(args, "--yes")
 	opts.Verbose = slices.Contains(args, "--verbose")
 	opts.JSON = slices.Contains(args, "--json")

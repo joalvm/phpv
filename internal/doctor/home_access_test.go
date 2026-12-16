@@ -89,7 +89,7 @@ func TestHomeAccess_IsSkippedWhenThePhpvFolderDoesNotExist(t *testing.T) {
 	f = f.withAccess(&accessList{err: missing})
 
 	want := Result{ID: "home_access", Status: StatusSkipped, Message: Text{Key: "doctor.no_home"}}
-	if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
+	if diff := cmp.Diff(want, f.service().homeAccess(), ignoringTheScreen()); diff != "" {
 		t.Errorf("home_access over a phpv folder that does not exist (-want +got):\n%s", diff)
 	}
 }
@@ -100,7 +100,7 @@ func TestHomeAccess_IsOkWhenNoOtherAccountCanChangeTheFolder(t *testing.T) {
 	f := newFixture(t).withAccess(&accessList{})
 
 	want := Result{ID: "home_access", Status: StatusOK, Message: Text{Key: "doctor.home_access_ok"}}
-	if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
+	if diff := cmp.Diff(want, f.service().homeAccess(), ignoringTheScreen()); diff != "" {
 		t.Errorf("home_access over a folder that no other account can change (-want +got):\n%s", diff)
 	}
 }
@@ -118,12 +118,12 @@ func TestHomeAccess_ANamedAccountAndOneWithoutANameAreTwoItemsInOrder(t *testing
 		Hint:    Text{Key: "doctor.home_access_open_hint", Args: []any{folder, folder, userSID}},
 		Items:   []string{"Everyone (S-1-1-0)", "S-1-9-4242-9"},
 	}
-	if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
+	if diff := cmp.Diff(want, f.service().homeAccess(), ignoringTheScreen()); diff != "" {
 		t.Errorf("home_access over a folder that two accounts can change (-want +got):\n%s", diff)
 	}
 }
 
-func TestHomeAccess_TheHintHoldsTheSameTwoCommandsInEveryLanguageWithTheFolderQuoted(t *testing.T) {
+func TestHomeAccess_TheHintAndTheStepsHoldTheSameTwoCommandsInEveryLanguageWithTheFolderQuoted(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t).withAccess(&accessList{others: []platform.Account{everyone(), stranger()}})
@@ -138,11 +138,21 @@ func TestHomeAccess_TheHintHoldsTheSameTwoCommandsInEveryLanguageWithTheFolderQu
 		`icacls "` + folder + `" /inheritance:r /grant:r "*` + userSID + `:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"`,
 	}
 
-	hint := f.service().homeAccess().Hint
+	result := f.service().homeAccess()
 
 	for _, lang := range []i18n.Lang{i18n.English, "es"} {
-		if diff := cmp.Diff(want, commandsOf(t, lang, hint)); diff != "" {
+		if diff := cmp.Diff(want, commandsOf(t, lang, result.Hint)); diff != "" {
 			t.Errorf("the commands in the hint in %s (-want +got):\n%s", lang, diff)
+		}
+
+		if len(result.Steps) != len(want) {
+			t.Fatalf("the steps of the fix = %d, want one for each command: %d", len(result.Steps), len(want))
+		}
+
+		for i, step := range result.Steps {
+			if diff := cmp.Diff(want[i:i+1], commandsOf(t, lang, step)); diff != "" {
+				t.Errorf("the commands in step %d in %s (-want +got):\n%s", i+1, lang, diff)
+			}
 		}
 	}
 }
@@ -165,9 +175,9 @@ func TestHomeAccess_AFolderThatCannotBeReadIsAProblemOfACheckThatCannotRun(t *te
 // is part of the match.
 var icaclsCommand = regexp.MustCompile(`icacls "[^"]*"(?: /\S+| "[^"]*"\S*)+`)
 
-// commandsOf renders the hint in lang and returns the icacls commands that
-// it holds, in order.
-func commandsOf(t *testing.T, lang i18n.Lang, hint Text) []string {
+// commandsOf renders text in lang, without the backticks that mark a command
+// on a screen, and returns the icacls commands that it holds, in order.
+func commandsOf(t *testing.T, lang i18n.Lang, text Text) []string {
 	t.Helper()
 
 	translator, err := i18n.New(lang)
@@ -175,6 +185,5 @@ func commandsOf(t *testing.T, lang i18n.Lang, hint Text) []string {
 		t.Fatal(err)
 	}
 
-	// The text report ends the hint with a period.
-	return icaclsCommand.FindAllString(sentence(translator.Text(hint.Key, hint.Args...)), -1)
+	return icaclsCommand.FindAllString(strings.ReplaceAll(translator.Text(text.Key, text.Args...), "`", ""), -1)
 }

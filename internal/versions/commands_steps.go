@@ -45,8 +45,8 @@ func (st installSteps) written(took time.Duration) error {
 }
 
 // updateSteps prints what phpv update does as it goes: the INFO that opens
-// it, the sources that fail, and the line of each version when it ends,
-// newest first. The steps of a version print nothing.
+// it, the sources that fail, and the line of each version when it ends. The
+// steps of a version print nothing.
 type updateSteps struct {
 	quiet
 
@@ -81,7 +81,7 @@ func updateLeader(update versionUpdate) console.Leader {
 
 	switch update.Status {
 	case statusUpdated:
-		line.Datum, line.State = []console.Piece{movedPiece(update.From, update.To)}, console.Updated()
+		line.Datum, line.State = console.Moved(update.From, update.To), console.Updated()
 	case statusCurrent:
 		line.Datum, line.State = []console.Piece{patchPiece(cmp.Or(update.To, update.Minor))}, console.UpToDate()
 	case statusKept:
@@ -91,17 +91,6 @@ func updateLeader(update versionUpdate) console.Leader {
 	}
 
 	return line
-}
-
-// movedPiece returns the datum of something that moved from one version to
-// another, which is the answer that the user asked for, or just the new one
-// when the old is unknown.
-func movedPiece(from, to string) console.Piece {
-	if from == "" {
-		return console.Piece{Text: console.Value(to), Tone: console.TonePlain}
-	}
-
-	return console.Plain("versions.update_moved", from, to)
 }
 
 // patchPiece returns the datum of a version that stays as it is.

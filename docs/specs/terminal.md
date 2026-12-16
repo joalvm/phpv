@@ -33,23 +33,45 @@ The decisions are D5, D16 and D17 of [core-and-config.md](core-and-config.md#dec
 
 ## The look
 
+### Approved screens
+
+The owner approved the look of phpv as drawings of whole screens, and [`screens/`](screens) holds each one as it was drawn. **phpv prints each of them line by line:** the same words, in the same order, with the same tones and the same empty lines. The rest of this document explains them. Where it says something else, the screen is right and this document is what changes.
+
+A file of `screens/` has the command after `>`, an empty line, the screen in Spanish on a terminal with color, the line `--- tones ---`, and the same lines again with one letter per column:
+
+| Letter | Tone |
+|---|---|
+| `S` `g` `r` `y` `c` `f` | Strong, good, bad, warning, accent, faint. A capital letter is the same tone in bold. |
+| `.` | The dots of a leader line, the line below the header of a table, the empty part of a bar |
+| `t` `i` `d` `w` `e` | The badge of a topic, of `INFO`, of `DONE`, of `WARNING`, of `ERROR` |
+| a space | The normal color of the terminal |
+
+- **A test compares each screen with what phpv prints,** text and tones. Only what a run brings may differ: the numbers, how long a step took, and so how many dots fill a line. A screen without its test fails the build.
+- **English says the same,** line by line: each text is the translation of the approved one.
+- **A command, a case or a text that has no screen** takes the blocks, the words and the tones of the screen that is closest to it.
+- **Only the owner changes a screen.** A file of `screens/` changes when they approve a new drawing, before the code that prints it. Nobody fixes a screen to make a test pass.
+
+A screen enters the repository with the code that prints it: those of `phpv sync` and of the full screen come with their parts.
+
 ### Blocks
 
 A command prints blocks, with an empty line before each one, the first one too. The text of a block starts two columns from the left.
 
-A **badge** opens a block and says what kind of block it is. It is one word in capitals, which starts where the texts of the other blocks do, and its text comes two spaces after it. Its color covers one space on each side of the word, so the output has the same columns with color and without it:
+A **badge** opens a block and says what kind of block it is. It is one word in capitals, and its text comes two spaces after it. With color it is a box, which starts two columns from the left and covers one space on each side of the word. Without color those two spaces go, and the word starts where the texts of the other blocks do:
 
 | Badge | In Spanish | Says | Color (SGR) |
 |---|---|---|---|
-| The topic: `SYNC`, `PHP`, `EXTENSIONS`, `SETTINGS`, `DOCTOR`, `PHPV` | `SYNC`, `PHP`, `EXTENSIONES`, `AJUSTES`, `DOCTOR`, `PHPV` | What the command is about | Black on cyan, `30;46` |
-| `INFO` | `INFO` | What phpv is doing now | White on blue, `97;44` |
-| `DONE` | `LISTO` | It ended well | Black on green, `30;42` |
-| `WARNING` | `AVISO` | It ended, and something needs a look | Black on yellow, `30;43` |
-| `ERROR` | `ERROR` | It could not be done | White on red, `97;41` |
+| The topic: `SYNC`, `PHP`, `EXTENSIONS`, `SETTINGS`, `DOCTOR`, `PHPV` | `SYNC`, `PHP`, `EXTENSIONES`, `AJUSTES`, `DOCTOR`, `PHPV` | What the command is about | White on dark blue, `1;97;48;5;24` |
+| `INFO` | `INFO` | What phpv is doing now | White on blue, `1;97;44` |
+| `DONE` | `LISTO` | It ended well | Black on green, `1;38;5;16;42` |
+| `WARNING` | `AVISO` | It ended, and something needs a look | Black on yellow, `1;38;5;16;43` |
+| `ERROR` | `ERROR` | It could not be done | White on red, `1;97;41` |
 
 The word of a badge is a text of the translation files, like any other.
 
 **How a command ends.** When a part failed and the command went on, `DONE` counts only what went well, and it is missing when nothing did. A command that finds nothing to do prints `DONE` alone, with the reason; one that has things to name, like the parts of `phpv setup`, gives each its line with `ALREADY SO`.
+
+**The text after a badge** ends with a period, and the one after a topic, which is a title, does not.
 
 A **leader line** holds one fact: what on the left, its datum and the word of its state on the right, and dots between them, 79 columns in all:
 
@@ -58,15 +80,22 @@ A **leader line** holds one fact: what on the left, its datum and the word of it
   pdo_firebird .................................................. DOES NOT LOAD
 ```
 
-- The word of a state is in capitals and bold. The datum before it is faint, unless it is the answer the user asked for.
+- The word of a state is in capitals, and in bold when its tone is good, warning or bad. The datum before it is faint, unless it is the answer the user asked for.
+- A value that changed shows the old one, a faint `→`, and the new one in strong.
+- A minor version that opens a line, like `8.5`, stands two spaces before its patch. The active one is in strong.
+- A faint line that sums up what the block leaves out follows its last line, with no empty line between them.
 - A line whose texts leave no room for two dots keeps two dots and grows past 79 columns.
 - A block of steps prints each line when its step ends.
 
-A **sentence** wraps between words at 79 columns, and its next lines start under its first letter. What phpv quotes in it, like a path or a line of PHP, stays in one piece, however long: phpv never cuts a printed text, and a path can be copied.
+A **sentence** wraps between words at 79 columns, and its next lines start under its first letter. What phpv quotes in it, like a path or a line of PHP, and a command that it names stay in one piece, however long: phpv never cuts a printed text, and half a command, pasted in a terminal, would run as another one. A list of names may break after a comma.
 
-A **table** has a faint header, two spaces between columns, and no lines but the one below the header.
+A **table** has a faint header, three spaces between columns, and no lines but the one below the header. Its first column takes at least 11 columns, and each of the others at least 5. What its marks mean comes after it as a faint block of its own.
 
-A **command** that a text tells the user to run is in cyan. A line that starts with `→` says what to do next.
+A **finding** is one problem of a report: its title in strong, what was found, which adds to the title and does not repeat it, and each step of the fix on a line of its own after `→`.
+
+A **list of names,** like the extensions that no layer names, takes two lines at most, and ends in `and more` when the names do not fit. What opens it is faint.
+
+A **command** that a text tells the user to run is in the accent tone. A line that starts with `→`, in the accent tone too, says what to do next. It ends without a period, but in the fixes of `phpv doctor`, which are whole sentences.
 
 ### States
 
@@ -91,6 +120,7 @@ A state has one word and one tone, the same in every command:
 | `NONE` | `NINGUNO` | Bad | No PHP is active |
 | `NOT WRITTEN` | `NO ESCRITO` | Bad | The file stayed as it was |
 | `PROBLEM` | `PROBLEMA` | Bad | A check found something to fix |
+| `ALREADY ACTIVE` | `YA ACTIVA` | Faint | The extension was on before the command |
 | `ALREADY SO` | `YA ESTABA` | Faint | It was as the command leaves it |
 | `SKIPPED` | `OMITIDO` | Faint | The check does not apply here |
 
@@ -123,12 +153,12 @@ phpv uses no other symbol outside ASCII, and a spinner turns through `|`, `/`, `
 | Bad | A state that is broken | `91` |
 | Warning | A state that needs a look, the default answer | `33` |
 | Accent | Commands, the cursor, the lines of a box | `36` |
-| Faint | Detail, the dots | `90` |
+| Faint | Detail | `90` |
+| Rule | The dots of a leader line, the line of a table, the empty part of a bar | `2;90` |
 | Strong | Headers, the answer, the row of the cursor | `1` |
 
 - **A color never says something alone.** A word beside it says the same, so the output reads the same without color.
-- **The 16 colors of the terminal,** so phpv follows the theme of the user. Red is the bright one, because the normal red of the Windows palette is hard to read on black.
-- **No bold on the black text of a badge:** Windows Terminal may draw bold text in its bright color, and bright black on green does not read.
+- **The 16 colors of the terminal,** so phpv follows the theme of the user. Red is the bright one, because the normal red of the Windows palette is hard to read on black. A badge takes two colors from the palette of 256: 24, the dark blue of a topic, and 16, its black. Windows Terminal may draw bold text in its bright color, and the bright version of the black of the 16 does not read on green; color 16 has no bright version.
 - **When.** Color shows on a stream that is a terminal, without `--json`, `--no-color` or a `NO_COLOR` that is not empty. stdout and stderr are decided apart.
 
 ### Streams
@@ -144,13 +174,14 @@ A megabyte is 1,048,576 bytes and shows one decimal. A time under one second sho
 
 ### Progress
 
-A download shows a bar of 52 cells, the percentage rounded down, and the megabytes, in one line of stderr that phpv rewrites:
+A download shows the name of the file, and below it a line that phpv rewrites, with a bar of 52 cells, the percentage rounded down, and the megabytes. It goes to stderr:
 
 ```text
+  Downloading php-8.6.0-nts-Win32-vs17-x64.zip
   █████████████████████████████████░░░░░░░░░░░░░░░░░░░  64 %  20.9 of 32.7 MB
 ```
 
-When the server gives no size, the line has the megabytes received and no bar. When the download ends, phpv erases the line, and the step prints as a leader line. The rest is as [Download sources](core-and-config.md#download-sources) says.
+When the server gives no size, the line has the megabytes received and no bar. When the download ends, phpv erases both lines, and the step prints as a leader line. Without color, which may mean a terminal that does not read escape sequences, only the line of the bar shows. The rest is as [Download sources](core-and-config.md#download-sources) says.
 
 ## Questions
 
@@ -163,7 +194,7 @@ A question reaches the user only when stdin and stderr are terminals, without `-
   ›
 ```
 
-The default is in the warning tone. Enter takes it, a yes word or a no word of the language answers, in any case, and after any other text the line of `›` comes back. The end of the input answers no. Every question of phpv has yes as its default.
+The answers are in the good tone, and the default in the warning tone. Enter takes it, a yes word or a no word of the language answers, in any case, and after any other text the line of `›` comes back. The end of the input answers no. Every question of phpv has yes as its default.
 
 Without a user to ask, the answer is yes with `--yes` and no otherwise.
 
@@ -363,18 +394,18 @@ These are the blocks that each command prints. What it does is in [core-and-conf
 
 | Command | Prints |
 |---|---|
-| `phpv list` | Topic `PHP` and how many are installed. One leader line per version, newest first: the minor version and its patch, (how many extensions are on), `ACTIVE`. A faint line with `phpv use` for another installed version, when there is one, and `phpv list --remote`. |
-| `phpv list --remote` | Topic `PHP` and the host of the index. One leader line per published version, newest first: the minor version and its latest patch, its support, and `ACTIVE`, `INSTALLED`, or `8.4.10 INSTALLED` for an older patch, which adds a line with `phpv update 8.4`. The versions at end of life that are not installed become one faint line, which says how many, from which to which, and names `--all`. |
+| `phpv list` | Topic `PHP` and how many are installed. One leader line per version, newest first: the minor version and its patch, (how many active extensions), `ACTIVE`. A faint line with `phpv use` for another installed version, when there is one, and `phpv list --remote`. |
+| `phpv list --remote` | Topic `PHP` and the host of the index. One leader line per published version, newest first: the minor version and its latest patch, its support, and `ACTIVE`, `INSTALLED`, or `8.4.10 INSTALLED` for an older patch, which adds a line with `phpv update 8.4`. The newest version without support always has its line. The older ones that are not installed become one faint line below it, which says how many, from which to which, and names `--all`. |
 | `phpv list --remote --all` | The same, with every version on its line. `--all` without `--remote` is bad usage. |
-| `phpv install` | `INFO` with the patch. Steps: the zip (its size and time), its SHA-256, the VC++ runtime (its version), `php.ini` (time). `DONE` with the patch. Then, when another version is active, the question whether to use this one from now on, and `DONE` with the active version. Then the offer of Composer. |
+| `phpv install` | `INFO` with the patch. Steps: the zip (its size and time), its SHA-256, the VC++ runtime (its version), `php.ini` (time). `DONE` with the patch. Then, when another version is active, the question whether to use this one from now on, and `DONE` with the version that is active in every terminal. Then the offer of Composer. |
 | `phpv use` | `DONE` with the patch that is active now, and a faint line that says it is for every terminal, the IDE and Composer. |
-| `phpv update` | `INFO`. One line per version, newest first: `8.5.13 → 8.5.14 UPDATED`, `(8.4.28) UP TO DATE`, `(8.4.28) KEPT` or `(8.4.28) FAILED`, and one for Composer. After them, a `WARNING` for each version kept and an `ERROR` for each one that failed, with its `→`. `DONE` with how many updates it installed, or that everything is up to date. |
+| `phpv update` | `INFO`. One line per version, oldest first, which is the order it updates them in: `8.5.13 → 8.5.14 UPDATED`, `(8.4.28) UP TO DATE`, `(8.4.28) KEPT` or `(8.4.28) FAILED`, and one for Composer, whose version shows when it changed. After them, a `WARNING` for each version kept and an `ERROR` for each one that failed, with its `→`. `DONE` with how many updates it installed, or that everything is up to date. |
 | `phpv uninstall` | `DONE`, and a faint line with the layer file that stays. |
 | `phpv composer install`, `phpv composer update` | One step for the download, and `DONE` with the version. |
-| `phpv ext list` | Topic `EXTENSIONS` and how many have settings and how many are off everywhere. The table of the extensions that some layer names: `all`, then each version. The names of the others in one faint paragraph. The meaning of `·` and `missing`. A faint line with `phpv ext enable` and `phpv config`. |
-| `phpv ext enable`, `disable`, `reset` | `INFO` with where it changes: every version, or only one. One line per name: `TURNED ON`, `TURNED OFF`, `INHERITS`, or `(ALREADY SO)`. One line per `php.ini`, with its time. |
-| `phpv ini set`, `unset` | The same, with the old value, `→` and the new one. |
-| `phpv ini get` | Two leader lines: the directive with its value, and who sets it, with its file. |
+| `phpv ext list` | Topic `EXTENSIONS` and how many have settings and how many are not turned on. The table of the extensions that some layer names: `all`, then each version, with `on`, `off`, `·` or `missing`. The list of the names of the others. The meaning of `·`, and of `missing` when the table has it. A faint line with `phpv ext enable` and `phpv config`. |
+| `phpv ext enable`, `disable`, `reset` | `INFO` with what it does and where: every version, or only one. One line per name: `TURNED ON`, `TURNED OFF`, `INHERITS`, `(ALREADY ACTIVE)` or `(ALREADY SO)`. One line per `php.ini`, with its time. |
+| `phpv ini set`, `unset` | The same, with the old value, `→` and the new one, and `DONE`. |
+| `phpv ini get` | Two leader lines: the directive with its value, and who sets it, with the file of its layer from the phpv folder, like `config\8.5.toml`. |
 | `phpv ini list` | Topic `SETTINGS`, and the table it prints today. |
 | `phpv ini edit`, `phpv ini import` | `INFO`, one line per change and one per `php.ini`. |
 | `phpv setup` | `INFO`. One line per thing it sets: the `PATH`, `PHPV_HOME`, the launcher, with `DONE` or `(ALREADY SO)`. One `WARNING` for each thing left to the user. `DONE`, which asks for a new terminal when the `PATH` changed. |
@@ -394,15 +425,15 @@ Topic `DOCTOR`. One leader line per check, below the title of its section, with 
 | php.ini | `php_ini_read` the one PHP reads, `php_ini_edited` hand edits |
 | Project | `project_extensions` extensions |
 
-The datum says in a few words what the check found, like `phpv\current\php.exe` or `another PHP comes first`. For a skipped check it says why.
+The datum says in a few words what the check found, like `phpv\current\php.exe` or `another PHP first`. For a skipped check it says why. It takes 30 columns at most, a path aside.
 
-After the sections, `DONE` says that everything is fine, or a badge in the colors of `ERROR` has the number of problems, and each problem follows with its message in bold and its fix after `→`. The fix of `home_access`, its two commands, keeps its lines, so it can be copied whole.
+After the sections, `DONE` says that everything is fine, or a badge in the colors of `ERROR` has the number of problems, and each problem follows as a finding. A PHP or a Composer that comes first in the `PATH` is named with the program that brought it, XAMPP, Laragon or WampServer, when its folder has that name. `home_access` has one step for each of its two commands.
 
-The order of the checks in `--json`, and all it holds, stays.
+The order of the checks in `--json`, and all it holds, stays: its messages and its hints are texts of their own.
 
 ### Help
 
-`phpv --help` groups the commands: your project (`sync`), versions (`list`, `install`, `use`, `update`, `uninstall`, `current`), configuration (`config`, `ext`, `ini`, `composer`) and this machine (`doctor`, `setup`, `self-update`, `completion`). The help of a command keeps its usage, its flags and its long text, with the titles in the warning tone and the names in the good tone, as Composer has them.
+`phpv help`, `phpv --help` and `phpv` without a terminal print [one screen](screens/help.txt): phpv with its version and what it is for, and the commands in four groups: your project (`sync`), versions (`list`, `install`, `use`, `update`, `uninstall`), configuration (`config`, `ext` and `ini` on one line) and this machine (`doctor`, `setup`, `self-update`). It has no more commands than those: `current`, `composer` and `completion` work, and their own `--help` explains them. The help of a command keeps its usage, its flags and its long text, with the titles in the warning tone and the names in the good tone, as Composer has them.
 
 ### Errors
 
@@ -412,6 +443,7 @@ The order of the checks in `--json`, and all it holds, stays.
   → Install it with phpv install 8.3
 ```
 
+- **`phpv install` of a version that nobody publishes** names the ones to choose from, newest first, and counts the ones without support: `Published: 8.6, 8.5, 8.4, 8.3, 8.2 and another 6 without support`.
 - An error that ends a command is one block on stderr: the message after the badge, and the hint after `→`. `--verbose` adds the chain of the error, in English, in a faint line.
 - A command that phpv does not have, and that is one or two letters away from one it has, gets that one as its hint: `Did you mean phpv install?`
 - The launcher of Composer prints its own errors the same way.
@@ -462,6 +494,7 @@ The sections and the problems of [`phpv doctor`](#phpv-doctor). It runs when the
 
 ## Testing
 
+- **The approved screens** are compared with the output, as [Approved screens](#approved-screens) says.
 - **Golden files** hold the printed output of each command in English, with color and without it, and the boxes and the tabs at 80 columns. One more set in Spanish covers the widest texts.
 - **A test reads the table of [Symbols](#symbols),** and then every text of the translation files and every string of the code: a symbol that is not in the table fails. Another one lays out the leader lines of every language in their 79 columns.
 - **The constraints** have a table of cases with the result that Composer gives, read from its parser, and a fuzz test.

@@ -15,10 +15,10 @@ func TestStates_EachHasItsWordInBothLanguagesAndItsTone(t *testing.T) {
 	t.Parallel()
 
 	const (
-		good    = "32"
+		good    = "1;32"
 		accent  = "36"
-		warning = "33"
-		bad     = "91"
+		warning = "1;33"
+		bad     = "1;91"
 		faint   = "90"
 	)
 
@@ -44,6 +44,7 @@ func TestStates_EachHasItsWordInBothLanguagesAndItsTone(t *testing.T) {
 		{None(), "NONE", "NINGUNO", bad},
 		{NotWritten(), "NOT WRITTEN", "NO ESCRITO", bad},
 		{Problem(), "PROBLEM", "PROBLEMA", bad},
+		{AlreadyActive(), "ALREADY ACTIVE", "YA ACTIVA", faint},
 		{AlreadySo(), "ALREADY SO", "YA ESTABA", faint},
 		{Skipped(), "SKIPPED", "OMITIDO", faint},
 	}
@@ -60,7 +61,7 @@ func TestStates_EachHasItsWordInBothLanguagesAndItsTone(t *testing.T) {
 
 				got := leaderOutput(t, Options{Translator: translator, Color: true}, Leader{Label: Value("a"), State: tc.state})
 
-				if want := " \x1b[1;" + tc.sgr + "m" + word + "\x1b[0m"; !strings.HasSuffix(got, want) {
+				if want := " \x1b[" + tc.sgr + "m" + word + "\x1b[0m"; !strings.HasSuffix(got, want) {
 					t.Errorf("Leader() with the state %q in %s = %q, want it to end with %q", tc.en, lang, got, want)
 				}
 			})

@@ -1,7 +1,7 @@
 
- [30;46m PHP [0m 2 versions installed
+  [1;97;48;5;24m PHP [0m  2 versions installed
 
-  8.5  8.5.13 [90m.............................................[0m [90m3 extensions[0m [1;32mACTIVE[0m
-  8.4  8.4.28 [90m.....................................................[0m [90m1 extension[0m
+  [1m8.5[0m  8.5.13 [2;90m......................................[0m [90m3 active extensions[0m [1;32mACTIVE[0m
+  8.4  8.4.28 [2;90m..............................................[0m [90m1 active extension[0m
 
   [90mSwitch: [0m[36mphpv use 8.4[0m[90m   See the published ones: [0m[36mphpv list --remote[0m

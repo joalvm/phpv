@@ -90,10 +90,10 @@ func TestInstall_FirstVersionTellsWhereItIsAndBecomesActive(t *testing.T) {
 	got := m.run(install...)
 	assertShows(t, install, got, 0,
 		"INFO Installing PHP 8.5.13 for Windows x64.",
-		"Download the zip", "Check its SHA-256", "Write and check php.ini",
+		"Download the zip", "Check its SHA-256 checksum", "Write and test php.ini",
 		"WARNING PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.",
 		"DONE PHP 8.5.13 installed.",
-		"DONE PHP 8.5.13 is the active version.")
+		"DONE PHP 8.5.13 is the active version in every terminal.")
 
 	if got.stderr != "" {
 		t.Errorf("phpv install 8.5 asked or traced %q on stderr, want nothing: the first version asks nothing", got.stderr)
@@ -138,7 +138,7 @@ func TestInstall_AnInstalledVersionSaysSoAndBecomesActiveWhenNoneIs(t *testing.T
 
 	install := []string{"install", "8.5"}
 	assertShows(t, install, m.run(install...), 0,
-		"DONE PHP 8.5.1 is already installed.", "Its newest patch: phpv update 8.5", "DONE PHP 8.5.1 is the active version.")
+		"DONE PHP 8.5.1 is already installed.", "Its newest patch: phpv update 8.5", "DONE PHP 8.5.1 is the active version in every terminal.")
 	assertShows(t, install, m.in("es").run(install...), 0,
 		"LISTO PHP 8.5.1 ya está instalada.", "Su parche más nuevo: phpv update 8.5")
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5.1\n"))

@@ -1,0 +1,49 @@
+> phpv help
+
+  phpv v0.3.0   PHP en Windows: versiones, extensiones y Composer
+
+  Tu proyecto
+    sync          Deja listo el PHP y las extensiones que pide composer.json
+
+  Versiones
+    list          Las instaladas, o las publicadas con --remote
+    install       Instala una versión
+    use           Cambia la versión activa
+    update        Lleva PHP y Composer a su último parche
+    uninstall     Elimina una versión
+
+  Configuración
+    config        Extensiones y ajustes en una pantalla
+    ext  ini      Lo mismo, con comandos
+
+  Esta máquina
+    doctor        Busca lo que impide que PHP o Composer funcionen
+    setup         Prepara el PATH
+    self-update   Actualiza phpv
+
+  Más de un comando: phpv sync --help
+
+--- tones ---
+
+  SSSS gggggg
+
+  yy yyyyyyyy
+    gggg
+
+  yyyyyyyyy
+    gggg
+    ggggggg
+    ggg
+    gggggg
+    ggggggggg
+
+  yyyyyyyyyyyyy
+    gggggg
+    ggg  ggg
+
+  yyyy yyyyyyy
+    gggggg
+    ggggg
+    ggggggggggg
+
+  fff ff ff ffffffff cccc cccc cccccc

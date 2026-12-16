@@ -1,5 +1,5 @@
 
-  INFO  Changing only PHP 8.5.
+  INFO  Turning on only in PHP 8.5.
 
   gd ................................................................ TURNED ON
   php.ini of 8.5 .................................................. 100 ms DONE

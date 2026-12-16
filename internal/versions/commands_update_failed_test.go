@@ -1,6 +1,7 @@
 package versions
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/console/consoletest"
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -223,5 +225,35 @@ func TestCommands_UpdateOfOneVersionWhoseDownloadFailsIsTheErrorOfTheCommand(t *
 	}
 
 	assertPatch(t, u.home, "8.4", "8.4.15")
+	assertNothingLeft(t, u.home)
+}
+
+func TestCommands_UpdateStopsAtTheVersionWhoseDownloadTheUserInterrupts(t *testing.T) {
+	t.Parallel()
+
+	u := outdatedThree(t, "")
+
+	// The second download is the one that the user interrupts.
+	downloads := 0
+	opts := composerOptions(u.home, u.site)
+	opts.Sources = phpbuild.Sources{Downloads: u.server.URL}
+	opts.Client = download.New(download.Options{Interruptible: func(ctx context.Context) (context.Context, context.CancelFunc) {
+		held, cancel := context.WithCancel(ctx)
+
+		if downloads++; downloads == 2 {
+			cancel()
+		}
+
+		return held, cancel
+	}})
+
+	got := runCommand(t, i18n.English, serviceOf(u.home, opts), "update")
+	if got.code != 1 || strings.Contains(got.stdout, "8.5.13") || strings.Contains(got.stdout, "DONE") {
+		t.Errorf("phpv update that the user interrupts = exit %d, stdout %q, want exit 1 and no word of the versions after it", got.code, got.stdout)
+	}
+
+	assertPatch(t, u.home, "8.3", "8.3.21")
+	assertPatch(t, u.home, "8.4", "8.4.15")
+	assertPatch(t, u.home, "8.5", "8.5.12")
 	assertNothingLeft(t, u.home)
 }

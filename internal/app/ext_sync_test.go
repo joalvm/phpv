@@ -40,7 +40,7 @@ func TestExtSync_TurnsOnWhatTheProjectRequiresAndSaysWhatNeedsPECL(t *testing.T)
 
 	sync := []string{"ext", "sync"}
 	assertShowsWithStderr(t, sync, m.run(sync...), run{},
-		"INFO Turning on what the project requires in every version.", "gd TURNED ON", "intl ALREADY SO",
+		"INFO Turning on what the project requires in every version.", "gd TURNED ON", "intl ALREADY ACTIVE",
 		"php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE", "Built in, no DLL needed: ctype, json",
 		"WARNING redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet.")
 
@@ -51,7 +51,7 @@ func TestExtSync_TurnsOnWhatTheProjectRequiresAndSaysWhatNeedsPECL(t *testing.T)
 	}
 
 	assertShowsWithStderr(t, sync, m.in("es").run(sync...), run{},
-		"gd YA ESTABA", "intl YA ESTABA", "Integradas, sin DLL: ctype, json",
+		"gd YA ACTIVA", "intl YA ACTIVA", "Integradas, sin DLL: ctype, json",
 		"AVISO redis no está en la compilación de PHP 8.4, 8.5: necesita PECL, que phpv aún no instala.")
 }
 
@@ -84,7 +84,7 @@ func TestExtSync_DryRunSaysWhatWouldChangeAndWritesNothing(t *testing.T) {
 
 	sync := []string{"ext", "sync", "--dry-run"}
 	assertShowsWithStderr(t, sync, m.run(sync...), run{},
-		"gd TURNED ON", "intl ALREADY SO", "Built in, no DLL needed: ctype, json", "WARNING redis is not in the build of PHP 8.4, 8.5",
+		"gd TURNED ON", "intl ALREADY ACTIVE", "Built in, no DLL needed: ctype, json", "WARNING redis is not in the build of PHP 8.4, 8.5",
 		"DONE Dry run: nothing was written.")
 
 	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
@@ -120,7 +120,7 @@ func TestExtSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
 
 	forced := []string{"ext", "sync", "--dry-run", "--force"}
 	assertShowsWithStderr(t, forced, m.run(forced...), run{},
-		"gd TURNED ON", "intl ALREADY SO", "Built in, no DLL needed: ctype, json", "WARNING redis is not in the build of PHP 8.4, 8.5",
+		"gd TURNED ON", "intl ALREADY ACTIVE", "Built in, no DLL needed: ctype, json", "WARNING redis is not in the build of PHP 8.4, 8.5",
 		"DONE Dry run: nothing was written.")
 
 	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {

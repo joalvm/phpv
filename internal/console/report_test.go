@@ -414,7 +414,7 @@ func TestReport_PaintsTheBlockOnStderrOnly(t *testing.T) {
 
 	got := runReport(t, Options{Translator: english(), StderrColor: true}, errNotInstalled)
 
-	want := "\n \x1b[97;41m ERROR \x1b[0m PHP 8.4 is not installed.\n\n  → Run \x1b[36mphpv install 8.4\x1b[0m\n"
+	want := "\n  \x1b[1;97;41m ERROR \x1b[0m  PHP 8.4 is not installed.\n\n  \x1b[36m→\x1b[0m Run \x1b[36mphpv install 8.4\x1b[0m\n"
 	if got.stderr != want || got.stdout != "" {
 		t.Errorf("Report() with color on stderr printed %q on stderr and %q on stdout, want %q and nothing", got.stderr, got.stdout, want)
 	}

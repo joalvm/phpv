@@ -19,7 +19,8 @@ const piece = "\u00a0"
 // hint after an arrow. A message that ends with a period keeps it as it is.
 // A line that does not fit in 79 columns breaks between words, and its next
 // line goes under the first letter of the text. A word wider than the line
-// stays whole.
+// stays whole, and so does a command, which the text has between backticks, as
+// the translation files do.
 func ErrorBlock(message, hint string) string {
 	return Explained(message) + Next(hint)
 }
@@ -143,6 +144,12 @@ func wrapped(lead, text string) string {
 	var out strings.Builder
 
 	line := ""
+
+	for i, part := range strings.Split(text, "`") {
+		if i%2 == 1 {
+			text = strings.Replace(text, "`"+part+"`", Piece(part), 1)
+		}
+	}
 
 	flush := func(prefix string) {
 		out.WriteString(prefix + line + "\n")

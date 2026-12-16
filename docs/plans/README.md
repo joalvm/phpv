@@ -194,13 +194,12 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 16, 17 and 20, whose tests land first.
 - **Status:** `done`
 
-### [ ] 23. Commands that print in blocks
+### [x] 23. Commands that print in blocks
 
 - **Delivers:** the look of [terminal.md](../specs/terminal.md) in every command: a badge that says what kind of message it is, leader lines with the datum and the state on the right, what to do next, and the same words without color in a file. `phpv list` says what each version has on, `phpv list --remote` leaves out the versions at end of life unless `--all` asks for them, `phpv install` shows each step and offers to use the new version, a question shows its default and asks again after a typing mistake, and a misspelled command gets the right one.
 - **For users:** the result of any command reads in one look, and says what to do next.
 - **Needs:** 21 and 22, whose output and tests it changes.
-- **Plan:** [23-commands-in-blocks.md](23-commands-in-blocks.md)
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [ ] 24. phpv sync
 
