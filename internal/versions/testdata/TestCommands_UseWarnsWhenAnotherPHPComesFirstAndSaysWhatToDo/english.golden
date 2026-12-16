@@ -1,5 +1,5 @@
 
-  WARNING  The first php.exe in the PATH is not the active one: it is in
+  WARNING  The first php in the PATH is not the active one: it is in
            <another php>.
 
   → See how to remove it with phpv doctor

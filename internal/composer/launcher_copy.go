@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/joalvm/phpv/internal/buildinfo"
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -51,9 +52,12 @@ func (s *Service) CopyLauncher(exe, version string) (bool, error) {
 // of the phpv binary at exe, when a command runs. It does nothing, and
 // returns false, when bin\composer.exe does not exist, when version is no
 // release, that is not exactly vMAJOR.MINOR.PATCH, or when the version file
-// holds version already. Otherwise it copies as CopyLauncher does. It takes
-// no lock of the phpv folder: a copy is one rename, which a parallel run
-// repeats with the same result.
+// holds version already. Otherwise it copies as CopyLauncher does, unless a
+// Composer runs from the old copy: that can last minutes, as composer
+// install does, so the error is a *launcherInUseError at once, with no copy
+// and no busy wait for each command that runs meanwhile. It takes no lock
+// of the phpv folder: a copy is one rename, which a parallel run repeats
+// with the same result.
 func (s *Service) RefreshLauncher(exe, version string) (bool, error) {
 	if !buildinfo.IsRelease(version) {
 		return false, nil
@@ -64,7 +68,28 @@ func (s *Service) RefreshLauncher(exe, version string) (bool, error) {
 		return false, err
 	}
 
+	if err := s.checkLauncherFree(); err != nil {
+		return false, err
+	}
+
 	return s.CopyLauncher(exe, version)
+}
+
+// checkLauncherFree returns a *launcherInUseError when a program runs from
+// composer.exe, or holds it: no system opens the file of a program that
+// runs for writing. It writes nothing.
+func (s *Service) checkLauncherFree() error {
+	path := s.home.LauncherPath()
+	if home.IsReadOnly(path) {
+		return fmt.Errorf("refresh %s: %w", path, &home.ReadOnlyError{Path: path})
+	}
+
+	file, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err != nil {
+		return &launcherInUseError{path: path, err: err}
+	}
+
+	return file.Close()
 }
 
 // launcherMatches reports whether the copy is the one of version: its
@@ -125,7 +150,7 @@ func (s *Service) copyBinary(exe string) error {
 
 	temp := filepath.Join(s.home.BinDir(), ".tmp-"+filepath.Base(s.home.LauncherPath())+"-"+rand.Text())
 
-	if err := platform.CreateFile(temp, info.Mode().Perm(), src); err != nil {
+	if err := platform.CreateStoredFile(temp, info.Mode().Perm(), src); err != nil {
 		return fmt.Errorf("copy %s to %s: %w", exe, temp, errors.Join(err, os.Remove(temp)))
 	}
 

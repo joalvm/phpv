@@ -44,6 +44,11 @@ php_timeout_hint = "Desactiva lo que retiene PHP, como un depurador que se inici
 file_read_only = "%s es de solo lectura"
 file_read_only_hint = "Quita el atributo de solo lectura de ese archivo y vuelve a ejecutar el comando"
 
+# %s is the path of the file that phpv could not write: the disk is full, the
+# user may not write there, or another program holds the file.
+write_failed = "no se pudo escribir %s"
+write_failed_hint = "Revisa que el disco tenga espacio libre, que puedas escribir en esa carpeta y que ningún otro programa use ese archivo, y vuelve a ejecutar el comando"
+
 config_short = "Abre la pantalla que muestra cada capa y la cambia"
 config_long = """
 Abre una pantalla con dos pestañas, Extensiones y Ajustes, que muestra la capa global y la capa de cada versión instalada una junto a otra, como las imprimen phpv ext list y phpv ini list. Muévete con las flechas, cambia una celda y pulsa ctrl+s para aplicar todos los cambios de una vez: cada versión afectada se comprueba una sola vez y no se escribe nada salvo que pasen todas las comprobaciones. Pulsa ? para ver todas las teclas.

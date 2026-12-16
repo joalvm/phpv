@@ -1,5 +1,5 @@
 
-  AVISO  El primer php.exe del PATH no es el de la versión activa: está en
+  AVISO  El primer php del PATH no es el de la versión activa: está en
          <another php>.
 
   → Mira cómo quitarlo con phpv doctor

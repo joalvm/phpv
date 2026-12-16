@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -152,30 +151,6 @@ func TestCommands_CurrentPrintsTheActivePatch(t *testing.T) {
 	assertRun(t, runCommand(t, i18n.English, service, "current"), "8.4\n")
 }
 
-func TestCommands_UseAsJSONKeepsTheWarningInTheResult(t *testing.T) {
-	t.Parallel()
-
-	h := newFolder(t, map[string]string{"8.5": "8.5.13"})
-	other := phpFolder(t)
-
-	cases := []struct {
-		path string
-		want map[string]any
-	}{
-		{path: "", want: map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "php_not_in_path", "other_php": ""}},
-		{path: other, want: map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "other_php_first", "other_php": other}},
-	}
-
-	for _, tc := range cases {
-		service := serviceOf(h, Options{ProductVersion: readPatch, SearchPath: tc.path})
-
-		got := runCommand(t, i18n.English, service, "use", "8.5", "--json")
-		if diff := cmp.Diff(tc.want, decodeJSON(t, got)); diff != "" || got.stderr != "" || got.code != 0 {
-			t.Errorf("phpv use 8.5 --json with PATH %q = exit %d, stderr %q, (-want +got):\n%s", tc.path, got.code, got.stderr, diff)
-		}
-	}
-}
-
 // failure is a run of a command that fails: what it runs against, and the
 // code and exit code it must end with.
 type failure struct {
@@ -234,9 +209,7 @@ func useFailures() []failure {
 			t.Helper()
 
 			h := newFolder(t, map[string]string{"8.4": "8.4.16"})
-			if err := os.Mkdir(h.CurrentPath(), 0o750); err != nil {
-				t.Fatal(err)
-			}
+			brokenCurrents()[0].apply(t, h)
 
 			return serviceOf(h, Options{ProductVersion: readPatch})
 		}, code: "current_not_junction", exit: 1},

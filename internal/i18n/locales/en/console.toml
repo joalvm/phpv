@@ -83,6 +83,10 @@ seconds = "%s s"
 unexpected = "Something went wrong that phpv did not expect"
 unexpected_hint = "Run the command again with --verbose, and report what it prints as an issue of phpv on GitHub"
 
+# The first %s is the hint of an error, and the second one more thing that
+# the user must know, like where a file is kept. Neither ends with a period.
+noted = "%s. %s"
+
 # phpv prints a usage error as any other error, so neither text ends with a
 # period.
 

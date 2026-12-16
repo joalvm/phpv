@@ -45,7 +45,8 @@ type FakeEditor struct {
 
 // NewFakeEditor returns a fake editor whose first run writes rounds[0]
 // into the file it gets, the second rounds[1], and so on. A round that is
-// Keep, and every run past the last round, leaves the file as it was.
+// Keep, and every run past the last round, leaves the file as it was. When
+// the test ends, it removes the copies that phpv ini edit kept.
 func NewFakeEditor(tb testing.TB, rounds ...string) FakeEditor {
 	tb.Helper()
 
@@ -61,7 +62,37 @@ func NewFakeEditor(tb testing.TB, rounds ...string) FakeEditor {
 		}
 	}
 
-	return FakeEditor{dir: dir}
+	editor := FakeEditor{dir: dir}
+	tb.Cleanup(func() { editor.removeKeptCopies(tb) })
+
+	return editor
+}
+
+// keptCopyPrefix starts the name of the folder that phpv ini edit makes for
+// its copy, in the system's temporary folder. phpv leaves it there when an
+// error stops an edit.
+const keptCopyPrefix = "phpv-edit-"
+
+// removeKeptCopies removes the folders of the copies that the fake editor
+// opened and that phpv ini edit kept.
+func (e FakeEditor) removeKeptCopies(tb testing.TB) {
+	tb.Helper()
+
+	for run := 1; run <= e.Runs(); run++ {
+		path, err := os.ReadFile(filepath.Join(e.dir, "path-"+strconv.Itoa(run)))
+		if err != nil {
+			continue
+		}
+
+		folder := filepath.Dir(string(path))
+		if !strings.HasPrefix(filepath.Base(folder), keptCopyPrefix) {
+			continue
+		}
+
+		if err := os.RemoveAll(folder); err != nil {
+			tb.Errorf("remove the copy that phpv ini edit kept: %v", err)
+		}
+	}
 }
 
 // Command returns the value of EDITOR that runs the fake editor: the test

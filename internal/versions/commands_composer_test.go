@@ -151,7 +151,6 @@ func TestCommands_InstallOfANewVersionOffersComposerAfterIt(t *testing.T) {
 
 		opts := composerOptions(h, site)
 		opts.Sources = phpbuild.Sources{Downloads: php.URL}
-		opts.SearchPath = h.CurrentPath()
 
 		return scene{service: serviceOf(h, opts)}
 	}, "install", "8.5", "--yes")

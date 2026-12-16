@@ -3,9 +3,7 @@ package versions
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -15,13 +13,13 @@ import (
 type pathWarning string
 
 const (
-	// pathOK is the first php.exe in the PATH being the one in current.
+	// pathOK is the first php in the PATH being the one in current.
 	pathOK pathWarning = ""
 
-	// phpNotInPath is a PATH with no php.exe at all.
+	// phpNotInPath is a PATH with no php at all.
 	phpNotInPath pathWarning = "php_not_in_path"
 
-	// otherPHPFirst is another php.exe before the one in current.
+	// otherPHPFirst is another php before the one in current.
 	otherPHPFirst pathWarning = "other_php_first"
 )
 
@@ -35,7 +33,7 @@ type useResult struct {
 
 	PathWarning pathWarning `json:"path_warning"`
 
-	// OtherPHP is the folder of the first php.exe in the PATH, when it is
+	// OtherPHP is the folder of the first php in the PATH, when it is
 	// not current.
 	OtherPHP string `json:"other_php"`
 }
@@ -93,31 +91,20 @@ func (s *Service) activeResult(minor string) useResult {
 	return result
 }
 
-// checkPath finds the first php.exe in the PATH, the one a terminal runs,
-// and tells whether it is the one in current. With another one first, it
-// returns its folder as the PATH names it. Windows compares paths without
-// case, so the folders compare that way.
+// checkPath finds the first php of the PATH, as a terminal finds it, so a
+// php.bat counts too, and tells whether it is the one in current. With another
+// one first, it returns the folder of that one. The php.exe of a version that
+// the PATH reaches through the folder of the version is another one: it stays
+// first when another version becomes the active one.
 func (s *Service) checkPath() (pathWarning, string) {
-	current := filepath.Clean(s.home.CurrentPath())
+	found := platform.FindPrograms("php", s.getenv)
 
-	for _, dir := range filepath.SplitList(s.searchPath) {
-		if dir == "" || !isFile(filepath.Join(dir, "php.exe")) {
-			continue
-		}
-
-		if strings.EqualFold(filepath.Clean(dir), current) {
-			return pathOK, ""
-		}
-
-		return otherPHPFirst, dir
+	switch {
+	case len(found) == 0:
+		return phpNotInPath, ""
+	case !s.home.PinsVersion(found[0]) && platform.SameFile(found[0], filepath.Join(s.home.CurrentPath(), "php.exe")):
+		return pathOK, ""
+	default:
+		return otherPHPFirst, filepath.Dir(found[0])
 	}
-
-	return phpNotInPath, ""
-}
-
-// isFile reports whether path is a file, through any link.
-func isFile(path string) bool {
-	info, err := os.Stat(path)
-
-	return err == nil && info.Mode().IsRegular()
 }

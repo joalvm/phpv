@@ -2,6 +2,7 @@ package phpini
 
 import (
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -104,6 +105,21 @@ func isExpression(value string) bool {
 	p := expressionParser{text: value}
 
 	return p.expression() && p.pos == len(value)
+}
+
+// startupConstant matches the constants that PHP has when it reads its
+// php.ini, before any extension loads, like E_ALL and PHP_VERSION. Checked on
+// 2026-12-15 with every constant of PHP 8.4.28 and 8.5.13 as a bare value.
+var startupConstant = regexp.MustCompile(`^((E|PHP|ZEND|PEAR|DEBUG_BACKTRACE|UPLOAD_ERR)_[A-Z_]+|DEFAULT_INCLUDE_PATH)$`)
+
+// changesUnquoted reports whether PHP reads value, which iniValue writes
+// bare, as something else than the text it is in quotes: a boolean or null,
+// the result of an operator, or a constant. None is the value that makes it
+// matter: session.cookie_samesite = "None" in quotes is None, and bare it is
+// empty.
+func changesUnquoted(value string) bool {
+	return isExpression(value) &&
+		(readsOnlyAlone(value) || strings.ContainsAny(value, "&|^~!()") || startupConstant.MatchString(value))
 }
 
 // expressionParser reads an expression from the start of text. pos is

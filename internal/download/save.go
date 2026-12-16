@@ -17,13 +17,15 @@ import (
 // save writes body into a temporary file beside dest, checks its sum
 // against want when want is not empty, and renames it over dest, trying
 // again for up to busyWait a rename that Windows refuses as busy, as
-// platform.RenameWithin does. A failure removes the temporary file.
+// platform.RenameWithin does. A failure removes the temporary file. A
+// temporary file that this machine does not let it write is a
+// *platform.WriteError, which is no failure of address.
 func save(body io.Reader, address, dest, want string, busyWait time.Duration) (err error) {
 	// A run that dies here leaves a .tmp-* file, which the next run
 	// removes, as it does every leftover of an interrupted run.
 	tmp, err := os.CreateTemp(filepath.Dir(dest), ".tmp-"+filepath.Base(dest)+"-*")
 	if err != nil {
-		return fmt.Errorf("save %s: %w", address, err)
+		return &platform.WriteError{Path: dest, Err: err}
 	}
 
 	defer func() {
@@ -36,11 +38,12 @@ func save(body io.Reader, address, dest, want string, busyWait time.Duration) (e
 		}
 	}()
 
-	sum, err := fill(tmp, body)
-	if err != nil {
+	hash := sha256.New()
+	if err := platform.StoreFile(tmp, io.TeeReader(body, hash)); err != nil {
 		return fmt.Errorf("download %s: %w", address, err)
 	}
 
+	sum := hex.EncodeToString(hash.Sum(nil))
 	if want != "" && !strings.EqualFold(sum, want) {
 		return &ChecksumError{URL: address, Expected: want, Actual: sum}
 	}
@@ -50,26 +53,6 @@ func save(body io.Reader, address, dest, want string, busyWait time.Duration) (e
 	}
 
 	return nil
-}
-
-// fill copies body into file, flushes it to the disk and closes it, and
-// returns the SHA-256 of what it wrote. The flush comes before the
-// rename, so the file that takes dest's place is never one the disk has
-// not stored yet. file is closed on every path: Windows removes no open
-// file.
-func fill(file *os.File, body io.Reader) (sum string, err error) {
-	defer closeInto(&err, file)
-
-	hash := sha256.New()
-	if _, err := io.Copy(io.MultiWriter(file, hash), body); err != nil {
-		return "", err
-	}
-
-	if err := file.Sync(); err != nil {
-		return "", err
-	}
-
-	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 // cappedBody reads a body of at most bound bytes. The first byte past the

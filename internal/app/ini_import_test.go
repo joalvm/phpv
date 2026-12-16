@@ -148,7 +148,7 @@ func TestIniImport_AHandEditThatBreaksPHPsStartupChangesNothing(t *testing.T) {
 	layer := m.layerText(t, "")
 
 	got := m.run("ini", "import")
-	if got.code != 1 || got.stdout != "" || got.stderr != startupFailed("8.5") {
+	if got.code != 1 || got.stdout != "" || got.stderr != startupFailedImporting("8.5", path) {
 		t.Errorf("phpv ini import = %+v, want exit 1 and PHP's line for 8.5", got)
 	}
 

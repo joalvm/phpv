@@ -1,5 +1,5 @@
 
- [30;43m WARNING [0m The first php.exe in the PATH is not the active one: it is in
+ [30;43m WARNING [0m The first php in the PATH is not the active one: it is in
            <another php>.
 
   → See how to remove it with [36mphpv doctor[0m

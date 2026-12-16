@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // FileFrom downloads one file into dest from the first of urls that gives
@@ -15,9 +17,9 @@ import (
 //
 // Any error of one URL moves on to the next: a network error, a timeout,
 // any status, a sum that does not match, a file larger than
-// Options.MaxFileSize, or a redirect to http. Two errors stop at once: the
-// end of ctx, and a *ReplaceError, which is about dest and not about the
-// source. When every URL fails, the error is a *SourcesError. dest changes
+// Options.MaxFileSize, or a redirect to http. Three errors stop at once: the
+// end of ctx, and a *platform.WriteError or a *ReplaceError, which are about
+// this machine and not about the source. When every URL fails, the error is a *SourcesError. dest changes
 // only on success, as with File.
 func (c *Client) FileFrom(ctx context.Context, urls []string, dest, sha256 string, trying func(url string, failed error) error) (string, error) {
 	if len(urls) == 0 {
@@ -50,14 +52,15 @@ func (c *Client) FileFrom(ctx context.Context, urls []string, dest, sha256 strin
 }
 
 // stopsSources reports whether err of one URL ends FileFrom without the
-// next URL: the caller's context ended, or the file came whole and only
-// dest refused it.
+// next URL: the caller's context ended, or this machine refused the file,
+// as it would refuse it from any other URL.
 func stopsSources(ctx context.Context, err error) bool {
 	if ctx.Err() != nil {
 		return true
 	}
 
-	var replace *ReplaceError
+	_, write := errors.AsType[*platform.WriteError](err)
+	_, replace := errors.AsType[*ReplaceError](err)
 
-	return errors.As(err, &replace)
+	return write || replace
 }

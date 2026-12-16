@@ -113,6 +113,10 @@ type vcRuntimeResult struct {
 
 	// link is the URL of the installer, which the warning gives.
 	link string
+
+	// kept is why the folder of the installer stays on the disk after its
+	// run, as when Windows Installer or an antivirus still holds the file.
+	kept error
 }
 
 // vcRuntimeOf checks the VC++ runtime that the php.exe of the installed
@@ -191,7 +195,8 @@ func servedWorse(a, b vcRuntimeResult) bool {
 // calls downloading before each link of the installer, and stops on its
 // error. What goes wrong with the installer is the outcome, never an
 // error: what a runtime that is still lacking means is for the caller to
-// say.
+// say. A folder that Windows does not let it delete is no error either: the
+// runtime is there, and the result tells why the folder stays.
 func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, downloading announcer) (vcRuntimeResult, error) {
 	dir, err := os.MkdirTemp("", "phpv-vc-runtime-")
 	if err != nil {
@@ -199,12 +204,10 @@ func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, down
 	}
 
 	outcome, err := s.runVCInstaller(ctx, s.installerURLs(vc.needed), filepath.Join(dir, vcRedistName), downloading)
-	if err != nil {
-		return vcRuntimeResult{}, errors.Join(err, os.RemoveAll(dir))
-	}
 
-	if err := os.RemoveAll(dir); err != nil {
-		return vcRuntimeResult{}, fmt.Errorf("delete the installer of the VC++ runtime: %w", err)
+	kept := s.home.RemoveAll(dir)
+	if err != nil {
+		return vcRuntimeResult{}, errors.Join(err, kept)
 	}
 
 	after, err := s.vcRuntimeAt(vc.minor, vc.phpExe)
@@ -212,7 +215,7 @@ func (s *Service) installVCRuntime(ctx context.Context, vc vcRuntimeResult, down
 		return vcRuntimeResult{}, err
 	}
 
-	after.Outcome = outcome
+	after.Outcome, after.kept = outcome, kept
 
 	return after, nil
 }

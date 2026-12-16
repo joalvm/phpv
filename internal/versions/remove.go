@@ -3,6 +3,7 @@ package versions
 import (
 	"context"
 	"errors"
+	"os"
 )
 
 // uninstallResult is what phpv uninstall did, as phpv uninstall --json
@@ -80,6 +81,13 @@ func (s *Service) hasLayer(minor string) (bool, error) {
 	}
 
 	return isFile(path), nil
+}
+
+// isFile reports whether path is a file, through any link.
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+
+	return err == nil && info.Mode().IsRegular()
 }
 
 // checkRemovable returns an error unless minor is installed and is not

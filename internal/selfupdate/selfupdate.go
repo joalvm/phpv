@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -215,21 +216,55 @@ func (s *Service) refreshLauncher(result *Result) {
 	result.launcherLater = composer.IsLauncherInUse(err)
 }
 
-// Clean deletes the phpv.exe.old that an update leaves beside the
-// executable at exe, once the phpv that renamed itself to it has ended. A
-// file that a phpv started before the update still runs from stays, and
-// Clean returns the error: a later run tries again. Without a file, or
-// without an executable path, it does nothing.
+// Clean deletes what updates leave beside the executable at exe: the
+// phpv.exe.old, once the phpv that renamed itself to it has ended, and the
+// zip and the new phpv.exe of an update that was killed, once they are older
+// than leftoverAge, since a younger one may be of an update that still runs.
+// A file that a program still holds stays, and Clean returns the error: a
+// later run tries again. Without a file, or without an executable path, it
+// does nothing.
 func Clean(exe string) error {
 	if exe == "" {
 		return nil
 	}
 
-	if err := removeOld(exe); err != nil {
-		return fmt.Errorf("delete the phpv that an update left: %w", err)
+	if err := errors.Join(removeOld(exe), removeLeftovers(filepath.Dir(exe))); err != nil {
+		return fmt.Errorf("delete what an update of phpv left: %w", err)
 	}
 
 	return nil
+}
+
+// leftoverAge is how long after its last write a temporary file of an update
+// counts as left by an update that was killed. Each write renews it.
+const leftoverAge = time.Minute
+
+// removeLeftovers deletes the temporary files of updates in dir that are
+// older than leftoverAge.
+func removeLeftovers(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	var old []string
+
+	for _, entry := range entries {
+		if !strings.HasPrefix(entry.Name(), temporaryPrefix) {
+			continue
+		}
+
+		// A file that is gone since the folder was listed is no leftover.
+		if info, err := entry.Info(); err == nil && time.Since(info.ModTime()) > leftoverAge {
+			old = append(old, filepath.Join(dir, entry.Name()))
+		}
+	}
+
+	return removeAll(old...)
 }
 
 // removeOld deletes the phpv.exe.old beside exe. A missing file is no

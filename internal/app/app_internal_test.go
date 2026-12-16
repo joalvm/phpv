@@ -14,10 +14,12 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 func TestReadGlobalFlags_ReadsYes(t *testing.T) {
@@ -363,6 +365,44 @@ func TestErrorTable_AReadOnlyFileIsFileReadOnlyWhateverWrapsIt(t *testing.T) {
 				MessageKey:  "app.file_read_only",
 				MessageArgs: []any{readOnly.Path},
 				HintKey:     "app.file_read_only_hint",
+			}
+			if diff := cmp.Diff(want, *got); diff != "" {
+				t.Errorf("the row of %v (-want +got):\n%s", tc.err, diff)
+			}
+		})
+	}
+}
+
+func TestErrorTable_AFileThatCannotBeWrittenIsWriteFailedWhateverItCameFrom(t *testing.T) {
+	t.Parallel()
+
+	const path = `C:\phpv\versions\.tmp-8.5.zip`
+
+	write := &platform.WriteError{Path: path, Err: os.ErrPermission}
+
+	tests := []struct {
+		name string
+		err  error
+	}{
+		{name: "alone", err: write},
+		{name: "a_download_that_no_disk_took", err: &download.SourcesError{Failures: []download.SourceFailure{{URL: "https://example.com/php.zip", Err: write}}}},
+		{name: "a_download_that_cannot_take_its_place", err: &download.ReplaceError{URL: "https://example.com/php.zip", Dest: path, Err: os.ErrPermission}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := matchedRow(tc.err)
+			if !ok {
+				t.Fatalf("no row of the error table matches %v", tc.err)
+			}
+
+			want := console.UserError{
+				Code:        "write_failed",
+				MessageKey:  "app.write_failed",
+				MessageArgs: []any{path},
+				HintKey:     "app.write_failed_hint",
 			}
 			if diff := cmp.Diff(want, *got); diff != "" {
 				t.Errorf("the row of %v (-want +got):\n%s", tc.err, diff)

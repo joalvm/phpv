@@ -15,9 +15,9 @@ import (
 // of an existing folder. Only Windows has junctions: elsewhere a symbolic
 // link plays their part, so the portable tests run on every system. A
 // missing link is created. An existing symbolic link is switched by
-// renaming a new link over it, so link never goes missing. When link is a
-// real folder or a file, SetJunction returns a *NotJunctionError and
-// touches nothing.
+// renaming a new link over it, so link never goes missing. An empty folder
+// gives its place to the link. When link is a folder that holds something or
+// a file, SetJunction returns a *NotJunctionError and touches nothing.
 func SetJunction(link, target string) error {
 	if err := checkJunctionTarget(target); err != nil {
 		return fmt.Errorf("set the junction %s: %w", link, err)
@@ -51,7 +51,8 @@ func ReadJunction(link string) (string, error) {
 	return target, nil
 }
 
-// setSymlink creates link, or switches it when it is a symbolic link.
+// setSymlink creates link, or switches it when it is a symbolic link or an
+// empty folder.
 func setSymlink(link, target string) error {
 	info, err := os.Lstat(link)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -63,7 +64,10 @@ func setSymlink(link, target string) error {
 	}
 
 	if info.Mode()&fs.ModeSymlink == 0 {
-		return &NotJunctionError{Path: link}
+		// The system refuses to remove a folder that holds something.
+		if !info.IsDir() || os.Remove(link) != nil {
+			return &NotJunctionError{Path: link}
+		}
 	}
 
 	// rename replaces the old link in one step, where removing it first

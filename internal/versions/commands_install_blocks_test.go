@@ -47,7 +47,6 @@ func installFolder(t *testing.T, patches map[string]string, active string, build
 	writePhar(t, h, "a phar, so phpv offers no Composer")
 
 	opts := installOptions(phpbuildtest.NewServer(t, build(t)))
-	opts.SearchPath = h.CurrentPath()
 
 	return h, serviceOf(h, opts)
 }
@@ -97,9 +96,7 @@ func TestCommands_InstallWarnsOfARealCurrentFolderAndLeavesTheVersionInactive(t 
 		t.Helper()
 
 		h, service := installFolder(t, nil, "", completeBuild)
-		if err := os.MkdirAll(h.CurrentPath(), 0o750); err != nil {
-			t.Fatal(err)
-		}
+		brokenCurrents()[0].apply(t, h)
 
 		t.Cleanup(func() {
 			if info, err := os.Lstat(h.CurrentPath()); err != nil || info.Mode()&fs.ModeSymlink != 0 || !info.IsDir() {

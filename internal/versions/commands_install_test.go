@@ -125,7 +125,6 @@ func TestCommands_InstallOffersTheRuntimeBeforeTheStagedPHPStarts(t *testing.T) 
 		w.startAfterInstaller(t, m.home, "8.5")
 
 		opts := m.opts
-		opts.SearchPath = m.home.CurrentPath()
 
 		t.Cleanup(func() {
 			if len(w.runs) != 1 {

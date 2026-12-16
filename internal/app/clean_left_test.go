@@ -89,7 +89,7 @@ func TestUse_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 	quiet := m.run(use...)
 
 	assertOutput(t, use, quiet, printed(
-		consoletest.Warning("No php.exe is in the PATH.")+consoletest.Next("Run phpv setup, then open a new terminal")+
+		consoletest.Warning("No php is in the PATH.")+consoletest.Next("Run phpv setup, then open a new terminal")+
 			consoletest.Done("PHP 8.5.13 is the active version.")+consoletest.Detail("For every terminal, the IDE and Composer.")))
 
 	loud := m.run("use", "8.5", "--verbose")

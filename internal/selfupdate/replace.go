@@ -20,6 +20,10 @@ import (
 // that phpv.exe.old and every temporary file derive from.
 const executableName = "phpv.exe"
 
+// temporaryPrefix starts the name of each file that an update writes beside
+// phpv.exe before it renames it into place, or removes it.
+const temporaryPrefix = ".tmp-" + executableName + "-"
+
 // errNoExecutable reports a zip that holds no phpv.exe at its root, or that
 // is no zip at all: a release that phpv cannot update from.
 var errNoExecutable = errors.New("the zip holds no " + executableName)
@@ -60,7 +64,7 @@ func extractExecutable(zipPath, dest string, perm fs.FileMode) error {
 
 	defer func() { _ = entry.Close() }()
 
-	if err := platform.CreateFile(dest, perm, entry); err != nil {
+	if err := platform.CreateStoredFile(dest, perm, entry); err != nil {
 		return fmt.Errorf("write %s from %s: %w", dest, zipPath, err)
 	}
 
@@ -78,8 +82,8 @@ func extractExecutable(zipPath, dest string, perm fs.FileMode) error {
 // the zip: it is no failure of an update that is done, so err is nil then.
 func (s *Service) install(ctx context.Context, rel release) (got downloaded, left, err error) {
 	dir := filepath.Dir(s.exe)
-	zipPath := filepath.Join(dir, ".tmp-"+executableName+"-"+rand.Text()+".zip")
-	freshPath := filepath.Join(dir, ".tmp-"+executableName+"-"+rand.Text())
+	zipPath := filepath.Join(dir, temporaryPrefix+rand.Text()+".zip")
+	freshPath := filepath.Join(dir, temporaryPrefix+rand.Text())
 
 	defer func() { left = removeAll(zipPath, freshPath) }()
 

@@ -70,9 +70,9 @@ type Options struct {
 	// gives them.
 	VCRuntimeURLs []string
 
-	// SearchPath is the PATH, as the environment of phpv holds it, where
-	// phpv use looks for the php.exe that a terminal runs.
-	SearchPath string
+	// Getenv reads the environment of phpv, where phpv use looks for the php
+	// that a terminal runs. Nil is an environment with no PATH.
+	Getenv func(string) string
 
 	// Composer installs and updates the composer.phar that phpv install
 	// offers and phpv update updates.
@@ -105,7 +105,7 @@ type Service struct {
 	client          *download.Client
 	sources         phpbuild.Sources
 	vcRuntimeURLs   []string
-	searchPath      string
+	getenv          func(string) string
 	composer        *composer.Service
 	maxBuildSize    int64
 	now             func() time.Time
@@ -116,6 +116,11 @@ func New(h home.Home, opts Options) *Service {
 	checkVolume := opts.CheckJunctionVolume
 	if checkVolume == nil {
 		checkVolume = platform.CheckJunctionVolume
+	}
+
+	getenv := opts.Getenv
+	if getenv == nil {
+		getenv = func(string) string { return "" }
 	}
 
 	now := opts.Now
@@ -136,7 +141,7 @@ func New(h home.Home, opts Options) *Service {
 		client:          opts.Client,
 		sources:         sourcesOr(opts.Sources),
 		vcRuntimeURLs:   opts.VCRuntimeURLs,
-		searchPath:      opts.SearchPath,
+		getenv:          getenv,
 		composer:        opts.Composer,
 		maxBuildSize:    cmp.Or(opts.MaxBuildSize, defaultMaxBuildSize),
 		now:             now,

@@ -74,10 +74,10 @@ remote_update_next = "Update it with `phpv update %s`"
 # version, like 8.5, when phpv cannot read its patch.
 use_done = "PHP %s is the active version."
 use_done_detail = "For every terminal, the IDE and Composer."
-use_not_in_path = "No php.exe is in the PATH."
+use_not_in_path = "No php is in the PATH."
 use_not_in_path_next = "Run `phpv setup`, then open a new terminal"
-# %s is the folder of the first php.exe in the PATH.
-use_other_first = "The first php.exe in the PATH is not the active one: it is in %s."
+# %s is the folder of the first php in the PATH, which may be a php.bat.
+use_other_first = "The first php in the PATH is not the active one: it is in %s."
 use_other_first_next = "See how to remove it with `phpv doctor`"
 
 # The topic of phpv install. %s is the patch that phpv installs, like 8.6.0.

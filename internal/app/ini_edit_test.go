@@ -228,7 +228,7 @@ func TestIniEdit_ABrokenCopyThatNobodyOpensAgainChangesNothing(t *testing.T) {
 			args := append([]string{"ini", "edit"}, tc.flags...)
 
 			got := tc.m.withEditor(fake).run(args...)
-			assertBrokenCopyEnds(t, args, got, tc.before)
+			assertBrokenCopyEnds(t, args, got, tc.before, fake.Opened(t, 1))
 
 			if fake.Runs() != 1 {
 				t.Errorf("the editor ran %d times, want 1: nobody asked to open the copy again", fake.Runs())
@@ -253,12 +253,13 @@ func askedToOpenAgain(problem string) string {
 
 // assertBrokenCopyEnds fails unless got is the end of a phpv ini edit whose
 // copy stays broken: exit 1, nothing on stdout, and the layer_invalid error on
-// stderr, after what before prints for the problem.
-func assertBrokenCopyEnds(t *testing.T, args []string, got run, before func(problem string) string) {
+// stderr, after what before prints for the problem, with the note of where the
+// copy is kept.
+func assertBrokenCopyEnds(t *testing.T, args []string, got run, before func(problem string) string, kept string) {
 	t.Helper()
 
 	problem := brokenCopy(t, got.stderr)
-	want := before(problem) + consoletest.ErrorBlock(problem, "Fix the layer, or move it away, then run the command again")
+	want := before(problem) + consoletest.ErrorBlock(problem, "Fix the layer, or move it away, then run the command again. What you wrote is in "+kept)
 
 	if got.code != 1 || got.stdout != "" || got.stderr != want {
 		t.Errorf("phpv %v with a broken copy = %+v, want exit 1, %q", args, got, want)
@@ -283,7 +284,7 @@ func TestIniEdit_APHPThatDoesNotStartWithTheCopyChangesNothing(t *testing.T) {
 
 	got := m.withEditor(fake).run("ini", "edit")
 
-	if got.code != 1 || got.stdout != "" || got.stderr != startupFailed("8.4") {
+	if got.code != 1 || got.stdout != "" || got.stderr != startupFailedAfterEdit("8.4", fake.Opened(t, 1)) {
 		t.Errorf("phpv ini edit with a copy that stops PHP = %+v, want exit 1 and PHP's line", got)
 	}
 
