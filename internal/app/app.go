@@ -96,14 +96,6 @@ type Deps struct {
 	// give up.
 	LockWait time.Duration
 
-	// BusyWait is how long a rename waits for a file that another program
-	// holds open, like the composer.exe of a running Composer, the
-	// composer.phar or a php.ini, and how long a download waits to replace
-	// its destination; zero is the wait that the platform package
-	// defaults to, 2 seconds. cmd/phpv leaves it zero; a test sets it in
-	// milliseconds, so a file that stays held does not cost seconds.
-	BusyWait time.Duration
-
 	// PHPWait is how long a run of PHP that a command starts for itself may
 	// take, like the check of a new php.ini, before phpv stops it; zero is
 	// the wait that the phpexec package defaults to, 30 seconds. The PHP of
@@ -290,7 +282,6 @@ func writeFailed(path string) console.UserError {
 // the wait of the run for a busy destination, its report, and its Ctrl-C.
 func newClient(deps Deps) *download.Client {
 	options := deps.Download
-	options.BusyWait = deps.BusyWait
 	options.Progress = deps.progress
 	options.Interruptible = deps.Interruptible
 
@@ -306,7 +297,7 @@ func composerService(deps Deps, out *console.Console) func() (*composer.Service,
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
+		h := home.New(root, home.Options{LockWait: deps.LockWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
 		return composer.New(h, newClient(deps), deps.ComposerURL).WithPHPWait(deps.PHPWait).WithClock(deps.Now), nil
 	}
@@ -324,7 +315,7 @@ func phpiniService(deps Deps, out *console.Console) func() (*phpini.Service, err
 
 		editor := platform.Editor{Command: deps.Getenv("EDITOR"), Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr}
 
-		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
+		h := home.New(root, home.Options{LockWait: deps.LockWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
 		return phpini.New(h).WithEditor(editor).WithPHPWait(deps.PHPWait).WithClock(deps.Now), nil
 	}
@@ -340,7 +331,7 @@ func projectService(deps Deps, out *console.Console) func() (*project.Service, e
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
+		h := home.New(root, home.Options{LockWait: deps.LockWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 		ini := phpini.New(h).WithPHPWait(deps.PHPWait).WithClock(deps.Now)
 
 		return project.New(h, ini).WithPHPWait(deps.PHPWait), nil
@@ -357,7 +348,7 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
+		h := home.New(root, home.Options{LockWait: deps.LockWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 		client := newClient(deps)
 
 		return versions.New(h, versions.Options{

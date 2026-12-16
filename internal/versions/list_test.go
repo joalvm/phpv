@@ -24,10 +24,6 @@ import (
 // its patch cannot live inside it.
 const productVersionFile = "product-version.txt"
 
-// testBusyWait is how long a test gives a file or a folder that a program
-// holds: milliseconds, where production waits 2 seconds.
-const testBusyWait = 50 * time.Millisecond
-
 // newFolder returns a phpv folder whose path has a space and non-ASCII
 // letters, with a version folder for each minor version of patches,
 // whose php.exe has that patch. An empty patch leaves the folder without
@@ -37,7 +33,7 @@ func newFolder(t *testing.T, patches map[string]string) home.Home {
 	t.Helper()
 
 	root := filepath.Join(t.TempDir(), "phpv ñandú")
-	h := home.New(root, home.Options{LockWait: 20 * time.Millisecond, BusyWait: testBusyWait})
+	h := home.New(root, home.Options{LockWait: 20 * time.Millisecond})
 
 	for minor, patch := range patches {
 		dir := filepath.Join(h.VersionsDir(), minor)

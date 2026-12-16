@@ -54,7 +54,7 @@ func withRelease(t *testing.T, current string, release selfupdatetest.Release) u
 
 	exe := writeFile(t, filepath.Join(t.TempDir(), "phpv.exe"), oldPhpv)
 	server := selfupdatetest.NewServer(t, release)
-	h := home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{BusyWait: testBusyWait})
+	h := home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{})
 
 	return update{
 		exe: exe, home: h, server: server, release: release,
@@ -71,14 +71,10 @@ func withRelease(t *testing.T, current string, release selfupdatetest.Release) u
 // machine of a test lists no program that WinGet installed.
 const noUninstallEntries = `Software\phpv-test-no-uninstall-entries`
 
-// testBusyWait is how long a test gives a file that another handle holds:
-// milliseconds, where production waits 2 seconds.
-const testBusyWait = 50 * time.Millisecond
-
 // testClient returns the client of a test, with the backoff of its retries
-// and the wait for a busy file in milliseconds.
+// in milliseconds.
 func testClient() *download.Client {
-	return download.New(download.Options{Backoff: time.Millisecond, BusyWait: testBusyWait})
+	return download.New(download.Options{Backoff: time.Millisecond})
 }
 
 // withLauncher writes the launcher of Composer that the phpv of version

@@ -11,7 +11,7 @@ import (
 func TestEnsureGlobalLayer_WritesTheFirstGlobalLayerOnce(t *testing.T) {
 	t.Parallel()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
 	s := New(h).WithClock(frozenClock())
 
 	if wrote, err := s.EnsureGlobalLayer(); err != nil || !wrote {
@@ -60,7 +60,7 @@ func TestEnsureGlobalLayer_LeavesAnExistingLayerUntouched(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
+			h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
 			putLayer(t, h.GlobalLayerPath(), tc.text)
 
 			if wrote, err := New(h).EnsureGlobalLayer(); err != nil || wrote {
@@ -77,7 +77,7 @@ func TestEnsureGlobalLayer_LeavesAnExistingLayerUntouched(t *testing.T) {
 func TestEnsureGlobalLayer_FailsWhenConfigIsAFile(t *testing.T) {
 	t.Parallel()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
 	writeFile(t, h.ConfigDir(), []byte("not a folder"))
 
 	if wrote, err := New(h).EnsureGlobalLayer(); err == nil || wrote {

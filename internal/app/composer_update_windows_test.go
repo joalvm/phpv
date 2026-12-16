@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
@@ -14,36 +13,21 @@ func TestComposerUpdate_AComposerPharInUseIsAnErrorThatKeepsTheFile(t *testing.T
 
 	m, _ := updateMachine(t, versionPhar("2.10.0")...)
 	before := pharOf(t, m)
-	release := platformtest.HoldOpen(t, m.pharPath())
-
-	// A run that waits the two seconds of production finds composer.phar
-	// free after the trap's delay and replaces it, which is the failure.
-	// Each of the three runs arms the trap again, as the file stays held
-	// for all of them.
-	trapped := func() func() {
-		return platformtest.TrapLongWaitOnTemp(filepath.Dir(m.pharPath()), release)
-	}
+	platformtest.HoldOpen(t, m.pharPath())
 
 	update := []string{"composer", "update"}
-	disarm := trapped()
 	english := m.run(update...)
 
-	disarm()
 	assertOutput(t, update, english,
 		failed(1, consoletest.ErrorBlock(consoletest.Piece(m.pharPath())+" is in use, so the new file cannot take its place: Composer may be running", "Close Composer, then run the same command again")))
 
-	disarm = trapped()
 	spanish := m.in("es").run(update...)
 
-	disarm()
 	assertOutput(t, update, spanish, failed(1, consoletest.ErrorBlock(consoletest.Piece(m.pharPath())+
 		" está en uso, así que el archivo nuevo no puede ocupar su lugar: puede que Composer se esté ejecutando",
 		"Cierra Composer y ejecuta el mismo comando otra vez")))
 
-	disarm = trapped()
-
 	assertJSON(t, m, update, 1, errorJSON("composer_in_use", m.pharPath()+" is in use, so the new file cannot take its place: Composer may be running", "Close Composer, then run the same command again"))
-	disarm()
 
 	if got := pharOf(t, m); got != before {
 		t.Errorf("composer.phar after phpv composer update with it in use = %q, want it as it was: %q", got, before)
@@ -58,15 +42,11 @@ func TestUpdate_AComposerPharInUseOnlyWarnsAndKeepsTheFile(t *testing.T) {
 	composerServer := composertest.NewServer(t, composertest.Release{Version: "2.11.4"})
 	m.composerURL = composerServer.URL
 	writePharOf(t, m, "a composer.phar of a version that phpv cannot read")
-	release := platformtest.HoldOpen(t, m.pharPath())
+	platformtest.HoldOpen(t, m.pharPath())
 
-	// The run also updates two versions of PHP, so no clock tells how long
-	// it waited for composer.phar: the trap does, as in the test above.
-	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(m.pharPath()), release)
 	update := []string{"update"}
 	got := m.run(update...)
 
-	disarm()
 	assertShows(t, update, got, 0,
 		"PHP 8.4 8.4.15 → 8.4.16 UPDATED", "PHP 8.5 8.5.12 → 8.5.13 UPDATED",
 		"WARNING "+m.pharPath()+" is in use, so the new file cannot take its place: Composer may be running.",

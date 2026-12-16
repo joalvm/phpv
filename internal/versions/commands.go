@@ -85,6 +85,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *home.InUseError) console.UserError {
 			return userError("version_in_use", []any{filepath.Base(e.Path)}, e.Path)
 		}),
+		console.Typed(func(e *home.StagingInUseError) console.UserError {
+			return userError("build_in_use", []any{e.Version})
+		}),
 		console.Typed(func(e *vcRuntimeError) console.UserError { return vcRuntimeMissing(e.vc) }),
 	}
 }

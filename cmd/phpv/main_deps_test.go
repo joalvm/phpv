@@ -16,7 +16,7 @@ import (
 // one, as the comment of each says: a test alone sets them.
 func leftAtZero() map[string]bool {
 	return map[string]bool{
-		"Version": true, "LockWait": true, "BusyWait": true, "PHPWait": true, "Now": true,
+		"Version": true, "LockWait": true, "PHPWait": true, "Now": true,
 		"Sources": true, "VCRuntimeURLs": true, "ComposerURL": true, "Download": true,
 	}
 }

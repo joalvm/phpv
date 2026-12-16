@@ -277,7 +277,7 @@ func unknownDirective(version string) Notice {
 func TestSetDirective_AskNoPHPWhenNoVersionIsInstalledAndWritesTheFirstGlobalLayer(t *testing.T) {
 	t.Parallel()
 
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
 	s := New(h).WithClock(frozenClock())
 
 	got := setOK(t, s, directive("", "nosuch.directive", "1"))
@@ -371,7 +371,7 @@ func TestSetDirective_StopsWhileAnotherWriterHoldsTheLock(t *testing.T) {
 
 	t.Cleanup(func() { _ = holder.Release() })
 
-	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait})).WithClock(frozenClock())
+	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond})).WithClock(frozenClock())
 	before := snapshot(t, h.Root())
 
 	if _, err := s.SetDirective(t.Context(), directive("", "memory_limit", "512M")); !isLocked(err) {
