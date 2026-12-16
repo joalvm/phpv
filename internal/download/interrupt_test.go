@@ -25,7 +25,7 @@ func TestFileFrom_AnInterruptionEndsTheDownloadAndLeavesNothing(t *testing.T) {
 	// The user presses Ctrl-C when the last byte is there, so the body is
 	// whole and must not be saved.
 	opts.Progress = func(p Progress) {
-		if p.Received == p.Total {
+		if p.Received == int64(len("a build")) {
 			interrupt()
 		}
 	}
