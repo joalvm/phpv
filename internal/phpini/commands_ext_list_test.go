@@ -179,9 +179,9 @@ func TestExtCommands_ListPaintsEachToneWhenColorIsOn(t *testing.T) {
 	got := runPaintedCommand(t, listService(t), "ext", "list")
 
 	want := "\x1b[1mextension\x1b[0m  \x1b[1mglobal\x1b[0m  \x1b[1m8.4\x1b[0m  \x1b[1m8.5\x1b[0m\n" +
-		"gd         \x1b[32mon\x1b[0m      \x1b[2m·\x1b[0m    \x1b[31moff\x1b[0m\n" +
-		"opcache    \x1b[2m·\x1b[0m       \x1b[2m·\x1b[0m    \x1b[33mmissing\x1b[0m\n" +
-		"xdebug     \x1b[2m·\x1b[0m       \x1b[2m·\x1b[0m    \x1b[2m·\x1b[0m\n"
+		"gd         \x1b[32mon\x1b[0m      \x1b[90m·\x1b[0m    \x1b[91moff\x1b[0m\n" +
+		"opcache    \x1b[90m·\x1b[0m       \x1b[90m·\x1b[0m    \x1b[33mmissing\x1b[0m\n" +
+		"xdebug     \x1b[90m·\x1b[0m       \x1b[90m·\x1b[0m    \x1b[90m·\x1b[0m\n"
 
 	if got.stdout != want || got.stderr != "" || got.code != 0 {
 		t.Errorf("phpv ext list with color = %+v, want stdout %q", got, want)

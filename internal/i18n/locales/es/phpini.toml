@@ -174,26 +174,29 @@ rule_line_break = "un valor no puede tener un salto de línea"
 rule_double_quote = "un valor no puede tener comillas dobles"
 rule_unsafe_edit = "phpv no puede cambiar esta línea sin tocar más que su clave"
 
-# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
-# hint ends with a period.
+# phpv prints an error as a block: the message after the ERROR badge, with a
+# period that phpv adds, and the hint after an arrow. So no message and no
+# hint ends with a period. A message starts with a capital letter, unless it
+# starts with an argument or with a name like phpv. What is between two
+# backticks is a command that the user can type, so it prints in color.
 
 # %s is a minor version, like 8.5, in both texts.
 version_not_installed = "PHP %s no está instalada"
-version_not_installed_hint = "Instálala con phpv install %s"
+version_not_installed_hint = "Instálala con `phpv install %s`"
 
 # %q is the name that the user typed.
 name_invalid = "%q no es un nombre válido"
 name_invalid_hint = "Un nombre solo admite letras, dígitos, _, . y -"
 
 # %s is the extension, like gd.
-extension_unknown = "ninguna versión instalada tiene php_%s.dll"
-extension_unknown_hint = "Consulta las extensiones de cada versión con phpv ext list"
+extension_unknown = "Ninguna versión instalada tiene php_%s.dll"
+extension_unknown_hint = "Consulta las extensiones de cada versión con `phpv ext list`"
 
 # The first %s is the layer file, the second the key that breaks the rule
 # and the third the rule, as a rule_ text says it. Without a key, as when
 # the file is not TOML at all, layer_invalid_file has no second text.
-layer_invalid = "la capa %s no se puede usar en %q: %s"
-layer_invalid_file = "la capa %s no se puede usar: %s"
+layer_invalid = "La capa %s no se puede usar en %q: %s"
+layer_invalid_file = "La capa %s no se puede usar: %s"
 layer_invalid_hint = "Corrige la capa, o muévela, y vuelve a ejecutar el comando"
 
 # The first %s is the minor version, like 8.5, and the second the lines
@@ -204,19 +207,19 @@ php_startup_failed_hint = "Corrige lo que PHP indica en la capa global o en la c
 # The message takes the minor version, like 8.5, and the extension, like
 # xdebug; the hint, the extension twice and the minor version.
 missing_dll = "PHP %s no tiene php_%s.dll, así que su capa no puede activar esa extensión"
-missing_dll_hint = "Elige una versión que tenga php_%s.dll, o ejecuta phpv ext reset %s --php %s para dejarla fuera de esa capa"
+missing_dll_hint = "Elige una versión que tenga php_%s.dll, o ejecuta `phpv ext reset %s --php %s` para dejarla fuera de esa capa"
 
 # %s is each minor version whose php.ini was edited, like 8.4, 8.5.
-php_ini_edited = "alguien editó a mano el php.ini de PHP %s"
-php_ini_edited_hint = "Conserva las ediciones con phpv ini import, o vuelve a ejecutar el comando con --force para sobrescribirlas"
+php_ini_edited = "Alguien editó a mano el php.ini de PHP %s"
+php_ini_edited_hint = "Conserva las ediciones con `phpv ini import`, o vuelve a ejecutar el comando con --force para sobrescribirlas"
 
 # %s is each minor version that kept its old php.ini, like 8.4, 8.5.
-php_ini_not_renamed = "el php.ini de PHP %s no se pudo reemplazar, así que conserva su contenido anterior"
+php_ini_not_renamed = "El php.ini de PHP %s no se pudo reemplazar, así que conserva su contenido anterior"
 php_ini_not_renamed_hint = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y ejecuta el mismo comando de nuevo para escribir el php.ini"
 
 # The first %s is the directive, like memory_limit, and the second the rule
 # the value breaks, as a rule_ text says it.
-value_invalid = "el valor de %s no se puede usar: %s"
+value_invalid = "El valor de %s no se puede usar: %s"
 value_invalid_hint = "Da el valor en una sola línea, sin comillas dobles"
 
 # %s is the directive, like extension_dir.
@@ -225,26 +228,26 @@ extension_dir_reserved_hint = "Cada versión carga sus extensiones de la carpeta
 
 # %s is the directive as typed, like extension or zend_extension.
 extension_directive = "%s carga una extensión, así que no es un ajuste de una capa"
-extension_directive_hint = "Activa la extensión con phpv ext enable y su nombre, como phpv ext enable gd o phpv ext enable xdebug"
+extension_directive_hint = "Activa la extensión con `phpv ext enable` y su nombre, como `phpv ext enable gd` o `phpv ext enable xdebug`"
 
-no_active_version = "ninguna versión de PHP está activa"
-no_active_version_hint = "Elige una con phpv use, como phpv use 8.5, o indica una versión con --php"
+no_active_version = "Ninguna versión de PHP está activa"
+no_active_version_hint = "Elige una con `phpv use`, como `phpv use 8.5`, o indica una versión con --php"
 
-no_versions = "no hay ninguna versión de PHP instalada"
-no_versions_hint = "Instala una con phpv install, como phpv install 8.5"
+no_versions = "No hay ninguna versión de PHP instalada"
+no_versions_hint = "Instala una con `phpv install`, como `phpv install 8.5`"
 
 # The first %s is the directive, like memory_limit, and the second the
 # minor version, like 8.5, whose PHP does not know it.
-directive_unknown = "ninguna capa fija %s y PHP %s no la conoce"
+directive_unknown = "Ninguna capa fija %s y PHP %s no la conoce"
 directive_unknown_hint = "Revisa la ortografía, o activa la extensión que añade la directiva"
 
 # %s is the minor version, like 8.5.
 php_failed = "PHP %s no se ejecutó para leer sus módulos y ajustes"
 php_failed_hint = "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo"
 
-no_editor = "no hay un editor de texto en el que abrir la capa"
+no_editor = "No hay un editor de texto en el que abrir la capa"
 no_editor_hint = "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes"
 
 # %s is the program of the text editor, as EDITOR names it.
-editor_failed = "el editor de texto %s no se inició o terminó con un error"
+editor_failed = "El editor de texto %s no se inició o terminó con un error"
 editor_failed_hint = "Revisa la variable de entorno EDITOR, o quítala para usar el Bloc de notas"

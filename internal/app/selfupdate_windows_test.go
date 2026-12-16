@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
@@ -114,7 +115,9 @@ func TestSelfUpdate_ALauncherInUseIsNoCopyInTheDocumentAndTheVerboseRunSaysWhy(t
 
 	disarm()
 
-	if got.code != 0 || !strings.Contains(got.stderr, "could not copy the new phpv as the Composer launcher") || !strings.Contains(got.stderr, launcher) {
+	// The detail breaks its lines at the spaces of the path, so it is read as one line.
+	detail := strings.Join(strings.Fields(got.stderr), " ")
+	if got.code != 0 || !strings.Contains(detail, "could not copy the new phpv as the Composer launcher") || !strings.Contains(detail, launcher) {
 		t.Errorf("phpv self-update --json --verbose with the launcher in use = exit %d, stderr %q, want exit 0 and the reason on stderr", got.code, got.stderr)
 	}
 
@@ -137,9 +140,8 @@ func TestSelfUpdate_AnOldPhpvInUseStopsTheUpdateWithItsFile(t *testing.T) {
 	english := old + " is still in use by a phpv that an earlier update left running"
 	hint := "Close that phpv, then run phpv self-update again"
 
-	assertOutput(t, args, m.run(args...), failed(1, "phpv: "+english+". "+hint+".\n"))
-	assertOutput(t, args, m.in("es").run(args...), failed(1, "phpv: "+old+
-		" sigue en uso por un phpv que una actualización anterior dejó en ejecución. Cierra ese phpv y ejecuta phpv self-update de nuevo.\n"))
+	assertOutput(t, args, m.run(args...), failed(1, consoletest.ErrorBlock(english, hint)))
+	assertOutput(t, args, m.in("es").run(args...), failed(1, consoletest.ErrorBlock(old+" sigue en uso por un phpv que una actualización anterior dejó en ejecución", "Cierra ese phpv y ejecuta phpv self-update de nuevo")))
 	assertJSON(t, m, args, 1, errorJSON("phpv_in_use", english, hint))
 
 	if requests := server.Requests(); len(requests) != 0 {

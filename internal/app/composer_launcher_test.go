@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
@@ -116,18 +117,18 @@ func TestLauncher_ReportsEachErrorAsTextInTheLanguageOfTheUser(t *testing.T) {
 	}{
 		{
 			name: "no_active_version", machine: noPHP,
-			english: "phpv: no PHP version is active. Choose one with phpv use, like phpv use 8.5.\n",
-			spanish: "phpv: ninguna versión de PHP está activa. Elige una con phpv use, como phpv use 8.5.\n",
+			english: consoletest.ErrorBlock("No PHP version is active", "Choose one with phpv use, like phpv use 8.5"),
+			spanish: consoletest.ErrorBlock("Ninguna versión de PHP está activa", "Elige una con phpv use, como phpv use 8.5"),
 		},
 		{
 			name: "composer_not_installed", machine: m,
-			english: "phpv: Composer is not installed. Install it with phpv composer install.\n",
-			spanish: "phpv: Composer no está instalado. Instálalo con phpv composer install.\n",
+			english: consoletest.ErrorBlock("Composer is not installed", "Install it with phpv composer install"),
+			spanish: consoletest.ErrorBlock("Composer no está instalado", "Instálalo con phpv composer install"),
 		},
 		{
 			name: "php_failed", machine: broken,
-			english: "phpv: " + brokenPath + " did not start. Run it by hand to see what it prints, or install that version again with phpv install.\n",
-			spanish: "phpv: " + brokenPath + " no arrancó. Ejecútalo a mano para ver qué imprime, o instala esa versión de nuevo con phpv install.\n",
+			english: consoletest.ErrorBlock(consoletest.Piece(brokenPath)+" did not start", "Run it by hand to see what it prints, or install that version again with phpv install"),
+			spanish: consoletest.ErrorBlock(consoletest.Piece(brokenPath)+" no arrancó", "Ejecútalo a mano para ver qué imprime, o instala esa versión de nuevo con phpv install"),
 		},
 	}
 
@@ -160,7 +161,7 @@ func TestLauncher_StopsWhenNoPhpvFolderIsKnown(t *testing.T) {
 	m, _ := updateMachine(t, "stdout Composer ran")
 	m = m.withEnv("PHPV_HOME", "").startedAs("composer.exe")
 
-	assertOutput(t, nil, m.run(), failed(1, "phpv: neither PHPV_HOME nor LOCALAPPDATA is set. Set PHPV_HOME to the folder where phpv keeps its PHP versions.\n"))
+	assertOutput(t, nil, m.run(), failed(1, consoletest.ErrorBlock("Neither PHPV_HOME nor LOCALAPPDATA is set", "Set PHPV_HOME to the folder where phpv keeps its PHP versions")))
 }
 
 // brokenPHP returns a machine whose active version, minor, has a PHP that

@@ -1,0 +1,95 @@
+// Package consoletest holds what the tests of other packages need to read
+// the output of the console: the shape of an error block.
+package consoletest
+
+import (
+	"strings"
+	"unicode/utf8"
+)
+
+// width is the number of columns of a line of the console.
+const width = 79
+
+// piece stands for a space that no line breaks at.
+const piece = "\u00a0"
+
+// ErrorBlock returns what an error prints on stderr without color: an empty
+// line, the badge and the message with its period, an empty line, and the
+// hint after an arrow. A message that ends with a period keeps it as it is.
+// A line that does not fit in 79 columns breaks between words, and its next
+// line goes under the first letter of the text. A word wider than the line
+// stays whole.
+func ErrorBlock(message, hint string) string {
+	return Explained(message) + "\n" + wrapped("  → ", hint)
+}
+
+// Explained returns what an error prints on stderr without color when it
+// has no hint: an empty line, and the badge and the message with its period.
+func Explained(message string) string {
+	if message == "" || message[len(message)-1] != '.' {
+		message += "."
+	}
+
+	return "\n" + wrapped("  ERROR  ", message)
+}
+
+// Template is an error block whose message and hint hold a %s for a value that
+// the test knows only when the command runs, like the URL of its server.
+type Template struct {
+	Message, Hint string
+}
+
+// Fill returns the ErrorBlock of the template with value in the place of every
+// %s. The lines break after the value is in, as the console breaks them.
+func (t Template) Fill(value string) string {
+	return ErrorBlock(strings.ReplaceAll(t.Message, "%s", value), strings.ReplaceAll(t.Hint, "%s", value))
+}
+
+// Detail returns what a faint detail prints on stderr without color: an empty
+// line, and the text under the same indent as the text of a badge line, in
+// lines that break as those of ErrorBlock do.
+func Detail(text string) string {
+	return "\n" + wrapped("  ", text)
+}
+
+// Piece returns the text with its spaces in a way that no line breaks at
+// them, as the console does with what an argument brings in, like a path
+// with spaces or a line of PHP. ErrorBlock, Explained and Detail give the
+// spaces back.
+func Piece(text string) string {
+	return strings.ReplaceAll(text, " ", piece)
+}
+
+// wrapped returns the text in lines that start with lead, the first, or
+// with as many spaces as lead has, the rest. Each line ends with a line break.
+func wrapped(lead, text string) string {
+	hang := strings.Repeat(" ", utf8.RuneCountInString(lead))
+	room := width - len(hang)
+
+	var out strings.Builder
+
+	line := ""
+
+	flush := func(prefix string) {
+		out.WriteString(prefix + line + "\n")
+	}
+
+	prefix := lead
+
+	for _, word := range strings.FieldsFunc(text, func(r rune) bool { return r == ' ' }) {
+		switch {
+		case line == "":
+			line = word
+		case utf8.RuneCountInString(line)+1+utf8.RuneCountInString(word) <= room:
+			line += " " + word
+		default:
+			flush(prefix)
+
+			prefix, line = hang, word
+		}
+	}
+
+	flush(prefix)
+
+	return strings.ReplaceAll(out.String(), piece, " ")
+}

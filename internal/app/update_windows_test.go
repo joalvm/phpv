@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // openTerminal starts cmd.exe with its current folder at dir, as a user
@@ -74,8 +76,7 @@ func TestUninstall_RefusesAVersionThatATerminalHolds(t *testing.T) {
 	openTerminal(t, m.version("8.4"))
 
 	uninstall := []string{"uninstall", "8.4"}
-	assertOutput(t, uninstall, m.run(uninstall...), failed(1, "phpv: PHP 8.4 is in use, so Windows does not let phpv move its folder. "+
-		"Close the terminals and programs open in "+m.version("8.4")+", then run the command again.\n"))
+	assertOutput(t, uninstall, m.run(uninstall...), failed(1, consoletest.ErrorBlock("PHP 8.4 is in use, so Windows does not let phpv move its folder", "Close the terminals and programs open in "+consoletest.Piece(m.version("8.4"))+", then run the command again")))
 	assertJSON(t, m, uninstall, 1, errorJSON("version_in_use", "PHP 8.4 is in use, so Windows does not let phpv move its folder",
 		"Close the terminals and programs open in "+m.version("8.4")+", then run the command again"))
 	assertOutput(t, []string{"list"}, m.run("list"), printed("  8.4  8.4.16\n* 8.5  8.5.13\n"))

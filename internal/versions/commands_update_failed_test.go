@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -77,7 +78,7 @@ func (u threeOutdated) url(index int) string {
 func (u threeOutdated) failedDownload(index int) (message, hint string) {
 	archive := u.server.URL + "releases/archives/" + u.builds[index].File()
 
-	return "could not download " + archive, "phpv tried " + u.url(index) + ", " + archive + ". " + downloadFailedHint
+	return "Could not download " + archive, "phpv tried " + u.url(index) + ", " + archive + ". " + downloadFailedHint
 }
 
 // assertThreeOnDisk fails unless 8.3 and 8.5 have their latest patch,
@@ -149,7 +150,8 @@ func TestCommands_UpdatePrintsTheMessageAndTheHintOfAVersionThatFailed(t *testin
 	}
 
 	one := runCommand(t, i18n.English, u.service(), "update", "8.4")
-	if want := "phpv: " + message + ". " + hint + ".\n"; one.code != 1 || !strings.HasSuffix(one.stderr, want) {
+	tried := u.url(1) + ", " + u.server.URL + "releases/archives/" + u.builds[1].File()
+	if want := consoletest.ErrorBlock(message, strings.Replace(hint, tried, consoletest.Piece(tried), 1)); one.code != 1 || !strings.HasSuffix(one.stderr, want) {
 		t.Errorf("phpv update 8.4 with its build down = exit %d, stderr %q, want exit 1 and the line %q", one.code, one.stderr, want)
 	}
 
@@ -164,7 +166,7 @@ func TestCommands_UpdateTellsAVersionThatFailedInSpanish(t *testing.T) {
 
 	got := runCommand(t, "es", u.service(), "update")
 	archive := u.server.URL + "releases/archives/" + u.builds[1].File()
-	want := "PHP 8.4 se queda en 8.4.15, porque su actualización falló: no se pudo descargar " + archive +
+	want := "PHP 8.4 se queda en 8.4.15, porque su actualización falló: No se pudo descargar " + archive +
 		". phpv probó " + u.url(1) + ", " + archive + ". Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo.\n"
 
 	if got.code != 1 || !strings.Contains(got.stdout, want) {

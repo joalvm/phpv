@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // handEditedMachine returns an extMachine whose php.ini of 8.4 has the
@@ -103,22 +105,22 @@ func TestIniImport_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "an_argument",
 			args: []string{"ini", "import", "8.4"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ini import\" must be 0. Run phpv ini import --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ini import\" must be 0", "Run phpv ini import --help")),
 		},
 		{
 			name: "no_force_flag",
 			args: []string{"ini", "import", "--force"},
-			want: failed(2, "phpv: unknown flag \"--force\". Run phpv ini import --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("Unknown flag \"--force\"", "Run phpv ini import --help")),
 		},
 		{
 			name: "not_a_version",
 			args: []string{"ini", "import", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "version_not_installed",
 			args: []string{"ini", "import", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 	}
 
@@ -146,8 +148,7 @@ func TestIniImport_AHandEditThatBreaksPHPsStartupChangesNothing(t *testing.T) {
 	layer := m.layerText(t, "")
 
 	got := m.run("ini", "import")
-	if got.code != 1 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: PHP 8.5 does not start with its new php.ini: ") ||
-		!strings.Contains(got.stderr, "PHP Startup: broken on purpose") {
+	if got.code != 1 || got.stdout != "" || got.stderr != startupFailed("8.5") {
 		t.Errorf("phpv ini import = %+v, want exit 1 and PHP's line for 8.5", got)
 	}
 

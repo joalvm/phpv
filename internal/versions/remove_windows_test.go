@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -29,8 +30,7 @@ func TestUninstall_RefusesAVersionThatATerminalHolds(t *testing.T) {
 	assertPatch(t, h, "8.4", "8.4.16")
 
 	got := runCommand(t, "es", serviceOf(h, Options{ProductVersion: readPatch}), "uninstall", "8.4")
-	want := "phpv: PHP 8.4 está en uso, así que Windows no deja que phpv mueva su carpeta. Cierra las terminales y los programas abiertos en " +
-		dir + " y vuelve a ejecutar el comando.\n"
+	want := consoletest.ErrorBlock("PHP 8.4 está en uso, así que Windows no deja que phpv mueva su carpeta", "Cierra las terminales y los programas abiertos en "+consoletest.Piece(dir)+" y vuelve a ejecutar el comando")
 
 	if got.code != 1 || got.stderr != want {
 		t.Errorf("phpv uninstall 8.4 in Spanish while a terminal holds it = %+v, want exit 1 and %q", got, want)

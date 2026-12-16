@@ -9,6 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -105,7 +106,7 @@ func TestConsoleDialogue_AgainShowsTheProblemThenAsksToOpenTheCopyAgain(t *testi
 
 	got, err := run.dialogue.Again(problem)
 
-	want := "phpv: the layer global.toml cannot be used at \"memory_limit\": it is an array.\nOpen the copy again to fix it? [Y/n] "
+	want := consoletest.Explained(`The layer global.toml cannot be used at "memory_limit": it is an array`) + "Open the copy again to fix it? [Y/n] "
 	if err != nil || !got || run.stderr.String() != want {
 		t.Errorf("Again() = %t, %v after %q, want true after %q", got, err, run.stderr.String(), want)
 	}
@@ -208,8 +209,7 @@ func TestCommandIniEdit_ReportsAnEditorThatCannotRun(t *testing.T) {
 
 	got := runCommand(t, "en", s.WithEditor(missingEditor()), "ini", "edit")
 
-	want := "phpv: the text editor phpv-no-such-editor did not start or ended with an error. " +
-		"Check the EDITOR environment variable, or unset it to use Notepad.\n"
+	want := consoletest.ErrorBlock("The text editor phpv-no-such-editor did not start or ended with an error", "Check the EDITOR environment variable, or unset it to use Notepad")
 	if got.code != 1 || got.stderr != want {
 		t.Errorf("phpv ini edit with a missing editor = exit %d, stderr %q, want exit 1 and %q", got.code, got.stderr, want)
 	}
@@ -223,7 +223,7 @@ func TestCommandIniEdit_WithoutAWaitingEditorAndNobodyToAskIsNoEditor(t *testing
 
 	got := runCommand(t, "en", s.WithEditor(notepadEditor(fake)), "ini", "edit")
 
-	if got.code != 1 || !strings.Contains(got.stderr, "there is no text editor to open the layer in") || fake.Runs() != 0 {
+	if got.code != 1 || !strings.Contains(got.stderr, "There is no text editor to open the layer in.") || fake.Runs() != 0 {
 		t.Errorf("phpv ini edit = exit %d, stderr %q after %d runs, want exit 1, no_editor, and no run", got.code, got.stderr, fake.Runs())
 	}
 }
@@ -332,8 +332,7 @@ func TestCommandIniEdit_ACopyThatTurnsOnAMissingDLLIsAnErrorThatPrintsNoResult(t
 
 	got := runCommand(t, "en", s.WithEditor(waitingEditor(fake)), "ini", "edit", "--php", "8.5")
 
-	wantError := "phpv: PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on. " +
-		"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer.\n"
+	wantError := consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer")
 	if got.code != 1 || got.stdout != "" || got.stderr != wantError {
 		t.Errorf("phpv ini edit --php 8.5 = exit %d, stdout %q, stderr %q, want exit 1, no result and stderr %q", got.code, got.stdout, got.stderr, wantError)
 	}

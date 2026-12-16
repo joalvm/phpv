@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -361,7 +362,7 @@ func TestVCRuntime_FirstInstallWithoutAnAnswerStopsBeforePHPStartsAndLeavesNothi
 	hint := "Install it from " + m.windows.url + ", then run the command again"
 
 	assertOutput(t, install, m.run(install...), failed(1,
-		"Downloading "+server.URL+build.Path()+".\n"+vcMissing+"phpv: "+message+". "+hint+".\n"))
+		"Downloading "+server.URL+build.Path()+".\n"+vcMissing+consoletest.ErrorBlock(message, hint)))
 	assertJSON(t, m, install, 1, errorJSON("vc_runtime_missing", message, hint))
 
 	if _, err := os.Stat(m.version("8.5")); !errors.Is(err, fs.ErrNotExist) {

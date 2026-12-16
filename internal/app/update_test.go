@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -107,9 +108,8 @@ func TestUpdate_StopsOnAPHPIniEditedByHandUntilForced(t *testing.T) {
 
 	update := []string{"update"}
 	assertOutput(t, update, m.run(update...),
-		failed(1, "phpv: someone edited the php.ini of PHP 8.5 by hand. "+
-			"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
-	assertJSON(t, m, update, 1, errorJSON("php_ini_edited", "someone edited the php.ini of PHP 8.5 by hand",
+		failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
+	assertJSON(t, m, update, 1, errorJSON("php_ini_edited", "Someone edited the php.ini of PHP 8.5 by hand",
 		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
 
 	// Nothing was downloaded: every version keeps its patch.
@@ -127,11 +127,11 @@ func TestUpdate_ReportsWhatItCannotUpdate(t *testing.T) {
 	m, _ := newMachine(t, nil).serve(t)
 
 	assertOutput(t, []string{"update"}, m.run("update"),
-		failed(1, "phpv: no PHP version is installed. Install one with phpv install 8.5.\n"))
+		failed(1, consoletest.ErrorBlock("No PHP version is installed", "Install one with phpv install 8.5")))
 	assertOutput(t, []string{"update", "8.5"}, m.in("es").run("update", "8.5"),
-		failed(1, "phpv: PHP 8.5 no está instalada. Instálala con phpv install 8.5.\n"))
+		failed(1, consoletest.ErrorBlock("PHP 8.5 no está instalada", "Instálala con phpv install 8.5")))
 	assertOutput(t, []string{"update", "8.4", "8.5"}, m.run("update", "8.4", "8.5"),
-		failed(2, "phpv: the number of arguments of \"phpv update\" must be 1. Run phpv update --help.\n"))
+		failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv update\" must be 1", "Run phpv update --help")))
 }
 
 func TestUninstall_RemovesAVersionAndKeepsItsLayer(t *testing.T) {
@@ -153,9 +153,9 @@ func TestUninstall_RemovesAVersionAndKeepsItsLayer(t *testing.T) {
 	}
 
 	assertOutput(t, uninstall, m.in("es").run(uninstall...),
-		failed(1, "phpv: PHP 8.4 no está instalada. Instálala con phpv install 8.4.\n"))
+		failed(1, consoletest.ErrorBlock("PHP 8.4 no está instalada", "Instálala con phpv install 8.4")))
 	assertOutput(t, []string{"uninstall", "8.5"}, m.run("uninstall", "8.5"),
-		failed(1, "phpv: PHP 8.5 is the active version. Make another version active with phpv use, then run the command again.\n"))
+		failed(1, consoletest.ErrorBlock("PHP 8.5 is the active version", "Make another version active with phpv use, then run the command again")))
 	assertJSON(t, m, []string{"uninstall", "8.5"}, 1, errorJSON("version_active", "PHP 8.5 is the active version",
 		"Make another version active with phpv use, then run the command again"))
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 )
@@ -210,65 +211,62 @@ func TestIniCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 		{
 			name: "set_without_a_value",
 			args: []string{"ini", "set", "memory_limit"},
-			want: commandRun{stderr: "phpv: the number of arguments of \"phpv ini set\" must be 2. Run phpv ini set --help.\n", code: 2},
+			want: commandRun{stderr: consoletest.ErrorBlock("The number of arguments of \"phpv ini set\" must be 2", "Run phpv ini set --help"), code: 2},
 		},
 		{
 			name: "unset_with_two_names",
 			args: []string{"ini", "unset", "a", "b"},
-			want: commandRun{stderr: "phpv: the number of arguments of \"phpv ini unset\" must be 1. Run phpv ini unset --help.\n", code: 2},
+			want: commandRun{stderr: consoletest.ErrorBlock("The number of arguments of \"phpv ini unset\" must be 1", "Run phpv ini unset --help"), code: 2},
 		},
 		{
 			name: "get_without_a_name",
 			args: []string{"ini", "get"},
-			want: commandRun{stderr: "phpv: the number of arguments of \"phpv ini get\" must be 1. Run phpv ini get --help.\n", code: 2},
+			want: commandRun{stderr: consoletest.ErrorBlock("The number of arguments of \"phpv ini get\" must be 1", "Run phpv ini get --help"), code: 2},
 		},
 		{
 			name: "path_with_an_argument",
 			args: []string{"ini", "path", "x"},
-			want: commandRun{stderr: "phpv: the number of arguments of \"phpv ini path\" must be 0. Run phpv ini path --help.\n", code: 2},
+			want: commandRun{stderr: consoletest.ErrorBlock("The number of arguments of \"phpv ini path\" must be 0", "Run phpv ini path --help"), code: 2},
 		},
 		{
 			name: "a_name_with_a_space",
 			args: []string{"ini", "set", "memory limit", "1"},
-			want: commandRun{stderr: "phpv: \"memory limit\" is not a valid name. A name takes only letters, digits, _, . and -.\n", code: 2},
+			want: commandRun{stderr: consoletest.ErrorBlock("\"memory limit\" is not a valid name", "A name takes only letters, digits, _, . and -"), code: 2},
 		},
 		{
 			name: "a_value_with_a_double_quote",
 			args: []string{"ini", "set", "error_log", `a"b`},
 			want: commandRun{
-				stderr: "phpv: the value of error_log cannot be used: a value cannot hold a double quote. " +
-					"Give the value on one line, without a double quote.\n",
-				code: 2,
+				stderr: consoletest.ErrorBlock("The value of error_log cannot be used: a value cannot hold a double quote", "Give the value on one line, without a double quote"),
+				code:   2,
 			},
 		},
 		{
 			name: "a_value_with_a_line_break",
 			args: []string{"ini", "set", "error_log", "a\nb"},
 			want: commandRun{
-				stderr: "phpv: the value of error_log cannot be used: a value cannot hold a line break. " +
-					"Give the value on one line, without a double quote.\n",
-				code: 2,
+				stderr: consoletest.ErrorBlock("The value of error_log cannot be used: a value cannot hold a line break", "Give the value on one line, without a double quote"),
+				code:   2,
 			},
 		},
 		{
 			name: "extension_dir",
 			args: []string{"ini", "set", "extension_dir", "x"},
 			want: commandRun{
-				stderr: "phpv: extension_dir is set by phpv itself, so no layer can change it. " +
-					"Each version loads its extensions from the ext folder beside its php.exe.\n",
-				code: 1,
+				stderr: consoletest.ErrorBlock("extension_dir is set by phpv itself, so no layer can change it", "Each version loads its extensions from the ext folder beside its php.exe"),
+				code:   1,
 			},
 		},
 		{
 			name: "a_version_that_is_not_installed",
 			args: []string{"ini", "set", "memory_limit", "1", "--php", "8.3"},
-			want: commandRun{stderr: "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n", code: 1},
+			want: commandRun{stderr: consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3"), code: 1},
 		},
 		{
 			name: "get_with_no_active_version",
 			args: []string{"ini", "get", "memory_limit"},
 			want: commandRun{
-				stderr: "phpv: no PHP version is active. Choose one with phpv use, like phpv use 8.5, or name a version with --php.\n",
+				stderr: consoletest.ErrorBlock("No PHP version is active", "Choose one with phpv use, like phpv use 8.5, or name a version with --php"),
 				code:   1,
 			},
 		},
@@ -276,9 +274,8 @@ func TestIniCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			name: "get_a_directive_nobody_knows",
 			args: []string{"ini", "get", "nosuch.directive", "--php", "8.5"},
 			want: commandRun{
-				stderr: "phpv: no layer sets nosuch.directive and PHP 8.5 does not know it. " +
-					"Check the spelling, or turn on the extension that adds the directive.\n",
-				code: 1,
+				stderr: consoletest.ErrorBlock("No layer sets nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive"),
+				code:   1,
 			},
 		},
 	}
@@ -307,9 +304,8 @@ func TestIniCommands_APHPThatDoesNotRunNamesItsVersion(t *testing.T) {
 	breakPHP(t, h, "8.4")
 
 	want := commandRun{
-		stderr: "phpv: PHP 8.4 did not run to read its modules and settings. " +
-			"Run the php.exe of that version by hand to see what it prints, or install the version again.\n",
-		code: 1,
+		stderr: consoletest.ErrorBlock("PHP 8.4 did not run to read its modules and settings", "Run the php.exe of that version by hand to see what it prints, or install the version again"),
+		code:   1,
 	}
 
 	for _, args := range [][]string{{"ini", "get", "memory_limit", "--php", "8.4"}, {"ini", "set", "memory_limit", "1G"}} {
@@ -328,7 +324,7 @@ func TestIniCommands_AHandEditedPHPIniStopsThemUnlessForced(t *testing.T) {
 
 	for _, args := range [][]string{{"ini", "set", "memory_limit", "512M"}, {"ini", "unset", "memory_limit"}} {
 		got := runCommand(t, "en", s, args...)
-		if got.code != 1 || !strings.Contains(got.stderr, "someone edited the php.ini of PHP 8.5 by hand") {
+		if got.code != 1 || !strings.Contains(got.stderr, "Someone edited the php.ini of PHP 8.5 by hand.") {
 			t.Errorf("phpv %v after an edit by hand = %+v, want exit 1 and the php.ini named", args, got)
 		}
 	}

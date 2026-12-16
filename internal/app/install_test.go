@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -160,7 +161,8 @@ func TestInstall_AFailedDownloadLeavesNothing(t *testing.T) {
 			// the fake servers have no mirror: the error names that last URL.
 			official, archive := server.URL+build.Path(), server.URL+"releases/archives/"+build.File()
 			lines := "Downloading " + official + ".\n" + official + " failed; trying the next source.\nDownloading " + archive + ".\n" +
-				"phpv: could not download " + archive + ". phpv tried " + official + ", " + archive + "."
+				consoletest.ErrorBlock("Could not download "+archive, "phpv tried "+consoletest.Piece(official+", "+archive)+
+					". Check the internet connection, and the proxy in HTTPS_PROXY, then try again")
 
 			got := m.run("install", "8.5")
 			if got.code != 1 || !strings.HasPrefix(got.stderr, lines) {
@@ -192,8 +194,7 @@ func TestInstall_ABuildThatFailsItsChecksLeavesNothing(t *testing.T) {
 	m, _ := newMachine(t, nil).serve(t, fakeBuild(t, "8.5.13", "phpv_test.startup_error = broken on purpose\n"))
 	got := m.run("install", "8.5")
 
-	want := "phpv: PHP 8.5 does not start with its new php.ini: Warning: PHP Startup: broken on purpose in Unknown on line 0. " +
-		"Fix what PHP names in the global layer or in the layer of PHP 8.5, then run the command again.\n"
+	want := startupFailed("8.5")
 	if got.code != 1 || !strings.HasSuffix(got.stderr, want) {
 		t.Errorf("phpv install 8.5 of a build PHP does not start with = %+v, want exit 1 and %q", got, want)
 	}

@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -56,7 +57,7 @@ func TestCommands_UpdateUpdatesComposerWhenItIsThere(t *testing.T) {
 			installedComposer(t, h, "2.10.1")
 			site.Fail("/versions", composertest.ServerError)
 		}, stderr: func(site *composertest.Server) string {
-			return "phpv: could not download " + site.URL + "/versions.\n" +
+			return consoletest.Explained("Could not download "+site.URL+"/versions") +
 				"phpv left Composer as it was. Run phpv composer update to try again.\n"
 		}},
 	}

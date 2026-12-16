@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -16,7 +17,6 @@ func TestComposerUpdate_AComposerPharInUseIsAnErrorThatKeepsTheFile(t *testing.T
 	release := platformtest.HoldOpen(t, m.pharPath())
 
 	file := server.URL + "/download/2.11.4/composer.phar"
-	inUse := m.pharPath() + " is in use, so the new file cannot take its place: Composer may be running"
 
 	// A run that waits the two seconds of production finds composer.phar
 	// free after the trap's delay and replaces it, which is the failure.
@@ -32,19 +32,19 @@ func TestComposerUpdate_AComposerPharInUseIsAnErrorThatKeepsTheFile(t *testing.T
 
 	disarm()
 	assertOutput(t, update, english,
-		failed(1, "Downloading "+file+".\nphpv: "+inUse+". Close Composer, then run the same command again.\n"))
+		failed(1, "Downloading "+file+".\n"+consoletest.ErrorBlock(consoletest.Piece(m.pharPath())+" is in use, so the new file cannot take its place: Composer may be running", "Close Composer, then run the same command again")))
 
 	disarm = trapped()
 	spanish := m.in("es").run(update...)
 
 	disarm()
-	assertOutput(t, update, spanish, failed(1, "Descargando "+file+".\nphpv: "+m.pharPath()+
-		" está en uso, así que el archivo nuevo no puede ocupar su lugar: puede que Composer se esté ejecutando. "+
-		"Cierra Composer y ejecuta el mismo comando otra vez.\n"))
+	assertOutput(t, update, spanish, failed(1, "Descargando "+file+".\n"+consoletest.ErrorBlock(consoletest.Piece(m.pharPath())+
+		" está en uso, así que el archivo nuevo no puede ocupar su lugar: puede que Composer se esté ejecutando",
+		"Cierra Composer y ejecuta el mismo comando otra vez")))
 
 	disarm = trapped()
 
-	assertJSON(t, m, update, 1, errorJSON("composer_in_use", inUse, "Close Composer, then run the same command again"))
+	assertJSON(t, m, update, 1, errorJSON("composer_in_use", m.pharPath()+" is in use, so the new file cannot take its place: Composer may be running", "Close Composer, then run the same command again"))
 	disarm()
 
 	if got := pharOf(t, m); got != before {
@@ -74,7 +74,7 @@ func TestUpdate_AComposerPharInUseOnlyWarnsAndKeepsTheFile(t *testing.T) {
 		stderr: "Downloading " + phpServer.URL + builds[0].Path() + ".\n" +
 			"Downloading " + phpServer.URL + builds[1].Path() + ".\n" +
 			"Downloading " + composerServer.URL + "/download/2.11.4/composer.phar.\n" +
-			"phpv: " + m.pharPath() + " is in use, so the new file cannot take its place: Composer may be running.\n" +
+			consoletest.Explained(consoletest.Piece(m.pharPath())+" is in use, so the new file cannot take its place: Composer may be running") +
 			"phpv left Composer as it was. Run phpv composer update to try again.\n",
 	})
 

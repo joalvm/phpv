@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 const (
@@ -73,7 +75,7 @@ func TestVCRuntime_FirstInstallStopsWhenTheFileIsNotTheInstaller(t *testing.T) {
 
 	assertOutput(t, install, m.run(install...), failed(1,
 		"Downloading "+server.URL+build.Path()+".\n"+vcMissing+downloadingInstaller(m.windows)+notTheRuntime+
-			"phpv: "+message+". "+hint+".\n"))
+			consoletest.ErrorBlock(message, hint)))
 	assertJSON(t, m, install, 1, errorJSON("vc_runtime_missing", message, hint))
 
 	if _, err := os.Stat(m.version("8.5")); !errors.Is(err, fs.ErrNotExist) {

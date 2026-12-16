@@ -237,7 +237,7 @@ func TestInstall_ADownloadThatFailsLeavesNoLineBehindTheError(t *testing.T) {
 	screen, code := m.onTerminal().together("install", "8.5")
 	lines := withoutProgress(screen)
 
-	if code != 1 || strings.Contains(lines, "\r") || !strings.Contains(lines, "\nphpv: could not download ") {
+	if code != 1 || strings.Contains(lines, "\r") || !strings.Contains(lines, "\n\n  ERROR  Could not download") {
 		t.Errorf("phpv install 8.5 of a download that fails = exit %d and %q, want exit 1, the error on a fresh line and no carriage return left", code, screen)
 	}
 

@@ -2,7 +2,7 @@ package console
 
 import (
 	"errors"
-	"fmt"
+	"strings"
 )
 
 // Exit codes of phpv.
@@ -44,6 +44,10 @@ type translator interface {
 // then the unexpected error. ErrIncomplete prints nothing. Report ends the
 // run, so it erases a line of progress that still shows, whatever err is.
 //
+// The error is a block on stderr: its message after the ERROR badge, and
+// its hint after an arrow. With --json it is the document of an error on
+// stdout instead. --verbose adds the chain of the error in a faint line.
+//
 // A write that fails here has no stream left to report to, and the exit
 // code already says the command failed, so Report does not return it.
 func (c *Console) Report(err error, table Table) int {
@@ -58,16 +62,16 @@ func (c *Console) Report(err error, table Table) int {
 	}
 
 	user := userError(err, table)
-	message, hint := c.describe(user)
 
 	if c.opts.JSON {
+		message, hint := c.describe(user)
 		_ = c.writeJSON(errorDocument{Error: errorBody{Code: user.Code, Message: message, Hint: hint}})
 	} else {
-		_, _ = fmt.Fprintf(c.opts.Stderr, "phpv: %s. %s.\n", message, hint)
+		_ = c.errorBlock(user)
 	}
 
 	if c.opts.Verbose {
-		_, _ = fmt.Fprintf(c.opts.Stderr, "phpv: error chain: %v\n", err)
+		_ = c.detail(&c.stderr, literal("error chain: "+err.Error(), ToneFaint))
 	}
 
 	if user.BadUsage {
@@ -77,10 +81,36 @@ func (c *Console) Report(err error, table Table) int {
 	return ExitError
 }
 
+// errorMessage prints the message of user as an ERROR block on stderr, with a
+// period at its end.
+func (c *Console) errorMessage(user *UserError) error {
+	message := c.render(user.MessageKey, user.MessageArgs)
+	if !strings.HasSuffix(message, ".") {
+		message += "."
+	}
+
+	return c.badge(&c.stderr, badgeError, badgeError.wordKey(), marked(message, TonePlain))
+}
+
+// errorBlock prints the message of user as an ERROR block on stderr, and
+// then its hint after an arrow.
+func (c *Console) errorBlock(user *UserError) error {
+	if err := c.errorMessage(user); err != nil {
+		return err
+	}
+
+	if user.HintKey == "" {
+		return nil
+	}
+
+	return c.next(&c.stderr, marked(c.render(user.HintKey, user.HintArgs), TonePlain))
+}
+
 // Describe returns the message and the hint of err, as Report words them
 // in the user's language, without printing them: for a screen that shows an
 // error where it has no line of stderr to print it on. An error is found as
-// Report finds it, in the chain first and then in table.
+// Report finds it, in the chain first and then in table. The texts hold no
+// mark of a command.
 func (c *Console) Describe(err error, table Table) (message, hint string) {
 	return c.describe(userError(err, table))
 }
@@ -105,37 +135,13 @@ func (c *Console) describe(user *UserError) (message, hint string) {
 // Explain prints on stderr the message of err as Report words it, without
 // its hint and without an exit code: for a problem that the command goes
 // on from, like one that a question follows. In JSON mode it writes
-// nothing, as Warn does, since a question asks nothing there.
+// nothing, since a question asks nothing there.
 func (c *Console) Explain(err error, table Table) error {
 	if c.opts.JSON {
 		return nil
 	}
 
-	c.ClearProgress()
-
-	user := userError(err, table)
-
-	if _, werr := fmt.Fprintf(c.opts.Stderr, "phpv: %s.\n", c.text(user.MessageKey, user.MessageArgs)); werr != nil {
-		return fmt.Errorf("explain an error: %w", werr)
-	}
-
-	return nil
-}
-
-// text returns the text of key in the user's language, formatted with
-// args, after each Text among them became its own text.
-func (c *Console) text(key string, args []any) string {
-	resolved := make([]any, len(args))
-
-	for i, arg := range args {
-		if nested, ok := arg.(Text); ok {
-			resolved[i] = c.text(nested.Key, nested.Args)
-		} else {
-			resolved[i] = arg
-		}
-	}
-
-	return c.opts.Translator.Text(key, resolved...)
+	return c.errorMessage(userError(err, table))
 }
 
 func userError(err error, table Table) *UserError {

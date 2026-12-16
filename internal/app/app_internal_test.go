@@ -108,6 +108,39 @@ func TestShowColor_NeedsAStdoutThatShowsColorAndNothingThatTurnsItOff(t *testing
 	}
 }
 
+func TestShowStderrColor_LooksAtStderrAloneAndAtTheSameSwitches(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		stdout bool
+		stderr bool
+		flags  globalFlags
+		env    map[string]string
+		want   bool
+	}{
+		{name: "stderr_without_color", stdout: true, want: false},
+		{name: "stderr_with_color_and_stdout_without", stderr: true, want: true},
+		{name: "both_with_color", stdout: true, stderr: true, want: true},
+		{name: "no_color_flag", stderr: true, flags: globalFlags{noColor: true}, want: false},
+		{name: "json", stderr: true, flags: globalFlags{json: true}, want: false},
+		{name: "no_color_variable", stderr: true, env: map[string]string{"NO_COLOR": "1"}, want: false},
+		{name: "empty_no_color_variable", stderr: true, env: map[string]string{"NO_COLOR": ""}, want: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			deps := Deps{StdoutColor: tc.stdout, StderrColor: tc.stderr, Getenv: func(name string) string { return tc.env[name] }}
+
+			if got := showStderrColor(deps, tc.flags); got != tc.want {
+				t.Errorf("showStderrColor(stdout %v, stderr %v, %+v, %v) = %v, want %v", tc.stdout, tc.stderr, tc.flags, tc.env, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestNewConsole_AsksWithYesStdinAndTheTerminalState(t *testing.T) {
 	t.Parallel()
 

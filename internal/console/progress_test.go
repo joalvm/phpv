@@ -131,7 +131,7 @@ func TestEveryOutput_ErasesTheLineBeforeItsFirstByte(t *testing.T) {
 		{
 			name:       "report_an_error",
 			call:       func(c *Console) error { c.Report(errors.New("boom"), nil); return nil },
-			wantStderr: erase + "phpv: something unexpected happened. Report it.\n",
+			wantStderr: erase + errorBlock("something unexpected happened", "Report it"),
 		},
 		{
 			name:       "report_an_incomplete_command",
@@ -146,13 +146,13 @@ func TestEveryOutput_ErasesTheLineBeforeItsFirstByte(t *testing.T) {
 		{
 			name:       "explain",
 			call:       func(c *Console) error { return c.Explain(errors.New("boom"), nil) },
-			wantStderr: erase + "phpv: something unexpected happened.\n",
+			wantStderr: erase + "\n  ERROR  something unexpected happened.\n",
 		},
 		{
 			name:       "trace",
 			opts:       Options{Verbose: true},
 			call:       func(c *Console) error { c.Trace("took %d", 3); return nil },
-			wantStderr: erase + "phpv: took 3\n",
+			wantStderr: erase + "\n  took 3\n",
 		},
 	}
 

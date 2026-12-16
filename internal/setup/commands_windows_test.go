@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -124,14 +125,12 @@ func TestCommands_SetupNamesTheValueOfTheUserEnvironmentThatFailed(t *testing.T)
 		{
 			name: "english",
 			lang: i18n.English,
-			want: "phpv: could not read or write PHPV_HOME in the user environment. " +
-				"Check that no policy or program blocks the registry of your user, then run phpv setup again.\n",
+			want: consoletest.ErrorBlock("Could not read or write PHPV_HOME in the user environment", "Check that no policy or program blocks the registry of your user, then run phpv setup again"),
 		},
 		{
 			name: "spanish",
 			lang: "es",
-			want: "phpv: no se pudo leer o escribir PHPV_HOME en el entorno del usuario. " +
-				"Comprueba que ninguna política ni programa bloquee el registro de tu usuario y ejecuta phpv setup de nuevo.\n",
+			want: consoletest.ErrorBlock("No se pudo leer o escribir PHPV_HOME en el entorno del usuario", "Comprueba que ninguna política ni programa bloquee el registro de tu usuario y ejecuta phpv setup de nuevo"),
 		},
 	}
 
@@ -161,7 +160,7 @@ func TestCommands_SetupShowsAFailedBroadcastOnlyWithVerbose(t *testing.T) {
 	service := func() (*Service, error) { return f.service(), nil }
 
 	got := runCommand(t, i18n.English, service, "setup", "--verbose")
-	if want := "phpv: could not announce the change of the user environment: a window did not answer\n"; got.code != 0 || got.stderr != want {
+	if want := consoletest.Detail("could not announce the change of the user environment: a window did not answer"); got.code != 0 || got.stderr != want {
 		t.Errorf("phpv setup --verbose = exit %d, stderr %q, want exit 0 and %q", got.code, got.stderr, want)
 	}
 }

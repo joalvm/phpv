@@ -22,6 +22,8 @@ const (
 	ToneWarning
 	// ToneFaint is dim, for what is not there.
 	ToneFaint
+	// ToneAccent is cyan, for a command that a text tells to run.
+	ToneAccent
 )
 
 // Cell is one cell of a grid: its text and its tone.
@@ -35,6 +37,12 @@ const columnGap = "  "
 
 // sgrReset ends the sequence of a tone.
 const sgrReset = "\x1b[0m"
+
+// sgr returns the sequence that starts the display attributes codes, which
+// are the numbers of SGR separated by semicolons.
+func sgr(codes string) string {
+	return "\x1b[" + codes + "m"
+}
 
 // Grid returns rows as text in aligned columns, one line per row, with no
 // newline after the last one. The first row is the header, but the grid
@@ -105,19 +113,31 @@ func (c *Console) paint(cell Cell) string {
 }
 
 // toneSequence returns the SGR sequence that starts tone, and none for a
-// plain cell.
+// plain cell. The tones are those of "Color" in the terminal spec: they
+// use the 16 colors of the terminal, with the bright red.
 func toneSequence(tone Tone) string {
+	if codes := toneCodes(tone); codes != "" {
+		return sgr(codes)
+	}
+
+	return ""
+}
+
+// toneCodes returns the SGR codes of tone, and none for a plain one.
+func toneCodes(tone Tone) string {
 	switch tone {
 	case ToneStrong:
-		return "\x1b[1m"
+		return "1"
 	case ToneGood:
-		return "\x1b[32m"
+		return "32"
 	case ToneBad:
-		return "\x1b[31m"
+		return "91"
 	case ToneWarning:
-		return "\x1b[33m"
+		return "33"
 	case ToneFaint:
-		return "\x1b[2m"
+		return "90"
+	case ToneAccent:
+		return "36"
 	case TonePlain:
 		return ""
 	}

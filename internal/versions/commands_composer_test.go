@@ -10,6 +10,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/composer/composertest"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
@@ -204,12 +205,15 @@ func TestCommands_InstallWarnsOfAComposerItCannotInstallAndExitsZero(t *testing.
 		stderr func(site *composertest.Server) string
 	}{
 		{name: "release_list_down", fail: func(site *composertest.Server) { site.Fail("/versions", composertest.ServerError) },
-			stderr: func(site *composertest.Server) string { return "phpv: could not download " + site.URL + "/versions.\n" }},
+			stderr: func(site *composertest.Server) string {
+				return consoletest.Explained("Could not download " + site.URL + "/versions")
+			}},
 		{name: "wrong_checksum", fail: func(site *composertest.Server) {
 			site.Fail("/download/2.11.4/composer.phar", composertest.WrongChecksum)
 		},
 			stderr: func(site *composertest.Server) string {
-				return composerDownloading(site, "2.11.4") + "phpv: " + site.URL + "/download/2.11.4/composer.phar does not match its SHA-256 checksum.\n"
+				return composerDownloading(site, "2.11.4") +
+					consoletest.Explained(site.URL+"/download/2.11.4/composer.phar does not match its SHA-256 checksum")
 			}},
 	}
 

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
@@ -56,6 +57,5 @@ func TestSetup_APHPThatNeverEndsStopsTheMigrationAfterTheWait(t *testing.T) {
 	m.phpWait = 300 * time.Millisecond
 
 	setup := []string{"setup"}
-	assertOutput(t, setup, m.run(setup...), failed(1, "phpv: "+filepath.Join(m.version("8.4"), "php.exe")+" did not end within 0.3 seconds. "+
-		"Turn off what holds PHP, like a debugger that starts with every request, then run the command again.\n"))
+	assertOutput(t, setup, m.run(setup...), failed(1, consoletest.ErrorBlock(consoletest.Piece(filepath.Join(m.version("8.4"), "php.exe"))+" did not end within 0.3 seconds", "Turn off what holds PHP, like a debugger that starts with every request, then run the command again")))
 }

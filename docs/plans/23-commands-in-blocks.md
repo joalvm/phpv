@@ -62,7 +62,7 @@ No task adds a Go module.
 
 ## Tasks
 
-### [ ] Task 1: the console draws blocks, and errors use them
+### [x] Task 1: the console draws blocks, and errors use them
 
 **Goal:** `console` can print every block of "The look", and every error of phpv reads as a block.
 

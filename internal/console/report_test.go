@@ -81,26 +81,26 @@ func TestReport_TextLines(t *testing.T) {
 			name:  "sentinel_through_wrapping",
 			texts: english(),
 			err:   fmt.Errorf("use 8.4: %w", errNotInstalled),
-			want:  reportRun{stderr: "phpv: PHP 8.4 is not installed. Run phpv install 8.4.\n", code: ExitError},
+			want:  reportRun{stderr: errorBlock("PHP 8.4 is not installed", "Run phpv install 8.4"), code: ExitError},
 		},
 		{
 			name:  "typed_fields_in_the_message",
 			texts: english(),
 			err:   fmt.Errorf("uninstall: %w", &activeError{Version: "8.5"}),
-			want:  reportRun{stderr: "phpv: PHP 8.5 is the active version. Switch to another version first.\n", code: ExitError},
+			want:  reportRun{stderr: errorBlock("PHP 8.5 is the active version", "Switch to another version first"), code: ExitError},
 		},
 		{
 			name:  "spanish",
 			texts: spanish(),
 			err:   &activeError{Version: "8.5"},
-			want:  reportRun{stderr: "phpv: PHP 8.5 es la versión activa. Cambia antes a otra versión.\n", code: ExitError},
+			want:  reportRun{stderr: errorBlock("PHP 8.5 es la versión activa", "Cambia antes a otra versión"), code: ExitError},
 		},
 		{
 			name:  "unmapped_is_unexpected",
 			texts: english(),
 			err:   errors.New("disk on fire"),
 			want: reportRun{
-				stderr: "phpv: " + english()["console.unexpected"] + ". " + english()["console.unexpected_hint"] + ".\n",
+				stderr: errorBlock(english()["console.unexpected"], english()["console.unexpected_hint"]),
 				code:   ExitError,
 			},
 		},
@@ -109,7 +109,7 @@ func TestReport_TextLines(t *testing.T) {
 			texts: spanish(),
 			err:   errors.New("disk on fire"),
 			want: reportRun{
-				stderr: "phpv: " + spanish()["console.unexpected"] + ". " + spanish()["console.unexpected_hint"] + ".\n",
+				stderr: errorBlock(spanish()["console.unexpected"], spanish()["console.unexpected_hint"]),
 				code:   ExitError,
 			},
 		},
@@ -117,7 +117,7 @@ func TestReport_TextLines(t *testing.T) {
 			name:  "usage_error_in_the_chain",
 			texts: english(),
 			err:   fmt.Errorf("parse: %w", usageError()),
-			want:  reportRun{stderr: "phpv: unknown flag --bogus. Run phpv --help.\n", code: ExitUsage},
+			want:  reportRun{stderr: errorBlock("unknown flag --bogus", "Run phpv --help"), code: ExitUsage},
 		},
 	}
 
@@ -167,10 +167,10 @@ func TestReport_VerboseAddsTheChainOnStderr(t *testing.T) {
 	t.Parallel()
 
 	err := fmt.Errorf("install 8.4: %w", errNotInstalled)
-	chain := "phpv: error chain: install 8.4: not installed\n"
+	chain := "\n  error chain: install 8.4: not installed\n"
 
 	text := runReport(t, Options{Translator: spanish(), Verbose: true}, err)
-	wantText := "phpv: PHP 8.4 no está instalado. Ejecuta phpv install 8.4.\n" + chain
+	wantText := errorBlock("PHP 8.4 no está instalado", "Ejecuta phpv install 8.4") + chain
 	if text.stderr != wantText {
 		t.Errorf("Report() verbose text stderr = %q, want %q", text.stderr, wantText)
 	}
@@ -222,13 +222,13 @@ func TestReport_ATextArgumentReadsInTheUsersLanguage(t *testing.T) {
 	}{
 		{
 			name:  "english",
-			texts: fakeTranslator{"fake.layer_invalid": "%s breaks a rule: %s", "fake.rule": "an array, %s", "fake.where": "in the settings", "fake.layer_invalid_hint": "Fix it %s"},
-			want:  "phpv: global.toml breaks a rule: an array, in the settings. Fix it in the settings.\n",
+			texts: fakeTranslator{"console.badge_error": "ERROR", "fake.layer_invalid": "%s breaks a rule: %s", "fake.rule": "an array, %s", "fake.where": "in the settings", "fake.layer_invalid_hint": "Fix it %s"},
+			want:  errorBlock("global.toml breaks a rule: an array, in the settings", "Fix it in the settings"),
 		},
 		{
 			name:  "spanish",
-			texts: fakeTranslator{"fake.layer_invalid": "%s rompe una regla: %s", "fake.rule": "un arreglo, %s", "fake.where": "en los ajustes", "fake.layer_invalid_hint": "Corrígelo %s"},
-			want:  "phpv: global.toml rompe una regla: un arreglo, en los ajustes. Corrígelo en los ajustes.\n",
+			texts: fakeTranslator{"console.badge_error": "ERROR", "fake.layer_invalid": "%s rompe una regla: %s", "fake.rule": "un arreglo, %s", "fake.where": "en los ajustes", "fake.layer_invalid_hint": "Corrígelo %s"},
+			want:  errorBlock("global.toml rompe una regla: un arreglo, en los ajustes", "Corrígelo en los ajustes"),
 		},
 	}
 
@@ -254,8 +254,8 @@ func TestExplain_PrintsTheMessageAloneOnStderr(t *testing.T) {
 		texts fakeTranslator
 		want  string
 	}{
-		{name: "english", texts: english(), want: "phpv: PHP 8.4 is not installed.\n"},
-		{name: "spanish", texts: spanish(), want: "phpv: PHP 8.4 no está instalado.\n"},
+		{name: "english", texts: english(), want: "\n  ERROR  PHP 8.4 is not installed.\n"},
+		{name: "spanish", texts: spanish(), want: "\n  ERROR  PHP 8.4 no está instalado.\n"},
 	}
 
 	for _, tc := range tests {
@@ -299,144 +299,65 @@ func TestExplain_ReturnsAFailedWrite(t *testing.T) {
 	}
 }
 
-func TestDescribe_GivesTheMessageAndTheHintReportPrints(t *testing.T) {
+func TestReport_ThePeriodGoesAfterTheMessageAndNeverAfterTheHint(t *testing.T) {
 	t.Parallel()
 
-	nested := &UserError{
-		Code:        "layer_invalid",
-		MessageKey:  "fake.layer_invalid",
-		MessageArgs: []any{"global.toml", Text{Key: "fake.where"}},
-		HintKey:     "fake.layer_invalid_hint",
+	texts := fakeTranslator{
+		"console.badge_error": "ERROR",
+		"fake.command":        "Run `phpv use`",
+		"fake.sentence":       "It stopped at line %s.",
+		"fake.hint":           "See `phpv doctor`",
 	}
 
 	tests := []struct {
-		name        string
-		texts       fakeTranslator
-		err         error
-		wantMessage string
-		wantHint    string
+		name string
+		key  string
+		arg  string
+		want string
 	}{
-		{
-			name:        "sentinel_through_wrapping",
-			texts:       english(),
-			err:         fmt.Errorf("use 8.4: %w", errNotInstalled),
-			wantMessage: "PHP 8.4 is not installed",
-			wantHint:    "Run phpv install 8.4",
-		},
-		{
-			name:        "typed_fields_in_spanish",
-			texts:       spanish(),
-			err:         &activeError{Version: "8.5"},
-			wantMessage: "PHP 8.5 es la versión activa",
-			wantHint:    "Cambia antes a otra versión",
-		},
-		{
-			name:        "unmapped_is_unexpected",
-			texts:       english(),
-			err:         errors.New("disk on fire"),
-			wantMessage: "something unexpected happened",
-			wantHint:    "Report it",
-		},
-		{
-			name:        "a_text_argument_reads_in_the_users_language",
-			texts:       fakeTranslator{"fake.layer_invalid": "%s breaks a rule %s", "fake.where": "in the settings", "fake.layer_invalid_hint": "Fix it"},
-			err:         nested,
-			wantMessage: "global.toml breaks a rule in the settings",
-			wantHint:    "Fix it",
-		},
+		{name: "a_message_gets_one", key: "fake.command", want: "\n  ERROR  Run phpv use.\n\n  → See phpv doctor\n"},
+		{name: "a_message_that_ends_with_one_keeps_it", key: "fake.sentence", arg: "3", want: "\n  ERROR  It stopped at line 3.\n\n  → See phpv doctor\n"},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			message, hint := New(Options{Translator: tc.texts}).Describe(tc.err, testTable())
-			if message != tc.wantMessage || hint != tc.wantHint {
-				t.Errorf("Describe(%v) = %q, %q, want %q, %q", tc.err, message, hint, tc.wantMessage, tc.wantHint)
+			err := &UserError{Code: "x", MessageKey: tc.key, MessageArgs: []any{tc.arg}, HintKey: "fake.hint"}
+			if tc.arg == "" {
+				err.MessageArgs = nil
+			}
+
+			if got := runReport(t, Options{Translator: texts}, err); got.stderr != tc.want {
+				t.Errorf("Report() printed %q, want %q", got.stderr, tc.want)
 			}
 		})
 	}
 }
 
-func TestDescribe_SaysWhatReportPrintsForTheSameError(t *testing.T) {
+func TestReport_PaintsTheBlockOnStderrOnly(t *testing.T) {
 	t.Parallel()
 
-	err := fmt.Errorf("use 8.4: %w", errNotInstalled)
-	message, hint := New(Options{Translator: english()}).Describe(err, testTable())
+	got := runReport(t, Options{Translator: english(), StderrColor: true}, errNotInstalled)
 
-	got := runReport(t, Options{Translator: english()}, err)
-	if want := "phpv: " + message + ". " + hint + ".\n"; got.stderr != want {
-		t.Errorf("Report(%v) printed %q, want the line of Describe, %q", err, got.stderr, want)
+	want := "\n \x1b[97;41m ERROR \x1b[0m PHP 8.4 is not installed.\n\n  → Run \x1b[36mphpv install 8.4\x1b[0m\n"
+	if got.stderr != want || got.stdout != "" {
+		t.Errorf("Report() with color on stderr printed %q on stderr and %q on stdout, want %q and nothing", got.stderr, got.stdout, want)
 	}
 }
 
-func TestDiagnose_GivesTheCodeTheMessageAndTheHint(t *testing.T) {
+func TestReport_TheNextBlockAfterAnErrorStartsAfterAnEmptyLine(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name        string
-		texts       fakeTranslator
-		err         error
-		wantCode    string
-		wantMessage string
-		wantHint    string
-	}{
-		{
-			name:        "sentinel_through_wrapping",
-			texts:       english(),
-			err:         fmt.Errorf("use 8.4: %w", errNotInstalled),
-			wantCode:    "not_installed",
-			wantMessage: "PHP 8.4 is not installed",
-			wantHint:    "Run phpv install 8.4",
-		},
-		{
-			name:        "typed_fields_in_spanish",
-			texts:       spanish(),
-			err:         &activeError{Version: "8.5"},
-			wantCode:    "version_active",
-			wantMessage: "PHP 8.5 es la versión activa",
-			wantHint:    "Cambia antes a otra versión",
-		},
-		{
-			name:        "a_user_error_in_the_chain_wins_over_the_table",
-			texts:       english(),
-			err:         fmt.Errorf("check: %w", usageError()),
-			wantCode:    "usage",
-			wantMessage: "unknown flag --bogus",
-			wantHint:    "Run phpv --help",
-		},
-		{
-			name:        "unmapped_is_unexpected",
-			texts:       english(),
-			err:         errors.New("disk on fire"),
-			wantCode:    CodeUnexpected,
-			wantMessage: "something unexpected happened",
-			wantHint:    "Report it",
-		},
-	}
+	var stdout, stderr bytes.Buffer
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: english()})
+	c.Report(errNotInstalled, testTable())
+	c.Report(&activeError{Version: "8.5"}, testTable())
 
-			code, message, hint := New(Options{Translator: tc.texts}).Diagnose(tc.err, testTable())
-			if code != tc.wantCode || message != tc.wantMessage || hint != tc.wantHint {
-				t.Errorf("Diagnose(%v) = %q, %q, %q, want %q, %q, %q", tc.err, code, message, hint, tc.wantCode, tc.wantMessage, tc.wantHint)
-			}
-		})
-	}
-}
-
-func TestDiagnose_SaysWhatReportPrintsInJSONForTheSameError(t *testing.T) {
-	t.Parallel()
-
-	err := fmt.Errorf("use 8.4: %w", errNotInstalled)
-	code, message, hint := New(Options{Translator: english()}).Diagnose(err, testTable())
-
-	got := runReport(t, Options{Translator: english(), JSON: true}, err)
-	want := fmt.Sprintf("{\n  \"error\": {\n    \"code\": %q,\n    \"message\": %q,\n    \"hint\": %q\n  }\n}\n", code, message, hint)
-
-	if got.stdout != want {
-		t.Errorf("Report(%v) in JSON printed %q, want the document of Diagnose, %q", err, got.stdout, want)
+	want := errorBlock("PHP 8.4 is not installed", "Run phpv install 8.4") +
+		errorBlock("PHP 8.5 is the active version", "Switch to another version first")
+	if stderr.String() != want {
+		t.Errorf("two reports printed %q, want %q", stderr.String(), want)
 	}
 }

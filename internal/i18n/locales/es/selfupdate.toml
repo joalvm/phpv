@@ -18,23 +18,23 @@ launcher_later = "Composer mantiene en uso el lanzador. El siguiente comando de 
 
 # %s is the version of the running phpv, like (devel): a version that is
 # not a release.
-not_a_release = "este phpv es %s, que no es una versión publicada, así que no puede saber cuál es más reciente"
-not_a_release_hint = "Instala phpv con el script de instalación o con Scoop y luego ejecuta phpv self-update"
+not_a_release = "Este phpv es %s, que no es una versión publicada, así que no puede saber cuál es más reciente"
+not_a_release_hint = "Instala phpv con el script de instalación o con Scoop y luego ejecuta `phpv self-update`"
 
 # %s is the architecture of this machine, like amd64.
-no_release_build = "la última versión de phpv no tiene phpv.exe para %s"
+no_release_build = "La última versión de phpv no tiene phpv.exe para %s"
 no_release_build_hint = "Inténtalo más tarde, o avisa de la versión en el repositorio de phpv"
 
 # %s is the path of the phpv.exe.old that an earlier update left, and that a
 # phpv started before that update still runs from.
 phpv_in_use = "%s sigue en uso por un phpv que una actualización anterior dejó en ejecución"
-phpv_in_use_hint = "Cierra ese phpv y ejecuta phpv self-update de nuevo"
+phpv_in_use_hint = "Cierra ese phpv y ejecuta `phpv self-update` de nuevo"
 
 # %s is the folder of phpv.exe where phpv cannot create a file, like
 # C:\Program Files\phpv.
 folder_not_writable = "phpv no puede crear archivos en %s, la carpeta de phpv.exe, así que no puede actualizarse allí"
-folder_not_writable_hint = "Ejecuta phpv self-update desde una terminal que pueda escribir en esa carpeta, o instala phpv con el script de instalación, que lo pone en la carpeta de phpv"
+folder_not_writable_hint = "Ejecuta `phpv self-update` desde una terminal que pueda escribir en esa carpeta, o instala phpv con el script de instalación, que lo pone en la carpeta de phpv"
 
 # %s is the URL that phpv could not download.
-download_failed = "no se pudo descargar %s"
+download_failed = "No se pudo descargar %s"
 download_failed_hint = "Comprueba la conexión a internet y el proxy en HTTPS_PROXY y vuelve a intentarlo"

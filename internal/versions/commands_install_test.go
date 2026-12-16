@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -258,7 +259,7 @@ func TestCommands_InstallStopsWhenTheRuntimeStillDoesNotServeTheBuild(t *testing
 
 	const (
 		question = "Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] "
-		hint     = ", then run the command again.\n"
+		hint     = ", then run the command again"
 	)
 
 	old := platform.LinkerVersion{Major: 14, Minor: 38}
@@ -277,22 +278,22 @@ func TestCommands_InstallStopsWhenTheRuntimeStillDoesNotServeTheBuild(t *testing
 		runs, downloads int
 	}{
 		{name: "no_terminal_asks_nothing", args: []string{"install", "8.5"}, stderr: func(download, runtime string) string {
-			return download + missing + ".\nphpv: " + missing + ". Install it from " + runtime + hint
+			return download + missing + ".\n" + consoletest.ErrorBlock(missing, "Install it from "+runtime+hint)
 		}},
 		{name: "answer_no", windows: fakeWindows{installed: old}, typed: typed("n\n"), args: []string{"install", "8.5"},
 			stderr: func(download, runtime string) string {
-				return download + stale + ".\n" + question + "phpv: " + stale + ". Install it from " + runtime + hint
+				return download + stale + ".\n" + question + consoletest.ErrorBlock(stale, "Install it from "+runtime+hint)
 			}},
 		{name: "installer_fails", windows: fakeWindows{installed: old, exitCode: 1}, args: []string{"install", "8.5", "--yes"}, runs: 1, downloads: 1,
 			stderr: func(download, runtime string) string {
 				return download + stale + ".\nDownloading " + runtime + ".\nphpv could not install the Visual C++ Redistributable.\n" +
-					"phpv: " + stale + ". Install it from " + runtime + hint
+					consoletest.ErrorBlock(stale, "Install it from "+runtime+hint)
 			}},
 		{name: "bad_signature", windows: fakeWindows{installed: old, unsigned: true}, args: []string{"install", "8.5", "--yes"}, downloads: 1,
 			stderr: func(download, runtime string) string {
 				return download + stale + ".\nDownloading " + runtime + ".\n" +
 					"The installer of the Visual C++ Redistributable is not signed by Microsoft Corporation, so phpv deleted it without running it.\n" +
-					"phpv: " + stale + ". Install it from " + runtime + hint
+					consoletest.ErrorBlock(stale, "Install it from "+runtime+hint)
 			}},
 	}
 
@@ -395,13 +396,11 @@ func TestCommands_AVolumeWithoutJunctionsNamesTheFolderAndTheFixInEnglishAndSpan
 	}{
 		{
 			name: "install_in_english", lang: i18n.English, args: []string{"install", "8.5"},
-			want: "phpv: " + h.Root() + " is on a drive that cannot hold the link that phpv switches. " +
-				"Set PHPV_HOME to a folder on a local NTFS drive, then run phpv setup again.\n",
+			want: consoletest.ErrorBlock(consoletest.Piece(h.Root())+" is on a drive that cannot hold the link that phpv switches", "Set PHPV_HOME to a folder on a local NTFS drive, then run phpv setup again"),
 		},
 		{
 			name: "use_in_spanish", lang: "es", args: []string{"use", "8.5"},
-			want: "phpv: " + h.Root() + " está en una unidad que no admite el enlace que phpv cambia. " +
-				"Define PHPV_HOME como una carpeta de una unidad NTFS local y vuelve a ejecutar phpv setup.\n",
+			want: consoletest.ErrorBlock(consoletest.Piece(h.Root())+" está en una unidad que no admite el enlace que phpv cambia", "Define PHPV_HOME como una carpeta de una unidad NTFS local y vuelve a ejecutar phpv setup"),
 		},
 	}
 

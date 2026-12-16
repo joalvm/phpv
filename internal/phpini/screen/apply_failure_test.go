@@ -213,7 +213,7 @@ func TestApply_PaintsAnErrorRedAndASuccessGreenWithColor(t *testing.T) {
 		name, painted string
 		msg           applyMsg
 	}{
-		{"error", "\x1b[31msomething went wrong", applyMsg{err: errors.New("boom")}},
+		{"error", "\x1b[31mSomething went wrong", applyMsg{err: errors.New("boom")}},
 		{"success", "\x1b[32mApplied.", applyMsg{result: phpini.ApplyResult{Versions: []phpini.VersionResult{{Version: "8.5", Written: true}}}}},
 	} {
 		m := screenOf(t, opts, twoVersions(), 100, 14)
@@ -335,7 +335,7 @@ func TestApply_AnotherPhpvHoldingTheLockStopsTheChange(t *testing.T) {
 	m.pending[key] = change
 
 	got := playAndSettle(t, m, "ctrl+s")
-	if frame := got.View().Content; !strings.Contains(frame, "another phpv holds the lock") || !strings.Contains(frame, "press ctrl+s again") || len(got.pending) != 1 {
+	if frame := got.View().Content; !strings.Contains(frame, "Another phpv holds the lock") || !strings.Contains(frame, "press ctrl+s again") || len(got.pending) != 1 {
 		t.Errorf("with the lock held: %d changes pending and the footer:\n%s", len(got.pending), frame)
 	}
 }

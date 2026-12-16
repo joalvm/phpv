@@ -25,14 +25,24 @@ func plantCopy(t *testing.T, m machine) string {
 	return path
 }
 
-// assertOneLineNaming fails unless stderr is one line that starts like a
-// line of --verbose and names path.
-func assertOneLineNaming(t *testing.T, args []string, stderr, path string) {
+// assertDetailNaming fails unless stderr is the detail of --verbose, an empty
+// line and indented lines, that names path. The detail breaks its lines at the
+// spaces of the path, so it is read as one line.
+func assertDetailNaming(t *testing.T, args []string, stderr, path string) {
 	t.Helper()
 
-	line, found := strings.CutSuffix(stderr, "\n")
-	if !found || strings.Contains(line, "\n") || !strings.HasPrefix(line, "phpv: ") || !strings.Contains(line, path) {
-		t.Errorf("phpv %v stderr = %q, want one line that starts with %q and names %s", args, stderr, "phpv: ", path)
+	body, started := strings.CutPrefix(stderr, "\n  ")
+	text, ended := strings.CutSuffix(body, "\n")
+
+	// The first line is the one that "\n  " opened.
+	for _, line := range strings.Split(text, "\n")[1:] {
+		if !strings.HasPrefix(line, "  ") {
+			ended = false
+		}
+	}
+
+	if !started || !ended || !strings.Contains(strings.Join(strings.Fields(text), " "), path) {
+		t.Errorf("phpv %v stderr = %q, want an empty line and indented lines that name %s", args, stderr, path)
 	}
 }
 
@@ -63,7 +73,7 @@ func TestExt_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 		t.Errorf("phpv %v = exit %d, stdout %q, want exit 0 and the same output as without the copy", loud, got.code, got.stdout)
 	}
 
-	assertOneLineNaming(t, loud, got.stderr, copying)
+	assertDetailNaming(t, loud, got.stderr, copying)
 	assertStays(t, copying)
 }
 
@@ -85,7 +95,7 @@ func TestUse_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 		t.Errorf("phpv use 8.5 --verbose = %+v, want the output of phpv use 8.5, %+v, and a line more", loud, quiet)
 	}
 
-	assertOneLineNaming(t, []string{"use", "8.5", "--verbose"}, strings.TrimSuffix(loud.stderr, quiet.stderr), copying)
+	assertDetailNaming(t, []string{"use", "8.5", "--verbose"}, strings.TrimSuffix(loud.stderr, quiet.stderr), copying)
 	assertStays(t, copying)
 }
 
@@ -101,15 +111,17 @@ func TestComposerInstall_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testin
 		run{stdout: "Installed Composer 2.11.4 in " + quiet.pharPath() + ".\n", stderr: "Downloading " + file + ".\n"})
 	assertStays(t, copying)
 
-	loud, _ := composerMachine(t)
+	loud, loudServer := composerMachine(t)
 	copying = plantCopy(t, loud)
 
 	verbose := []string{"composer", "install", "--verbose"}
 	got := loud.run(verbose...)
 
-	if got.code != 0 || !strings.Contains(got.stderr, "phpv: ") || !strings.Contains(got.stderr, copying) {
-		t.Errorf("phpv %v = exit %d, stderr %q, want exit 0 and a line that names %s", verbose, got.code, got.stderr, copying)
+	if got.code != 0 {
+		t.Errorf("phpv %v = exit %d, want exit 0", verbose, got.code)
 	}
+
+	assertDetailNaming(t, verbose, strings.TrimSuffix(got.stderr, "Downloading "+loudServer.URL+"/download/2.11.4/composer.phar.\n"), copying)
 
 	assertStays(t, copying)
 }

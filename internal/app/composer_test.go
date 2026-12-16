@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // composerMachine returns a machine with no PHP whose Composer comes from
@@ -128,8 +129,8 @@ func TestComposerInstall_ReportsEachFailureWithItsCodeAndTexts(t *testing.T) {
 		name    string
 		prepare func(server *composertest.Server)
 		path    string
-		english string
-		spanish string
+		english consoletest.Template
+		spanish consoletest.Template
 
 		// announced is the file of the release being the URL that fails:
 		// phpv said it downloads it before it did.
@@ -139,38 +140,38 @@ func TestComposerInstall_ReportsEachFailureWithItsCodeAndTexts(t *testing.T) {
 			name:    "list_breaks_the_rules",
 			prepare: func(s *composertest.Server) { s.Serve("/versions", `{"stable":[]}`) },
 			path:    "/versions",
-			english: "%s is not what getcomposer.org publishes for its releases. Try again later, and if it fails again, check that no proxy changes the downloads.",
-			spanish: "%s no es lo que getcomposer.org publica para sus versiones. Vuelve a intentarlo más tarde y, si falla de nuevo, comprueba que ningún proxy modifique las descargas.",
+			english: consoletest.Template{Message: "%s is not what getcomposer.org publishes for its releases", Hint: "Try again later, and if it fails again, check that no proxy changes the downloads"},
+			spanish: consoletest.Template{Message: "%s no es lo que getcomposer.org publica para sus versiones", Hint: "Vuelve a intentarlo más tarde y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"},
 		},
 		{
 			name:    "checksum_breaks_the_rules",
 			prepare: func(s *composertest.Server) { s.Serve(release.URLPath()+".sha256sum", "no sum\n") },
 			path:    release.URLPath() + ".sha256sum",
-			english: "%s is not what getcomposer.org publishes for its releases. Try again later, and if it fails again, check that no proxy changes the downloads.",
-			spanish: "%s no es lo que getcomposer.org publica para sus versiones. Vuelve a intentarlo más tarde y, si falla de nuevo, comprueba que ningún proxy modifique las descargas.",
+			english: consoletest.Template{Message: "%s is not what getcomposer.org publishes for its releases", Hint: "Try again later, and if it fails again, check that no proxy changes the downloads"},
+			spanish: consoletest.Template{Message: "%s no es lo que getcomposer.org publica para sus versiones", Hint: "Vuelve a intentarlo más tarde y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"},
 		},
 		{
 			name:    "list_download_fails",
 			prepare: func(s *composertest.Server) { s.Fail("/versions", composertest.ServerError) },
 			path:    "/versions",
-			english: "could not download %s. Check the internet connection, and the proxy in HTTPS_PROXY, then try again.",
-			spanish: "no se pudo descargar %s. Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo.",
+			english: consoletest.Template{Message: "Could not download %s", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
+			spanish: consoletest.Template{Message: "No se pudo descargar %s", Hint: "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"},
 		},
 		{
 			name:      "file_download_fails",
 			prepare:   func(s *composertest.Server) { s.Fail(release.URLPath(), composertest.ServerError) },
 			path:      release.URLPath(),
 			announced: true,
-			english:   "could not download %s. Check the internet connection, and the proxy in HTTPS_PROXY, then try again.",
-			spanish:   "no se pudo descargar %s. Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo.",
+			english:   consoletest.Template{Message: "Could not download %s", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
+			spanish:   consoletest.Template{Message: "No se pudo descargar %s", Hint: "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"},
 		},
 		{
 			name:      "file_does_not_match_its_checksum",
 			prepare:   func(s *composertest.Server) { s.Fail(release.URLPath(), composertest.WrongChecksum) },
 			path:      release.URLPath(),
 			announced: true,
-			english:   "%s does not match its SHA-256 checksum. Run the command again, and if it fails again, check that no proxy changes the downloads.",
-			spanish:   "%s no coincide con su suma SHA-256. Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas.",
+			english:   consoletest.Template{Message: "%s does not match its SHA-256 checksum", Hint: "Run the command again, and if it fails again, check that no proxy changes the downloads"},
+			spanish:   consoletest.Template{Message: "%s no coincide con su suma SHA-256", Hint: "Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"},
 		},
 	}
 
@@ -189,8 +190,8 @@ func TestComposerInstall_ReportsEachFailureWithItsCodeAndTexts(t *testing.T) {
 				told, toldSpanish = "Downloading "+url+".\n", "Descargando "+url+".\n"
 			}
 
-			assertOutput(t, args, m.run(args...), failed(1, told+"phpv: "+strings.Replace(tc.english, "%s", url, 1)+"\n"))
-			assertOutput(t, args, m.in("es").run(args...), failed(1, toldSpanish+"phpv: "+strings.Replace(tc.spanish, "%s", url, 1)+"\n"))
+			assertOutput(t, args, m.run(args...), failed(1, told+tc.english.Fill(url)))
+			assertOutput(t, args, m.in("es").run(args...), failed(1, toldSpanish+tc.spanish.Fill(url)))
 
 			if _, err := os.Lstat(m.pharPath()); err == nil {
 				t.Errorf("composer.phar exists after a failed install, want it missing")
@@ -218,23 +219,23 @@ func TestComposer_RefusesABadUsageWithExitCode2(t *testing.T) {
 	}{
 		{
 			name: "unknown_command_in_english", args: []string{"composer", "instal"},
-			message: `unknown command "instal" in "phpv composer"`, hint: "Run phpv composer --help",
+			message: `Unknown command "instal" in "phpv composer"`, hint: "Run phpv composer --help",
 		},
 		{
 			name: "unknown_command_in_spanish", env: spanish(), args: []string{"composer", "instal"},
-			message: `comando desconocido "instal" en "phpv composer"`, hint: "Ejecuta phpv composer --help",
+			message: `Comando desconocido "instal" en "phpv composer"`, hint: "Ejecuta phpv composer --help",
 		},
 		{
 			name: "argument_for_install", args: []string{"composer", "install", "2.11.4"},
-			message: `the number of arguments of "phpv composer install" must be 0`, hint: "Run phpv composer install --help",
+			message: `The number of arguments of "phpv composer install" must be 0`, hint: "Run phpv composer install --help",
 		},
 		{
 			name: "argument_for_install_in_spanish", env: spanish(), args: []string{"composer", "install", "2.11.4"},
-			message: `el número de argumentos de "phpv composer install" debe ser 0`, hint: "Ejecuta phpv composer install --help",
+			message: `El número de argumentos de "phpv composer install" debe ser 0`, hint: "Ejecuta phpv composer install --help",
 		},
 		{
 			name: "unknown_flag", args: []string{"composer", "install", "--frobnicate"},
-			message: `unknown flag "--frobnicate"`, hint: "Run phpv composer install --help",
+			message: `Unknown flag "--frobnicate"`, hint: "Run phpv composer install --help",
 		},
 	}
 
@@ -248,7 +249,7 @@ func TestComposer_RefusesABadUsageWithExitCode2(t *testing.T) {
 			}
 
 			got := m.run(tc.args...)
-			want := failed(2, "phpv: "+tc.message+". "+tc.hint+".\n")
+			want := failed(2, consoletest.ErrorBlock(tc.message, tc.hint))
 			assertOutput(t, tc.args, got, want)
 			assertJSON(t, m, tc.args, 2, errorJSON("usage", tc.message, tc.hint))
 

@@ -71,6 +71,12 @@ type Deps struct {
 	// cmd/phpv reads it with platform.EnableColor; a test sets it.
 	StdoutColor bool
 
+	// StderrColor is the same for Stderr, where the errors and the questions
+	// print. The two streams are apart: stdout may be a terminal while
+	// stderr is a file. cmd/phpv reads it with platform.EnableColor; a test
+	// sets it.
+	StderrColor bool
+
 	// Getenv reads one environment variable, like os.Getenv.
 	Getenv func(string) string
 
@@ -340,6 +346,7 @@ func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *cons
 		Translator:       translator,
 		JSON:             flags.json,
 		Color:            showColor(deps, flags),
+		StderrColor:      showStderrColor(deps, flags),
 		Verbose:          flags.verbose,
 	})
 }
@@ -348,7 +355,17 @@ func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *cons
 // color, the run asks for no JSON and no --no-color, and NO_COLOR has no
 // value. A NO_COLOR that is empty leaves color on, as no-color.org says.
 func showColor(deps Deps, flags globalFlags) bool {
-	return deps.StdoutColor && !flags.json && !flags.noColor && deps.Getenv("NO_COLOR") == ""
+	return paints(deps.StdoutColor, deps, flags)
+}
+
+// showStderrColor is showColor for stderr.
+func showStderrColor(deps Deps, flags globalFlags) bool {
+	return paints(deps.StderrColor, deps, flags)
+}
+
+// paints reports whether a stream that shows color gets it in this run.
+func paints(shows bool, deps Deps, flags globalFlags) bool {
+	return shows && !flags.json && !flags.noColor && deps.Getenv("NO_COLOR") == ""
 }
 
 // newTranslator builds the translator of the chosen language from the

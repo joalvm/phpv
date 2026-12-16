@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -226,65 +227,62 @@ func TestIni_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "set_without_a_value",
 			args: []string{"ini", "set", "memory_limit"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ini set\" must be 2. Run phpv ini set --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ini set\" must be 2", "Run phpv ini set --help")),
 		},
 		{
 			name: "path_with_an_argument",
 			args: []string{"ini", "path", "x"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ini path\" must be 0. Run phpv ini path --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ini path\" must be 0", "Run phpv ini path --help")),
 		},
 		{
 			name: "unknown_flag",
 			args: []string{"ini", "get", "memory_limit", "--nope"},
-			want: failed(2, "phpv: unknown flag \"--nope\". Run phpv ini get --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("Unknown flag \"--nope\"", "Run phpv ini get --help")),
 		},
 		{
 			name: "not_a_version",
 			args: []string{"ini", "get", "memory_limit", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "list_with_two_arguments",
 			args: []string{"ini", "list", "a", "b"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ini list\" must be at most 1. Run phpv ini list --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ini list\" must be at most 1", "Run phpv ini list --help")),
 		},
 		{
 			name: "list_of_a_version_that_is_not_a_version",
 			args: []string{"ini", "list", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "list_of_a_version_that_is_not_installed",
 			args: []string{"ini", "list", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
 			name: "invalid_name",
 			args: []string{"ini", "set", "memory limit", "1"},
-			want: failed(2, "phpv: \"memory limit\" is not a valid name. A name takes only letters, digits, _, . and -.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"memory limit\" is not a valid name", "A name takes only letters, digits, _, . and -")),
 		},
 		{
 			name: "a_value_with_a_double_quote",
 			args: []string{"ini", "set", "error_log", `a"b`},
-			want: failed(2, "phpv: the value of error_log cannot be used: a value cannot hold a double quote. "+
-				"Give the value on one line, without a double quote.\n"),
+			want: failed(2, consoletest.ErrorBlock("The value of error_log cannot be used: a value cannot hold a double quote", "Give the value on one line, without a double quote")),
 		},
 		{
 			name: "extension_dir",
 			args: []string{"ini", "set", "extension_dir", "x"},
-			want: failed(1, "phpv: extension_dir is set by phpv itself, so no layer can change it. "+
-				"Each version loads its extensions from the ext folder beside its php.exe.\n"),
+			want: failed(1, consoletest.ErrorBlock("extension_dir is set by phpv itself, so no layer can change it", "Each version loads its extensions from the ext folder beside its php.exe")),
 		},
 		{
 			name: "version_not_installed",
 			args: []string{"ini", "unset", "memory_limit", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
 			name: "directive_unknown",
 			args: []string{"ini", "get", "nosuch.directive", "--php", "8.5"},
-			want: failed(1, "phpv: no layer sets nosuch.directive and PHP 8.5 does not know it. "+
-				"Check the spelling, or turn on the extension that adds the directive.\n"),
+			want: failed(1, consoletest.ErrorBlock("No layer sets nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive")),
 		},
 	}
 
@@ -298,11 +296,10 @@ func TestIni_EachErrorHasItsExitCodeAndText(t *testing.T) {
 
 	noActive := []string{"ini", "get", "memory_limit"}
 	assertOutput(t, noActive, newMachine(t, nil).run(noActive...),
-		failed(1, "phpv: no PHP version is active. Choose one with phpv use, like phpv use 8.5, or name a version with --php.\n"))
+		failed(1, consoletest.ErrorBlock("No PHP version is active", "Choose one with phpv use, like phpv use 8.5, or name a version with --php")))
 
 	spanishArgs := []string{"ini", "set", "extension_dir", "x"}
-	assertOutput(t, spanishArgs, m.in("es").run(spanishArgs...), failed(1, "phpv: phpv fija extension_dir por su cuenta, "+
-		"así que ninguna capa puede cambiarla. Cada versión carga sus extensiones de la carpeta ext junto a su php.exe.\n"))
+	assertOutput(t, spanishArgs, m.in("es").run(spanishArgs...), failed(1, consoletest.ErrorBlock("phpv fija extension_dir por su cuenta, "+"así que ninguna capa puede cambiarla", "Cada versión carga sus extensiones de la carpeta ext junto a su php.exe")))
 }
 
 func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
@@ -314,8 +311,7 @@ func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
 	phpexectest.Refuse(t, m.version("8.5"), 1, "PHP Warning:  PHP Startup: Unable to load dynamic library 'php_gone.dll'")
 
 	set := []string{"ini", "set", "memory_limit", "512M"}
-	want := failed(1, "phpv: PHP 8.5 did not run to read its modules and settings. "+
-		"Run the php.exe of that version by hand to see what it prints, or install the version again.\n")
+	want := failed(1, consoletest.ErrorBlock("PHP 8.5 did not run to read its modules and settings", "Run the php.exe of that version by hand to see what it prints, or install the version again"))
 	assertOutput(t, set, m.run(set...), want)
 	assertJSON(t, m, set, 1, errorJSON("php_failed", "PHP 8.5 did not run to read its modules and settings",
 		"Run the php.exe of that version by hand to see what it prints, or install the version again"))
@@ -336,8 +332,7 @@ func TestIni_ASettingThatBreaksPHPsStartupChangesNothing(t *testing.T) {
 	ini := m.iniOf(t, "8.5")
 
 	got := m.run("ini", "set", "phpv_test.startup_error", "broken on purpose")
-	if got.code != 1 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: PHP 8.4 does not start with its new php.ini: ") ||
-		!strings.Contains(got.stderr, "PHP Startup: broken on purpose") {
+	if got.code != 1 || got.stdout != "" || got.stderr != startupFailed("8.4") {
 		t.Errorf("phpv ini set phpv_test.startup_error = %+v, want exit 1 and PHP's line", got)
 	}
 
@@ -360,8 +355,7 @@ func TestIni_AHandEditedPHPIniStopsTheCommandUntilForced(t *testing.T) {
 	}
 
 	set := []string{"ini", "set", "memory_limit", "512M"}
-	assertOutput(t, set, m.run(set...), failed(1, "phpv: someone edited the php.ini of PHP 8.4 by hand. "+
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
+	assertOutput(t, set, m.run(set...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
 
 	forced := append(set, "--force")
 	assertOutput(t, forced, m.run(forced...), printed("memory_limit: set to \"512M\" in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))

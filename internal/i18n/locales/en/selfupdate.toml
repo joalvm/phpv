@@ -18,23 +18,23 @@ launcher_later = "Composer keeps the launcher in use. The next phpv command copi
 
 # %s is the version of the running phpv, like (devel): a version that is
 # not a release.
-not_a_release = "this phpv is %s, which is not a release, so it cannot tell which release is newer"
-not_a_release_hint = "Install phpv with the install script or with Scoop, then run phpv self-update"
+not_a_release = "This phpv is %s, which is not a release, so it cannot tell which release is newer"
+not_a_release_hint = "Install phpv with the install script or with Scoop, then run `phpv self-update`"
 
 # %s is the architecture of this machine, like amd64.
-no_release_build = "the latest release of phpv has no phpv.exe for %s"
+no_release_build = "The latest release of phpv has no phpv.exe for %s"
 no_release_build_hint = "Try again later, or report the release in the repository of phpv"
 
 # %s is the path of the phpv.exe.old that an earlier update left, and that a
 # phpv started before that update still runs from.
 phpv_in_use = "%s is still in use by a phpv that an earlier update left running"
-phpv_in_use_hint = "Close that phpv, then run phpv self-update again"
+phpv_in_use_hint = "Close that phpv, then run `phpv self-update` again"
 
 # %s is the folder of phpv.exe where phpv cannot create a file, like
 # C:\Program Files\phpv.
 folder_not_writable = "phpv cannot create files in %s, the folder of phpv.exe, so it cannot update itself there"
-folder_not_writable_hint = "Run phpv self-update from a terminal that may write in that folder, or install phpv with the install script, which puts it in the phpv folder"
+folder_not_writable_hint = "Run `phpv self-update` from a terminal that may write in that folder, or install phpv with the install script, which puts it in the phpv folder"
 
 # %s is the URL that phpv could not download.
-download_failed = "could not download %s"
+download_failed = "Could not download %s"
 download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -135,7 +136,7 @@ func TestSetup_VerboseShowsABroadcastThatFailsAndGoesOn(t *testing.T) {
 	m.broadcast = func() error { return errors.New("a window did not answer") }
 
 	got := m.run("setup", "--verbose")
-	if got.code != 0 || got.stderr != "phpv: could not announce the change of the user environment: a window did not answer\n" {
+	if got.code != 0 || got.stderr != consoletest.Detail("could not announce the change of the user environment: a window did not answer") {
 		t.Errorf("phpv setup --verbose with a broadcast that fails = exit %d, stderr %q, want exit 0 and the line on stderr", got.code, got.stderr)
 	}
 
@@ -170,8 +171,8 @@ func TestSetup_ExitsWithItsCodes(t *testing.T) {
 			machine: missing,
 			args:    []string{"setup"},
 			code:    1,
-			english: "phpv: could not read or write PATH in the user environment. Check that no policy or program blocks the registry of your user, then run phpv setup again.\n",
-			spanish: "phpv: no se pudo leer o escribir PATH en el entorno del usuario. Comprueba que ninguna política ni programa bloquee el registro de tu usuario y ejecuta phpv setup de nuevo.\n",
+			english: consoletest.ErrorBlock("Could not read or write PATH in the user environment", "Check that no policy or program blocks the registry of your user, then run phpv setup again"),
+			spanish: consoletest.ErrorBlock("No se pudo leer o escribir PATH en el entorno del usuario", "Comprueba que ninguna política ni programa bloquee el registro de tu usuario y ejecuta phpv setup de nuevo"),
 		},
 		{
 			name: "no_user_environment_key",
@@ -185,8 +186,8 @@ func TestSetup_ExitsWithItsCodes(t *testing.T) {
 			},
 			args:    []string{"setup"},
 			code:    1,
-			english: "phpv: something went wrong that phpv did not expect. Run the command again with --verbose, and report what it prints as an issue of phpv on GitHub.\n",
-			spanish: "phpv: algo salió mal y phpv no lo esperaba. Vuelve a ejecutar el comando con --verbose y reporta lo que muestre como un issue de phpv en GitHub.\n",
+			english: consoletest.ErrorBlock("Something went wrong that phpv did not expect", "Run the command again with --verbose, and report what it prints as an issue of phpv on GitHub"),
+			spanish: consoletest.ErrorBlock("Algo salió mal y phpv no lo esperaba", "Vuelve a ejecutar el comando con --verbose y reporta lo que muestre como un issue de phpv en GitHub"),
 		},
 		{
 			name: "bad_usage",

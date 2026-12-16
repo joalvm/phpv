@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 )
@@ -64,7 +65,7 @@ func TestCommands_AnArgumentIsABadUsage(t *testing.T) {
 	service := func() (*Service, error) { return nil, errors.New("must not build the service") }
 
 	got := runCommand(t, i18n.English, service, "setup", "now")
-	if got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: ") {
+	if got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, "\n  ERROR  ") {
 		t.Errorf("phpv setup now = %+v, want exit 2, nothing on stdout and a message on stderr", got)
 	}
 }
@@ -99,8 +100,8 @@ func TestErrorTable_AnEditedPHPIniOfAMigrationHintsAtIniImportAndNeverAtForce(t 
 		lang i18n.Lang
 		want string
 	}{
-		{lang: i18n.English, want: "phpv: someone edited the php.ini of PHP 8.4, 8.5 by hand. Keep the edits with phpv ini import, then run phpv setup again.\n"},
-		{lang: i18n.Lang("es"), want: "phpv: alguien editó a mano el php.ini de PHP 8.4, 8.5. Conserva las ediciones con phpv ini import y luego ejecuta phpv setup de nuevo.\n"},
+		{lang: i18n.English, want: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4, 8.5 by hand", "Keep the edits with phpv ini import, then run phpv setup again")},
+		{lang: i18n.Lang("es"), want: consoletest.ErrorBlock("Alguien editó a mano el php.ini de PHP 8.4, 8.5", "Conserva las ediciones con phpv ini import y luego ejecuta phpv setup de nuevo")},
 	}
 
 	for _, tc := range tests {

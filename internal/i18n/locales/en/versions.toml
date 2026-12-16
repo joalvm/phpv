@@ -139,8 +139,11 @@ composer_up_to_date = "Composer %s is up to date."
 # install or update, as phpv composer takes them, not translated.
 composer_failed = "phpv left Composer as it was. Run phpv composer %s to try again."
 
-# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
-# hint ends with a period.
+# phpv prints an error as a block: the message after the ERROR badge, with a
+# period that phpv adds, and the hint after an arrow. So no message and no
+# hint ends with a period. A message starts with a capital letter, unless it
+# starts with an argument or with a name like phpv. What is between two
+# backticks is a command that the user can type, so it prints in color.
 
 # %q is what the user gave in place of a minor version.
 version_invalid = "%q is not a minor version of PHP"
@@ -148,10 +151,10 @@ version_invalid_hint = "Give a minor version, like 8.5"
 
 # %s is a minor version, like 8.5, in both texts.
 version_not_installed = "PHP %s is not installed"
-version_not_installed_hint = "Install it with phpv install %s"
+version_not_installed_hint = "Install it with `phpv install %s`"
 
-no_active_version = "no PHP version is active"
-no_active_version_hint = "Choose one with phpv use, like phpv use 8.5"
+no_active_version = "No PHP version is active"
+no_active_version_hint = "Choose one with `phpv use`, like `phpv use 8.5`"
 
 # %s is the current folder inside the phpv folder.
 current_not_junction = "%s is a real folder, not the link that phpv switches"
@@ -159,26 +162,26 @@ current_not_junction_hint = "Move that folder out of the phpv folder, then run t
 
 # %s is the phpv folder.
 junction_unsupported = "%s is on a drive that cannot hold the link that phpv switches"
-junction_unsupported_hint = "Set PHPV_HOME to a folder on a local NTFS drive, then run phpv setup again"
+junction_unsupported_hint = "Set PHPV_HOME to a folder on a local NTFS drive, then run `phpv setup` again"
 
 # %s is the URL that phpv could not download.
-download_failed = "could not download %s"
+download_failed = "Could not download %s"
 download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
 # %s is the list of the URLs that phpv tried, in order.
 download_failed_sources_hint = "phpv tried %s. Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
 
 # %s is the URL of the SPDX document that gives the checksum of an
 # archived build.
-checksum_source = "could not read the checksum of the build in %s"
+checksum_source = "Could not read the checksum of the build in %s"
 checksum_source_hint = "phpv cannot check that build now, so it did not download it. Try again later"
 
 # %s is the lock file inside the phpv folder.
-locked = "another phpv holds the lock %s"
+locked = "Another phpv holds the lock %s"
 locked_hint = "Wait until it ends, then run the command again"
 
 # %s is the minor version that downloads.php.net has no build of.
 build_not_found = "downloads.php.net publishes no build of PHP %s for Windows"
-build_not_found_hint = "See the published versions with phpv list --remote"
+build_not_found_hint = "See the published versions with `phpv list --remote`"
 # The %s is the published minor versions, like 7.4, 8.0, 8.1.
 build_not_found_published_hint = "Try one of the published versions: %s"
 
@@ -187,15 +190,15 @@ checksum_mismatch = "%s does not match its SHA-256 checksum"
 checksum_mismatch_hint = "Run the command again, and if it fails again, check that no proxy changes the downloads"
 
 # %s is the zip of the build, and %d the most bytes that it may unpack to.
-build_too_large = "the zip %s unpacks to more than %d bytes"
+build_too_large = "The zip %s unpacks to more than %d bytes"
 build_too_large_hint = "No real PHP build is that large. Report it as an issue of phpv on GitHub"
 
-no_versions = "no PHP version is installed"
-no_versions_hint = "Install one with phpv install 8.5"
+no_versions = "No PHP version is installed"
+no_versions_hint = "Install one with `phpv install 8.5`"
 
 # %s is the minor version, like 8.5.
 version_active = "PHP %s is the active version"
-version_active_hint = "Make another version active with phpv use, then run the command again"
+version_active_hint = "Make another version active with `phpv use`, then run the command again"
 
 # The message takes the minor version, like 8.4, and the hint its folder.
 version_in_use = "PHP %s is in use, so Windows does not let phpv move its folder"

@@ -158,7 +158,7 @@ func TestIniCommands_ListPaintsTheHeaderStrongAndWhatIsNotThereFaint(t *testing.
 	got := runPaintedCommand(t, listedSettings(t), "ini", "list", "--changed", "MEMORY")
 
 	want := "\x1b[1mdirective\x1b[0m     \x1b[1mglobal\x1b[0m  \x1b[1m8.4\x1b[0m  \x1b[1m8.5\x1b[0m  \x1b[1meffective 8.5\x1b[0m\n" +
-		"memory_limit  512M    \x1b[2m·\x1b[0m    \x1b[2m·\x1b[0m    512M\n"
+		"memory_limit  512M    \x1b[90m·\x1b[0m    \x1b[90m·\x1b[0m    512M\n"
 
 	if got.stdout != want || got.stderr != "" || got.code != 0 {
 		t.Errorf("phpv ini list --changed MEMORY with color = %+v, want stdout %q", got, want)
@@ -206,9 +206,9 @@ func TestIniCommands_ListReportsItsUsageAndItsErrors(t *testing.T) {
 		exit int
 		text string
 	}{
-		{name: "two_arguments", args: []string{"ini", "list", "a", "b"}, exit: 2, text: `the number of arguments of "phpv ini list" must be at most 1`},
-		{name: "not_installed", args: []string{"ini", "list", "--php", "8.3"}, exit: 1, text: "PHP 8.3 is not installed"},
-		{name: "php_failed", args: []string{"ini", "list", "--changed"}, exit: 1, text: "PHP 8.5 did not run to read its modules and settings"},
+		{name: "two_arguments", args: []string{"ini", "list", "a", "b"}, exit: 2, text: `The number of arguments of "phpv ini list" must be at most 1.`},
+		{name: "not_installed", args: []string{"ini", "list", "--php", "8.3"}, exit: 1, text: "PHP 8.3 is not installed."},
+		{name: "php_failed", args: []string{"ini", "list", "--changed"}, exit: 1, text: "PHP 8.5 did not run to read its modules and settings."},
 	}
 
 	for _, tc := range tests {

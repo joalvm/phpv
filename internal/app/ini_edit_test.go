@@ -3,9 +3,11 @@ package app_test
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -18,7 +20,25 @@ const (
 	// brokenLayer breaks a rule of the layer format: a setting is not an
 	// array.
 	brokenLayer = "[settings]\nmemory_limit = []\n"
+
+	// reopenQuestion is what phpv asks after it names the problem of a copy.
+	reopenQuestion = "Open the copy again to fix it? [Y/n] "
 )
+
+// brokenCopy is the problem that phpv names when the copy that the editor
+// saved cannot be a layer. The copy lives in a folder that phpv names at
+// random, so the message takes its path from stderr, and the test fails
+// unless it is the global.toml of a phpv-edit folder.
+func brokenCopy(t *testing.T, stderr string) string {
+	t.Helper()
+
+	path := regexp.MustCompile(`\S*phpv-edit-\d+[\\/]global\.toml`).FindString(stderr)
+	if path == "" {
+		t.Fatalf("stderr = %q, want it to name the global.toml of a phpv-edit folder", stderr)
+	}
+
+	return "The layer " + consoletest.Piece(path) + " cannot be used at \"memory_limit\": it is an array"
+}
 
 func TestIniEdit_ChangesTheLayerAndRegeneratesEveryVersion(t *testing.T) {
 	t.Parallel()
@@ -166,9 +186,8 @@ func TestIniEdit_ABrokenCopyAnsweredYesIsOpenedAgain(t *testing.T) {
 
 	got := m.withEditor(fake).run("ini", "edit")
 
-	wantErr := "cannot be used at \"memory_limit\": it is an array.\nOpen the copy again to fix it? [Y/n] "
-	if got.code != 0 || !strings.HasPrefix(got.stderr, "phpv: the layer ") || !strings.HasSuffix(got.stderr, wantErr) ||
-		!strings.HasPrefix(got.stdout, "gd: off in the global layer\n") {
+	wantErr := consoletest.Explained(brokenCopy(t, got.stderr)) + reopenQuestion
+	if got.code != 0 || got.stderr != wantErr || !strings.HasPrefix(got.stdout, "gd: off in the global layer\n") {
 		t.Errorf("phpv ini edit with a broken copy answered yes = %+v, want exit 0, the problem and the question on stderr, and the change on stdout", got)
 	}
 
@@ -184,35 +203,63 @@ func TestIniEdit_ABrokenCopyAnsweredYesIsOpenedAgain(t *testing.T) {
 func TestIniEdit_ABrokenCopyThatNobodyOpensAgainChangesNothing(t *testing.T) {
 	t.Parallel()
 
-	for name, m := range map[string]machine{
-		"no_terminal":  extMachine(t),
-		"answered_no":  withTyped(extMachine(t), "n\n"),
-		"yes_flag_set": extMachine(t),
-	} {
-		t.Run(name, func(t *testing.T) {
+	tests := []struct {
+		name  string
+		m     machine
+		flags []string
+
+		// before is what phpv prints before the error: nothing, or the
+		// problem and the question when it asks to open the copy again.
+		before func(problem string) string
+	}{
+		{name: "no_terminal", m: extMachine(t), before: nothing},
+		{name: "answered_no", m: withTyped(extMachine(t), "n\n"), before: askedToOpenAgain},
+		{name: "yes_flag_set", m: extMachine(t), flags: []string{"--yes"}, before: nothing},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			layer := m.layerText(t, "")
+			layer := tc.m.layerText(t, "")
 			fake := platformtest.NewFakeEditor(t, brokenLayer, savedLayer)
-			args := []string{"ini", "edit"}
+			args := append([]string{"ini", "edit"}, tc.flags...)
 
-			if name == "yes_flag_set" {
-				args = append(args, "--yes")
-			}
-
-			got := m.withEditor(fake).run(args...)
-			if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, "cannot be used at \"memory_limit\": it is an array. Fix the layer, or move it away") {
-				t.Errorf("phpv %v with a broken copy = %+v, want exit 1 and the layer_invalid error", args, got)
-			}
+			got := tc.m.withEditor(fake).run(args...)
+			assertBrokenCopyEnds(t, args, got, tc.before)
 
 			if fake.Runs() != 1 {
 				t.Errorf("the editor ran %d times, want 1: nobody asked to open the copy again", fake.Runs())
 			}
 
-			if after := m.layerText(t, ""); after != layer {
+			if after := tc.m.layerText(t, ""); after != layer {
 				t.Errorf("the global layer after a broken copy = %q, want it as it was: %q", after, layer)
 			}
 		})
+	}
+}
+
+// nothing is what phpv prints before the error of a broken copy when it asks
+// nothing.
+func nothing(string) string { return "" }
+
+// askedToOpenAgain is what phpv prints before the error of a broken copy when
+// it names the problem and asks to open the copy again.
+func askedToOpenAgain(problem string) string {
+	return consoletest.Explained(problem) + reopenQuestion
+}
+
+// assertBrokenCopyEnds fails unless got is the end of a phpv ini edit whose
+// copy stays broken: exit 1, nothing on stdout, and the layer_invalid error on
+// stderr, after what before prints for the problem.
+func assertBrokenCopyEnds(t *testing.T, args []string, got run, before func(problem string) string) {
+	t.Helper()
+
+	problem := brokenCopy(t, got.stderr)
+	want := before(problem) + consoletest.ErrorBlock(problem, "Fix the layer, or move it away, then run the command again")
+
+	if got.code != 1 || got.stdout != "" || got.stderr != want {
+		t.Errorf("phpv %v with a broken copy = %+v, want exit 1, %q", args, got, want)
 	}
 }
 
@@ -234,8 +281,7 @@ func TestIniEdit_APHPThatDoesNotStartWithTheCopyChangesNothing(t *testing.T) {
 
 	got := m.withEditor(fake).run("ini", "edit")
 
-	if got.code != 1 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: PHP 8.4 does not start with its new php.ini: ") ||
-		!strings.Contains(got.stderr, "PHP Startup: broken on purpose") {
+	if got.code != 1 || got.stdout != "" || got.stderr != startupFailed("8.4") {
 		t.Errorf("phpv ini edit with a copy that stops PHP = %+v, want exit 1 and PHP's line", got)
 	}
 
@@ -259,8 +305,7 @@ func TestIniEdit_AHandEditedPHPIniStopsTheCommandBeforeTheEditorOpensUnlessForce
 	}
 
 	edit := []string{"ini", "edit"}
-	assertOutput(t, edit, m.withEditor(fake).run(edit...), failed(1, "phpv: someone edited the php.ini of PHP 8.4 by hand. "+
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
+	assertOutput(t, edit, m.withEditor(fake).run(edit...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
 
 	if fake.Runs() != 0 {
 		t.Errorf("the editor ran %d times, want 0: the user never edits in vain", fake.Runs())
@@ -294,50 +339,43 @@ func TestIniEdit_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			name:  "an_argument",
 			setup: withFake,
 			args:  []string{"ini", "edit", "memory_limit"},
-			want:  failed(2, "phpv: the number of arguments of \"phpv ini edit\" must be 0. Run phpv ini edit --help.\n"),
+			want:  failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ini edit\" must be 0", "Run phpv ini edit --help")),
 		},
 		{
 			name:  "not_a_version",
 			setup: withFake,
 			args:  []string{"ini", "edit", "--php", "8"},
-			want:  failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want:  failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name:  "version_not_installed",
 			setup: withFake,
 			args:  []string{"ini", "edit", "--php", "8.3"},
-			want:  failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want:  failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
 			name:  "no_editor_without_a_terminal",
 			setup: noEditor,
 			args:  []string{"ini", "edit"},
-			want: failed(1, "phpv: there is no text editor to open the layer in. "+
-				"Set EDITOR to a program that waits until you close the file, like code --wait. "+
-				"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes.\n"),
+			want:  failed(1, consoletest.ErrorBlock("There is no text editor to open the layer in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes")),
 		},
 		{
 			name:  "no_editor_with_yes",
 			setup: func(m machine) machine { return withTyped(noEditor(m), "y\n") },
 			args:  []string{"ini", "edit", "--yes"},
-			want: failed(1, "phpv: there is no text editor to open the layer in. "+
-				"Set EDITOR to a program that waits until you close the file, like code --wait. "+
-				"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes.\n"),
+			want:  failed(1, consoletest.ErrorBlock("There is no text editor to open the layer in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes")),
 		},
 		{
 			name:  "editor_that_does_not_exist",
 			setup: func(m machine) machine { return m.withEnv("EDITOR", "phpv-no-such-editor") },
 			args:  []string{"ini", "edit"},
-			want: failed(1, "phpv: the text editor phpv-no-such-editor did not start or ended with an error. "+
-				"Check the EDITOR environment variable, or unset it to use Notepad.\n"),
+			want:  failed(1, consoletest.ErrorBlock("The text editor phpv-no-such-editor did not start or ended with an error", "Check the EDITOR environment variable, or unset it to use Notepad")),
 		},
 		{
 			name:  "no_editor_in_spanish",
 			setup: func(m machine) machine { return noEditor(m.in("es")) },
 			args:  []string{"ini", "edit"},
-			want: failed(1, "phpv: no hay un editor de texto en el que abrir la capa. "+
-				"Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. "+
-				"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes.\n"),
+			want:  failed(1, consoletest.ErrorBlock("No hay un editor de texto en el que abrir la capa", "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. "+"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes")),
 		},
 	}
 
@@ -358,7 +396,7 @@ func TestIniEdit_EachErrorHasItsExitCodeAndText(t *testing.T) {
 	}
 
 	jsonArgs := []string{"ini", "edit", "--json"}
-	assertJSON(t, noEditor(newMachine(t, nil)), jsonArgs[:2], 1, errorJSON("no_editor", "there is no text editor to open the layer in",
+	assertJSON(t, noEditor(newMachine(t, nil)), jsonArgs[:2], 1, errorJSON("no_editor", "There is no text editor to open the layer in",
 		"Set EDITOR to a program that waits until you close the file, like code --wait. "+
 			"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"))
 }

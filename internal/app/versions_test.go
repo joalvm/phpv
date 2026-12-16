@@ -13,6 +13,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
@@ -390,11 +391,9 @@ func TestList_RemoteReportsAFailedDownload(t *testing.T) {
 	m.downloadsURL = phpbuildtest.NewServer(t).URL + "missing/"
 
 	remote := []string{"list", "--remote"}
-	assertOutput(t, remote, m.run(remote...), failed(1, "phpv: could not download "+m.downloadsURL+
-		". Check the internet connection, and the proxy in HTTPS_PROXY, then try again.\n"))
-	assertOutput(t, remote, m.in("es").run(remote...), failed(1, "phpv: no se pudo descargar "+m.downloadsURL+
-		". Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo.\n"))
-	assertJSON(t, m, remote, 1, errorJSON("download_failed", "could not download "+m.downloadsURL,
+	assertOutput(t, remote, m.run(remote...), failed(1, consoletest.ErrorBlock("Could not download "+m.downloadsURL, "Check the internet connection, and the proxy in HTTPS_PROXY, then try again")))
+	assertOutput(t, remote, m.in("es").run(remote...), failed(1, consoletest.ErrorBlock("No se pudo descargar "+m.downloadsURL, "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo")))
+	assertJSON(t, m, remote, 1, errorJSON("download_failed", "Could not download "+m.downloadsURL,
 		"Check the internet connection, and the proxy in HTTPS_PROXY, then try again"))
 }
 
@@ -404,9 +403,9 @@ func TestCurrent_PrintsTheActivePatchOrSuggestsUse(t *testing.T) {
 	m := newMachine(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
 	current := []string{"current"}
 
-	assertOutput(t, current, m.run(current...), failed(1, "phpv: no PHP version is active. Choose one with phpv use, like phpv use 8.5.\n"))
-	assertOutput(t, current, m.in("es").run(current...), failed(1, "phpv: ninguna versión de PHP está activa. Elige una con phpv use, como phpv use 8.5.\n"))
-	assertJSON(t, m, current, 1, errorJSON("no_active_version", "no PHP version is active",
+	assertOutput(t, current, m.run(current...), failed(1, consoletest.ErrorBlock("No PHP version is active", "Choose one with phpv use, like phpv use 8.5")))
+	assertOutput(t, current, m.in("es").run(current...), failed(1, consoletest.ErrorBlock("Ninguna versión de PHP está activa", "Elige una con phpv use, como phpv use 8.5")))
+	assertJSON(t, m, current, 1, errorJSON("no_active_version", "No PHP version is active",
 		"Choose one with phpv use, like phpv use 8.5"))
 
 	m.activate(t, "8.5")
@@ -483,8 +482,8 @@ func TestUse_RefusesAVersionThatIsNotInstalled(t *testing.T) {
 	m.activate(t, "8.4")
 
 	use := []string{"use", "8.6"}
-	assertOutput(t, use, m.run(use...), failed(1, "phpv: PHP 8.6 is not installed. Install it with phpv install 8.6.\n"))
-	assertOutput(t, use, m.in("es").run(use...), failed(1, "phpv: PHP 8.6 no está instalada. Instálala con phpv install 8.6.\n"))
+	assertOutput(t, use, m.run(use...), failed(1, consoletest.ErrorBlock("PHP 8.6 is not installed", "Install it with phpv install 8.6")))
+	assertOutput(t, use, m.in("es").run(use...), failed(1, consoletest.ErrorBlock("PHP 8.6 no está instalada", "Instálala con phpv install 8.6")))
 	assertJSON(t, m, use, 1, errorJSON("version_not_installed", "PHP 8.6 is not installed", "Install it with phpv install 8.6"))
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.4.16\n"))
 }
@@ -496,10 +495,8 @@ func TestUse_LeavesACurrentThatIsARealFolder(t *testing.T) {
 	writePHP(t, m.current(), "a PHP that phpv did not install")
 
 	use := []string{"use", "8.5"}
-	assertOutput(t, use, m.run(use...), failed(1, "phpv: "+m.current()+
-		" is a real folder, not the link that phpv switches. Move that folder out of the phpv folder, then run the command again.\n"))
-	assertOutput(t, use, m.in("es").run(use...), failed(1, "phpv: "+m.current()+
-		" es una carpeta real, no el enlace que phpv cambia. Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n"))
+	assertOutput(t, use, m.run(use...), failed(1, consoletest.ErrorBlock(consoletest.Piece(m.current())+" is a real folder, not the link that phpv switches", "Move that folder out of the phpv folder, then run the command again")))
+	assertOutput(t, use, m.in("es").run(use...), failed(1, consoletest.ErrorBlock(consoletest.Piece(m.current())+" es una carpeta real, no el enlace que phpv cambia", "Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando")))
 	assertJSON(t, m, use, 1, errorJSON("current_not_junction", m.current()+" is a real folder, not the link that phpv switches",
 		"Move that folder out of the phpv folder, then run the command again"))
 
@@ -519,17 +516,17 @@ func TestVersions_BadUsageExitsTwo(t *testing.T) {
 		code   string
 	}{
 		{args: []string{"use", "8.5.13"}, code: "version_invalid",
-			stderr: "phpv: \"8.5.13\" is not a minor version of PHP. Give a minor version, like 8.5.\n"},
+			stderr: consoletest.ErrorBlock("\"8.5.13\" is not a minor version of PHP", "Give a minor version, like 8.5")},
 		{args: []string{"use", "latest"}, code: "version_invalid",
-			stderr: "phpv: \"latest\" is not a minor version of PHP. Give a minor version, like 8.5.\n"},
+			stderr: consoletest.ErrorBlock("\"latest\" is not a minor version of PHP", "Give a minor version, like 8.5")},
 		{args: []string{"use"}, code: "usage",
-			stderr: "phpv: the number of arguments of \"phpv use\" must be 1. Run phpv use --help.\n"},
+			stderr: consoletest.ErrorBlock("The number of arguments of \"phpv use\" must be 1", "Run phpv use --help")},
 		{args: []string{"list", "8.5"}, code: "usage",
-			stderr: "phpv: the number of arguments of \"phpv list\" must be 0. Run phpv list --help.\n"},
+			stderr: consoletest.ErrorBlock("The number of arguments of \"phpv list\" must be 0", "Run phpv list --help")},
 		{args: []string{"current", "--remote"}, code: "usage",
-			stderr: "phpv: unknown flag \"--remote\". Run phpv current --help.\n"},
+			stderr: consoletest.ErrorBlock("Unknown flag \"--remote\"", "Run phpv current --help")},
 		{args: []string{"install", "8.5.13"}, code: "version_invalid",
-			stderr: "phpv: \"8.5.13\" is not a minor version of PHP. Give a minor version, like 8.5.\n"},
+			stderr: consoletest.ErrorBlock("\"8.5.13\" is not a minor version of PHP", "Give a minor version, like 8.5")},
 	}
 
 	for _, tc := range cases {
@@ -563,14 +560,14 @@ func TestVersions_WithoutAPhpvFolderSaysWhatToSet(t *testing.T) {
 	// Neither PHPV_HOME nor LOCALAPPDATA is set.
 	var nowhere machine
 
-	message := "neither PHPV_HOME nor LOCALAPPDATA is set"
+	message := "Neither PHPV_HOME nor LOCALAPPDATA is set"
 	hint := "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
-	spanishMessage := "ni PHPV_HOME ni LOCALAPPDATA están definidas"
+	spanishMessage := "Ni PHPV_HOME ni LOCALAPPDATA están definidas"
 	spanishHint := "Define PHPV_HOME con la carpeta donde phpv guarda sus versiones de PHP"
 
 	for _, args := range [][]string{{"list"}, {"list", "--remote"}, {"current"}, {"use", "8.5"}, {"install", "8.5"}} {
-		assertOutput(t, args, nowhere.run(args...), failed(1, "phpv: "+message+". "+hint+".\n"))
-		assertOutput(t, args, nowhere.in("es").run(args...), failed(1, "phpv: "+spanishMessage+". "+spanishHint+".\n"))
+		assertOutput(t, args, nowhere.run(args...), failed(1, consoletest.ErrorBlock(message, hint)))
+		assertOutput(t, args, nowhere.in("es").run(args...), failed(1, consoletest.ErrorBlock(spanishMessage, spanishHint)))
 		assertJSON(t, nowhere, args, 1, errorJSON("no_home", message, hint))
 	}
 }

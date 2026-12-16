@@ -32,7 +32,7 @@ composer_releases_invalid = "%s is not what getcomposer.org publishes for its re
 composer_releases_invalid_hint = "Try again later, and if it fails again, check that no proxy changes the downloads"
 
 # %s is the URL that phpv could not download.
-download_failed = "could not download %s"
+download_failed = "Could not download %s"
 download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
 
 # %s is the path of composer.phar, which a file already downloaded and
@@ -41,24 +41,24 @@ composer_in_use = "%s is in use, so the new file cannot take its place: Composer
 composer_in_use_hint = "Close Composer, then run the same command again"
 
 composer_not_installed = "Composer is not installed"
-composer_not_installed_hint = "Install it with phpv composer install"
+composer_not_installed_hint = "Install it with `phpv composer install`"
 
-no_active_version = "no PHP version is active"
-no_active_version_hint = "Choose one with phpv use, like phpv use 8.5"
+no_active_version = "No PHP version is active"
+no_active_version_hint = "Choose one with `phpv use`, like `phpv use 8.5`"
 
 # %s is the path of the php.exe of the active version.
 php_failed = "%s did not start"
-php_failed_hint = "Run it by hand to see what it prints, or install that version again with phpv install"
+php_failed_hint = "Run it by hand to see what it prints, or install that version again with `phpv install`"
 
 # %s is the folder where phpv looked for composer.json and composer.lock.
-composer_json_missing = "no composer.json or composer.lock in %s"
+composer_json_missing = "No composer.json or composer.lock in %s"
 composer_json_missing_hint = "Run the command in the folder of a PHP project"
 
 # %s is the file that is not valid JSON: composer.json or composer.lock.
 composer_json_invalid = "%s is not valid JSON"
-composer_json_invalid_hint = "Fix the file, or run composer validate to see what is wrong with it"
+composer_json_invalid_hint = "Fix the file, or run `composer validate` to see what is wrong with it"
 
 # %s is the path of the composer.exe that phpv could not replace, because
 # a Composer runs from it.
-launcher_in_use = "could not replace %s, because Composer is running"
-launcher_in_use_hint = "Close Composer and run phpv setup again"
+launcher_in_use = "Could not replace %s, because Composer is running"
+launcher_in_use_hint = "Close Composer and run `phpv setup` again"

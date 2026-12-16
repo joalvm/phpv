@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
 
@@ -221,8 +222,8 @@ type failureCase struct {
 
 	// fail makes the server fail a file of the latest release.
 	fail    func(release selfupdatetest.Release, server *selfupdatetest.Server)
-	english string
-	spanish string
+	english consoletest.Template
+	spanish consoletest.Template
 }
 
 // failureCases returns the failures of phpv self-update that depend on the
@@ -238,35 +239,35 @@ func failureCases(t *testing.T) []failureCase {
 	return []failureCase{
 		{
 			name: "not_a_release", current: "",
-			english: "this phpv is (devel), which is not a release, so it cannot tell which release is newer. Install phpv with the install script or with Scoop, then run phpv self-update.",
-			spanish: "este phpv es (devel), que no es una versión publicada, así que no puede saber cuál es más reciente. Instala phpv con el script de instalación o con Scoop y luego ejecuta phpv self-update.",
+			english: consoletest.Template{Message: "This phpv is (devel), which is not a release, so it cannot tell which release is newer", Hint: "Install phpv with the install script or with Scoop, then run phpv self-update"},
+			spanish: consoletest.Template{Message: "Este phpv es (devel), que no es una versión publicada, así que no puede saber cuál es más reciente", Hint: "Instala phpv con el script de instalación o con Scoop y luego ejecuta phpv self-update"},
 		},
 		{
 			name: "no_release_build", current: "v0.1.0", zips: map[string][]byte{other: zip},
-			english: "the latest release of phpv has no phpv.exe for " + arch + ". Try again later, or report the release in the repository of phpv.",
-			spanish: "la última versión de phpv no tiene phpv.exe para " + arch + ". Inténtalo más tarde, o avisa de la versión en el repositorio de phpv.",
+			english: consoletest.Template{Message: "The latest release of phpv has no phpv.exe for " + arch, Hint: "Try again later, or report the release in the repository of phpv"},
+			spanish: consoletest.Template{Message: "La última versión de phpv no tiene phpv.exe para " + arch, Hint: "Inténtalo más tarde, o avisa de la versión en el repositorio de phpv"},
 		},
 		{
 			name: "no_phpv_exe_in_the_zip", current: "v0.1.0",
 			zips:    map[string][]byte{arch: selfupdatetest.Zip(t, map[string]string{"LICENSE": "license"})},
-			english: "the latest release of phpv has no phpv.exe for " + arch + ". Try again later, or report the release in the repository of phpv.",
-			spanish: "la última versión de phpv no tiene phpv.exe para " + arch + ". Inténtalo más tarde, o avisa de la versión en el repositorio de phpv.",
+			english: consoletest.Template{Message: "The latest release of phpv has no phpv.exe for " + arch, Hint: "Try again later, or report the release in the repository of phpv"},
+			spanish: consoletest.Template{Message: "La última versión de phpv no tiene phpv.exe para " + arch, Hint: "Inténtalo más tarde, o avisa de la versión en el repositorio de phpv"},
 		},
 		{
 			name: "checksums_download_fails", current: "v0.1.0",
 			fail: func(_ selfupdatetest.Release, server *selfupdatetest.Server) {
 				server.Fail(selfupdatetest.LatestChecksumsPath, selfupdatetest.ServerError)
 			},
-			english: "could not download %s/latest/download/checksums.txt. Check the internet connection, and the proxy in HTTPS_PROXY, then try again.",
-			spanish: "no se pudo descargar %s/latest/download/checksums.txt. Comprueba la conexión a internet y el proxy en HTTPS_PROXY y vuelve a intentarlo.",
+			english: consoletest.Template{Message: "Could not download %s/latest/download/checksums.txt", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
+			spanish: consoletest.Template{Message: "No se pudo descargar %s/latest/download/checksums.txt", Hint: "Comprueba la conexión a internet y el proxy en HTTPS_PROXY y vuelve a intentarlo"},
 		},
 		{
 			name: "zip_does_not_match_its_checksum", current: "v0.1.0",
 			fail: func(release selfupdatetest.Release, server *selfupdatetest.Server) {
 				server.Fail(release.ZipPath(arch), selfupdatetest.WrongChecksum)
 			},
-			english: "%s/download/v0.1.1/phpv_0.1.1_windows_" + arch + ".zip does not match its SHA-256 checksum. Run the command again, and if it fails again, check that no proxy changes the downloads.",
-			spanish: "%s/download/v0.1.1/phpv_0.1.1_windows_" + arch + ".zip no coincide con su suma SHA-256. Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas.",
+			english: consoletest.Template{Message: "%s/download/v0.1.1/phpv_0.1.1_windows_" + arch + ".zip does not match its SHA-256 checksum", Hint: "Run the command again, and if it fails again, check that no proxy changes the downloads"},
+			spanish: consoletest.Template{Message: "%s/download/v0.1.1/phpv_0.1.1_windows_" + arch + ".zip no coincide con su suma SHA-256", Hint: "Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"},
 		},
 	}
 }
@@ -302,8 +303,8 @@ func assertFails(t *testing.T, m machine, exe string, tc failureCase) {
 
 	args := []string{"self-update"}
 
-	assertOutput(t, args, m.run(args...), failed(1, "phpv: "+strings.ReplaceAll(tc.english, "%s", m.releasesURL)+"\n"))
-	assertOutput(t, args, m.in("es").run(args...), failed(1, "phpv: "+strings.ReplaceAll(tc.spanish, "%s", m.releasesURL)+"\n"))
+	assertOutput(t, args, m.run(args...), failed(1, tc.english.Fill(m.releasesURL)))
+	assertOutput(t, args, m.in("es").run(args...), failed(1, tc.spanish.Fill(m.releasesURL)))
 
 	got := m.run("self-update", "--json")
 	if got.code != 1 || got.stderr != "" {
@@ -335,15 +336,15 @@ func TestSelfUpdate_NeedsNoArgumentAndTellsBadUsageWithExitCode2(t *testing.T) {
 	}{
 		{
 			name: "an_argument", args: []string{"self-update", "v0.1.1"},
-			message: `the number of arguments of "phpv self-update" must be 0`, hint: "Run phpv self-update --help",
+			message: `The number of arguments of "phpv self-update" must be 0`, hint: "Run phpv self-update --help",
 		},
 		{
 			name: "an_argument_in_spanish", env: spanish(), args: []string{"self-update", "v0.1.1"},
-			message: `el número de argumentos de "phpv self-update" debe ser 0`, hint: "Ejecuta phpv self-update --help",
+			message: `El número de argumentos de "phpv self-update" debe ser 0`, hint: "Ejecuta phpv self-update --help",
 		},
 		{
 			name: "an_unknown_flag", args: []string{"self-update", "--frobnicate"},
-			message: `unknown flag "--frobnicate"`, hint: "Run phpv self-update --help",
+			message: `Unknown flag "--frobnicate"`, hint: "Run phpv self-update --help",
 		},
 	}
 
@@ -356,7 +357,7 @@ func TestSelfUpdate_NeedsNoArgumentAndTellsBadUsageWithExitCode2(t *testing.T) {
 				m = m.withEnv(name, value)
 			}
 
-			assertOutput(t, tc.args, m.run(tc.args...), failed(2, "phpv: "+tc.message+". "+tc.hint+".\n"))
+			assertOutput(t, tc.args, m.run(tc.args...), failed(2, consoletest.ErrorBlock(tc.message, tc.hint)))
 			assertJSON(t, m, tc.args, 2, errorJSON("usage", tc.message, tc.hint))
 
 			if requests := server.Requests(); len(requests) != 0 {

@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/platform"
@@ -92,148 +93,122 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "version_not_installed",
 			err:  &NotInstalledError{Version: "8.3"},
 			code: "version_not_installed", exit: 1,
-			en: "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n",
-			es: "phpv: PHP 8.3 no está instalada. Instálala con phpv install 8.3.\n",
+			en: consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3"),
+			es: consoletest.ErrorBlock("PHP 8.3 no está instalada", "Instálala con phpv install 8.3"),
 		},
 		{
 			name: "name_invalid",
 			err:  &NameError{Name: "g d"},
 			code: "name_invalid", exit: 2,
-			en: "phpv: \"g d\" is not a valid name. A name takes only letters, digits, _, . and -.\n",
-			es: "phpv: \"g d\" no es un nombre válido. Un nombre solo admite letras, dígitos, _, . y -.\n",
+			en: consoletest.ErrorBlock("\"g d\" is not a valid name", "A name takes only letters, digits, _, . and -"),
+			es: consoletest.ErrorBlock("\"g d\" no es un nombre válido", "Un nombre solo admite letras, dígitos, _, . y -"),
 		},
 		{
 			name: "extension_unknown",
 			err:  &UnknownExtensionError{Name: "nosuch"},
 			code: "extension_unknown", exit: 1,
-			en: "phpv: no installed version has php_nosuch.dll. See the extensions that each version has with phpv ext list.\n",
-			es: "phpv: ninguna versión instalada tiene php_nosuch.dll. Consulta las extensiones de cada versión con phpv ext list.\n",
+			en: consoletest.ErrorBlock("No installed version has php_nosuch.dll", "See the extensions that each version has with phpv ext list"),
+			es: consoletest.ErrorBlock("Ninguna versión instalada tiene php_nosuch.dll", "Consulta las extensiones de cada versión con phpv ext list"),
 		},
 		{
 			name: "layer_invalid_with_a_key",
 			err:  &LayerError{Path: `C:\phpv\config\global.toml`, Key: "memory_limit", Err: ErrDoubleQuote},
 			code: "layer_invalid", exit: 1,
-			en: "phpv: the layer C:\\phpv\\config\\global.toml cannot be used at \"memory_limit\": a value cannot hold a double quote. " +
-				"Fix the layer, or move it away, then run the command again.\n",
-			es: "phpv: la capa C:\\phpv\\config\\global.toml no se puede usar en \"memory_limit\": un valor no puede tener comillas dobles. " +
-				"Corrige la capa, o muévela, y vuelve a ejecutar el comando.\n",
+			en: consoletest.ErrorBlock("The layer C:\\phpv\\config\\global.toml cannot be used at \"memory_limit\": a value cannot hold a double quote", "Fix the layer, or move it away, then run the command again"),
+			es: consoletest.ErrorBlock("La capa C:\\phpv\\config\\global.toml no se puede usar en \"memory_limit\": un valor no puede tener comillas dobles", "Corrige la capa, o muévela, y vuelve a ejecutar el comando"),
 		},
 		{
 			name: "layer_invalid_without_a_key",
 			err:  &LayerError{Path: `C:\phpv\config\8.5.toml`, Err: ErrSyntax},
 			code: "layer_invalid", exit: 1,
-			en: "phpv: the layer C:\\phpv\\config\\8.5.toml cannot be used: it is not valid TOML. " +
-				"Fix the layer, or move it away, then run the command again.\n",
-			es: "phpv: la capa C:\\phpv\\config\\8.5.toml no se puede usar: no es TOML válido. " +
-				"Corrige la capa, o muévela, y vuelve a ejecutar el comando.\n",
+			en: consoletest.ErrorBlock("The layer C:\\phpv\\config\\8.5.toml cannot be used: it is not valid TOML", "Fix the layer, or move it away, then run the command again"),
+			es: consoletest.ErrorBlock("La capa C:\\phpv\\config\\8.5.toml no se puede usar: no es TOML válido", "Corrige la capa, o muévela, y vuelve a ejecutar el comando"),
 		},
 		{
 			name: "php_startup_failed",
 			err:  &CheckError{Version: "8.5", Err: startup},
 			code: "php_startup_failed", exit: 1,
-			en: "phpv: PHP 8.5 does not start with its new php.ini: Warning: PHP Startup: broken. " +
-				"Fix what PHP names in the global layer or in the layer of PHP 8.5, then run the command again.\n",
-			es: "phpv: PHP 8.5 no arranca con su php.ini nuevo: Warning: PHP Startup: broken. " +
-				"Corrige lo que PHP indica en la capa global o en la capa de PHP 8.5 y vuelve a ejecutar el comando.\n",
+			// The line of PHP is one piece: when it does not fit, it goes whole to the next line.
+			en: "\n  ERROR  PHP 8.5 does not start with its new php.ini:\n         Warning: PHP Startup: broken.\n\n" +
+				"  → Fix what PHP names in the global layer or in the layer of PHP 8.5, then run\n    the command again\n",
+			es: consoletest.ErrorBlock("PHP 8.5 no arranca con su php.ini nuevo: Warning: PHP Startup: broken", "Corrige lo que PHP indica en la capa global o en la capa de PHP 8.5 y vuelve a ejecutar el comando"),
 		},
 		{
 			name: "missing_dll",
 			err:  &MissingDLLError{Version: "8.5", Extension: "opcache"},
 			code: "missing_dll", exit: 1,
-			en: "phpv: PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on. " +
-				"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer.\n",
-			es: "phpv: PHP 8.5 no tiene php_opcache.dll, así que su capa no puede activar esa extensión. " +
-				"Elige una versión que tenga php_opcache.dll, o ejecuta phpv ext reset opcache --php 8.5 para dejarla fuera de esa capa.\n",
+			en: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer"),
+			es: consoletest.ErrorBlock("PHP 8.5 no tiene php_opcache.dll, así que su capa no puede activar esa extensión", "Elige una versión que tenga php_opcache.dll, o ejecuta phpv ext reset opcache --php 8.5 para dejarla fuera de esa capa"),
 		},
 		{
 			name: "php_ini_edited",
 			err:  &EditedError{Files: []EditedFile{{Version: "8.4", Path: "8.4/php.ini"}, {Version: "8.5", Path: "8.5/php.ini"}}},
 			code: "php_ini_edited", exit: 1,
-			en: "phpv: someone edited the php.ini of PHP 8.4, 8.5 by hand. " +
-				"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n",
-			es: "phpv: alguien editó a mano el php.ini de PHP 8.4, 8.5. " +
-				"Conserva las ediciones con phpv ini import, o vuelve a ejecutar el comando con --force para sobrescribirlas.\n",
+			en: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4, 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them"),
+			es: consoletest.ErrorBlock("Alguien editó a mano el php.ini de PHP 8.4, 8.5", "Conserva las ediciones con phpv ini import, o vuelve a ejecutar el comando con --force para sobrescribirlas"),
 		},
 		{
 			name: "php_ini_not_renamed",
 			err:  &RenameError{Versions: []string{"8.4", "8.5"}, Err: errors.New("access denied")},
 			code: "php_ini_not_renamed", exit: 1,
-			en: "phpv: the php.ini of PHP 8.4, 8.5 could not be replaced, so it keeps its old content. " +
-				"The layer already holds the change. Close the programs that use that PHP, then run the same command again to write the php.ini.\n",
-			es: "phpv: el php.ini de PHP 8.4, 8.5 no se pudo reemplazar, así que conserva su contenido anterior. " +
-				"La capa ya tiene el cambio. Cierra los programas que usan ese PHP y ejecuta el mismo comando de nuevo para escribir el php.ini.\n",
+			en: consoletest.ErrorBlock("The php.ini of PHP 8.4, 8.5 could not be replaced, so it keeps its old content", "The layer already holds the change. Close the programs that use that PHP, then run the same command again to write the php.ini"),
+			es: consoletest.ErrorBlock("El php.ini de PHP 8.4, 8.5 no se pudo reemplazar, así que conserva su contenido anterior", "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y ejecuta el mismo comando de nuevo para escribir el php.ini"),
 		},
 		{
 			name: "value_invalid",
 			err:  &ValueError{Directive: "error_log", Err: ErrDoubleQuote},
 			code: "value_invalid", exit: 2,
-			en: "phpv: the value of error_log cannot be used: a value cannot hold a double quote. " +
-				"Give the value on one line, without a double quote.\n",
-			es: "phpv: el valor de error_log no se puede usar: un valor no puede tener comillas dobles. " +
-				"Da el valor en una sola línea, sin comillas dobles.\n",
+			en: consoletest.ErrorBlock("The value of error_log cannot be used: a value cannot hold a double quote", "Give the value on one line, without a double quote"),
+			es: consoletest.ErrorBlock("El valor de error_log no se puede usar: un valor no puede tener comillas dobles", "Da el valor en una sola línea, sin comillas dobles"),
 		},
 		{
 			name: "extension_dir_reserved",
 			err:  &ReservedError{Directive: "extension_dir"},
 			code: "extension_dir_reserved", exit: 1,
-			en: "phpv: extension_dir is set by phpv itself, so no layer can change it. " +
-				"Each version loads its extensions from the ext folder beside its php.exe.\n",
-			es: "phpv: phpv fija extension_dir por su cuenta, así que ninguna capa puede cambiarla. " +
-				"Cada versión carga sus extensiones de la carpeta ext junto a su php.exe.\n",
+			en: consoletest.ErrorBlock("extension_dir is set by phpv itself, so no layer can change it", "Each version loads its extensions from the ext folder beside its php.exe"),
+			es: consoletest.ErrorBlock("phpv fija extension_dir por su cuenta, así que ninguna capa puede cambiarla", "Cada versión carga sus extensiones de la carpeta ext junto a su php.exe"),
 		},
 		{
 			name: "extension_directive",
 			err:  &ExtensionDirectiveError{Directive: "zend_extension"},
 			code: "extension_directive", exit: 1,
-			en: "phpv: zend_extension loads an extension, so it is no setting of a layer. " +
-				"Turn the extension on with phpv ext enable and its name, like phpv ext enable gd or phpv ext enable xdebug.\n",
-			es: "phpv: zend_extension carga una extensión, así que no es un ajuste de una capa. " +
-				"Activa la extensión con phpv ext enable y su nombre, como phpv ext enable gd o phpv ext enable xdebug.\n",
+			en: consoletest.ErrorBlock("zend_extension loads an extension, so it is no setting of a layer", "Turn the extension on with phpv ext enable and its name, like phpv ext enable gd or phpv ext enable xdebug"),
+			es: consoletest.ErrorBlock("zend_extension carga una extensión, así que no es un ajuste de una capa", "Activa la extensión con phpv ext enable y su nombre, como phpv ext enable gd o phpv ext enable xdebug"),
 		},
 		{
 			name: "no_active_version",
 			err:  &NoActiveVersionError{},
 			code: "no_active_version", exit: 1,
-			en: "phpv: no PHP version is active. Choose one with phpv use, like phpv use 8.5, or name a version with --php.\n",
-			es: "phpv: ninguna versión de PHP está activa. Elige una con phpv use, como phpv use 8.5, o indica una versión con --php.\n",
+			en: consoletest.ErrorBlock("No PHP version is active", "Choose one with phpv use, like phpv use 8.5, or name a version with --php"),
+			es: consoletest.ErrorBlock("Ninguna versión de PHP está activa", "Elige una con phpv use, como phpv use 8.5, o indica una versión con --php"),
 		},
 		{
 			name: "directive_unknown",
 			err:  &UnknownDirectiveError{Directive: "nosuch.directive", Version: "8.5"},
 			code: "directive_unknown", exit: 1,
-			en: "phpv: no layer sets nosuch.directive and PHP 8.5 does not know it. " +
-				"Check the spelling, or turn on the extension that adds the directive.\n",
-			es: "phpv: ninguna capa fija nosuch.directive y PHP 8.5 no la conoce. " +
-				"Revisa la ortografía, o activa la extensión que añade la directiva.\n",
+			en: consoletest.ErrorBlock("No layer sets nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive"),
+			es: consoletest.ErrorBlock("Ninguna capa fija nosuch.directive y PHP 8.5 no la conoce", "Revisa la ortografía, o activa la extensión que añade la directiva"),
 		},
 		{
 			name: "php_failed",
 			err:  &PHPError{Version: "8.5", Err: errors.New("exec format error")},
 			code: "php_failed", exit: 1,
-			en: "phpv: PHP 8.5 did not run to read its modules and settings. " +
-				"Run the php.exe of that version by hand to see what it prints, or install the version again.\n",
-			es: "phpv: PHP 8.5 no se ejecutó para leer sus módulos y ajustes. " +
-				"Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo.\n",
+			en: consoletest.ErrorBlock("PHP 8.5 did not run to read its modules and settings", "Run the php.exe of that version by hand to see what it prints, or install the version again"),
+			es: consoletest.ErrorBlock("PHP 8.5 no se ejecutó para leer sus módulos y ajustes", "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión de nuevo"),
 		},
 		{
 			name: "no_editor",
 			err:  platform.ErrNoEditor,
 			code: "no_editor", exit: 1,
-			en: "phpv: there is no text editor to open the layer in. " +
-				"Set EDITOR to a program that waits until you close the file, like code --wait. " +
-				"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes.\n",
-			es: "phpv: no hay un editor de texto en el que abrir la capa. " +
-				"Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. " +
-				"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes.\n",
+			en: consoletest.ErrorBlock("There is no text editor to open the layer in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"),
+			es: consoletest.ErrorBlock("No hay un editor de texto en el que abrir la capa", "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. "+"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes"),
 		},
 		{
 			name: "editor_failed",
 			err:  &platform.EditorError{Program: "code", Err: errors.New("exit status 1")},
 			code: "editor_failed", exit: 1,
-			en: "phpv: the text editor code did not start or ended with an error. " +
-				"Check the EDITOR environment variable, or unset it to use Notepad.\n",
-			es: "phpv: el editor de texto code no se inició o terminó con un error. " +
-				"Revisa la variable de entorno EDITOR, o quítala para usar el Bloc de notas.\n",
+			en: consoletest.ErrorBlock("The text editor code did not start or ended with an error", "Check the EDITOR environment variable, or unset it to use Notepad"),
+			es: consoletest.ErrorBlock("El editor de texto code no se inició o terminó con un error", "Revisa la variable de entorno EDITOR, o quítala para usar el Bloc de notas"),
 		},
 	}
 
@@ -291,10 +266,14 @@ func TestErrorTable_NamesTheRuleOfEverySentinelInTheUsersLanguage(t *testing.T) 
 
 			err := &LayerError{Path: "global.toml", Key: "gd", Err: tc.rule}
 
-			for lang, want := range map[i18n.Lang]string{"en": tc.en, "es": tc.es} {
-				got := reportError(t, lang, false, err)
-				if !strings.Contains(got.stderr, `"gd": `+want+". ") {
-					t.Errorf("Report(a layer that breaks %v) in %s = %q, want it to end its message with %q", tc.rule, lang, got.stderr, want)
+			wants := map[i18n.Lang]string{
+				"en": consoletest.ErrorBlock(`The layer global.toml cannot be used at "gd": `+tc.en, "Fix the layer, or move it away, then run the command again"),
+				"es": consoletest.ErrorBlock(`La capa global.toml no se puede usar en "gd": `+tc.es, "Corrige la capa, o muévela, y vuelve a ejecutar el comando"),
+			}
+
+			for lang, want := range wants {
+				if got := reportError(t, lang, false, err); got.stderr != want {
+					t.Errorf("Report(a layer that breaks %v) in %s = %q, want %q", tc.rule, lang, got.stderr, want)
 				}
 			}
 		})

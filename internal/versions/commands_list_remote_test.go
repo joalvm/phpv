@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -176,9 +177,10 @@ func TestCommands_ListRemoteShowsWhyTheSupportCannotBeReadWithVerbose(t *testing
 
 	got := runCommand(t, i18n.English, remoteService(t, nil, sourcesOf(server)), "list", "--remote", "--verbose")
 
-	wantTrace := "phpv: read the support of each PHP version from \"" + server.BranchesURL() + "\""
+	wantTrace := consoletest.Detail("read the support of each PHP version from \"" + server.BranchesURL() + "\": get " +
+		server.BranchesURL() + ": status 500")
 	if got.code != 0 || strings.Count(got.stderr, "Could not read from php.net") != 1 || !strings.Contains(got.stderr, wantTrace) {
-		t.Errorf("phpv list --remote --verbose = exit %d, stderr %q, want exit 0, the warning once and a line that starts %q", got.code, got.stderr, wantTrace)
+		t.Errorf("phpv list --remote --verbose = exit %d, stderr %q, want exit 0, the warning once and the detail %q", got.code, got.stderr, wantTrace)
 	}
 }
 

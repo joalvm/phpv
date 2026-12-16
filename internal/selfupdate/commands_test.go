@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/i18n"
 )
@@ -63,7 +64,7 @@ func TestCommands_AnArgumentIsABadUsage(t *testing.T) {
 	service := func() (*Service, error) { return nil, errors.New("must not build the service") }
 
 	got := runCommand(t, i18n.English, service, "self-update", "v0.1.1")
-	if got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: ") {
+	if got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, "\n  ERROR  ") {
 		t.Errorf("phpv self-update v0.1.1 = %+v, want exit 2, nothing on stdout and a message on stderr", got)
 	}
 }
@@ -109,23 +110,23 @@ func TestErrorTable_MapsEachErrorToItsCodeAndTexts(t *testing.T) {
 	}{
 		{
 			name: "not_a_release", err: &notAReleaseError{version: "(devel)"}, code: "not_a_release",
-			want: "phpv: this phpv is (devel), which is not a release, so it cannot tell which release is newer. Install phpv with the install script or with Scoop, then run phpv self-update.\n",
+			want: consoletest.ErrorBlock("This phpv is (devel), which is not a release, so it cannot tell which release is newer", "Install phpv with the install script or with Scoop, then run phpv self-update"),
 		},
 		{
 			name: "no_release_build", err: &noReleaseBuildError{arch: "arm64"}, code: "no_release_build",
-			want: "phpv: the latest release of phpv has no phpv.exe for arm64. Try again later, or report the release in the repository of phpv.\n",
+			want: consoletest.ErrorBlock("The latest release of phpv has no phpv.exe for arm64", "Try again later, or report the release in the repository of phpv"),
 		},
 		{
 			name: "phpv_in_use", err: &inUseError{path: `C:\phpv\phpv.exe.old`, err: errors.New("access denied")}, code: "phpv_in_use",
-			want: `phpv: C:\phpv\phpv.exe.old is still in use by a phpv that an earlier update left running. Close that phpv, then run phpv self-update again.` + "\n",
+			want: consoletest.ErrorBlock(`C:\phpv\phpv.exe.old is still in use by a phpv that an earlier update left running`, "Close that phpv, then run phpv self-update again"),
 		},
 		{
 			name: "download_failed", err: &downloadError{url: status.URL, err: status}, code: "download_failed",
-			want: "phpv: could not download https://example.test/checksums.txt. Check the internet connection, and the proxy in HTTPS_PROXY, then try again.\n",
+			want: consoletest.ErrorBlock("Could not download https://example.test/checksums.txt", "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"),
 		},
 		{
 			name: "a_wrapped_error", err: fmt.Errorf("update: %w", &noReleaseBuildError{arch: "arm64"}), code: "no_release_build",
-			want: "phpv: the latest release of phpv has no phpv.exe for arm64. Try again later, or report the release in the repository of phpv.\n",
+			want: consoletest.ErrorBlock("The latest release of phpv has no phpv.exe for arm64", "Try again later, or report the release in the repository of phpv"),
 		},
 	}
 

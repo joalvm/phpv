@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // listMachine returns extMachine with gd on in the global layer and off in
@@ -150,9 +152,9 @@ func TestExtList_PaintsEachCellInItsTone(t *testing.T) {
 		"\x1b[1mextension\x1b[0m",
 		"\x1b[1m8.5\x1b[0m",
 		"\x1b[32mon\x1b[0m",
-		"\x1b[31moff\x1b[0m",
+		"\x1b[91moff\x1b[0m",
 		"\x1b[33mmissing\x1b[0m",
-		"\x1b[2m·\x1b[0m",
+		"\x1b[90m·\x1b[0m",
 	} {
 		if !strings.Contains(got.stdout, want) {
 			t.Errorf("phpv ext list with color = %q, want it to hold %q", got.stdout, want)
@@ -173,17 +175,17 @@ func TestExtList_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "an_argument",
 			args: []string{"ext", "list", "gd"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ext list\" must be 0. Run phpv ext list --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ext list\" must be 0", "Run phpv ext list --help")),
 		},
 		{
 			name: "not_a_version",
 			args: []string{"ext", "list", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "version_not_installed",
 			args: []string{"ext", "list", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 	}
 

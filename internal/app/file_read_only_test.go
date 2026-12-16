@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -38,7 +39,7 @@ func assertReadOnly(t *testing.T, m machine, args []string, path string) {
 	before := m.files(t)
 	message := path + " is read-only"
 
-	assertOutput(t, args, m.run(args...), failed(1, "phpv: "+message+". "+readOnlyHint+".\n"))
+	assertOutput(t, args, m.run(args...), failed(1, consoletest.ErrorBlock(consoletest.Piece(path)+" is read-only", readOnlyHint)))
 	assertJSON(t, m, args, 1, errorJSON("file_read_only", message, readOnlyHint))
 
 	if after := m.files(t); after != before {
@@ -76,8 +77,7 @@ func TestExt_AReadOnlyFileIsReportedInSpanishToo(t *testing.T) {
 	platformtest.ReadOnly(t, layer)
 
 	enable := []string{"ext", "disable", "gd"}
-	assertOutput(t, enable, m.in("es").run(enable...), failed(1, "phpv: "+layer+" es de solo lectura. "+
-		"Quita el atributo de solo lectura de ese archivo y vuelve a ejecutar el comando.\n"))
+	assertOutput(t, enable, m.in("es").run(enable...), failed(1, consoletest.ErrorBlock(consoletest.Piece(layer)+" es de solo lectura", "Quita el atributo de solo lectura de ese archivo y vuelve a ejecutar el comando")))
 }
 
 func TestExt_ANamedHandEditComesBeforeAReadOnlyPHPIni(t *testing.T) {
@@ -94,8 +94,7 @@ func TestExt_ANamedHandEditComesBeforeAReadOnlyPHPIni(t *testing.T) {
 	platformtest.ReadOnly(t, ini)
 
 	enable := []string{"ext", "disable", "gd"}
-	assertOutput(t, enable, m.run(enable...), failed(1, "phpv: someone edited the php.ini of PHP 8.5 by hand. "+
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
+	assertOutput(t, enable, m.run(enable...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
 
 	assertReadOnly(t, m, append(enable, "--force"), ini)
 }

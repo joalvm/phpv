@@ -99,7 +99,7 @@ func TestInstall_ComposerThatCannotBeInstalledOnlyWarns(t *testing.T) {
 	assertOutput(t, install, m.run(install...), run{
 		stdout: "Installed PHP 8.5.13 in " + m.version("8.5") + ".\nPHP 8.5 is the active version now.\n",
 		stderr: phpLines + composerQuestion +
-			"phpv: could not download " + server.URL + "/versions.\n" +
+			"\n  ERROR  Could not download " + server.URL + "/versions.\n" +
 			"phpv left Composer as it was. Run phpv composer install to try again.\n",
 	})
 }

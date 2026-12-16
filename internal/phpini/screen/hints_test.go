@@ -79,7 +79,7 @@ func hintCases() []hintCase {
 		{
 			"hint_retry",
 			errors.New("disk on fire"),
-			[]string{"something went wrong that phpv did not expect", "Press ctrl+s to try again", "Error chain: disk on fire"},
+			[]string{"Something went wrong that phpv did not expect", "Press ctrl+s to try again", "Error chain: disk on fire"},
 			[]string{"Pulsa ctrl+s para intentarlo otra vez", "Cadena de errores: disk on fire"},
 		},
 	}

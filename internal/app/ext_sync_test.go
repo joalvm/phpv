@@ -1,12 +1,12 @@
 package app_test
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
@@ -124,9 +124,8 @@ func TestExtSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
 	}
 
 	dryRun := []string{"ext", "sync", "--dry-run"}
-	assertOutput(t, dryRun, m.run(dryRun...), failed(1, "phpv: someone edited the php.ini of PHP 8.4 by hand. "+
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
-	assertJSON(t, m, dryRun, 1, errorJSON("php_ini_edited", "someone edited the php.ini of PHP 8.4 by hand",
+	assertOutput(t, dryRun, m.run(dryRun...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
+	assertJSON(t, m, dryRun, 1, errorJSON("php_ini_edited", "Someone edited the php.ini of PHP 8.4 by hand",
 		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
 
 	forced := []string{"ext", "sync", "--dry-run", "--force"}
@@ -298,39 +297,37 @@ func TestExtSync_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			name:    "no_project",
 			machine: empty,
 			args:    []string{"ext", "sync"},
-			want: failed(1, fmt.Sprintf("phpv: no composer.json or composer.lock in %s. "+
-				"Run the command in the folder of a PHP project.\n", empty.project)),
+			want:    failed(1, consoletest.ErrorBlock("No composer.json or composer.lock in "+empty.project, "Run the command in the folder of a PHP project")),
 		},
 		{
 			name:    "invalid_json",
 			machine: notJSON,
 			args:    []string{"ext", "sync"},
-			want: failed(1, "phpv: composer.lock is not valid JSON. "+
-				"Fix the file, or run composer validate to see what is wrong with it.\n"),
+			want:    failed(1, consoletest.ErrorBlock("composer.lock is not valid JSON", "Fix the file, or run composer validate to see what is wrong with it")),
 		},
 		{
 			name:    "no_version_installed",
 			machine: noVersion,
 			args:    []string{"ext", "sync"},
-			want:    failed(1, "phpv: no PHP version is installed. Install one with phpv install, like phpv install 8.5.\n"),
+			want:    failed(1, consoletest.ErrorBlock("No PHP version is installed", "Install one with phpv install, like phpv install 8.5")),
 		},
 		{
 			name:    "version_not_installed",
 			machine: installed,
 			args:    []string{"ext", "sync", "--php", "8.3"},
-			want:    failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want:    failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
 			name:    "an_argument",
 			machine: empty,
 			args:    []string{"ext", "sync", "gd"},
-			want:    failed(2, "phpv: the number of arguments of \"phpv ext sync\" must be 0. Run phpv ext sync --help.\n"),
+			want:    failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ext sync\" must be 0", "Run phpv ext sync --help")),
 		},
 		{
 			name:    "unknown_flag",
 			machine: empty,
 			args:    []string{"ext", "sync", "--nope"},
-			want:    failed(2, "phpv: unknown flag \"--nope\". Run phpv ext sync --help.\n"),
+			want:    failed(2, consoletest.ErrorBlock("Unknown flag \"--nope\"", "Run phpv ext sync --help")),
 		},
 	}
 
