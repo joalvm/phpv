@@ -238,8 +238,8 @@ func Run(deps Deps) int {
 
 	root := newRoot(translator, out, deps)
 	root.SetArgs(args)
-	root.SetOut(deps.Stdout)
-	root.SetErr(deps.Stderr)
+	root.SetOut(platform.UntilUnread(deps.Stdout))
+	root.SetErr(platform.UntilUnread(deps.Stderr))
 
 	return out.Report(root.Execute(), errorTable())
 }
@@ -372,9 +372,15 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 // newConsole returns the console of one run: the streams of deps, and the
 // global flags, which cobra has not parsed yet.
 func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *console.Console {
+	// A box draws on the terminal of stderr itself, not on a writer over it.
+	errOut := deps.Stderr
+	if !deps.StderrIsTerminal {
+		errOut = platform.UntilUnread(deps.Stderr)
+	}
+
 	return console.New(console.Options{
-		Stdout:           deps.Stdout,
-		Stderr:           deps.Stderr,
+		Stdout:           platform.UntilUnread(deps.Stdout),
+		Stderr:           errOut,
 		Stdin:            deps.Stdin,
 		StdinIsTerminal:  deps.StdinIsTerminal,
 		StderrIsTerminal: deps.StderrIsTerminal,
