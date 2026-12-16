@@ -2,6 +2,7 @@ package phpini
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -31,7 +32,7 @@ func TestImport_StopsWhenALayerCannotBeWritten(t *testing.T) {
 	// A Service that waits the two seconds of production finds the layer free
 	// after the trap's delay and writes it, which is the failure.
 	release := platformtest.HoldOpen(t, layer)
-	disarm := platformtest.TrapLongWait(release)
+	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(layer), release)
 
 	result, err := s.Import(t.Context(), ImportRequest{})
 
