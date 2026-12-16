@@ -385,11 +385,11 @@ func TestModel_RowsInSight(t *testing.T) {
 	}{
 		{name: "height_not_known_yet", rows: 30, height: 0, want: 12},
 		{name: "a_tall_terminal", rows: 30, height: 50, want: 12},
-		{name: "just_enough_for_twelve", rows: 30, height: 17, want: 12},
-		{name: "one_row_short_of_twelve", rows: 30, height: 16, want: 11},
-		{name: "the_header_takes_a_line", rows: 30, header: true, height: 17, want: 11},
-		{name: "a_short_terminal", rows: 30, height: 9, want: 4},
-		{name: "one_row_at_least", rows: 30, height: 6, want: 1},
+		{name: "just_enough_for_twelve", rows: 30, height: 18, want: 12},
+		{name: "one_row_short_of_twelve", rows: 30, height: 17, want: 11},
+		{name: "the_header_takes_a_line", rows: 30, header: true, height: 18, want: 11},
+		{name: "a_short_terminal", rows: 30, height: 10, want: 4},
+		{name: "one_row_at_least", rows: 30, height: 7, want: 1},
 		{name: "one_row_at_least_in_a_tiny_terminal", rows: 30, height: 2, want: 1},
 		{name: "fewer_rows_than_the_room", rows: 4, height: 50, want: 4},
 		{name: "one_row", rows: 1, height: 50, want: 1},
@@ -443,11 +443,11 @@ func TestModel_TheCursorStaysInSight(t *testing.T) {
 		t.Errorf("at the last of 30 rows the box starts at row %d, want 18", m.first)
 	}
 
-	m.Update(tea.WindowSizeMsg{Width: 79, Height: 9})
+	m.Update(tea.WindowSizeMsg{Width: 79, Height: 10})
 	inSight("a terminal that gets shorter")
 
 	if m.visible() != 4 || m.first != 26 {
-		t.Errorf("in 9 lines the box shows %d rows from row %d, want 4 from row 26", m.visible(), m.first)
+		t.Errorf("in 10 lines the box shows %d rows from row %d, want 4 from row 26", m.visible(), m.first)
 	}
 
 	for range 29 {

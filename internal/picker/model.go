@@ -195,12 +195,13 @@ func (m *model) state() State {
 }
 
 // visible returns how many rows the box shows: all it has, up to 12, and
-// fewer when the terminal is too short for them and the lines around them.
-// It shows one row at least.
+// fewer when the terminal is too short for them, the lines around them and
+// one line of what is above the box, which never takes the whole terminal. It
+// shows one row at least.
 func (m *model) visible() int {
 	fits := maxRows
 	if m.height > 0 {
-		fits = min(maxRows, m.height-m.around())
+		fits = min(maxRows, m.height-m.around()-1)
 	}
 
 	return max(1, min(len(m.opts.Rows), fits))

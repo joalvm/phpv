@@ -3,7 +3,6 @@
  │   ● PHP 8.29    8.29.11    the one it sets          ACTIVE                 │
  │   ○ PHP 8.28    8.28.12                             installed              │
  │   ○ PHP 8.27    8.27.13                             installed              │
- │   ○ PHP 8.26    8.26.14                             installed              │
  └──────────────────────────────────────────────────── 4 versions meet ^8.3 ──┘
 
 

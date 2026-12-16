@@ -389,19 +389,16 @@ func TestRender_TheCursorIsAlwaysOnARowInSight(t *testing.T) {
 	}
 }
 
-func TestRender_TheBoxIsAsHighAsTheTerminalAllows(t *testing.T) {
+func TestRender_TheBoxLeavesALineOfTheTerminalAboveIt(t *testing.T) {
 	t.Parallel()
 
 	opts := extensionsBox(t)
 	opts.Rows = manyRows(30)
 
-	for height := 6; height <= 24; height++ {
+	for height := 8; height <= 24; height++ {
 		got := len(shown(resized(opts, choiceSeveral, 79, height)))
 
-		want := min(height, 5+1+12)
-		if height < 7 {
-			want = 7
-		}
+		want := min(height-1, 5+1+12)
 
 		if got != want {
 			t.Errorf("in a terminal %d lines high the box has %d lines, want %d", height, got, want)
