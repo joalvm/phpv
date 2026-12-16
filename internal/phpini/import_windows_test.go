@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestImport_StopsWhenALayerCannotBeWritten(t *testing.T) {
@@ -26,9 +28,15 @@ func TestImport_StopsWhenALayerCannotBeWritten(t *testing.T) {
 
 	// Windows refuses to replace a file that a program holds open without
 	// delete sharing.
-	holdOpen(t, layer)
+	// A Service that waits the two seconds of production finds the layer free
+	// after the trap's delay and writes it, which is the failure.
+	release := holdOpen(t, layer)
+	disarm := platformtest.TrapLongWait(release)
 
 	result, err := s.Import(t.Context(), ImportRequest{})
+
+	disarm()
+
 	if err == nil {
 		t.Fatalf("Import(everything) = %+v, want the error of the layer", result)
 	}

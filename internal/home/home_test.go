@@ -11,6 +11,10 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
+// testBusyWait is how long a test gives a file that another handle holds:
+// milliseconds, where production waits 2 seconds.
+const testBusyWait = 50 * time.Millisecond
+
 func TestResolve_ChoosesTheRoot(t *testing.T) {
 	t.Parallel()
 

@@ -135,32 +135,13 @@ func TestRenameWithin_DoesNotWaitOnAnotherError(t *testing.T) {
 	}
 }
 
-func TestRename_RenamesAFreeFile(t *testing.T) {
+func TestRenameWithin_RenamesAFreeFile(t *testing.T) {
 	t.Parallel()
 
 	_, exe := newBuild(t)
 
-	if err := Rename(exe, exe+"-renamed"); err != nil {
-		t.Fatalf("Rename(%s) error = %v", exe, err)
-	}
-
-	if _, err := os.Stat(exe + "-renamed"); err != nil {
-		t.Errorf("stat the renamed file: %v", err)
-	}
-}
-
-func TestRename_WaitsForAHeldFileToBeReleased(t *testing.T) {
-	t.Parallel()
-
-	_, exe := newBuild(t)
-	release := holdWithoutDeleteSharing(t, exe)
-
-	// Rename waits BusyWait, two seconds, so a handle that closes after
-	// 50 ms lets it finish long before.
-	time.AfterFunc(50*time.Millisecond, release)
-
-	if err := Rename(exe, exe+"-renamed"); err != nil {
-		t.Fatalf("Rename(%s) while the handle closes error = %v", exe, err)
+	if err := RenameWithin(exe, exe+"-renamed", BusyWait); err != nil {
+		t.Fatalf("RenameWithin(%s) error = %v", exe, err)
 	}
 
 	if _, err := os.Stat(exe + "-renamed"); err != nil {

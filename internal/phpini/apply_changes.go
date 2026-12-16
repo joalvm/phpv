@@ -66,7 +66,7 @@ func (s *Service) regenerate(ctx context.Context, versions []build, edited edite
 		}
 	}
 
-	if err := edited.write(); err != nil {
+	if err := edited.write(s.home); err != nil {
 		return ApplyResult{}, errors.Join(err, removeStaged(staged))
 	}
 
@@ -218,19 +218,19 @@ func (e editedLayers) read(path string) (Layer, error) {
 
 // write writes the text of l as its layer file in one step, unless the
 // edits left the text as it was.
-func (l editedLayer) write() error {
+func (l editedLayer) write(h home.Home) error {
 	if !l.changed() {
 		return nil
 	}
 
-	return writeLayerText(l.path, l.text)
+	return writeLayerText(h, l.path, l.text)
 }
 
 // write writes each layer that the edits changed, one after the other. It
 // stops at the first that fails.
-func (e editedLayers) write() error {
+func (e editedLayers) write(h home.Home) error {
 	for _, layer := range e {
-		if err := layer.write(); err != nil {
+		if err := layer.write(h); err != nil {
 			return err
 		}
 	}

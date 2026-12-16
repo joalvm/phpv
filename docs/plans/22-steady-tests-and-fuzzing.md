@@ -66,7 +66,7 @@ No task adds a Go module.
 
 ## Tasks
 
-### [ ] Task 1: every wait of a test is the one the test sets
+### [x] Task 1: every wait of a test is the one the test sets
 
 **Goal:** no test waits the 2 seconds of a busy rename or the 10 seconds of the lock, and two installs at once pass under load.
 

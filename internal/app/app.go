@@ -79,10 +79,13 @@ type Deps struct {
 	// means os.Environ.
 	Environ func() []string
 
-	// LockWait is how long ext, ini and config wait for another phpv to
+	// LockWait is how long install, update, use, uninstall, composer
+	// install, composer update, ext, ini and config wait for another phpv to
 	// release the lock of the phpv folder; zero is the wait that the home
-	// package defaults to. cmd/phpv leaves it zero; a test sets it in
-	// milliseconds, so a lock held by another phpv does not cost seconds.
+	// package defaults to, 10 seconds. cmd/phpv leaves it zero; a test sets
+	// it in milliseconds, so a lock held by another phpv does not cost
+	// seconds, or to minutes, so two runs that wait for each other do not
+	// give up.
 	LockWait time.Duration
 
 	// BusyWait is how long a rename waits for a file that another program
@@ -270,7 +273,7 @@ func composerService(deps Deps, out *console.Console) func() (*composer.Service,
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
+		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
 		return composer.New(h, newClient(deps), deps.ComposerURL).WithPHPWait(deps.PHPWait), nil
 	}
@@ -304,7 +307,7 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
+		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 		client := newClient(deps)
 
 		return versions.New(h, versions.Options{

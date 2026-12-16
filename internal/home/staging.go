@@ -6,8 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-
-	"github.com/joalvm/phpv/internal/platform"
 )
 
 // Staging is the folder where install and update fill a version before it
@@ -17,6 +15,10 @@ type Staging struct {
 	dir     string
 	zip     string
 	version string
+
+	// home renames the folder, so Commit waits the busy wait of the Home
+	// that made the Staging.
+	home Home
 }
 
 // NewStaging prepares the staging folder of a minor version, like 8.5: it
@@ -33,6 +35,7 @@ func (h Home) NewStaging(minor string) (Staging, error) {
 		dir:     filepath.Join(h.VersionsDir(), ".tmp-"+minor),
 		zip:     filepath.Join(h.VersionsDir(), ".tmp-"+minor+".zip"),
 		version: version,
+		home:    h,
 	}
 
 	if err := staging.Discard(); err != nil {
@@ -57,7 +60,9 @@ func (s Staging) ZipPath() string {
 }
 
 // Commit puts the staged version in place: it deletes the zip, then renames
-// the staging folder to versions\<minor> in one step. When anything is at
+// the staging folder to versions\<minor> in one step. When Windows refuses
+// the rename, as when a terminal has its current folder inside the staging
+// folder, Commit tries again as Rename does. When anything is at
 // versions\<minor> already, Commit changes nothing and returns an error
 // that names it and matches fs.ErrExist.
 func (s Staging) Commit() error {
@@ -69,7 +74,7 @@ func (s Staging) Commit() error {
 		return fmt.Errorf("remove the zip %s: %w", s.zip, err)
 	}
 
-	if err := platform.Rename(s.dir, s.version); err != nil {
+	if err := s.home.Rename(s.dir, s.version); err != nil {
 		return fmt.Errorf("put the staging folder %s in place: %w", s.dir, err)
 	}
 

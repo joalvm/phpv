@@ -76,11 +76,18 @@ func TestApplyChanges_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
 	h, s := newTestService(t)
 	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
-	holdOpen(t, h.GlobalLayerPath())
+	release := holdOpen(t, h.GlobalLayerPath())
 
 	before := snapshot(t, h.Root())
 
-	if _, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{}); err == nil {
+	// A Service that waits the two seconds of production finds the layer free
+	// after the trap's delay and writes it, which is the failure.
+	disarm := platformtest.TrapLongWait(release)
+	_, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
+
+	disarm()
+
+	if err == nil {
 		t.Errorf("ApplyChanges(gd on) while the global layer is held open error = nil, want an error")
 	}
 
