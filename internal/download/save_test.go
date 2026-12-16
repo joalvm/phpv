@@ -132,7 +132,7 @@ func TestFile_WrongSumLeavesTheDestinationAsItWas(t *testing.T) {
 				t.Fatalf("File(%s) error = %v, want a *ChecksumError", server.URL, err)
 			}
 
-			want := ChecksumError{URL: server.URL, Expected: published, Actual: sha("a tampered build")}
+			want := ChecksumError{URL: server.URL, Expected: published, Actual: sha("a tampered build"), Size: int64(len("a tampered build"))}
 			if diff := cmp.Diff(want, *sumErr); diff != "" {
 				t.Errorf("File(%s) error (-want +got):\n%s", server.URL, diff)
 			}

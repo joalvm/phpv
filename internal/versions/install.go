@@ -311,7 +311,7 @@ func (s *Service) download(ctx context.Context, staging home.Staging, build phpb
 	started := s.now()
 
 	if _, err := s.client.FileFrom(ctx, build.SourceURLs(s.sources.Mirrors), staging.ZipPath(), build.SHA256, trying); err != nil {
-		return &downloadError{url: build.URL, err: err}
+		return s.refused(st, started, &downloadError{url: build.URL, err: err})
 	}
 
 	return s.fetched(st, staging.ZipPath(), started, build)
