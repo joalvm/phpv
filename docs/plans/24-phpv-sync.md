@@ -91,7 +91,7 @@ no-match internal/composer/project.go /^func ProjectExtensions/
 matches internal/doctor/project.go /composer\.ReadProject\(/
 ```
 
-### [ ] Task 2: constraints mean what Composer says
+### [x] Task 2: constraints mean what Composer says
 
 **Goal:** phpv answers whether PHP 8.5.13 meets `^8.1 || ^9.0` as Composer does.
 
