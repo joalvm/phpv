@@ -96,7 +96,7 @@ no-match internal/versions/update.go /platform\.Rename\(/
 no-match internal/app/app.go /home\.Options\{BusyWait/
 ```
 
-### [ ] Task 2: no test starts a text file as PHP, but one per package
+### [x] Task 2: no test starts a text file as PHP, but one per package
 
 **Goal:** the fast failure of Windows Server 2025, when several files that are not programs start at once, cannot happen in the suite.
 

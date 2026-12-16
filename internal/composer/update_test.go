@@ -196,7 +196,7 @@ func TestUpdate_GetsTheNewestReleaseOfTheLineItIsOn(t *testing.T) {
 }
 
 // activate makes the active PHP of h the one that kind says: "fake" is the
-// fake PHP, "broken" a php.exe that is no program, and "none" no PHP.
+// fake PHP, "broken" a PHP that starts and fails, and "none" no PHP.
 func activate(t *testing.T, h home.Home, kind string) {
 	t.Helper()
 
@@ -204,13 +204,8 @@ func activate(t *testing.T, h home.Home, kind string) {
 	case "fake":
 		linkPHP(t, h, "")
 	case "broken":
-		if err := os.MkdirAll(h.CurrentPath(), 0o750); err != nil {
-			t.Fatal(err)
-		}
-
-		if err := os.WriteFile(filepath.Join(h.CurrentPath(), phpName), []byte("not a program"), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		linkPHP(t, h, "")
+		phpexectest.Refuse(t, h.CurrentPath(), 1, "PHP Warning:  PHP Startup: Unable to load dynamic library 'php_gone.dll'")
 	}
 }
 

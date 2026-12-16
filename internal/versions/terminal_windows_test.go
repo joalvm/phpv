@@ -2,6 +2,8 @@ package versions
 
 import (
 	"bufio"
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,6 +39,12 @@ func runFrom(t *testing.T, program string) {
 
 	content, err := os.ReadFile(system)
 	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The php.exe of a version is a link to the fake PHP, which every test
+	// shares: write a file of its own, never into the link.
+	if err := os.Remove(program); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		t.Fatal(err)
 	}
 

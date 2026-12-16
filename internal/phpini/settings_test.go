@@ -298,14 +298,7 @@ func TestSetDirective_APHPThatDoesNotRunStopsItBeforeAnyWrite(t *testing.T) {
 
 	h, s := newTestService(t)
 
-	brokenPHP := iniPath(t, h, "8.5")
-	brokenPHP = brokenPHP[:len(brokenPHP)-len("php.ini")] + "php.exe"
-
-	if err := os.Remove(brokenPHP); err != nil {
-		t.Fatal(err)
-	}
-
-	writeFile(t, brokenPHP, []byte("this is no program"))
+	breakPHP(t, h, "8.5")
 
 	before := snapshot(t, h.Root())
 

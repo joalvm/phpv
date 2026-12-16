@@ -164,12 +164,7 @@ func TestGetSetting_APHPThatDoesNotRunIsAPHPError(t *testing.T) {
 
 	h, s := newTestService(t)
 
-	exe := versionFolder(t, h, "8.5") + string(os.PathSeparator) + "php.exe"
-	if err := os.Remove(exe); err != nil {
-		t.Fatal(err)
-	}
-
-	writeFile(t, exe, []byte("this is no program"))
+	breakPHP(t, h, "8.5")
 
 	_, err := s.GetSetting(t.Context(), "8.5", "memory_limit")
 
