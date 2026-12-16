@@ -9,7 +9,8 @@ import (
 
 // installSteps prints each step of phpv install as it ends, as a leader line
 // that ends in DONE, under the INFO that names the patch. A step that fails
-// prints nothing: the error ends the command.
+// prints nothing, because the error ends the command, but for the check of
+// the SHA-256: its line says that the zip came whole.
 type installSteps struct {
 	quiet
 
@@ -30,6 +31,14 @@ func (st installSteps) downloaded(size int64, took time.Duration) error {
 
 func (st installSteps) checked() error {
 	return st.c.out.Leader(console.Leader{Label: console.Text{Key: "versions.step_checksum"}, State: console.Done()})
+}
+
+func (st installSteps) mismatched(size int64, took time.Duration) error {
+	if err := st.downloaded(size, took); err != nil {
+		return err
+	}
+
+	return st.c.out.Leader(console.Leader{Label: console.Text{Key: "versions.step_checksum"}, State: console.Failed()})
 }
 
 func (st installSteps) served(vc vcRuntimeResult) error {

@@ -267,7 +267,7 @@ func installFailures() []failure {
 		{name: "install_no_build", args: []string{"install", "8.6"}, service: failingBuild("", "", 0), code: "build_not_found", exit: 1},
 		{name: "install_server_error", args: install, service: failingBuild("", "", phpbuildtest.ServerError), code: "download_failed", exit: 1},
 		{name: "install_cut_download", args: install, service: failingBuild("", "", phpbuildtest.CutBody), code: "download_failed", exit: 1},
-		{name: "install_wrong_checksum", args: install, service: failingBuild("", "", phpbuildtest.WrongChecksum), code: "download_failed", exit: 1},
+		{name: "install_wrong_checksum", args: install, service: failingBuild("", "", phpbuildtest.WrongChecksum), code: "checksum_mismatch", exit: 1},
 		{name: "install_build_too_large", args: install, service: tooLarge, code: "build_too_large", exit: 1},
 		{name: "install_php_does_not_start", args: install, service: failingBuild("phpv_test.startup_error = broken on purpose\n", "", 0),
 			code: "php_startup_failed", exit: 1},
