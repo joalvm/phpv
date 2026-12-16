@@ -202,7 +202,7 @@ func (c *Client) File(ctx context.Context, url, dest, sha256 string) error {
 			return &SizeError{URL: url, Bound: c.maxFileSize}
 		}
 
-		return save(counted, url, dest, sha256, c.busyWait)
+		return save(&heldBody{ctx: held, body: counted}, url, dest, sha256, c.busyWait)
 	})
 	if err != nil && held.Err() != nil && ctx.Err() == nil {
 		return ErrInterrupted

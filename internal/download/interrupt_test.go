@@ -13,8 +13,8 @@ func TestFileFrom_AnInterruptionEndsTheDownloadAndLeavesNothing(t *testing.T) {
 
 	var interrupt context.CancelFunc
 
-	r := newReports()
-	opts := r.options(-1)
+	opts := fast()
+	opts.ProgressEvery = -1
 	opts.Interruptible = func(ctx context.Context) (context.Context, context.CancelFunc) {
 		held, cancel := context.WithCancel(ctx)
 		interrupt = cancel
@@ -22,17 +22,15 @@ func TestFileFrom_AnInterruptionEndsTheDownloadAndLeavesNothing(t *testing.T) {
 		return held, cancel
 	}
 
-	// The user presses Ctrl-C once the first bytes show.
-	record := opts.Progress
+	// The user presses Ctrl-C when the last byte is there, so the body is
+	// whole and must not be saved.
 	opts.Progress = func(p Progress) {
-		record(p)
-
-		if p.Received > 0 {
+		if p.Received == p.Total {
 			interrupt()
 		}
 	}
 
-	first, _ := serve(t, chunked(t, r, 12, "half a", " build"))
+	first, _ := serve(t, text(t, "a build"))
 	mirror, mirrorRequests := serve(t, text(t, "a build"))
 	dest := filepath.Join(t.TempDir(), "php.zip")
 
