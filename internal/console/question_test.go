@@ -202,6 +202,16 @@ func TestInteractive_IsTrueOnlyWhereAQuestionReachesTheUser(t *testing.T) {
 	}
 }
 
+func TestYes_ReportsTheFlagWhateverTheTerminalsAre(t *testing.T) {
+	t.Parallel()
+
+	for _, yes := range []bool{true, false} {
+		if got := New(Options{Yes: yes}).Yes(); got != yes {
+			t.Errorf("New(Options{Yes: %v}).Yes() = %v, want %v", yes, got, yes)
+		}
+	}
+}
+
 func TestAsk_ReadsOneLinePerQuestion(t *testing.T) {
 	t.Parallel()
 

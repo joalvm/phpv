@@ -1,0 +1,12 @@
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  PHP 8.4 ......................................................... 8.4.9 MEETS
+  Extensions it asks for ........................ 2, and PHP already includes 0
+
+  WARNING  redis does not come in the PHP builds for Windows.
+           Its DLL is downloaded from PECL and goes in the ext folder of PHP
+           8.4.
+
+  INFO  Nothing to turn on. The project only lacks redis.

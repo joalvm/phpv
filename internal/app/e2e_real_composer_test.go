@@ -183,7 +183,7 @@ func readPhar(t *testing.T, path string) []byte {
 // which the builds have as DLLs; and redis, which no official build has.
 func laravelProject() map[string]string {
 	return map[string]string{
-		"composer.json": `{"require": {"php": "^8.2", "ext-mbstring": "*", "ext-openssl": "*"}}`,
+		"composer.json": `{"name": "acme/app", "require": {"php": "^8.2", "ext-mbstring": "*", "ext-openssl": "*"}}`,
 		"composer.lock": `{
     "packages": [{"name": "laravel/framework", "require": {"php": "^8.2", "ext-ctype": "*", "ext-json": "*", "ext-tokenizer": "*"}}],
     "packages-dev": [{"name": "predis/predis", "require": {"ext-redis": "*"}}],
@@ -193,10 +193,10 @@ func laravelProject() map[string]string {
 	}
 }
 
-// TestRealPHP_ExtSyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL
+// TestRealPHP_SyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL
 // does not call t.Parallel: it shares the folder of cached zips with the
 // other real tests, and two of them cannot fill or tidy it at once.
-func TestRealPHP_ExtSyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL(t *testing.T) {
+func TestRealPHP_SyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "phpv ñandú")
 	project := t.TempDir()
 
@@ -217,42 +217,67 @@ func TestRealPHP_ExtSyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL(t *t
 	}
 
 	phpv := realPHPVIn(t, root, startZipCache(t), project)
-	installReal(t, phpv, root, "8.4", true)
+	patch := installReal(t, phpv, root, "8.4", true)
 	installReal(t, phpv, root, "8.5", false)
 
 	needing := []string{"fileinfo", "mbstring", "openssl"}
 	assertListed(t, root, nil, needing)
 
 	// A dry run says what the sync would do, and writes nothing.
-	assertDocument(t, phpv, []string{"ext", "sync", "--dry-run"}, syncDocument(true, needing, nil, nil))
+	assertDocument(t, phpv, []string{"sync", "--dry-run"}, syncDocument(patch, syncOutcome{state: "pending", dryRun: true, changed: needing}))
 	assertListed(t, root, nil, needing)
 
-	assertDocument(t, phpv, []string{"ext", "sync"}, syncDocument(false, needing, nil, []string{"8.4", "8.5"}))
+	assertDocument(t, phpv, []string{"sync"}, syncDocument(patch, syncOutcome{state: "pending", changed: needing, written: []string{"8.4", "8.5"}}))
 	assertListed(t, root, needing, nil)
 
 	// The second run has nothing left to change, and writes no php.ini.
-	assertDocument(t, phpv, []string{"ext", "sync"}, syncDocument(false, nil, needing, nil))
+	assertDocument(t, phpv, []string{"sync"}, syncDocument(patch, syncOutcome{state: "active", unchanged: needing}))
 }
 
-// syncDocument returns the document of phpv ext sync in the project of
-// laravelProject, with PHP 8.4 and 8.5 installed: the names that it turned
-// on, those that stayed as they were, and the versions whose php.ini it
-// wrote. Of the names that the project requires, three are built in, and
-// redis is in no build.
-func syncDocument(dryRun bool, changed, unchanged, written []string) map[string]any {
+// syncOutcome is what a run of phpv sync did in the project of laravelProject:
+// where the extensions that need a DLL stood before it, whether it was a dry
+// run, the names that it turned on, those that stayed as they were, and the
+// versions whose php.ini it wrote.
+type syncOutcome struct {
+	state     string
+	dryRun    bool
+	changed   []string
+	unchanged []string
+	written   []string
+}
+
+// syncDocument returns the document of phpv sync in the project of
+// laravelProject, with PHP 8.4, which is patch, and 8.5 installed, for what
+// the run did. Of the names that the project requires, three are built in,
+// and redis is in no build.
+func syncDocument(patch string, did syncOutcome) map[string]any {
+	asked := func(name, state, by string) any {
+		return map[string]any{"name": name, "state": state, "required_by": []any{by}}
+	}
+
+	state := did.state
+
 	changes := []any{}
-	for _, name := range changed {
+	for _, name := range did.changed {
 		changes = append(changes, map[string]any{"kind": "extension", "name": name, "value": "on"})
 	}
 
 	versions := []any{}
-	for _, minor := range written {
+	for _, minor := range did.written {
 		versions = append(versions, map[string]any{"version": minor, "written": true, "skipped": []any{}})
 	}
 
 	return map[string]any{
-		"layer": "global", "changed": changes, "unchanged": toAny(unchanged), "versions": versions, "notices": []any{},
-		"dry_run": dryRun, "built_in": []any{"ctype", "json", "tokenizer"},
+		"project": "acme/app",
+		"php":     map[string]any{"requires": "^8.2", "platform": "", "version": patch, "meets": true, "refused_by": []any{}},
+		"extensions": []any{
+			asked("ctype", "built_in", "laravel/framework"), asked("fileinfo", state, "composer.lock"),
+			asked("json", "built_in", "laravel/framework"), asked("mbstring", state, "composer.json"),
+			asked("openssl", state, "composer.json"), asked("redis", "missing", "predis/predis"),
+			asked("tokenizer", "built_in", "laravel/framework"),
+		},
+		"layer": "global", "changed": changes, "unchanged": toAny(did.unchanged), "versions": versions, "notices": []any{},
+		"dry_run": did.dryRun, "built_in": []any{"ctype", "json", "tokenizer"},
 		"needs_pecl": []any{map[string]any{"name": "redis", "versions": []any{"8.4", "8.5"}}},
 		"not_loaded": []any{},
 	}

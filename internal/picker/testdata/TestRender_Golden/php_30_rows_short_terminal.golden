@@ -1,0 +1,9 @@
+ ┌ Which PHP do you use in this project? ─────────────────────────────────────┐
+ │ › ○ PHP 8.30    8.30.10                             installed              │
+ │   ● PHP 8.29    8.29.11    the one it sets          ACTIVE                 │
+ │   ○ PHP 8.28    8.28.12                             installed              │
+ │   ○ PHP 8.27    8.27.13                             installed              │
+ └──────────────────────────────────────────────────── 4 versions meet ^8.3 ──┘
+
+
+  ↑↓ move   enter use it   esc leave

@@ -32,6 +32,10 @@ func (s State) codes() string {
 // Active is the PHP that a terminal runs, or an extension that is on.
 func Active() State { return State{name: "active", tone: ToneGood} }
 
+// ActiveAll is every extension that the project asks for, on: the word of
+// Active in the plural of Spanish, which counts them.
+func ActiveAll() State { return State{name: "active_all", tone: ToneGood} }
+
 // Done is a step that ended.
 func Done() State { return State{name: "done", tone: ToneGood} }
 

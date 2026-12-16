@@ -2,7 +2,6 @@ package console
 
 import (
 	"strings"
-	"unicode/utf8"
 )
 
 // Tone is how a cell of a grid looks when the console shows color.
@@ -59,7 +58,7 @@ func sgr(codes string) string {
 // Grid returns rows as text in aligned columns, one line per row, with no
 // newline after the last one. The first row is the header, but the grid
 // treats it as any other: its cells carry their own tones. Each column is
-// as wide as its widest cell, counted in Unicode code points, and columns
+// as wide as its widest cell, in columns of a terminal, and columns
 // are separated by two spaces. No line ends in a space. With color on, a
 // cell that is not plain sits inside the sequence of its tone, and the
 // padding stays outside it, so the columns line up by what shows. A row
@@ -93,8 +92,8 @@ func (c *Console) tableLines(rows [][]Cell) []string {
 	return lines
 }
 
-// columnWidths returns the width of each column of rows: the most code
-// points that one of its cells holds.
+// columnWidths returns the width of each column of rows: the most columns
+// of a terminal that one of its cells takes.
 func columnWidths(rows [][]Cell) []int {
 	var widths []int
 
@@ -104,7 +103,7 @@ func columnWidths(rows [][]Cell) []int {
 				widths = append(widths, 0)
 			}
 
-			widths[i] = max(widths[i], utf8.RuneCountInString(cell.Text))
+			widths[i] = max(widths[i], Width(cell.Text))
 		}
 	}
 
@@ -124,7 +123,7 @@ func (c *Console) gridLine(row []Cell, widths []int, gap string) string {
 		line.WriteString(c.paint(cell))
 
 		if i < len(row)-1 {
-			line.WriteString(strings.Repeat(" ", widths[i]-utf8.RuneCountInString(cell.Text)))
+			line.WriteString(strings.Repeat(" ", widths[i]-Width(cell.Text)))
 		}
 	}
 

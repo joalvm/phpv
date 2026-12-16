@@ -12,10 +12,6 @@ import (
 type scene struct {
 	service *Service
 
-	// project is the working folder of the run: the folder of a Composer
-	// project, or "" for none.
-	project string
-
 	// names maps what the output holds and changes with each run, like a
 	// temporary folder, to the text that a golden file holds in its place.
 	names map[string]string
@@ -65,7 +61,7 @@ func assertIn(t *testing.T, in []consoletest.Look, setup func(t *testing.T) scen
 
 		machine := setup(t)
 
-		return printed(runIn(t, l, machine.project, machine.service, args...), machine.names)
+		return printed(runLook(t, l, machine.service, args...), machine.names)
 	})
 }
 
@@ -76,7 +72,7 @@ func assertScreen(t *testing.T, name string, setup func(t *testing.T) scene, arg
 	t.Helper()
 
 	machine := setup(t)
-	got := runIn(t, consoletest.Look{Lang: "es", Color: true}, machine.project, machine.service, args...)
+	got := runLook(t, consoletest.Look{Lang: "es", Color: true}, machine.service, args...)
 
 	// A screen has the path of a layer as Windows writes it.
 	consoletest.Screen(t, name, strings.ReplaceAll(got.stdout+got.stderr, "config/", `config\`))

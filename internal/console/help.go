@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"unicode/utf8"
 )
 
 // rowIndent is how many columns come before a row of a section: two more
@@ -105,7 +104,7 @@ func aboutColumn(sections []HelpSection) int {
 	for _, section := range sections {
 		for _, row := range section.Rows {
 			if row.About != "" {
-				width = max(width, utf8.RuneCountInString(row.Name))
+				width = max(width, Width(row.Name))
 			}
 		}
 	}
@@ -156,7 +155,7 @@ func (s *stream) helpRow(row HelpRow, width int) []string {
 		return []string{painted}
 	}
 
-	pad := strings.Repeat(" ", width-utf8.RuneCountInString(row.Name)) + helpGap
+	pad := strings.Repeat(" ", width-Width(row.Name)) + helpGap
 
 	return s.hanging(painted+pad, rowIndent+width+len(helpGap), literal(row.About, TonePlain))
 }

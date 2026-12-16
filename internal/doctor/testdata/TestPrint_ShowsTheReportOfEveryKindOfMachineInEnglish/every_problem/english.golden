@@ -57,5 +57,5 @@
 
   The project asks for extensions that PHP lacks
   PHP 8.5 does not load gd, intl, and has no DLL for redis.
-  → Run phpv ext sync to turn on the first ones; the others need PECL, which
-    phpv does not install yet.
+  → Run phpv sync to turn on the first ones; the others need PECL, which phpv
+    does not install yet.

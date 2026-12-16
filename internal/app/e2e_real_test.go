@@ -482,7 +482,7 @@ func realPHPV(t *testing.T, root, downloadsURL string) func(args ...string) run 
 }
 
 // realPHPVIn is realPHPV with project as the working folder of every run,
-// where phpv ext sync reads the files of a Composer project. Each of
+// where phpv sync reads the files of a Composer project. Each of
 // tweaks changes the dependencies of every run before it starts, like the
 // user environment that phpv setup needs.
 func realPHPVIn(t *testing.T, root, downloadsURL, project string, tweaks ...func(*app.Deps)) func(args ...string) run {

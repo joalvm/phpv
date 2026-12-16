@@ -1,0 +1,10 @@
+ [36m┌[0m Which extensions do I turn on? [36m────────────────────────────────────────────┐[0m
+ [36m│[0m     extension     asked for by                     global   on apply       [36m│[0m
+ [36m│[0m [36m›[0m [36m■[0m [1mext_01[0m        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [36m■[0m ext_02        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [32m●[0m ext_03        composer.json                    on       active         [36m│[0m
+ [36m│[0m   [36m■[0m ext_04        composer.json                    off      turns on       [36m│[0m
+ [36m└────────────────────────────────────────────────────────────────[0m [90m3 marked[0m [36m──┘[0m
+[90m  ext_01: asked for by composer.json[0m
+
+  [1m↑↓[0m [90mmove[0m  [1mspace[0m [90mmark[0m  [1ma[0m [90mall[0m  [1menter[0m [90mturn on 3[0m  [1mv[0m [90mchange PHP[0m  [1mesc[0m [90mleave[0m

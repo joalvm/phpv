@@ -1,0 +1,164 @@
+package project
+
+import (
+	"cmp"
+	"context"
+	"path/filepath"
+	"slices"
+
+	"github.com/joalvm/phpv/internal/composer"
+	"github.com/joalvm/phpv/internal/phpexec"
+	"github.com/joalvm/phpv/internal/phpini"
+)
+
+// State is what the machine says of an extension that a project asks for,
+// before the run.
+type State string
+
+// The states of an extension, which the field state of the document says as
+// written here. Pending, Active, OffInVersion and Missing are the ones that
+// the table of extensions has, in its order.
+const (
+	// BuiltIn is an extension that the PHP builds in: it needs no DLL.
+	BuiltIn State = "built_in"
+	// Pending is an extension that the build has a DLL for and no layer
+	// turns on.
+	Pending State = "pending"
+	// Active is an extension that the layers turn on.
+	Active State = "active"
+	// OffInVersion is an extension that the global layer turns on, or would,
+	// and the layer of the version turns off.
+	OffInVersion State = "off_in_version"
+	// Missing is an extension that the build has no DLL for.
+	Missing State = "missing"
+)
+
+// rank orders the states of the table of extensions.
+func (s State) rank() int {
+	return slices.Index([]State{Pending, Active, OffInVersion, Missing}, s)
+}
+
+// Extension is an extension that the project asks for.
+type Extension struct {
+	// Name is the name of its DLL, like gd.
+	Name string `json:"name"`
+	// State is what the machine says of it before the run.
+	State State `json:"state"`
+	// RequiredBy are who asks for it: composer.json, the packages, and
+	// composer.lock, in that order.
+	RequiredBy []string `json:"required_by"`
+
+	// Layer is what the layer that the run writes, the global one or the
+	// one of the version that was named, says of it.
+	Layer phpini.ExtensionState `json:"-"`
+}
+
+// extensions returns what the PHP of minor says of each extension that p
+// asks for, sorted by name, and none, never nil, when it asks for none.
+// decide says where an extension that the build has a DLL for stands, by the
+// layer that the run writes: stateOf for the global one, stateInLayer for the
+// layer of minor.
+func (s *Service) extensions(ctx context.Context, p composer.Project, minor string, decide stater) ([]Extension, error) {
+	extensions := make([]Extension, 0, len(p.Extensions))
+	if len(p.Extensions) == 0 {
+		return extensions, nil
+	}
+
+	builtIn, err := s.builtIn(ctx, minor)
+	if err != nil {
+		return nil, err
+	}
+
+	matrix, err := s.ini.ExtensionMatrix(minor)
+	if err != nil {
+		return nil, err
+	}
+
+	rows := make(map[string]phpini.ExtensionRow, len(matrix.Extensions))
+	for _, row := range matrix.Extensions {
+		rows[row.Name] = row
+	}
+
+	for _, asked := range p.Extensions {
+		extension := Extension{Name: asked.Name, RequiredBy: asked.RequiredBy}
+
+		switch row, found := rows[asked.Name]; {
+		case builtIn[asked.Name]:
+			extension.State = BuiltIn
+		case !found || row.Effective[minor] == phpini.EffectiveMissing:
+			extension.State = Missing
+		default:
+			extension.State, extension.Layer = decide(row, minor)
+		}
+
+		extensions = append(extensions, extension)
+	}
+
+	return extensions, nil
+}
+
+// stater returns the state of an extension that the build of minor has a DLL
+// for, and what the layer that the run writes says of it.
+type stater func(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState)
+
+// stateInLayer returns the state of an extension that the build of minor has
+// a DLL for, in a run for the version that was named: the run writes the layer
+// of that version, so only that layer can turn the extension on. It returns
+// what that layer says of it too.
+func stateInLayer(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState) {
+	layer := row.Layers[minor]
+	if layer == phpini.ExtensionOn {
+		return Active, layer
+	}
+
+	return Pending, layer
+}
+
+// stateOf returns the state of an extension that the build of minor has a
+// DLL for, in a run that writes the global layer, and what that layer says
+// of it. The layers decide, and a version layer that turns off an extension
+// that the global layer turns on is its own state.
+func stateOf(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState) {
+	switch {
+	case row.Effective[minor] == phpini.EffectiveOn:
+		return Active, row.Global
+	case row.Layers[minor] == phpini.ExtensionOff:
+		return OffInVersion, row.Global
+	default:
+		return Pending, row.Global
+	}
+}
+
+// builtIn returns the names, by their DLL, of the extensions that the PHP of
+// minor builds in. A PHP that does not run is a *phpini.PHPError.
+func (s *Service) builtIn(ctx context.Context, minor string) (map[string]bool, error) {
+	dir, err := s.home.VersionPath(minor)
+	if err != nil {
+		return nil, err
+	}
+
+	modules, err := phpexec.New(filepath.Join(dir, "php.exe")).WithWait(s.wait).Modules(ctx, "")
+	if err != nil {
+		return nil, &phpini.PHPError{Version: minor, Err: err}
+	}
+
+	names := make(map[string]bool, len(modules))
+	for _, module := range modules {
+		names[phpexec.ExtensionName(module)] = true
+	}
+
+	return names, nil
+}
+
+// rowsOf returns the extensions that the table lists: the ones that the PHP
+// does not build in, sorted by state, in the order of the table, and then by
+// name.
+func rowsOf(extensions []Extension) []Extension {
+	rows := slices.DeleteFunc(slices.Clone(extensions), func(e Extension) bool { return e.State == BuiltIn })
+
+	slices.SortStableFunc(rows, func(a, b Extension) int {
+		return cmp.Or(cmp.Compare(a.State.rank(), b.State.rank()), cmp.Compare(a.Name, b.Name))
+	})
+
+	return rows
+}

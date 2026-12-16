@@ -12,7 +12,7 @@ import (
 // raw. cleanProject has the same files without those keys.
 func hostileProject() map[string]string {
 	return map[string]string{
-		"composer.json": `{"require": {"ext-gd": "*", "ext-x\u001b]0;OWNED\u0007\u001b[31mRED": "*"}}`,
+		"composer.json": `{"name": "acme/app", "require": {"ext-gd": "*", "ext-x\u001b]0;OWNED\u0007\u001b[31mRED": "*"}}`,
 		"composer.lock": `{"platform": {"ext-ctype": "*", "ext-a\u001b[2Jb": "*"},
 			"packages": [{"name": "a/b", "require": {"ext-intl": "*", "ext-line\nbreak": "*", "ext-zend opcache": "*"}}]}`,
 	}
@@ -22,7 +22,7 @@ func hostileProject() map[string]string {
 // are no extension name.
 func cleanProject() map[string]string {
 	return map[string]string{
-		"composer.json": `{"require": {"ext-gd": "*"}}`,
+		"composer.json": `{"name": "acme/app", "require": {"ext-gd": "*"}}`,
 		"composer.lock": `{"platform": {"ext-ctype": "*"}, "packages": [{"name": "a/b", "require": {"ext-intl": "*"}}]}`,
 	}
 }
@@ -44,7 +44,7 @@ func assertNoControlCharacter(t *testing.T, args []string, got run) {
 	}
 }
 
-func TestExtSync_SkipsAProjectKeyThatIsNoExtensionName(t *testing.T) {
+func TestSync_SkipsAProjectKeyThatIsNoExtensionName(t *testing.T) {
 	t.Parallel()
 
 	hostile := extMachine(t)
@@ -53,12 +53,13 @@ func TestExtSync_SkipsAProjectKeyThatIsNoExtensionName(t *testing.T) {
 	clean := extMachine(t)
 	clean.writeProject(t, cleanProject())
 
-	text := []string{"ext", "sync", "--dry-run"}
+	text := []string{"sync", "--dry-run"}
 	got := hostile.run(text...)
 
 	// The valid names are handled as in a project without the other keys.
 	assertShowsWithStderr(t, text, got, run{},
-		"gd TURNED ON", "intl ALREADY ACTIVE", "Built in, no DLL needed: ctype", "DONE Dry run: nothing was written.")
+		"SYNC acme/app", "Extensions it asks for 3, and PHP already includes 1",
+		"gd composer.json off turns on", "intl a/b on already active", "INFO Nothing changed. phpv sync turns on gd.")
 	assertNoControlCharacter(t, text, got)
 
 	document := append(text, "--json")

@@ -1,0 +1,49 @@
+> phpv sync   (v, enter)
+
+   SYNC   acme/tienda-api
+
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.3.37 CUMPLE
+  Extensiones que pide ................................ 24, y PHP ya integra 16
+
+   LISTO   PHP 8.3.37 instalada y activa.
+
+ ┌ ¿Qué extensiones activo? ──────────────────────────────────────────────────┐
+ │     extensión     la pide                          global   al aplicar     │
+ │ › ■ gd            phpoffice/phpspreadsheet, +1     off      se activa      │
+ │   ■ intl          composer.json                    off      se activa      │
+ │   ● fileinfo      league/flysystem-local, +2       on       ya activa      │
+ │   ● mbstring      laravel/framework, +6            on       ya activa      │
+ │   ● openssl       laravel/framework, +1            on       ya activa      │
+ │   ● sodium        lcobucci/jwt                     on       ya activa      │
+ │   ● zip           phpoffice/phpspreadsheet         on       ya activa      │
+ │   ! redis         composer.json                    falta    está en PECL   │
+ └────────────────────────────────────────────────────────────── 2 marcadas ──┘
+  gd: la piden phpoffice/phpspreadsheet e intervention/image
+
+  ↑↓ mueve  espacio marca  a todas  enter activa 2  v cambia PHP  esc salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS
+
+               ........................................................... SSSS
+             ....................................................        GGGGGG
+                       ................................ SS
+
+  ddddddd
+
+ c                          ccccccccccccccccccccccccccccccccccccccccccccccccccc
+ c     fffffffff     ff ffff                          ffffff   ff fffffff     c
+ c c c SS            fffffffffffffffffffffffff ff     rrr      gg gggggg      c
+ c   c               fffffffffffff                    rrr      gg gggggg      c
+ c   g               fffffffffffffffffffffff ff       gg       ff ffffff      c
+ c   g               ffffffffffffffffff ff            gg       ff ffffff      c
+ c   g               ffffffffffffffffff ff            gg       ff ffffff      c
+ c   g               ffffffffffff                     gg       ff ffffff      c
+ c   g               ffffffffffffffffffffffff         gg       ff ffffff      c
+ c   y               fffffffffffff                    yyyyy    yyyy yy yyyy   c
+ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc f ffffffff ccc
+  fff ff fffff ffffffffffffffffffffffff f ffffffffffffffffff
+
+  SS fffff  SSSSSSS fffff  S fffff  SSSSS ffffff f  S ffffff fff  SSS fffff

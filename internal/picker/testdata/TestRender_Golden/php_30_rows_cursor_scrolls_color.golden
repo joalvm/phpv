@@ -1,0 +1,17 @@
+ [36m┌[0m Which PHP do you use in this project? [36m─────────────────────────────────────┐[0m
+ [36m│[0m   [90m○[0m PHP 8.26    8.26.14                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.25    8.25.15                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.24    8.24.16                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.23    8.23.17                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.22    8.22.18                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.21    8.21.19                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.20    8.20.20                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.19    8.19.21                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.18    8.18.22                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.17    8.17.23                             installed              [36m│[0m
+ [36m│[0m   [90m○[0m PHP 8.16    8.16.24                             installed              [36m│[0m
+ [36m│[0m [36m›[0m [90m○[0m [1mPHP 8.15[0m    8.15.25                             installed              [36m│[0m
+ [36m└────────────────────────────────────────────────────[0m [90m4 versions meet ^8.3[0m [36m──┘[0m
+
+
+  [1m↑↓[0m [90mmove[0m   [1menter[0m [90muse it[0m   [1mesc[0m [90mleave[0m

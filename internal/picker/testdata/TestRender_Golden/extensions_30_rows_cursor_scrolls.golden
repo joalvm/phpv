@@ -1,0 +1,18 @@
+ ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
+ │     extension     asked for by                     global   on apply       │
+ │   ■ ext_05        composer.json                    off      turns on       │
+ │   ! ext_06        composer.json                    missing  is in PECL     │
+ │   ■ ext_07        composer.json                    off      turns on       │
+ │   ■ ext_08        composer.json                    off      turns on       │
+ │   ■ ext_09        composer.json                    off      turns on       │
+ │   ● ext_10        composer.json                    on       active         │
+ │   ■ ext_11        composer.json                    off      turns on       │
+ │   ■ ext_12        composer.json                    off      turns on       │
+ │   ! ext_13        composer.json                    missing  is in PECL     │
+ │   ■ ext_14        composer.json                    off      turns on       │
+ │   ■ ext_15        composer.json                    off      turns on       │
+ │ › ■ ext_16        composer.json                    off      turns on       │
+ └─────────────────────────────────────────────────────────────── 22 marked ──┘
+  ext_16: asked for by composer.json
+
+  ↑↓ move  space mark  a all  enter turn on 22  v change PHP  esc leave

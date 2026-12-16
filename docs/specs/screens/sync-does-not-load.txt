@@ -1,0 +1,39 @@
+> phpv sync --yes
+
+   SYNC   acme/reportes
+
+  PHP que pide ........................................................... ^8.4
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Extensiones que pide ................................. 14, y PHP ya integra 9
+
+   INFO   Activando 3 extensiones en la configuración global.
+
+  gd ................................................................. ACTIVADA
+  intl ............................................................... ACTIVADA
+  pdo_firebird ....................................................... NO CARGA
+  PHP arranca con el php.ini nuevo ...................................... LISTO
+
+   ERROR   PHP 8.5 no puede cargar pdo_firebird.
+
+  PHP dice: Unable to load dynamic library 'php_pdo_firebird.dll'
+  Suele faltar una biblioteca que el DLL necesita. Las demás quedaron activas.
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSS
+
+               ........................................................... SSSS
+             ....................................................        GGGGGG
+                       ................................. SS
+
+  iiiiii
+
+     ................................................................. GGGGGGGG
+       ............................................................... GGGGGGGG
+               ....................................................... RR RRRRR
+                                   ...................................... GGGGG
+
+  eeeeeee
+
+  fff fffff
+  fffff ffffff fff ffffffffff fff ff fff fffffffff fff fffff ffffffff ffffffff

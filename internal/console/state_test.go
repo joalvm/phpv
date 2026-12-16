@@ -27,6 +27,7 @@ func TestStates_EachHasItsWordInBothLanguagesAndItsTone(t *testing.T) {
 		en, es, sgr string
 	}{
 		{Active(), "ACTIVE", "ACTIVA", good},
+		{ActiveAll(), "ACTIVE", "ACTIVAS", good},
 		{Done(), "DONE", "LISTO", good},
 		{Inherits(), "INHERITS", "HEREDA", good},
 		{Meets(), "MEETS", "CUMPLE", good},

@@ -167,9 +167,9 @@ func assertDoctorFindsAHandEdit(t *testing.T, phpv func(args ...string) run, ini
 	}
 }
 
-// TestRealPHP_DoctorSplitsTheProjectExtensionsBetweenPhpvExtSyncAndPECL does
+// TestRealPHP_DoctorSplitsTheProjectExtensionsBetweenPhpvSyncAndPECL does
 // not call t.Parallel, for the reason of the test above.
-func TestRealPHP_DoctorSplitsTheProjectExtensionsBetweenPhpvExtSyncAndPECL(t *testing.T) {
+func TestRealPHP_DoctorSplitsTheProjectExtensionsBetweenPhpvSyncAndPECL(t *testing.T) {
 	t.Setenv("PHPRC", "")
 	t.Setenv("PHP_INI_SCAN_DIR", "")
 
@@ -195,8 +195,8 @@ func TestRealPHP_DoctorSplitsTheProjectExtensionsBetweenPhpvExtSyncAndPECL(t *te
 
 	assertDoctorSplitsTheExtensions(t, phpv)
 
-	if sync := phpv("ext", "sync"); sync.code != 0 {
-		t.Fatalf("phpv ext sync = %+v, want exit 0", sync)
+	if sync := phpv("sync"); sync.code != 0 {
+		t.Fatalf("phpv sync = %+v, want exit 0", sync)
 	}
 
 	assertDoctorLeavesOnlyRedis(t, phpv)
@@ -212,9 +212,9 @@ func assertDoctorSplitsTheExtensions(t *testing.T, phpv func(args ...string) run
 	got := doctorChecks(t, phpv, 1)["project_extensions"]
 
 	wantMessage := "PHP 8.5 does not load these extensions of the project: mbstring; and it has no DLL for these: redis"
-	if got.Status != "problem" || got.Message != wantMessage || !strings.Contains(got.Hint, "phpv ext sync") || !strings.Contains(got.Hint, "PECL") ||
+	if got.Status != "problem" || got.Message != wantMessage || !strings.Contains(got.Hint, "phpv sync") || !strings.Contains(got.Hint, "PECL") ||
 		!slices.Equal(got.Items, []string{"mbstring", "redis"}) {
-		t.Errorf("project_extensions of a project that requires mbstring and redis, with mbstring off = %+v, want the problem %q, with mbstring and redis as items and phpv ext sync and PECL in the hint", got, wantMessage)
+		t.Errorf("project_extensions of a project that requires mbstring and redis, with mbstring off = %+v, want the problem %q, with mbstring and redis as items and phpv sync and PECL in the hint", got, wantMessage)
 	}
 }
 
@@ -227,7 +227,7 @@ func assertDoctorLeavesOnlyRedis(t *testing.T, phpv func(args ...string) run) {
 
 	wantMessage := "PHP 8.5 has no DLL for these extensions of the project: redis"
 	if got.Status != "problem" || got.Message != wantMessage || !strings.Contains(got.Hint, "PECL") || !slices.Equal(got.Items, []string{"redis"}) {
-		t.Errorf("project_extensions after phpv ext sync = %+v, want only redis left: the problem %q, with PECL in the hint", got, wantMessage)
+		t.Errorf("project_extensions after phpv sync = %+v, want only redis left: the problem %q, with PECL in the hint", got, wantMessage)
 	}
 }
 

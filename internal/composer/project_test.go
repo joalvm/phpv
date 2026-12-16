@@ -27,7 +27,7 @@ func writeProject(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-func TestProjectExtensions_ReadsTheExtensionsOfEachFileOfTheProject(t *testing.T) {
+func TestReadProject_ReadsTheExtensionsOfEachFileOfTheProject(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -152,19 +152,19 @@ func TestProjectExtensions_ReadsTheExtensionsOfEachFileOfTheProject(t *testing.T
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := ProjectExtensions(writeProject(t, tc.files))
+			project, err := ReadProject(writeProject(t, tc.files))
 			if err != nil {
-				t.Fatalf("ProjectExtensions() error = %v, want none", err)
+				t.Fatalf("ReadProject() error = %v, want none", err)
 			}
 
-			if diff := cmp.Diff(tc.want, got); diff != "" {
-				t.Errorf("ProjectExtensions() (-want +got):\n%s", diff)
+			if diff := cmp.Diff(tc.want, project.ExtensionNames()); diff != "" {
+				t.Errorf("ReadProject().ExtensionNames() (-want +got):\n%s", diff)
 			}
 		})
 	}
 }
 
-func TestProjectExtensions_ASortedListWhateverTheOrderOfTheFiles(t *testing.T) {
+func TestReadProject_ExtensionNamesAreSortedWhateverTheOrderOfTheFiles(t *testing.T) {
 	t.Parallel()
 
 	dir := writeProject(t, map[string]string{
@@ -172,28 +172,28 @@ func TestProjectExtensions_ASortedListWhateverTheOrderOfTheFiles(t *testing.T) {
 		"composer.lock": `{"packages": [{"require": {"ext-curl": "*"}}], "platform": {"ext-apcu": "*"}}`,
 	})
 
-	got, err := ProjectExtensions(dir)
+	project, err := ReadProject(dir)
 
 	want := []string{"apcu", "bcmath", "curl", "mbstring", "zip"}
-	if diff := cmp.Diff(want, got); err != nil || diff != "" {
-		t.Errorf("ProjectExtensions() = %v, %v, want the names sorted (-want +got):\n%s", got, err, diff)
+	if diff := cmp.Diff(want, project.ExtensionNames()); err != nil || diff != "" {
+		t.Errorf("ReadProject().ExtensionNames() = %v, %v, want the names sorted (-want +got):\n%s", project.ExtensionNames(), err, diff)
 	}
 }
 
-func TestProjectExtensions_NeitherFileIsAnErrorThatNamesTheFolder(t *testing.T) {
+func TestReadProject_NeitherFileIsAnErrorThatNamesTheFolder(t *testing.T) {
 	t.Parallel()
 
 	dir := writeProject(t, map[string]string{"package.json": `{}`})
 
-	_, err := ProjectExtensions(dir)
+	_, err := ReadProject(dir)
 
 	missing, ok := errors.AsType[*ProjectMissingError](err)
 	if !ok || missing.dir != dir {
-		t.Errorf("ProjectExtensions(a folder with neither file) error = %v, want a *ProjectMissingError for %s", err, dir)
+		t.Errorf("ReadProject(a folder with neither file) error = %v, want a *ProjectMissingError for %s", err, dir)
 	}
 }
 
-func TestProjectExtensions_AFileThatIsNotJSONIsAnErrorThatNamesIt(t *testing.T) {
+func TestReadProject_AFileThatIsNotJSONIsAnErrorThatNamesIt(t *testing.T) {
 	t.Parallel()
 
 	valid := `{"require": {"ext-gd": "*"}}`
@@ -213,17 +213,17 @@ func TestProjectExtensions_AFileThatIsNotJSONIsAnErrorThatNamesIt(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := ProjectExtensions(writeProject(t, tc.files))
+			got, err := ReadProject(writeProject(t, tc.files))
 
 			invalid, ok := errors.AsType[*projectInvalidError](err)
-			if !ok || invalid.file != tc.file || got != nil {
-				t.Errorf("ProjectExtensions() = %v, %v, want no names and a *projectInvalidError for %s", got, err, tc.file)
+			if !ok || invalid.file != tc.file || cmp.Diff(Project{}, got) != "" {
+				t.Errorf("ReadProject() = %v, %v, want no project and a *projectInvalidError for %s", got, err, tc.file)
 			}
 		})
 	}
 }
 
-func TestProjectExtensions_AFileThatCannotBeReadIsNeitherMissingNorInvalid(t *testing.T) {
+func TestReadProject_AFileThatCannotBeReadIsNeitherMissingNorInvalid(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
@@ -231,37 +231,17 @@ func TestProjectExtensions_AFileThatCannotBeReadIsNeitherMissingNorInvalid(t *te
 		t.Fatal(err)
 	}
 
-	_, err := ProjectExtensions(dir)
+	_, err := ReadProject(dir)
 	if _, missing := errors.AsType[*ProjectMissingError](err); err == nil || missing {
-		t.Errorf("ProjectExtensions(composer.json is a folder) error = %v, want an error that is not a missing project", err)
+		t.Errorf("ReadProject(composer.json is a folder) error = %v, want an error that is not a missing project", err)
 	}
 
 	if _, invalid := errors.AsType[*projectInvalidError](err); invalid {
-		t.Errorf("ProjectExtensions(composer.json is a folder) error = %v, want an error that is not an invalid file", err)
+		t.Errorf("ReadProject(composer.json is a folder) error = %v, want an error that is not an invalid file", err)
 	}
 }
 
-func TestExtensionName_ReadsAComposerNameAsTheNameOfItsDLL(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]string{
-		"gd":           "gd",
-		"GD":           "gd",
-		"zend-opcache": "opcache",
-		"Zend OPcache": "opcache",
-		"pdo_mysql":    "pdo_mysql",
-		"Core":         "core",
-		"Zend Foo":     "zend-foo",
-	}
-
-	for name, want := range tests {
-		if got := ExtensionName(name); got != want {
-			t.Errorf("ExtensionName(%q) = %q, want %q", name, got, want)
-		}
-	}
-}
-
-func FuzzProjectExtensions(f *testing.F) {
+func FuzzReadProject(f *testing.F) {
 	f.Add(`{"require": {"php": "^8.2", "ext-mbstring": "*", "laravel/framework": "^12.0"}, "require-dev": {"ext-xdebug": "*"}}`, ``)
 	f.Add(`{"require": {"ext-json": "*", "ext-redis": "*"}}`, `{"packages": [{"require": {"ext-json": "*", "ext-ctype": "*"}}], "platform": {"ext-redis": "*"}}`)
 	f.Add(`{}`, `{"packages": [{"name": "a/a", "require": {"php": ">=8.1", "ext-curl": "*"}}], "packages-dev": [{"require": {"ext-pcov": "*"}}], "platform": {"ext-gd": "*"}, "platform-dev": {"ext-intl": "*"}}`)
@@ -274,18 +254,20 @@ func FuzzProjectExtensions(f *testing.F) {
 	f.Fuzz(func(t *testing.T, manifest, lock string) {
 		dir := writeProject(t, map[string]string{"composer.json": manifest, "composer.lock": lock})
 
-		names, err := ProjectExtensions(dir)
+		project, err := ReadProject(dir)
 		if err != nil {
 			return
 		}
 
+		names := project.ExtensionNames()
+
 		if !slices.IsSorted(names) || len(slices.Compact(slices.Clone(names))) != len(names) {
-			t.Errorf("ProjectExtensions(%q, %q) = %q, want the names sorted and without repeats", manifest, lock, names)
+			t.Errorf("ReadProject(%q, %q) asks for the extensions %q, want the names sorted and without repeats", manifest, lock, names)
 		}
 
 		for _, name := range names {
 			if name == "" || name != strings.ToLower(name) || !isName(name) {
-				t.Errorf("ProjectExtensions(%q, %q) holds %q, want a name in lowercase, of ASCII letters, digits, _, . and -", manifest, lock, name)
+				t.Errorf("ReadProject(%q, %q) asks for %q, want a name in lowercase, of ASCII letters, digits, _, . and -", manifest, lock, name)
 			}
 		}
 	})

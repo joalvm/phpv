@@ -150,7 +150,7 @@ project_extensions_ok = "PHP %s carga todas las extensiones que pide el proyecto
 # extensions of the project that it does not load and has a DLL for, like
 # mbstring, separated by commas.
 project_extensions_missing = "PHP %s no carga estas extensiones del proyecto: %s"
-project_extensions_sync_hint = "Ejecuta phpv ext sync para activarlas"
+project_extensions_sync_hint = "Ejecuta phpv sync para activarlas"
 # The first %s is the active minor version, like 8.5, and the second the
 # extensions of the project that the layer of that version turns off, like gd,
 # separated by commas. The hint takes the same extensions, separated by spaces,
@@ -167,12 +167,12 @@ project_extensions_not_loading_hint = "Corrige lo que dice PHP, como una bibliot
 # extensions of the project that it does not load and has no DLL for, like
 # redis, separated by commas.
 project_extensions_pecl = "PHP %s no tiene DLL para estas extensiones del proyecto: %s"
-project_extensions_pecl_hint = "Necesitan PECL, que phpv aún no instala: pon el php_<nombre>.dll de cada una en la carpeta ext de esa versión y ejecuta phpv ext sync"
+project_extensions_pecl_hint = "Necesitan PECL, que phpv aún no instala: pon el php_<nombre>.dll de cada una en la carpeta ext de esa versión y ejecuta phpv sync"
 # The first %s is the active minor version, like 8.5, the second the extensions
 # that it does not load and has a DLL for, and the third those that it does not
 # load and has no DLL for, each separated by commas.
 project_extensions_both = "PHP %s no carga estas extensiones del proyecto: %s; y no tiene DLL para estas: %s"
-project_extensions_both_hint = "Ejecuta phpv ext sync para activar las primeras; las otras necesitan PECL, que phpv aún no instala"
+project_extensions_both_hint = "Ejecuta phpv sync para activar las primeras; las otras necesitan PECL, que phpv aún no instala"
 
 home_access_ok = "Ninguna otra cuenta puede cambiar lo que contiene la carpeta de phpv"
 # The first %s is the phpv folder, and the second the accounts other than the

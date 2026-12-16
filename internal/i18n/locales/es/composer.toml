@@ -51,9 +51,9 @@ no_active_version_hint = "Elige una con `phpv use`, como `phpv use 8.5`"
 php_failed = "%s no arrancó"
 php_failed_hint = "Ejecútalo a mano para ver qué imprime, o instala esa versión de nuevo con `phpv install`"
 
-# %s is the folder where phpv looked for composer.json and composer.lock.
-composer_json_missing = "No hay composer.json ni composer.lock en %s"
-composer_json_missing_hint = "Ejecuta el comando en la carpeta de un proyecto PHP"
+# Neither composer.json nor composer.lock is in the working folder.
+composer_json_missing = "Aquí no hay composer.json ni composer.lock."
+composer_json_missing_hint = "Entra a la carpeta de tu proyecto y vuelve a ejecutar phpv sync"
 
 # %s is the file that is not valid JSON: composer.json or composer.lock.
 composer_json_invalid = "%s no es JSON válido"

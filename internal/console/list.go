@@ -12,12 +12,12 @@ func (c *Console) Listing(key string, names []string) error {
 	label.base = TonePlain
 
 	shown := len(names)
-	text := label.spaced(marked(List(names).joined(), TonePlain))
+	text := label.spaced(marked(List(protectedAll(names)).String(), TonePlain))
 
 	for len(text.wrap(lineWidth-indent)) > listingLines && shown > 1 {
 		shown--
 
-		rest := List(names[:shown]).joined() + " " + c.opts.Translator.Text("console.and_more")
+		rest := List(protectedAll(names[:shown])).String() + " " + c.opts.Translator.Text("console.and_more")
 		text = label.spaced(marked(rest, TonePlain))
 	}
 

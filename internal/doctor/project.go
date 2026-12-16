@@ -20,8 +20,8 @@ import (
 // reads the names as Composer does. An extension that a php.ini turns on and
 // PHP fails to load comes with the line of PHP that says why. A missing
 // extension whose php_<name>.dll is in the ext folder of the active version
-// is one that phpv ext sync turns on, unless the layer of that version turns
-// it off, which phpv ext sync never changes, and every other needs PECL. It is
+// is one that phpv sync turns on, unless the layer of that version turns
+// it off, which phpv sync never changes, and every other needs PECL. It is
 // skipped when the folder has neither composer.json nor composer.lock, and
 // when no version is active. A PHP that does not start is a problem of its
 // own.
@@ -33,7 +33,7 @@ func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Resu
 		return failed(id, fmt.Errorf("read the working folder: %w", err))
 	}
 
-	required, err := composer.ProjectExtensions(dir)
+	project, err := composer.ReadProject(dir)
 	if _, none := errors.AsType[*composer.ProjectMissingError](err); none {
 		return skip(id, say("no_project"))
 	}
@@ -51,7 +51,7 @@ func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Resu
 		return skip(id, say("no_active_version"))
 	}
 
-	return s.judgeProject(started, id, active, required)
+	return s.judgeProject(started, id, active, project.ExtensionNames())
 }
 
 // judgeProject compares the modules that the active version minor loads with
@@ -69,7 +69,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 	loaded := loadedExtensions(report)
 
 	if names, lines := notLoading(required, loaded, report.Problems); len(names) > 0 {
-		message := say("project_extensions_not_loading", minor, console.List(names), strings.Join(lines, "; "))
+		message := say("project_extensions_not_loading", minor, console.Names(names), strings.Join(lines, "; "))
 
 		return problem(id, message, say("project_extensions_not_loading_hint"), lines)
 	}
@@ -90,7 +90,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 	}
 
 	if len(off) > 0 {
-		return problem(id, say("project_extensions_off", minor, console.List(off)),
+		return problem(id, say("project_extensions_off", minor, console.Names(off)),
 			say("project_extensions_off_hint", strings.Join(off, " "), minor), off)
 	}
 
@@ -174,7 +174,7 @@ func sortMissing(required []string, loaded map[string]bool, extDir string) (turn
 func loadedExtensions(report phpexec.Report) map[string]bool {
 	loaded := make(map[string]bool, len(report.Modules))
 	for _, module := range report.Modules {
-		loaded[composer.ExtensionName(module)] = true
+		loaded[phpexec.ExtensionName(module)] = true
 	}
 
 	return loaded
@@ -186,7 +186,7 @@ func loadedExtensions(report phpexec.Report) map[string]bool {
 // each with the way to fix it.
 func judgeExtensions(id, minor string, turnOn, needPECL []string) Result {
 	items := slices.Concat(turnOn, needPECL)
-	turnedOn, wanted := console.List(turnOn), console.List(needPECL)
+	turnedOn, wanted := console.Names(turnOn), console.Names(needPECL)
 
 	switch {
 	case len(items) == 0:

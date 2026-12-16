@@ -28,8 +28,7 @@ type helpGroup struct {
 }
 
 // helpGroups returns the groups of the help of phpv, in the order it prints
-// them. phpv sync has its line before the command exists, as the design of
-// the help draws it.
+// them.
 func helpGroups() []helpGroup {
 	return []helpGroup{
 		{titleKey: "app.group_project", entries: []helpEntry{{names: []string{"sync"}, aboutKey: "app.help_sync"}}},

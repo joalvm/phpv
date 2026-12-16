@@ -4,11 +4,9 @@
 # install and update included.
 
 ext_short = "Lista las extensiones y cambia lo que dice cada capa de ellas"
-ext_long = "phpv ext list muestra qué extensiones activa o desactiva cada capa y qué versiones las tienen. phpv ext enable y phpv ext disable lo cambian en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. phpv ext reset saca una extensión de la capa, de modo que vuelve a seguir la capa más débil. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. phpv ext sync activa lo que piden los archivos de Composer de un proyecto."
+ext_long = "phpv ext list muestra qué extensiones activa o desactiva cada capa y qué versiones las tienen. phpv ext enable y phpv ext disable lo cambian en la capa global, config\\global.toml, o, con --php, en la capa de una versión, como config\\8.5.toml. phpv ext reset saca una extensión de la capa, de modo que vuelve a seguir la capa más débil. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. phpv sync activa lo que piden los archivos de Composer de un proyecto."
 flag_php = "Limita el comando a esta versión `menor`, como 8.5"
 flag_force = "Sobrescribe un php.ini editado a mano"
-# La opción de phpv ext sync que no escribe nada.
-flag_dry_run = "No escribe nada: dice qué cambiaría el comando"
 flag_changed = "Solo las directivas que fija una capa"
 
 ext_list_short = "Lista las extensiones de cada capa"
@@ -61,9 +59,6 @@ ext_disable_long = "phpv ext disable gd desactiva gd en la capa global. Con --ph
 ext_reset_short = "Hace que las extensiones vuelvan a seguir la capa más débil"
 ext_reset_long = "phpv ext reset gd quita gd de la capa, así que sigue la capa inferior: la capa global, para la capa de una versión, y los DLL que trae la compilación, para la capa global."
 
-ext_sync_short = "Activa las extensiones que pide un proyecto"
-ext_sync_long = "phpv ext sync lee composer.json y composer.lock de la carpeta actual, y activa toda ext-* que el proyecto pide y que PHP no trae integrada, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión. Una extensión que toda versión de destino trae integrada no necesita DLL, así que sync la deja fuera. Una extensión para la que una versión no tiene DLL necesita PECL, que phpv aún no instala: sync dice qué versiones no la tienen, y el código de salida sigue en 0. Una extensión cuyo DLL PHP no puede cargar, como uno que necesita otro DLL que falta, queda fuera de la capa y de todo php.ini: sync activa las demás, imprime lo que dice PHP en cada versión que no puede cargarla, y el código de salida es 1. Con --dry-run no se escribe nada y el resultado dice qué cambiaría. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
-
 # The first block of a command that changes a layer: every version, for the
 # global layer, or only one. %s is the minor version, like 8.5.
 changing_every = "Cambiando todas las versiones."
@@ -96,21 +91,6 @@ ext_list_change = "Cambiar: `phpv ext enable gd`   o en pantalla: `phpv config`"
 ini_list_title_one = "%d directiva"
 ini_list_title_many = "%d directivas"
 
-# The words of phpv ext sync. The first two open it, with %s as the minor
-# version, like 8.5, in the second. sync_none and sync_complete are the whole
-# result when the project requires no extension and when it has every one of
-# them. The %s of sync_built_in is the extensions, like ctype, json, that
-# every target version builds in. sync_not_loaded has the extension and the
-# minor version whose PHP could not load it, and the line that PHP printed
-# comes below it.
-sync_changing_every = "Activando lo que pide el proyecto en todas las versiones."
-sync_changing_only = "Activando lo que pide el proyecto solo en PHP %s."
-sync_none = "El proyecto no pide ninguna extensión."
-sync_complete = "El proyecto tiene todas las extensiones que pide."
-sync_built_in = "Integradas, sin DLL: %s"
-sync_dry_run = "Simulacro: no se escribió nada."
-sync_not_loaded = "%s no carga en PHP %s, así que phpv la dejó fuera."
-
 # The base of a directive that no layer sets.
 get_layer_base = "el php.ini de la compilación"
 # Who sets the directive that phpv ini get prints, as the datum of its second
@@ -132,9 +112,6 @@ notice_skipped = "PHP %s omite %s, que la capa global activa: su compilación no
 # The first %s is the minor version, like 8.5, and the second the
 # extension, like opcache.
 notice_dll_missing = "PHP %s no tiene php_%s.dll: su capa desactiva la extensión de todos modos."
-# El primer %s es la extensión, como redis, y el segundo las versiones
-# menores, como 8.4, 8.5, cuya compilación ni la trae integrada ni tiene su DLL.
-notice_needs_pecl = "%s no está en la compilación de PHP %s: necesita PECL, que phpv aún no instala."
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.

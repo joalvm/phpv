@@ -99,7 +99,7 @@ func TestProjectExtensions_NamesOnlyTheOnesThatTheLayerOfTheVersionTurnsOff(t *t
 	}
 }
 
-func TestProjectExtensions_NamesTheMissingOnesThatPhpvExtSyncTurnsOnAndThosePECLHas(t *testing.T) {
+func TestProjectExtensions_NamesTheMissingOnesThatPhpvSyncTurnsOnAndThosePECLHas(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -148,7 +148,7 @@ func TestProjectExtensions_NamesTheMissingOnesThatPhpvExtSyncTurnsOnAndThosePECL
 	}
 }
 
-func TestProjectExtensions_ABuildWhereOpcacheIsADLLNamesPhpvExtSync(t *testing.T) {
+func TestProjectExtensions_ABuildWhereOpcacheIsADLLNamesPhpvSync(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)

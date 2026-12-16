@@ -58,7 +58,7 @@ Open a new terminal, and `php -v` and `composer -V` run PHP 8.5. No Scoop? See [
 
 | On Windows today | With phpv |
 |---|---|
-| Composer says `ext-gd * -> it is missing from your system`, and you go looking for the right `php.ini` line. | `phpv ext sync` reads `composer.json` and `composer.lock` and turns on what your project needs. |
+| Composer says `ext-gd * -> it is missing from your system`, and you go looking for the right `php.ini` line. | `phpv sync` reads your project, changes to the PHP it asks for, and turns on the extensions it needs. |
 | You raise `memory_limit` in 8.4, switch to 8.5, and it is back to 128M. | Settings live in layers: set it once, and every version gets it. |
 | Another `php.exe` sits earlier in your `PATH`, and Composer quietly runs it. | The `composer` command always runs the active PHP, and `phpv doctor` names the PHP that gets in the way. |
 | A full stack like XAMPP, or an installer with services, just to get a `php.exe`. | One binary. No services, no web server, no admin rights. |
@@ -77,6 +77,11 @@ Open a new terminal, and `php -v` and `composer -V` run PHP 8.5. No Scoop? See [
 Pick Herd or Laragon when you want something that serves your sites too. They can live beside phpv: `phpv doctor` tells you which `php.exe` your terminal runs.
 
 ## Features
+
+**Your projects**
+
+- **`phpv sync`, and the project runs.** It reads `composer.json` and `composer.lock`, says whether your PHP meets them, and shows every extension they ask for and who asks. Choose with the arrows: phpv installs or activates the PHP, and turns the extensions on.
+- **Read as Composer reads it.** Version constraints, `config.platform.php` and what your packages require count as they do for `composer install`.
 
 **Versions**
 
@@ -134,6 +139,40 @@ The first version you install becomes the active one; for any other, phpv asks w
 
 ## Usage
 
+### A project
+
+Run `phpv sync` in the folder of a project that has a `composer.json`:
+
+```text
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.3
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ...................... 24, and PHP already includes 16
+
+ ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
+ │     extension     asked for by                     global   on apply       │
+ │ › ■ gd            phpoffice/phpspreadsheet, +1     off      turns on       │
+ │   ■ intl          composer.json                    off      turns on       │
+ │   ● mbstring      laravel/framework, +6            on       already active │
+ │   ! redis         composer.json                    missing  is in PECL     │
+ └──────────────────────────────────────────────────────────────── 2 marked ──┘
+  gd: phpoffice/phpspreadsheet and intervention/image ask for it
+
+  ↑↓ move  space mark  a all  enter turn on 2  v change PHP  esc leave
+```
+
+`v` shows the PHP versions that the project admits, installed or not. Enter installs the one you choose, if needed, and activates it. When your PHP does not meet the project, phpv asks that first.
+
+```text
+phpv sync                 choose with the arrows
+phpv sync --yes           take what phpv marks, and ask nothing
+phpv sync --dry-run       show what it would do, and change nothing
+phpv sync --php 8.4       turn the extensions on only in 8.4
+```
+
+In a script or a pipe, sync asks nothing: it turns on what is missing, and changes the PHP only with `--yes`. It names the extensions that no PHP build has, which come from PECL. When PHP cannot load the DLL of one, sync turns on the rest, prints what PHP says about it, and exits with code 1.
+
 ### Versions
 
 ```text
@@ -159,11 +198,7 @@ phpv ext list                      every extension of every version: on, off or 
 phpv ext enable gd intl            turn on, in every version
 phpv ext disable xdebug --php 8.4  turn off, only in 8.4
 phpv ext reset xdebug --php 8.4    let 8.4 follow the global layer again
-phpv ext sync                      turn on what this project's composer.json and composer.lock need
-phpv ext sync --dry-run            show what sync would turn on, and change nothing
 ```
-
-`phpv ext sync` also names the extensions that no PHP build has: those come from PECL. When PHP cannot load the DLL of one, sync turns on the rest, prints what PHP says about it, and exits with code 1.
 
 ### Settings
 

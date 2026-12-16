@@ -21,8 +21,6 @@ const (
 	flagPHP = "php"
 	// flagForce overwrites a php.ini edited by hand.
 	flagForce = "force"
-	// flagDryRun writes nothing and says what the command would change.
-	flagDryRun = "dry-run"
 )
 
 // runGroup is what a group of commands, ext or ini, runs: it prints its
@@ -43,21 +41,15 @@ type commands struct {
 
 	// service builds the Service when a command runs.
 	service func() (*Service, error)
-	// getwd returns the working folder, where phpv ext sync looks for the
-	// files of a Composer project.
-	getwd func() (string, error)
 }
 
 // Commands returns the groups of commands that read and change the
 // layers: ext, for the extensions, and ini, for the settings. Their texts
 // come from texts and their results go through out. service builds the
 // Service of a command when it runs, not before, so the help of phpv needs
-// no phpv folder. getwd returns the working folder, which phpv ext sync
-// reads the Composer files of.
-func Commands(
-	texts *i18n.Translator, out *console.Console, service func() (*Service, error), getwd func() (string, error),
-) []*cobra.Command {
-	c := commands{texts: texts, out: out, service: service, getwd: getwd}
+// no phpv folder.
+func Commands(texts *i18n.Translator, out *console.Console, service func() (*Service, error)) []*cobra.Command {
+	c := commands{texts: texts, out: out, service: service}
 
 	return []*cobra.Command{c.ext(), c.ini()}
 }
