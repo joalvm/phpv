@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
 // writeProject writes the files of a Composer project, by name, in the working
@@ -188,6 +190,88 @@ func TestExtSync_ADryRunPrintsTheDocumentWithItsFlag(t *testing.T) {
 	}
 
 	assertGolden(t, got.stdout)
+}
+
+// notLoadedLine is the line that the fake PHP prints for the extension gd
+// whose DLL it cannot load, as the php.ini of phpv names it.
+func notLoadedLine() string {
+	missing := " (The specified module could not be found)"
+
+	return "Warning: PHP Startup: Unable to load dynamic library 'php_gd.dll' (tried: " +
+		filepath.Join("ext", "php_gd.dll") + missing + ", " + filepath.Join("ext", "php_php_gd.dll.dll") + missing +
+		") in Unknown on line 0"
+}
+
+// syncMachineThatCannotLoadGD returns a machine with 8.4 and 8.5 installed,
+// whose PHP 8.4 cannot load gd though it has the DLL, and a project that
+// requires gd and intl, which the global layer does not turn on yet.
+func syncMachineThatCannotLoadGD(t *testing.T) machine {
+	t.Helper()
+
+	m := extMachine(t)
+	m.succeed(t, "ext", "disable", "intl")
+	phpexectest.CannotLoad(t, m.version("8.4"), "gd")
+	m.writeProject(t, map[string]string{"composer.json": `{"require": {"ext-gd": "*", "ext-intl": "*"}}`})
+
+	return m
+}
+
+func TestExtSync_LeavesOutWhatPHPCannotLoadAndFailsAfterTurningOnTheRest(t *testing.T) {
+	t.Parallel()
+
+	m := syncMachineThatCannotLoadGD(t)
+
+	sync := []string{"ext", "sync"}
+	assertOutput(t, sync, m.run(sync...), run{
+		stdout: "intl: on in the global layer\nphp.ini regenerated: 8.4, 8.5\n",
+		stderr: "gd does not load in PHP 8.4, so phpv left it out: " + notLoadedLine() + "\n",
+		code:   1,
+	})
+
+	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "php_gd.dll") || !strings.Contains(ini, "\nextension=php_intl.dll\n") {
+		t.Errorf("the php.ini of 8.5 after phpv ext sync = %q, want intl on and no gd", ini)
+	}
+
+	if ini := m.iniOf(t, "8.4"); strings.Contains(ini, "php_gd.dll") || !strings.Contains(ini, "\nextension=php_intl.dll\n") {
+		t.Errorf("the php.ini of 8.4 after phpv ext sync = %q, want intl on and no gd", ini)
+	}
+}
+
+func TestExtSync_SaysWhatPHPCannotLoadInSpanish(t *testing.T) {
+	t.Parallel()
+
+	m := syncMachineThatCannotLoadGD(t)
+
+	sync := []string{"ext", "sync"}
+	assertOutput(t, sync, m.in("es").run(sync...), run{
+		stdout: "intl: activada en la capa global\nphp.ini regenerado: 8.4, 8.5\n",
+		stderr: "gd no carga en PHP 8.4, así que phpv la dejó fuera: " + notLoadedLine() + "\n",
+		code:   1,
+	})
+}
+
+func TestExtSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {
+	t.Parallel()
+
+	m := syncMachineThatCannotLoadGD(t)
+
+	version := func(minor string) any {
+		return map[string]any{"version": minor, "written": true, "skipped": []any{}}
+	}
+
+	want := map[string]any{
+		"layer":      "global",
+		"changed":    []any{map[string]any{"kind": "extension", "name": "intl", "value": "on"}},
+		"unchanged":  []any{},
+		"versions":   []any{version("8.4"), version("8.5")},
+		"notices":    []any{},
+		"dry_run":    false,
+		"built_in":   []any{},
+		"needs_pecl": []any{},
+		"not_loaded": []any{map[string]any{"name": "gd", "version": "8.4", "reason": notLoadedLine()}},
+	}
+
+	assertJSON(t, m, []string{"ext", "sync"}, 1, want)
 }
 
 func TestExtSync_EachErrorHasItsExitCodeAndText(t *testing.T) {

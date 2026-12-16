@@ -30,6 +30,11 @@ const builtInFile = "fakephp-built-in.txt"
 // OPcache for a build where opcache is a DLL.
 const leftOutFile = "fakephp-left-out.txt"
 
+// cannotLoadFile is the name of the file beside php.exe whose lines are the
+// extensions that fail to load in that PHP though their DLL is in the ext
+// folder, as a DLL does when one that it needs is missing.
+const cannotLoadFile = "fakephp-cannot-load.txt"
+
 // started is what PHP has once it starts: the modules it loaded and the
 // errors it raised on the way.
 type started struct {
@@ -59,9 +64,10 @@ func (c config) startup(phpDir string) started {
 		zendModules: without(builtinZendModules(), leftOut),
 	}
 	extDir := c.value("extension_dir")
+	cannotLoad := readModules(phpDir, cannotLoadFile)
 
 	for _, name := range c.zendExtensions {
-		if paths, found := find(phpDir, extDir, name); !found {
+		if paths, loads := find(phpDir, extDir, name, cannotLoad); !loads {
 			s.raise("Warning", fmt.Sprintf("Failed loading Zend extension '%s' (tried: %s)", name, paths))
 
 			continue
@@ -72,7 +78,7 @@ func (c config) startup(phpDir string) started {
 	}
 
 	for _, name := range c.extensions {
-		if paths, found := find(phpDir, extDir, name); !found {
+		if paths, loads := find(phpDir, extDir, name, cannotLoad); !loads {
 			s.raise("Warning", fmt.Sprintf("PHP Startup: Unable to load dynamic library '%s' (tried: %s)", name, paths))
 
 			continue
@@ -97,14 +103,20 @@ func (s *started) raise(kind, text string) {
 	s.messages = append(s.messages, message{kind: kind, text: text})
 }
 
-// find looks for the DLL of name in dir as php_load_extension does: the
-// name as a file, then php_<name>.dll. Windows looks for a DLL by relative
-// path in the folder of the program first, so a relative dir is read in
-// phpDir, the folder of php.exe; the fake looks nowhere else. When neither
-// file exists, it returns the paths it tried, as PHP names them, each with
+// find loads the DLL of name from dir as php_load_extension does: the name
+// as a file, then php_<name>.dll. Windows looks for a DLL by relative path
+// in the folder of the program first, so a relative dir is read in phpDir,
+// the folder of php.exe; the fake looks nowhere else. The DLL loads when
+// one of the files exists and its module is not among cannotLoad. When it
+// does not, find returns the paths it tried, as PHP names them, each with
 // the message Windows gives PHP.
-func find(phpDir, dir, name string) (string, bool) {
+func find(phpDir, dir, name string, cannotLoad []string) (string, bool) {
 	paths := []string{join(dir, name), join(dir, "php_"+name+".dll")}
+	tried := fmt.Sprintf("%s (%s), %s (%s)", paths[0], notFound, paths[1], notFound)
+
+	if slices.Contains(cannotLoad, moduleName(name)) {
+		return tried, false
+	}
 
 	for _, path := range paths {
 		if !filepath.IsAbs(path) {
@@ -116,7 +128,7 @@ func find(phpDir, dir, name string) (string, bool) {
 		}
 	}
 
-	return fmt.Sprintf("%s (%s), %s (%s)", paths[0], notFound, paths[1], notFound), false
+	return tried, false
 }
 
 // join adds file to dir as PHP does: with a separator only when dir does

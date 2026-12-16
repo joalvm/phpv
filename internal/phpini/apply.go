@@ -243,23 +243,38 @@ type stagedIni struct {
 
 // stage writes the new php.ini of each of versions into a temporary file
 // of its folder, and checks that PHP starts cleanly with it (Writing
-// safely, steps 4 and 5). On the first failure it removes every temporary
-// file it wrote.
+// safely, steps 4 and 5). A version whose PHP complains does not stop the
+// checks of the others, so the error holds every version that failed, as
+// checkFailures; any other failure stops at once. On a failure it removes
+// every temporary file it wrote.
 func (s *Service) stage(ctx context.Context, versions []build, edited editedLayers) ([]stagedIni, error) {
 	global, err := edited.read(s.home.GlobalLayerPath())
 	if err != nil {
 		return nil, err
 	}
 
-	var staged []stagedIni
+	var (
+		staged   []stagedIni
+		failures checkFailures
+	)
 
 	for _, v := range versions {
 		next, err := s.stageVersion(ctx, v, global, edited)
+		if _, complained := errors.AsType[*CheckError](err); complained {
+			failures = append(failures, err)
+
+			continue
+		}
+
 		if err != nil {
 			return nil, errors.Join(err, removeStaged(staged))
 		}
 
 		staged = append(staged, next)
+	}
+
+	if len(failures) > 0 {
+		return nil, errors.Join(failures, removeStaged(staged))
 	}
 
 	return staged, nil

@@ -15,11 +15,14 @@ import (
 )
 
 // syncBuild is a fake build for a test of SyncExtensions: the DLLs of its
-// ext folder, and the modules that its PHP builds in besides those of PHP
-// 8.5.13, which every fake PHP lists.
+// ext folder, those of them that load as Zend extensions, the extensions
+// that its PHP fails to load though it has their DLL, and the modules that
+// its PHP builds in besides those of PHP 8.5.13, which every fake PHP lists.
 type syncBuild struct {
-	dlls    []string
-	builtIn []string
+	dlls       []string
+	zends      []string
+	cannotLoad []string
+	builtIn    []string
 }
 
 // newSyncService returns a Home in a new temporary folder, and a Service
@@ -36,11 +39,19 @@ func newSyncService(t *testing.T, builds map[string]syncBuild) (home.Home, *Serv
 			dlls[name] = moduleDLL()
 		}
 
+		for _, name := range build.zends {
+			dlls[name] = zendDLL()
+		}
+
 		dir := versionFolder(t, h, minor)
 		writeBuild(t, dir, fake, dlls)
 
 		if len(build.builtIn) > 0 {
 			phpexectest.BuildIn(t, dir, build.builtIn...)
+		}
+
+		if len(build.cannotLoad) > 0 {
+			phpexectest.CannotLoad(t, dir, build.cannotLoad...)
 		}
 	}
 
@@ -62,7 +73,7 @@ func syncOK(t *testing.T, s *Service, req SyncRequest) SyncResult {
 // nothingToSync is the result of a sync that finds nothing to say about the
 // layer of version, "" for the global layer.
 func nothingToSync(version string) SyncResult {
-	return SyncResult{Writing: newWriting(version), BuiltIn: []string{}, NeedsPECL: []NeedsPECL{}}
+	return SyncResult{Writing: newWriting(version), BuiltIn: []string{}, NeedsPECL: []NeedsPECL{}, NotLoaded: []NotLoadedExtension{}}
 }
 
 func TestSyncExtensions_DropsTheNamesThatEveryTargetVersionBuildsIn(t *testing.T) {

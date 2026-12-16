@@ -82,7 +82,7 @@ func HasExtensionDLL(extDir, name string) (bool, error) {
 		}
 
 		_, ok, err := readKind(filepath.Join(extDir, entry.Name()))
-		if err != nil && !errors.Is(err, platform.ErrNotPE) {
+		if err != nil {
 			return false, fmt.Errorf("read the extension %s in %s: %w", name, extDir, err)
 		}
 
@@ -93,9 +93,13 @@ func HasExtensionDLL(extDir, name string) (bool, error) {
 }
 
 // readKind returns how php.ini loads the DLL at path, and whether it is an
-// extension at all.
+// extension at all. A file that is no PE file exports nothing, so it is none.
 func readKind(path string) (extensionKind, bool, error) {
 	exports, err := platform.ReadExports(path)
+	if errors.Is(err, platform.ErrNotPE) {
+		return "", false, nil
+	}
+
 	if err != nil {
 		return "", false, err
 	}

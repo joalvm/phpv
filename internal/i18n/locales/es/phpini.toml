@@ -62,7 +62,7 @@ ext_reset_short = "Hace que las extensiones vuelvan a seguir la capa más débil
 ext_reset_long = "phpv ext reset gd quita gd de la capa, así que sigue la capa inferior: la capa global, para la capa de una versión, y los DLL que trae la compilación, para la capa global."
 
 ext_sync_short = "Activa las extensiones que pide un proyecto"
-ext_sync_long = "phpv ext sync lee composer.json y composer.lock de la carpeta actual, y activa toda ext-* que el proyecto pide y que PHP no trae integrada, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión. Una extensión que toda versión de destino trae integrada no necesita DLL, así que sync la deja fuera. Una extensión para la que una versión no tiene DLL necesita PECL, que phpv aún no instala: sync dice qué versiones no la tienen, y el código de salida sigue en 0. Con --dry-run no se escribe nada y el resultado dice qué cambiaría. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
+ext_sync_long = "phpv ext sync lee composer.json y composer.lock de la carpeta actual, y activa toda ext-* que el proyecto pide y que PHP no trae integrada, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión. Una extensión que toda versión de destino trae integrada no necesita DLL, así que sync la deja fuera. Una extensión para la que una versión no tiene DLL necesita PECL, que phpv aún no instala: sync dice qué versiones no la tienen, y el código de salida sigue en 0. Una extensión que tiene DLL y que PHP imprime que no puede cargar, como una cuya DLL necesita otra que falta, se deja fuera de la capa y de todo php.ini: sync imprime la línea de PHP de cada versión, escribe el resto, y el código de salida es 1. Con --dry-run no se escribe nada y el resultado dice qué cambiaría. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
 
 # What a writing command says of the layer it changed.
 layer_global = "la capa global"
@@ -114,6 +114,10 @@ notice_dll_missing = "PHP %s no tiene php_%s.dll: su capa desactiva la extensió
 # El primer %s es la extensión, como redis, y el segundo las versiones
 # menores, como 8.4, 8.5, cuya compilación ni la trae integrada ni tiene su DLL.
 notice_needs_pecl = "%s no está en la compilación de PHP %s: necesita PECL, que phpv aún no instala"
+# El primer %s es la extensión, como redis, el segundo la versión menor,
+# como 8.4, cuyo PHP no pudo cargarla, y el tercero la línea que PHP
+# imprimió sobre ella.
+notice_not_loaded = "%s no carga en PHP %s, así que phpv la dejó fuera: %s"
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.

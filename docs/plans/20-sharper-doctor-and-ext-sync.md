@@ -203,7 +203,7 @@ no-match internal/platform/user_env_windows.go /strings\.Split\(raw, ";"\)/
 matches internal/setup/other_php_windows_test.go /[Ss]hortName|ShortPath|8\.3/
 ```
 
-### [ ] Task 5: `phpv ext sync` turns on what loads and reports what does not
+### [x] Task 5: `phpv ext sync` turns on what loads and reports what does not
 
 **Goal:** an extension that PHP cannot load no longer keeps the rest of a project's extensions off.
 
@@ -264,3 +264,6 @@ matches internal/phpini/errors_test.go /modules and settings/
 
 - `CheckStartup` in `internal/phpexec/php.go` repeats the four `-d` flags that `internal/phpexec/report.go` holds; the plan forbids touching `CheckStartup`, so one owner for the flags waits for a later part.
 - A user `php.ini` that lists `php_ini_loaded_file`, `php_ini_scanned_files` or `getenv` in `disable_functions` makes the one start report no `php.ini` and no scan folder, where `php --ini` was unaffected; `-d disable_functions=` would fix it but departs from the four flags of the spec.
+- PHP prints a third line for a library it will not load, `Can't load module '<path>' as it's linked with 0.0, but the core is linked with 14.44`, which `phpexec.NotLoaded` does not read, so `phpv ext sync` stops with `php_startup_failed` for such a DLL, as it does for any warning that names no library; seen with a synthetic PE that exports `get_module`.
+- A startup line that holds a path beyond ASCII reaches `php_startup_failed` as PHP printed it, in the ANSI code page, so the message of the error shows an invalid byte where `ñ` was; only the lines of the doctor's one start are decoded per line.
+- The text report of `phpv doctor` prints each check's message and hint only, so PHP's own line for an extension that does not load shows with `--json` (`items`) or with `php --version`, which the hint names.

@@ -65,18 +65,43 @@ func TestReadDLLs_KnowsEachKindByItsExports(t *testing.T) {
 	}
 }
 
-func TestReadDLLs_FailsOnADLLThatIsNotPE(t *testing.T) {
+func TestReadDLLs_LeavesOutAFileThatIsNotPE(t *testing.T) {
 	t.Parallel()
 
 	dir := writeExtFolder(t, map[string]platformtest.PE{"php_gd.dll": {Exports: []string{"get_module"}}})
 
-	broken := filepath.Join(dir, "php_broken.dll")
-	if err := os.WriteFile(broken, []byte("not a PE file"), 0o600); err != nil {
-		t.Fatalf("write %s: %v", broken, err)
+	// A text file exports nothing, so it is no extension, as a DLL that
+	// exports neither of what PHP looks for is none.
+	text := filepath.Join(dir, "php_text.dll")
+	if err := os.WriteFile(text, []byte("not a PE file"), 0o600); err != nil {
+		t.Fatalf("write %s: %v", text, err)
+	}
+
+	got, err := readDLLs(dir)
+	if err != nil {
+		t.Fatalf("readDLLs(%q) error = %v", dir, err)
+	}
+
+	if diff := cmp.Diff(map[string]extensionKind{"gd": normalExtension}, got); diff != "" {
+		t.Errorf("readDLLs(%q) with a text file named php_text.dll (-want +got):\n%s", dir, diff)
+	}
+}
+
+func TestReadDLLs_FailsOnADLLWhoseExportsCannotBeRead(t *testing.T) {
+	t.Parallel()
+
+	dir := writeExtFolder(t, map[string]platformtest.PE{"php_gd.dll": {Exports: []string{"get_module"}}})
+	path := filepath.Join(dir, "php_cut.dll")
+
+	// A file cut inside its section is a PE file whose export table cannot
+	// be read.
+	whole := platformtest.PE{Exports: []string{"get_module"}}.Bytes("php_cut.dll")
+	if err := os.WriteFile(path, whole[:len(whole)-1], 0o600); err != nil {
+		t.Fatalf("write %s: %v", path, err)
 	}
 
 	if got, err := readDLLs(dir); err == nil {
-		t.Errorf("readDLLs(%q) = %v, want an error for %s", dir, got, broken)
+		t.Errorf("readDLLs(%q) = %v, want an error for %s", dir, got, path)
 	}
 }
 

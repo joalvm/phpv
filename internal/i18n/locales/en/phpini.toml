@@ -62,7 +62,7 @@ ext_reset_short = "Make extensions follow the weaker layer again"
 ext_reset_long = "phpv ext reset gd takes gd out of the layer, so it follows the layer below: the global layer, for the layer of a version, and the DLLs that the build has, for the global layer."
 
 ext_sync_short = "Turn on the extensions that a project requires"
-ext_sync_long = "phpv ext sync reads composer.json and composer.lock in the current folder, and turns on every ext-* that the project requires and that PHP does not build in, as phpv ext enable does: in the global layer, or, with --php 8.5, in the layer of that version. An extension that every target version builds in needs no DLL, so sync leaves it out. An extension that a version has no DLL for needs PECL, which phpv does not install yet: sync says which versions lack it, and the exit code stays 0. With --dry-run, nothing is written and the result says what would change. A php.ini edited by hand stops the change, unless --force overwrites it."
+ext_sync_long = "phpv ext sync reads composer.json and composer.lock in the current folder, and turns on every ext-* that the project requires and that PHP does not build in, as phpv ext enable does: in the global layer, or, with --php 8.5, in the layer of that version. An extension that every target version builds in needs no DLL, so sync leaves it out. An extension that a version has no DLL for needs PECL, which phpv does not install yet: sync says which versions lack it, and the exit code stays 0. An extension that has a DLL and that PHP prints that it cannot load, like one whose DLL needs another that is missing, is left out of the layer and of every php.ini: sync prints the line of PHP for each version, writes the rest, and the exit code is 1. With --dry-run, nothing is written and the result says what would change. A php.ini edited by hand stops the change, unless --force overwrites it."
 
 # What a writing command says of the layer it changed.
 layer_global = "the global layer"
@@ -113,6 +113,10 @@ notice_dll_missing = "PHP %s has no php_%s.dll: its layer turns the extension of
 # The first %s is the extension, like redis, and the second the minor
 # versions, like 8.4, 8.5, whose build neither builds it in nor has its DLL.
 notice_needs_pecl = "%s is not in the build of PHP %s: it needs PECL, which phpv does not install yet"
+# The first %s is the extension, like redis, the second the minor version,
+# like 8.4, whose PHP could not load it, and the third the line that PHP
+# printed about it.
+notice_not_loaded = "%s does not load in PHP %s, so phpv left it out: %s"
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.
