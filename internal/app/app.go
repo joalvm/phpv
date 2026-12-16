@@ -249,9 +249,18 @@ func errorTable() console.Table {
 		console.Typed(func(e *home.ReadOnlyError) console.UserError {
 			return console.UserError{Code: "file_read_only", MessageKey: "app.file_read_only", MessageArgs: []any{e.Path}, HintKey: "app.file_read_only_hint"}
 		}),
+		console.Typed(func(e *platform.WriteError) console.UserError { return writeFailed(e.Path) }),
+		console.Typed(func(e *download.ReplaceError) console.UserError { return writeFailed(e.Dest) }),
 	}
 
 	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable(), selfupdate.ErrorTable())
+}
+
+// writeFailed is the user error of a file that this machine did not let
+// phpv write. It comes before the rows of every feature, which would blame
+// the download that the file came from.
+func writeFailed(path string) console.UserError {
+	return console.UserError{Code: "write_failed", MessageKey: "app.write_failed", MessageArgs: []any{path}, HintKey: "app.write_failed_hint"}
 }
 
 // newClient returns the download client of a run: the options of deps, with

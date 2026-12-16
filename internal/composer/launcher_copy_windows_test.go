@@ -2,6 +2,7 @@ package composer
 
 import (
 	"errors"
+	"path/filepath"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -47,4 +48,23 @@ func TestRefreshLauncher_ReturnsTheErrorWhenComposerRunsFromTheCopy(t *testing.T
 	}
 
 	assertLauncher(t, h, "old binary", "v0.0.9")
+}
+
+func TestRefreshLauncher_CopiesNothingWhileAComposerRunsFromTheCopy(t *testing.T) {
+	t.Parallel()
+
+	h := newHome(t)
+	putLauncher(t, h, "", "v0.0.9")
+
+	// Windows holds the file of a program that runs as it holds a DLL that a
+	// program loaded: nothing writes over it, and its name can change.
+	platformtest.LoadDLL(t, h.LauncherPath())
+
+	// A copy would fail on this binary first, and with another error.
+	gone := filepath.Join(t.TempDir(), "gone.exe")
+
+	copied, err := newService(h, "").RefreshLauncher(gone, "v0.1.0")
+	if copied || !IsLauncherInUse(err) {
+		t.Errorf("RefreshLauncher while a Composer runs = %v, %v, want false and a launcherInUseError before any copy", copied, err)
+	}
 }
