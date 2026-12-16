@@ -34,6 +34,11 @@ type publishedVersion struct {
 	// the version is not installed or its patch cannot be read.
 	InstalledPatch string `json:"installed_patch"`
 
+	// Support is how far the PHP project supports the minor version. It is
+	// phpbuild.SupportUnknown until markSupport reads the document, and when
+	// the document does not say.
+	Support phpbuild.Support `json:"support"`
+
 	// installed tells an installed version whose patch cannot be read
 	// from one that is not installed, and outdated marks an installed
 	// patch older than the published one. Only the text output shows
@@ -122,8 +127,9 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 	versions := make([]publishedVersion, 0, len(builds))
 	for _, build := range builds {
 		version := publishedVersion{
-			Minor: fmt.Sprintf("%d.%d", build.Version.Major, build.Version.Minor),
-			Patch: build.Version.String(),
+			Minor:   fmt.Sprintf("%d.%d", build.Version.Major, build.Version.Minor),
+			Patch:   build.Version.String(),
+			Support: phpbuild.SupportUnknown,
 		}
 
 		if slices.Contains(minors, version.Minor) {
@@ -136,6 +142,29 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 	}
 
 	return versions, nil
+}
+
+// markSupport sets the support of each of versions to the state that the
+// PHP project gives its minor version. A version that the document does not
+// name stays unknown. With no version it asks nothing. A document that
+// cannot be read is the error, and leaves every version unknown.
+func (s *Service) markSupport(ctx context.Context, versions []publishedVersion) error {
+	if len(versions) == 0 {
+		return nil
+	}
+
+	support, err := phpbuild.FetchSupport(ctx, s.client, s.sources)
+	if err != nil {
+		return err
+	}
+
+	for i, version := range versions {
+		if state, named := support[version.Minor]; named {
+			versions[i].Support = state
+		}
+	}
+
+	return nil
 }
 
 // fetchIndex reads the index of the PHP builds. An index that cannot be

@@ -116,7 +116,7 @@ The first version you install becomes the active one. If the Visual C++ runtime 
 phpv install 8.4          install the latest 8.4 patch
 phpv use 8.4              switch every terminal, the IDE and Composer to 8.4
 phpv list                 installed versions; * marks the active one
-phpv list --remote        versions you can install, and which ones have a new patch
+phpv list --remote        versions you can install, which ones have a new patch, and which ones PHP supports
 phpv current              the active patch, like 8.4.16
 phpv update               update every installed version, and Composer
 phpv update 8.4           update only 8.4

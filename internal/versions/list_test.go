@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -226,14 +227,74 @@ func TestPublished_ListsEachMinorVersionWithTheInstalledPatch(t *testing.T) {
 		t.Fatalf("published() error = %v", err)
 	}
 
+	unknown := phpbuild.SupportUnknown
 	want := []publishedVersion{
-		{Minor: "7.4", Patch: "7.4.33"},
-		{Minor: "8.3", Patch: "8.3.28", installed: true},
-		{Minor: "8.4", Patch: "8.4.16", InstalledPatch: "8.4.16", installed: true},
-		{Minor: "8.5", Patch: "8.5.13", InstalledPatch: "8.5.1", installed: true, outdated: true},
+		{Minor: "7.4", Patch: "7.4.33", Support: unknown},
+		{Minor: "8.3", Patch: "8.3.28", Support: unknown, installed: true},
+		{Minor: "8.4", Patch: "8.4.16", InstalledPatch: "8.4.16", Support: unknown, installed: true},
+		{Minor: "8.5", Patch: "8.5.13", InstalledPatch: "8.5.1", Support: unknown, installed: true, outdated: true},
 	}
 	if diff := cmp.Diff(want, got, cmp.AllowUnexported(publishedVersion{})); diff != "" {
 		t.Errorf("published() (-want +got):\n%s", diff)
+	}
+}
+
+func TestMarkSupport_GivesEachVersionTheStateThatPHPGivesItsMinorVersion(t *testing.T) {
+	t.Parallel()
+
+	server := phpbuildtest.NewServer(t)
+	server.SetSupport(t, map[string]string{"8.5": "stable", "8.4": "security", "7.4": "eol", "8.2": "future"})
+
+	service := New(newFolder(t, nil), Options{Client: download.New(download.Options{}), Sources: sourcesOf(server)})
+
+	// 8.3 is not in the document, and 8.2 has a state that phpv does not know.
+	versions := []publishedVersion{{Minor: "7.4"}, {Minor: "8.2"}, {Minor: "8.3"}, {Minor: "8.4"}, {Minor: "8.5"}}
+	for i := range versions {
+		versions[i].Support = phpbuild.SupportUnknown
+	}
+
+	if err := service.markSupport(t.Context(), versions); err != nil {
+		t.Fatalf("markSupport() error = %v", err)
+	}
+
+	got := make([]phpbuild.Support, 0, len(versions))
+	for _, version := range versions {
+		got = append(got, version.Support)
+	}
+
+	want := []phpbuild.Support{
+		phpbuild.SupportEOL, phpbuild.SupportUnknown, phpbuild.SupportUnknown, phpbuild.SupportSecurity, phpbuild.SupportSupported,
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("markSupport() gave the versions 7.4, 8.2, 8.3, 8.4 and 8.5 (-want +got):\n%s", diff)
+	}
+}
+
+func TestMarkSupport_AFailedDocumentIsTheErrorAndLeavesEveryVersionUnknown(t *testing.T) {
+	t.Parallel()
+
+	server := phpbuildtest.NewServer(t)
+	server.SetSupport(t, map[string]string{"8.5": "stable"})
+	server.Fail(phpbuildtest.BranchesPath, phpbuildtest.ServerError)
+
+	service := New(newFolder(t, nil), Options{Client: download.New(download.Options{Retries: -1}), Sources: sourcesOf(server)})
+	versions := []publishedVersion{{Minor: "8.5", Support: phpbuild.SupportUnknown}}
+
+	err := service.markSupport(t.Context(), versions)
+	if err == nil || !strings.Contains(err.Error(), server.BranchesURL()) || versions[0].Support != phpbuild.SupportUnknown {
+		t.Errorf("markSupport() of a document that fails = %v, then the support %q, want an error that names %s and the support unknown",
+			err, versions[0].Support, server.BranchesURL())
+	}
+}
+
+func TestMarkSupport_AsksNothingForNoVersion(t *testing.T) {
+	t.Parallel()
+
+	server := phpbuildtest.NewServer(t)
+	service := New(newFolder(t, nil), Options{Client: download.New(download.Options{}), Sources: sourcesOf(server)})
+
+	if err := service.markSupport(t.Context(), []publishedVersion{}); err != nil || server.Asked(phpbuildtest.BranchesPath) != 0 {
+		t.Errorf("markSupport() of no version = %v after %d requests, want no error and no request", err, server.Asked(phpbuildtest.BranchesPath))
 	}
 }
 
