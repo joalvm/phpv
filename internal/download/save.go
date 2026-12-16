@@ -39,14 +39,16 @@ func save(body io.Reader, address, dest, want string, busyWait time.Duration) (e
 		}
 	}()
 
+	var size byteCount
+
 	hash := sha256.New()
-	if err := platform.StoreFile(tmp, io.TeeReader(body, hash)); err != nil {
+	if err := platform.StoreFile(tmp, io.TeeReader(body, io.MultiWriter(hash, &size))); err != nil {
 		return fmt.Errorf("download %s: %w", address, err)
 	}
 
 	sum := hex.EncodeToString(hash.Sum(nil))
 	if want != "" && !strings.EqualFold(sum, want) {
-		return &ChecksumError{URL: address, Expected: want, Actual: sum}
+		return &ChecksumError{URL: address, Expected: want, Actual: sum, Size: int64(size)}
 	}
 
 	if err := platform.RenameWithin(tmp.Name(), dest, busyWait); err != nil {
@@ -54,6 +56,16 @@ func save(body io.Reader, address, dest, want string, busyWait time.Duration) (e
 	}
 
 	return nil
+}
+
+// byteCount counts the bytes written to it.
+type byteCount int64
+
+// Write adds the length of p, and never fails.
+func (n *byteCount) Write(p []byte) (int, error) {
+	*n += byteCount(len(p))
+
+	return len(p), nil
 }
 
 // heldBody reads a body until ctx ends. A body that the server already sent

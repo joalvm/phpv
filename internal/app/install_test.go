@@ -149,13 +149,29 @@ func TestInstall_AFailedDownloadLeavesNothing(t *testing.T) {
 
 	build := fakeBuild(t, "8.5.13", "")
 
+	// The build is not in releases/archives/ yet, its next source, and the
+	// fake servers have no mirror.
+	lost := func(official, archive string) string {
+		return consoletest.ErrorBlock("Could not download "+archive, "phpv tried "+consoletest.Piece(official+", "+archive)+
+			". Check the internet connection, and the proxy in HTTPS_PROXY, then try again")
+	}
+	changed := func(official, _ string) string {
+		return consoletest.ErrorBlock(official+" does not match its SHA-256 checksum",
+			"Run the command again, and if it fails again, check that no proxy changes the downloads")
+	}
+
 	failures := []struct {
 		name    string
 		failure phpbuildtest.Failure
+		code    string
+		want    func(official, archive string) string
+
+		// steps is how many steps of the install stdout shows as done.
+		steps int
 	}{
-		{name: "wrong_checksum", failure: phpbuildtest.WrongChecksum},
-		{name: "cut_download", failure: phpbuildtest.CutBody},
-		{name: "server_error", failure: phpbuildtest.ServerError},
+		{name: "wrong_checksum", failure: phpbuildtest.WrongChecksum, code: "checksum_mismatch", want: changed, steps: 1},
+		{name: "cut_download", failure: phpbuildtest.CutBody, code: "download_failed", want: lost},
+		{name: "server_error", failure: phpbuildtest.ServerError, code: "download_failed", want: lost},
 	}
 
 	for _, tc := range failures {
@@ -165,20 +181,17 @@ func TestInstall_AFailedDownloadLeavesNothing(t *testing.T) {
 			m, server := newMachine(t, nil).serve(t, build)
 			server.Fail(build.Path(), tc.failure)
 
-			// The build is not in releases/archives/ yet, its next source, and
-			// the fake servers have no mirror: the error names that last URL.
 			official, archive := server.URL+build.Path(), server.URL+"releases/archives/"+build.File()
-			failure := consoletest.ErrorBlock("Could not download "+archive, "phpv tried "+consoletest.Piece(official+", "+archive)+
-				". Check the internet connection, and the proxy in HTTPS_PROXY, then try again")
+			failure := tc.want(official, archive)
 
 			got := m.run("install", "8.5")
 			assertShows(t, []string{"install", "8.5"}, got, 1, "INFO Installing PHP 8.5.13 for Windows x64.", "WARNING Could not download from "+official+".", "Trying "+archive+".")
 
-			if got.code != 1 || !strings.HasSuffix(got.stderr, failure) || strings.Contains(got.stdout, "DONE") {
-				t.Errorf("phpv install 8.5 of a download that fails as %s = %+v, want exit 1, no DONE and the error %q on stderr", tc.name, got, failure)
+			if got.code != 1 || !strings.HasSuffix(got.stderr, failure) || strings.Count(got.stdout, "DONE") != tc.steps {
+				t.Errorf("phpv install 8.5 of a download that fails as %s = %+v, want exit 1, DONE %d times and the error %q on stderr", tc.name, got, tc.steps, failure)
 			}
 
-			assertCode(t, m, []string{"install", "8.5"}, "download_failed")
+			assertCode(t, m, []string{"install", "8.5"}, tc.code)
 			assertNothingInstalled(t, m, "8.5")
 		})
 	}

@@ -87,7 +87,10 @@ func (r *recorder) source(url, failed string) error {
 func (r *recorder) downloaded(size int64, took time.Duration) error {
 	return r.hear("downloaded", size, took)
 }
-func (r *recorder) checked() error                  { return r.hear("checked") }
+func (r *recorder) checked() error { return r.hear("checked") }
+func (r *recorder) mismatched(size int64, took time.Duration) error {
+	return r.hear("mismatched", size, took)
+}
 func (r *recorder) served(vc vcRuntimeResult) error { return r.hear("served", vc.Installed) }
 func (r *recorder) written(took time.Duration) error {
 	return r.hear("written", took)

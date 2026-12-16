@@ -271,7 +271,7 @@ func updateFailures() []failure {
 		{name: "update_edited", args: []string{"update"}, service: outdated(0, "", true), code: "php_ini_edited", exit: 1},
 		{name: "update_server_error", args: []string{"update", "8.5"}, service: outdated(phpbuildtest.ServerError, "", false), code: "download_failed", exit: 1},
 		{name: "update_wrong_checksum", args: []string{"update", "8.5"}, service: outdated(phpbuildtest.WrongChecksum, "", false),
-			code: "download_failed", exit: 1},
+			code: "checksum_mismatch", exit: 1},
 		{name: "update_php_does_not_start", args: []string{"update", "8.5"}, service: outdated(0, "phpv_test.startup_error = broken on purpose\n", false),
 			code: "php_startup_failed", exit: 1},
 		{name: "update_locked", args: []string{"update"}, service: lockedFolder, code: "locked", exit: 1},
