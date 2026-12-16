@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 func TestLoadDLL_LetsItsFolderMoveAndKeepsTheDLLUntilReleased(t *testing.T) {
@@ -21,7 +23,11 @@ func TestLoadDLL_LetsItsFolderMoveAndKeepsTheDLLUntilReleased(t *testing.T) {
 
 	release := LoadDLL(t, filepath.Join(before, "php8ts.dll"))
 
-	if err := os.Rename(before, after); err != nil {
+	// For a few milliseconds after the DLL loads, Windows may refuse this
+	// rename as busy, as it does while an antivirus scans a new file. The
+	// busy wait of a command covers that, so a refusal that outlasts it is
+	// the failure.
+	if err := platform.RenameWithin(before, after, platform.BusyWait); err != nil {
 		t.Fatalf("rename the folder of a loaded DLL = %v, want nil", err)
 	}
 

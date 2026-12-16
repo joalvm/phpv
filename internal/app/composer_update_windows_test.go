@@ -2,44 +2,18 @@ package app_test
 
 import (
 	"path/filepath"
-	"sync"
 	"testing"
-
-	"golang.org/x/sys/windows"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
-
-// holdOpen opens path for reading, sharing reads and writes but not
-// deletes, as a Composer that runs holds its composer.phar, until the test
-// ends or the function it returns is called.
-func holdOpen(t *testing.T, path string) (release func()) {
-	t.Helper()
-
-	name, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		t.Fatalf("encode %s: %v", path, err)
-	}
-
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
-		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
-
-	release = sync.OnceFunc(func() { _ = windows.CloseHandle(handle) })
-	t.Cleanup(release)
-
-	return release
-}
 
 func TestComposerUpdate_AComposerPharInUseIsAnErrorThatKeepsTheFile(t *testing.T) {
 	t.Parallel()
 
 	m, server := updateMachine(t, versionPhar("2.10.0")...)
 	before := pharOf(t, m)
-	release := holdOpen(t, m.pharPath())
+	release := platformtest.HoldOpen(t, m.pharPath())
 
 	file := server.URL + "/download/2.11.4/composer.phar"
 	inUse := m.pharPath() + " is in use, so the new file cannot take its place: Composer may be running"
@@ -86,7 +60,7 @@ func TestUpdate_AComposerPharInUseOnlyWarnsAndKeepsTheFile(t *testing.T) {
 	composerServer := composertest.NewServer(t, composertest.Release{Version: "2.11.4"})
 	m.composerURL = composerServer.URL
 	writePharOf(t, m, "a composer.phar of a version that phpv cannot read")
-	release := holdOpen(t, m.pharPath())
+	release := platformtest.HoldOpen(t, m.pharPath())
 
 	// The run also updates two versions of PHP, so no clock tells how long
 	// it waited for composer.phar: the trap does, as in the test above.

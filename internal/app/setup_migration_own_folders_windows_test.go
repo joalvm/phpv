@@ -16,18 +16,7 @@ func inPhpvFolder(t *testing.T) powerShell {
 
 	m := powerShellMachine(t)
 
-	for path, text := range map[string]string{
-		filepath.Join(m.root, "phpv.ps1"):        "# the old script\n",
-		filepath.Join(m.root, "bin", "phpv.cmd"): "@echo off\n",
-	} {
-		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-			t.Fatal(err)
-		}
-
-		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
+	writeOldScriptAt(t, m.root, filepath.Join(m.root, "bin"))
 
 	m.key.Set("Path", filepath.Join(m.root, "bin")+";"+m.current()+`;C:\Windows`)
 

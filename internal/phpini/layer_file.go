@@ -86,14 +86,15 @@ func readLayerText(path string) ([]byte, error) {
 	return text, nil
 }
 
-// writeLayerText writes text as the layer file at path in one step, and
-// creates the config folder for a first layer.
-func writeLayerText(path string, text []byte) error {
+// writeLayerText writes text as the layer file at path in one step, waiting
+// the busy wait of h for a file that a program holds, and creates the config
+// folder for a first layer.
+func writeLayerText(h home.Home, path string, text []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return fmt.Errorf("create the folder of %s: %w", path, err)
 	}
 
-	return home.WriteFile(path, text)
+	return h.WriteFile(path, text)
 }
 
 // parseLayer reads text, the content of the layer file at path, past the

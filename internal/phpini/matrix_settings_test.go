@@ -3,13 +3,13 @@ package phpini
 import (
 	"encoding/json"
 	"errors"
-	"os"
 	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
 // matrixOfSettings runs SettingMatrix, and stops the test when it fails.
@@ -51,17 +51,14 @@ func settingRowOf(t *testing.T, matrix SettingMatrix, name string) SettingRow {
 	return SettingRow{}
 }
 
-// breakPHP makes the php.exe of minor a file that does not run. It removes
-// the file first, as it is a link to the fake that every build shares.
+// breakPHP makes the php.exe of minor start and fail, as a PHP does when a
+// DLL that it needs is missing. It does not make the file a text that
+// Windows cannot start: starting such files at once in several tests
+// makes kernel32 fail on Windows Server 2025.
 func breakPHP(t *testing.T, h home.Home, minor string) {
 	t.Helper()
 
-	exe := versionFolder(t, h, minor) + string(os.PathSeparator) + "php.exe"
-	if err := os.Remove(exe); err != nil {
-		t.Fatal(err)
-	}
-
-	writeFile(t, exe, []byte("this is no program"))
+	phpexectest.Refuse(t, versionFolder(t, h, minor), 1, "PHP Warning:  PHP Startup: Unable to load dynamic library 'php_gone.dll'")
 }
 
 // layeredSettings sets memory_limit in the global layer, post_max_size in

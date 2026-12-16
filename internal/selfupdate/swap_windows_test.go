@@ -8,6 +8,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestSwap_ANewFileThatIsBusyAtFirstIsPutInPlaceOnceItIsFree(t *testing.T) {
@@ -16,7 +17,7 @@ func TestSwap_ANewFileThatIsBusyAtFirstIsPutInPlaceOnceItIsFree(t *testing.T) {
 	dir := t.TempDir()
 	exe := writeFile(t, filepath.Join(dir, "phpv.exe"), oldPhpv)
 	fresh := writeFile(t, filepath.Join(dir, ".tmp-fresh"), "the new phpv")
-	release := holdOpen(t, fresh)
+	release := platformtest.HoldOpen(t, fresh)
 
 	// Windows refuses to rename an open file, as it does while an antivirus
 	// scans the new phpv.exe. The third wait lets go of it.
@@ -45,7 +46,7 @@ func TestSwap_AnExecutableThatIsBusyAtFirstIsMovedAsideOnceItIsFree(t *testing.T
 	dir := t.TempDir()
 	exe := writeFile(t, filepath.Join(dir, "phpv.exe"), oldPhpv)
 	fresh := writeFile(t, filepath.Join(dir, ".tmp-fresh"), "the new phpv")
-	release := holdOpen(t, exe)
+	release := platformtest.HoldOpen(t, exe)
 
 	w, seen := watchWaits(t, exe, func(n int) {
 		if n == 2 {
@@ -72,7 +73,7 @@ func TestSwap_ANewFileThatStaysBusyEndsAfterTheWaitsOfTheTotalWithTheOldFileInPl
 	dir := t.TempDir()
 	exe := writeFile(t, filepath.Join(dir, "phpv.exe"), oldPhpv)
 	fresh := writeFile(t, filepath.Join(dir, ".tmp-fresh"), "the new phpv")
-	holdOpen(t, fresh)
+	platformtest.HoldOpen(t, fresh)
 
 	w, seen := watchWaits(t, exe, func(int) {})
 	start := time.Now()

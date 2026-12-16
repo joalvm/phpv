@@ -131,7 +131,7 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 		return ImportResult{}, err
 	}
 
-	if err := writeImports(items); err != nil {
+	if err := writeImports(s.home, items); err != nil {
 		return ImportResult{}, errors.Join(err, removeStaged(staged))
 	}
 
@@ -329,10 +329,10 @@ func (s *Service) stageImports(ctx context.Context, items []importItem, global L
 
 // writeImports backs up the old php.ini of each item that writes, then
 // writes the layers.
-func writeImports(items []importItem) error {
+func writeImports(h home.Home, items []importItem) error {
 	for _, item := range items {
 		if item.writes {
-			if err := home.WriteFile(backupPath(item.target.build), item.target.text); err != nil {
+			if err := h.WriteFile(backupPath(item.target.build), item.target.text); err != nil {
 				return err
 			}
 		}
@@ -340,7 +340,7 @@ func writeImports(items []importItem) error {
 
 	for _, item := range items {
 		if item.writes {
-			if err := item.layer.write(); err != nil {
+			if err := item.layer.write(h); err != nil {
 				return err
 			}
 		}

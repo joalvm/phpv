@@ -72,6 +72,16 @@ func writeOldScript(t *testing.T, root string) (script, command string) {
 	script = filepath.Join(filepath.Dir(root), "old phpv")
 	command = filepath.Join(script, "bin")
 
+	writeOldScriptAt(t, script, command)
+
+	return script, command
+}
+
+// writeOldScriptAt writes phpv.ps1 in the folder script and phpv.cmd in the
+// folder command, each as the PowerShell phpv left it.
+func writeOldScriptAt(t *testing.T, script, command string) {
+	t.Helper()
+
 	if err := os.MkdirAll(command, 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -84,8 +94,6 @@ func writeOldScript(t *testing.T, root string) (script, command string) {
 			t.Fatal(err)
 		}
 	}
-
-	return script, command
 }
 
 // powerShell is a machine that the PowerShell phpv set up, with the user

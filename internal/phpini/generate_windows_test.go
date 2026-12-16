@@ -17,7 +17,7 @@ func TestGenerate_APHPIniThatStaysHeldFailsAfterTheBusyWaitAndLeavesNoTemporaryF
 	ini := filepath.Join(dir, "php.ini")
 
 	writeFile(t, ini, []byte("[PHP]\n"))
-	release := holdOpen(t, ini)
+	release := platformtest.HoldOpen(t, ini)
 
 	// A Generate that waits the two seconds of production finds the php.ini
 	// free after the trap's delay and replaces it, which is the failure. The

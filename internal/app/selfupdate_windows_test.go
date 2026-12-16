@@ -85,7 +85,7 @@ func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
 			// A run that waits the two seconds of production finds the
 			// launcher free after the trap's delay and copies it, which is
 			// the failure.
-			disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(launcher), holdOpen(t, launcher))
+			disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(launcher), platformtest.HoldOpen(t, launcher))
 			got := m.in(lang).run("self-update")
 
 			disarm()
@@ -109,7 +109,7 @@ func TestSelfUpdate_ALauncherInUseIsNoCopyInTheDocumentAndTheVerboseRunSaysWhy(t
 
 	m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
 	launcher := withLauncher(t, m, "v0.1.0")
-	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(launcher), holdOpen(t, launcher))
+	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(launcher), platformtest.HoldOpen(t, launcher))
 	got := m.run("self-update", "--json", "--verbose")
 
 	disarm()
@@ -131,7 +131,7 @@ func TestSelfUpdate_AnOldPhpvInUseStopsTheUpdateWithItsFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	holdOpen(t, old)
+	platformtest.HoldOpen(t, old)
 
 	args := []string{"self-update"}
 	english := old + " is still in use by a phpv that an earlier update left running"
@@ -165,7 +165,7 @@ func TestClean_AnOldPhpvInUseStaysAndOnlyTheVerboseRunSaysSo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	holdOpen(t, old)
+	platformtest.HoldOpen(t, old)
 
 	quiet := m.run("list")
 	if quiet.code != 0 || quiet.stderr != "" {

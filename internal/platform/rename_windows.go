@@ -8,12 +8,13 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// renameRetryInterval is how long Rename waits between two tries.
+// renameRetryInterval is how long RenameWithin waits between two tries.
 const renameRetryInterval = 20 * time.Millisecond
 
 // RenameWithin renames oldpath to newpath, and tries again a rename that
-// Windows refuses as busy until wait has passed since the first try. Rename
-// is RenameWithin with BusyWait.
+// Windows refuses as busy until wait has passed since the first try, then
+// returns the error of the last try. Only Windows refuses a rename while
+// another program holds a file, so only there does it try again.
 func RenameWithin(oldpath, newpath string, wait time.Duration) error {
 	deadline := time.Now().Add(wait)
 

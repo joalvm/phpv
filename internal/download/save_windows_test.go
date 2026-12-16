@@ -3,39 +3,14 @@ package download
 import (
 	"errors"
 	"path/filepath"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
-	"golang.org/x/sys/windows"
 
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
-
-// holdOpen opens path for reading, sharing reads and writes but not
-// deletes, as a program that runs a file does, until the test ends or the
-// function it returns is called.
-func holdOpen(t *testing.T, path string) (release func()) {
-	t.Helper()
-
-	name, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		t.Fatalf("encode %s: %v", path, err)
-	}
-
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
-		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
-
-	release = sync.OnceFunc(func() { _ = windows.CloseHandle(handle) })
-	t.Cleanup(release)
-
-	return release
-}
 
 // busyDestination writes a php.zip that holds "an old build" and holds it
 // open, and returns its path, the folder and what releases it.
@@ -47,7 +22,7 @@ func busyDestination(t *testing.T) (dest, dir string, release func()) {
 
 	dest = filepath.Join(dir, "php.zip")
 
-	return dest, dir, holdOpen(t, dest)
+	return dest, dir, platformtest.HoldOpen(t, dest)
 }
 
 func TestFile_ABusyDestinationThatIsReleasedInTimeIsReplacedOnARetry(t *testing.T) {

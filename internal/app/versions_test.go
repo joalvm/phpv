@@ -69,6 +69,12 @@ type machine struct {
 	// installed programs of the run, where WinGet lists its packages.
 	uninstallKey string
 
+	// lockWait is how long a command waits for another phpv to release the
+	// lock of the phpv folder, or 0 for the default of phpv: a test of a lock
+	// that stays held sets it to a few milliseconds, and a test of two runs
+	// that wait for each other sets it to more than a run takes.
+	lockWait time.Duration
+
 	// phpWait is how long the PHP that a command starts for itself may take,
 	// or 0 for the default of phpv: a test with a PHP that never ends sets
 	// it to a few milliseconds.
@@ -239,6 +245,7 @@ func (m machine) deps(args []string) app.Deps {
 		Getwd:            func() (string, error) { return m.project, nil },
 		VCRuntimeURLs:    []string{windows.url},
 		Download:         download.Options{Backoff: time.Millisecond, ProgressEvery: -time.Nanosecond},
+		LockWait:         m.lockWait,
 		BusyWait:         busyWait,
 		PHPWait:          m.phpWait,
 	}

@@ -1,6 +1,7 @@
 package phpini
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -202,4 +203,22 @@ func TestReadIni_ReadsWhatAGeneratedPHPIniSays(t *testing.T) {
 	if diff := cmp.Diff(map[string]bool{"gd": true, "opcache": true}, got.extensions); diff != "" {
 		t.Errorf("readIni(render()) extensions (-want +got):\n%s", diff)
 	}
+}
+
+func FuzzReadIni(f *testing.F) {
+	f.Add("memory_limit = 128M\nerror_reporting = E_ALL & ~E_NOTICE\ndisplay_errors=On\n")
+	f.Add("a = \"say \\\"hi\\\"\"\nb = 'C:\\php\\$x \"q\" \\n'\n")
+	f.Add("memory_limit = 1G ; the limit\na = \"x;y\" ; note\n")
+	f.Add("[PATH=C:\\www]\nmemory_limit = 2G\n[HOST=a.test]\ndate.timezone = UTC\n[PHP\n")
+	f.Add("extension=gd\nextension=php_gd.dll\nzend_extension=opcache\nextension=C:\\php\\ext\\php_x.dll\n")
+	f.Add("\ufeffmemory_limit = 1G\r\nExtension=GD\r\n")
+	f.Add("a = \"open\n=\n =x\n[\n]\n;extension=gd\n")
+
+	for _, text := range seedTexts(f, filepath.Join("testdata", "render", "php.ini*")) {
+		f.Add(text)
+	}
+
+	f.Fuzz(func(t *testing.T, text string) {
+		readIni([]byte(text))
+	})
 }

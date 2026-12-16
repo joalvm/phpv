@@ -39,7 +39,7 @@ func (s *Service) EnsureGlobalLayer() (bool, error) {
 		return false, fmt.Errorf("look for the global layer %s: %w", path, err)
 	}
 
-	if err := writeLayerText(path, []byte(firstGlobalLayer)); err != nil {
+	if err := writeLayerText(s.home, path, []byte(firstGlobalLayer)); err != nil {
 		return false, err
 	}
 

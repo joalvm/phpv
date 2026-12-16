@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/buildinfo"
 )
 
 const (
@@ -71,4 +73,35 @@ func TestFindZip(t *testing.T) {
 			}
 		})
 	}
+}
+
+func FuzzFindZip(f *testing.F) {
+	both := sumAMD64 + "  phpv_0.1.1_windows_amd64.zip\n" + sumARM64 + "  phpv_0.1.1_windows_arm64.zip\n"
+
+	f.Add(both, "arm64")
+	f.Add(strings.ReplaceAll(both, "\n", "\r\n"), "amd64")
+	f.Add(sumAMD64+" *phpv_0.1.1_windows_amd64.zip\n", "amd64")
+	f.Add(sumAMD64+"  phpv_10.20.30_windows_amd64.zip\n", "amd64")
+	f.Add(sumARM64+"  install.ps1\n\n  \nnot a line\n"+sumARM64+"  phpv_0.1.1_linux_amd64.zip\n"+both, "amd64")
+	f.Add(sumAMD64+"  phpv_0.2.0-rc.1_windows_amd64.zip\n", "amd64")
+	f.Add(sumAMD64+"  phpv_01.2.3_windows_amd64.zip\n", "amd64")
+	f.Add(sumAMD64[:63]+"  phpv_0.1.1_windows_amd64.zip\n", "amd64")
+	f.Add(strings.ToUpper(sumAMD64)+"  phpv_0.1.1_windows_amd64.zip\n", "amd64")
+	f.Add(both, "386")
+
+	f.Fuzz(func(t *testing.T, text, arch string) {
+		found, ok := findZip(text, arch)
+		if !ok {
+			return
+		}
+
+		match := zipPattern.FindStringSubmatch(found.zip)
+		if match == nil || match[2] != arch || found.version != "v"+match[1] || !buildinfo.IsRelease(found.version) {
+			t.Errorf("findZip(%q, %q) = %+v, want the zip of a release for that architecture", text, arch, found)
+		}
+
+		if !sumPattern.MatchString(found.sum) || found.sum != strings.ToLower(found.sum) {
+			t.Errorf("findZip(%q, %q) gives the sum %q, want 64 hexadecimal characters in lowercase", text, arch, found.sum)
+		}
+	})
 }

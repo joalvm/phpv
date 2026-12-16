@@ -181,19 +181,18 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 16, which changes the download client and the output of `phpv update` first.
 - **Status:** `done`
 
-### [ ] 22. Steady tests and fuzzing
+### [x] 22. Steady tests and fuzzing
 
 - **Delivers:**
-  - **Short waits.** A held layer, a held set-aside folder and a version that a terminal holds take the short busy wait in tests, as the other held files do. The Service of the version commands takes `Deps.LockWait` and the busy wait of the run, and a test shows it: `TestInstall_TwoAtOnceInstallTheVersionOnce` failed once in 18 runs of the whole suite under stress on the CI image, after 16 s, because the second `install` waits for the lock only the default 10 s.
-  - **No text file started as `php.exe`.** The tests of `versions`, `phpini`, `composer`, `phpexec` and `app` still start one, up to nine times a run and some from parallel tests: three such starts at once can fail fast on Windows Server 2025, as the doctor tests did. These tests read what they check without starting PHP, or start such a file only one at a time.
-  - **A truer fake PHP.** It loads extension DLLs in the order of the real one, so a test can plant a DLL in the current folder.
-  - **The real end-to-end test of `phpv setup`** checks `old_files`.
+  - **Short waits.** Every rename, write and lock of a run waits what the run sets, so a test of a held file ends in under two seconds, and two installs at once no longer fail on a busy machine.
+  - **No text file started as `php.exe`,** but in one test of `composer`, one of `phpexec` and one of `app`, which run alone: three such starts at once can fail fast on Windows Server 2025. The other tests start the fake PHP, which refuses.
+  - **A truer fake PHP.** It loads extension DLLs in the order of the real one, so a test can plant a DLL in the current folder. It never reads the system folders or `PATH`, so no test depends on the machine.
+  - **The real end-to-end test of `phpv setup`** checks `old_files`, with the old script in a folder of its own and in the phpv folder.
   - **Fuzzing** of what phpv reads from outside: the release index in `phpbuild`, the layer files and the `php.ini` import in `phpini`, `composer.json` and `composer.lock` in `composer`, and `checksums.txt` in `selfupdate`.
   - **Coverage of `internal/platform`** at the 85 % that the feature packages hold.
 - **For users:** nothing changes on screen. A red CI run means a real bug.
 - **Needs:** 16, 17 and 20, whose tests land first.
-- **Plan:** [22-steady-tests-and-fuzzing.md](22-steady-tests-and-fuzzing.md)
-- **Status:** `planned`
+- **Status:** `done`
 
 ## Without a plan
 

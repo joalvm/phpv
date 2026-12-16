@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestImport_ANamedVersionWhosePHPIniStaysHeldIsReportedAsNotWritten(t *testing.T) {
@@ -14,7 +16,7 @@ func TestImport_ANamedVersionWhosePHPIniStaysHeldIsReportedAsNotWritten(t *testi
 
 	// PHP at startup opens php.ini without delete sharing, and Windows
 	// refuses to replace a file open that way.
-	release := holdOpen(t, iniPath(t, h, "8.4"))
+	release := platformtest.HoldOpen(t, iniPath(t, h, "8.4"))
 
 	got, err := s.Import(t.Context(), ImportRequest{Version: "8.4"})
 	if renameErr, ok := errors.AsType[*RenameError](err); !ok || len(renameErr.Versions) != 1 || renameErr.Versions[0] != "8.4" {

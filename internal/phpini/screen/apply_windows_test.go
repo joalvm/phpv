@@ -4,10 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
-
-	"golang.org/x/sys/windows"
 
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -24,7 +21,7 @@ func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T
 
 	// A program that reads php.ini, like PHP at startup, opens it without
 	// delete sharing, and Windows refuses to replace a file open that way.
-	release := holdOpen(t, ini)
+	release := platformtest.HoldOpen(t, ini)
 
 	key, change := gdOnGlobally()
 	m.pending[key] = change
@@ -60,26 +57,4 @@ func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T
 	if text, err := os.ReadFile(ini); err != nil || !strings.Contains(string(text), "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.4 = %q, %v; want gd on", text, err)
 	}
-}
-
-// holdOpen opens path for reading, sharing reads and writes but not
-// deletes, until the test ends or the function it returns is called.
-func holdOpen(t *testing.T, path string) (release func()) {
-	t.Helper()
-
-	name, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		t.Fatalf("encode %s: %v", path, err)
-	}
-
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
-		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
-
-	release = sync.OnceFunc(func() { _ = windows.CloseHandle(handle) })
-	t.Cleanup(release)
-
-	return release
 }

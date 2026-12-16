@@ -3,38 +3,12 @@ package composer
 import (
 	"errors"
 	"strings"
-	"sync"
 	"testing"
-
-	"golang.org/x/sys/windows"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
-
-// holdOpen opens path for reading, sharing reads and writes but not
-// deletes, as a Composer that runs holds its composer.phar, until the test
-// ends or the function it returns is called.
-func holdOpen(t *testing.T, path string) (release func()) {
-	t.Helper()
-
-	name, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		t.Fatalf("encode %s: %v", path, err)
-	}
-
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
-		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
-
-	release = sync.OnceFunc(func() { _ = windows.CloseHandle(handle) })
-	t.Cleanup(release)
-
-	return release
-}
 
 func TestUpdate_AComposerPharInUseKeepsItsFileAndSaysSo(t *testing.T) {
 	t.Parallel()
@@ -45,7 +19,7 @@ func TestUpdate_AComposerPharInUseKeepsItsFileAndSaysSo(t *testing.T) {
 	linkPHP(t, h, "")
 
 	before := writeScriptPhar(t, h, versionLines("2.10.0")...)
-	release := holdOpen(t, h.ComposerPharPath())
+	release := platformtest.HoldOpen(t, h.ComposerPharPath())
 
 	// An update that waits the two seconds of production finds
 	// composer.phar free after the trap's delay and replaces it, which is
@@ -85,7 +59,7 @@ func TestCommands_UpdateReportsAComposerPharInUseAsAnErrorToCloseComposer(t *tes
 	linkPHP(t, h, "")
 
 	before := writeScriptPhar(t, h, versionLines("2.10.0")...)
-	release := holdOpen(t, h.ComposerPharPath())
+	release := platformtest.HoldOpen(t, h.ComposerPharPath())
 
 	service := serviceOf(h, server.URL)
 	disarm := platformtest.TrapLongWaitOnTemp(h.ComposerDir(), release)

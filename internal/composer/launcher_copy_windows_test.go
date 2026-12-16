@@ -15,7 +15,7 @@ func TestCopyLauncher_KeepsTheOldCopyWhenComposerRunsFromIt(t *testing.T) {
 
 	// A copy that waits the two seconds of production finds composer.exe
 	// free after the trap's delay and replaces it, which is the failure.
-	disarm := platformtest.TrapLongWaitOnTemp(h.BinDir(), holdOpen(t, h.LauncherPath()))
+	disarm := platformtest.TrapLongWaitOnTemp(h.BinDir(), platformtest.HoldOpen(t, h.LauncherPath()))
 	copied, err := newService(h, "").CopyLauncher(writeBinary(t, "new binary"), "v0.1.0")
 
 	disarm()
@@ -36,7 +36,7 @@ func TestRefreshLauncher_ReturnsTheErrorWhenComposerRunsFromTheCopy(t *testing.T
 	h := newHome(t)
 	putLauncher(t, h, "old binary", "v0.0.9")
 
-	disarm := platformtest.TrapLongWaitOnTemp(h.BinDir(), holdOpen(t, h.LauncherPath()))
+	disarm := platformtest.TrapLongWaitOnTemp(h.BinDir(), platformtest.HoldOpen(t, h.LauncherPath()))
 	copied, err := newService(h, "").RefreshLauncher(writeBinary(t, "new binary"), "v0.1.0")
 
 	disarm()

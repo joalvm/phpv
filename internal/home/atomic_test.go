@@ -40,7 +40,7 @@ func TestWriteFile_WritesTheWholeFile(t *testing.T) {
 				writeTestFile(t, path, tc.old)
 			}
 
-			if err := WriteFile(path, []byte(tc.data)); err != nil {
+			if err := New(t.TempDir(), Options{}).WriteFile(path, []byte(tc.data)); err != nil {
 				t.Fatalf("WriteFile(%q, %q) error = %v", path, tc.data, err)
 			}
 
@@ -57,7 +57,7 @@ func TestWriteFile_FailsWithoutTouchingAMissingFolder(t *testing.T) {
 	dir := filepath.Join(root, "config")
 	path := filepath.Join(dir, "8.5.toml")
 
-	err := WriteFile(path, []byte("[extensions]\n"))
+	err := New(t.TempDir(), Options{}).WriteFile(path, []byte("[extensions]\n"))
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("WriteFile(%q) in a missing folder error = %v, want one that matches fs.ErrNotExist", path, err)
 	}
@@ -85,7 +85,7 @@ func TestWriteFile_KeepsTheTargetWhenTheRenameFails(t *testing.T) {
 	kept := filepath.Join(path, "kept.txt")
 	writeTestFile(t, kept, "keep")
 
-	err := WriteFile(path, []byte("memory_limit = -1\n"))
+	err := New(t.TempDir(), Options{BusyWait: testBusyWait}).WriteFile(path, []byte("memory_limit = -1\n"))
 	if err == nil {
 		t.Fatalf("WriteFile(%q) over a folder error = nil, want an error", path)
 	}

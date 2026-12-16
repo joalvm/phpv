@@ -8,8 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/joalvm/phpv/internal/platform"
 )
 
 // The prefixes of the folders set aside. A removal starts on an .old-
@@ -37,8 +35,8 @@ type Aside struct {
 // versions\.old-<minor>-<random>, out of the way of its removal. A missing
 // version is an error that matches fs.ErrNotExist. When Windows refuses the
 // rename, as when a terminal has its current folder inside the version,
-// SetAside tries again as platform.Rename does, then returns an
-// *InUseError and the folder stays in place.
+// SetAside tries again as Rename does, then returns an *InUseError and the
+// folder stays in place.
 func (h Home) SetAside(minor string) (Aside, error) {
 	return h.setAside(minor, oldPrefix)
 }
@@ -61,7 +59,7 @@ func (h Home) setAside(minor, prefix string) (Aside, error) {
 
 	aside := Aside{path: filepath.Join(h.VersionsDir(), prefix+minor+"-"+rand.Text()), left: h.left}
 
-	err = platform.Rename(version, aside.path)
+	err = h.Rename(version, aside.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Aside{}, fmt.Errorf("set aside %s: %w", version, err)
 	}
@@ -178,7 +176,7 @@ func (h Home) RetirePrevious(minor string) error {
 		}
 
 		from := filepath.Join(h.VersionsDir(), entry.Name())
-		if err := platform.Rename(from, filepath.Join(h.VersionsDir(), oldPrefix+minor+"-"+rand.Text())); err != nil {
+		if err := h.Rename(from, filepath.Join(h.VersionsDir(), oldPrefix+minor+"-"+rand.Text())); err != nil {
 			return &InUseError{Path: from, Err: err}
 		}
 	}

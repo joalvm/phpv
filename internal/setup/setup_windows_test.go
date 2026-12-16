@@ -3,12 +3,10 @@ package setup
 import (
 	"errors"
 	"os"
-	"sync"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
-	"golang.org/x/sys/windows"
 
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -330,7 +328,7 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	release := holdOpen(t, f.home.LauncherPath())
+	release := platformtest.HoldOpen(t, f.home.LauncherPath())
 
 	// A run that waits the two seconds of production finds composer.exe
 	// free after the trap's delay and replaces it, which is the failure.
@@ -354,32 +352,4 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 	if old, _ := os.ReadFile(f.home.LauncherPath()); string(old) != "an older launcher" {
 		t.Errorf("composer.exe after a Run() that failed = %q, want the old copy", old)
 	}
-}
-
-// holdOpen opens path for reading, sharing reads and writes but not
-// deletes, the way Windows holds the composer.exe that a Composer runs
-// from. The file stays held until the returned function runs, or the test
-// ends.
-func holdOpen(t *testing.T, path string) (release func()) {
-	t.Helper()
-
-	name, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		t.Fatalf("encode %s: %v", path, err)
-	}
-
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
-		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
-
-	// Closing a handle twice could close another file's, so only the first
-	// call closes it.
-	var once sync.Once
-
-	release = func() { once.Do(func() { _ = windows.CloseHandle(handle) }) }
-	t.Cleanup(release)
-
-	return release
 }

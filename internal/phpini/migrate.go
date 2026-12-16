@@ -103,7 +103,7 @@ func (s *Service) migrate(ctx context.Context) (MigrateResult, error) {
 		return MigrateResult{}, err
 	}
 
-	backups := func() error { return writeBackups(versions) }
+	backups := func() error { return writeBackups(s.home, versions) }
 
 	applied, err := s.applyThen(ctx, migrationChanges(versions, global), ApplyOptions{Force: true}, backups)
 	if failedWithoutWriting(err) {
@@ -223,13 +223,13 @@ func migrationChanges(versions []migratedVersion, global []ChangedName) []Change
 // writeBackups keeps the php.ini of each of versions as php.ini.phpv-bak.
 // When one backup cannot be written, it removes the ones it wrote, so a
 // migration that stops leaves nothing behind.
-func writeBackups(versions []migratedVersion) error {
+func writeBackups(h home.Home, versions []migratedVersion) error {
 	var written []string
 
 	for _, v := range versions {
 		path := backupPath(v.target.build)
 
-		if err := home.WriteFile(path, v.target.text); err != nil {
+		if err := h.WriteFile(path, v.target.text); err != nil {
 			return errors.Join(err, removeFiles(written))
 		}
 

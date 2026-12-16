@@ -95,9 +95,14 @@ func TestLauncher_PassesTheEnvironmentOfPhpvToPHP(t *testing.T) {
 	assertOutput(t, nil, m.startedAs("composer.exe").run(), printed("PHPRC=C:\\Users\\someone\\php-rc\n"))
 }
 
+// TestLauncher_ReportsEachErrorAsTextInTheLanguageOfTheUser does not call
+// t.Parallel: its php_failed case starts a text file as php.exe, the one
+// test of this package that does. A PHP that starts and fails gives an
+// exit code and no error, so only a file that Windows cannot start
+// reaches the error. Windows Server 2025 fails fast in kernel32 when
+// three of these starts run at once, so no other test of the package
+// starts one.
 func TestLauncher_ReportsEachErrorAsTextInTheLanguageOfTheUser(t *testing.T) {
-	t.Parallel()
-
 	m, _ := updateMachine(t)
 	noPHP, _ := composerMachine(t)
 	broken := brokenPHP(t, "8.5")
@@ -136,6 +141,17 @@ func TestLauncher_ReportsEachErrorAsTextInTheLanguageOfTheUser(t *testing.T) {
 			assertOutput(t, nil, tc.machine.in("es").startedAs("composer.exe").run(), failed(1, tc.spanish))
 		})
 	}
+}
+
+func TestLauncher_HandsOnWhatAPHPPrintsWhenItStartsAndFails(t *testing.T) {
+	t.Parallel()
+
+	const startup = "PHP Warning:  PHP Startup: Unable to load dynamic library 'php_gone.dll'"
+
+	m, _ := updateMachine(t, "stdout Composer ran")
+	phpexectest.Refuse(t, m.version("8.5"), 3, startup)
+
+	assertOutput(t, nil, m.startedAs("composer.exe").run(), failed(3, startup+"\n"))
 }
 
 func TestLauncher_StopsWhenNoPhpvFolderIsKnown(t *testing.T) {

@@ -13,7 +13,6 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/platform"
 )
 
 // What phpv update did with a version, as phpv update --json prints it.
@@ -413,7 +412,7 @@ func (s *Service) swap(ctx context.Context, minor string, staging home.Staging) 
 	}
 
 	if err := staging.Commit(); err != nil {
-		return home.Aside{}, nil, errors.Join(err, platform.Rename(aside.Path(), dir))
+		return home.Aside{}, nil, errors.Join(err, s.home.Rename(aside.Path(), dir))
 	}
 
 	return aside, generated.Skipped, nil

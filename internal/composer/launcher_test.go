@@ -115,9 +115,13 @@ func TestLaunch_NamesTheMissingPieceInTheOrderOfTheSpec(t *testing.T) {
 	}
 }
 
+// TestLaunch_NamesAPHPThatCannotStart does not call t.Parallel: it starts
+// a text file as php.exe, the one test of this package that does. A PHP
+// that starts and fails gives an exit code and no error, so only a file
+// that Windows cannot start reaches the error. Windows Server 2025 fails
+// fast in kernel32 when three of these starts run at once, so no other
+// test of the package starts one.
 func TestLaunch_NamesAPHPThatCannotStart(t *testing.T) {
-	t.Parallel()
-
 	h := newHome(t)
 	exe := filepath.Join(h.CurrentPath(), phpName)
 

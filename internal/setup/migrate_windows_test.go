@@ -378,7 +378,7 @@ func TestRun_AnOldLauncherThatStaysInUseStopsAfterThePathAndTheNextRunDeletesIt(
 	bat := filepath.Join(f.home.ComposerDir(), "composer.bat")
 	writeText(t, bat, "@echo off\n")
 
-	release := holdOpen(t, bat)
+	release := platformtest.HoldOpen(t, bat)
 
 	got, err := f.service().Run(t.Context())
 	if err == nil {

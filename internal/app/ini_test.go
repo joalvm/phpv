@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -311,14 +311,7 @@ func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
 	m := extMachine(t)
 	before := m.layerText(t, "")
 
-	exe := filepath.Join(m.version("8.5"), "php.exe")
-	if err := os.Remove(exe); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := platform.CreateFile(exe, 0o700, strings.NewReader("this is no program")); err != nil {
-		t.Fatal(err)
-	}
+	phpexectest.Refuse(t, m.version("8.5"), 1, "PHP Warning:  PHP Startup: Unable to load dynamic library 'php_gone.dll'")
 
 	set := []string{"ini", "set", "memory_limit", "512M"}
 	want := failed(1, "phpv: PHP 8.5 did not run to read its modules and settings. "+
