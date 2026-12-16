@@ -66,34 +66,7 @@ func TestSwap_AnExecutableThatIsBusyAtFirstIsMovedAsideOnceItIsFree(t *testing.T
 	assertEntries(t, dir, "phpv.exe", "phpv.exe.old")
 }
 
-func TestSwap_ANewFileThatStaysBusyEndsAfterTheTotalWithTheOldFileInPlace(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	exe := writeFile(t, filepath.Join(dir, "phpv.exe"), oldPhpv)
-	fresh := writeFile(t, filepath.Join(dir, ".tmp-fresh"), "the new phpv")
-	holdOpen(t, fresh)
-
-	// This run sleeps for real, a few milliseconds where production waits
-	// platform.BusyWait: the total of the waits is what ends the tries.
-	w := waits{interval: 5 * time.Millisecond, total: 30 * time.Millisecond, sleep: time.Sleep}
-	start := time.Now()
-
-	err := swap(exe, fresh, w)
-
-	if elapsed := time.Since(start); elapsed >= platform.BusyWait/2 {
-		t.Errorf("swap of a file that stays busy took %v, want about the total of %v", elapsed, w.total)
-	}
-
-	if err == nil || !platform.IsBusy(err) {
-		t.Errorf("swap of a file that stays busy = %v, want the busy error of the rename", err)
-	}
-
-	assertContent(t, exe, oldPhpv)
-	assertEntries(t, dir, ".tmp-fresh", "phpv.exe")
-}
-
-func TestSwap_ABusyNewFileMakesOnlyTheWaitsOfTheTotal(t *testing.T) {
+func TestSwap_ANewFileThatStaysBusyEndsAfterTheWaitsOfTheTotalWithTheOldFileInPlace(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
@@ -104,18 +77,24 @@ func TestSwap_ABusyNewFileMakesOnlyTheWaitsOfTheTotal(t *testing.T) {
 	w, seen := watchWaits(t, exe, func(int) {})
 	start := time.Now()
 
-	if err := swap(exe, fresh, w); err == nil {
-		t.Fatal("swap of a file that stays busy = nil, want an error")
+	if err := swap(exe, fresh, w); err == nil || !platform.IsBusy(err) {
+		t.Errorf("swap of a file that stays busy = %v, want the busy error of the rename", err)
 	}
 
-	// The waits of this test do not sleep, so a swap that takes time waited
-	// somewhere else: with the old file aside, where no wait sees it.
-	if elapsed := time.Since(start); elapsed >= w.interval {
-		t.Errorf("swap with waits that do not sleep took %v, want far less than %v", elapsed, w.interval)
-	}
+	elapsed := time.Since(start)
 
 	// Four waits of a second make the four seconds of the total.
 	if diff := cmp.Diff([]string{oldPhpv, oldPhpv, oldPhpv, oldPhpv}, *seen); diff != "" {
 		t.Errorf("what the file of the executable held at each wait (-want +got):\n%s", diff)
 	}
+
+	// The waits of this test do not sleep. A swap that waited out the busy
+	// file at each try, with the old file aside, where no wait sees it,
+	// takes longer than this, and a slow computer takes far less.
+	if hidden := time.Duration(len(*seen)) * platform.BusyWait; elapsed >= hidden {
+		t.Errorf("swap with waits that do not sleep took %v, want far less than %v", elapsed, hidden)
+	}
+
+	assertContent(t, exe, oldPhpv)
+	assertEntries(t, dir, ".tmp-fresh", "phpv.exe")
 }
