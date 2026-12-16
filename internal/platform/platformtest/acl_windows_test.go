@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"golang.org/x/sys/windows"
 )
 
 func TestOpenFolder_PassesEveryoneDownToWhatItHolds(t *testing.T) {
@@ -62,5 +64,36 @@ func TestDenyNewFiles_RefusesANewFileAndLeavesWhatTheFolderHolds(t *testing.T) {
 
 	if err := os.Remove(held); err != nil {
 		t.Errorf("remove %s from a folder that refuses new files = %v, want nil", held, err)
+	}
+}
+
+func TestShareFolder_LetsAnAccountChangeWhatTheFolderHoldsAndTakesNothingFromTheParent(t *testing.T) {
+	t.Parallel()
+
+	const stranger = "S-1-9-4242-9"
+
+	folder := t.TempDir()
+	ShareFolder(t, folder, stranger)
+
+	got := ReadAccess(t, folder)
+	if !got.Protected {
+		t.Errorf("ReadAccess(%q) = %s, want a list that takes nothing from the parent", folder, got.SDDL)
+	}
+
+	if mask := got.Allowed[stranger]; mask&windows.DELETE == 0 || mask&windows.FILE_WRITE_DATA == 0 {
+		t.Errorf("ReadAccess(%q) = %s, want %s to hold the right to write and to delete", folder, got.SDDL, stranger)
+	}
+
+	if _, ok := got.Allowed[UserSID(t)]; !ok || len(got.Allowed) != 2 {
+		t.Errorf("ReadAccess(%q) = %s, want the user and %s let in, and no one else", folder, got.SDDL, stranger)
+	}
+
+	inside := filepath.Join(folder, "inside")
+	if err := os.Mkdir(inside, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok := ReadAccess(t, inside).Allowed[stranger]; !ok {
+		t.Errorf("ReadAccess(%q) = %s, want the entry of %s passed down", inside, ReadAccess(t, inside).SDDL, stranger)
 	}
 }

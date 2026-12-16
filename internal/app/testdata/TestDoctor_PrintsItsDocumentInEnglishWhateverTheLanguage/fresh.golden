@@ -50,6 +50,13 @@
       "message": "The working folder has neither composer.json nor composer.lock",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "home_access",
+      "status": "skipped",
+      "message": "The phpv folder does not exist",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 1

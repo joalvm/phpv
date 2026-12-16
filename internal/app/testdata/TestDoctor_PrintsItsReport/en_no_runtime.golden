@@ -6,3 +6,4 @@ problem  Windows has no Visual C++ Redistributable, and PHP needs 14.40 or newer
 ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
 ok       No php.ini was edited by hand.
 skipped  The working folder has neither composer.json nor composer.lock.
+ok       No other account can change what the phpv folder holds.

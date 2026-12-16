@@ -1,0 +1,9 @@
+ok        PHP se ejecuta desde <root>/current/php.exe.
+ok        Composer se ejecuta desde <root>/bin/composer.exe.
+ok        El lanzador de Composer es el de phpv v0.2.0.
+ok        El Visual C++ Redistributable 14.44 sirve a todas las versiones de PHP instaladas.
+ok        PHP lee el php.ini de phpv: <root>/versions/8.5/php.ini.
+ok        Ningún php.ini se editó a mano.
+omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.
+problema  Otras cuentas pueden cambiar lo que contiene la carpeta de phpv <root>: Everyone (S-1-1-0), S-1-9-4242-9.
+          Ejecuta icacls "<root>" /reset y luego icacls "<root>" /inheritance:r /grant:r "*S-1-5-21-1111111111-2222222222-3333333333-1001:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" para dejar la carpeta como la crea phpv.

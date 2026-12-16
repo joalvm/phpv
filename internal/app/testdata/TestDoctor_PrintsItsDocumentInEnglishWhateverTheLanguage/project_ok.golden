@@ -48,6 +48,13 @@
       "message": "PHP 8.5 loads every extension that the project asks for",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "home_access",
+      "status": "ok",
+      "message": "No other account can change what the phpv folder holds",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 0

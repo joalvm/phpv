@@ -33,7 +33,8 @@ type fixture struct {
 // letters in its path, and whose process environment is empty: its PATH
 // finds no program, the PHP that it starts has no PHPRC, and its user
 // environment is that of no key. Its phpv is a release, and its Windows has
-// a VC++ runtime that serves every PHP.
+// a VC++ runtime that serves every PHP, and a phpv folder, once it exists,
+// that no account but its user can change.
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 
@@ -46,6 +47,7 @@ func newFixture(t *testing.T) fixture {
 		Version:        phpvVersion,
 		Composer:       composer.New(h, download.New(download.Options{}), ""),
 		CheckVCRuntime: serveEveryPHP,
+		FolderAccess:   privateFolder,
 	}
 
 	return f
@@ -150,7 +152,7 @@ func TestRun_RunsEveryCheckInTheOrderOfTheSpec(t *testing.T) {
 		ids = append(ids, check.ID)
 	}
 
-	want := []string{"php_in_path", "composer_in_path", "launcher", "vc_runtime", "php_ini_read", "php_ini_edited", "project_extensions"}
+	want := []string{"php_in_path", "composer_in_path", "launcher", "vc_runtime", "php_ini_read", "php_ini_edited", "project_extensions", "home_access"}
 	if diff := cmp.Diff(want, ids); diff != "" {
 		t.Errorf("the ids of Run() (-want +got):\n%s", diff)
 	}
@@ -177,6 +179,7 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 		{ID: "php_ini_read", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "php_ini_edited", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 		{ID: "project_extensions", Status: StatusSkipped, Message: Text{Key: "doctor.no_project"}},
+		{ID: "home_access", Status: StatusSkipped, Message: Text{Key: "doctor.no_home"}},
 	}
 	if diff := cmp.Diff(want, got.Checks); diff != "" {
 		t.Errorf("Run() on an empty phpv folder (-want +got):\n%s", diff)

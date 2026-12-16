@@ -110,6 +110,7 @@ vc_restart = "Visual C++ Redistributable instalado. Reinicia Windows para termin
 vc_newer = "Windows ya tiene un Visual C++ Redistributable más nuevo."
 vc_failed = "phpv no pudo instalar el Visual C++ Redistributable."
 vc_bad_signature = "El instalador del Visual C++ Redistributable no está firmado por Microsoft Corporation, así que phpv lo eliminó sin ejecutarlo."
+vc_not_the_runtime = "El archivo que phpv descargó está firmado por Microsoft Corporation, pero no es el instalador del Visual C++ Redistributable, así que phpv lo eliminó sin ejecutarlo."
 # The minor version, like 8.5, and the URL of the installer of the VC++
 # runtime.
 vc_warning = "PHP %s no arranca sin el Visual C++ Redistributable. Instálalo desde %s."

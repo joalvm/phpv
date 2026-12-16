@@ -40,7 +40,9 @@ type UserEnv struct {
 
 // NewUserEnv returns the user environment kept in
 // HKEY_CURRENT_USER\<subkey>: UserEnvironmentKey in production, a
-// throwaway key in tests.
+// throwaway key in tests. Every method of a UserEnv with an empty subkey
+// returns ErrNoUserEnvKey; a subkey of spaces is a name, and Windows
+// answers for it.
 func NewUserEnv(subkey string) UserEnv {
 	return UserEnv{subkey: subkey, expand: expandVariables}
 }
@@ -220,7 +222,14 @@ func writeVariable(key registry.Key, name, value string) error {
 	return nil
 }
 
+// open opens the key of the user environment. Every method reaches the
+// registry through it, so it refuses an empty key, the root of
+// HKEY_CURRENT_USER, before it opens anything.
 func (e UserEnv) open() (registry.Key, error) {
+	if e.subkey == "" {
+		return 0, ErrNoUserEnvKey
+	}
+
 	key, err := registry.OpenKey(registry.CURRENT_USER, e.subkey, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
 		return 0, fmt.Errorf(`open HKEY_CURRENT_USER\%s: %w`, e.subkey, err)

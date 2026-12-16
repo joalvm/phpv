@@ -113,10 +113,26 @@ type Deps struct {
 	// a test, its own, so a fake build needs no real runtime.
 	CheckVCRuntime func(phpExe string) (platform.VCRuntime, error)
 
+	// HoldFile keeps a file from being written, deleted or renamed until
+	// the Closer it returns is closed. cmd/phpv passes platform.HoldFile;
+	// a test, its own.
+	HoldFile func(path string) (io.Closer, error)
+
 	// VerifySignature checks that signer made the valid Authenticode
 	// signature of a file. cmd/phpv passes platform.VerifySignature; a
 	// test, its own.
 	VerifySignature func(path, signer string) error
+
+	// OriginalFilename returns the OriginalFilename string of the version
+	// resource of a file. cmd/phpv passes platform.ReadOriginalFilename; a
+	// test, its own.
+	OriginalFilename func(path string) (string, error)
+
+	// FolderAccess reads which accounts can change a folder. cmd/phpv
+	// passes platform.ReadFolderAccess; a test, its own, so that no report
+	// of phpv doctor depends on the access list of a temporary folder. Nil
+	// means platform.ReadFolderAccess.
+	FolderAccess func(folder string) (platform.FolderAccess, error)
 
 	// RunElevated runs a program as administrator and returns its exit
 	// code. cmd/phpv passes platform.RunElevated; a test, its own, so no
@@ -292,16 +308,18 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 		client := newClient(deps)
 
 		return versions.New(h, versions.Options{
-			ProductVersion:  deps.ProductVersion,
-			CheckVCRuntime:  deps.CheckVCRuntime,
-			VerifySignature: deps.VerifySignature,
-			RunElevated:     deps.RunElevated,
-			Client:          client,
-			Sources:         deps.Sources,
-			VCRuntimeURLs:   deps.VCRuntimeURLs,
-			SearchPath:      deps.Getenv("PATH"),
-			Composer:        composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
-			PHPWait:         deps.PHPWait,
+			ProductVersion:   deps.ProductVersion,
+			CheckVCRuntime:   deps.CheckVCRuntime,
+			HoldFile:         deps.HoldFile,
+			VerifySignature:  deps.VerifySignature,
+			OriginalFilename: deps.OriginalFilename,
+			RunElevated:      deps.RunElevated,
+			Client:           client,
+			Sources:          deps.Sources,
+			VCRuntimeURLs:    deps.VCRuntimeURLs,
+			SearchPath:       deps.Getenv("PATH"),
+			Composer:         composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
+			PHPWait:          deps.PHPWait,
 		}), nil
 	}
 }

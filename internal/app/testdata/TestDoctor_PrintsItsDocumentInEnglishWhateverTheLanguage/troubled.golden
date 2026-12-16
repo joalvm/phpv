@@ -60,6 +60,13 @@
       "message": "The working folder has neither composer.json nor composer.lock",
       "hint": "",
       "items": []
+    },
+    {
+      "id": "home_access",
+      "status": "ok",
+      "message": "No other account can change what the phpv folder holds",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 6

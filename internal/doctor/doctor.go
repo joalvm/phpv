@@ -1,9 +1,10 @@
 // Package doctor reports why PHP or Composer may not run as phpv sets them
 // up: what runs before them in the PATH of a terminal, the Composer
-// launcher, the VC++ runtime, the php.ini that PHP reads, and the
-// extensions that the project in the working folder asks for. It only
-// reads. Its use case never prints: commands.go turns its report into the
-// lines and the document that the user reads.
+// launcher, the VC++ runtime, the php.ini that PHP reads, the extensions
+// that the project in the working folder asks for, and the accounts that
+// can change the phpv folder. It only reads. Its use case never prints:
+// commands.go turns its report into the lines and the document that the user
+// reads.
 package doctor
 
 import (
@@ -61,6 +62,10 @@ type Options struct {
 	// PHPWait is how long a run of PHP may take before the check that
 	// started it stops it. Zero means the default of phpexec.
 	PHPWait time.Duration
+
+	// FolderAccess reads which accounts can change a folder, as
+	// platform.ReadFolderAccess does. Nil means platform.ReadFolderAccess.
+	FolderAccess func(folder string) (platform.FolderAccess, error)
 }
 
 // Service runs the checks of phpv doctor over one phpv folder.
@@ -81,6 +86,10 @@ func New(h home.Home, opts Options) *Service {
 		opts.Getwd = os.Getwd
 	}
 
+	if opts.FolderAccess == nil {
+		opts.FolderAccess = platform.ReadFolderAccess
+	}
+
 	return &Service{home: h, opts: opts}
 }
 
@@ -97,6 +106,7 @@ func (s *Service) Run(ctx context.Context) Report {
 		s.phpIniRead(ctx),
 		s.phpIniEdited(),
 		s.projectExtensions(ctx),
+		s.homeAccess(),
 	}}
 }
 
