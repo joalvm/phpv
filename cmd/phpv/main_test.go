@@ -66,8 +66,8 @@ func TestMain_ExitCodes(t *testing.T) {
 			t.Fatalf("phpv ext list: %v", err)
 		}
 
-		if got := stdout.String(); got != "extension  global\n" || strings.Contains(got, "\x1b") {
-			t.Errorf("phpv ext list piped = %q, want the header with no escape byte", got)
+		if got := stdout.String(); got != "\n  EXTENSIONS  There is no extension to list\n" || strings.Contains(got, "\x1b") {
+			t.Errorf("phpv ext list piped = %q, want its topic with no escape byte", got)
 		}
 	})
 }
@@ -186,7 +186,7 @@ func TestMain_LauncherReportsAMissingComposerPharAsPhpvDoes(t *testing.T) {
 		t.Fatalf("composer --version error = %v, want exit code 1", exitErr)
 	}
 
-	want := "phpv: Composer is not installed. Install it with phpv composer install.\n"
+	want := "\n  ERROR  Composer is not installed.\n\n  → Install it with phpv composer install\n"
 	if stdout.Len() != 0 || stderr.String() != want {
 		t.Errorf("composer --version printed stdout %q, stderr %q; want nothing, and %q", stdout.String(), stderr.String(), want)
 	}

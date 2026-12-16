@@ -9,6 +9,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -40,11 +41,12 @@ type publishedVersion struct {
 	Support phpbuild.Support `json:"support"`
 
 	// installed tells an installed version whose patch cannot be read
-	// from one that is not installed, and outdated marks an installed
-	// patch older than the published one. Only the text output shows
-	// them.
+	// from one that is not installed, outdated marks an installed patch
+	// older than the published one, and active marks the version that
+	// current points at. Only the text output shows them.
 	installed bool
 	outdated  bool
+	active    bool
 }
 
 // list returns the installed versions, sorted as numbers, each with its
@@ -58,8 +60,8 @@ func (s *Service) list() ([]installedVersion, error) {
 		return nil, err
 	}
 
-	active, err := s.activeMinor()
-	if err != nil && !errors.Is(err, errNoActiveVersion) {
+	active, err := s.activeOrNone()
+	if err != nil {
 		return nil, err
 	}
 
@@ -69,6 +71,48 @@ func (s *Service) list() ([]installedVersion, error) {
 	}
 
 	return versions, nil
+}
+
+// endedAndAbsent reports a version whose support ended and that is not
+// installed. A version whose support is unknown is never one of them.
+func (v publishedVersion) endedAndAbsent() bool {
+	return v.Support == phpbuild.SupportEOL && !v.installed
+}
+
+// activeOrNone returns the minor version that current points at, or "" when
+// it points at no installed version, which is no error for a list.
+func (s *Service) activeOrNone() (string, error) {
+	active, err := s.activeMinor()
+	if err != nil && !errors.Is(err, errNoActiveVersion) {
+		return "", err
+	}
+
+	return active, nil
+}
+
+// extensionCounts returns how many extensions each installed version loads:
+// the ones that the layers turn on and its build has a DLL for. A layer that
+// cannot be read is the error, and no version has a count.
+func (s *Service) extensionCounts() (map[string]int, error) {
+	matrix, err := s.ini.ExtensionMatrix("")
+	if err != nil {
+		return nil, err
+	}
+
+	counts := make(map[string]int, len(matrix.Versions))
+	for _, minor := range matrix.Versions {
+		counts[minor] = 0
+	}
+
+	for _, row := range matrix.Extensions {
+		for minor, state := range row.Effective {
+			if state == phpini.EffectiveOn {
+				counts[minor]++
+			}
+		}
+	}
+
+	return counts, nil
 }
 
 // current returns the active version and its patch. When current points
@@ -122,6 +166,11 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 		return nil, err
 	}
 
+	active, err := s.activeOrNone()
+	if err != nil {
+		return nil, err
+	}
+
 	builds := index.Latest()
 
 	versions := make([]publishedVersion, 0, len(builds))
@@ -131,6 +180,8 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 			Patch:   build.Version.String(),
 			Support: phpbuild.SupportUnknown,
 		}
+
+		version.active = version.Minor == active
 
 		if slices.Contains(minors, version.Minor) {
 			version.installed = true

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // terminals says which of its streams phpv finds attached to a terminal.
@@ -57,9 +58,9 @@ func (m machine) breakLayer(t *testing.T) {
 func TestConfig_WithoutATerminalStopsWithNoTerminal(t *testing.T) {
 	t.Parallel()
 
-	const (
-		english = "phpv: phpv config needs a terminal on its input and its output, and no --json. Run phpv ext list or phpv ini list to read the same tables.\n"
-		spanish = "phpv: phpv config necesita una terminal en su entrada y en su salida, y no --json. Ejecuta phpv ext list o phpv ini list para leer las mismas tablas.\n"
+	var (
+		english = consoletest.ErrorBlock("phpv config needs a terminal on its input and its output, and no --json", "Run phpv ext list or phpv ini list to read the same tables")
+		spanish = consoletest.ErrorBlock("phpv config necesita una terminal en su entrada y en su salida, y no --json", "Ejecuta phpv ext list o phpv ini list para leer las mismas tablas")
 	)
 
 	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
@@ -180,7 +181,7 @@ func TestConfig_TakesNoArgument(t *testing.T) {
 	m := newMachine(t, nil)
 
 	got := m.runOn(both(), "config", "ext")
-	if got.code != 2 || !strings.Contains(got.stderr, `unknown command "ext"`) {
+	if got.code != 2 || !strings.Contains(got.stderr, `phpv config has no command "ext"`) {
 		t.Errorf("phpv config ext = %+v, want a usage error, exit 2, for the command ext", got)
 	}
 }

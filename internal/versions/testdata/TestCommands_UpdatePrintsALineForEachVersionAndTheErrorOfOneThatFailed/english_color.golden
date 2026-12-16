@@ -1,0 +1,24 @@
+
+  [1;97;44m INFO [0m  Looking for new patches.
+
+  PHP 8.3 [2;90m.............................................[0m 8.3.20 [90m→[0m [1m8.3.21[0m [1;32mUPDATED[0m
+
+  [1;38;5;16;43m WARNING [0m  Could not download from
+             http://127.0.0.1:PORT/~windows/releases/php-8.4.16-nts-Win32-vs17-x64.zip.
+
+  [90mTrying[0m
+  [90mhttp://127.0.0.1:PORT/~windows/releases/archives/php-8.4.16-nts-Win32-vs17-x64.zip.[0m
+
+  PHP 8.4 [2;90m.......................................................[0m [90m8.4.15[0m [1;91mFAILED[0m
+  PHP 8.5 [2;90m.............................................[0m 8.5.12 [90m→[0m [1m8.5.13[0m [1;32mUPDATED[0m
+  Composer [2;90m.....................................................[0m [1m2.11.4[0m [1;32mUPDATED[0m
+
+  [1;97;41m ERROR [0m  Could not download
+           http://127.0.0.1:PORT/~windows/releases/archives/php-8.4.16-nts-Win32-vs17-x64.zip.
+
+  [36m→[0m phpv tried
+    http://127.0.0.1:PORT/~windows/releases/php-8.4.16-nts-Win32-vs17-x64.zip, http://127.0.0.1:PORT/~windows/releases/archives/php-8.4.16-nts-Win32-vs17-x64.zip.
+    Check the internet connection, and the proxy in HTTPS_PROXY, then try again
+
+  [1;38;5;16;42m DONE [0m  3 updates installed.
+--- exit code 1 ---

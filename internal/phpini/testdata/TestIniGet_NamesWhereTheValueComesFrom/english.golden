@@ -1,0 +1,6 @@
+
+  nosuch.directive .......................................................... 1
+  Set by .............................................. PHP 8.5 config/8.5.toml
+
+  WARNING  PHP 8.5 does not know nosuch.directive, which a layer sets: PHP does
+           not use it until an extension that adds it is on.

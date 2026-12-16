@@ -57,14 +57,37 @@ func noArgs(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	cause := fmt.Errorf("%q has no command %q", cmd.CommandPath(), args[0])
+	return unknownCommand(cmd, args[0])
+}
 
-	return usageError(cmd, cause, "app.unknown_command", args[0])
+// suggestWithin is how many letters a typed command may be away from a
+// command of phpv for the hint of an error to name it.
+const suggestWithin = 2
+
+// suggestNear makes cmd and each command below it name the commands that are
+// within suggestWithin letters of a word, and not only the ones that start
+// with it.
+func suggestNear(cmd *cobra.Command) {
+	cmd.SuggestionsMinimumDistance = suggestWithin
+
+	for _, sub := range cmd.Commands() {
+		suggestNear(sub)
+	}
+}
+
+// unknownCommand returns the bad usage of cmd for word, a word that is none
+// of its commands. Its hint names the command that word is closest to, when
+// cobra finds one.
+func unknownCommand(cmd *cobra.Command, word string) error {
+	cause := fmt.Errorf("%q has no command %q", cmd.CommandPath(), word)
+	user := usageError(cmd, cause, "console.unknown_command", cmd.CommandPath(), word)
+
+	return console.DidYouMean(user, cmd.CommandPath(), word, cmd.SuggestionsFor(word))
 }
 
 // knownCommand accepts the path of a command of phpv, for help.
 func knownCommand(cmd *cobra.Command, args []string) error {
-	_, rest, err := cmd.Root().Find(args)
+	found, rest, err := cmd.Root().Find(args)
 	if err != nil {
 		return fmt.Errorf("find the command %v: %w", args, err)
 	}
@@ -73,9 +96,7 @@ func knownCommand(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	cause := fmt.Errorf("%q has no command %q", cmd.Root().CommandPath(), rest[0])
-
-	return usageError(cmd, cause, "app.unknown_command", rest[0])
+	return unknownCommand(found, rest[0])
 }
 
 // oneValidArg accepts exactly one argument, one of cmd.ValidArgs.

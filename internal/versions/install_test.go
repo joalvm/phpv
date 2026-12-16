@@ -80,18 +80,19 @@ func installOptions(server *phpbuildtest.Server) Options {
 		CheckVCRuntime: enoughRuntime,
 		Client:         download.New(download.Options{Backoff: time.Millisecond}),
 		Sources:        phpbuild.Sources{Downloads: server.URL},
+		Now:            steppingClock(),
 	}
 }
 
-// noDownload is the downloading of an install that must download nothing.
-func noDownload(t *testing.T) func(string, string) error {
+// noDownload is the steps of an install that must download nothing.
+func noDownload(t *testing.T) steps {
 	t.Helper()
 
-	return func(url, _ string) error {
+	return hearing(func(url, _ string) error {
 		t.Errorf("install downloads %s, want no download", url)
 
 		return nil
-	}
+	})
 }
 
 // installOK installs minor with s, records the URLs it downloads, and
@@ -101,11 +102,11 @@ func installOK(t *testing.T, s *Service, minor string) (installResult, []string)
 
 	var urls []string
 
-	result, err := s.install(t.Context(), minor, func(url, _ string) error {
+	result, err := s.install(t.Context(), minor, hearing(func(url, _ string) error {
 		urls = append(urls, url)
 
 		return nil
-	}, noOffer(t))
+	}), noOffer(t))
 	if err != nil {
 		t.Fatalf("install(%s) error = %v", minor, err)
 	}
@@ -175,7 +176,7 @@ func TestInstall_FirstVersionGetsTheGlobalLayerItsPHPIniAndCurrent(t *testing.T)
 	dir := filepath.Join(h.VersionsDir(), "8.5")
 	want := installResult{
 		Minor: "8.5", Patch: "8.5.13", Path: dir, Active: true, Source: server.URL + build.Path(),
-		Notices: []notice{{Code: noticeMissingDLL, Extension: "intl"}}, activated: true,
+		Notices: []notice{{Code: noticeMissingDLL, Extension: "intl"}}, Activated: true,
 
 		// The runtime was checked on the staged php.exe, before its folder
 		// got the name of the version.
@@ -228,7 +229,7 @@ func TestInstall_ASecondVersionKeepsTheActiveOneAndTheGlobalLayerAsTheUserLeftTh
 	}
 
 	got, _ := installOK(t, s, "8.5")
-	if got.Active || got.activated || len(got.Notices) != 0 {
+	if got.Active || got.Activated || len(got.Notices) != 0 {
 		t.Errorf("install(8.5) after 8.4 = %+v, want 8.5 inactive and no notice without a global layer", got)
 	}
 
@@ -253,14 +254,14 @@ func TestInstall_AnInstalledVersionReportsItsPatchAndBecomesActiveWhenNoneIs(t *
 
 	tests := []activation{
 		{name: "none_active", current: func(*testing.T, home.Home) {},
-			want: installResult{Active: true, activated: true}},
+			want: installResult{Active: true, Activated: true}},
 		{name: "already_active", current: func(t *testing.T, h home.Home) { t.Helper(); activate(t, h, "8.5") },
 			want: installResult{Active: true}},
 		{name: "another_active", current: func(t *testing.T, h home.Home) { t.Helper(); activate(t, h, "8.4") },
 			want: installResult{}},
 	}
 
-	tests = append(tests, activation{name: "current_empty_folder", want: installResult{Active: true, activated: true},
+	tests = append(tests, activation{name: "current_empty_folder", want: installResult{Active: true, Activated: true},
 		current: func(t *testing.T, h home.Home) {
 			t.Helper()
 
@@ -273,7 +274,7 @@ func TestInstall_AnInstalledVersionReportsItsPatchAndBecomesActiveWhenNoneIs(t *
 	// install switches it, but a real folder stays as it is, as phpv use
 	// leaves it, and install names it.
 	for _, broken := range brokenCurrents() {
-		want := installResult{Active: true, activated: true}
+		want := installResult{Active: true, Activated: true}
 		if broken.name == "real_folder" {
 			want = installResult{realCurrent: "current"}
 		}
@@ -349,7 +350,7 @@ func TestInstall_LeavesNothingWhenTheDownloadFails(t *testing.T) {
 			server := phpbuildtest.NewServer(t, build)
 			server.Fail(build.Path(), tc.failure)
 
-			_, err := installer(h, server).install(t.Context(), "8.5", func(string, string) error { return nil }, noOffer(t))
+			_, err := installer(h, server).install(t.Context(), "8.5", quiet{}, noOffer(t))
 			if !tc.match(err, server.URL+build.Path()) {
 				t.Errorf("install(8.5) of a download that fails as %s error = %v", tc.name, err)
 			}
@@ -398,7 +399,7 @@ func TestInstall_LeavesNothingWhenTheBuildFailsItsChecks(t *testing.T) {
 				writeLayer(t, h, "8.5", tc.layer)
 			}
 
-			_, err := installer(h, phpbuildtest.NewServer(t, tc.build)).install(t.Context(), "8.5", func(string, string) error { return nil }, noOffer(t))
+			_, err := installer(h, phpbuildtest.NewServer(t, tc.build)).install(t.Context(), "8.5", quiet{}, noOffer(t))
 			if !tc.match(err) {
 				t.Errorf("install(8.5) of a build that fails as %s error = %v", tc.name, err)
 			}
@@ -461,7 +462,7 @@ func TestInstall_StopsWhenItCannotTellWhatItDownloads(t *testing.T) {
 	closed := errors.New("stderr is closed")
 
 	server := phpbuildtest.NewServer(t, fakeBuild(t, "8.5.13", "", commonDLLs()))
-	if _, err := installer(h, server).install(t.Context(), "8.5", func(string, string) error { return closed }, noOffer(t)); !errors.Is(err, closed) {
+	if _, err := installer(h, server).install(t.Context(), "8.5", hearing(func(string, string) error { return closed }), noOffer(t)); !errors.Is(err, closed) {
 		t.Errorf("install(8.5) whose download line fails error = %v, want %v", err, closed)
 	}
 

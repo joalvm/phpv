@@ -2,6 +2,7 @@ package i18n
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"testing"
 	"testing/fstest"
@@ -125,5 +126,44 @@ func TestNew_ReadsEveryLanguageOfTheList(t *testing.T) {
 	// whatever language phpv learns.
 	if _, err := New("EN"); !errors.Is(err, errUnknownLanguage) {
 		t.Errorf("New(EN) error = %v, want errUnknownLanguage", err)
+	}
+}
+
+func TestTranslator_PluralPicksTheFormOfACount(t *testing.T) {
+	t.Parallel()
+
+	fsys := fstest.MapFS{
+		"en/app.toml": tomlFile("votes_one = \"%d vote\"\nvotes_many = \"%d votes\"\n"),
+		"es/app.toml": tomlFile("votes_one = \"%d voto\"\nvotes_many = \"%d votos\"\n"),
+	}
+
+	tests := []struct {
+		lang Lang
+		n    int
+		want string
+	}{
+		{lang: English, n: 0, want: "0 votes"},
+		{lang: English, n: 1, want: "1 vote"},
+		{lang: English, n: 2, want: "2 votes"},
+		{lang: English, n: 21, want: "21 votes"},
+		{lang: "es", n: 0, want: "0 votos"},
+		{lang: "es", n: 1, want: "1 voto"},
+		{lang: "es", n: 2, want: "2 votos"},
+		{lang: "es", n: 21, want: "21 votos"},
+	}
+
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("%s_%d", tc.lang, tc.n), func(t *testing.T) {
+			t.Parallel()
+
+			tr, err := newFrom(fsys, []Lang{English, "es"}, tc.lang)
+			if err != nil {
+				t.Fatalf("newFrom(%q) error = %v", tc.lang, err)
+			}
+
+			if got := tr.Text(tr.Plural("app.votes", tc.n), tc.n); got != tc.want {
+				t.Errorf("Text(Plural(app.votes, %d)) in %q = %q, want %q", tc.n, tc.lang, got, tc.want)
+			}
+		})
 	}
 }

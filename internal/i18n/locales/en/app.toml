@@ -1,7 +1,6 @@
 # Texts of the phpv command: its help, its flags and its usage errors.
 
-root_short = "Install PHP on Windows, switch versions and generate each php.ini"
-root_long = "phpv installs the official PHP builds for Windows and switches the active version through one folder in the PATH. It generates each version's php.ini from layers, a global one and one per version, so a setting written once reaches every version. Composer always runs with the active PHP."
+root_short = "PHP on Windows: versions, extensions and Composer"
 
 flag_help = "Show the help of a command"
 flag_version = "Show the version of phpv"
@@ -11,24 +10,29 @@ flag_no_color = "Print without color, as does a NO_COLOR variable that is not em
 flag_verbose = "Show the full chain of an error"
 flag_yes = "Answer yes to every question"
 
-# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
-# hint ends with a period.
-unknown_command = "unknown command %q"
-unknown_flag = "unknown flag %q"
-flag_needs_value = "the flag %q needs a value"
+# phpv prints an error as a block: the message after the ERROR badge, with a
+# period that phpv adds, and the hint after an arrow. So no message and no
+# hint ends with a period. A message starts with a capital letter, unless it
+# starts with an argument or with a name like phpv. What is between two
+# backticks is a command that the user can type, so it prints in color.
+unknown_flag = "Unknown flag %q"
+flag_needs_value = "The flag %q needs a value"
 # The first %q is the value the user gave, and the second the flag, like
 # --json.
 invalid_flag_value = "%q is not a valid value for %q"
-unknown_shell = "unknown shell %q"
+unknown_shell = "Unknown shell %q"
 
 # A command that works in the phpv folder, when no variable names it.
-no_home = "neither PHPV_HOME nor LOCALAPPDATA is set"
+no_home = "Neither PHPV_HOME nor LOCALAPPDATA is set"
 no_home_hint = "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
+
+# The user pressed Ctrl-C while a file downloaded.
+interrupted = "You cancelled the download"
 
 # phpv config needs a terminal to draw on and to read keys from. Its hint
 # names the commands that print the same tables.
 no_terminal = "phpv config needs a terminal on its input and its output, and no --json"
-no_terminal_hint = "Run phpv ext list or phpv ini list to read the same tables"
+no_terminal_hint = "Run `phpv ext list` or `phpv ini list` to read the same tables"
 
 # A run of PHP that phpv started for itself did not end in time, like the
 # check of a new php.ini. The first %s is the path of php.exe, and %g the
@@ -46,7 +50,7 @@ file_read_only_hint = "Clear the read-only attribute of that file, then run the 
 write_failed = "could not write %s"
 write_failed_hint = "Check that the disk has free space, that you may write in that folder and that no other program holds that file, then run the command again"
 
-config_short = "Open the screen that shows every layer and changes it"
+config_short = "Extensions and settings on one screen"
 config_long = """
 Open a screen with two tabs, Extensions and Settings, that shows the global layer and the layer of each installed version side by side, as phpv ext list and phpv ini list print them. Move with the arrow keys, change a cell, and press ctrl+s to apply every change in one step: each affected version is checked once, and nothing is written unless every check passes. Press ? to list every key.
 
@@ -77,17 +81,18 @@ usage_title = "Usage"
 commands_title = "Commands"
 flags_title = "Flags"
 global_flags_title = "Global flags"
-# %s is the command, like phpv. [command] stays in English, as in the usage
-# line above it.
-more_help = "Run %s [command] --help for more about a command"
+# %s is a command, like phpv sync. The words between backticks print as a
+# command that the user can run.
+more_help = "More about a command: `%s --help`"
+# The titles of the groups of commands in the help of phpv.
+group_project = "Your project"
+group_versions = "Versions"
+group_configuration = "Configuration"
+group_machine = "This machine"
+# The line of phpv sync in the help of phpv, and the one that ext and ini share.
+help_sync = "Set up the PHP and the extensions that composer.json asks for"
+help_ext_ini = "The same, with commands"
 
 # The text that a double click on phpv.exe shows for five seconds, in a
 # console that would close at once. It names the commands that help.
 mousetrap = "phpv is a command-line tool, so it has no window of its own.\n\nOpen a terminal, then run phpv setup to make this machine ready, or phpv --help to see every command."
-
-# The line that shows how far a download is, rewritten in place on stderr.
-# The first two %s are megabytes with one decimal and a point, like 12.4, in
-# every language, and %d is a whole percentage. The unsized text is for a
-# server that does not give the size of the file.
-download_progress = "%s of %s MB (%d%%)"
-download_progress_unsized = "%s MB"

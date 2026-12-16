@@ -73,7 +73,7 @@ func TestCommands_AnArgumentIsABadUsage(t *testing.T) {
 	service := func() (*Service, error) { return nil, errors.New("must not build the service") }
 
 	got := runCommand(t, i18n.English, false, service, "doctor", "now")
-	if got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: ") {
+	if got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, "\n  ERROR  ") {
 		t.Errorf("phpv doctor now = %+v, want exit 2, nothing on stdout and a message on stderr", got)
 	}
 }
@@ -89,7 +89,7 @@ func TestCommands_AServiceThatCannotBeBuiltIsAnUnexpectedError(t *testing.T) {
 	}
 }
 
-func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
+func TestCommands_ExitsZeroWhenEveryCheckIsSkipped(t *testing.T) {
 	t.Parallel()
 
 	// A build that is no release has no launcher to compare.
@@ -97,49 +97,19 @@ func TestCommands_PrintsTheSkippedChecksAndExitsZero(t *testing.T) {
 	f.options.Version = "(devel)"
 	service := func() (*Service, error) { return f.service(), nil }
 
-	tests := []struct {
-		name string
-		lang i18n.Lang
-		want string
-	}{
-		{
-			name: "english", lang: i18n.English,
-			want: "skipped  No PHP version is active.\n" +
-				"skipped  The Composer launcher is not installed.\n" +
-				"skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.\n" +
-				"skipped  No PHP version is installed.\n" +
-				"skipped  No PHP version is active.\n" +
-				"skipped  No PHP version is installed.\n" +
-				"skipped  The working folder has neither composer.json nor composer.lock.\n" +
-				"skipped  The phpv folder does not exist.\n",
-		},
-		{
-			// The words are padded to the longest of the language, problema.
-			name: "spanish", lang: "es",
-			want: "omitido   Ninguna versión de PHP está activa.\n" +
-				"omitido   El lanzador de Composer no está instalado.\n" +
-				"omitido   La versión de este phpv, (devel), no es un release, así que no se compara el lanzador.\n" +
-				"omitido   Ninguna versión de PHP está instalada.\n" +
-				"omitido   Ninguna versión de PHP está activa.\n" +
-				"omitido   Ninguna versión de PHP está instalada.\n" +
-				"omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.\n" +
-				"omitido   La carpeta de phpv no existe.\n",
-		},
-	}
+	for _, lang := range []i18n.Lang{i18n.English, "es"} {
+		got := runCommand(t, lang, false, service, "doctor")
+		if got.code != 0 || got.stderr != "" || strings.Contains(got.stdout, "PROBLEM") {
+			t.Errorf("phpv doctor in %s = %+v, want exit 0, nothing on stderr and no count of problems", lang, got)
+		}
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := runCommand(t, tc.lang, false, service, "doctor")
-			if got != (commandRun{stdout: tc.want}) {
-				t.Errorf("phpv doctor = %+v, want exit 0 and %q", got, tc.want)
-			}
-		})
+		if !strings.Contains(got.stdout, "\n  Terminal\n") {
+			t.Errorf("phpv doctor in %s printed:\n%s\nwant the section Terminal", lang, got.stdout)
+		}
 	}
 }
 
-func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing.T) {
+func TestCommands_ACheckThatCannotRunIsAProblemWithItsOwnMessageAndExitsOne(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
@@ -151,70 +121,36 @@ func TestCommands_PrintsAProblemWithItsHintUnderTheMessageAndExitsOne(t *testing
 	current := f.home.CurrentPath()
 
 	tests := []struct {
-		name string
 		lang i18n.Lang
-		want string
+		want []string
 	}{
-		{
-			name: "english", lang: i18n.English,
-			want: "problem  " + current + " is a real folder, not the link that phpv switches.\n" +
-				"         Move that folder out of the phpv folder, then run the command again.\n" +
-				"skipped  The Composer launcher is not installed.\n" +
-				"skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.\n" +
-				"skipped  No PHP version is installed.\n" +
-				"problem  " + current + " is a real folder, not the link that phpv switches.\n" +
-				"         Move that folder out of the phpv folder, then run the command again.\n" +
-				"skipped  No PHP version is installed.\n" +
-				"skipped  The working folder has neither composer.json nor composer.lock.\n" +
-				"ok       No other account can change what the phpv folder holds.\n",
-		},
-		{
-			// The status word is padded to the longest word of the language.
-			name: "spanish", lang: "es",
-			want: "problema  " + current + " es una carpeta real, no el enlace que phpv cambia.\n" +
-				"          Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n" +
-				"omitido   El lanzador de Composer no está instalado.\n" +
-				"omitido   La versión de este phpv, (devel), no es un release, así que no se compara el lanzador.\n" +
-				"omitido   Ninguna versión de PHP está instalada.\n" +
-				"problema  " + current + " es una carpeta real, no el enlace que phpv cambia.\n" +
-				"          Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.\n" +
-				"omitido   Ninguna versión de PHP está instalada.\n" +
-				"omitido   La carpeta de trabajo no tiene composer.json ni composer.lock.\n" +
-				"ok        Ninguna otra cuenta puede cambiar lo que contiene la carpeta de phpv.\n",
-		},
+		{lang: i18n.English, want: []string{
+			"Could not run the check: PHP " + current + " is a real folder, not the link that phpv switches. " +
+				"\u2192 Move that folder out of the phpv folder, then run the command again.",
+			"2 PROBLEMS",
+		}},
+		{lang: "es", want: []string{
+			"No se pudo ejecutar la comprobaci\u00f3n: PHP " + current + " es una carpeta real, no el enlace que phpv cambia. " +
+				"\u2192 Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el comando.",
+			"2 PROBLEMAS",
+		}},
 	}
 
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := runCommand(t, tc.lang, false, service, "doctor")
-			if got != (commandRun{stdout: tc.want, code: 1}) {
-				t.Errorf("phpv doctor = %+v, want exit 1, no error line, and %q", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestCommands_PaintsTheStatusWordsWithColor(t *testing.T) {
-	t.Parallel()
-
-	f := newFixture(t)
-	writeFiles(t, f.home.CurrentPath(), "php.exe")
-
-	service := func() (*Service, error) { return f.service(), nil }
-
-	got := runCommand(t, i18n.English, true, service, "doctor")
-
-	// The padding of the longest word is part of the painted cell.
-	for _, word := range []string{"\x1b[31mproblem\x1b[0m  ", "\x1b[2mskipped\x1b[0m  "} {
-		if !strings.Contains(got.stdout, word) {
-			t.Errorf("phpv doctor with color printed %q, want it to hold %q", got.stdout, word)
+		got := runCommand(t, tc.lang, false, service, "doctor")
+		if got.code != 1 || got.stderr != "" {
+			t.Errorf("phpv doctor in %s = exit %d, stderr %q, want exit 1 and no error line", tc.lang, got.code, got.stderr)
 		}
-	}
 
-	if got.code != 1 || got.stderr != "" {
-		t.Errorf("phpv doctor with color = exit %d, stderr %q, want exit 1 and nothing on stderr", got.code, got.stderr)
+		// A long path takes a line of its own, and a sentence wraps: the
+		// words are what a user reads.
+		words := strings.Join(strings.Fields(got.stdout), " ")
+
+		for _, want := range tc.want {
+			if !strings.Contains(words, want) {
+				t.Errorf("phpv doctor in %s printed:\n%s\nwant it to say %q", tc.lang, got.stdout, want)
+			}
+		}
 	}
 }
 

@@ -33,10 +33,22 @@ func getOK(t *testing.T, s *Service, version, name string) Setting {
 	return got
 }
 
+// layerFile returns the path of the layer file of minor in h.
+func layerFile(t *testing.T, h home.Home, minor string) string {
+	t.Helper()
+
+	path, err := h.LayerPath(minor)
+	if err != nil {
+		t.Fatalf("LayerPath(%q) error = %v", minor, err)
+	}
+
+	return path
+}
+
 func TestGetSetting_NamesTheLayerThatSetsTheDirective(t *testing.T) {
 	t.Parallel()
 
-	_, s := newTestService(t)
+	h, s := newTestService(t)
 	setOK(t, s, directive("", "memory_limit", "512M"))
 	setOK(t, s, directive("", "post_max_size", "20M"))
 	setOK(t, s, directive("8.5", "post_max_size", "30M"))
@@ -49,15 +61,15 @@ func TestGetSetting_NamesTheLayerThatSetsTheDirective(t *testing.T) {
 	}{
 		{
 			name: "the_layer_of_the_version", version: "8.5", args: "post_max_size",
-			want: Setting{Directive: "post_max_size", Version: "8.5", Value: "30M", Layer: SettingFromVersion, Known: true},
+			want: Setting{Directive: "post_max_size", Version: "8.5", Value: "30M", Layer: SettingFromVersion, Known: true, File: layerFile(t, h, "8.5")},
 		},
 		{
 			name: "the_global_layer", version: "8.5", args: "memory_limit",
-			want: Setting{Directive: "memory_limit", Version: "8.5", Value: "512M", Layer: SettingFromGlobal, Known: true},
+			want: Setting{Directive: "memory_limit", Version: "8.5", Value: "512M", Layer: SettingFromGlobal, Known: true, File: h.GlobalLayerPath()},
 		},
 		{
 			name: "the_global_layer_when_the_version_layer_lacks_it", version: "8.4", args: "post_max_size",
-			want: Setting{Directive: "post_max_size", Version: "8.4", Value: "20M", Layer: SettingFromGlobal, Known: true},
+			want: Setting{Directive: "post_max_size", Version: "8.4", Value: "20M", Layer: SettingFromGlobal, Known: true, File: h.GlobalLayerPath()},
 		},
 		{
 			name: "the_base", version: "8.4", args: "upload_max_filesize",
@@ -85,7 +97,7 @@ func TestGetSetting_TakesTheActiveVersionWithoutAVersion(t *testing.T) {
 
 	got := getOK(t, s, "", "memory_limit")
 
-	want := Setting{Directive: "memory_limit", Version: "8.4", Value: "1G", Layer: SettingFromVersion, Known: true}
+	want := Setting{Directive: "memory_limit", Version: "8.4", Value: "1G", Layer: SettingFromVersion, Known: true, File: layerFile(t, h, "8.4")}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("GetSetting(\"\", memory_limit) with 8.4 active (-want +got):\n%s", diff)
 	}
@@ -103,7 +115,10 @@ func TestGetSetting_ReadsPHPWithNoPHPIniWhenTheVersionHasNone(t *testing.T) {
 
 	got := getOK(t, s, "8.5", "memory_limit")
 
-	want := Setting{Directive: "memory_limit", Version: "8.5", Value: "128M", Layer: SettingFromGlobal, Known: true}
+	want := Setting{
+		Directive: "memory_limit", Version: "8.5", Value: "128M", Layer: SettingFromGlobal, Known: true,
+		File: h.GlobalLayerPath(),
+	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("GetSetting(8.5, memory_limit) before any php.ini (-want +got):\n%s", diff)
 	}
@@ -112,12 +127,15 @@ func TestGetSetting_ReadsPHPWithNoPHPIniWhenTheVersionHasNone(t *testing.T) {
 func TestGetSetting_ADirectiveALayerSetsAndPHPDoesNotKnowGivesTheLayersValue(t *testing.T) {
 	t.Parallel()
 
-	_, s := newTestService(t)
+	h, s := newTestService(t)
 	setOK(t, s, directive("", "nosuch.directive", "yes please"))
 
 	got := getOK(t, s, "8.5", "nosuch.directive")
 
-	want := Setting{Directive: "nosuch.directive", Version: "8.5", Value: "yes please", Layer: SettingFromGlobal, Known: false}
+	want := Setting{
+		Directive: "nosuch.directive", Version: "8.5", Value: "yes please", Layer: SettingFromGlobal, Known: false,
+		File: h.GlobalLayerPath(),
+	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("GetSetting(8.5, nosuch.directive) (-want +got):\n%s", diff)
 	}

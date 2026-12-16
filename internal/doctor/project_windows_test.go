@@ -66,7 +66,7 @@ func TestProjectExtensions_IsOkWhenPHPLoadsEveryExtensionTheProjectAsksFor(t *te
 			projectFake(t, f, tc.required)
 
 			want := Result{ID: "project_extensions", Status: StatusOK, Message: Text{Key: "doctor.project_extensions_ok", Args: []any{"8.5"}}}
-			if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+			if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 				t.Errorf("project_extensions of a project that requires %q (-want +got):\n%s", tc.required, diff)
 			}
 		})
@@ -94,7 +94,7 @@ func TestProjectExtensions_NamesOnlyTheOnesThatTheLayerOfTheVersionTurnsOff(t *t
 		Hint:    Text{Key: "doctor.project_extensions_off_hint", Args: []any{"gd intl", "8.5"}},
 		Items:   []string{"gd", "intl"},
 	}
-	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("project_extensions with gd and intl off in the layer of 8.5 (-want +got):\n%s", diff)
 	}
 }
@@ -141,7 +141,7 @@ func TestProjectExtensions_NamesTheMissingOnesThatPhpvExtSyncTurnsOnAndThosePECL
 			projectFake(t, f, tc.required, tc.dlls...)
 
 			want := Result{ID: "project_extensions", Status: StatusProblem, Message: tc.message, Hint: tc.hint, Items: tc.items}
-			if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+			if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 				t.Errorf("project_extensions of a project that requires %q, with the DLLs of %q (-want +got):\n%s", tc.required, tc.dlls, diff)
 			}
 		})
@@ -161,7 +161,7 @@ func TestProjectExtensions_ABuildWhereOpcacheIsADLLNamesPhpvExtSync(t *testing.T
 		Hint:    Text{Key: "doctor.project_extensions_sync_hint"},
 		Items:   []string{"opcache"},
 	}
-	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("project_extensions of a project that requires ext-zend-opcache, with PHP not loading it and its DLL in ext (-want +got):\n%s", diff)
 	}
 }
@@ -175,7 +175,7 @@ func TestProjectExtensions_IsOkWhenThePhpIniLoadsTheDLLThatTheBuildLacks(t *test
 	writeIni(t, f, "8.5", "extension_dir = \"ext\"\nzend_extension = opcache\n")
 
 	want := Result{ID: "project_extensions", Status: StatusOK, Message: Text{Key: "doctor.project_extensions_ok", Args: []any{"8.5"}}}
-	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("project_extensions with the php.ini turning opcache on (-want +got):\n%s", diff)
 	}
 }
@@ -196,7 +196,7 @@ func TestProjectExtensions_ReadsWhatAShellLoadsNotWhatPhpvLoads(t *testing.T) {
 	projectFake(t, f, []string{"redis"})
 
 	want := Result{ID: "project_extensions", Status: StatusOK, Message: Text{Key: "doctor.project_extensions_ok", Args: []any{"8.5"}}}
-	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("project_extensions with a PHPRC that loads redis (-want +got):\n%s", diff)
 	}
 }
@@ -213,7 +213,7 @@ func TestProjectExtensions_IsAProblemWhenTheActivePHPDoesNotStart(t *testing.T) 
 		Message: Text{Key: "doctor.php_not_starting", Args: []any{"8.5", "VCRUNTIME140.dll was not found"}},
 		Hint:    Text{Key: "doctor.php_not_starting_hint"},
 	}
-	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("project_extensions of a PHP that does not start (-want +got):\n%s", diff)
 	}
 }

@@ -2,6 +2,8 @@ package app_test
 
 import (
 	"testing"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 func TestDoctor_PrintsItsHelpInEnglish(t *testing.T) {
@@ -35,8 +37,8 @@ func TestDoctor_BadUsageExitsTwo(t *testing.T) {
 		args   []string
 		stderr string
 	}{
-		{args: []string{"doctor", "now"}, stderr: "phpv: the number of arguments of \"phpv doctor\" must be 0. Run phpv doctor --help.\n"},
-		{args: []string{"doctor", "--fix"}, stderr: "phpv: unknown flag \"--fix\". Run phpv doctor --help.\n"},
+		{args: []string{"doctor", "now"}, stderr: consoletest.ErrorBlock("The number of arguments of \"phpv doctor\" must be 0", "Run phpv doctor --help")},
+		{args: []string{"doctor", "--fix"}, stderr: consoletest.ErrorBlock("Unknown flag \"--fix\"", "Run phpv doctor --help")},
 	}
 
 	for _, tc := range cases {
@@ -54,10 +56,10 @@ func TestDoctor_WithoutAPhpvFolderSaysWhatToSet(t *testing.T) {
 	// Neither PHPV_HOME nor LOCALAPPDATA is set.
 	var nowhere machine
 
-	message := "neither PHPV_HOME nor LOCALAPPDATA is set"
+	message := "Neither PHPV_HOME nor LOCALAPPDATA is set"
 	hint := "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
 
 	args := []string{"doctor"}
-	assertOutput(t, args, nowhere.run(args...), failed(1, "phpv: "+message+". "+hint+".\n"))
+	assertOutput(t, args, nowhere.run(args...), failed(1, consoletest.ErrorBlock(message, hint)))
 	assertJSON(t, nowhere, args, 1, errorJSON("no_home", message, hint))
 }

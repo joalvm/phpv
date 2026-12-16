@@ -1,0 +1,10 @@
+
+  INFO  Cambiando todas las versiones.
+
+  nosuch.directive ................................................ 1 → 2 LISTO
+  php.ini de 8.4 ................................................. 100 ms LISTO
+  php.ini de 8.5 ................................................. 100 ms LISTO
+
+  AVISO  Ningún PHP al que llega este cambio conoce nosuch.directive: phpv la
+         escribe de todos modos, porque una extensión que aún no está activa
+         puede añadirla.

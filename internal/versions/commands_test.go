@@ -43,6 +43,22 @@ func runCommand(t *testing.T, lang i18n.Lang, service func() (*Service, error), 
 func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (*Service, error), args ...string) commandRun {
 	t.Helper()
 
+	var opts console.Options
+
+	if typed != nil {
+		opts = console.Options{Stdin: strings.NewReader(*typed), StdinIsTerminal: true, StderrIsTerminal: true}
+	}
+
+	return execute(t, lang, opts, service, args...)
+}
+
+// execute is runCommand with the console options of opts, which hold what
+// the run does not fill in: its color, its stdin, and both its outputs when
+// the test reads them itself. Without a stdin, the run has an empty one that
+// is no terminal.
+func execute(t *testing.T, lang i18n.Lang, opts console.Options, service func() (*Service, error), args ...string) commandRun {
+	t.Helper()
+
 	translator, err := i18n.New(lang)
 	if err != nil {
 		t.Fatal(err)
@@ -50,19 +66,17 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 
 	var stdout, stderr bytes.Buffer
 
-	opts := console.Options{
-		Stdout:     &stdout,
-		Stderr:     &stderr,
-		Stdin:      strings.NewReader(""),
-		Yes:        slices.Contains(args, "--yes"),
-		Verbose:    slices.Contains(args, "--verbose"),
-		Translator: translator,
-		JSON:       slices.Contains(args, "--json"),
+	if opts.Stdout == nil {
+		opts.Stdout, opts.Stderr = &stdout, &stderr
 	}
 
-	if typed != nil {
-		opts.Stdin = strings.NewReader(*typed)
-		opts.StdinIsTerminal = true
+	opts.Translator = translator
+	opts.Yes = slices.Contains(args, "--yes")
+	opts.Verbose = slices.Contains(args, "--verbose")
+	opts.JSON = slices.Contains(args, "--json")
+
+	if opts.Stdin == nil {
+		opts.Stdin = strings.NewReader("")
 	}
 
 	out := console.New(opts)
@@ -90,7 +104,11 @@ const unreachable = "http://127.0.0.1:1"
 // has no getcomposer.org.
 func serviceOf(h home.Home, opts Options) func() (*Service, error) {
 	if opts.Composer == nil {
-		opts.Composer = composer.New(h, opts.Client, unreachable)
+		opts.Composer = composer.New(h, opts.Client, unreachable).WithClock(steppingClock())
+	}
+
+	if opts.Now == nil {
+		opts.Now = steppingClock()
 	}
 
 	return func() (*Service, error) {
@@ -117,40 +135,6 @@ func assertRun(t *testing.T, got commandRun, want string) {
 
 	if got.code != 0 || got.stderr != "" || got.stdout != want {
 		t.Errorf("run = exit %d, stdout %q, stderr %q, want exit 0 and stdout %q", got.code, got.stdout, got.stderr, want)
-	}
-}
-
-func TestCommands_ListPrintsOneAlignedLinePerVersion(t *testing.T) {
-	t.Parallel()
-
-	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13", "10.0": ""})
-	activate(t, h, "8.5")
-	service := serviceOf(h, Options{ProductVersion: readPatch})
-
-	assertRun(t, runCommand(t, "es", service, "list"), "  8.4   8.4.16\n* 8.5   8.5.13\n  10.0\n")
-
-	want := map[string]any{"versions": []any{
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "active": false},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "active": true},
-		map[string]any{"minor": "10.0", "patch": "", "active": false},
-	}}
-	if diff := cmp.Diff(want, decodeJSON(t, runCommand(t, i18n.English, service, "list", "--json"))); diff != "" {
-		t.Errorf("phpv list --json (-want +got):\n%s", diff)
-	}
-}
-
-func TestCommands_ListSaysWhenNoVersionIsInstalled(t *testing.T) {
-	t.Parallel()
-
-	service := serviceOf(newFolder(t, nil), Options{ProductVersion: readPatch})
-
-	english := runCommand(t, i18n.English, service, "list")
-	assertRun(t, english, "No PHP version is installed. Install one with phpv install 8.5.\n")
-	assertRun(t, runCommand(t, "es", service, "list"), "No hay ninguna versión de PHP instalada. Instala una con phpv install 8.5.\n")
-
-	want := map[string]any{"versions": []any{}}
-	if diff := cmp.Diff(want, decodeJSON(t, runCommand(t, i18n.English, service, "list", "--json"))); diff != "" {
-		t.Errorf("phpv list --json with no version (-want +got):\n%s", diff)
 	}
 }
 
@@ -218,6 +202,7 @@ func useFailures() []failure {
 		{name: "use_no_version", args: []string{"use"}, service: installed, code: "usage", exit: 2},
 		{name: "use_two_versions", args: []string{"use", "8.4", "8.5"}, service: installed, code: "usage", exit: 2},
 		{name: "list_an_argument", args: []string{"list", "8.4"}, service: installed, code: "usage", exit: 2},
+		{name: "list_all_without_remote", args: []string{"list", "--all"}, service: installed, code: "flag_needs_remote", exit: 2},
 		{name: "current_an_argument", args: []string{"current", "8.4"}, service: installed, code: "usage", exit: 2},
 		{name: "use_not_installed", args: []string{"use", "8.5"}, service: installed, code: "version_not_installed", exit: 1},
 		{name: "current_none", args: []string{"current"}, service: func(t *testing.T) func() (*Service, error) {

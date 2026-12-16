@@ -1,0 +1,4 @@
+
+  [1;38;5;16;42m DONE [0m  PHP 8.4 removed.
+
+  [90mIts settings stay in config\8.4.toml in case you install it again.[0m

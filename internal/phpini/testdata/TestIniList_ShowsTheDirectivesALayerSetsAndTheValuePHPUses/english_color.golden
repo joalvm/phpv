@@ -1,0 +1,8 @@
+
+  [1;97;48;5;24m SETTINGS [0m  3 directives
+
+  [90mdirective[0m          [90mall[0m               [90m8.4[0m     [90m8.5[0m     [90meffective 8.5[0m
+  [2;90m─────────────────────────────────────────────────────────────────────────────[0m
+  error_log          C:/José/php.log   [90m·[0m       ""      ""
+  memory_limit       512M              [90m·[0m       [90m·[0m       512M
+  nosuch.directive   1                 [90m·[0m       [90m·[0m       [90m·[0m

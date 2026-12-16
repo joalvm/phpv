@@ -80,7 +80,10 @@ func TestInstall_WritesTheHighestStableRelease(t *testing.T) {
 		t.Fatalf("Install() error = %v, want none", err)
 	}
 
-	want := InstallResult{Version: "2.11.4", Path: h.ComposerPharPath(), AlreadyInstalled: false}
+	want := InstallResult{
+		Version: "2.11.4", Path: h.ComposerPharPath(), AlreadyInstalled: false,
+		Size: int64(len(latest.Content())), Took: downloadStep,
+	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("Install() (-want +got):\n%s", diff)
 	}

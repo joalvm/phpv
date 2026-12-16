@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 )
@@ -27,7 +29,40 @@ func newHome(t *testing.T) home.Home {
 // between attempts and for a busy file, and whose getcomposer.org is the
 // server at baseURL.
 func newService(h home.Home, baseURL string) *Service {
-	return New(h, download.New(download.Options{Backoff: time.Millisecond, BusyWait: testBusyWait}), baseURL)
+	return New(h, download.New(download.Options{Backoff: time.Millisecond, BusyWait: testBusyWait}), baseURL).WithClock(steppingClock())
+}
+
+// downloadStep is how long the clock of a test says each download took.
+const downloadStep = 250 * time.Millisecond
+
+// steppingClock returns a clock that moves downloadStep forward at each call,
+// so the time that a download took does not depend on the machine.
+func steppingClock() func() time.Time {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	return func() time.Time {
+		now = now.Add(downloadStep)
+
+		return now
+	}
+}
+
+// ignoreDownload is the cmp option that leaves out of a result the size and
+// the time of the download, which a test of its own reads.
+func ignoreDownload() cmp.Option {
+	return cmp.FilterPath(func(p cmp.Path) bool {
+		return p.Last().String() == ".Size" || p.Last().String() == ".Took"
+	}, cmp.Ignore())
+}
+
+func TestWithClock_ANilClockIsTheClockOfTheSystem(t *testing.T) {
+	t.Parallel()
+
+	before := time.Now()
+
+	if got := newService(newHome(t), "").WithClock(nil).now(); got.Before(before) || time.Since(got) > time.Minute {
+		t.Errorf("WithClock(nil).now() = %v, want a time of the system clock after %v", got, before)
+	}
 }
 
 func TestNew_TakesTheOfficialSiteWhenNoURLIsGiven(t *testing.T) {

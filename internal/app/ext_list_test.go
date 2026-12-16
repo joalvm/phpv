@@ -1,10 +1,11 @@
 package app_test
 
 import (
-	"os"
-	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // listMachine returns extMachine with gd on in the global layer and off in
@@ -22,28 +23,6 @@ func listMachine(t *testing.T) machine {
 	return m
 }
 
-func TestExtList_PrintsTheMatrixAsATable(t *testing.T) {
-	t.Parallel()
-
-	got := listMachine(t).run("ext", "list")
-	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv ext list = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-	}
-
-	assertGolden(t, got.stdout)
-}
-
-func TestExtList_PrintsTheMatrixInSpanish(t *testing.T) {
-	t.Parallel()
-
-	got := listMachine(t).in("es").run("ext", "list")
-	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv ext list in Spanish = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-	}
-
-	assertGolden(t, got.stdout)
-}
-
 func TestExtList_PrintsTheMatrixAsADocument(t *testing.T) {
 	t.Parallel()
 
@@ -55,25 +34,14 @@ func TestExtList_PrintsTheMatrixAsADocument(t *testing.T) {
 	assertGolden(t, got.stdout)
 }
 
-func TestExtList_WithPHPKeepsTheGlobalLayerAndThatVersion(t *testing.T) {
-	t.Parallel()
-
-	got := listMachine(t).run("ext", "list", "--php", "8.5")
-	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv ext list --php 8.5 = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-	}
-
-	assertGolden(t, got.stdout)
-}
-
-func TestExtList_WithNoVersionInstalledPrintsTheHeaderAlone(t *testing.T) {
+func TestExtList_WithNoVersionInstalledSaysThereIsNothingToList(t *testing.T) {
 	t.Parallel()
 
 	m := newMachine(t, nil)
 
 	list := []string{"ext", "list"}
-	assertOutput(t, list, m.run(list...), printed("extension  global\n"))
-	assertOutput(t, list, m.in("es").run(list...), printed("extensión  global\n"))
+	assertShows(t, list, m.run(list...), 0, "EXTENSIONS There is no extension to list")
+	assertShows(t, list, m.in("es").run(list...), 0, "EXTENSIONES No hay extensiones que listar")
 	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "extensions": []any{}})
 }
 
@@ -107,56 +75,17 @@ func TestExtList_PaintsOnlyWhereStdoutShowsColorAndTheRunAllowsIt(t *testing.T) 
 				t.Fatalf("phpv ext list %v = exit %d, stderr %q, want exit 0 and nothing on stderr", tc.args, got.code, got.stderr)
 			}
 
-			if has := strings.Contains(got.stdout, "\x1b"); has != tc.painted {
-				t.Errorf("phpv ext list %v prints an escape byte = %t, want %t: %q", tc.args, has, tc.painted, got.stdout)
+			unpainted := consoletest.Unpainted(got.stdout)
+			if has := unpainted != got.stdout; has != tc.painted {
+				t.Errorf("phpv ext list %v is painted = %t, want %t: %q", tc.args, has, tc.painted, got.stdout)
 			}
 
-			if tc.painted {
-				assertSameWhenUnpainted(t, plain.stdout, got.stdout)
+			// A badge is a box with a space at each side of its word, so the
+			// words are the same and the spaces around them are not.
+			if tc.painted && !slices.Equal(strings.Fields(unpainted), strings.Fields(plain.stdout)) {
+				t.Errorf("phpv ext list %v without its color shows %q, want what the plain run shows, %q", tc.args, unpainted, plain.stdout)
 			}
 		})
-	}
-}
-
-// assertSameWhenUnpainted fails the test unless painted, without its
-// sequences, is plain: color changes no column.
-func assertSameWhenUnpainted(t *testing.T, plain, painted string) {
-	t.Helper()
-
-	var unpainted strings.Builder
-
-	for rest := painted; rest != ""; {
-		before, after, found := strings.Cut(rest, "\x1b[")
-		unpainted.WriteString(before)
-
-		if !found {
-			break
-		}
-
-		_, rest, _ = strings.Cut(after, "m")
-	}
-
-	if unpainted.String() != plain {
-		t.Errorf("the painted table shows %q, want what the plain table shows, %q", unpainted.String(), plain)
-	}
-}
-
-func TestExtList_PaintsEachCellInItsTone(t *testing.T) {
-	t.Parallel()
-
-	got := listMachine(t).colored().run("ext", "list")
-
-	for _, want := range []string{
-		"\x1b[1mextension\x1b[0m",
-		"\x1b[1m8.5\x1b[0m",
-		"\x1b[32mon\x1b[0m",
-		"\x1b[31moff\x1b[0m",
-		"\x1b[33mmissing\x1b[0m",
-		"\x1b[2m·\x1b[0m",
-	} {
-		if !strings.Contains(got.stdout, want) {
-			t.Errorf("phpv ext list with color = %q, want it to hold %q", got.stdout, want)
-		}
 	}
 }
 
@@ -173,17 +102,17 @@ func TestExtList_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "an_argument",
 			args: []string{"ext", "list", "gd"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ext list\" must be 0. Run phpv ext list --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ext list\" must be 0", "Run phpv ext list --help")),
 		},
 		{
 			name: "not_a_version",
 			args: []string{"ext", "list", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "version_not_installed",
 			args: []string{"ext", "list", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 	}
 
@@ -194,27 +123,4 @@ func TestExtList_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			assertOutput(t, tc.args, m.run(tc.args...), tc.want)
 		})
 	}
-}
-
-func TestExtList_ALayerThatTurnsOffWhatItsVersionLacksSaysOff(t *testing.T) {
-	t.Parallel()
-
-	// 8.5 has no php_opcache.dll, and its layer turns opcache off. A DLL
-	// that goes after a layer turned an extension on reads missing: the
-	// layer of 8.5 is written by hand to say so for nothing.
-	m := listMachine(t)
-
-	m.succeed(t, "ext", "disable", "opcache", "--php", "8.5")
-
-	layer := filepath.Join(m.root, "config", "8.5.toml")
-	if err := os.WriteFile(layer, []byte("[extensions]\ngd = false\nnothing = true\nopcache = false\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	got := m.run("ext", "list")
-	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv ext list = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-	}
-
-	assertGolden(t, got.stdout)
 }

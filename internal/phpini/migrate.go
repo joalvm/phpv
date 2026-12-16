@@ -265,13 +265,15 @@ func migrateResult(versions []migratedVersion, global []ChangedName, applied App
 
 	for _, v := range versions {
 		minor := v.target.build.minor
+		written, took := writtenIn(applied, minor)
 
 		result.Versions = append(result.Versions, ImportedVersion{
 			Version:  minor,
 			Imported: v.diff.imported,
 			LeftOut:  v.diff.leftOut,
 			Backup:   new(v.backup),
-			Written:  writtenIn(applied, minor),
+			Written:  written,
+			Took:     took,
 		})
 	}
 

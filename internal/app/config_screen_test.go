@@ -46,7 +46,7 @@ func TestSession_WaitForFindsAPhraseWhereverTheFooterWraps(t *testing.T) {
 				t.Parallel()
 
 				stdout := &syncBuffer{}
-				_, _ = stdout.Write([]byte("another phpv holds the lock C:\\phpv\\.lock. " + first + between + rest + " again.\r\n"))
+				_, _ = stdout.Write([]byte("Another phpv holds the lock C:\\phpv\\.lock. " + first + between + rest + " again.\r\n"))
 
 				(&session{t: t, stdout: stdout, stderr: &syncBuffer{}}).waitFor(phrase)
 			})
@@ -84,7 +84,7 @@ func TestConfig_WithoutForceCtrlSKeepsTheEditsAndShowsTheEditedHintOfTheScreen(t
 
 	// The message is the one that the error table of app gives, and the
 	// hint is the one of the screen, which names the two ways out.
-	s.waitFor("someone edited the php.ini of PHP 8.4 by hand")
+	s.waitFor("Someone edited the php.ini of PHP 8.4 by hand")
 	s.waitFor("Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them.")
 
 	got := s.quit()
@@ -117,7 +117,7 @@ func TestConfig_CtrlSWhileAnotherPhpvHoldsTheLockShowsItsMessageAndWorksOnceItEn
 
 	// The message comes from the error table of app, as no table of the
 	// phpini package maps a lock.
-	s.waitFor("another phpv holds the lock")
+	s.waitFor("Another phpv holds the lock")
 	s.waitFor("Wait until it ends, then press ctrl+s")
 
 	// The wait is the one that the test sets, and not the 10 seconds of

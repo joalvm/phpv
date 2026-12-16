@@ -64,7 +64,7 @@ func TestInPath_NamesTheEntryThatWindowsDidNotExpand(t *testing.T) {
 				Message: Text{Key: "doctor." + tc.id + "_unexpanded", Args: []any{tc.entry}},
 				Hint:    Text{Key: "doctor." + tc.id + "_unexpanded_hint", Args: []any{tc.folder(f.home)}},
 			}
-			if diff := cmp.Diff(want, pathCheck(t, f.service(), tc.id)); diff != "" {
+			if diff := cmp.Diff(want, pathCheck(t, f.service(), tc.id), ignoringTheScreen()); diff != "" {
 				t.Errorf("%s over PATH %q, where no shell expands the variable (-want +got):\n%s", tc.id, tc.path, diff)
 			}
 		})
@@ -118,7 +118,7 @@ func TestComposerInPath_CountsAShortNameOfTheBinFolderAsPhpvs(t *testing.T) {
 		Message: Text{Key: "doctor.composer_in_path_ok", Args: []any{filepath.Join(bin, "composer.exe")}},
 	}
 
-	if diff := cmp.Diff(want, pathCheck(t, f.withPath(bin).service(), "composer_in_path")); diff != "" {
+	if diff := cmp.Diff(want, pathCheck(t, f.withPath(bin).service(), "composer_in_path"), ignoringTheScreen()); diff != "" {
 		t.Errorf("composer_in_path over PATH %q, a short name of the bin folder of phpv (-want +got):\n%s", bin, diff)
 	}
 }

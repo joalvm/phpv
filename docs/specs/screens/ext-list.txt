@@ -1,0 +1,45 @@
+> phpv ext list
+
+   EXTENSIONES   9 con ajustes, 28 sin activar
+
+  extensión     todas   8.4     8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  curl          on      ·       ·
+  fileinfo      on      ·       ·
+  gd            on      off     ·
+  intl          on      ·       ·
+  mbstring      on      ·       ·
+  openssl       on      ·       ·
+  sodium        on      ·       ·
+  xdebug        ·       falta   on
+  zip           on      ·       ·
+
+  Sin activar: bz2, com_dotnet, dba, enchant, exif, ffi, ftp, gettext, gmp,
+  ldap, mysqli, odbc, pdo_mysql, pdo_pgsql, pgsql, soap, sockets, tidy y más
+
+  ·  usa lo de la columna todas      falta  la build no trae su DLL
+
+  Cambiar: phpv ext enable gd   o en pantalla: phpv config
+
+--- tones ---
+
+  ttttttttttttt
+
+  fffffffff     fffff   fff     fff
+  .............................................................................
+                gg      f       f
+                gg      f       f
+                gg      rrr     f
+                gg      f       f
+                gg      f       f
+                gg      f       f
+                gg      f       f
+                f       yyyyy   gg
+                gg      f       f
+
+  fff ffffffff
+
+
+  f  fff ff ff ff fffffff fffff      fffff  ff fffff ff ffff ff fff
+
+  ffffffff cccc ccc cccccc cc   f ff fffffffff cccc cccccc

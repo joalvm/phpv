@@ -1,0 +1,24 @@
+
+  INFO  Looking for new patches.
+
+  PHP 8.3 ............................................. 8.3.20 → 8.3.21 UPDATED
+
+  WARNING  Could not download from
+           http://127.0.0.1:PORT/~windows/releases/php-8.4.16-nts-Win32-vs17-x64.zip.
+
+  Trying
+  http://127.0.0.1:PORT/~windows/releases/archives/php-8.4.16-nts-Win32-vs17-x64.zip.
+
+  PHP 8.4 ....................................................... 8.4.15 FAILED
+  PHP 8.5 ............................................. 8.5.12 → 8.5.13 UPDATED
+  Composer ..................................................... 2.11.4 UPDATED
+
+  ERROR  Could not download
+         http://127.0.0.1:PORT/~windows/releases/archives/php-8.4.16-nts-Win32-vs17-x64.zip.
+
+  → phpv tried
+    http://127.0.0.1:PORT/~windows/releases/php-8.4.16-nts-Win32-vs17-x64.zip, http://127.0.0.1:PORT/~windows/releases/archives/php-8.4.16-nts-Win32-vs17-x64.zip.
+    Check the internet connection, and the proxy in HTTPS_PROXY, then try again
+
+  DONE  3 updates installed.
+--- exit code 1 ---

@@ -26,7 +26,14 @@ func inPhpvFolder(t *testing.T) powerShell {
 func TestSetup_AnOldScriptInThePhpvFolderIsNamedByItsTwoFilesInEachLanguage(t *testing.T) {
 	t.Parallel()
 
-	for _, lang := range []string{"en", "es"} {
+	tests := map[string]string{
+		"en": "The old PowerShell phpv shares its folder with this phpv. phpv no longer uses its script and its command, " +
+			"and you can delete only these two files: <root>/phpv.ps1 and <root>/bin/phpv.cmd.",
+		"es": "El phpv de PowerShell comparte su carpeta con este phpv. phpv ya no usa su script ni su comando, " +
+			"y puedes borrar solo estos dos archivos: <root>/phpv.ps1 y <root>/bin/phpv.cmd.",
+	}
+
+	for lang, line := range tests {
 		t.Run(lang, func(t *testing.T) {
 			t.Parallel()
 
@@ -34,11 +41,9 @@ func TestSetup_AnOldScriptInThePhpvFolderIsNamedByItsTwoFilesInEachLanguage(t *t
 			m.machine = m.in(lang)
 
 			got := m.run("setup")
-			if got.code != 0 || got.stderr != "" {
-				t.Fatalf("phpv setup = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-			}
+			got.stdout = m.withoutTemp(got.stdout)
 
-			assertGolden(t, m.withoutTemp(got.stdout))
+			assertShowsWithStderr(t, []string{"setup"}, got, run{}, line)
 		})
 	}
 }

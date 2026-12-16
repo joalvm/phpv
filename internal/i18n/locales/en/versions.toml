@@ -1,99 +1,145 @@
 # Texts of the version commands: phpv list, current, use, install, update
 # and uninstall, with the offer of the VC++ runtime of install and update.
 
-list_short = "List the installed versions, or the published ones"
-list_long = "phpv list prints each installed minor version of PHP with its patch, and * marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, marks the installed ones, names the phpv update that brings a newer patch, and says which versions PHP still supports."
+list_short = "The installed ones, or the published ones with --remote"
+list_long = "phpv list prints each installed minor version of PHP with its patch and how many extensions it loads, newest first, and ACTIVE marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, newest first, with how far PHP supports it, marks the installed ones, names the phpv update that brings a newer patch, and sums up in one line the older versions without support that are not installed: --all lists them too."
 flag_remote = "List the versions that downloads.php.net publishes"
+flag_all = "With --remote, list every version without support too"
 
 current_short = "Print the active patch, like 8.5.13"
 current_long = "phpv current prints the patch of the active version of PHP, the one that every terminal, the IDE and Composer run."
 
 use_short = "Switch the active version"
-use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active one for every terminal, the IDE and Composer at once. Terminals that are open switch too. phpv warns when php in the PATH is not the active version."
+use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active one for every terminal, the IDE and Composer at once. Terminals that are open switch too. phpv warns when php in the PATH is not the active version, and says what to do about it."
 
-install_short = "Install the latest patch of a version"
+install_short = "Install a version"
 install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one. When Windows lacks the Visual C++ Redistributable that PHP needs, phpv offers to install it. When composer.phar is missing, phpv offers to install Composer too: --yes accepts, and without a terminal or with --json phpv asks nothing and installs it only with --yes."
 
-update_short = "Move installed versions to their latest patch"
+update_short = "Move PHP and Composer to their latest patch"
 update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, a version whose update fails keeps it too, with its error in the result, the others go on, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it. Without a version, phpv also updates composer.phar when it exists, as phpv composer update does; a failure of that update only warns."
 flag_force = "Overwrite a php.ini edited by hand"
 
-uninstall_short = "Remove an installed version"
+uninstall_short = "Remove a version"
 uninstall_long = "phpv uninstall 8.4 removes PHP 8.4, which must not be the active version. Its layer, config\\8.4.toml, stays, so installing the version again uses it. A program that still runs from its folder keeps its files until a later phpv command removes them."
 
-# What phpv list prints when no version is installed.
-list_none = "No PHP version is installed. Install one with phpv install 8.5."
+# The topic of phpv list when no version is installed, and the step that
+# installs one.
+list_none = "No version is installed"
+list_none_next = "Install one with `phpv install 8.5`"
 
-# phpv list --remote ends the line of an installed version with one of
-# these two texts. In remote_update, the first %s is the installed patch,
-# like 8.5.1, and the second the minor version, like 8.5.
-remote_installed = "installed"
-remote_update = "%s installed: run phpv update %s"
+# The topic of phpv list. %d is how many versions are installed.
+list_installed_one = "%d version installed"
+list_installed_many = "%d versions installed"
 
-# The header line of phpv list --remote. The note column has no header.
-remote_header_version = "VERSION"
-remote_header_patch = "LATEST"
-remote_header_support = "SUPPORT"
+# The datum of a line of phpv list. %d is how many extensions the layers
+# turn on for the version and its build has a DLL for.
+list_extensions_one = "%d active extension"
+list_extensions_many = "%d active extensions"
 
-# The support column of phpv list --remote: how far the PHP project
-# supports a minor version. A version whose state is unknown has none.
-support_supported = "supported"
+# The line that ends phpv list: list_switch, or list_published when no other
+# version is installed. Three spaces separate its two commands, and %s is the
+# newest installed version that is not active, like 8.4.
+list_switch = "Switch: `phpv use %s`   See the published ones: `phpv list --remote`"
+list_published = "See the published ones: `phpv list --remote`"
+
+# The topic of phpv list --remote.
+remote_title = "Published on downloads.php.net"
+
+# The support of a minor version in phpv list --remote: how far the PHP
+# project supports it. A version whose state is unknown has none.
+support_supported = "full support"
 support_security = "security fixes only"
-support_eol = "end of life"
+support_eol = "no support"
+
+# The line of phpv list --remote that says how many versions it leaves out. It
+# is faint whole, so its command has no backticks.
+# In list_hidden_many, %d is how many, then the oldest and the newest
+# minor version left out, like 7.0 and 8.1. In list_hidden_one, %s is
+# the version left out.
+list_hidden_one = "and 1 more without support, %s: phpv list --remote --all"
+list_hidden_many = "and %d more without support, from %s to %s: phpv list --remote --all"
 
 # The warning of phpv list --remote when php.net does not give the states.
-remote_support_unread = "Could not read from php.net which versions PHP supports, so the support column is empty."
+remote_support_unread = "Could not read from php.net which versions PHP supports, so the list shows no support and leaves no version out."
 
-# The first %s is the minor version, like 8.5, and the second its patch,
-# like 8.5.13.
-use_done = "Using PHP %s (%s)."
-# %s is the minor version, like 8.5, whose patch phpv cannot read.
-use_done_minor = "Using PHP %s."
-use_not_in_path = "No php is in the PATH. Run phpv setup, then open a new terminal."
+# The step after phpv list --remote for a version whose installed patch is
+# older than the published one. %s is the minor version, like 8.4.
+remote_update_next = "Update it with `phpv update %s`"
+
+# The first %s is the patch that is active now, like 8.5.13, or the minor
+# version, like 8.5, when phpv cannot read its patch.
+use_done = "PHP %s is the active version."
+use_done_detail = "It reaches every terminal, the IDE and Composer."
+use_not_in_path = "No php is in the PATH."
+use_not_in_path_next = "Run `phpv setup`, then open a new terminal"
 # %s is the folder of the first php in the PATH, which may be a php.bat.
 use_other_first = "The first php in the PATH is not the active one: it is in %s."
+use_other_first_next = "See how to remove it with `phpv doctor`"
 
-# %s is the URL of the build, or of the installer of the VC++ runtime,
-# that phpv downloads.
-install_download = "Downloading %s."
-# %s is the URL that failed. The next line names the source phpv tries.
-download_next = "%s failed; trying the next source."
-# The first %s is the installed patch, like 8.5.13, and the second the
-# folder of the version.
-install_done = "Installed PHP %s in %s."
+# The topic of phpv install. %s is the patch that phpv installs, like 8.6.0.
+install_info = "Installing PHP %s for Windows x64."
+
+# The steps of phpv install and phpv composer: each is a leader line, with
+# what it did on the right.
+step_download = "Download the zip"
+# The size of the download, like 32.7 MB, then how long it took, like 2.4 s.
+step_download_datum = "%s in %s"
+step_checksum = "Check its SHA-256 checksum"
+step_runtime = "Check the Visual C++ Redistributable"
+step_ini = "Write and test php.ini"
+step_composer = "Download composer.phar"
+
+# %s is the URL that failed. The detail after it names the source phpv tries
+# next, and its %s is that URL.
+download_failed_source = "Could not download from %s."
+download_trying = "Trying %s."
+
+# %s is the installed patch, like 8.5.13.
+install_done = "PHP %s installed."
 # The first %s is the installed patch, like 8.5.13, or the minor version
-# when phpv cannot read the patch, and the second the minor version.
-install_already = "PHP %s is already installed. Run phpv update %s to get its latest patch."
+# when phpv cannot read the patch.
+install_already = "PHP %s is already installed."
 # %s is the minor version, like 8.5.
-install_active = "PHP %s is the active version now."
+install_already_detail = "Its newest patch: `phpv update %s`"
+# %s is the minor version, like 8.5, that phpv just installed.
+install_use_question = "Use PHP %s from now on?"
+# What phpv install says when the version becomes the active one. %s is its
+# patch, like 8.6.0.
+install_active = "PHP %s is the active version in every terminal."
 
-# %s is the current folder, then a minor version, like 8.5, twice.
-install_current_not_junction = "%s is a real folder, not the link that phpv switches, so PHP %s stays inactive. Move that folder out of the phpv folder, then run phpv use %s."
+# %s is the current folder, then a minor version, like 8.5, in the message
+# and in the step.
+install_current_not_junction = "%s is a real folder, not the link that phpv switches, so PHP %s stays inactive."
+install_current_not_junction_next = "Move that folder out of the phpv folder, then run `phpv use %s`"
 
 # The first %s is the minor version, like 8.5, and the other two the
 # extension, like intl.
 notice_missing_dll = "PHP %s skips %s, which the global layer turns on: its build has no php_%s.dll."
 
-# The first %s is the minor version, like 8.5, and the second its patch.
-update_current = "PHP %s is up to date: %s."
-# The minor version, then the old patch and the new one.
-update_done = "Updated PHP %s from %s to %s."
-# The minor version, whose old patch phpv cannot read, then the new one.
-update_done_minor = "Updated PHP %s to %s."
-# The minor version, its patch, the folder that a terminal or a program
-# holds, and the minor version again.
-update_kept = "PHP %s keeps %s, because a terminal or a program works in %s. Close it, then run phpv update %s again."
-# The minor version, its patch, the VC++ runtime that its new patch needs,
-# like 14.40, the URL of the installer of the runtime, and the minor
-# version again.
-update_kept_runtime = "PHP %s keeps %s, because its new patch needs the Visual C++ Redistributable %s or newer. Install it from %s, then run phpv update %s again."
-# The minor version, its patch, then the message and the hint of the error
-# that failed its update.
-update_failed = "PHP %s keeps %s, because its update failed: %s. %s."
+# The topic of phpv update.
+update_info = "Looking for new patches."
+# The label of a line of phpv update. %s is the minor version, like 8.5.
+update_label = "PHP %s"
+# The minor version, its patch, and the folder that a terminal or a program
+# holds. The step after it names the minor version again.
+update_kept = "PHP %s keeps %s, because a terminal or a program works in %s."
+update_kept_next = "Close it, then run `phpv update %s` again"
+# The minor version, its patch, and the VC++ runtime that its new patch
+# needs, like 14.40. The step after it takes the URL of the installer and the
+# minor version.
+update_kept_runtime = "PHP %s keeps %s, because its new patch needs the Visual C++ Redistributable %s or newer."
+update_kept_runtime_next = "Install it from %s, then run `phpv update %s` again"
+# What ends phpv update. %d is how many updates it installed, PHP and
+# Composer together.
+update_done_one = "%d update installed."
+update_done_many = "%d updates installed."
+update_nothing = "Everything is up to date."
 # %s is the folder of an old patch that a running program still uses.
 aside_later = "A running program still uses %s, so phpv removes it on a later run."
 # %s is the minor version, like 8.4.
-uninstall_done = "Removed PHP %s."
+uninstall_done = "PHP %s removed."
+# %s is the minor version, like 8.4.
+uninstall_layer_kept = "Its settings stay in config\\%s.toml in case you install it again."
 
 # The first %s is the minor version, like 8.5, and the second the VC++
 # runtime it needs, like 14.40.
@@ -102,16 +148,17 @@ vc_missing = "PHP %s needs the Visual C++ Redistributable %s or newer, and Windo
 # the one Windows has, like 14.38.
 vc_old = "PHP %s needs the Visual C++ Redistributable %s or newer, and Windows has %s."
 vc_question = "Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights."
-# What the installer of the VC++ runtime came to.
-vc_installed = "Installed the Visual C++ Redistributable."
-vc_restart = "Installed the Visual C++ Redistributable. Restart Windows to finish."
+# What the installer of the VC++ runtime came to, besides the runtime
+# installed, which the step says.
+vc_restart = "Restart Windows to finish installing the Visual C++ Redistributable."
 vc_newer = "Windows already has a newer Visual C++ Redistributable."
 vc_failed = "phpv could not install the Visual C++ Redistributable."
 vc_bad_signature = "The installer of the Visual C++ Redistributable is not signed by Microsoft Corporation, so phpv deleted it without running it."
 vc_not_the_runtime = "The file that phpv downloaded is signed by Microsoft Corporation but is not the installer of the Visual C++ Redistributable, so phpv deleted it without running it."
-# The minor version, like 8.5, and the URL of the installer of the VC++
-# runtime.
-vc_warning = "PHP %s does not start without the Visual C++ Redistributable. Install it from %s."
+# The minor version, like 8.5. The step after it takes the URL of the
+# installer of the VC++ runtime.
+vc_warning = "PHP %s does not start without the Visual C++ Redistributable."
+vc_warning_next = "Install it from %s"
 
 # phpv install stops with these when the VC++ runtime still does not serve
 # the build after the offer. The message takes the minor version, like 8.5,
@@ -125,22 +172,19 @@ vc_runtime_old = "PHP %s needs the Visual C++ Redistributable %s or newer, and W
 
 # What phpv install and phpv update do with Composer. The question is asked
 # in a terminal, after the one about the VC++ runtime.
-composer_question = "Composer is not installed; install it now?"
+composer_question = "Composer is not installed. Install it now?"
 # %s is the release installed, like 2.11.4.
-composer_installed = "Installed Composer %s."
-# The version that composer.phar was, like 2.10.1, then the one it is now.
-composer_updated = "Updated Composer from %s to %s."
-# %s is the version that composer.phar is now, over a composer.phar whose
-# version phpv could not read.
-composer_replaced = "Replaced composer.phar, whose version phpv could not read, with Composer %s."
-# %s is the version of Composer, the newest of its line.
-composer_up_to_date = "Composer %s is up to date."
-# A line that says why comes before it. %s is the command that tries again:
-# install or update, as phpv composer takes them, not translated.
-composer_failed = "phpv left Composer as it was. Run phpv composer %s to try again."
+composer_installed = "Composer %s installed."
+# The step after the message of the error that left Composer as it was. %s
+# is the command that tries again: install or update, as phpv composer
+# takes them, not translated.
+composer_failed_next = "Try again with `phpv composer %s`"
 
-# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
-# hint ends with a period.
+# phpv prints an error as a block: the message after the ERROR badge, with a
+# period that phpv adds, and the hint after an arrow. So no message and no
+# hint ends with a period. A message starts with a capital letter, unless it
+# starts with an argument or with a name like phpv. What is between two
+# backticks is a command that the user can type, so it prints in color.
 
 # %q is what the user gave in place of a minor version.
 version_invalid = "%q is not a minor version of PHP"
@@ -148,10 +192,16 @@ version_invalid_hint = "Give a minor version, like 8.5"
 
 # %s is a minor version, like 8.5, in both texts.
 version_not_installed = "PHP %s is not installed"
-version_not_installed_hint = "Install it with phpv install %s"
+version_not_installed_hint = "Install it with `phpv install %s`"
+# The hint of phpv uninstall, which installing the version would not help.
+version_not_installed_list_hint = "See the installed ones with `phpv list`"
 
-no_active_version = "no PHP version is active"
-no_active_version_hint = "Choose one with phpv use, like phpv use 8.5"
+no_active_version = "No PHP version is active"
+no_active_version_hint = "Choose one with `phpv use`, like `phpv use 8.5`"
+
+# phpv list --all, without --remote: bad usage.
+flag_needs_remote = "The flag --all works only with --remote"
+flag_needs_remote_hint = "Run `phpv list --remote --all`"
 
 # %s is the current folder inside the phpv folder.
 current_not_junction = "%s is a real folder, not the link that phpv switches"
@@ -159,43 +209,47 @@ current_not_junction_hint = "Move that folder out of the phpv folder, then run t
 
 # %s is the phpv folder.
 junction_unsupported = "%s is on a drive that cannot hold the link that phpv switches"
-junction_unsupported_hint = "Set PHPV_HOME to a folder on a local NTFS drive, then run phpv setup again"
+junction_unsupported_hint = "Set PHPV_HOME to a folder on a local NTFS drive, then run `phpv setup` again"
 
 # %s is the URL that phpv could not download.
-download_failed = "could not download %s"
+download_failed = "Could not download %s"
 download_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
 # %s is the list of the URLs that phpv tried, in order.
 download_failed_sources_hint = "phpv tried %s. Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
 
 # %s is the URL of the SPDX document that gives the checksum of an
 # archived build.
-checksum_source = "could not read the checksum of the build in %s"
+checksum_source = "Could not read the checksum of the build in %s"
 checksum_source_hint = "phpv cannot check that build now, so it did not download it. Try again later"
 
 # %s is the lock file inside the phpv folder.
-locked = "another phpv holds the lock %s"
+locked = "Another phpv holds the lock %s"
 locked_hint = "Wait until it ends, then run the command again"
 
 # %s is the minor version that downloads.php.net has no build of.
-build_not_found = "downloads.php.net publishes no build of PHP %s for Windows"
-build_not_found_hint = "See the published versions with phpv list --remote"
-# The %s is the published minor versions, like 7.4, 8.0, 8.1.
-build_not_found_published_hint = "Try one of the published versions: %s"
+build_not_found = "downloads.php.net publishes no PHP %s for Windows"
+build_not_found_hint = "See the published versions with `phpv list --remote`"
+# The published versions to choose from, newest first, as the %s, like 8.6, 8.5.
+# When there are more that PHP does not support, ended_hint takes the place of
+# published_hint, and %d is how many.
+build_not_found_published_hint = "Published: %s"
+build_not_found_ended_hint_one = "Published: %s and another one without support"
+build_not_found_ended_hint_many = "Published: %s and another %d without support"
 
 # %s is the URL of the build.
 checksum_mismatch = "%s does not match its SHA-256 checksum"
 checksum_mismatch_hint = "Run the command again, and if it fails again, check that no proxy changes the downloads"
 
 # %s is the zip of the build, and %d the most bytes that it may unpack to.
-build_too_large = "the zip %s unpacks to more than %d bytes"
+build_too_large = "The zip %s unpacks to more than %d bytes"
 build_too_large_hint = "No real PHP build is that large. Report it as an issue of phpv on GitHub"
 
-no_versions = "no PHP version is installed"
-no_versions_hint = "Install one with phpv install 8.5"
+no_versions = "No PHP version is installed"
+no_versions_hint = "Install one with `phpv install 8.5`"
 
 # %s is the minor version, like 8.5.
 version_active = "PHP %s is the active version"
-version_active_hint = "Make another version active with phpv use, then run the command again"
+version_active_hint = "Make another version active with `phpv use`, then run the command again"
 
 # The message takes the minor version, like 8.4, and the hint its folder.
 version_in_use = "PHP %s is in use, so Windows does not let phpv move its folder"

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/joalvm/phpv/internal/app"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -40,12 +41,32 @@ func runPhpv(t *testing.T, env map[string]string, args ...string) run {
 	return runDeps(app.Deps{Args: args, Getenv: func(name string) string { return env[name] }})
 }
 
-// runDeps runs phpv once with deps, and catches what it prints.
+// stepTime is how long the clock of a test says each step of a command took.
+const stepTime = 100 * time.Millisecond
+
+// steppingClock returns a clock that moves stepTime forward at each call, so
+// the times that a command prints do not depend on the machine.
+func steppingClock() func() time.Time {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	return func() time.Time {
+		now = now.Add(stepTime)
+
+		return now
+	}
+}
+
+// runDeps runs phpv once with deps, and catches what it prints. A run with no
+// clock gets steppingClock.
 func runDeps(deps app.Deps) run {
 	var stdout, stderr bytes.Buffer
 
 	deps.Stdout = &stdout
 	deps.Stderr = &stderr
+
+	if deps.Now == nil {
+		deps.Now = steppingClock()
+	}
 	code := app.Run(deps)
 
 	return run{stdout: stdout.String(), stderr: stderr.String(), code: code}

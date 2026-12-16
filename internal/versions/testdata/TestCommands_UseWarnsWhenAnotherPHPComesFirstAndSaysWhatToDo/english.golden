@@ -1,0 +1,9 @@
+
+  WARNING  The first php in the PATH is not the active one: it is in
+           <another php>.
+
+  → See how to remove it with phpv doctor
+
+  DONE  PHP 8.5.13 is the active version.
+
+  It reaches every terminal, the IDE and Composer.

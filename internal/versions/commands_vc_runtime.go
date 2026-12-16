@@ -5,11 +5,13 @@ import "context"
 // proposeVCRuntime returns the offer that install and update make when
 // the runtime of Windows does not serve a staged build: it says which
 // runtime PHP needs and which one Windows has, asks to install it and
-// installs it on yes, and tells what came of it. Everything it says goes
-// to stderr; with --json, the result carries it instead.
+// installs it on yes, and tells what came of it, except for the runtime
+// installed, which the step of install says, and the restart that Windows
+// asks for, which ends the report. With --json, the result carries it
+// instead.
 func (c commands) proposeVCRuntime(s *Service) runtimeOffer {
 	return func(ctx context.Context, vc vcRuntimeResult) (vcRuntimeResult, error) {
-		if err := c.out.Warn(c.vcNeedText(vc)); err != nil {
+		if err := c.warnRuntimeNeeded(vc); err != nil {
 			return vcRuntimeResult{}, err
 		}
 
@@ -20,8 +22,8 @@ func (c commands) proposeVCRuntime(s *Service) runtimeOffer {
 // offerVCRuntime checks the VC++ runtime that the php.exe of the
 // installed minor needs, as The VC++ runtime, step 8, says, for a version
 // installed already. When Windows lacks it, offerVCRuntime makes the offer
-// of proposeVCRuntime, and warns, with the download link, while PHP still
-// lacks it.
+// of proposeVCRuntime, prints the step of the runtime installed, and warns,
+// with the download link, while PHP still lacks it.
 func (c commands) offerVCRuntime(ctx context.Context, s *Service, minor string) (vcRuntimeResult, error) {
 	vc, err := s.vcRuntimeOf(minor)
 	if err != nil {
@@ -38,27 +40,30 @@ func (c commands) offerVCRuntime(ctx context.Context, s *Service, minor string) 
 	}
 
 	if vc.Enough {
-		return vc, nil
+		return vc, c.runtimeStep(vc)
 	}
 
-	return vc, c.out.Warn(c.texts.Text("versions.vc_warning", vc.minor, vc.link))
+	if err := c.out.Warning("versions.vc_warning", vc.minor); err != nil {
+		return vcRuntimeResult{}, err
+	}
+
+	return vc, c.out.Next("versions.vc_warning_next", vc.link)
 }
 
-// vcNeedText returns the line that says which runtime PHP needs and which
-// one Windows has.
-func (c commands) vcNeedText(vc vcRuntimeResult) string {
+// warnRuntimeNeeded says which runtime PHP needs and which one Windows has.
+func (c commands) warnRuntimeNeeded(vc vcRuntimeResult) error {
 	if vc.Installed == "" {
-		return c.texts.Text("versions.vc_missing", vc.minor, vc.Needed)
+		return c.out.Warning("versions.vc_missing", vc.minor, vc.Needed)
 	}
 
-	return c.texts.Text("versions.vc_old", vc.minor, vc.Needed, vc.Installed)
+	return c.out.Warning("versions.vc_old", vc.minor, vc.Needed, vc.Installed)
 }
 
 // askVCRuntime asks to install the runtime that the version of vc lacks
 // and, on yes, installs it and tells what came of it. --verbose tells why
 // the installer stays on the disk, when it does.
 func (c commands) askVCRuntime(ctx context.Context, s *Service, vc vcRuntimeResult) (vcRuntimeResult, error) {
-	yes, err := c.out.Ask(c.texts.Text("versions.vc_question"))
+	yes, err := c.out.Ask("versions.vc_question")
 	if err != nil {
 		return vcRuntimeResult{}, err
 	}
@@ -78,25 +83,34 @@ func (c commands) askVCRuntime(ctx context.Context, s *Service, vc vcRuntimeResu
 		c.out.Trace("could not delete the installer of the VC++ runtime: %v", vc.kept)
 	}
 
-	return vc, c.out.Warn(c.outcomeText(vc.Outcome))
+	return vc, c.warnOutcome(vc.Outcome)
 }
 
-// outcomeText returns the line that tells what came of the installer.
-func (c commands) outcomeText(outcome vcOutcome) string {
+// warnOutcome tells what came of the installer when it did not install the
+// runtime. The runtime installed is a step, and the restart that Windows
+// asks for ends the report: warnRestart says it.
+func (c commands) warnOutcome(outcome vcOutcome) error {
 	switch outcome {
-	case vcInstalled:
-		return c.texts.Text("versions.vc_installed")
-	case vcRestartPending:
-		return c.texts.Text("versions.vc_restart")
 	case vcNewerPresent:
-		return c.texts.Text("versions.vc_newer")
+		return c.out.Warning("versions.vc_newer")
 	case vcBadSignature:
-		return c.texts.Text("versions.vc_bad_signature")
+		return c.out.Warning("versions.vc_bad_signature")
 	case vcNotTheRuntime:
-		return c.texts.Text("versions.vc_not_the_runtime")
-	case vcFailed, vcNothing, vcRefused:
+		return c.out.Warning("versions.vc_not_the_runtime")
+	case vcFailed:
+		return c.out.Warning("versions.vc_failed")
+	case vcNothing, vcInstalled, vcRestartPending, vcRefused:
 	}
 
-	// installVCRuntime ends with one of the outcomes above, or failed.
-	return c.texts.Text("versions.vc_failed")
+	return nil
+}
+
+// warnRestart says that Windows asks for a restart to finish installing the
+// VC++ runtime, when the offer came to that.
+func (c commands) warnRestart(vc vcRuntimeResult) error {
+	if vc.Outcome != vcRestartPending {
+		return nil
+	}
+
+	return c.out.Warning("versions.vc_restart")
 }

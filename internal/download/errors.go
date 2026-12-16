@@ -16,6 +16,11 @@ var (
 // one. It is never retried, and phpv never follows it.
 var ErrInsecureRedirect = errors.New("a redirect from https to http")
 
+// ErrInterrupted reports a download that the user interrupted, as
+// Options.Interruptible tells. It is never retried, and no other URL is
+// tried after it.
+var ErrInterrupted = errors.New("the user interrupted the download")
+
 // StatusError reports a response whose status is not 200 OK. A 5xx or a
 // 429 was retried first; any other status was not.
 type StatusError struct {

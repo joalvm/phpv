@@ -83,9 +83,10 @@ func TestGrid_PaintsEachToneAndKeepsThePaddingOutside(t *testing.T) {
 		{name: "plain", tone: TonePlain, want: "ab    x"},
 		{name: "strong", tone: ToneStrong, want: "\x1b[1mab\x1b[0m    x"},
 		{name: "good", tone: ToneGood, want: "\x1b[32mab\x1b[0m    x"},
-		{name: "bad", tone: ToneBad, want: "\x1b[31mab\x1b[0m    x"},
+		{name: "bad", tone: ToneBad, want: "\x1b[91mab\x1b[0m    x"},
 		{name: "warning", tone: ToneWarning, want: "\x1b[33mab\x1b[0m    x"},
-		{name: "faint", tone: ToneFaint, want: "\x1b[2mab\x1b[0m    x"},
+		{name: "faint", tone: ToneFaint, want: "\x1b[90mab\x1b[0m    x"},
+		{name: "accent", tone: ToneAccent, want: "\x1b[36mab\x1b[0m    x"},
 		{name: "a_tone_that_is_none", tone: Tone(99), want: "ab    x"},
 	}
 

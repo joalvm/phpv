@@ -1,0 +1,30 @@
+
+  INFO  Installing PHP 8.5.13 for Windows x64.
+
+  WARNING  Could not download from
+           http://127.0.0.1:PORT/~windows/releases/php-8.5.13-nts-Win32-vs17-x64.zip.
+
+  Trying
+  http://127.0.0.1:PORT/~windows/releases/archives/php-8.5.13-nts-Win32-vs17-x64.zip.
+
+  WARNING  Could not download from
+           http://127.0.0.1:PORT/~windows/releases/archives/php-8.5.13-nts-Win32-vs17-x64.zip.
+
+  Trying
+  http://127.0.0.1:PORT/per-minor/php8.5/php-8.5.13-nts-Win32-vs17-x64.zip.
+
+  Download the zip ...................................... 2.7 MB in 100 ms DONE
+  Check its SHA-256 checksum ............................................. DONE
+  Check the Visual C++ Redistributable ............................. 14.44 DONE
+  Write and test php.ini .......................................... 100 ms DONE
+
+  WARNING  PHP 8.5 skips intl, which the global layer turns on: its build has
+           no php_intl.dll.
+
+  DONE  PHP 8.5.13 installed.
+
+  WARNING  No php is in the PATH.
+
+  → Run phpv setup, then open a new terminal
+
+  DONE  PHP 8.5.13 is the active version in every terminal.

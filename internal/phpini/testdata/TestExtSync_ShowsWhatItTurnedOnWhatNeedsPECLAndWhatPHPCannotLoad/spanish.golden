@@ -1,0 +1,17 @@
+
+  INFO  Activando lo que pide el proyecto en todas las versiones.
+
+  intl ............................................................... ACTIVADA
+  curl .............................................................. YA ACTIVA
+  php.ini de 8.4 ................................................. 100 ms LISTO
+  php.ini de 8.5 ................................................. 100 ms LISTO
+
+  Integradas, sin DLL: ctype, json
+
+  AVISO  redis no está en la compilación de PHP 8.4, 8.5: necesita PECL, que
+         phpv aún no instala.
+
+  ERROR  gd no carga en PHP 8.4, así que phpv la dejó fuera.
+
+  Warning: PHP Startup: Unable to load dynamic library 'php_gd.dll' (tried: ext/php_gd.dll (The specified module could not be found), ext/php_php_gd.dll.dll (The specified module could not be found)) in Unknown on line 0
+--- exit code 1 ---

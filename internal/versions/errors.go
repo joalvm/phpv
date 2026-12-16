@@ -13,6 +13,11 @@ var errNoActiveVersion = errors.New("no version is active")
 // update.
 var errNoVersions = errors.New("no version is installed")
 
+// errFlagNeedsRemote reports phpv list --all without --remote: --all widens
+// what --remote lists, and the list of installed versions has nothing to
+// widen.
+var errFlagNeedsRemote = errors.New("--all needs --remote")
+
 // activeVersionError reports a version that phpv uninstall cannot remove
 // because current points at it.
 type activeVersionError struct {
@@ -28,12 +33,37 @@ func (e *activeVersionError) Error() string {
 // versions.
 type notInstalledError struct {
 	minor string
+
+	// removing reports that the command was to uninstall it, so installing it
+	// is no way out.
+	removing bool
 }
 
 // Error names the version.
 func (e *notInstalledError) Error() string {
 	return "PHP " + e.minor + " is not installed"
 }
+
+// notPublishedError reports a minor version that downloads.php.net publishes
+// no build of, with the versions that it does publish.
+type notPublishedError struct {
+	minor string
+
+	// published are the versions that the user can choose, newest first: the
+	// ones that PHP supports, or every one when phpv cannot tell them apart.
+	published []string
+
+	// ended is how many more are published and have no support.
+	ended int
+
+	err error
+}
+
+// Error names the version.
+func (e *notPublishedError) Error() string { return e.err.Error() }
+
+// Unwrap returns the error of the index.
+func (e *notPublishedError) Unwrap() error { return e.err }
 
 // downloadError reports what phpv could not download, the index of the
 // PHP builds or a build, with the error of the download.

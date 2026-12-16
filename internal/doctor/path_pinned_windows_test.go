@@ -98,7 +98,7 @@ func TestPHPInPath_ReportsTheFolderOfAVersionThatPinsIt(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if diff := cmp.Diff(tc.want, pathCheck(t, f.withPath(tc.path).service(), "php_in_path")); diff != "" {
+			if diff := cmp.Diff(tc.want, pathCheck(t, f.withPath(tc.path).service(), "php_in_path"), ignoringTheScreen()); diff != "" {
 				t.Errorf("php_in_path over PATH %q (-want +got):\n%s", tc.path, diff)
 			}
 		})
@@ -125,7 +125,7 @@ func TestPHPInPath_NamesTheFileThatTheTerminalRunsWhenCurrentIsFirst(t *testing.
 			t.Parallel()
 
 			want := Result{ID: "php_in_path", Status: StatusOK, Message: Text{Key: "doctor.php_in_path_ok", Args: []any{tc.want}}}
-			if diff := cmp.Diff(want, pathCheck(t, f.withPath(tc.path).service(), "php_in_path")); diff != "" {
+			if diff := cmp.Diff(want, pathCheck(t, f.withPath(tc.path).service(), "php_in_path"), ignoringTheScreen()); diff != "" {
 				t.Errorf("php_in_path over PATH %q (-want +got):\n%s", tc.path, diff)
 			}
 		})

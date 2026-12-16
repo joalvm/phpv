@@ -1,0 +1,14 @@
+
+  EXTENSIONS  3 with settings, 2 not turned on
+
+  extension     all     8.4       8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  legacy        ·       missing   off
+  nothing       ·       missing   missing
+  opcache       ·       ·         off
+
+  Not turned on: gd, xdebug
+
+  ·  uses what the column all says      missing  the build has no DLL for it
+
+  Change: phpv ext enable gd   or on a screen: phpv config

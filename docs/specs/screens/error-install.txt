@@ -1,0 +1,11 @@
+> phpv install 8.7
+
+   ERROR   downloads.php.net no publica PHP 8.7 para Windows.
+
+  → Publicadas: 8.6, 8.5, 8.4, 8.3, 8.2 y otras 6 sin soporte
+
+--- tones ---
+
+  eeeeeee
+
+  c

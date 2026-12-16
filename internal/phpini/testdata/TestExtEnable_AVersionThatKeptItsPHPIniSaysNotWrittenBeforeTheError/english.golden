@@ -1,0 +1,14 @@
+
+  INFO  Turning on in every version.
+
+  gd ................................................................ TURNED ON
+  php.ini of 8.4 .................................................. NOT WRITTEN
+  php.ini of 8.5 .................................................. 100 ms DONE
+--- stderr ---
+
+  ERROR  The php.ini of PHP 8.4 could not be replaced, so it keeps its old
+         content.
+
+  → The layer already holds the change. Close the programs that use that PHP,
+    then run the same command again to write the php.ini
+--- exit code 1 ---

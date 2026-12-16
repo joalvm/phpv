@@ -19,12 +19,24 @@ Instala las compilaciones oficiales de PHP, cambia de versión con un comando y 
 
 ```text
 $ phpv install 8.5
-PHP 8.5.13 instalada en C:\Users\tu\AppData\Local\phpv\versions\8.5.
-PHP 8.5 es ahora la versión activa.
+
+  INFO  Instalando PHP 8.5.13 para Windows x64.
+
+  Descargar el zip ..................................... 32,7 MB en 2,4 s LISTO
+  Comprobar su suma SHA-256 ............................................. LISTO
+  Comprobar el Visual C++ Redistributable ......................... 14.50 LISTO
+  Escribir y probar php.ini ...................................... 104 ms LISTO
+
+  LISTO  PHP 8.5.13 instalada.
+
+  LISTO  PHP 8.5.13 es la versión activa en todas las terminales.
 
 $ phpv ext enable gd
-gd: activada en la capa global
-php.ini regenerado: 8.5
+
+  INFO  Activando en todas las versiones.
+
+  gd ................................................................. ACTIVADA
+  php.ini de 8.5 .................................................. 95 ms LISTO
 
 $ composer install
 # corre con PHP 8.5, tengas lo que tengas en el PATH
@@ -118,7 +130,7 @@ Después abre una terminal nueva e instala una versión:
 phpv install 8.5
 ```
 
-La primera versión que instalas queda activa. Si falta el runtime de Visual C++ o Composer, phpv ofrece instalarlos. El instalador del runtime pide permisos de administrador una vez. Si el runtime sigue sin estar, `phpv install` se detiene antes de ejecutar PHP, y `phpv update` conserva el parche anterior de la versión cuya nueva compilación lo necesita.
+La primera versión que instalas queda activa; con cualquier otra, phpv pregunta si la usas de ahora en adelante. Si falta el runtime de Visual C++ o Composer, phpv ofrece instalarlos. El instalador del runtime pide permisos de administrador una vez. Si el runtime sigue sin estar, `phpv install` se detiene antes de ejecutar PHP, y `phpv update` conserva el parche anterior de la versión cuya nueva compilación lo necesita.
 
 ## Uso
 
@@ -127,8 +139,9 @@ La primera versión que instalas queda activa. Si falta el runtime de Visual C++
 ```text
 phpv install 8.4          instala el último parche de 8.4
 phpv use 8.4              cambia a 8.4 cada terminal, el IDE y Composer
-phpv list                 las versiones instaladas; * marca la activa
-phpv list --remote        las versiones que puedes instalar, cuáles tienen un parche nuevo y cuáles soporta PHP
+phpv list                 las versiones instaladas, cuántas extensiones carga cada una y cuál está activa
+phpv list --remote        las versiones que puedes instalar, cuáles tienen un parche nuevo y hasta dónde las soporta PHP
+phpv list --remote --all  lo mismo, con todas las versiones sin soporte
 phpv current              el parche activo, como 8.4.16
 phpv update               actualiza cada versión instalada, y Composer
 phpv update 8.4           actualiza solo 8.4

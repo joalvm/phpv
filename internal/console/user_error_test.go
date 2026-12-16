@@ -107,17 +107,17 @@ func TestNotedError_ReportsItsNoteAfterTheHintOfTheErrorItIsAbout(t *testing.T) 
 		{
 			name: "an_error_of_the_table_through_wrapping",
 			err:  fmt.Errorf("edit: %w", &NotedError{Err: errNotInstalled, Note: note}),
-			want: reportRun{stderr: "phpv: PHP 8.4 is not installed. Run phpv install 8.4. Your text is in global.toml.\n", code: ExitError},
+			want: reportRun{stderr: errorBlock("PHP 8.4 is not installed", "Run phpv install 8.4. Your text is in global.toml"), code: ExitError},
 		},
 		{
 			name: "an_unexpected_error",
 			err:  &NotedError{Err: errors.New("disk on fire"), Note: note},
-			want: reportRun{stderr: "phpv: something unexpected happened. Report it. Your text is in global.toml.\n", code: ExitError},
+			want: reportRun{stderr: errorBlock("something unexpected happened", "Report it. Your text is in global.toml"), code: ExitError},
 		},
 		{
 			name: "bad_usage_keeps_its_exit_code",
 			err:  &NotedError{Err: usageError(), Note: note},
-			want: reportRun{stderr: "phpv: unknown flag --bogus. Run phpv --help. Your text is in global.toml.\n", code: ExitUsage},
+			want: reportRun{stderr: errorBlock("unknown flag --bogus", "Run phpv --help. Your text is in global.toml"), code: ExitUsage},
 		},
 	}
 

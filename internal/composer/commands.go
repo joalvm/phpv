@@ -1,6 +1,8 @@
 package composer
 
 import (
+	"time"
+
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
@@ -11,7 +13,7 @@ import (
 // word follows it, and reports the word that is none of its commands as a
 // bad usage otherwise.
 func runGroup(cmd *cobra.Command, args []string) error {
-	if err := console.GroupArguments(cmd.CommandPath(), args); err != nil {
+	if err := console.GroupArguments(cmd.CommandPath(), args, cmd.SuggestionsFor); err != nil {
 		return err
 	}
 
@@ -108,32 +110,60 @@ func (c commands) install() *cobra.Command {
 				return err
 			}
 
-			result, err := s.Install(cmd.Context(), c.announceDownload)
+			result, err := s.Install(cmd.Context(), c.traceDownload)
 			if err != nil {
 				return err
 			}
 
-			return c.out.Print(c.installText(result), result)
+			return c.installed(result)
 		},
 	}
 }
 
-// announceDownload tells on stderr which URL phpv downloads, before the
+// traceDownload shows with --verbose the URL that phpv downloads, before the
 // download starts.
-func (c commands) announceDownload(url string) error {
-	return c.out.Warn(c.texts.Text("composer.downloading", url))
+func (c commands) traceDownload(url string) error {
+	c.out.Trace("downloading %s", url)
+
+	return nil
 }
 
-// installText returns what phpv composer install prints on stdout: the
-// release it installed and the path of composer.phar, or the path of the
-// composer.phar that was there with the phpv composer update that brings
-// its newest release.
-func (c commands) installText(result InstallResult) string {
+// installed prints the report of phpv composer install: the step of the
+// download, then DONE with the release it installed, or DONE alone with the
+// phpv composer update that brings the newest release of the composer.phar
+// that was there.
+func (c commands) installed(result InstallResult) error {
 	if result.AlreadyInstalled {
-		return c.texts.Text("composer.install_present", result.Path)
+		if err := c.out.Done("composer.install_present"); err != nil {
+			return err
+		}
+
+		if err := c.out.Detail("composer.install_present_detail"); err != nil {
+			return err
+		}
+
+		return c.out.Document(result)
 	}
 
-	return c.texts.Text("composer.install_done", result.Version, result.Path)
+	if err := c.downloaded(result.Size, result.Took); err != nil {
+		return err
+	}
+
+	if err := c.out.Done("composer.install_done", result.Version); err != nil {
+		return err
+	}
+
+	return c.out.Document(result)
+}
+
+// downloaded prints the step of the download of composer.phar, with its size
+// and the time it took.
+func (c commands) downloaded(size int64, took time.Duration) error {
+	return c.out.Leader(console.Leader{
+		Label: console.Text{Key: "composer.step_download"},
+		Datum: []console.Piece{console.Faint("composer.step_download_datum", c.out.Megabytes(size), c.out.Elapsed(took))},
+		State: console.Done(),
+	})
 }
 
 // update returns phpv composer update, which brings composer.phar to the
@@ -150,27 +180,44 @@ func (c commands) update() *cobra.Command {
 				return err
 			}
 
-			result, err := s.Update(cmd.Context(), c.announceDownload)
+			result, err := s.Update(cmd.Context(), c.traceDownload)
 			if err != nil {
 				return err
 			}
 
-			return c.out.Print(c.updateText(result), result)
+			return c.updated(result)
 		},
 	}
 }
 
-// updateText returns what phpv composer update prints on stdout: the
-// version that replaced the one before it, the version that replaced a
-// composer.phar that phpv could not read, or the version that was the
-// newest of its line already.
-func (c commands) updateText(result UpdateResult) string {
-	switch {
-	case result.Updated && result.From == "":
-		return c.texts.Text("composer.update_replaced", result.To)
-	case result.Updated:
-		return c.texts.Text("composer.update_done", result.From, result.To)
-	default:
-		return c.texts.Text("composer.up_to_date", result.From)
+// updated prints the report of phpv composer update: the step of the
+// download and DONE with the version that replaced the one before it, or the
+// version that replaced a composer.phar that phpv could not read, or DONE
+// alone with the version that was the newest of its line already.
+func (c commands) updated(result UpdateResult) error {
+	if !result.Updated {
+		if err := c.out.Done("composer.up_to_date", result.From); err != nil {
+			return err
+		}
+
+		return c.out.Document(result)
 	}
+
+	if err := c.downloaded(result.Size, result.Took); err != nil {
+		return err
+	}
+
+	if result.From == "" {
+		if err := c.out.Done("composer.update_replaced", result.To); err != nil {
+			return err
+		}
+
+		return c.out.Document(result)
+	}
+
+	if err := c.out.Done("composer.update_done", result.From, result.To); err != nil {
+		return err
+	}
+
+	return c.out.Document(result)
 }

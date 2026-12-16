@@ -16,44 +16,45 @@ const (
 	someOfIt  = 13002342
 )
 
-func TestProgressText_GivesTheMegabytesTheSizeAndThePercentage(t *testing.T) {
+func TestProgressReporter_HandsTheCountToTheConsoleAndErasesTheLineWhenTheFileEnds(t *testing.T) {
 	t.Parallel()
 
+	// 35 percent of 52 cells is 18 full cells, and the line is 77 columns wide.
 	tests := []struct {
-		name     string
-		progress download.Progress
-		english  string
-		spanish  string
+		name string
+		lang i18n.Lang
+		want string
 	}{
-		{name: "nothing_of_a_known_size", progress: download.Progress{Total: wholeFile}, english: "0.0 of 35.0 MB (0%)", spanish: "0.0 de 35.0 MB (0%)"},
-		{name: "a_part", progress: download.Progress{Received: someOfIt, Total: wholeFile}, english: "12.4 of 35.0 MB (35%)", spanish: "12.4 de 35.0 MB (35%)"},
-		{name: "one_byte_short", progress: download.Progress{Received: wholeFile - 1, Total: wholeFile}, english: "35.0 of 35.0 MB (99%)", spanish: "35.0 de 35.0 MB (99%)"},
-		{name: "the_whole", progress: download.Progress{Received: wholeFile, Total: wholeFile}, english: "35.0 of 35.0 MB (100%)", spanish: "35.0 de 35.0 MB (100%)"},
-		{name: "more_than_the_size", progress: download.Progress{Received: wholeFile + 1, Total: wholeFile}, english: "35.0 of 35.0 MB (100%)", spanish: "35.0 de 35.0 MB (100%)"},
-		{name: "a_size_that_is_unknown", progress: download.Progress{Received: someOfIt, Total: -1}, english: "12.4 MB", spanish: "12.4 MB"},
-		{name: "a_size_of_zero", progress: download.Progress{Received: someOfIt}, english: "12.4 MB", spanish: "12.4 MB"},
-		{name: "nothing_of_an_unknown_size", progress: download.Progress{Total: -1}, english: "0.0 MB", spanish: "0.0 MB"},
+		{name: "english", lang: i18n.English, want: "\r  " + strings.Repeat("█", 18) + strings.Repeat("░", 34) + "  35 %  12.4 of 35.0 MB"},
+		{name: "spanish", lang: "es", want: "\r  " + strings.Repeat("█", 18) + strings.Repeat("░", 34) + "  35 %  12,4 de 35,0 MB"},
 	}
 
 	for _, tc := range tests {
-		for lang, want := range map[i18n.Lang]string{i18n.English: tc.english, "es": tc.spanish} {
-			t.Run(tc.name+"_"+string(lang), func(t *testing.T) {
-				t.Parallel()
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-				translator, err := i18n.New(lang)
-				if err != nil {
-					t.Fatalf("i18n.New(%s) error = %v", lang, err)
-				}
+			translator, err := i18n.New(tc.lang)
+			if err != nil {
+				t.Fatalf("i18n.New(%s) error = %v", tc.lang, err)
+			}
 
-				if got := progressText(translator, tc.progress); got != want {
-					t.Errorf("progressText(%s, %+v) = %q, want %q", lang, tc.progress, got, want)
-				}
-			})
-		}
+			var stdout, stderr bytes.Buffer
+
+			out := console.New(console.Options{Stdout: &stdout, Stderr: &stderr, Translator: translator, StderrIsTerminal: true})
+			report := progressReporter(out)
+
+			report(download.Progress{Received: someOfIt, Total: wholeFile})
+			report(download.Progress{Received: wholeFile, Total: wholeFile, Done: true})
+
+			want := tc.want + "\r" + strings.Repeat(" ", 77) + "\r"
+			if stderr.String() != want || stdout.Len() != 0 {
+				t.Errorf("a count and the end of a file wrote stderr %q, stdout %q, want stderr %q and no stdout", stderr.String(), stdout.String(), want)
+			}
+		})
 	}
 }
 
-func TestProgressReporter_ShowsACountAndErasesTheLineWhenTheFileEnds(t *testing.T) {
+func TestProgressReporter_ShowsOnlyTheMegabytesOfAFileOfUnknownSize(t *testing.T) {
 	t.Parallel()
 
 	translator, err := i18n.New(i18n.English)
@@ -61,16 +62,13 @@ func TestProgressReporter_ShowsACountAndErasesTheLineWhenTheFileEnds(t *testing.
 		t.Fatalf("i18n.New(English) error = %v", err)
 	}
 
-	var stdout, stderr bytes.Buffer
+	var stderr bytes.Buffer
 
-	out := console.New(console.Options{Stdout: &stdout, Stderr: &stderr, Translator: translator, StderrIsTerminal: true})
-	report := progressReporter(translator, out)
+	out := console.New(console.Options{Stdout: &bytes.Buffer{}, Stderr: &stderr, Translator: translator, StderrIsTerminal: true})
 
-	report(download.Progress{Received: someOfIt, Total: wholeFile})
-	report(download.Progress{Received: wholeFile, Total: wholeFile, Done: true})
+	progressReporter(out)(download.Progress{Received: someOfIt, Total: -1})
 
-	want := "\r12.4 of 35.0 MB (35%)" + "\r" + strings.Repeat(" ", 21) + "\r"
-	if stderr.String() != want || stdout.Len() != 0 {
-		t.Errorf("a count and the end of a file wrote stderr %q, stdout %q, want stderr %q and no stdout", stderr.String(), stdout.String(), want)
+	if want := "\r  12.4 MB"; stderr.String() != want {
+		t.Errorf("a count of a file with no size wrote stderr %q, want %q", stderr.String(), want)
 	}
 }

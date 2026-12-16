@@ -1,0 +1,11 @@
+> phpv use 8.3
+
+   ERROR   PHP 8.3 no está instalada.
+
+  → Instálala con phpv install 8.3
+
+--- tones ---
+
+  eeeeeee
+
+  c               cccc ccccccc ccc

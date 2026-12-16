@@ -1,0 +1,8 @@
+
+  AJUSTES  3 directivas
+
+  directiva          todas             8.4     8.5     efectivo 8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  error_log          C:/José/php.log   ·       ""      ""
+  memory_limit       512M              ·       ·       512M
+  nosuch.directive   1                 ·       ·       ·

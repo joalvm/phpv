@@ -44,8 +44,10 @@ func sourceURLs(server *phpbuildtest.Server, mirror *phpbuildtest.Mirror, build 
 	}
 }
 
-func TestCommands_InstallSurvivesADownloadsPHPNetThatIsDown(t *testing.T) {
-	t.Parallel()
+// downloadsDown returns a downloads.php.net that is down, and a mirror that
+// has the build, with the service of an empty phpv folder that uses both.
+func downloadsDown(t *testing.T) (func() (*Service, error), []string) {
+	t.Helper()
 
 	build := fakeBuild(t, "8.5.13", "", commonDLLs())
 	server := phpbuildtest.NewServer(t, build)
@@ -55,20 +57,45 @@ func TestCommands_InstallSurvivesADownloadsPHPNetThatIsDown(t *testing.T) {
 		server.Fail(path, phpbuildtest.Unavailable)
 	}
 
-	urls := sourceURLs(server, mirror, build)
+	return fallbackService(newFolder(t, nil), server, mirror), sourceURLs(server, mirror, build)
+}
 
-	got := runCommand(t, i18n.English, fallbackService(newFolder(t, nil), server, mirror), "install", "8.5")
-	tried := "Downloading " + urls[0] + ".\n" + urls[0] + " failed; trying the next source.\n" +
-		"Downloading " + urls[1] + ".\n" + urls[1] + " failed; trying the next source.\n" +
-		"Downloading " + urls[2] + ".\n"
+func TestCommands_InstallSurvivesADownloadsPHPNetThatIsDown(t *testing.T) {
+	t.Parallel()
 
-	if got.code != 0 || !strings.HasPrefix(got.stderr, tried) {
-		t.Errorf("phpv install 8.5 with downloads.php.net down = exit %d, stderr %q, want exit 0 and stderr from %q", got.code, got.stderr, tried)
-	}
+	assertEnglish(t, func(t *testing.T) scene {
+		t.Helper()
 
-	document, _ := decodeJSON(t, runCommand(t, i18n.English, fallbackService(newFolder(t, nil), server, mirror), "install", "8.5", "--json")).(map[string]any)
+		service, _ := downloadsDown(t)
+
+		return scene{service: service}
+	}, "install", "8.5")
+}
+
+func TestCommands_InstallFromAMirrorGivesItsURLAsTheSourceAndTracesTheOthersOnlyWithVerbose(t *testing.T) {
+	t.Parallel()
+
+	service, urls := downloadsDown(t)
+
+	document, _ := decodeJSON(t, runCommand(t, i18n.English, service, "install", "8.5", "--json")).(map[string]any)
 	if document["source"] != urls[2] {
 		t.Errorf("phpv install 8.5 --json gives the source %v, want the mirror %s", document["source"], urls[2])
+	}
+
+	service, _ = downloadsDown(t)
+
+	quiet := runCommand(t, i18n.English, service, "install", "8.5")
+	if strings.Contains(quiet.stderr, "http") {
+		t.Errorf("phpv install 8.5 traced %q without --verbose, want no URL on stderr", quiet.stderr)
+	}
+
+	service, urls = downloadsDown(t)
+
+	verbose := runCommand(t, i18n.English, service, "install", "8.5", "--verbose")
+	for _, url := range urls[:3] {
+		if !strings.Contains(verbose.stderr, url) {
+			t.Errorf("phpv install 8.5 --verbose traced %q, want it to name %s", verbose.stderr, url)
+		}
 	}
 }
 

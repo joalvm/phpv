@@ -1,0 +1,8 @@
+
+  PHP  3 versiones instaladas
+
+  10.0 .................................................. 0 extensiones activas
+  8.5  8.5.13 .............................................. 1 extensión activa
+  8.4  8.4.28 .............................................. 1 extensión activa
+
+  Cambiar: phpv use 10.0   Ver las publicadas: phpv list --remote

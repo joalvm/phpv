@@ -2,11 +2,30 @@ package phpini
 
 import "github.com/joalvm/phpv/internal/console"
 
-// settingGrid returns matrix as the table that phpv ini list prints: the
+// printSettings prints how many directives matrix lists and their table, or
+// matrix as its document with --json. A matrix with no directive prints the
+// topic alone.
+func (c commands) printSettings(matrix SettingMatrix) error {
+	count := len(matrix.Settings)
+
+	if err := c.out.Topic(console.BadgeSettings, c.texts.Plural("phpini.ini_list_title", count), count); err != nil {
+		return err
+	}
+
+	if count > 0 {
+		if err := c.out.Table(c.settingRows(matrix)); err != nil {
+			return err
+		}
+	}
+
+	return c.out.Document(matrix)
+}
+
+// settingRows returns matrix as the table that phpv ini list prints: the
 // header, then a row for each directive, with a column for the global
 // layer, one for each version and, when a version gives the effective
 // value, one for it.
-func (c commands) settingGrid(matrix SettingMatrix) string {
+func (c commands) settingRows(matrix SettingMatrix) [][]console.Cell {
 	titles := []string{c.texts.Text("phpini.header_directive"), c.texts.Text("phpini.header_global")}
 	titles = append(titles, matrix.Versions...)
 
@@ -16,7 +35,7 @@ func (c commands) settingGrid(matrix SettingMatrix) string {
 
 	header := make([]console.Cell, 0, len(titles))
 	for _, title := range titles {
-		header = append(header, console.Cell{Text: title, Tone: console.ToneStrong})
+		header = append(header, console.Cell{Text: title})
 	}
 
 	rows := [][]console.Cell{header}
@@ -35,7 +54,7 @@ func (c commands) settingGrid(matrix SettingMatrix) string {
 		rows = append(rows, cells)
 	}
 
-	return c.out.Grid(rows)
+	return rows
 }
 
 // valueCell returns the cell of a value, which is nil when the layer

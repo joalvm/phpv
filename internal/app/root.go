@@ -30,7 +30,6 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root := &cobra.Command{
 		Use:           "phpv",
 		Short:         translator.Text("app.root_short"),
-		Long:          translator.Text("app.root_long"),
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		Args:          noArgs,
@@ -53,7 +52,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	console.AddSwitch(root.Flags(), &showVersion, "version", "", translator.Text("app.flag_version"))
 	addGlobalFlags(root, translator)
 	root.SetFlagErrorFunc(flagError)
-	root.SetUsageTemplate(usageTemplate(translator))
+	root.SetHelpFunc(showHelp(out, translator, deps.version()))
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
 	root.AddCommand(newConfigCommand(translator, deps))
@@ -68,6 +67,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	doctorCommands := doctor.Commands(translator, out, doctorService(deps), errorTable())
 	root.AddCommand(doctorCommands...)
 	root.AddCommand(selfupdate.Commands(translator, out, selfupdateService(deps, out))...)
+	suggestNear(root)
 
 	// The refresh waits for the command that runs, so it comes after what
 	// cobra does before it: the text of a double click ends the run first,
@@ -140,27 +140,4 @@ func shells() map[string]func(*cobra.Command, io.Writer) error {
 			return root.GenFishCompletion(w, true)
 		},
 	}
-}
-
-// usageTemplate is cobra's usage template with its headings in the user's
-// language. The text of more_help takes the command path as a template
-// action, so cobra fills it for each command. A group of commands runs to
-// print its help and to refuse a word that is none of its commands, so it
-// shows no line of its own: only phpv itself does, with its commands.
-func usageTemplate(translator *i18n.Translator) string {
-	return translator.Text("app.usage_title") + `:{{if (and .Runnable (or (not .HasParent) (not .HasAvailableSubCommands)))}}
-  {{.UseLine}}{{end}}{{if .HasAvailableSubCommands}}
-  {{.CommandPath}} [command]{{end}}{{if .HasAvailableSubCommands}}
-
-` + translator.Text("app.commands_title") + `:{{range .Commands}}{{if (or .IsAvailableCommand (eq .Name "help"))}}
-  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{end}}{{if .HasAvailableLocalFlags}}
-
-` + translator.Text("app.flags_title") + `:
-{{.LocalFlags.FlagUsages | trimTrailingWhitespaces}}{{end}}{{if .HasAvailableInheritedFlags}}
-
-` + translator.Text("app.global_flags_title") + `:
-{{.InheritedFlags.FlagUsages | trimTrailingWhitespaces}}{{end}}{{if .HasAvailableSubCommands}}
-
-` + translator.Text("app.more_help", "{{.CommandPath}}") + `.{{end}}
-`
 }

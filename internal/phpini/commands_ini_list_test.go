@@ -6,9 +6,6 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-
-	"github.com/joalvm/phpv/internal/home"
-	"github.com/joalvm/phpv/internal/i18n"
 )
 
 // listedSettings returns a service whose global layer sets error_log, to a
@@ -26,46 +23,6 @@ func listedSettings(t *testing.T) *Service {
 	activate(t, h, "8.5")
 
 	return s
-}
-
-func TestIniCommands_ListPrintsTheMatrixInBothLanguages(t *testing.T) {
-	t.Parallel()
-
-	s := listedSettings(t)
-
-	tests := []struct {
-		name string
-		lang i18n.Lang
-		want string
-	}{
-		{
-			name: "english",
-			lang: "en",
-			want: "directive         global           8.4  8.5  effective 8.5\n" +
-				"error_log         C:\\José\\php.log  ·    \"\"   \"\"\n" +
-				"memory_limit      512M             ·    ·    512M\n" +
-				"nosuch.directive  1                ·    ·    ·\n",
-		},
-		{
-			name: "spanish",
-			lang: "es",
-			want: "directiva         global           8.4  8.5  efectivo 8.5\n" +
-				"error_log         C:\\José\\php.log  ·    \"\"   \"\"\n" +
-				"memory_limit      512M             ·    ·    512M\n" +
-				"nosuch.directive  1                ·    ·    ·\n",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := runCommand(t, tc.lang, s, "ini", "list", "--changed")
-			if diff := cmp.Diff(ran(tc.want, ""), got, cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv ini list --changed (-want +got):\n%s", diff)
-			}
-		})
-	}
 }
 
 func TestIniCommands_ListWithoutChangedAddsTheDirectivesThatPHPKnows(t *testing.T) {
@@ -98,70 +55,6 @@ func TestIniCommands_ListWithoutChangedAddsTheDirectivesThatPHPKnows(t *testing.
 
 	if len(rows) < 20 {
 		t.Errorf("phpv ini list printed %d rows, want the header and a row for each directive that PHP knows", len(rows))
-	}
-}
-
-func TestIniCommands_ListKeepsTheDirectivesThatHoldTheTextInAnyCase(t *testing.T) {
-	t.Parallel()
-
-	got := runCommand(t, "en", listedSettings(t), "ini", "list", "MEMORY")
-
-	want := ran("directive     global  8.4  8.5  effective 8.5\nmemory_limit  512M    ·    ·    512M\n", "")
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(commandRun{})); diff != "" {
-		t.Errorf("phpv ini list MEMORY (-want +got):\n%s", diff)
-	}
-}
-
-func TestIniCommands_ListWithPHPKeepsThatVersionAndItsEffectiveColumn(t *testing.T) {
-	t.Parallel()
-
-	got := runCommand(t, "en", listedSettings(t), "ini", "list", "--changed", "--php", "8.4")
-
-	want := ran("directive         global           8.4  effective 8.4\n"+
-		"error_log         C:\\José\\php.log  ·    C:\\José\\php.log\n"+
-		"memory_limit      512M             ·    512M\n"+
-		"nosuch.directive  1                ·    ·\n", "")
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(commandRun{})); diff != "" {
-		t.Errorf("phpv ini list --changed --php 8.4 (-want +got):\n%s", diff)
-	}
-}
-
-func TestIniCommands_ListWithNoActiveVersionHasNoEffectiveColumn(t *testing.T) {
-	t.Parallel()
-
-	_, s := newTestService(t)
-	setOK(t, s, directive("", "memory_limit", "512M"))
-
-	got := runCommand(t, "en", s, "ini", "list", "--changed")
-
-	want := ran("directive     global  8.4  8.5\nmemory_limit  512M    ·    ·\n", "")
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(commandRun{})); diff != "" {
-		t.Errorf("phpv ini list --changed with no active version (-want +got):\n%s", diff)
-	}
-}
-
-func TestIniCommands_ListWithNoVersionInstalledPrintsTheHeaderAlone(t *testing.T) {
-	t.Parallel()
-
-	s := New(home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait}))
-
-	for lang, want := range map[i18n.Lang]string{"en": "directive  global\n", "es": "directiva  global\n"} {
-		if got := runCommand(t, lang, s, "ini", "list"); got != ran(want, "") {
-			t.Errorf("phpv ini list with no version installed in %s = %+v, want %q", lang, got, want)
-		}
-	}
-}
-
-func TestIniCommands_ListPaintsTheHeaderStrongAndWhatIsNotThereFaint(t *testing.T) {
-	t.Parallel()
-
-	got := runPaintedCommand(t, listedSettings(t), "ini", "list", "--changed", "MEMORY")
-
-	want := "\x1b[1mdirective\x1b[0m     \x1b[1mglobal\x1b[0m  \x1b[1m8.4\x1b[0m  \x1b[1m8.5\x1b[0m  \x1b[1meffective 8.5\x1b[0m\n" +
-		"memory_limit  512M    \x1b[2m·\x1b[0m    \x1b[2m·\x1b[0m    512M\n"
-
-	if got.stdout != want || got.stderr != "" || got.code != 0 {
-		t.Errorf("phpv ini list --changed MEMORY with color = %+v, want stdout %q", got, want)
 	}
 }
 
@@ -206,9 +99,9 @@ func TestIniCommands_ListReportsItsUsageAndItsErrors(t *testing.T) {
 		exit int
 		text string
 	}{
-		{name: "two_arguments", args: []string{"ini", "list", "a", "b"}, exit: 2, text: `the number of arguments of "phpv ini list" must be at most 1`},
-		{name: "not_installed", args: []string{"ini", "list", "--php", "8.3"}, exit: 1, text: "PHP 8.3 is not installed"},
-		{name: "php_failed", args: []string{"ini", "list", "--changed"}, exit: 1, text: "PHP 8.5 did not run to read its modules and settings"},
+		{name: "two_arguments", args: []string{"ini", "list", "a", "b"}, exit: 2, text: `The number of arguments of "phpv ini list" must be at most 1.`},
+		{name: "not_installed", args: []string{"ini", "list", "--php", "8.3"}, exit: 1, text: "PHP 8.3 is not installed."},
+		{name: "php_failed", args: []string{"ini", "list", "--changed"}, exit: 1, text: "PHP 8.5 did not run to read its modules and settings."},
 	}
 
 	for _, tc := range tests {

@@ -1,0 +1,26 @@
+
+  PHP  3 versions are installed.
+
+  INFO  Installing PHP 8.5.14.
+
+  php-8.5.14-Win32-vs17-x64.zip .................................. 32.7 MB DONE
+  SHA-256 .............................................................. FAILED
+
+  Terminal
+  gd ....................................................................... on
+
+  WARNING  PHP 8.4.28 was kept.
+
+  ERROR  PHP 8.3.30 could not be updated.
+
+  phpv use changes it for every terminal.
+  phpv use changes it for every terminal.
+
+  → Use it with phpv use 8.5
+  → Use it with phpv use 8.4
+
+  extension     all     8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  gd            on      ·
+
+  DONE  PHP 8.5.14 is ready.
