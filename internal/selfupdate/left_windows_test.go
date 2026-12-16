@@ -1,16 +1,14 @@
 package selfupdate
 
 import (
-	"crypto/rand"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/joalvm/phpv/internal/i18n"
-	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // TestCommands_AZipThatAnotherProgramHoldsDoesNotFailAnUpdateThatIsDone
@@ -19,24 +17,18 @@ import (
 func TestCommands_AZipThatAnotherProgramHoldsDoesNotFailAnUpdateThatIsDone(t *testing.T) {
 	t.Parallel()
 
-	// Megabytes that do not compress keep phpv busy taking phpv.exe out of
-	// the zip for far longer than the test needs to open it.
-	padding := make([]byte, 16<<20)
-	_, _ = rand.Read(padding)
+	u := newUpdate(t, "v0.1.0", "v0.1.1").withLauncher(t, "v0.1.0")
 
-	fresh := selfupdatetest.PhpvExe(t, runtime.GOARCH, string(padding))
-	release := selfupdatetest.Release{
-		Version: "v0.1.1",
-		Zips:    map[string][]byte{runtime.GOARCH: selfupdatetest.PhpvZip(t, fresh)},
-	}
-	u := withRelease(t, "v0.1.0", release).withLauncher(t, "v0.1.0")
-	held := holdZip(t, filepath.Dir(u.exe))
+	// An update with its zip on disk waits for a phpv.exe that another
+	// program holds, so the test has that long to open the zip, on a machine
+	// as slow as it wants, and frees phpv.exe once it has.
+	held := holdZip(t, filepath.Dir(u.exe), platformtest.HoldOpen(t, u.exe))
 
 	service := func() (*Service, error) { return New(testClient(), u.opts), nil }
 
 	got := runCommand(t, i18n.English, service, "self-update", "--verbose")
 
-	zip := <-held
+	zip := held()
 	if zip == "" {
 		t.Fatal("the update ended before the test could hold its zip")
 	}
@@ -53,44 +45,65 @@ func TestCommands_AZipThatAnotherProgramHoldsDoesNotFailAnUpdateThatIsDone(t *te
 	assertContent(t, oldPath(u.exe), oldPhpv)
 	assertContent(t, u.home.LauncherVersionPath(), "v0.1.1")
 
-	if data, err := os.ReadFile(u.exe); err != nil || string(data) != fresh {
-		t.Errorf("phpv.exe holds %d bytes, %v, want the %d of the new phpv", len(data), err, len(fresh))
-	}
+	assertContent(t, u.exe, newPhpv(t))
 }
 
-// holdZip waits for the zip of an update to come whole into dir, and holds
-// it open until the test ends. The channel gives its path, or nothing when
-// no zip came in time.
-func holdZip(t *testing.T, dir string) <-chan string {
+// holdZip waits for the zip of an update to come whole into dir, holds it
+// open until the test ends, and then calls taken. The function it returns
+// ends the wait, and gives the path of the zip, or nothing when none came.
+func holdZip(t *testing.T, dir string, taken func()) (end func() string) {
 	t.Helper()
 
 	held := make(chan string, 1)
+	ended := make(chan struct{})
 
 	go func() {
 		defer close(held)
 
-		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
-			// The update creates the zip empty before it downloads it.
-			zips, _ := filepath.Glob(filepath.Join(dir, ".tmp-phpv.exe-*.zip"))
-			for _, zip := range zips {
-				info, err := os.Stat(zip)
-				if err != nil || info.Size() == 0 {
-					continue
-				}
+		ticker := time.NewTicker(5 * time.Millisecond)
+		defer ticker.Stop()
 
-				file, err := os.Open(zip)
-				if err != nil {
-					continue
-				}
-
+		for {
+			if zip, file := openZip(dir); file != nil {
 				t.Cleanup(func() { _ = file.Close() })
 
 				held <- zip
 
+				taken()
+
+				return
+			}
+
+			select {
+			case <-ticker.C:
+			case <-ended:
 				return
 			}
 		}
 	}()
 
-	return held
+	return func() string {
+		close(ended)
+
+		return <-held
+	}
+}
+
+// openZip opens the zip that an update downloaded into dir, and returns no
+// file while there is none. The update creates the zip empty before it
+// downloads it, and puts the whole one in its place.
+func openZip(dir string) (path string, file *os.File) {
+	zips, _ := filepath.Glob(filepath.Join(dir, ".tmp-phpv.exe-*.zip"))
+	for _, zip := range zips {
+		info, err := os.Stat(zip)
+		if err != nil || info.Size() == 0 {
+			continue
+		}
+
+		if file, err := os.Open(zip); err == nil {
+			return zip, file
+		}
+	}
+
+	return "", nil
 }
