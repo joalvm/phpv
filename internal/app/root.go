@@ -15,6 +15,7 @@ import (
 	"github.com/joalvm/phpv/internal/doctor"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/project"
 	"github.com/joalvm/phpv/internal/selfupdate"
 	"github.com/joalvm/phpv/internal/setup"
 	"github.com/joalvm/phpv/internal/versions"
@@ -57,7 +58,8 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.AddCommand(newCompletionCommand(translator))
 	root.AddCommand(newConfigCommand(translator, deps))
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps, out), errorTable())...)
-	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps, out), deps.Getwd)...)
+	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps, out))...)
+	addProject(root, translator, out, deps)
 	root.AddCommand(composer.Commands(translator, out, composerService(deps, out))...)
 
 	// phpv setup copies the launcher itself, and says so in its document.
@@ -79,6 +81,24 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	}
 
 	return root
+}
+
+// addProject adds phpv sync to root, and phpv ext sync, which is its old name,
+// to the group ext, which phpini added before.
+func addProject(root *cobra.Command, translator *i18n.Translator, out *console.Console, deps Deps) {
+	changer := versions.NewChanger(translator, out, versionsService(deps, out), errorTable())
+	root.AddCommand(project.Commands(translator, out, projectService(deps, out), changer, deps.Getwd)...)
+	addSyncAlias(root, project.ExtSync(translator, out, projectService(deps, out), changer, deps.Getwd))
+}
+
+// addSyncAlias adds phpv ext sync, which is phpv sync under its old name, to
+// the group ext of root.
+func addSyncAlias(root *cobra.Command, alias *cobra.Command) {
+	for _, group := range root.Commands() {
+		if group.Name() == "ext" {
+			group.AddCommand(alias)
+		}
+	}
 }
 
 type versionResult struct {

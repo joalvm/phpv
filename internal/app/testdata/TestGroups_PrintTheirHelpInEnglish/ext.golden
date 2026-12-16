@@ -5,8 +5,8 @@
   version, like config\8.5.toml. phpv ext reset takes an extension out of the
   layer, so it follows the weaker layer again. Each change regenerates the
   php.ini of every version it reaches. A php.ini edited by hand stops the
-  change, unless --force overwrites it. phpv ext sync turns on what the
-  Composer files of a project require.
+  change, unless --force overwrites it. phpv sync turns on what the Composer
+  files of a project require.
 
   Usage
     phpv ext [command]
@@ -16,7 +16,6 @@
     enable            Turn extensions on
     list              List the extensions of every layer
     reset             Make extensions follow the weaker layer again
-    sync              Turn on the extensions that a project requires
 
   Flags
         --php minor   Limit the command to this minor version, like 8.5

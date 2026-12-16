@@ -91,6 +91,12 @@ func (c *Console) Interactive() bool {
 	return !c.opts.Yes && !c.opts.JSON && c.opts.StdinIsTerminal && c.opts.StderrIsTerminal
 }
 
+// Yes reports whether the run has --yes, which answers every question with
+// yes without asking, and lets a command take a choice that it would ask for.
+func (c *Console) Yes() bool {
+	return c.opts.Yes
+}
+
 // readLine reads one line from r a byte at a time, so it never reads past
 // the line: the next question reads the next one. It returns the line
 // without its end, or io.EOF when the input ends before the line does.

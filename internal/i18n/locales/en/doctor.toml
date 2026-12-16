@@ -150,7 +150,7 @@ project_extensions_ok = "PHP %s loads every extension that the project asks for"
 # extensions of the project that it does not load and has a DLL for, like
 # mbstring, separated by commas.
 project_extensions_missing = "PHP %s does not load these extensions of the project: %s"
-project_extensions_sync_hint = "Run phpv ext sync to turn them on"
+project_extensions_sync_hint = "Run phpv sync to turn them on"
 # The first %s is the active minor version, like 8.5, and the second the
 # extensions of the project that the layer of that version turns off, like gd,
 # separated by commas. The hint takes the same extensions, separated by spaces,
@@ -167,12 +167,12 @@ project_extensions_not_loading_hint = "Put right what PHP says, like a library t
 # extensions of the project that it does not load and has no DLL for, like
 # redis, separated by commas.
 project_extensions_pecl = "PHP %s has no DLL for these extensions of the project: %s"
-project_extensions_pecl_hint = "They need PECL, which phpv does not install yet: put the php_<name>.dll of each in the ext folder of that version, then run phpv ext sync"
+project_extensions_pecl_hint = "They need PECL, which phpv does not install yet: put the php_<name>.dll of each in the ext folder of that version, then run phpv sync"
 # The first %s is the active minor version, like 8.5, the second the extensions
 # that it does not load and has a DLL for, and the third those that it does not
 # load and has no DLL for, each separated by commas.
 project_extensions_both = "PHP %s does not load these extensions of the project: %s; and it has no DLL for these: %s"
-project_extensions_both_hint = "Run phpv ext sync to turn on the first ones; the others need PECL, which phpv does not install yet"
+project_extensions_both_hint = "Run phpv sync to turn on the first ones; the others need PECL, which phpv does not install yet"
 
 home_access_ok = "No other account can change what the phpv folder holds"
 # The first %s is the phpv folder, and the second the accounts other than the

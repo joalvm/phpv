@@ -3,7 +3,7 @@ package phpini
 import (
 	"context"
 
-	"github.com/joalvm/phpv/internal/composer"
+	"github.com/joalvm/phpv/internal/phpexec"
 )
 
 // supply is what one target version has of the extensions: those that its
@@ -68,7 +68,7 @@ func (b build) supply(ctx context.Context) (supply, error) {
 
 	builtIn := make(map[string]bool, len(modules))
 	for _, module := range modules {
-		builtIn[composer.ExtensionName(module)] = true
+		builtIn[phpexec.ExtensionName(module)] = true
 	}
 
 	return supply{minor: b.minor, builtIn: builtIn, dlls: dlls}, nil

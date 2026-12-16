@@ -1,0 +1,39 @@
+> phpv sync
+
+   SYNC   acme/tienda-legacy
+
+  PHP que pide ..................................................... >=8.1 <8.5
+  PHP activo ................................................. 8.5.13 NO CUMPLE
+  Extensiones que pide ................................ 17, y PHP ya integra 12
+
+   AVISO   PHP 8.5 es más nuevo de lo que admite el proyecto.
+
+ ┌ ¿Con qué PHP trabajas en este proyecto? ───────────────────────────────────┐
+ │ › ○ PHP 8.4     8.4.28                              instalada              │
+ │   ○ PHP 8.3     8.3.37     solo seguridad           se instala             │
+ │   ○ PHP 8.2     8.2.36     solo seguridad           se instala             │
+ │   ○ PHP 8.1     8.1.34     la mínima, sin soporte   se instala             │
+ └────────────────────────────────────────── 4 versiones cumplen >=8.1 <8.5 ──┘
+  Cambia el PHP de todas las terminales y el IDE, no solo el de este proyecto.
+
+  ↑↓ mueve   enter usa PHP 8.4   esc sigue con PHP 8.5
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSSSSS
+
+               ..................................................... SSSSS SSSS
+             .................................................        RR RRRRRR
+                       ................................ SS
+
+  wwwwwww
+
+ c                                         cccccccccccccccccccccccccccccccccccc
+ c c f SSS SSS                                         ccccccccc              c
+ c   f                        yyyy yyyyyyyyy           ff fffffff             c
+ c   f                        yyyy yyyyyyyyy           ff fffffff             c
+ c   f                        yy yyyyyyy yyy yyyyyyy   ff fffffff             c
+ ccccccccccccccccccccccccccccccccccccccccccc f fffffffff fffffff fffff ffff ccc
+  ffffff ff fff ff fffff fff ffffffffff f ff ffff ff ffff ff ff ffff fffffffff
+
+  SS fffff   SSSSS fff fff fff   SSS fffff fff fff fff

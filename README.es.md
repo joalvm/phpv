@@ -58,7 +58,7 @@ Abre una terminal nueva, y `php -v` y `composer -V` corren PHP 8.5. ¿Sin Scoop?
 
 | Hoy en Windows | Con phpv |
 |---|---|
-| Composer dice `ext-gd * -> it is missing from your system`, y sales a buscar la línea correcta de `php.ini`. | `phpv ext sync` lee `composer.json` y `composer.lock` y activa lo que tu proyecto necesita. |
+| Composer dice `ext-gd * -> it is missing from your system`, y sales a buscar la línea correcta de `php.ini`. | `phpv sync` lee tu proyecto, cambia al PHP que pide y activa las extensiones que necesita. |
 | Subes `memory_limit` en 8.4, cambias a 8.5 y vuelve a 128M. | Los ajustes viven en capas: lo pones una vez y todas las versiones lo tienen. |
 | Otro `php.exe` está antes en tu `PATH`, y Composer lo usa sin avisar. | El comando `composer` siempre corre el PHP activo, y `phpv doctor` señala el PHP que estorba. |
 | Un stack completo como XAMPP, o un instalador con servicios, solo para tener un `php.exe`. | Un binario. Sin servicios, sin servidor web, sin permisos de administrador. |
@@ -77,6 +77,11 @@ Abre una terminal nueva, y `php -v` y `composer -V` corren PHP 8.5. ¿Sin Scoop?
 Elige Herd o Laragon cuando quieras algo que también sirva tus sitios. Pueden convivir con phpv: `phpv doctor` te dice qué `php.exe` corre tu terminal.
 
 ## Qué hace
+
+**Tus proyectos**
+
+- **`phpv sync`, y el proyecto corre.** Lee `composer.json` y `composer.lock`, dice si tu PHP los cumple y muestra cada extensión que piden y quién la pide. Eliges con las flechas: phpv instala o activa el PHP, y activa las extensiones.
+- **Leído como lo lee Composer.** Las restricciones de versión, `config.platform.php` y lo que exigen tus paquetes cuentan igual que en `composer install`.
 
 **Versiones**
 
@@ -134,6 +139,40 @@ La primera versión que instalas queda activa; con cualquier otra, phpv pregunta
 
 ## Uso
 
+### Un proyecto
+
+Corre `phpv sync` en la carpeta de un proyecto que tiene un `composer.json`:
+
+```text
+  SYNC  acme/tienda-api
+
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Extensiones que pide ................................ 24, y PHP ya integra 16
+
+ ┌ ¿Qué extensiones activo? ──────────────────────────────────────────────────┐
+ │     extensión     la pide                          global   al aplicar     │
+ │ › ■ gd            phpoffice/phpspreadsheet, +1     off      se activa      │
+ │   ■ intl          composer.json                    off      se activa      │
+ │   ● mbstring      laravel/framework, +6            on       ya activa      │
+ │   ! redis         composer.json                    falta    está en PECL   │
+ └────────────────────────────────────────────────────────────── 2 marcadas ──┘
+  gd: la piden phpoffice/phpspreadsheet e intervention/image
+
+  ↑↓ mueve  espacio marca  a todas  enter activa 2  v cambia PHP  esc salir
+```
+
+`v` muestra las versiones de PHP que el proyecto admite, instaladas o no. Enter instala la que eliges, si hace falta, y la activa. Cuando tu PHP no cumple con el proyecto, phpv pregunta eso primero.
+
+```text
+phpv sync                 elige con las flechas
+phpv sync --yes           toma lo que phpv marca, sin preguntar
+phpv sync --dry-run       muestra lo que haría, sin cambiar nada
+phpv sync --php 8.4       activa las extensiones solo en 8.4
+```
+
+En un script o una tubería, sync no pregunta: activa lo que falta, y cambia el PHP solo con `--yes`. Nombra las extensiones que ninguna build de PHP trae, que vienen de PECL. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
+
 ### Versiones
 
 ```text
@@ -159,11 +198,7 @@ phpv ext list                      cada extensión de cada versión: activa, apa
 phpv ext enable gd intl            activa, en todas las versiones
 phpv ext disable xdebug --php 8.4  apaga, solo en 8.4
 phpv ext reset xdebug --php 8.4    8.4 vuelve a seguir a la capa global
-phpv ext sync                      activa lo que piden el composer.json y el composer.lock de este proyecto
-phpv ext sync --dry-run            muestra lo que sync activaría, sin cambiar nada
 ```
-
-`phpv ext sync` también nombra las extensiones que ninguna build de PHP trae: esas vienen de PECL. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
 
 ### Ajustes
 

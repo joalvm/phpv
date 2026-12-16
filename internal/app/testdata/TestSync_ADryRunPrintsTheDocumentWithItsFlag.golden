@@ -1,0 +1,77 @@
+{
+  "project": "acme/app",
+  "php": {
+    "requires": "^8.2",
+    "platform": "",
+    "version": "8.5.13",
+    "meets": true,
+    "refused_by": []
+  },
+  "extensions": [
+    {
+      "name": "ctype",
+      "state": "built_in",
+      "required_by": [
+        "composer.lock"
+      ]
+    },
+    {
+      "name": "gd",
+      "state": "pending",
+      "required_by": [
+        "composer.json"
+      ]
+    },
+    {
+      "name": "intl",
+      "state": "pending",
+      "required_by": [
+        "a/b"
+      ]
+    },
+    {
+      "name": "json",
+      "state": "built_in",
+      "required_by": [
+        "composer.json"
+      ]
+    },
+    {
+      "name": "redis",
+      "state": "missing",
+      "required_by": [
+        "composer.json"
+      ]
+    }
+  ],
+  "layer": "8.5",
+  "changed": [
+    {
+      "kind": "extension",
+      "name": "gd",
+      "value": "on"
+    },
+    {
+      "kind": "extension",
+      "name": "intl",
+      "value": "on"
+    }
+  ],
+  "unchanged": [],
+  "versions": [],
+  "notices": [],
+  "dry_run": true,
+  "built_in": [
+    "ctype",
+    "json"
+  ],
+  "needs_pecl": [
+    {
+      "name": "redis",
+      "versions": [
+        "8.5"
+      ]
+    }
+  ],
+  "not_loaded": []
+}

@@ -28,6 +28,8 @@ badge_phpv = "PHPV"
 # docs/specs/terminal.md.
 # The PHP that a terminal runs, or an extension that is on.
 state_active = "ACTIVA"
+# Every extension that the project asks for is on.
+state_active_all = "ACTIVAS"
 # A step ended.
 state_done = "LISTO"
 # The layer gives way to the one below.
@@ -120,6 +122,11 @@ yes_words = "s,si,sí"
 # asks the question again.
 no_words = "n,no"
 
+# The word before the last name of a list, as in gd, intl and redis. The second
+# one takes its place before a name that starts with the sound of i, which
+# Spanish writes with an e, as in gd e intl.
+and = "y"
+and_before_i = "e"
 # What ends a list of names when more of them do not fit, after a space.
 and_more = "y más"
 

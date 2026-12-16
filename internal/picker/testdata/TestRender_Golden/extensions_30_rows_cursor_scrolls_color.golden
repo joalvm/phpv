@@ -1,0 +1,18 @@
+ [36m┌[0m Which extensions do I turn on? [36m────────────────────────────────────────────┐[0m
+ [36m│[0m     extension     asked for by                     global   on apply       [36m│[0m
+ [36m│[0m   [36m■[0m ext_05        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [33m![0m ext_06        composer.json                    missing  is in PECL     [36m│[0m
+ [36m│[0m   [36m■[0m ext_07        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [36m■[0m ext_08        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [36m■[0m ext_09        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [32m●[0m ext_10        composer.json                    on       active         [36m│[0m
+ [36m│[0m   [36m■[0m ext_11        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [36m■[0m ext_12        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [33m![0m ext_13        composer.json                    missing  is in PECL     [36m│[0m
+ [36m│[0m   [36m■[0m ext_14        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m   [36m■[0m ext_15        composer.json                    off      turns on       [36m│[0m
+ [36m│[0m [36m›[0m [36m■[0m [1mext_16[0m        composer.json                    off      turns on       [36m│[0m
+ [36m└───────────────────────────────────────────────────────────────[0m [90m22 marked[0m [36m──┘[0m
+[90m  ext_16: asked for by composer.json[0m
+
+  [1m↑↓[0m [90mmove[0m  [1mspace[0m [90mmark[0m  [1ma[0m [90mall[0m  [1menter[0m [90mturn on 22[0m  [1mv[0m [90mchange PHP[0m  [1mesc[0m [90mleave[0m

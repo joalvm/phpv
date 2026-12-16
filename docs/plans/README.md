@@ -201,13 +201,12 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 21 and 22, whose output and tests it changes.
 - **Status:** `done`
 
-### [ ] 24. phpv sync
+### [x] 24. phpv sync
 
 - **Delivers:** `phpv sync`, as [its section](../specs/terminal.md#phpv-sync) says: the PHP that a project asks for, read as Composer reads its constraints; a box to choose another installed or published version, which phpv installs, updates or activates; and a box to choose which extensions to turn on, with who asks for each one. `phpv ext sync` becomes its old name.
 - **For users:** one command in the folder of a project leaves its PHP and its extensions ready.
 - **Needs:** 23, whose blocks it prints.
-- **Before its plan:** the skill `go-architecture` gets the packages `project` and `picker` and their edges, and loses the one from `phpini` to `composer`.
-- **Status:** `no plan`
+- **Status:** `done`
 
 ### [ ] 25. The full screen
 

@@ -1,0 +1,38 @@
+
+  phpv sync lee composer.json y composer.lock de la carpeta actual y dice qué
+  PHP pide el proyecto, qué extensiones, y cuáles le faltan al PHP activo.
+  Después activa toda extensión para la que la compilación tiene un DLL y que
+  ninguna capa activa, como lo hace phpv ext enable: en la capa global, o, con
+  --php 8.5, en la capa de esa versión, después de que PHP arranque limpio con
+  cada php.ini nuevo. Una extensión que PHP trae integrada no necesita nada.
+  Una extensión para la que una compilación no tiene DLL necesita PECL, que
+  phpv aún no instala: sync la nombra y el código de salida sigue en 0. Una
+  extensión cuyo DLL PHP no puede cargar, como uno que necesita otro DLL que
+  falta, queda fuera de la capa y de todo php.ini: sync activa las demás,
+  imprime lo que dice PHP y el código de salida es 1. Con --dry-run no se
+  escribe nada, y la salida dice qué cambiaría. Cuando el PHP activo no cumple
+  lo que pide el proyecto, o no hay ninguno activo, phpv sync ofrece en una
+  caja las versiones que sí lo cumplen, e instala, actualiza y activa la que
+  elijas, como lo hacen phpv install, phpv update y phpv use; con v en la caja
+  de extensiones puedes elegir otra en cualquier momento. Con --yes toma la
+  versión donde empezaría el cursor. Con --php, con --dry-run o sin nadie a
+  quien preguntar, nunca cambia el PHP activo. Un php.ini editado a mano
+  detiene el cambio, salvo que --force lo sobrescriba. Con --json, el documento
+  trae el proyecto, el PHP y cada extensión con su estado, seguidos del
+  resultado del sync.
+
+  Uso
+    phpv sync [flags]
+
+  Opciones
+        --dry-run     No escribe nada: dice qué cambiaría el comando
+        --force       Sobrescribe un php.ini editado a mano
+        --php menor   Limita el comando a esta versión menor, como 8.5
+
+  Opciones globales
+    -h, --help        Muestra la ayuda de un comando
+        --json        Imprime el resultado, o el error, como JSON en stdout
+        --no-color    Imprime sin color, igual que una variable NO_COLOR que no
+                      esté vacía
+        --verbose     Muestra la cadena completa de un error
+        --yes         Responde que sí a todas las preguntas

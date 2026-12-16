@@ -1,6 +1,6 @@
 package console
 
-// wrap breaks the text into lines of at most room characters, between its
+// wrap breaks the text into lines of at most room columns, between its
 // words. A command is one word, with its spaces: half of it, pasted in a
 // terminal, would run as another command. A word wider than room goes whole
 // on a line of its own, so a path can be copied. A line break of the text
@@ -31,9 +31,10 @@ func (t styledText) paragraphs() []styledText {
 	return append(paragraphs, t.slice(from, len(t.runes)))
 }
 
-// words splits the text at its spaces that are not inside a command. A run of spaces splits at its first
-// one, and the others stay at the start of the next word, so a text that
-// separates two parts with three spaces keeps them when both fit on a line.
+// words splits the text at its spaces that are not inside a command. A run
+// of spaces splits at its first one, and the others stay at the start of the
+// next word, so a text that separates two parts with three spaces keeps them
+// when both fit on a line.
 func (t styledText) words() []styledText {
 	var words []styledText
 
@@ -86,7 +87,7 @@ func (t styledText) slice(from, to int) styledText {
 }
 
 // fill puts the words of a text with no line break in lines of at most room
-// characters. A text with no word is one empty line.
+// columns. A text with no word is one empty line.
 func (t styledText) fill(room int) []styledText {
 	line := styledText{base: t.base}
 
@@ -96,7 +97,7 @@ func (t styledText) fill(room int) []styledText {
 		switch {
 		case len(line.runes) == 0:
 			line = line.joined(word.unindented())
-		case len(line.runes)+1+len(word.runes) <= room:
+		case line.width()+1+word.width() <= room:
 			line = line.spaced(word)
 		default:
 			lines = append(lines, line)

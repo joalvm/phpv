@@ -61,7 +61,7 @@ func readDLLs(dir string) (map[string]extensionKind, error) {
 }
 
 // HasExtensionDLL reports whether the ext folder extDir holds the DLL of
-// the extension called name, in lowercase, as phpv ext sync finds it: a
+// the extension called name, in lowercase, as phpv sync finds it: a
 // php_<name>.dll that exports what PHP looks for. A folder that does not
 // exist has none, and neither does a file that is no PE file, which PHP
 // cannot load as an extension either. A DLL whose exports cannot be read is

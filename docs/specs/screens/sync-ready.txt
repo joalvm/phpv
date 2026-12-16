@@ -1,0 +1,19 @@
+> phpv sync
+
+   SYNC   acme/tienda-api
+
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Extensiones que pide ....................................... 23 de 23 ACTIVAS
+
+   LISTO   El proyecto tiene todo lo que pide.
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS
+
+               ........................................................... SSSS
+             ....................................................        GGGGGG
+                       .......................................          GGGGGGG
+
+  ddddddd

@@ -1,0 +1,37 @@
+> Get-Content sync.txt
+
+  SYNC  acme/tienda-api
+
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Extensiones que pide ................................ 24, y PHP ya integra 16
+
+  INFO  Activando 2 extensiones en la configuración global.
+
+  gd ................................................................. ACTIVADA
+  intl ............................................................... ACTIVADA
+  PHP arranca con el php.ini nuevo ...................................... LISTO
+
+  AVISO  redis no viene en las builds de PHP para Windows.
+         Su DLL se descarga de PECL y va en la carpeta ext de PHP 8.5.
+
+  LISTO  2 extensiones activadas. Al proyecto solo le falta redis.
+
+--- tones ---
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

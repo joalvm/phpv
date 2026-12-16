@@ -1,0 +1,17 @@
+ ┌ Which PHP do you use in this project? ─────────────────────────────────────┐
+ │   ○ PHP 8.26    8.26.14                             installed              │
+ │   ○ PHP 8.25    8.25.15                             installed              │
+ │   ○ PHP 8.24    8.24.16                             installed              │
+ │   ○ PHP 8.23    8.23.17                             installed              │
+ │   ○ PHP 8.22    8.22.18                             installed              │
+ │   ○ PHP 8.21    8.21.19                             installed              │
+ │   ○ PHP 8.20    8.20.20                             installed              │
+ │   ○ PHP 8.19    8.19.21                             installed              │
+ │   ○ PHP 8.18    8.18.22                             installed              │
+ │   ○ PHP 8.17    8.17.23                             installed              │
+ │   ○ PHP 8.16    8.16.24                             installed              │
+ │ › ○ PHP 8.15    8.15.25                             installed              │
+ └──────────────────────────────────────────────────── 4 versions meet ^8.3 ──┘
+
+
+  ↑↓ move   enter use it   esc leave

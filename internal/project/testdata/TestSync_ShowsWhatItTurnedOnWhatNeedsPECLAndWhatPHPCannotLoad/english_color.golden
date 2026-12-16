@@ -1,0 +1,22 @@
+
+  [1;97;48;5;24m SYNC [0m  [1macme/shop-api[0m
+
+  PHP it asks for [2;90m........................................................[0m [1m^8.2[0m
+  Active PHP [2;90m.....................................................[0m 8.5.13 [1;32mMEETS[0m
+  Extensions it asks for [2;90m........................[0m [1m6[0m, and PHP already includes 2
+
+  [1;97;44m INFO [0m  Turning on 2 extensions in the global configuration.
+
+  gd [2;90m............................................................[0m [1;91mDOES NOT LOAD[0m
+  intl [2;90m..............................................................[0m [1;32mTURNED ON[0m
+  PHP 8.4 starts with the new php.ini [2;90m....................................[0m [1;32mDONE[0m
+  PHP 8.5 starts with the new php.ini [2;90m....................................[0m [1;32mDONE[0m
+
+  [1;38;5;16;43m WARNING [0m  redis does not come in the PHP builds for Windows.
+             [90mIts DLL is downloaded from PECL and goes in the ext folder of PHP[0m
+             [90m8.4 and 8.5.[0m
+
+  [1;97;41m ERROR [0m  PHP 8.4 cannot load gd.
+
+  [90mPHP says: [0mUnable to load dynamic library 'php_gd.dll'
+  [90mA library that the DLL needs is usually missing. The others stayed on.[0m

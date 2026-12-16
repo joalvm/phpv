@@ -1,0 +1,14 @@
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.3
+  PHP 8.4 ......................................................... 8.4.9 MEETS
+  Extensions it asks for ........................ 2, and PHP already includes 0
+
+ ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
+ │     extension     asked for by                     8.4      on apply       │
+ │ › ■ gd            composer.json                    off      turns on       │
+ │   ● intl          composer.json                    on       already active │
+ └──────────────────────────────────────────────────────────────── 1 marked ──┘
+  gd: your composer.json asks for it
+
+  ↑↓ move  space mark  a all  enter turn on 1  esc leave

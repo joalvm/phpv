@@ -46,7 +46,7 @@
       "id": "project_extensions",
       "status": "problem",
       "message": "PHP 8.5 does not load these extensions of the project: mbstring; and it has no DLL for these: redis",
-      "hint": "Run phpv ext sync to turn on the first ones; the others need PECL, which phpv does not install yet",
+      "hint": "Run phpv sync to turn on the first ones; the others need PECL, which phpv does not install yet",
       "items": [
         "mbstring",
         "redis"

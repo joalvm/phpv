@@ -1,0 +1,14 @@
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  PHP 8.4 ......................................................... 8.4.9 MEETS
+  Extensions it asks for ........................ 2, and PHP already includes 0
+
+  INFO  Turning on 2 extensions only in the configuration of PHP 8.4.
+
+  gd ................................................................ TURNED ON
+  intl .............................................................. TURNED ON
+  PHP starts with the new php.ini ........................................ DONE
+
+  DONE  2 extensions turned on. The project has everything it asks for.

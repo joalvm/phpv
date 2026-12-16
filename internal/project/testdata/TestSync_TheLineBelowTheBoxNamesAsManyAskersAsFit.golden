@@ -1,0 +1,30 @@
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.3
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ........................ 2, and PHP already includes 0
+
+ ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
+ │     extension  asked for by                         global  on apply       │
+ │ › ■ gd         vendor/xxxxxxxxxxxxxxxxxxxxxxxxxxx…  off     turns on       │
+ │   ■ intl       composer.json, +12                   off     turns on       │
+ └──────────────────────────────────────────────────────────────── 2 marked ──┘
+  gd: vendor/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx asks for it
+
+  ↑↓ move  space mark  a all  enter turn on 2  v change PHP  esc leave
+
+----
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.3
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ........................ 2, and PHP already includes 0
+
+ ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
+ │     extension  asked for by                         global  on apply       │
+ │   ■ gd         vendor/xxxxxxxxxxxxxxxxxxxxxxxxxxx…  off     turns on       │
+ │ › ■ intl       composer.json, +12                   off     turns on       │
+ └──────────────────────────────────────────────────────────────── 2 marked ──┘
+  intl: your composer.json, acme/ask-01, acme/ask-02 and more ask for it
+
+  ↑↓ move  space mark  a all  enter turn on 2  v change PHP  esc leave
