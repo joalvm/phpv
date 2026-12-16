@@ -454,6 +454,12 @@ func writeRealLayer(t *testing.T, root string) {
 
 	layer.WriteString("\n[settings]\n" + realSettings)
 
+	// phpv creates its folder private. The temporary folder of this machine
+	// may let other accounts in, and phpv doctor would report that.
+	if err := platform.CreatePrivateFolder(root); err != nil {
+		t.Fatal(err)
+	}
+
 	if err := os.MkdirAll(filepath.Join(root, "config"), 0o750); err != nil {
 		t.Fatal(err)
 	}

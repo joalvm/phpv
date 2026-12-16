@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // outputWait is how long a run waits for the end of the output of a PHP
@@ -113,16 +115,38 @@ func withoutIniVariables(environ []string) []string {
 	})
 }
 
-// nonBlankLines returns the lines of text that hold more than spaces,
-// without their surrounding spaces and line ends.
+// nonBlankLines returns the lines that PHP printed in text and that hold
+// more than spaces, as UTF-8, without their surrounding spaces and line ends.
 func nonBlankLines(text string) []string {
 	var lines []string
 
 	for line := range strings.Lines(text) {
 		if line = strings.TrimSpace(line); line != "" {
-			lines = append(lines, line)
+			lines = append(lines, decodeLine(line))
 		}
 	}
 
 	return lines
+}
+
+// decodeLine returns a line that PHP printed as UTF-8. PHP prints the path of
+// a file in the ANSI code page of Windows, and the value of a variable and the
+// messages of Windows in UTF-8. One line can hold both: a library that does
+// not load comes as (tried: <path> (<message>), <path> (<message>)). So each
+// part that a parenthesis ends is decoded on its own. No code page of Windows
+// writes the byte of a parenthesis inside another letter.
+func decodeLine(line string) string {
+	var decoded strings.Builder
+
+	for line != "" {
+		end := strings.IndexAny(line, "()") + 1
+		if end == 0 {
+			end = len(line)
+		}
+
+		decoded.WriteString(platform.FromANSI(line[:end]))
+		line = line[end:]
+	}
+
+	return decoded.String()
 }

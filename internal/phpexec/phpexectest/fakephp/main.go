@@ -1,9 +1,10 @@
 // Command fakephp answers like php.exe of PHP 8.5.13 NTS x64, as run on
 // 2026-12-10, for what phpv's tests ask of PHP: -n, -c and -d to set it
 // up, -m for its modules, --ini for the files it reads, -r with "echo 1;",
-// with "echo getcwd();" for the folder it started in, or with the JSON of
-// ini_get_all(null, false), and a script file, whose lines tell it what to
-// do (script.go). Package phpexectest builds it once for every test
+// with "echo getcwd();" for the folder it started in, with the JSON of
+// ini_get_all(null, false), or with the code that reports the files and the
+// modules of one start, and a script file, whose lines tell it what to do
+// (script.go). Package phpexectest builds it once for every test
 // binary.
 package main
 
@@ -22,6 +23,10 @@ import (
 
 // settingsCall is the call in the code of -r that asks for the settings.
 const settingsCall = "ini_get_all(null, false)"
+
+// reportCall is the call in the code of -r that asks for the php.ini that
+// PHP loaded, with the other files it parsed and its modules.
+const reportCall = "php_ini_loaded_file()"
 
 // cwdCode is the code of -r that asks for the folder PHP started in.
 const cwdCode = "echo getcwd();"
@@ -45,6 +50,7 @@ func main() {
 		scanDir: os.Getenv("PHP_INI_SCAN_DIR"),
 		phprc:   os.Getenv("PHPRC"),
 		iniPath: os.Getenv(iniPathVariable),
+		ansi:    os.Getenv(ansiPathsVariable) != "",
 		stdin:   os.Stdin,
 		env:     os.LookupEnv,
 	}
@@ -66,6 +72,10 @@ type process struct {
 	// iniPath is the folder that stands for the registry value IniFilePath,
 	// where PHP looks after PHPRC: a test cannot write the registry.
 	iniPath string
+	// ansi makes the report print the files that PHP loaded and parsed in
+	// Windows-1252, the ANSI code page of a Western Windows, as the real PHP
+	// does, where a letter like ñ is one byte that is no UTF-8 (toANSI).
+	ansi bool
 	// stdin is what a script reads, or nothing when it is nil.
 	stdin io.Reader
 	// env looks up an environment variable for a script, which finds none
@@ -154,6 +164,12 @@ func answer(inv invocation, proc process, out, errs *strings.Builder) int {
 	started := cfg.startup(proc.dir)
 	report(started.messages, cfg, out, errs)
 
+	if name := cfg.disabledCall(inv.code); name != "" {
+		fmt.Fprintf(errs, "Fatal error: Uncaught Error: Call to undefined function %s() in Command line code:1\n", name)
+
+		return 255
+	}
+
 	switch {
 	case inv.modules:
 		printModules(out, started)
@@ -165,6 +181,8 @@ func answer(inv invocation, proc process, out, errs *strings.Builder) int {
 		out.WriteString(proc.cwd)
 	case strings.Contains(inv.code, settingsCall):
 		printSettings(out, cfg, started)
+	case strings.Contains(inv.code, reportCall):
+		printReport(out, proc, cfg, started)
 	default:
 		fmt.Fprintf(errs, "fakephp: no answer for -r %q\n", inv.code)
 

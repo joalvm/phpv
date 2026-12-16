@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/google/go-cmp/cmp"
 )
@@ -114,6 +115,92 @@ func TestRun_IniFindsThePhpIniWhereAShellDoes(t *testing.T) {
 				t.Errorf("php %q --ini: stderr %q, exit %d, stdout (-want +got):\n%s", tc.args, stderr, code, diff)
 			}
 		})
+	}
+}
+
+func TestRun_IniReadsAPhpCliIniBeforeAnyPhpIni(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		beside   []string
+		inPHPRC  []string
+		registry []string
+		wantFrom string // "beside", "phprc" or "registry"
+		wantFile string
+	}{
+		{name: "beside_php_exe_over_the_php_ini_there", beside: []string{"php.ini", "php-cli.ini"}, wantFrom: "beside", wantFile: "php-cli.ini"},
+		{name: "beside_php_exe_over_the_php_ini_of_phprc", beside: []string{"php-cli.ini"}, inPHPRC: []string{"php.ini"}, wantFrom: "beside", wantFile: "php-cli.ini"},
+		{name: "the_registry_over_the_php_ini_of_phprc", inPHPRC: []string{"php.ini"}, registry: []string{"php-cli.ini"}, wantFrom: "registry", wantFile: "php-cli.ini"},
+		{name: "phprc_before_the_registry", inPHPRC: []string{"php-cli.ini"}, registry: []string{"php-cli.ini"}, wantFrom: "phprc", wantFile: "php-cli.ini"},
+		{name: "a_php_ini_when_there_is_no_php_cli_ini", beside: []string{"php.ini"}, wantFrom: "beside", wantFile: "php.ini"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			dirs := map[string]string{"beside": t.TempDir(), "phprc": t.TempDir(), "registry": t.TempDir()}
+			for where, names := range map[string][]string{"beside": tc.beside, "phprc": tc.inPHPRC, "registry": tc.registry} {
+				for _, name := range names {
+					writeFile(t, dirs[where], name, "memory_limit = 1G")
+				}
+			}
+
+			proc := process{dir: dirs["beside"], phprc: dirs["phprc"], iniPath: dirs["registry"]}
+			want := iniReport(join(dirs[tc.wantFrom], tc.wantFile), "(none)", "(none)")
+
+			stdout, stderr, code := phpScript(t, proc, "--ini")
+			if diff := cmp.Diff(want, stdout); diff != "" || stderr != "" || code != 0 {
+				t.Errorf("php --ini with php-cli.ini or php.ini in %v: stderr %q, exit %d, stdout (-want +got):\n%s", dirs, stderr, code, diff)
+			}
+		})
+	}
+}
+
+// reportCode is the code that phpexec runs to read the files and the
+// modules of one start, as far as the fake tells: it has the call that the
+// fake answers by.
+const reportCode = "echo php_ini_loaded_file();"
+
+func TestRun_ReportPrintsTheFilesAndTheModulesOfOneStart(t *testing.T) {
+	t.Parallel()
+
+	dir, scan, ext := t.TempDir(), t.TempDir(), t.TempDir()
+	ini := writeFile(t, dir, "php.ini", "extension_dir = "+ext, "extension = curl", "zend_extension = xdebug")
+	second := writeFile(t, scan, "b.ini", "memory_limit = 2G")
+	first := writeFile(t, scan, "a.ini", "memory_limit = 1G")
+	writeDLLs(t, ext, "php_curl.dll", "php_xdebug.dll")
+
+	stdout, stderr, code := phpScript(t, process{dir: dir, scanDir: scan}, append(checkFlags(), "-r", reportCode)...)
+
+	if stderr != "" || code != 0 {
+		t.Fatalf("php -r of the report: stderr %q, exit %d; want none, 0", stderr, code)
+	}
+
+	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
+	head := []string{"ini:" + ini, "scan:" + scan, "parsed:" + first, "parsed:" + second}
+
+	if diff := cmp.Diff(head, lines[:len(head)]); diff != "" {
+		t.Errorf("php -r of the report, its first lines (-want +got):\n%s", diff)
+	}
+
+	// A Zend extension is a module of PHP and a module of Zend, so it is
+	// listed twice.
+	for module, times := range map[string]int{"module:Core": 1, "module:curl": 1, "module:xdebug": 2, "module:Zend OPcache": 2} {
+		if got := strings.Count(stdout, "\n"+module+"\n"); got != times {
+			t.Errorf("php -r of the report lists %s %d times, want %d: %q", module, got, times, stdout)
+		}
+	}
+}
+
+func TestRun_ReportLeavesTheFileAndTheScanFolderEmptyWhereThereIsNone(t *testing.T) {
+	t.Parallel()
+
+	stdout, stderr, code := phpScript(t, process{dir: t.TempDir()}, "-r", reportCode)
+
+	if !strings.HasPrefix(stdout, "ini:\nscan:\nmodule:") || stderr != "" || code != 0 {
+		t.Errorf("php -r of the report with no php.ini and no scan folder = %q, stderr %q, exit %d; want ini: and scan: empty, then the modules", stdout, stderr, code)
 	}
 }
 
@@ -239,5 +326,31 @@ func TestRun_ARefusalFileWithNoExitCodeIsAFakeError(t *testing.T) {
 	stdout, stderr, code := phpScript(t, process{dir: dir}, "-n", "-m")
 	if stdout != "" || !strings.HasPrefix(stderr, "fakephp: ") || code != 1 {
 		t.Errorf("php -m beside a refusal with no exit code = %q, stderr %q, exit %d; want no stdout, a fakephp error, exit 1", stdout, stderr, code)
+	}
+}
+
+func TestRun_ReportPrintsTheFilesInTheAnsiCodePageAndTheScanFolderAsTheEnvironmentHoldsIt(t *testing.T) {
+	t.Parallel()
+
+	dir, scan := filepath.Join(t.TempDir(), "phpv ñandú"), filepath.Join(t.TempDir(), "ñoño")
+	ini := writeFile(t, dir, "php.ini", "memory_limit = 1G")
+	extra := writeFile(t, scan, "a.ini", "memory_limit = 2G")
+
+	stdout, stderr, code := phpScript(t, process{dir: dir, scanDir: scan, ansi: true}, "-r", reportCode)
+	if stderr != "" || code != 0 {
+		t.Fatalf("php -r of the report: stderr %q, exit %d; want none, 0", stderr, code)
+	}
+
+	// The scan folder is what getenv returns, which PHP gives in UTF-8, and
+	// each file is a path that PHP prints in the ANSI code page.
+	want := []string{"ini:" + toANSI(ini), "scan:" + scan, "parsed:" + toANSI(extra)}
+	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
+
+	if diff := cmp.Diff(want, lines[:len(want)]); diff != "" {
+		t.Errorf("php -r of the report in the ANSI code page, its first lines (-want +got):\n%s", diff)
+	}
+
+	if utf8.ValidString(lines[0]) {
+		t.Errorf("the php.ini line %q is valid UTF-8, want the ANSI bytes of its letters", lines[0])
 	}
 }

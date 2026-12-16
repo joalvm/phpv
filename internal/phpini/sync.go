@@ -31,6 +31,18 @@ type NeedsPECL struct {
 	Versions []string `json:"versions"`
 }
 
+// NotLoadedExtension is an extension that a version has a DLL for and its
+// PHP does not load: the sync left it out of that version, and out of the
+// layer, and the Reason is the line that PHP printed about it.
+type NotLoadedExtension struct {
+	// Name is the extension, like redis.
+	Name string `json:"name"`
+	// Version is the minor version whose PHP printed the line.
+	Version string `json:"version"`
+	// Reason is the line of PHP, as it printed it.
+	Reason string `json:"reason"`
+}
+
 // SyncResult is what SyncExtensions did, and the --json document that
 // phpv ext sync prints: the Writing of turning the extensions on, which
 // holds no version and no notice for a dry run, and what the rest of the
@@ -46,6 +58,11 @@ type SyncResult struct {
 	BuiltIn []string `json:"built_in"`
 	// NeedsPECL are the names that some target versions lack, sorted.
 	NeedsPECL []NeedsPECL `json:"needs_pecl"`
+	// NotLoaded are the names that the PHP of a target version could not
+	// load, one entry for each version whose line named it, sorted by name
+	// and then by version as numbers. A dry run starts no PHP, so it has
+	// none.
+	NotLoaded []NotLoadedExtension `json:"not_loaded"`
 }
 
 // SyncExtensions turns on, in the layer of req.Version or in the global
@@ -58,6 +75,14 @@ type SyncResult struct {
 // are left out, and each name that some target version neither builds in
 // nor has a DLL for goes to NeedsPECL with those versions; neither
 // changes what the sync writes.
+//
+// A name that a target version has a DLL for and whose PHP prints that it
+// could not load it (PHP's "Unable to load dynamic library" or "Failed
+// loading Zend extension" line) is left out of the layer and of every
+// php.ini, and goes to NotLoaded with each version and its line; the rest
+// is written. A name that the layer already turned on before, or any other
+// warning of PHP, is not left out: the run stops with the *CheckError of
+// the first version that failed, and writes nothing.
 //
 // The targets are req.Version, which must be installed, or every installed
 // version; with none installed it returns a *NoVersionsError. A PHP that
@@ -87,9 +112,15 @@ func (s *Service) syncExtensions(ctx context.Context, req SyncRequest) (SyncResu
 		return SyncResult{}, err
 	}
 
-	writing, err := s.syncWriting(ctx, req, plan.enable)
+	writing, notLoaded, err := s.syncWriting(ctx, req, plan.enable)
 
-	return SyncResult{Writing: writing, DryRun: req.DryRun, BuiltIn: plan.builtIn, NeedsPECL: plan.needsPECL}, err
+	return SyncResult{
+		Writing:   writing,
+		DryRun:    req.DryRun,
+		BuiltIn:   plan.builtIn,
+		NeedsPECL: plan.needsPECL,
+		NotLoaded: notLoaded,
+	}, err
 }
 
 // syncNames returns raw in lowercase, sorted and without repeats.
@@ -105,20 +136,23 @@ func syncNames(raw []string) []string {
 }
 
 // syncWriting turns on the extensions enable in the layer of req.Version,
-// or only says what that would change for a dry run. No name to turn on
-// changes nothing and regenerates nothing.
-func (s *Service) syncWriting(ctx context.Context, req SyncRequest, enable []string) (Writing, error) {
+// or only says what that would change for a dry run, and returns the names
+// that PHP could not load, which it left out. No name to turn on changes
+// nothing and regenerates nothing.
+func (s *Service) syncWriting(ctx context.Context, req SyncRequest, enable []string) (Writing, []NotLoadedExtension, error) {
 	if len(enable) == 0 {
-		return newWriting(req.Version), nil
+		return newWriting(req.Version), []NotLoadedExtension{}, nil
 	}
 
 	turnOn := ExtensionRequest{Version: req.Version, Names: enable, State: ExtensionOn, Force: req.Force}
 
 	if req.DryRun {
-		return s.wouldEnable(turnOn)
+		writing, err := s.wouldEnable(turnOn)
+
+		return writing, []NotLoadedExtension{}, err
 	}
 
-	return s.setExtensions(ctx, turnOn, enable)
+	return s.enableWhatLoads(ctx, turnOn, enable)
 }
 
 // wouldEnable returns the Writing that setExtensions would return for req,

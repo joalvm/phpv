@@ -11,6 +11,8 @@ import (
 	"cmp"
 	"context"
 	"os"
+	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/joalvm/phpv/internal/composer"
@@ -95,19 +97,34 @@ func New(h home.Home, opts Options) *Service {
 
 // Run runs every check, in the order of the spec, and returns their report.
 // A check that cannot run is a problem of the report, never an error, so one
-// broken check hides none of the others. ctx stops the checks that run PHP.
-// Run changes nothing: it takes no lock and writes no file.
+// broken check hides none of the others. ctx stops the PHP that the checks
+// start: php_ini_read and project_extensions share one start of it. Run
+// changes nothing: it takes no lock and writes no file.
 func (s *Service) Run(ctx context.Context) Report {
+	started := s.startPHP(ctx)
+
 	return Report{Checks: []Result{
 		s.phpInPath(),
 		s.composerInPath(),
 		s.launcher(),
 		s.vcRuntime(),
-		s.phpIniRead(ctx),
+		s.phpIniRead(started),
 		s.phpIniEdited(),
-		s.projectExtensions(ctx),
+		s.projectExtensions(started),
 		s.homeAccess(),
 	}}
+}
+
+// startPHP returns the one start of the active PHP that the checks which read
+// it share, as a shell starts it. PHP starts on the first call, and every
+// call after returns what that start gave, whether a report or an error, so
+// a run starts PHP once, or never when no check asks.
+func (s *Service) startPHP(ctx context.Context) func() (phpexec.Report, error) {
+	exe := filepath.Join(s.home.CurrentPath(), "php.exe")
+
+	return sync.OnceValues(func() (phpexec.Report, error) {
+		return s.php(exe).Report(ctx)
+	})
 }
 
 // php returns the PHP at exe, which starts from the environment of the run

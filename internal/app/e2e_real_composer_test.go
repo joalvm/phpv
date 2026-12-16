@@ -254,6 +254,7 @@ func syncDocument(dryRun bool, changed, unchanged, written []string) map[string]
 		"layer": "global", "changed": changes, "unchanged": toAny(unchanged), "versions": versions, "notices": []any{},
 		"dry_run": dryRun, "built_in": []any{"ctype", "json", "tokenizer"},
 		"needs_pecl": []any{map[string]any{"name": "redis", "versions": []any{"8.4", "8.5"}}},
+		"not_loaded": []any{},
 	}
 }
 
@@ -273,23 +274,30 @@ func assertListed(t *testing.T, root string, listed, absent []string) {
 	t.Helper()
 
 	for _, minor := range []string{"8.4", "8.5"} {
-		folder := filepath.Join(root, "versions", minor)
+		assertListedIn(t, root, minor, listed, absent)
+	}
+}
 
-		modules, err := phpexec.New(filepath.Join(folder, "php.exe")).Modules(t.Context(), filepath.Join(folder, "php.ini"))
-		if err != nil {
-			t.Fatalf("php -m in %s: %v", folder, err)
+// assertListedIn is assertListed for the PHP of minor alone.
+func assertListedIn(t *testing.T, root, minor string, listed, absent []string) {
+	t.Helper()
+
+	folder := filepath.Join(root, "versions", minor)
+
+	modules, err := phpexec.New(filepath.Join(folder, "php.exe")).Modules(t.Context(), filepath.Join(folder, "php.ini"))
+	if err != nil {
+		t.Fatalf("php -m in %s: %v", folder, err)
+	}
+
+	for _, name := range listed {
+		if !slices.Contains(modules, name) {
+			t.Errorf("php -m of PHP %s lacks %s, want it listed; it lists %v", minor, name, modules)
 		}
+	}
 
-		for _, name := range listed {
-			if !slices.Contains(modules, name) {
-				t.Errorf("php -m of PHP %s lacks %s, want it listed; it lists %v", minor, name, modules)
-			}
-		}
-
-		for _, name := range absent {
-			if slices.Contains(modules, name) {
-				t.Errorf("php -m of PHP %s lists %s, want it absent", minor, name)
-			}
+	for _, name := range absent {
+		if slices.Contains(modules, name) {
+			t.Errorf("php -m of PHP %s lists %s, want it absent", minor, name)
 		}
 	}
 }

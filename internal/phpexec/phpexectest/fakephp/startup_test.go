@@ -135,6 +135,33 @@ func TestRun_RelativeExtensionDirIsBesidePHP(t *testing.T) {
 	}
 }
 
+func TestRun_AFunctionThatTheIniDisablesEndsPHPWhenTheCodeCallsIt(t *testing.T) {
+	t.Parallel()
+
+	ini := writeIni(t, "disable_functions = exec, getcwd")
+
+	tests := []struct {
+		name string
+		args []string
+		code int
+	}{
+		{name: "the_code_calls_it", args: []string{"-c", ini, "-r", cwdCode}, code: 255},
+		{name: "the_code_does_not_call_it", args: []string{"-c", ini, "-r", "echo 1;"}},
+		{name: "a_flag_empties_the_list", args: []string{"-c", ini, "-d", "disable_functions=", "-r", cwdCode}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, stderr, code := php(t, "", tc.args...)
+			if code != tc.code || strings.Contains(stderr, "Call to undefined function getcwd()") != (tc.code != 0) {
+				t.Errorf("php %q = exit %d, stderr %q, want exit %d, with PHP's fatal error only for 255", tc.args, code, stderr, tc.code)
+			}
+		})
+	}
+}
+
 func TestRun_StartupWarningsComeBeforeTheModules(t *testing.T) {
 	t.Parallel()
 
@@ -311,5 +338,41 @@ func TestRun_AZendExtensionOfTheIniReplacesTheModuleThatTheBuildLeftOut(t *testi
 
 	if want := "\n[Zend Modules]\nopcache\n"; !strings.Contains(stdout.String(), want) {
 		t.Errorf("php -c php.ini -m with zend_extension = opcache = %q, want it to end with %q", stdout.String(), want)
+	}
+}
+
+func TestRun_AFileBesideThePHPNamesTheExtensionsThatFailToLoadThoughTheirDLLExists(t *testing.T) {
+	t.Parallel()
+
+	// A DLL fails to load when one that it needs is missing, though its own
+	// file is there.
+	phpDir := t.TempDir()
+	writeDLLs(t, filepath.Join(phpDir, "ext"), "php_curl.dll", "php_gd.dll", "php_xdebug.dll")
+
+	if err := os.WriteFile(filepath.Join(phpDir, cannotLoadFile), []byte("gd\n\nxdebug\nredis\n"), 0o600); err != nil {
+		t.Fatalf("write %s: %v", cannotLoadFile, err)
+	}
+
+	ini := writeIni(t, `extension_dir = "ext"`, "extension=curl", "extension=php_gd.dll", "zend_extension=xdebug")
+	args := append(append([]string{"-c", ini}, checkFlags()...), "-m")
+
+	var stdout, stderr strings.Builder
+
+	code := run(args, process{dir: phpDir}, &stdout, &stderr)
+
+	want := "Warning: Failed loading Zend extension 'xdebug' (tried: " + tried("ext", "xdebug") + ") in Unknown on line 0\n" +
+		"Warning: " + unableToLoad("ext", "php_gd.dll") + " in Unknown on line 0\n"
+	if diff := cmp.Diff(want, stderr.String()); diff != "" || code != 0 {
+		t.Errorf("php %q in %s = exit %d, stderr (-want +got):\n%s", args, phpDir, code, diff)
+	}
+
+	for _, module := range []string{"\ngd\n", "\nxdebug\n"} {
+		if strings.Contains(stdout.String(), module) {
+			t.Errorf("php %q lists %q = %q, want a module that failed to load left out", args, strings.TrimSpace(module), stdout.String())
+		}
+	}
+
+	if !strings.Contains(stdout.String(), "\ncurl\n") {
+		t.Errorf("php %q = %q, want curl listed: its DLL loads", args, stdout.String())
 	}
 }

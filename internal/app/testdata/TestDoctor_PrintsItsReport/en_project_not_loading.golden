@@ -1,0 +1,9 @@
+ok       PHP runs from <root>/current/php.exe.
+ok       Composer runs from <root>/bin/composer.exe.
+ok       The Composer launcher is the one of phpv v0.2.0.
+ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
+ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
+ok       No php.ini was edited by hand.
+problem  PHP 8.5 fails to load these extensions of the project: pdo_firebird. PHP says: Warning: PHP Startup: Unable to load dynamic library 'php_pdo_firebird.dll' (tried: ext/php_pdo_firebird.dll (The specified module could not be found), ext/php_php_pdo_firebird.dll.dll (The specified module could not be found)) in Unknown on line 0.
+         Put right what PHP says, like a library that the DLL needs, or turn the extension off with phpv ext disable.
+ok       No other account can change what the phpv folder holds.

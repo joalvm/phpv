@@ -53,8 +53,10 @@ func ReadExports(path string) ([]string, error) {
 	return names, nil
 }
 
-// ErrNotPE is what ReadArchitecture reports, wrapped, for a file that is
-// no PE file: one that has no DOS header, no PE signature or no file header.
+// ErrNotPE is what ReadArchitecture, ReadLinkerVersion and ReadExports
+// report, wrapped, for a file that is no PE file: one that has no DOS
+// header, no PE signature, no file header or no optional header, or that
+// is cut inside them.
 var ErrNotPE = errors.New("not a PE file")
 
 // Where the headers of a PE file keep what ReadArchitecture reads: the DOS
@@ -134,14 +136,21 @@ func readAt(file *os.File, buf []byte, offset int64) error {
 	return err
 }
 
-// readImage opens the PE file at path and hands it to read.
+// readImage opens the PE file at path and hands it to read. A file that
+// debug/pe cannot parse is an error that matches ErrNotPE; one that cannot be
+// opened is not.
 func readImage[T any](path string, read func(file *pe.File) (T, error)) (result T, err error) {
-	file, err := pe.Open(path)
+	source, err := os.Open(path)
 	if err != nil {
 		return result, err
 	}
 
-	defer func() { err = errors.Join(err, file.Close()) }()
+	defer func() { err = errors.Join(err, source.Close()) }()
+
+	file, err := pe.NewFile(source)
+	if err != nil {
+		return result, fmt.Errorf("%w: %w", ErrNotPE, err)
+	}
 
 	return read(file)
 }
@@ -162,7 +171,7 @@ func readOptionalHeader(file *pe.File) (optionalHeader, error) {
 	case *pe.OptionalHeader64:
 		return newOptionalHeader(header.MajorLinkerVersion, header.MinorLinkerVersion, header.DataDirectory), nil
 	default:
-		return optionalHeader{}, errors.New("no optional header: not a PE image")
+		return optionalHeader{}, fmt.Errorf("no optional header: %w", ErrNotPE)
 	}
 }
 

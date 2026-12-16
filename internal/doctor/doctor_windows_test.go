@@ -1,6 +1,10 @@
 package doctor
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
+)
 
 // pathCheck returns the result of the PATH check id, php_in_path or
 // composer_in_path, and runs no other check. The php.exe of a PATH test is
@@ -39,4 +43,59 @@ func (f fixture) withEnviron(vars ...string) fixture {
 	f.options.Environ = func() []string { return environ }
 
 	return f
+}
+
+func TestRun_StartsPHPOnceForBothChecksThatReadIt(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		refuses bool
+	}{
+		{name: "a_php_that_starts"},
+		{name: "a_php_that_does_not_start", refuses: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := newFixture(t)
+			dir := projectFake(t, f, []string{"json"})
+			runs := phpexectest.WatchRuns(t, dir)
+
+			if tc.refuses {
+				phpexectest.Refuse(t, dir, 1, "VCRUNTIME140.dll was not found")
+			}
+
+			report := f.service().Run(t.Context())
+
+			if got := runs(); len(got) != 1 {
+				t.Errorf("Run started PHP %d times: %q; want once, for php_ini_read and project_extensions together", len(got), got)
+			}
+
+			for _, id := range []string{"php_ini_read", "project_extensions"} {
+				got := result(t, report, id)
+				if got.Err != nil || got.Status == StatusSkipped || tc.refuses != (got.Message.Key == "doctor.php_not_starting") {
+					t.Errorf("%s = %+v, want a verdict that comes from the one start of PHP: not starting is %v", id, got, tc.refuses)
+				}
+			}
+		})
+	}
+}
+
+func TestRun_StartsPHPOnceWhenOnlyPhpIniReadReadsIt(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	dir := f.activateFake(t, "8.5")
+	runs := phpexectest.WatchRuns(t, dir)
+
+	report := f.service().Run(t.Context())
+
+	// php_ini_read starts PHP, and project_extensions has no project to
+	// read: the second never starts it again.
+	if got := runs(); len(got) != 1 || result(t, report, "project_extensions").Status != StatusSkipped {
+		t.Errorf("Run of a folder with no project started PHP %d times: %q; want once, for php_ini_read only", len(got), got)
+	}
 }

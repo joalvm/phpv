@@ -85,18 +85,22 @@ func (p PHP) Script(ctx context.Context, ini, script string, args ...string) (st
 	return p.read(ctx, ini, append([]string{script}, args...)...)
 }
 
+// startupFlags returns the flags that make PHP print every startup line on
+// stderr, and log none.
+func startupFlags() []string {
+	return []string{
+		"-d", "display_startup_errors=1", "-d", "display_errors=stderr",
+		"-d", "error_reporting=-1", "-d", "log_errors=0",
+	}
+}
+
 // CheckStartup starts PHP with the php.ini at ini, or with none when ini
 // is "", with every startup error displayed on stderr and none logged,
 // and runs "echo 1;". It returns a *StartupError when a line that PHP
 // prints names a startup problem, a warning or a syntax error, or when
 // PHP does not print 1 and exit with 0. A deprecation alone passes.
 func (p PHP) CheckStartup(ctx context.Context, ini string) error {
-	flags := []string{
-		"-d", "display_startup_errors=1", "-d", "display_errors=stderr",
-		"-d", "error_reporting=-1", "-d", "log_errors=0", "-r", "echo 1;",
-	}
-
-	out, err := p.start(ctx, ini, flags...)
+	out, err := p.start(ctx, ini, append(startupFlags(), "-r", "echo 1;")...)
 	if err != nil {
 		return err
 	}
@@ -108,15 +112,7 @@ func (p PHP) CheckStartup(ctx context.Context, ini string) error {
 		return &StartupError{Exe: p.exe, Ini: ini, Lines: lines, ExitCode: out.code}
 	}
 
-	var problems []string
-
-	for _, line := range lines {
-		if startupProblem(line) {
-			problems = append(problems, line)
-		}
-	}
-
-	if len(problems) > 0 {
+	if problems := problemLines(lines); len(problems) > 0 {
 		return &StartupError{Exe: p.exe, Ini: ini, Lines: problems}
 	}
 

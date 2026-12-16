@@ -136,7 +136,7 @@ phpv ext sync                      turn on what this project's composer.json and
 phpv ext sync --dry-run            show what sync would turn on, and change nothing
 ```
 
-`phpv ext sync` also names the extensions that no PHP build has: those come from PECL.
+`phpv ext sync` also names the extensions that no PHP build has: those come from PECL. When PHP cannot load the DLL of one, sync turns on the rest, prints what PHP says about it, and exits with code 1.
 
 ### Settings
 

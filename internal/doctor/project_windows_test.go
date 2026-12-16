@@ -8,17 +8,18 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // projectFake makes version 8.5 active, with the fake PHP and a project that
 // requires the extensions names, each as ext-<name>, and returns the folder
 // of the version. The folder of its DLLs holds php_<name>.dll for each of
-// dlls.
+// dlls, a file that exports what PHP looks for in an extension.
 func projectFake(t *testing.T, f fixture, names []string, dlls ...string) string {
 	t.Helper()
 
 	dir := f.activateFake(t, "8.5")
-	writeFiles(t, filepath.Join(dir, "ext"), dllNames(dlls)...)
+	writeExtensionDLLs(t, filepath.Join(dir, "ext"), dlls...)
 
 	manifest := `{"require": {"php": ">=8.2"`
 	for _, name := range names {
@@ -30,14 +31,18 @@ func projectFake(t *testing.T, f fixture, names []string, dlls ...string) string
 	return dir
 }
 
-// dllNames returns the file name of the DLL of each extension of names.
-func dllNames(names []string) []string {
-	files := make([]string, 0, len(names))
-	for _, name := range names {
-		files = append(files, "php_"+name+".dll")
+// writeExtensionDLLs writes php_<name>.dll in the folder dir for each of
+// names, with the export that PHP looks for in an extension.
+func writeExtensionDLLs(t *testing.T, dir string, names ...string) {
+	t.Helper()
+
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatal(err)
 	}
 
-	return files
+	for _, name := range names {
+		platformtest.WritePE(t, filepath.Join(dir, "php_"+name+".dll"), platformtest.PE{Exports: []string{"get_module"}})
+	}
 }
 
 func TestProjectExtensions_IsOkWhenPHPLoadsEveryExtensionTheProjectAsksFor(t *testing.T) {

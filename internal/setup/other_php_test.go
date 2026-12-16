@@ -1,6 +1,7 @@
 package setup
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -21,6 +22,9 @@ func TestIsBelow_ComparesPathsInsideAFolderOnly(t *testing.T) {
 	t.Parallel()
 
 	root := filepath.Join(t.TempDir(), "phpv")
+	if err := os.Mkdir(root, 0o750); err != nil {
+		t.Fatal(err)
+	}
 
 	tests := []struct {
 		name string

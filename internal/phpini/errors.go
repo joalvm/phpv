@@ -270,7 +270,7 @@ func (e *UnknownDirectiveError) Error() string {
 	return fmt.Sprintf("no layer sets %s and PHP %s does not know it", e.Directive, e.Version)
 }
 
-// PHPError is a PHP that did not run to give its settings.
+// PHPError is a PHP that did not run to give its modules and its settings.
 type PHPError struct {
 	// Version is the minor version, like 8.5.
 	Version string
@@ -280,7 +280,7 @@ type PHPError struct {
 
 // Error names the version and the cause.
 func (e *PHPError) Error() string {
-	return fmt.Sprintf("PHP %s did not run to read its settings: %v", e.Version, e.Err)
+	return fmt.Sprintf("PHP %s did not run to read its modules and settings: %v", e.Version, e.Err)
 }
 
 // Unwrap returns the cause.

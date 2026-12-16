@@ -227,8 +227,9 @@ func (c commands) runSync(cmd *cobra.Command, req SyncRequest) error {
 
 // printSync prints what a sync did, or result as its document with --json:
 // the lines of the writing, the names built in and whether it was a dry
-// run, and then, on stderr, what the sync could not turn on. required is
-// how many extensions the project requires.
+// run, and then, on stderr, what the sync could not turn on. It returns
+// console.ErrIncomplete when PHP could not load some name. required is how
+// many extensions the project requires.
 func (c commands) printSync(result SyncResult, required int) error {
 	lines := c.writingLines(result.Writing)
 
@@ -252,10 +253,28 @@ func (c commands) printSync(result SyncResult, required int) error {
 		return err
 	}
 
+	return c.warnSync(result)
+}
+
+// warnSync prints on stderr what the sync could not turn on: the names that
+// need PECL, which leave the exit code at 0, and the names that PHP could not
+// load, which end the command with console.ErrIncomplete, as the sync asked
+// for more than it could do.
+func (c commands) warnSync(result SyncResult) error {
 	for _, pecl := range result.NeedsPECL {
 		if err := c.out.Warn(c.texts.Text("phpini.notice_needs_pecl", pecl.Name, strings.Join(pecl.Versions, ", "))); err != nil {
 			return err
 		}
+	}
+
+	for _, left := range result.NotLoaded {
+		if err := c.out.Warn(c.texts.Text("phpini.notice_not_loaded", left.Name, left.Version, left.Reason)); err != nil {
+			return err
+		}
+	}
+
+	if len(result.NotLoaded) > 0 {
+		return console.ErrIncomplete
 	}
 
 	return nil

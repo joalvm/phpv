@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -26,7 +27,10 @@ type program struct {
 }
 
 // phpInPath checks that the first php of the PATH is the one of the active
-// version. It is skipped without an active version.
+// version, through current. The php.exe of an installed version, found in
+// the folder of that version, is a problem first: that entry pins the
+// version, whatever phpv use chooses. It is skipped without an active
+// version.
 func (s *Service) phpInPath() Result {
 	const id = "php_in_path"
 
@@ -40,8 +44,28 @@ func (s *Service) phpInPath() Result {
 	}
 
 	current := s.home.CurrentPath()
+	p := program{id: id, name: "php", want: filepath.Join(current, "php.exe"), folder: current}
+	found := platform.FindPrograms(p.name, s.opts.Getenv)
 
-	return s.inPath(program{id: id, name: "php", want: filepath.Join(current, "php.exe"), folder: current})
+	if len(found) > 0 && s.pinsAVersion(found[0]) {
+		return problem(id, say(id+"_pinned", found[0]), say(id+"_pinned_hint"), []string{found[0]})
+	}
+
+	return s.inPath(p, found)
+}
+
+// pinsAVersion reports whether php, the first php that the PATH finds, is
+// the php.exe of an installed version that the PATH reaches through the
+// folder of that version, and not through current. The folder of a version is
+// named for its minor version and sits below versions, which is told by the
+// file, so a spelling of its parents does not hide it; current is named
+// current, under any spelling of its parents.
+func (s *Service) pinsAVersion(php string) bool {
+	folder := filepath.Dir(php)
+
+	return strings.EqualFold(filepath.Base(php), "php.exe") &&
+		home.ValidateMinor(filepath.Base(folder)) == nil &&
+		sameFile(filepath.Dir(folder), s.home.VersionsDir())
 }
 
 // composerInPath checks that the first composer of the PATH is the launcher
@@ -53,21 +77,24 @@ func (s *Service) composerInPath() Result {
 		return skip(id, say("no_launcher"))
 	}
 
-	return s.inPath(program{id: id, name: "composer", want: s.home.LauncherPath(), folder: s.home.BinDir()})
+	p := program{id: id, name: "composer", want: s.home.LauncherPath(), folder: s.home.BinDir()}
+
+	return s.inPath(p, platform.FindPrograms(p.name, s.opts.Getenv))
 }
 
-// inPath finds the programs that the PATH of the terminal finds for p, as a
-// shell tries them, and checks that the file of phpv runs first.
-func (s *Service) inPath(p program) Result {
-	before, present := programsBefore(platform.FindPrograms(p.name, s.opts.Getenv), p.want)
+// inPath checks that the file of phpv runs first among found, the programs
+// that the PATH of the terminal finds for p, as a shell tries them. Its ok
+// names the file by the path that the PATH found it at.
+func (s *Service) inPath(p program, found []string) Result {
+	before, at := programsBefore(found, p.want)
 
 	switch {
-	case !present:
+	case at == "":
 		return s.notFound(p)
 	case len(before) > 0:
 		return problem(p.id, say(p.id+"_other", strings.Join(before, ", ")), say(p.id+"_other_hint"), before)
 	default:
-		return pass(p.id, say(p.id+"_ok", p.want))
+		return pass(p.id, say(p.id+"_ok", at))
 	}
 }
 
@@ -126,24 +153,24 @@ func (s *Service) userPathHolds(dir string) (bool, error) {
 }
 
 // programsBefore returns the programs of found that come before want, in
-// order, and whether want is in found at all. A path is want when the
-// system compares it as the same path, or when it is the same file, as one
-// that spells a folder of phpv with its 8.3 names, or by the folder of the
-// version that current points to.
-func programsBefore(found []string, want string) (before []string, present bool) {
+// order, and the path of found that is want, "" when want is not in found.
+// A path is want when the system compares it as the same path, or when it is
+// the same file, as one that spells a folder of phpv with its 8.3 names, or
+// by the folder of the version that current points to.
+func programsBefore(found []string, want string) (before []string, at string) {
 	for i, path := range found {
 		if !sameProgram(path, want) {
 			continue
 		}
 
 		if i == 0 {
-			return nil, true
+			return nil, path
 		}
 
-		return found[:i:i], true
+		return found[:i:i], path
 	}
 
-	return nil, false
+	return nil, ""
 }
 
 // sameProgram reports whether a and b are the same file: the system compares

@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -87,5 +88,97 @@ func TestRun_DoesNotReportAPHPThatOnlyAnUnexpandedEntryOfThePathFinds(t *testing
 
 	if diff := cmp.Diff([]string{laragon[0]}, got.OtherPHP); diff != "" {
 		t.Errorf("Run() OtherPHP with the PHP of %s behind an unexpanded entry (-want +got):\n%s", hidden[0], diff)
+	}
+}
+
+func TestRun_DoesNotReportThePHPOfPhpvWhateverWayThePathSpellsItsFolder(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		// spell returns the PATH entry that names the folder of the PHP of
+		// phpv, which is the folder of version 8.5 or current, its junction.
+		spell func(t *testing.T, version, current string) string
+	}{
+		{name: "a_short_name_of_a_parent_of_current", spell: func(t *testing.T, _, current string) string {
+			t.Helper()
+
+			return platformtest.ShortPath(t, current)
+		}},
+		{name: "a_short_name_of_a_parent_of_the_version", spell: func(t *testing.T, version, _ string) string {
+			t.Helper()
+
+			return platformtest.ShortPath(t, version)
+		}},
+		{name: "another_case", spell: func(_ *testing.T, _, current string) string { return strings.ToUpper(current) }},
+		{name: "a_trailing_backslash", spell: func(_ *testing.T, _, current string) string { return current + `\` }},
+		{name: "between_double_quotes", spell: func(_ *testing.T, _, current string) string { return `"` + current + `"` }},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			key := platformtest.NewUserEnvKey(t)
+			f := newFixture(t, key.Subkey)
+
+			version := filepath.Join(f.home.VersionsDir(), "8.5")
+			writeFiles(t, version, "php.exe")
+
+			if err := platform.SetJunction(f.home.CurrentPath(), version); err != nil {
+				t.Fatal(err)
+			}
+
+			f.env["PATH"] = tc.spell(t, version, f.home.CurrentPath())
+
+			got, err := f.service().Run(t.Context())
+			if err != nil {
+				t.Fatalf("Run() error = %v", err)
+			}
+
+			if diff := cmp.Diff([]string{}, got.OtherPHP); diff != "" {
+				t.Errorf("Run() OtherPHP over PATH %q, a spelling of the PHP of phpv (-want +got):\n%s", f.env["PATH"], diff)
+			}
+		})
+	}
+}
+
+func TestRun_ReportsAPHPInAFolderBesideThePhpvFolderWhoseNameStartsWithIt(t *testing.T) {
+	t.Parallel()
+
+	key := platformtest.NewUserEnvKey(t)
+	f := newFixture(t, key.Subkey)
+
+	if err := os.MkdirAll(f.home.Root(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	beside := writeFiles(t, f.home.Root()+"-old", "php.exe")
+	f.env["PATH"] = filepath.Dir(beside[0])
+
+	got, err := f.service().Run(t.Context())
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+
+	if diff := cmp.Diff(beside, got.OtherPHP); diff != "" {
+		t.Errorf("Run() OtherPHP with a PHP in %s, beside the phpv folder (-want +got):\n%s", filepath.Dir(beside[0]), diff)
+	}
+}
+
+func TestRun_ReportsNothingForAPathEntryWhoseFolderDoesNotExist(t *testing.T) {
+	t.Parallel()
+
+	key := platformtest.NewUserEnvKey(t)
+	f := newFixture(t, key.Subkey)
+	f.env["PATH"] = filepath.Join(t.TempDir(), "missing")
+
+	got, err := f.service().Run(t.Context())
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+
+	if diff := cmp.Diff([]string{}, got.OtherPHP); diff != "" {
+		t.Errorf("Run() OtherPHP over a PATH entry that does not exist (-want +got):\n%s", diff)
 	}
 }

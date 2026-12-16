@@ -97,6 +97,11 @@ func TestApplyErrors_NameTheVersionsAndTheCause(t *testing.T) {
 			err:  &RenameError{Versions: []string{"8.4", "8.5"}, Err: renames},
 			want: "versions 8.4, 8.5 kept their old php.ini: access denied",
 		},
+		{
+			name: "php",
+			err:  &PHPError{Version: "8.5", Err: renames},
+			want: "PHP 8.5 did not run to read its modules and settings: access denied",
+		},
 	}
 
 	for _, tc := range tests {
@@ -115,6 +120,10 @@ func TestApplyErrors_NameTheVersionsAndTheCause(t *testing.T) {
 
 	if err := (&RenameError{Versions: []string{"8.4"}, Err: renames}); !errors.Is(err, renames) {
 		t.Errorf("errors.Is(%v, its rename error) = false, want true", err)
+	}
+
+	if err := (&PHPError{Version: "8.5", Err: renames}); !errors.Is(err, renames) {
+		t.Errorf("errors.Is(%v, its cause) = false, want true", err)
 	}
 }
 

@@ -2,7 +2,6 @@ package doctor
 
 import (
 	"cmp"
-	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -15,11 +14,12 @@ import (
 
 // phpIniRead checks that the php.ini that PHP reads when a terminal runs it
 // is the one of phpv for the active version, and that PHP parses no other
-// .ini file. It runs php --ini of the active version as a shell runs it, with
-// the environment of this process, so PHPRC, PHP_INI_SCAN_DIR and the
-// registry change what it reads, as they do for the user. It is skipped when
-// no version is active. A PHP that does not start is a problem of its own.
-func (s *Service) phpIniRead(ctx context.Context) Result {
+// .ini file. It reads the start of the active version that started returns,
+// which runs as a shell runs PHP, with the environment of this process, so
+// PHPRC, PHP_INI_SCAN_DIR and the registry change what it reads, as they do
+// for the user. It is skipped when no version is active, and then it starts
+// nothing. A PHP that does not start is a problem of its own.
+func (s *Service) phpIniRead(started func() (phpexec.Report, error)) Result {
 	const id = "php_ini_read"
 
 	active, err := s.home.Active()
@@ -36,9 +36,7 @@ func (s *Service) phpIniRead(ctx context.Context) Result {
 		return failed(id, err)
 	}
 
-	exe := filepath.Join(s.home.CurrentPath(), "php.exe")
-
-	loaded, err := s.php(exe).LoadedIni(ctx)
+	report, err := started()
 	if startup, ok := errors.AsType[*phpexec.StartupError](err); ok {
 		return notStarting(id, active, startup)
 	}
@@ -47,7 +45,7 @@ func (s *Service) phpIniRead(ctx context.Context) Result {
 		return failed(id, err)
 	}
 
-	return s.judgeIni(id, filepath.Join(dir, "php.ini"), loaded)
+	return s.judgeIni(id, filepath.Join(dir, "php.ini"), report.Ini)
 }
 
 // judgeIni compares the files that PHP read with own, the php.ini of phpv for
@@ -60,12 +58,7 @@ func (s *Service) judgeIni(id, own string, loaded phpexec.LoadedIni) Result {
 	case loaded.File == "":
 		return problem(id, say("php_ini_read_none", own), say("php_ini_read_none_hint"), []string{own})
 	case !sameFile(loaded.File, own):
-		hint := say("php_ini_read_registry_hint")
-		if phprc := environValue(environ, "PHPRC"); phprc != "" {
-			hint = say("php_ini_read_phprc_hint", phprc)
-		}
-
-		return problem(id, say("php_ini_read_other", loaded.File, own), hint, []string{loaded.File})
+		return problem(id, say("php_ini_read_other", loaded.File, own), otherIniHint(loaded.File, environ), []string{loaded.File})
 	case len(loaded.Additional) > 0:
 		scan := cmp.Or(environValue(environ, "PHP_INI_SCAN_DIR"), loaded.ScanDir)
 
@@ -73,6 +66,22 @@ func (s *Service) judgeIni(id, own string, loaded phpexec.LoadedIni) Result {
 	default:
 		return pass(id, say("php_ini_read_ok", own))
 	}
+}
+
+// otherIniHint says what makes PHP read file in place of the php.ini of
+// phpv. PHP reads a php-cli.ini before any php.ini, so a file of that name,
+// whatever its case, is the cause whether PHPRC is set or not. Any other
+// file comes from PHPRC, or else from the registry value IniFilePath.
+func otherIniHint(file string, environ []string) Text {
+	if strings.EqualFold(filepath.Base(file), "php-cli.ini") {
+		return say("php_ini_read_cli_hint")
+	}
+
+	if phprc := environValue(environ, "PHPRC"); phprc != "" {
+		return say("php_ini_read_phprc_hint", phprc)
+	}
+
+	return say("php_ini_read_registry_hint")
 }
 
 // notStarting returns the problem of an active PHP that does not start: what
