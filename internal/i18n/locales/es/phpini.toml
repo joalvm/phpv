@@ -138,6 +138,9 @@ edit_declined = "La copia no se aplicó, así que no se escribió nada"
 # that the layers render differently was regenerated all the same; the next
 # line says which versions.
 edit_unchanged_layer = "La copia no cambió, así que la capa no se escribió"
+# What follows the hint of an error that stopped the edit. %s is the path of
+# the copy, which phpv keeps because it holds what the user wrote.
+edit_kept = "Lo que escribiste está en %s"
 
 # The result of phpv ini import. In each text, the first %s is the minor
 # version, like 8.5. imported has the entry as the layer holds it, like

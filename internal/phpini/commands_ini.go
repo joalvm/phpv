@@ -260,6 +260,10 @@ func (c commands) editLayer() *cobra.Command {
 			}
 
 			result, err := s.Edit(cmd.Context(), EditRequest{Version: version, Force: *force, Dialogue: consoleDialogue{c}})
+			if result.Kept != "" {
+				return &console.NotedError{Err: err, Note: console.Text{Key: "phpini.edit_kept", Args: []any{result.Kept}}}
+			}
+
 			if err != nil {
 				return err
 			}
