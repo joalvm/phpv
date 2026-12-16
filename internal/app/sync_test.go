@@ -67,8 +67,8 @@ func TestSync_WithPHPSyncsTheLayerOfThatVersion(t *testing.T) {
 
 	sync := []string{"sync", "--php", "8.4"}
 	assertShowsWithStderr(t, sync, m.run(sync...), run{},
-		"PHP 8.4 8.4.16", "INFO Turning on 2 extensions only in the configuration of PHP 8.4.",
-		"gd TURNED ON", "intl TURNED ON", "PHP starts with the new php.ini DONE", "DONE 2 extensions turned on.")
+		"PHP 8.4 8.4.16", "INFO Turning on 1 extension only in the configuration of PHP 8.4.",
+		"gd TURNED ON", "PHP starts with the new php.ini DONE", "DONE 1 extension turned on.")
 
 	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.5 after phpv sync --php 8.4 = %q, want it as it was, with no gd", ini)

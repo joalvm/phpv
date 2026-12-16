@@ -116,7 +116,7 @@ func TestSync_EndsWithTheNoPHPForProjectErrorWhenNoVersionMeetsItAndNoneIsActive
 func TestSync_OffersTheInstalledVersionsWhenTheIndexCannotBeRead(t *testing.T) {
 	t.Parallel()
 
-	const unread = "WARNING phpv could not read the list of PHP versions"
+	const unread = "WARNING phpv could not read the list of PHP versions that downloads.php.net publishes, "
 
 	tests := []struct {
 		name string
@@ -127,8 +127,8 @@ func TestSync_OffersTheInstalledVersionsWhenTheIndexCannotBeRead(t *testing.T) {
 		active string
 		says   string
 	}{
-		{name: "an_installed_version_meets_the_project", php: "<8.5", active: "8.4", says: unread},
-		{name: "no_version_is_a_row_and_one_is_active", php: ">=9.0", active: "8.5", says: unread},
+		{name: "an_installed_version_meets_the_project", php: "<8.5", active: "8.4", says: unread + "so only the installed ones are offered."},
+		{name: "no_version_is_a_row_and_one_is_active", php: ">=9.0", active: "8.5", says: unread + "and no installed one meets the project."},
 		{name: "no_version_is_installed", empty: true, php: "^8.3", code: 1, says: "ERROR"},
 	}
 
@@ -152,6 +152,17 @@ func TestSync_OffersTheInstalledVersionsWhenTheIndexCannotBeRead(t *testing.T) {
 
 			if shown := consoletest.Collapsed(got.shown()); got.code != tc.code || active != tc.active || !strings.Contains(shown, tc.says) {
 				t.Errorf("phpv sync --yes with the index down: exit code %d, active %q, showed:\n%s\nwant %d, %q and %q", got.code, active, consoletest.Shown(got.shown()), tc.code, tc.active, tc.says)
+			}
+
+			if tc.code != 0 {
+				return
+			}
+
+			// The document says it too. The PHP already changed, so the project
+			// asks for one that no version meets.
+			document := decoded(t, m.run(t, english(), projectThatAsks(t, ">=9.0"), "sync", "--yes", "--json"))
+			if want := []any{map[string]any{"code": "releases_unreadable", "name": "", "version": ""}}; !cmp.Equal(document["notices"], want) {
+				t.Errorf("notices of phpv sync --yes --json with the index down = %v, want %v", document["notices"], want)
 			}
 		})
 	}

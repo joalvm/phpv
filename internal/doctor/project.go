@@ -21,7 +21,8 @@ import (
 // PHP fails to load comes with the line of PHP that says why. A missing
 // extension whose php_<name>.dll is in the ext folder of the active version
 // is one that phpv sync turns on, unless the layer of that version turns
-// it off, which phpv sync never changes, and every other needs PECL. It is
+// it off, which phpv sync never changes, and every other needs PECL, except
+// the ones that Composer accepts the project without. It is
 // skipped when the folder has neither composer.json nor composer.lock, and
 // when no version is active. A PHP that does not start is a problem of its
 // own.
@@ -51,12 +52,12 @@ func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Resu
 		return skip(id, say("no_active_version"))
 	}
 
-	return s.judgeProject(started, id, active, project.ExtensionNames())
+	return s.judgeProject(started, id, active, project)
 }
 
 // judgeProject compares the modules that the active version minor loads with
-// the extensions that the project requires.
-func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor string, required []string) Result {
+// the extensions that project asks for.
+func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor string, project composer.Project) Result {
 	report, err := started()
 	if startup, ok := errors.AsType[*phpexec.StartupError](err); ok {
 		return notStarting(id, minor, startup)
@@ -68,7 +69,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 
 	loaded := phpexec.ExtensionNames(report.Modules)
 
-	if names, lines := notLoading(required, loaded, report.Problems); len(names) > 0 {
+	if names, lines := notLoading(project.ExtensionNames(), loaded, report.Problems); len(names) > 0 {
 		message := say("project_extensions_not_loading", minor, console.Names(names), strings.Join(lines, "; "))
 
 		return problem(id, message, say("project_extensions_not_loading_hint"), lines)
@@ -79,7 +80,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 		return failed(id, err)
 	}
 
-	turnOn, needPECL, err := sortMissing(required, loaded, filepath.Join(versionDir, "ext"))
+	turnOn, needPECL, err := sortMissing(project.Extensions, loaded, filepath.Join(versionDir, "ext"))
 	if err != nil {
 		return failed(id, err)
 	}
@@ -147,22 +148,23 @@ func notLoading(required []string, loaded map[string]bool, problems []string) (n
 
 // sortMissing returns the extensions of required that loaded lacks, in two
 // groups: those that the ext folder extDir has a DLL for, and those with no
-// DLL.
-func sortMissing(required []string, loaded map[string]bool, extDir string) (turnOn, needPECL []string, err error) {
-	for _, name := range required {
-		if loaded[name] {
+// DLL that Composer does not accept the project without.
+func sortMissing(required []composer.Extension, loaded map[string]bool, extDir string) (turnOn, needPECL []string, err error) {
+	for _, extension := range required {
+		if loaded[extension.Name] {
 			continue
 		}
 
-		has, err := phpini.HasExtensionDLL(extDir, name)
+		has, err := phpini.HasExtensionDLL(extDir, extension.Name)
 		if err != nil {
 			return nil, nil, err
 		}
 
-		if has {
-			turnOn = append(turnOn, name)
-		} else {
-			needPECL = append(needPECL, name)
+		switch {
+		case has:
+			turnOn = append(turnOn, extension.Name)
+		case !extension.Provided:
+			needPECL = append(needPECL, extension.Name)
 		}
 	}
 

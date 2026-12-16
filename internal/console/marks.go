@@ -259,13 +259,12 @@ func (t styledText) paintOn(s *stream) string {
 	return out.String()
 }
 
-// paintTone returns text inside the sequence of tone when the stream shows
-// color and the tone has one.
+// paintTone returns text as Paint does when the stream shows color, and as it
+// is otherwise.
 func (s *stream) paintTone(tone Tone, text string) string {
-	sequence := toneSequence(tone)
-	if !s.color || sequence == "" || text == "" {
+	if !s.color {
 		return text
 	}
 
-	return sequence + text + sgrReset
+	return Paint(tone, text)
 }

@@ -24,7 +24,7 @@
     },
     {
       "name": "intl",
-      "state": "pending",
+      "state": "active",
       "required_by": [
         "a/b"
       ]
@@ -49,11 +49,6 @@
     {
       "kind": "extension",
       "name": "gd",
-      "value": "on"
-    },
-    {
-      "kind": "extension",
-      "name": "intl",
       "value": "on"
     }
   ],

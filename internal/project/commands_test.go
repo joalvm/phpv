@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
@@ -94,6 +96,15 @@ func TestSync_English(t *testing.T) {
 			name:     "one_php_lacks_the_dll_that_the_other_has",
 			manifest: composerWith("acme/shop-api", "^8.2", "gd", "intl"),
 			builds: map[string]build{
+				"8.4": {patch: "8.4.9", dlls: []string{"gd"}},
+				"8.5": {patch: "8.5.13", dlls: []string{"gd", "intl"}},
+			},
+			args: []string{"sync"},
+		},
+		{
+			name:     "the_active_php_lacks_the_dll_that_the_other_has",
+			manifest: composerWith("acme/shop-api", "^8.2", "gd", "intl"),
+			builds: map[string]build{
 				"8.4": {patch: "8.4.9", dlls: []string{"gd", "intl"}},
 				"8.5": {patch: "8.5.13", dlls: []string{"gd"}},
 			},
@@ -166,6 +177,54 @@ func TestSync_ShowsAnExtensionThatTheLayerOfTheVersionTurnsOff(t *testing.T) {
 	consoletest.Golden(t, show(t, m, english(), manifest, "sync", "--dry-run")+show(t, m, english(), manifest, "sync"))
 }
 
+func TestSync_ADryRunAndARunTurnOnWhatTheTableMarksAndNothingElse(t *testing.T) {
+	t.Parallel()
+
+	// opcache has a DLL in 8.4 alone, and the layer of 8.5 turns curl off.
+	m := newMachine(t, "8.5", map[string]build{
+		"8.4": {patch: "8.4.9", dlls: []string{"curl", "gd"}, zends: []string{"opcache"}},
+		"8.5": {patch: "8.5.13", dlls: []string{"curl", "gd"}, builtIn: []string{"Zend OPcache"}},
+	})
+
+	off := phpini.ExtensionRequest{Version: "8.5", Names: []string{"curl"}, State: phpini.ExtensionOff}
+	if _, err := m.ini.SetExtensions(t.Context(), off); err != nil {
+		t.Fatalf("turn curl off in the layer of 8.5: %v", err)
+	}
+
+	manifest := composerWith("acme/shop-api", "^8.2", "curl", "gd", "zend-opcache")
+
+	if got, want := show(t, m, english(), manifest, "sync", "--dry-run"), "Nothing changed. phpv sync turns on gd."; !strings.Contains(got, want) {
+		t.Errorf("phpv sync --dry-run printed:\n%s\nwant %q", got, want)
+	}
+
+	got := consoletest.Collapsed(show(t, m, english(), manifest, "sync"))
+	for _, want := range []string{
+		"INFO Turning on 1 extension in the global configuration.",
+		"→ Turn it on with phpv ext enable curl --php 8.5",
+		"DONE 1 extension turned on. The project only lacks curl.",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("phpv sync printed %q, want it to hold %q", got, want)
+		}
+	}
+
+	if on, want := globalOn(t, m), []string{"gd"}; !cmp.Equal(on, want) {
+		t.Errorf("the global layer after phpv sync turns on %v, want %v", on, want)
+	}
+}
+
+func TestSync_AProjectThatComposerAcceptsWithoutAnExtensionLacksNothing(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}})
+	manifest := `{"name": "acme/shop-api", "require": {"php": "^8.2", "ext-pcntl": "*"}, "config": {"platform": {"ext-pcntl": "8.0"}}}`
+
+	got := consoletest.Collapsed(show(t, m, english(), manifest, "sync"))
+	if want := "Extensions it asks for none DONE The project has everything it asks for."; !strings.HasSuffix(strings.TrimSpace(got), want) {
+		t.Errorf("phpv sync printed %q, want it to end with %q", got, want)
+	}
+}
+
 func TestSync_WarnsWhyThePHPDoesNotMeetTheProject(t *testing.T) {
 	t.Parallel()
 
@@ -197,6 +256,12 @@ func TestSync_WarnsWhyThePHPDoesNotMeetTheProject(t *testing.T) {
 			manifest: composerWith("acme/shop-api", "^8.3"),
 			lock:     oldPackage,
 			want:     "acme/old asks for PHP <8.5, and PHP 8.5 does not meet it. 1 more package does not admit it either.",
+		},
+		{
+			name:     "a_php_that_a_package_conflicts_with",
+			manifest: composerWith("acme/shop-api", "^8.3"),
+			lock:     `{"packages": [{"name": "acme/old", "require": {"php": ">=8.1"}, "conflict": {"php": ">=8.5"}}]}`,
+			want:     "acme/old conflicts with PHP >=8.5, and PHP 8.5 meets it.",
 		},
 	}
 

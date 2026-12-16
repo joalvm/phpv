@@ -32,13 +32,3 @@ func TestPaint_WrapsTextInTheSequenceOfItsTone(t *testing.T) {
 		})
 	}
 }
-
-func TestPaint_AgreesWithTheCellsOfAGrid(t *testing.T) {
-	t.Parallel()
-
-	grid := New(Options{Color: true}).Grid([][]Cell{{{Text: "on", Tone: ToneGood}}})
-
-	if got := Paint(ToneGood, "on"); got != grid {
-		t.Errorf("Paint(ToneGood, %q) = %q, but the grid paints it %q", "on", got, grid)
-	}
-}

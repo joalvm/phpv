@@ -416,6 +416,29 @@ func TestModel_RowsInSight(t *testing.T) {
 	}
 }
 
+func TestModel_TheRowsFillTheRoomThatAMarkGives(t *testing.T) {
+	t.Parallel()
+
+	opts := extensionsBox(t)
+	opts.Rows = manyRows(12)
+
+	// Where the keys take one line less with no row marked, the box shows one
+	// row more, with the cursor at the last one.
+	for width := 20; width <= 90; width++ {
+		m := newModel(opts, choiceSeveral)
+		m.Update(tea.WindowSizeMsg{Width: width, Height: 14})
+		play(m, append(repeat("down", 12), "a", "a", "space")...)
+
+		for _, name := range []string{"a", "a"} {
+			play(m, name)
+
+			if m.first+m.visible() > len(m.opts.Rows) || m.cursor >= m.first+m.visible() {
+				t.Fatalf("in %d columns the box shows %d rows from row %d of %d, with the cursor at row %d", width, m.visible(), m.first, len(m.opts.Rows), m.cursor)
+			}
+		}
+	}
+}
+
 func TestModel_TheCursorStaysInSight(t *testing.T) {
 	t.Parallel()
 

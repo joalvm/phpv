@@ -134,6 +134,10 @@ type session struct {
 
 	// changed says that the run changed the PHP of the machine.
 	changed bool
+
+	// unread says that the list of the published versions could not be read
+	// when the run offered or took a PHP.
+	unread bool
 }
 
 // canChange reports whether the run may change the PHP of the machine: it was
@@ -167,7 +171,7 @@ func (c commands) run(cmd *cobra.Command) error {
 		return err
 	}
 
-	return c.apply(cmd.Context(), sess.s, sess.report, opts, chosen)
+	return c.apply(cmd.Context(), sess, chosen)
 }
 
 // open reads the project, says what it asks for and how the PHP of the machine

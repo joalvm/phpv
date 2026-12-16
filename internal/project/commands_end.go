@@ -13,7 +13,7 @@ import (
 // faint line names the command that changes the PHP.
 func (c commands) printEnd(s *Service, report Report, result phpini.SyncResult) error {
 	turned := turnedOn(result)
-	names := lacks(report, turned)
+	names := lacks(report, slices.Concat(turned, result.Unchanged))
 	sentence := lacksText(report, names)
 
 	switch {
@@ -61,13 +61,14 @@ func (c commands) printChange(s *Service, report Report) error {
 }
 
 // lacks returns the names of the extensions that the project still lacks
-// after the sync turned on the ones in turned: the ones that have no DLL, the
-// ones that a version layer turns off, and the ones that no layer turns on.
-func lacks(report Report, turned []string) []string {
+// after a sync that left the ones of on in the layer that it wrote: the ones
+// that have no DLL, the ones that a version layer turns off, and the ones that
+// no layer turns on. Another phpv may have turned one on since the report.
+func lacks(report Report, on []string) []string {
 	var names []string
 
 	for _, extension := range rowsOf(report.Extensions) {
-		if extension.State == Pending && slices.Contains(turned, extension.Name) || extension.State == Active {
+		if extension.State == Pending && slices.Contains(on, extension.Name) || extension.State == Active {
 			continue
 		}
 

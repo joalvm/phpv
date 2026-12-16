@@ -259,8 +259,7 @@ func TestSync_TheBoxOfOnePHPNamesItsColumnAndSaysWhatItsLayerGives(t *testing.T)
 		"8.5": {patch: "8.5.13", dlls: []string{"gd", "intl"}},
 	}
 	m := newMachine(t, "8.5", builds)
-	m.turnOn(t, "gd")
-	m.turnOnIn(t, "8.4", "intl")
+	m.turnOn(t, "intl")
 
 	dir := projectIn(t, "app", composerWith("acme/shop-api", "^8.3", "gd", "intl"), "")
 	user := m.sit(t, english(), dir, "sync", "--php", "8.4")
@@ -276,8 +275,34 @@ func TestSync_TheBoxOfOnePHPNamesItsColumnAndSaysWhatItsLayerGives(t *testing.T)
 		t.Errorf("phpv sync --php 8.4 showed:\n%s\nwant the INFO of one configuration", consoletest.Shown(got.stdout))
 	}
 
-	if on, want := globalOn(t, m), []string{"gd"}; !cmp.Equal(on, want) {
+	if on, want := globalOn(t, m), []string{"intl"}; !cmp.Equal(on, want) {
 		t.Errorf("the global layer after phpv sync --php 8.4 turns on %v, want %v", on, want)
+	}
+
+	// The version already gets intl from the global layer.
+	path, err := m.home.LayerPath("8.4")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	layer, err := phpini.ReadLayer(path)
+	if want := map[string]bool{"gd": true}; err != nil || !cmp.Equal(layer.Extensions, want) {
+		t.Errorf("the layer of 8.4 after phpv sync --php 8.4 = %v, %v, want %v", layer.Extensions, err, want)
+	}
+}
+
+func TestSync_AnExtensionThatAnotherPhpvTurnedOnWhileTheBoxWasOpenIsNotLacking(t *testing.T) {
+	t.Parallel()
+
+	m := boxMachine(t, []string{"gd"}, nil)
+	user := m.sit(t, english(), projectIn(t, "app", composerWith("acme/shop-api", "^8.3", "gd"), ""), "sync")
+
+	user.waitFor(boxKeys)
+	m.turnOn(t, "gd")
+	user.press(keyEnter)
+
+	if got, want := consoletest.Collapsed(consoletest.Shown(user.finish().stdout)), "DONE The project has everything it asks for."; !strings.Contains(got, want) {
+		t.Errorf("phpv sync showed %q, want %q", got, want)
 	}
 }
 

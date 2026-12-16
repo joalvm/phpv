@@ -100,6 +100,36 @@ func TestReadProject_AnExtensionOnlyTheLockNamesIsAskedForByTheLock(t *testing.T
 	}
 }
 
+func TestReadProject_SaysWhichExtensionsComposerTakesAsThere(t *testing.T) {
+	t.Parallel()
+
+	project, err := ReadProject(writeProject(t, map[string]string{
+		"composer.json": `{
+			"require": {"ext-ctype": "*", "ext-gd": "*", "ext-mcrypt": "*", "ext-pcntl": "*", "ext-posix": "*"},
+			"config": {"platform": {"ext-pcntl": "8.0", "ext-posix": false, "php": "8.3"}}
+		}`,
+		"composer.lock": `{"packages": [
+			{"name": "phpseclib/mcrypt_compat", "provide": {"ext-mcrypt": "*"}},
+			{"name": "acme/polyfill", "replace": {"EXT-Ctype": "*"}}
+		]}`,
+	}))
+	if err != nil {
+		t.Fatalf("ReadProject() error = %v, want none", err)
+	}
+
+	var provided []string
+
+	for _, extension := range project.Extensions {
+		if extension.Provided {
+			provided = append(provided, extension.Name)
+		}
+	}
+
+	if diff := cmp.Diff([]string{"ctype", "mcrypt", "pcntl"}, provided); diff != "" {
+		t.Errorf("the extensions that ReadProject() says are provided (-want +got):\n%s", diff)
+	}
+}
+
 func TestReadProject_ExtensionNamesNeverNil(t *testing.T) {
 	t.Parallel()
 

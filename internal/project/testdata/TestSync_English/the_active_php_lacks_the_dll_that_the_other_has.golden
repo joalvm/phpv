@@ -1,0 +1,18 @@
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ........................ 2, and PHP already includes 0
+
+  INFO  Turning on 1 extension in the global configuration.
+
+  gd ................................................................ TURNED ON
+  PHP 8.4 starts with the new php.ini .................................... DONE
+  PHP 8.5 starts with the new php.ini .................................... DONE
+
+  WARNING  intl does not come in the PHP builds for Windows.
+           Its DLL is downloaded from PECL and goes in the ext folder of PHP
+           8.5.
+
+  DONE  1 extension turned on. The project only lacks intl.

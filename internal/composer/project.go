@@ -39,8 +39,9 @@ type Project struct {
 	PHP []string
 
 	// Packages holds the constraints of PHP of the packages in composer.lock,
-	// sorted by the name of the package. A package whose name Composer does
-	// not allow has none.
+	// sorted by the name of the package, and the PHP that the project itself
+	// conflicts with, under its name. A package whose name Composer does not
+	// allow has none.
 	Packages []PHPRequirement
 
 	// Platform is the version that config.platform.php makes Composer
@@ -52,10 +53,14 @@ type Project struct {
 	Extensions []Extension
 }
 
-// PHPRequirement is a constraint of PHP, as text, that a package asks for.
+// PHPRequirement is a constraint of PHP, as text, that a package has.
 type PHPRequirement struct {
 	Package    string
 	Constraint string
+
+	// Conflict says that the package refuses every PHP that meets the
+	// constraint, and otherwise every PHP that does not.
+	Conflict bool
 }
 
 // Extension is an extension that a project asks for and who asks for it.
@@ -69,6 +74,11 @@ type Extension struct {
 	// composer.lock when its platform or a package whose name Composer does
 	// not allow asks.
 	RequiredBy []string
+
+	// Provided says that Composer accepts the project without the extension: a
+	// package provides or replaces it, as a polyfill does, or config.platform
+	// sets it.
+	Provided bool
 }
 
 // ReadProject returns what the project in dir asks for, from composer.json
@@ -94,6 +104,9 @@ func ReadProject(dir string) (Project, error) {
 
 	packages := lockPackages(lock)
 
+	project := packageOf(manifest)
+	project.name = projectName(manifest, dir)
+
 	// The PHP of the project itself is in the require of composer.json, or,
 	// with no composer.json, in the platform of composer.lock.
 	required := section(lock, "platform")
@@ -102,9 +115,9 @@ func ReadProject(dir string) (Project, error) {
 	}
 
 	return Project{
-		Name:       projectName(manifest, dir),
+		Name:       project.name,
 		PHP:        phpConstraints(required),
-		Packages:   packagesPHP(packages),
+		Packages:   packagesPHP(append(packages, lockPackage{name: project.name, conflict: project.conflict})),
 		Platform:   platformVersion(manifest),
 		Extensions: projectExtensions(manifest, lock, packages),
 	}, nil
