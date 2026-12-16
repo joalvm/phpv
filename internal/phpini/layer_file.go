@@ -23,9 +23,9 @@ import (
 // and the settings it gives php.ini. The zero value is the empty layer,
 // the one a missing file gives.
 type Layer struct {
-	// Extensions maps an extension name, like gd for php_gd.dll, to true
-	// when the layer turns it on and false when it turns it off. A name
-	// the layer leaves out inherits from a weaker layer.
+	// Extensions maps an extension name in lowercase, like gd for
+	// php_gd.dll, to true when the layer turns it on and false when it turns
+	// it off. A name the layer leaves out inherits from a weaker layer.
 	Extensions map[string]bool
 	// Settings maps a directive, like memory_limit, to its value as php.ini
 	// gets it.
@@ -167,18 +167,25 @@ func (l *Layer) readTable(name string, value any) (string, error) {
 	return l.readSettings(entries)
 }
 
-// readExtensions reads the extensions table into l.
+// readExtensions reads the extensions table into l. The case of a name does
+// not matter, as that of a DLL does not to Windows, so a table that has one
+// twice says two things of one extension.
 func (l *Layer) readExtensions(entries map[string]any) (string, error) {
 	l.Extensions = make(map[string]bool, len(entries))
 
-	for _, name := range slices.Sorted(maps.Keys(entries)) {
-		if err := checkEntry(name, entries[name]); err != nil {
-			return name, err
+	for _, key := range slices.Sorted(maps.Keys(entries)) {
+		if err := checkEntry(key, entries[key]); err != nil {
+			return key, err
 		}
 
-		on, ok := entries[name].(bool)
+		on, ok := entries[key].(bool)
 		if !ok {
-			return name, ErrExtensionValue
+			return key, ErrExtensionValue
+		}
+
+		name := strings.ToLower(key)
+		if _, twice := l.Extensions[name]; twice {
+			return key, ErrExtensionTwice
 		}
 
 		l.Extensions[name] = on

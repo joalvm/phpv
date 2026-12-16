@@ -25,9 +25,10 @@
   WARNING  Left out of the layer of PHP 8.4: memory_limit, in a [PATH] or
            [HOST] section, which a layer cannot hold.
 
-  WARNING  Left out of the layer of PHP 8.4: sendmail_path, whose value has a
-           double quote, a line break, a character that is not UTF-8 or ${,
-           which no layer can hold.
+  WARNING  Left out of the layer of PHP 8.4: sendmail_path, whose value no
+           layer can hold: it has a double quote, a line break, a character
+           that is not UTF-8 or ${, or it mixes a text with an operator or a
+           constant of PHP.
 
   WARNING  Left out of the layer of PHP 8.5: session.cookie_samesite, whose
            value PHP reads as something else without its quotes, as a layer

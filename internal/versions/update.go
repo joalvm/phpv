@@ -3,9 +3,6 @@ package versions
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 
@@ -270,36 +267,17 @@ func currentVersion(minor, from, to string) versionUpdate {
 
 // checkHandEdits returns a *phpini.EditedError that names each outdated
 // version of pending whose php.ini was edited by hand, as phpv update,
-// step 3, says. A version without a php.ini has no edit to lose.
+// step 3, says.
 func (s *Service) checkHandEdits(pending []pendingUpdate) error {
-	var edited []phpini.EditedFile
+	var minors []string
 
 	for _, update := range pending {
-		if !update.outdated {
-			continue
-		}
-
-		path := filepath.Join(s.home.VersionsDir(), update.Minor, "php.ini")
-
-		text, err := os.ReadFile(path)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-
-		if err != nil {
-			return fmt.Errorf("read the php.ini of %s: %w", update.Minor, err)
-		}
-
-		if phpini.Edited(text) {
-			edited = append(edited, phpini.EditedFile{Version: update.Minor, Path: path})
+		if update.outdated {
+			minors = append(minors, update.Minor)
 		}
 	}
 
-	if len(edited) > 0 {
-		return &phpini.EditedError{Files: edited}
-	}
-
-	return nil
+	return s.ini.CheckHandEdits(minors)
 }
 
 // applyUpdates moves each outdated version of pending to its build, one after

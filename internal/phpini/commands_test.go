@@ -265,6 +265,8 @@ func TestErrorTable_NamesTheRuleOfEverySentinelInTheUsersLanguage(t *testing.T) 
 		{ErrArray, "it is an array", "es un arreglo"},
 		{ErrName, "a name takes only letters, digits, _, . and -", "un nombre solo admite letras, dígitos, _, . y -"},
 		{ErrExtensionValue, "an extension is true or false", "una extensión es true o false"},
+		{ErrExtensionTwice, "an extension takes one line, whatever the case of its name",
+			"una extensión va en una sola línea, sin importar las mayúsculas de su nombre"},
 		{ErrSettingValue, "a setting is a string, a number or a boolean", "un ajuste es una cadena, un número o un booleano"},
 		{ErrExtensionDir, "phpv sets extension_dir itself", "phpv fija extension_dir por su cuenta"},
 		{ErrExtensionDirective, "extension and zend_extension are not settings: turn an extension on in the extensions table",

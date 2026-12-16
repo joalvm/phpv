@@ -4,12 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"slices"
-
-	"github.com/joalvm/phpv/internal/home"
 )
 
 // powerShellMark starts the comment line that the PowerShell phpv writes
@@ -44,18 +41,6 @@ type MigrateResult struct {
 	Versions []ImportedVersion `json:"versions"`
 	// Global are the names that went to the global layer.
 	Global []ChangedName `json:"global"`
-}
-
-// migratedVersion is what Migrate does in one version whose php.ini has no
-// phpv-hash line.
-type migratedVersion struct {
-	target importTarget
-	// diff is what its php.ini says beyond the layers, with the entries
-	// that go to the global layer taken out of imported.
-	diff iniDiff
-	// backup is the file that keeps its php.ini, once writeBackups wrote
-	// it.
-	backup string
 }
 
 // Migrate moves the php.ini files of a PowerShell phpv installation into
@@ -107,14 +92,22 @@ func (s *Service) migrate(ctx context.Context) (MigrateResult, error) {
 		return MigrateResult{}, err
 	}
 
-	backups := func() error { return writeBackups(s.home, versions) }
+	// Force passes the php.ini files that the migration takes, and it is
+	// for backups to stop at an edit that someone made in the meantime.
+	backups := func() error {
+		if err := checkHandEdits(others); err != nil {
+			return err
+		}
+
+		return writeBackups(s.home, versions)
+	}
 
 	applied, err := s.applyThen(ctx, migrationChanges(versions, global), ApplyOptions{Force: true}, backups)
 	if failedWithoutWriting(err) {
 		return MigrateResult{}, importFailure(err, targets...)
 	}
 
-	return migrateResult(versions, global, applied), err
+	return MigrateResult{Versions: importedIn(versions, applied), Global: global}, err
 }
 
 // migrationTargets returns the installed versions whose php.ini has no
@@ -131,12 +124,12 @@ func (s *Service) migrationTargets() ([]importTarget, []build, error) {
 	)
 
 	for _, b := range builds {
-		text, err := os.ReadFile(b.iniPath())
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return nil, nil, fmt.Errorf("read the php.ini of %s: %w", b.minor, err)
+		text, found, err := b.currentIni()
+		if err != nil {
+			return nil, nil, err
 		}
 
-		if _, _, hashed := cutHashLine(text); err == nil && !hashed {
+		if _, _, hashed := cutHashLine(text); found && !hashed {
 			targets = append(targets, importTarget{build: b, text: text, edited: true})
 
 			continue
@@ -152,26 +145,10 @@ func (s *Service) migrationTargets() ([]importTarget, []build, error) {
 // now from the layers, and splits what they say between the global layer
 // and the layer of each version. The global layer takes what every target
 // has with the same value, but only while it does not exist yet.
-func (s *Service) planMigration(targets []importTarget) ([]migratedVersion, []ChangedName, error) {
-	global, err := ReadLayer(s.home.GlobalLayerPath())
+func (s *Service) planMigration(targets []importTarget) ([]versionImport, []ChangedName, error) {
+	versions, err := s.diffTargets(targets)
 	if err != nil {
 		return nil, nil, err
-	}
-
-	versions := make([]migratedVersion, 0, len(targets))
-
-	for _, target := range targets {
-		layerPath, err := s.home.LayerPath(target.build.minor)
-		if err != nil {
-			return nil, nil, err
-		}
-
-		diff, err := s.diffTarget(target, global, layerPath)
-		if err != nil {
-			return nil, nil, err
-		}
-
-		versions = append(versions, migratedVersion{target: target, diff: diff})
 	}
 
 	_, err = os.Stat(s.home.GlobalLayerPath())
@@ -191,11 +168,11 @@ func (s *Service) planMigration(targets []importTarget) ([]migratedVersion, []Ch
 
 // commonEntries returns the entries that every one of versions imports
 // with the same value, in the order of the first.
-func commonEntries(versions []migratedVersion) []ChangedName {
+func commonEntries(versions []versionImport) []ChangedName {
 	common := []ChangedName{}
 
 	for _, entry := range versions[0].diff.imported {
-		if !slices.ContainsFunc(versions[1:], func(v migratedVersion) bool { return !hasEntry(v.diff.imported, entry) }) {
+		if !slices.ContainsFunc(versions[1:], func(v versionImport) bool { return !hasEntry(v.diff.imported, entry) }) {
 			common = append(common, entry)
 		}
 	}
@@ -214,68 +191,6 @@ func hasEntry(entries []ChangedName, want ChangedName) bool {
 // migrationChanges returns the change of every layer: the global layer
 // takes global, even when that is nothing, so it reaches every installed
 // version, and each version layer takes what stayed in it.
-func migrationChanges(versions []migratedVersion, global []ChangedName) []Change {
-	changes := []Change{{Edits: importEditsOf(global)}}
-
-	for _, v := range versions {
-		changes = append(changes, Change{Version: v.target.build.minor, Edits: importEditsOf(v.diff.imported)})
-	}
-
-	return changes
-}
-
-// writeBackups keeps the php.ini of each of versions in a backup beside it,
-// and notes the backup in the version. When one backup cannot be written, it
-// removes the ones it wrote, so a migration that stops leaves nothing
-// behind.
-func writeBackups(h home.Home, versions []migratedVersion) error {
-	var written []string
-
-	for i, v := range versions {
-		kept, err := keepIni(h, v.target.build, v.target.text)
-		if err != nil {
-			return errors.Join(err, removeFiles(written))
-		}
-
-		if kept.created {
-			written = append(written, kept.path)
-		}
-
-		versions[i].backup = kept.path
-	}
-
-	return nil
-}
-
-// removeFiles removes each of paths, and joins the errors.
-func removeFiles(paths []string) error {
-	var errs []error
-
-	for _, path := range paths {
-		errs = append(errs, os.Remove(path))
-	}
-
-	return errors.Join(errs...)
-}
-
-// migrateResult tells what Migrate did in each of versions and in the
-// global layer, once the writes gave applied.
-func migrateResult(versions []migratedVersion, global []ChangedName, applied ApplyResult) MigrateResult {
-	result := MigrateResult{Versions: make([]ImportedVersion, 0, len(versions)), Global: global}
-
-	for _, v := range versions {
-		minor := v.target.build.minor
-		written, took := writtenIn(applied, minor)
-
-		result.Versions = append(result.Versions, ImportedVersion{
-			Version:  minor,
-			Imported: v.diff.imported,
-			LeftOut:  v.diff.leftOut,
-			Backup:   new(v.backup),
-			Written:  written,
-			Took:     took,
-		})
-	}
-
-	return result
+func migrationChanges(versions []versionImport, global []ChangedName) []Change {
+	return append([]Change{{Edits: importEditsOf(global)}}, importChanges(versions)...)
 }

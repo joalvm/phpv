@@ -3,8 +3,6 @@ package phpini
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io/fs"
 	"os"
 	"slices"
 	"time"
@@ -208,6 +206,18 @@ func (c Change) edit(path string, text []byte) ([]byte, error) {
 	return text, nil
 }
 
+// CheckHandEdits returns an *EditedError that names each of minors, installed
+// versions, whose php.ini was edited by hand, for a command that replaces the
+// folder of a version.
+func (s *Service) CheckHandEdits(minors []string) error {
+	versions, err := s.folders(minors)
+	if err != nil {
+		return err
+	}
+
+	return checkHandEdits(versions)
+}
+
 // checkHandEdits returns an *EditedError that names each of versions whose
 // php.ini was edited by hand (Writing safely, step 3). A version without a
 // php.ini has no edit to lose.
@@ -215,16 +225,12 @@ func checkHandEdits(versions []build) error {
 	var edited []EditedFile
 
 	for _, v := range versions {
-		text, err := os.ReadFile(v.iniPath())
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-
+		text, found, err := v.currentIni()
 		if err != nil {
-			return fmt.Errorf("read the php.ini of %s: %w", v.minor, err)
+			return err
 		}
 
-		if Edited(text) {
+		if found && Edited(text) {
 			edited = append(edited, EditedFile{Version: v.minor, Path: v.iniPath()})
 		}
 	}
@@ -288,29 +294,41 @@ func (s *Service) stage(ctx context.Context, versions []build, edited editedLaye
 // stageVersion writes the new php.ini of b into a temporary file of its
 // folder, and checks that PHP starts cleanly with it.
 func (s *Service) stageVersion(ctx context.Context, b build, global Layer, edited editedLayers) (stagedIni, error) {
-	layerPath, err := s.home.LayerPath(b.minor)
-	if err != nil {
-		return stagedIni{}, err
-	}
-
-	version, err := edited.read(layerPath)
-	if err != nil {
-		return stagedIni{}, err
-	}
-
-	base, merged, err := b.mergeLayers(global, version)
+	text, skipped, err := s.renderVersion(b, global, edited)
 	if err != nil {
 		return stagedIni{}, err
 	}
 
 	start := s.now()
 
-	temp, err := b.stageIni(ctx, render(base, merged))
+	temp, err := b.stageIni(ctx, text)
 	if err != nil {
 		return stagedIni{}, err
 	}
 
-	return stagedIni{build: b, temp: temp, skipped: merged.skipped, took: s.now().Sub(start)}, nil
+	return stagedIni{build: b, temp: temp, skipped: skipped, took: s.now().Sub(start)}, nil
+}
+
+// renderVersion returns the text of the new php.ini of b, from global and
+// the layer of its version as edited leaves it, and the extensions that b
+// skips.
+func (s *Service) renderVersion(b build, global Layer, edited editedLayers) ([]byte, []SkippedExtension, error) {
+	layerPath, err := s.home.LayerPath(b.minor)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	version, err := edited.read(layerPath)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	base, merged, err := b.mergeLayers(global, version)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return render(base, merged), merged.skipped, nil
 }
 
 // removeStaged removes the temporary file of each of staged.
