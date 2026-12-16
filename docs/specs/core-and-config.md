@@ -160,8 +160,8 @@ Decided on 2026-12-09. Every text a user reads lives in a TOML file under `inter
 - **Why:** adding a language is copying `locales/en` to a new folder, translating it, and adding its code to the list. No package changes. A translator works in one folder of plain text with comments, and a test names every file and key still missing.
 - **Discarded:** Go maps in each feature, `messages_en.go` and `messages_es.go`, the first form of the catalogs. Every new language needs a Go file in every package, and code that registers it.
 - **Discarded:** a folder of translation files inside each feature, like `internal/versions/locales/es.toml`. It keeps each text beside its feature, but a new language needs one file in every feature folder, about nine.
-- **Discarded:** a translation library, like go-i18n, or gettext files. They bring plural rules and their own formats, at the cost of a dependency and of rewriting every text. phpv words its texts so that no number needs a plural form.
-- **Review when:** a text needs a plural form that its wording cannot avoid, or a translation platform needs another format.
+- **Discarded:** a translation library, like go-i18n, or gettext files. They bring the plural rules of every language and their own formats, at the cost of a dependency and of rewriting every text. English and Spanish need two forms, which two keys give ([Messages and languages](#messages-and-languages)).
+- **Review when:** a language needs more than two plural forms, or a translation platform needs another format.
 
 ### D15. Fallback sources for downloads, with official checksums
 

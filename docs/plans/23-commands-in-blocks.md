@@ -23,12 +23,12 @@ The executor reads these before the first task:
 
 - [terminal.md](../specs/terminal.md): "The look", "Questions" without "A box", and "Every other command". It is the contract of everything this part prints.
 - [core-and-config.md](../specs/core-and-config.md): "Commands", "Errors", "Download sources" and "Messages and languages".
-- The skills `plan-execution`, `go-architecture`, `go-code-style`, `go-testing` and `git-workflow`.
+- The skills `plan-execution`, `terminal-design`, `go-architecture`, `go-code-style`, `go-testing` and `git-workflow`.
 
 ## Global constraints
 
 - One commit per task, on one branch, in the order of the tasks. Each commit builds and passes its tests.
-- Every text is in English and in Spanish, in the translation files. The samples of this plan are the English text; the executor writes the Spanish one, and its comments in English.
+- Every text is in English and in Spanish, in the translation files. The samples of this plan are the English text; the executor writes the Spanish one, and its comments in English. The words of the badges and of the states are in terminal.md, in both languages.
 - **The samples are exact** in their layout, their words and their order. Versions, sizes, times and paths in them are examples.
 - **No document of `--json` changes,** except `phpv install`, which gains `activated` (task 4). The wording of `message` and `hint` changes with the texts.
 - No exit code changes.
@@ -69,8 +69,10 @@ No task adds a Go module.
 **Delivery:**
 
 - **One operation per kind of block,** in `block.go`: a badge with its text, one for the topic of a command, which takes its own word, and one for each of `INFO`, `DONE`, `WARNING` and `ERROR`; a detail, which is a faint line; a next step, which starts with `→`; the title of a section, strong; and a table. The names are the executor's choice.
-- **Layout.** An empty line goes before each block, the first one too. Leader lines in a row are one block, and so are the detail lines in a row and the next steps in a row; the leader lines that follow the title of a section join its block. A badge is at column 3, its word with a space on each side, and two spaces separate it from its text. Every other line starts at column 3. Without color the badge keeps its spaces, so the text keeps its column.
-- **Leader lines,** in `leader.go`, as "Blocks" of terminal.md says: 79 code points, at least two dots, and never a cut text. The datum and the state are optional. The state takes a tone and is bold; the datum is faint unless the command asks for it plain or strong.
+- **Layout.** An empty line goes before each block, the first one too. Leader lines in a row are one block, and so are the detail lines in a row and the next steps in a row; the leader lines that follow the title of a section join its block. The word of a badge starts at column 3, as every other line does, and its text two spaces after it. Its color covers one space on each side of the word, so the columns are the same with color and without it.
+- **Leader lines,** in `leader.go`, as "Blocks" of terminal.md says: 79 code points, at least two dots, and never a cut text. The datum and the state are optional. The state is bold, in its tone; the datum is faint unless the command asks for it plain or strong.
+- **The states are a closed set.** `console` has one value for each state of the table "States" of terminal.md, which gives its word, from the key `console.state_<name>`, and its tone. A command names a state and never gives a word or a tone of its own. Only `INSTALLED` has two tones, and the command says which.
+- **A test holds the sets to the spec.** In `internal/conventions`, it reads the tables of badges and of states of terminal.md, and compares them with the `console.badge_*` and `console.state_*` texts of English and of Spanish, both ways: a word that only one side has fails.
 - **Wrapping,** as "Blocks" of terminal.md says: the text of a badge, a detail, a next step and a strong line wrap between words at 79 columns, and each line after the first starts under the first letter of the text. What an argument brings in, like a path with spaces or a line of PHP, stays in one piece. A text with a line break goes on in the next line, aligned the same way.
 - **The table** is `Grid` with two spaces before each line and a line of `─`, 77 of them, below the header, whose cells are faint.
 - **Marked texts.** In a text of the translation files, what is between two backticks is a command: it prints without the backticks, in the accent tone. A backtick that an argument brings in, like one in a path, prints as it is and marks nothing. The marks never reach the document of `--json`, nor what `Describe` and `Diagnose` return. The texts of the help carry none. The check of the translation files, `internal/i18n/check.go`, reports a text with an odd number of backticks, and one with a number of them that is not the one of English.
@@ -101,7 +103,8 @@ No task adds a Go module.
 - 999 ms, 1 s and 61.04 s, and 0 bytes, 1 byte and 33 MB, in English and in Spanish;
 - the check of the translation files on a text with one backtick, on one that marks less than the English one, and on a `_one` without its `_many`;
 - a count of 0, 1, 2 and 21, in English and in Spanish;
-- the launcher of Composer with no `composer.phar` prints its block.
+- the launcher of Composer with no `composer.phar` prints its block;
+- the test of the sets on a table with a state that no text has, on a text with a state that the table lacks, and on one whose Spanish word differs.
 
 **Do not:** convert the output of any command, which still print with `Print` and `Warn`. Touch the questions.
 
@@ -121,6 +124,8 @@ tested internal/console/numbers.go
 contains internal/i18n/locales/en/console.toml "decimal_mark"
 contains internal/i18n/locales/es/console.toml "decimal_mark"
 matches internal/app/app.go /StderrColor +bool/
+contains internal/i18n/locales/es/console.toml "YA ESTABA"
+matches internal/conventions /console\.state_/
 absent internal/console/report.go "phpv: %s. %s."
 no-match internal/i18n/locales/en /^no_active_version = "no /
 ```

@@ -19,6 +19,7 @@ phpv is a Go CLI for Windows. It installs official PHP builds, switches the acti
 ## Skills
 
 - Before writing or changing Go code, follow the skills `go-architecture`, `go-code-style` and `go-testing`.
+- Before adding or changing anything a user sees or answers in the terminal, its texts included, follow the skill `terminal-design`.
 - Before a branch, a commit or a pull request, follow the skill `git-workflow`.
 - Before writing, splitting, reviewing or closing a plan, follow the skill `plan-writing`.
 - Before building a task that comes from a plan, follow the skill `plan-execution`.

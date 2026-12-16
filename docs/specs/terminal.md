@@ -37,17 +37,19 @@ The decisions are D5, D16 and D17 of [core-and-config.md](core-and-config.md#dec
 
 A command prints blocks, with an empty line before each one, the first one too. The text of a block starts two columns from the left.
 
-A **badge** opens a block and says what kind of block it is. It is one word in capitals with a space on each side:
+A **badge** opens a block and says what kind of block it is. It is one word in capitals, which starts where the texts of the other blocks do, and its text comes two spaces after it. Its color covers one space on each side of the word, so the output has the same columns with color and without it:
 
-| Badge | Says | Color (SGR) |
-|---|---|---|
-| The topic: `SYNC`, `PHP`, `EXTENSIONS`, `SETTINGS`, `DOCTOR`, `PHPV` | What the command is about | Black on cyan, `30;46` |
-| `INFO` | What phpv is doing now | White on blue, `97;44` |
-| `DONE` | It ended well | Black on green, `30;42` |
-| `WARNING` | It ended, and something needs a look | Black on yellow, `30;43` |
-| `ERROR` | It could not be done | White on red, `97;41` |
+| Badge | In Spanish | Says | Color (SGR) |
+|---|---|---|---|
+| The topic: `SYNC`, `PHP`, `EXTENSIONS`, `SETTINGS`, `DOCTOR`, `PHPV` | `SYNC`, `PHP`, `EXTENSIONES`, `AJUSTES`, `DOCTOR`, `PHPV` | What the command is about | Black on cyan, `30;46` |
+| `INFO` | `INFO` | What phpv is doing now | White on blue, `97;44` |
+| `DONE` | `LISTO` | It ended well | Black on green, `30;42` |
+| `WARNING` | `AVISO` | It ended, and something needs a look | Black on yellow, `30;43` |
+| `ERROR` | `ERROR` | It could not be done | White on red, `97;41` |
 
 The word of a badge is a text of the translation files, like any other.
+
+**How a command ends.** When a part failed and the command went on, `DONE` counts only what went well, and it is missing when nothing did. A command that finds nothing to do prints `DONE` alone, with the reason; one that has things to name, like the parts of `phpv setup`, gives each its line with `ALREADY SO`.
 
 A **leader line** holds one fact: what on the left, its datum and the word of its state on the right, and dots between them, 79 columns in all:
 
@@ -66,6 +68,34 @@ A **table** has a faint header, two spaces between columns, and no lines but the
 
 A **command** that a text tells the user to run is in cyan. A line that starts with `→` says what to do next.
 
+### States
+
+A state has one word and one tone, the same in every command:
+
+| State | In Spanish | Tone | Says |
+|---|---|---|---|
+| `ACTIVE` | `ACTIVA` | Good | The PHP that a terminal runs, or an extension that is on |
+| `DONE` | `LISTO` | Good | A step ended |
+| `INHERITS` | `HEREDA` | Good | The layer gives way to the one below |
+| `MEETS` | `CUMPLE` | Good | The PHP is one that the project admits |
+| `OK` | `BIEN` | Good | A check found nothing wrong |
+| `TURNED OFF` | `DESACTIVADA` | Good | The command turned the extension off |
+| `TURNED ON` | `ACTIVADA` | Good | The command turned the extension on |
+| `UP TO DATE` | `AL DÍA` | Good | There is nothing newer |
+| `UPDATED` | `ACTUALIZADA` | Good | The command moved it to a newer patch |
+| `INSTALLED` | `INSTALADA` | Accent, or Warning with a newer patch | It is on this machine |
+| `KEPT` | `CONSERVADA` | Warning | Something outside phpv, like an open program, did not let it change |
+| `DOES NOT LOAD` | `NO CARGA` | Bad | PHP starts without the extension |
+| `DOES NOT MEET` | `NO CUMPLE` | Bad | The PHP is not one that the project admits |
+| `FAILED` | `FALLÓ` | Bad | An error stopped it |
+| `NONE` | `NINGUNO` | Bad | No PHP is active |
+| `NOT WRITTEN` | `NO ESCRITO` | Bad | The file stayed as it was |
+| `PROBLEM` | `PROBLEMA` | Bad | A check found something to fix |
+| `ALREADY SO` | `YA ESTABA` | Faint | It was as the command leaves it |
+| `SKIPPED` | `OMITIDO` | Faint | The check does not apply here |
+
+A row of a box says its state in lower case, `ACTIVE` aside, because there the user reads what Enter would do.
+
 ### Symbols
 
 | Symbol | Means |
@@ -76,8 +106,14 @@ A **command** that a text tells the user to run is in cyan. A line that starts w
 | `!` | Needs a look |
 | `→` | What to do, or from one value to another |
 | `·` | Inherits from the layer below |
+| `┌` `┐` `└` `┘` `│` `─` | The lines of a box, and the one below the header of a table |
+| `═` | The line below the open tab |
+| `█` `░` | The bar of a download |
+| `↑` `↓` `←` `→` | The arrow keys, in the line that names the keys |
+| `‹` `›` | There are more columns on that side |
+| `…` | The cell was cut |
 
-phpv uses no other symbol outside ASCII, apart from the lines of a box, `┌ ┐ └ ┘ │ ─`, and the bar, `█ ░`. All of them are in Consolas, the font of the classic console, as its character map shows on Windows 11 build 26300; `✓`, `✗`, `❯` and `⚠` are not, so they are not used.
+phpv uses no other symbol outside ASCII, and a spinner turns through `|`, `/`, `-` and `\`. All of them are in Consolas, the font of the classic console, as its character map shows on Windows 11 build 26300; `✓`, `✗`, `❯` and `⚠` are not, so they are not used.
 
 ### Color
 
@@ -97,7 +133,7 @@ phpv uses no other symbol outside ASCII, apart from the lines of a box, `┌ ┐
 
 ### Streams
 
-- **stdout** gets the report of the command, warnings included, in reading order. Sent to a file or to another program, it holds the same words without color. A box and the line of progress never reach it.
+- **stdout** gets the report of the command in reading order, with its warnings and with the error of each part that failed while the command went on. Sent to a file or to another program, it holds the same words without color. A box and the line of progress never reach it.
 - **stderr** gets questions, boxes, the line of progress, and the error that ends the command.
 - **`--json`** prints one document on stdout and nothing else there, and asks nothing. Warnings are fields of the document.
 - **A value for a script.** `phpv current`, `phpv ini path` and `phpv --version` print their value alone, with no block: they exist to be read by another program.
@@ -320,7 +356,7 @@ The document of `phpv ext sync` keeps every field, and gains three:
 
 ## Every other command
 
-These are the blocks that each command prints. What it does is in [core-and-config.md](core-and-config.md#commands). A datum between parentheses is faint.
+These are the blocks that each command prints. What it does is in [core-and-config.md](core-and-config.md#commands). The parentheses of this table mark what is faint, and phpv does not print them.
 
 | Command | Prints |
 |---|---|
@@ -424,7 +460,7 @@ The sections and the problems of [`phpv doctor`](#phpv-doctor). It runs when the
 ## Testing
 
 - **Golden files** hold the printed output of each command in English, with color and without it, and the boxes and the tabs at 80 columns. One more set in Spanish covers the widest texts.
-- **A test reads every text** of the translation files for the symbols that this spec allows, and the leader lines of every language for their 79 columns.
+- **A test reads the table of [Symbols](#symbols),** and then every text of the translation files and every string of the code: a symbol that is not in the table fails. Another one lays out the leader lines of every language in their 79 columns.
 - **The constraints** have a table of cases with the result that Composer gives, read from its parser, and a fuzz test.
 - **The boxes and the screen** are driven with teatest, by keys.
 
