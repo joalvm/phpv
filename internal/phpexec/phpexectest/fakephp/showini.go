@@ -16,6 +16,12 @@ const configFilePath = `C:\Windows`
 // the registry, which a test cannot write.
 const iniPathVariable = "FAKEPHP_INI_FILE_PATH"
 
+// ansiPathsVariable is the environment variable that makes the fake print
+// the paths of the files it loaded and parsed in the ANSI code page
+// Windows-1252, as the real PHP does. It is the name that package
+// phpexectest sets.
+const ansiPathsVariable = "FAKEPHP_ANSI_PATHS"
+
 // none is what php --ini prints in place of a file or a folder that PHP
 // does not have.
 const none = "(none)"
@@ -49,12 +55,14 @@ func findIni(proc process) string {
 // when it loaded none; PHP_INI_SCAN_DIR, which is what getenv returns, empty
 // when it is not set; each other file that PHP parsed; and each module,
 // those of PHP and then those of Zend, so a module that is both comes twice.
+// The files are in the ANSI code page when proc asks for it, and the scan
+// folder stays as the environment holds it, in UTF-8.
 func printReport(out *strings.Builder, proc process, cfg config, started started) {
-	out.WriteString("ini:" + cfg.loaded + "\n")
+	out.WriteString("ini:" + proc.printed(cfg.loaded) + "\n")
 	out.WriteString("scan:" + proc.scanDir + "\n")
 
 	for _, file := range cfg.scanned {
-		out.WriteString("parsed:" + file + "\n")
+		out.WriteString("parsed:" + proc.printed(file) + "\n")
 	}
 
 	for _, name := range append(slices.Clone(started.modules), started.zendModules...) {
@@ -87,4 +95,14 @@ func printIni(out *strings.Builder, inv invocation, proc process, cfg config) {
 	out.WriteString("Loaded Configuration File:         " + loaded + "\n")
 	out.WriteString("Scan for additional .ini files in: " + scanned + "\n")
 	out.WriteString("Additional .ini files parsed:      " + parsed + "\n")
+}
+
+// printed returns path as PHP prints a file it read: in the ANSI code page
+// when proc asks for it, and as it is otherwise.
+func (p process) printed(path string) string {
+	if p.ansi {
+		return toANSI(path)
+	}
+
+	return path
 }

@@ -3,13 +3,26 @@ package doctor
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
+	"github.com/joalvm/phpv/internal/platform"
 )
+
+// skipUnlessANSIHoldsN skips the test of a path with an ñ in the code page of
+// the machine, when the machine reads the byte that Windows-1252 gives to ñ
+// as another letter.
+func skipUnlessANSIHoldsN(t *testing.T) {
+	t.Helper()
+
+	if got := platform.FromANSI("\xf1"); got != "ñ" {
+		t.Skipf("the ANSI code page of this machine reads the byte of ñ in Windows-1252 as %q", got)
+	}
+}
 
 // iniRead runs the doctor over f and returns the result of php_ini_read.
 func iniRead(t *testing.T, f fixture) Result {
@@ -39,6 +52,50 @@ func TestPHPIniRead_IsOkWhenPHPReadsThePhpIniOfPhpvThroughCurrent(t *testing.T) 
 	want := Result{ID: "php_ini_read", Status: StatusOK, Message: Text{Key: "doctor.php_ini_read_ok", Args: []any{own}}}
 	if diff := cmp.Diff(want, iniRead(t, f)); diff != "" {
 		t.Errorf("php_ini_read with the php.ini of phpv beside php.exe (-want +got):\n%s", diff)
+	}
+}
+
+func TestPHPIniRead_ShowsALetterBeyondASCIIInThePathThatPHPPrintsInTheAnsiCodePage(t *testing.T) {
+	t.Parallel()
+
+	skipUnlessANSIHoldsN(t)
+
+	f := newFixture(t)
+	own := readyFake(t, f)
+
+	if !strings.Contains(own, "ñ") {
+		t.Fatalf("the php.ini of phpv for the test, %s, has no letter beyond ASCII", own)
+	}
+
+	want := Result{ID: "php_ini_read", Status: StatusOK, Message: Text{Key: "doctor.php_ini_read_ok", Args: []any{own}}}
+	if diff := cmp.Diff(want, iniRead(t, f.withEnviron(phpexectest.AnsiPaths()))); diff != "" {
+		t.Errorf("php_ini_read with a PHP that prints its php.ini in the ANSI code page (-want +got):\n%s", diff)
+	}
+}
+
+func TestPHPIniRead_NamesTheExtraFilesWhoseNamesPHPPrintsInTheAnsiCodePage(t *testing.T) {
+	t.Parallel()
+
+	skipUnlessANSIHoldsN(t)
+
+	scan := filepath.Join(t.TempDir(), "ñoño")
+	if err := os.Mkdir(scan, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	extra := writeFile(t, scan, "a.ini")
+
+	f := newFixture(t)
+	readyFake(t, f)
+
+	want := Result{
+		ID: "php_ini_read", Status: StatusProblem,
+		Message: Text{Key: "doctor.php_ini_read_scan", Args: []any{extra}},
+		Hint:    Text{Key: "doctor.php_ini_read_scan_hint", Args: []any{scan}},
+		Items:   []string{extra},
+	}
+	if diff := cmp.Diff(want, iniRead(t, f.withEnviron(phpexectest.AnsiPaths(), "PHP_INI_SCAN_DIR="+scan))); diff != "" {
+		t.Errorf("php_ini_read with an extra file in a folder with an ñ, printed in the ANSI code page (-want +got):\n%s", diff)
 	}
 }
 

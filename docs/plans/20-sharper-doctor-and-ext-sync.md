@@ -238,7 +238,7 @@ matches internal/i18n/locales/en/phpini.toml /^notice_not_loaded = /
 matches internal/i18n/locales/es/phpini.toml /^notice_not_loaded = /
 ```
 
-### [ ] Task 6: `PHPError` says what PHP was read for, and the doctor reads PHP's paths right
+### [x] Task 6: `PHPError` says what PHP was read for, and the doctor reads PHP's paths right
 
 **Goal:** the Go error of a PHP that did not run says what its user text says, and a fast test holds the encoding of the paths PHP prints.
 
@@ -267,3 +267,4 @@ matches internal/phpini/errors_test.go /modules and settings/
 - PHP prints a third line for a library it will not load, `Can't load module '<path>' as it's linked with 0.0, but the core is linked with 14.44`, which `phpexec.NotLoaded` does not read, so `phpv ext sync` stops with `php_startup_failed` for such a DLL, as it does for any warning that names no library; seen with a synthetic PE that exports `get_module`.
 - A startup line that holds a path beyond ASCII reaches `php_startup_failed` as PHP printed it, in the ANSI code page, so the message of the error shows an invalid byte where `ñ` was; only the lines of the doctor's one start are decoded per line.
 - The text report of `phpv doctor` prints each check's message and hint only, so PHP's own line for an extension that does not load shows with `--json` (`items`) or with `php --version`, which the hint names.
+- The two doctor tests of a path with an `ñ` in the ANSI code page skip on a machine whose code page reads the byte `0xF1` as another letter, since the fake PHP prints Windows-1252 and `platform.FromANSI` reads the code page of the machine; the decode itself runs on every machine.

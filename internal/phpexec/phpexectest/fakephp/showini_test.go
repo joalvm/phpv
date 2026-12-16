@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/google/go-cmp/cmp"
 )
@@ -325,5 +326,31 @@ func TestRun_ARefusalFileWithNoExitCodeIsAFakeError(t *testing.T) {
 	stdout, stderr, code := phpScript(t, process{dir: dir}, "-n", "-m")
 	if stdout != "" || !strings.HasPrefix(stderr, "fakephp: ") || code != 1 {
 		t.Errorf("php -m beside a refusal with no exit code = %q, stderr %q, exit %d; want no stdout, a fakephp error, exit 1", stdout, stderr, code)
+	}
+}
+
+func TestRun_ReportPrintsTheFilesInTheAnsiCodePageAndTheScanFolderAsTheEnvironmentHoldsIt(t *testing.T) {
+	t.Parallel()
+
+	dir, scan := filepath.Join(t.TempDir(), "phpv ñandú"), filepath.Join(t.TempDir(), "ñoño")
+	ini := writeFile(t, dir, "php.ini", "memory_limit = 1G")
+	extra := writeFile(t, scan, "a.ini", "memory_limit = 2G")
+
+	stdout, stderr, code := phpScript(t, process{dir: dir, scanDir: scan, ansi: true}, "-r", reportCode)
+	if stderr != "" || code != 0 {
+		t.Fatalf("php -r of the report: stderr %q, exit %d; want none, 0", stderr, code)
+	}
+
+	// The scan folder is what getenv returns, which PHP gives in UTF-8, and
+	// each file is a path that PHP prints in the ANSI code page.
+	want := []string{"ini:" + toANSI(ini), "scan:" + scan, "parsed:" + toANSI(extra)}
+	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
+
+	if diff := cmp.Diff(want, lines[:len(want)]); diff != "" {
+		t.Errorf("php -r of the report in the ANSI code page, its first lines (-want +got):\n%s", diff)
+	}
+
+	if utf8.ValidString(lines[0]) {
+		t.Errorf("the php.ini line %q is valid UTF-8, want the ANSI bytes of its letters", lines[0])
 	}
 }

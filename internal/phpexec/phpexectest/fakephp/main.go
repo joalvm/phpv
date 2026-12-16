@@ -50,6 +50,7 @@ func main() {
 		scanDir: os.Getenv("PHP_INI_SCAN_DIR"),
 		phprc:   os.Getenv("PHPRC"),
 		iniPath: os.Getenv(iniPathVariable),
+		ansi:    os.Getenv(ansiPathsVariable) != "",
 		stdin:   os.Stdin,
 		env:     os.LookupEnv,
 	}
@@ -71,6 +72,10 @@ type process struct {
 	// iniPath is the folder that stands for the registry value IniFilePath,
 	// where PHP looks after PHPRC: a test cannot write the registry.
 	iniPath string
+	// ansi makes the report print the files that PHP loaded and parsed in
+	// Windows-1252, the ANSI code page of a Western Windows, as the real PHP
+	// does, where a letter like ñ is one byte that is no UTF-8 (toANSI).
+	ansi bool
 	// stdin is what a script reads, or nothing when it is nil.
 	stdin io.Reader
 	// env looks up an environment variable for a script, which finds none
