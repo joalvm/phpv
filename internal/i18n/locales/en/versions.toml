@@ -1,7 +1,7 @@
 # Texts of the version commands: phpv list, current, use, install, update
 # and uninstall, with the offer of the VC++ runtime of install and update.
 
-list_short = "List the installed versions, or the published ones"
+list_short = "The installed ones, or the published ones with --remote"
 list_long = "phpv list prints each installed minor version of PHP with its patch and how many extensions it loads, newest first, and ACTIVE marks the active one. With --remote, it prints the latest patch of each minor version that downloads.php.net publishes, newest first, with how far PHP supports it, marks the installed ones, names the phpv update that brings a newer patch, and leaves out the versions at end of life that are not installed: --all lists them too."
 flag_remote = "List the versions that downloads.php.net publishes"
 flag_all = "With --remote, list the versions at end of life too"
@@ -12,14 +12,14 @@ current_long = "phpv current prints the patch of the active version of PHP, the 
 use_short = "Switch the active version"
 use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active one for every terminal, the IDE and Composer at once. Terminals that are open switch too. phpv warns when php in the PATH is not the active version, and says what to do about it."
 
-install_short = "Install the latest patch of a version"
+install_short = "Install a version"
 install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one. When Windows lacks the Visual C++ Redistributable that PHP needs, phpv offers to install it. When composer.phar is missing, phpv offers to install Composer too: --yes accepts, and without a terminal or with --json phpv asks nothing and installs it only with --yes."
 
-update_short = "Move installed versions to their latest patch"
+update_short = "Move PHP and Composer to their latest patch"
 update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, a version whose update fails keeps it too, with its error in the result, the others go on, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it. Without a version, phpv also updates composer.phar when it exists, as phpv composer update does; a failure of that update only warns."
 flag_force = "Overwrite a php.ini edited by hand"
 
-uninstall_short = "Remove an installed version"
+uninstall_short = "Remove a version"
 uninstall_long = "phpv uninstall 8.4 removes PHP 8.4, which must not be the active version. Its layer, config\\8.4.toml, stays, so installing the version again uses it. A program that still runs from its folder keeps its files until a later phpv command removes them."
 
 # The topic of phpv list when no version is installed, and the step that

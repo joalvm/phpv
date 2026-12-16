@@ -22,23 +22,31 @@ func TestGroups_ARefuseAWordThatIsNoCommandOfTheirs(t *testing.T) {
 	}{
 		{
 			name: "ext_in_english", args: []string{"ext", "enabel", "gd"},
-			message: `Unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help",
+			message: `phpv ext has no command "enabel"`, hint: "Did you mean phpv ext enable?",
 		},
 		{
 			name: "ini_in_english", args: []string{"ini", "sett", "memory_limit", "1G"},
-			message: `Unknown command "sett" in "phpv ini"`, hint: "Run phpv ini --help",
+			message: `phpv ini has no command "sett"`, hint: "Did you mean phpv ini set?",
 		},
 		{
 			name: "ext_in_spanish", env: spanish(), args: []string{"ext", "enabel"},
-			message: `Comando desconocido "enabel" en "phpv ext"`, hint: "Ejecuta phpv ext --help",
+			message: `phpv ext no tiene el comando "enabel"`, hint: "¿Quisiste decir phpv ext enable?",
 		},
 		{
 			name: "ini_in_spanish", env: spanish(), args: []string{"ini", "sett"},
-			message: `Comando desconocido "sett" en "phpv ini"`, hint: "Ejecuta phpv ini --help",
+			message: `phpv ini no tiene el comando "sett"`, hint: "¿Quisiste decir phpv ini set?",
 		},
 		{
 			name: "after_a_flag", args: []string{"ext", "--php", "8.5", "enabel"},
-			message: `Unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help",
+			message: `phpv ext has no command "enabel"`, hint: "Did you mean phpv ext enable?",
+		},
+		{
+			name: "no_command_is_close", args: []string{"ext", "xyz"},
+			message: `phpv ext has no command "xyz"`, hint: "Run phpv ext --help",
+		},
+		{
+			name: "an_empty_word", args: []string{"ext", ""},
+			message: `phpv ext has no command ""`, hint: "Run phpv ext --help",
 		},
 	}
 

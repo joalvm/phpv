@@ -234,9 +234,14 @@ func assertShowsGlobalFlags(t *testing.T, lang i18n.Lang, path []string, lines m
 }
 
 // flagLine returns the pattern of the line of the help that shows --name
-// with its text.
+// with its text, which may go on the lines that follow.
 func flagLine(name, text string) *regexp.Regexp {
-	return regexp.MustCompile(`(?m)^ +--` + regexp.QuoteMeta(name) + ` +` + regexp.QuoteMeta(text) + `$`)
+	words := strings.Fields(text)
+	for i, word := range words {
+		words[i] = regexp.QuoteMeta(word)
+	}
+
+	return regexp.MustCompile(`(?m)^ +--` + regexp.QuoteMeta(name) + ` +` + strings.Join(words, `\s+`) + `$`)
 }
 
 // helpOf returns what phpv <path> --help prints in lang, and stops the
@@ -260,14 +265,14 @@ func helpOf(t *testing.T, lang i18n.Lang, path []string) string {
 }
 
 // commandPaths returns the path of every command of phpv below the root,
-// like [completion], and the root itself as an empty path.
+// like [completion]. The help of phpv itself lists commands and no flags.
 func commandPaths(t *testing.T, translator *i18n.Translator) [][]string {
 	t.Helper()
 
 	root := newRoot(translator, console.New(console.Options{Translator: translator}), Deps{})
 	root.InitDefaultHelpCmd()
 
-	paths := [][]string{{}}
+	var paths [][]string
 
 	var walk func(cmd *cobra.Command)
 
@@ -284,8 +289,8 @@ func commandPaths(t *testing.T, translator *i18n.Translator) [][]string {
 
 	walk(root)
 
-	if len(paths) < 6 {
-		t.Fatalf("phpv has commands %v, want the root, completion, help, list, current and use at least", paths)
+	if len(paths) < 5 {
+		t.Fatalf("phpv has commands %v, want completion, help, list, current and use at least", paths)
 	}
 
 	return paths

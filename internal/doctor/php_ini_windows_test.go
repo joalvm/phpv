@@ -50,7 +50,7 @@ func TestPHPIniRead_IsOkWhenPHPReadsThePhpIniOfPhpvThroughCurrent(t *testing.T) 
 	// The terminal runs php.exe of the current junction, so PHP names the
 	// php.ini by that way, and the check finds it is the file of 8.5.
 	want := Result{ID: "php_ini_read", Status: StatusOK, Message: Text{Key: "doctor.php_ini_read_ok", Args: []any{own}}}
-	if diff := cmp.Diff(want, iniRead(t, f)); diff != "" {
+	if diff := cmp.Diff(want, iniRead(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_read with the php.ini of phpv beside php.exe (-want +got):\n%s", diff)
 	}
 }
@@ -68,7 +68,7 @@ func TestPHPIniRead_ShowsALetterBeyondASCIIInThePathThatPHPPrintsInTheAnsiCodePa
 	}
 
 	want := Result{ID: "php_ini_read", Status: StatusOK, Message: Text{Key: "doctor.php_ini_read_ok", Args: []any{own}}}
-	if diff := cmp.Diff(want, iniRead(t, f.withEnviron(phpexectest.AnsiPaths()))); diff != "" {
+	if diff := cmp.Diff(want, iniRead(t, f.withEnviron(phpexectest.AnsiPaths())), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_read with a PHP that prints its php.ini in the ANSI code page (-want +got):\n%s", diff)
 	}
 }
@@ -94,7 +94,7 @@ func TestPHPIniRead_NamesTheExtraFilesWhoseNamesPHPPrintsInTheAnsiCodePage(t *te
 		Hint:    Text{Key: "doctor.php_ini_read_scan_hint", Args: []any{scan}},
 		Items:   []string{extra},
 	}
-	if diff := cmp.Diff(want, iniRead(t, f.withEnviron(phpexectest.AnsiPaths(), "PHP_INI_SCAN_DIR="+scan))); diff != "" {
+	if diff := cmp.Diff(want, iniRead(t, f.withEnviron(phpexectest.AnsiPaths(), "PHP_INI_SCAN_DIR="+scan)), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_read with an extra file in a folder with an ñ, printed in the ANSI code page (-want +got):\n%s", diff)
 	}
 }
@@ -164,7 +164,7 @@ func TestPHPIniRead_NamesAnotherPhpIniAndWhatPointsPHPToIt(t *testing.T) {
 				Hint:    tc.hint,
 				Items:   []string{tc.file},
 			}
-			if diff := cmp.Diff(want, iniRead(t, f.withEnviron(tc.environ...))); diff != "" {
+			if diff := cmp.Diff(want, iniRead(t, f.withEnviron(tc.environ...)), ignoringTheScreen()); diff != "" {
 				t.Errorf("php_ini_read with %v (-want +got):\n%s", tc.environ, diff)
 			}
 		})
@@ -200,7 +200,7 @@ func TestPHPIniRead_NamesTheExtraFilesThatPHPParses(t *testing.T) {
 		Hint:    Text{Key: "doctor.php_ini_read_scan_hint", Args: []any{scan}},
 		Items:   []string{first, second},
 	}
-	if diff := cmp.Diff(want, iniRead(t, f.withEnviron("PHP_INI_SCAN_DIR="+scan))); diff != "" {
+	if diff := cmp.Diff(want, iniRead(t, f.withEnviron("PHP_INI_SCAN_DIR="+scan)), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_read with PHP_INI_SCAN_DIR at a folder of two .ini files (-want +got):\n%s", diff)
 	}
 }
@@ -234,7 +234,7 @@ func TestPHPIniRead_NamesTheIniThatPhpvWouldWriteWhenPHPReadsNone(t *testing.T) 
 		Hint:    Text{Key: "doctor.php_ini_read_none_hint"},
 		Items:   []string{own},
 	}
-	if diff := cmp.Diff(want, iniRead(t, f)); diff != "" {
+	if diff := cmp.Diff(want, iniRead(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_read of a version with no php.ini (-want +got):\n%s", diff)
 	}
 }
@@ -270,7 +270,7 @@ func TestPHPIniRead_IsAProblemWhenTheActivePHPDoesNotStart(t *testing.T) {
 			phpexectest.Refuse(t, dir, tc.code, tc.lines...)
 
 			want := Result{ID: "php_ini_read", Status: StatusProblem, Message: tc.message, Hint: Text{Key: "doctor.php_not_starting_hint"}}
-			if diff := cmp.Diff(want, iniRead(t, f)); diff != "" {
+			if diff := cmp.Diff(want, iniRead(t, f), ignoringTheScreen()); diff != "" {
 				t.Errorf("php_ini_read of a PHP that exits with %d (-want +got):\n%s", tc.code, diff)
 			}
 		})
@@ -323,7 +323,7 @@ func TestPHPIniRead_NamesAPhpCliIniBesidePHPAndTellsToDeleteIt(t *testing.T) {
 				Hint:    Text{Key: "doctor.php_ini_read_cli_hint"},
 				Items:   []string{file},
 			}
-			if diff := cmp.Diff(want, iniRead(t, f.withEnviron(tc.environ...))); diff != "" {
+			if diff := cmp.Diff(want, iniRead(t, f.withEnviron(tc.environ...)), ignoringTheScreen()); diff != "" {
 				t.Errorf("php_ini_read with a php-cli.ini beside php.exe and %v (-want +got):\n%s", tc.environ, diff)
 			}
 		})
@@ -374,7 +374,7 @@ func TestPHPIniRead_IsOkWhenThePHPIniScanDirNamesAFolderWithNoIniFile(t *testing
 	own := readyFake(t, f)
 
 	want := Result{ID: "php_ini_read", Status: StatusOK, Message: Text{Key: "doctor.php_ini_read_ok", Args: []any{own}}}
-	if diff := cmp.Diff(want, iniRead(t, f.withEnviron("PHP_INI_SCAN_DIR="+scan))); diff != "" {
+	if diff := cmp.Diff(want, iniRead(t, f.withEnviron("PHP_INI_SCAN_DIR="+scan)), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_read with PHP_INI_SCAN_DIR at a folder with no .ini file (-want +got):\n%s", diff)
 	}
 }

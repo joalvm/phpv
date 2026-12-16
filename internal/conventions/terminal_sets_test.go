@@ -303,10 +303,6 @@ func TestTerminalSets_TheTextsAgreeWithTheSpec(t *testing.T) {
 
 	for _, set := range []struct{ header, prefix string }{{"Badge", "badge_"}, {"State", "state_"}} {
 		spec, err := specWords(string(data), set.header)
-		if errors.Is(err, errNoSpanishColumn) {
-			t.Skipf("terminal.md has not got the words in Spanish of its %s table yet: %v", set.header, err)
-		}
-
 		if err != nil {
 			t.Fatal(err)
 		}

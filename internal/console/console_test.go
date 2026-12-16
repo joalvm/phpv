@@ -67,51 +67,6 @@ func TestPrint_ReturnsAFailedWrite(t *testing.T) {
 	}
 }
 
-func TestWarn_WritesOnStderrApartFromTheResult(t *testing.T) {
-	t.Parallel()
-
-	var stdout, stderr bytes.Buffer
-	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: english()})
-
-	if err := c.Print("Using PHP 8.5.13.", result{Version: "8.5.13"}); err != nil {
-		t.Fatalf("Print() error = %v", err)
-	}
-
-	if err := c.Warn("No php.exe is in the PATH."); err != nil {
-		t.Fatalf("Warn() error = %v", err)
-	}
-
-	if stdout.String() != "Using PHP 8.5.13.\n" || stderr.String() != "No php.exe is in the PATH.\n" {
-		t.Errorf("Print() then Warn() wrote stdout %q, stderr %q, want the result on stdout and the warning on stderr",
-			stdout.String(), stderr.String())
-	}
-}
-
-func TestWarn_JSONModeLeavesTheWarningToTheResult(t *testing.T) {
-	t.Parallel()
-
-	var stdout, stderr bytes.Buffer
-	c := New(Options{Stdout: &stdout, Stderr: &stderr, Translator: english(), JSON: true})
-
-	if err := c.Warn("No php.exe is in the PATH."); err != nil {
-		t.Fatalf("Warn() error = %v", err)
-	}
-
-	if stdout.Len() != 0 || stderr.Len() != 0 {
-		t.Errorf("Warn() in JSON mode wrote stdout %q, stderr %q, want nothing", stdout.String(), stderr.String())
-	}
-}
-
-func TestWarn_ReturnsAFailedWrite(t *testing.T) {
-	t.Parallel()
-
-	c := New(Options{Stdout: &bytes.Buffer{}, Stderr: failingWriter{}, Translator: english()})
-
-	if err := c.Warn("text"); err == nil {
-		t.Error("Warn() on a failing stderr error = nil, want an error")
-	}
-}
-
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) {
@@ -172,8 +127,9 @@ func english() fakeTranslator {
 		"console.wrong_arguments":     "the number of arguments of %q must be %d",
 		"console.few_arguments":       "the number of arguments of %q must be at least %d",
 		"console.many_arguments":      "the number of arguments of %q must be at most %d",
-		"console.unknown_command":     "unknown command %q in %q",
+		"console.unknown_command":     "%s has no command %q",
 		"console.usage_hint":          "Run `%s`",
+		"console.did_you_mean":        "Did you mean `%s`?",
 		"fake.install_it":             "Install it now?",
 		"console.yes":                 "yes",
 		"console.no":                  "no",
@@ -214,8 +170,9 @@ func spanish() fakeTranslator {
 		"console.wrong_arguments":     "el número de argumentos de %q debe ser %d",
 		"console.few_arguments":       "el número de argumentos de %q debe ser al menos %d",
 		"console.many_arguments":      "el número de argumentos de %q debe ser como máximo %d",
-		"console.unknown_command":     "comando desconocido %q en %q",
+		"console.unknown_command":     "%s no tiene el comando %q",
 		"console.usage_hint":          "Ejecuta `%s`",
+		"console.did_you_mean":        "¿Quisiste decir `%s`?",
 		"fake.install_it":             "¿Instalarlo ahora?",
 		"console.yes":                 "sí",
 		"console.no":                  "no",

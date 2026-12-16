@@ -90,23 +90,6 @@ func (c *Console) Print(text string, value any) error {
 	return nil
 }
 
-// Warn writes a warning or a notice, text and a newline, on stderr, so a
-// script that reads stdout gets only the result. In JSON mode it writes
-// nothing: the result carries its warnings and notices as fields.
-func (c *Console) Warn(text string) error {
-	if c.opts.JSON {
-		return nil
-	}
-
-	c.ClearProgress()
-
-	if _, err := fmt.Fprintln(c.opts.Stderr, text); err != nil {
-		return fmt.Errorf("print a warning: %w", err)
-	}
-
-	return nil
-}
-
 func (c *Console) writeJSON(value any) error {
 	encoder := json.NewEncoder(c.opts.Stdout)
 	encoder.SetEscapeHTML(false)

@@ -43,6 +43,20 @@ type Result struct {
 	// are the ones of the error, as phpv prints it, and Message and Hint are
 	// empty.
 	Err error
+
+	// Datum is the short text that stands for the result on its line of a
+	// terminal: what the check found, in at most 30 characters, its own paths
+	// and numbers aside. The document does not have it.
+	Datum Text
+
+	// Title names a problem in a few words, for a terminal. The document does
+	// not have it.
+	Title Text
+
+	// Found and Steps word a problem for a terminal when they are not Message
+	// and Hint: what was found, and what to do, one step for each line.
+	Found Text
+	Steps []Text
 }
 
 // Report is what phpv doctor found: the result of every check, in order.
@@ -68,24 +82,45 @@ func say(name string, args ...any) Text {
 	return Text{Key: "doctor." + name, Args: args}
 }
 
-// pass returns the result of a check that found nothing wrong.
+// pass returns the result of a check that found nothing wrong. Its datum is
+// the text of the message with the ending _datum.
 func pass(id string, message Text) Result {
-	return Result{ID: id, Status: StatusOK, Message: message}
+	return Result{ID: id, Status: StatusOK, Message: message, Datum: sibling(message, "_datum")}
 }
 
 // skip returns the result of a check that does not apply, with the reason.
+// Its datum is the text of the reason with the ending _datum, as a pass has.
 func skip(id string, reason Text) Result {
-	return Result{ID: id, Status: StatusSkipped, Message: reason}
+	return Result{ID: id, Status: StatusSkipped, Message: reason, Datum: sibling(reason, "_datum")}
 }
 
 // problem returns the result of a check that found a problem: its message,
-// the hint that says how to fix it, and the items it is about.
+// the hint that says how to fix it, and the items it is about. Its title and
+// its datum are the texts of the message with the endings _title and _datum.
 func problem(id string, message, hint Text, items []string) Result {
-	return Result{ID: id, Status: StatusProblem, Message: message, Hint: hint, Items: items}
+	return Result{
+		ID: id, Status: StatusProblem, Message: message, Hint: hint, Items: items,
+		Title: sibling(message, "_title"), Datum: sibling(message, "_datum"),
+	}
 }
 
 // failed returns the result of a check that could not run, because err
 // stopped it.
 func failed(id string, err error) Result {
-	return Result{ID: id, Status: StatusProblem, Err: err}
+	return Result{ID: id, Status: StatusProblem, Err: err, Datum: say("could_not_check")}
+}
+
+// withDatum returns r with datum in place of its own.
+func (r Result) withDatum(datum Text) Result {
+	r.Datum = datum
+
+	return r
+}
+
+// onScreen returns r with the words that a terminal uses in place of its
+// message and its hint: what was found, and each step of the fix.
+func (r Result) onScreen(found Text, steps ...Text) Result {
+	r.Found, r.Steps = found, steps
+
+	return r
 }

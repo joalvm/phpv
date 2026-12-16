@@ -1,0 +1,20 @@
+
+  DOCTOR  Checking PHP, Composer and your project
+
+  Terminal
+  PHP ................................................... no active PHP SKIPPED
+  Composer ................................................ no launcher SKIPPED
+  Composer launcher ................................. development build SKIPPED
+
+  This machine
+  Visual C++ Redistributable ......................... no PHP installed SKIPPED
+  phpv folder .......................................... no phpv folder SKIPPED
+
+  php.ini
+  The one PHP reads ..................................... no active PHP SKIPPED
+  Hand edits ......................................... no PHP installed SKIPPED
+
+  Project
+  Extensions .................................... no composer.json here SKIPPED
+
+  DONE  Everything is fine.

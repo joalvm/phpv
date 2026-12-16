@@ -1,6 +1,6 @@
 # Texts of phpv setup, the command that makes a machine ready for phpv.
 
-setup_short = "Prepara esta máquina: PATH, PHPV_HOME y el lanzador de Composer"
+setup_short = "Prepara el PATH"
 setup_long = "phpv setup pone las carpetas bin y current de phpv al frente del PATH del usuario, guarda PHPV_HOME, copia phpv como lanzador de Composer, migra una instalación del phpv de PowerShell que reconozca y avisa de cada otro PHP que el PATH encuentra. La migración pasa el php.ini de cada versión a las capas de phpv y guarda el anterior como php.ini.phpv-bak, quita del PATH del usuario el comando antiguo y la carpeta antigua de Composer, borra los lanzadores antiguos de Composer y nombra la carpeta del script antiguo, que phpv nunca toca. Cada paso cambia solo lo que falta, así que una segunda ejecución no cambia nada. Las terminales que estaban abiertas antes siguen con su PATH anterior."
 
 # The block that opens phpv setup, and the labels of its leader lines: the
