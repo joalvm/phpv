@@ -1,5 +1,5 @@
-# The rules of the go-code-style, go-architecture and go-testing skills,
-# as lint findings. The skills say why each rule exists; this file only
+# The rules of the go-code-style, go-architecture, go-testing and
+# terminal-design skills, as lint findings. The skills say why each rule exists; this file only
 # says how it is checked. A rule that no linter covers lives in
 # internal/conventions.
 version: "2"
@@ -81,6 +81,8 @@ linters:
         - pattern: ^fmt\.Print.*$
           msg: only console and cmd/phpv write to the terminal
         - pattern: ^os\.(Stdout|Stderr)$
+          msg: only console and cmd/phpv write to the terminal
+        - pattern: ^cobra\.Command\.Print.*$
           msg: only console and cmd/phpv write to the terminal
         - pattern: ^os\.Exit$
           msg: only cmd/phpv decides the exit code
