@@ -266,12 +266,12 @@ func TestCommandIniEdit_ABrokenCopyIsALayerInvalidError(t *testing.T) {
 
 	got := runCommand(t, "en", s.WithEditor(waitingEditor(fake)), "ini", "edit")
 
-	if got.code != 1 || !strings.Contains(got.stderr, `cannot be used at "memory_limit": it is an array.`) {
+	if got.code != 1 || !strings.Contains(consoletest.Collapsed(got.stderr), `cannot be used at "memory_limit": it is an array.`) {
 		t.Errorf("phpv ini edit with a broken copy = exit %d, stderr %q, want exit 1 naming memory_limit", got.code, got.stderr)
 	}
 
 	kept := fake.Opened(t, 1)
-	if want := ". What you wrote is in " + kept; !strings.HasSuffix(strings.Join(strings.Fields(got.stderr), " "), want) {
+	if want := ". What you wrote is in " + kept; !strings.HasSuffix(consoletest.Collapsed(got.stderr), want) {
 		t.Errorf("phpv ini edit with a broken copy = stderr %q, want it to end in %q", got.stderr, want)
 	}
 
