@@ -20,6 +20,7 @@
 
 The executor reads these before the first task:
 
+- **The approved screens,** [`docs/specs/screens`](../specs/screens): `sync*.txt` and `error-sync.txt`. They are the contract of this part, line by line and tone by tone, as the skill `terminal-design` says. Each one belongs to the task that names it.
 - [terminal.md](../specs/terminal.md): "The look", "Questions", "phpv sync", "Testing" and "Acceptance tests". It is the contract of everything this part prints and asks.
 - [core-and-config.md](../specs/core-and-config.md): D16, D17, "phpv sync", "`phpv install`", "`phpv update`", "`phpv use`" and "Errors".
 - The skills `plan-execution`, `terminal-design`, `go-architecture`, `go-code-style`, `go-testing` and `git-workflow`.
@@ -27,12 +28,13 @@ The executor reads these before the first task:
 ## Global constraints
 
 - One commit per task, on one branch, in the order of the tasks. Each commit builds and passes its tests.
-- Every text is in English and in Spanish, in the translation files. The samples of the spec are the English text; the executor writes the Spanish one. The texts of `project` are in `project.toml`, and those of `picker` in `picker.toml`.
-- **The samples of the spec are exact** in their layout, their words and their order. Versions, sizes, times and names in them are examples.
+- Every text is in English and in Spanish, in the translation files. The Spanish text is the one of the approved screens, letter by letter, and the English one is the one of the samples of the spec, or its translation. The texts of `project` are in `project.toml`, and those of `picker` in `picker.toml`.
+- **The screens are exact** in their layout, their words, their order and their tones. Versions, counts and names in them are the data of the test that reproduces them.
+- **The box of task 3 was built before its screens were in the repository.** Where the two differ, in a tone, a column or the last drawing, the box is what changes.
+- `TestApprovedScreens` of `internal/conventions` names the screens that no test compares yet, so it is red until the last task.
 - **A project is not trusted.** Every name and every constraint that comes from its files reaches the terminal only in the characters that the spec allows.
 - The executor changes neither the READMEs, nor a spec, nor a skill.
 - **Golden files** follow the skill `go-testing`: one for each look, and one scene per command in Spanish and with color. Every other case of a "Tests" list is a row of a table.
-- **Tasks 1 to 3 do not need part 23** and can be built beside it. Task 4 starts when part 23 is in `main`: the branch brings it in first.
 
 ## Libraries before code
 
@@ -180,6 +182,8 @@ no-match internal/picker /lipgloss|bubbles\/v2/
 - **`phpini` stops importing `composer`.** The rule that turns a module of `php -m` into the name of its DLL, `ExtensionName`, moves to `phpexec`, which lists the modules, and `composer`, `phpini`, `doctor` and `project` use it from there. The rule `phpini-imports` of `.golangci.yml` denies `composer` from then on. The code and the texts of `phpv ext sync` leave `phpini`.
 - **CI** runs the fuzz test of the constraints, in the job `fuzz` of `ci.yml`, which is in `main` by then.
 
+**Screens:** `error-sync`, `sync-ready`, `sync-does-not-load` and `sync-plain`, each with its `consoletest.Screen` test, written before the code.
+
 **Tests:**
 
 - golden files of: everything active; two pending and one in PECL, in Spanish and with color too; a name that does not load; a project with no extension; `--dry-run`. In a table: nothing to turn on and one in PECL, and `--php 8.4`;
@@ -210,6 +214,7 @@ no-match internal/phpini /phpv\/internal\/composer"/
 absent internal/i18n/locales/en/phpini.toml "ext_sync_short"
 matches internal/phpexec /^func ExtensionName\(/
 matches .github/workflows/ci.yml /composer:Fuzz.*Constraint/
+matches internal/project /[sS]creen\(\w+, "sync-ready"/
 ```
 
 ### [ ] Task 5: the user chooses the extensions
@@ -223,6 +228,8 @@ matches .github/workflows/ci.yml /composer:Fuzz.*Constraint/
 - **`esc`** and no row marked end as that section says. `ctrl+c` ends with exit code 1, prints nothing more and writes nothing.
 - **The last block** counts the unmarked ones among what the project lacks.
 - The key `v` is not there yet.
+
+**Screens:** `sync`, `sync-unmarked`, `sync-applied` and `sync-left`, each with its `consoletest.Screen` test, written before the code: the box is open in the first two, and answered in the others. `sync` and `sync-unmarked` name the key `v`, so their tests are green when task 6 ends.
 
 **Tests:**
 
@@ -243,7 +250,8 @@ matches .github/workflows/ci.yml /composer:Fuzz.*Constraint/
 ```check
 matches internal/project /picker\./
 contains internal/i18n/locales/en/project.toml "Which extensions do I turn on?"
-contains internal/i18n/locales/en/project.toml "Nothing changed: no extension was turned on."
+contains internal/i18n/locales/es/project.toml "Sin cambios: no se activó ninguna extensión."
+matches internal/project /[sS]creen\(\w+, "sync-applied"/
 ```
 
 ### [ ] Task 6: the user chooses the PHP
@@ -257,6 +265,8 @@ contains internal/i18n/locales/en/project.toml "Nothing changed: no extension wa
 - **The change** runs the same use cases as `phpv use`, `phpv update <minor>` and `phpv install`, and prints the same steps and blocks, without the offer of Composer, the question to use it from now on and the document. The VC++ runtime works as in `phpv install`. `versions` exports what this needs, and no more.
 - **After it,** the extensions are those of the new PHP, as "After the change" says. A change that fails ends the command with its error, and the extensions are not touched.
 - **Without a user to ask,** with no index, and with no version that meets the project, as that section says, with the code `no_php_for_project` and its hint, which names the constraint.
+
+**Screens:** `sync-choose-php`, `sync-choose-php-refused` and `sync-php-chosen`, each with its `consoletest.Screen` test, written before the code. The last one starts at the header that follows the steps of the install.
 
 **Tests:**
 
@@ -285,6 +295,7 @@ tested internal/project/php.go
 contains internal/i18n/locales/en/project.toml "no_php_for_project"
 contains internal/i18n/locales/es/project.toml "no_php_for_project"
 matches internal/app /TestRealPHP_Sync/
+matches internal/project /[sS]creen\(\w+, "sync-php-chosen"/
 ```
 
 ## Debts

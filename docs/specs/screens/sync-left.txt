@@ -1,0 +1,19 @@
+> phpv sync   (escape)
+
+   SYNC   acme/tienda-api
+
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Extensiones que pide ................................ 24, y PHP ya integra 16
+
+   INFO   Sin cambios: no se activó ninguna extensión.
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS
+
+               ........................................................... SSSS
+             ....................................................        GGGGGG
+                       ................................ SS
+
+  iiiiii
