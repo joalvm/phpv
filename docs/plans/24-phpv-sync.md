@@ -22,7 +22,7 @@ The executor reads these before the first task:
 
 - [terminal.md](../specs/terminal.md): "The look", "Questions", "phpv sync", "Testing" and "Acceptance tests". It is the contract of everything this part prints and asks.
 - [core-and-config.md](../specs/core-and-config.md): D16, D17, "phpv sync", "`phpv install`", "`phpv update`", "`phpv use`" and "Errors".
-- The skills `plan-execution`, `go-architecture`, `go-code-style`, `go-testing` and `git-workflow`.
+- The skills `plan-execution`, `terminal-design`, `go-architecture`, `go-code-style`, `go-testing` and `git-workflow`.
 
 ## Global constraints
 
