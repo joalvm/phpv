@@ -29,6 +29,11 @@ const (
 	blockListing
 	blockLegend
 	blockFinding
+
+	// blockGap is not a block: it is the empty line that a box needed above
+	// it and that is still there once the box went away, so the block that
+	// follows needs none of its own.
+	blockGap
 )
 
 // joins reports whether a block of this kind goes on the block of prev with
@@ -43,7 +48,7 @@ func (k blockKind) joins(prev blockKind) bool {
 		return prev == blockBadge || prev == blockAside
 	case blockDetail, blockNext:
 		return prev == k
-	case blockNone, blockBadge, blockSection, blockTable, blockListing, blockLegend, blockFinding:
+	case blockNone, blockBadge, blockSection, blockTable, blockListing, blockLegend, blockFinding, blockGap:
 		return false
 	}
 
@@ -143,7 +148,7 @@ func (c *Console) emit(s *stream, kind blockKind, lines []string) error {
 
 	var out strings.Builder
 
-	if !kind.joins(s.last) {
+	if !kind.joins(s.last) && s.last != blockGap {
 		out.WriteByte('\n')
 	}
 

@@ -19,6 +19,12 @@ type terminal struct {
 	rows     [][]cell
 	row, col int
 	pen      pen
+
+	// raw is true while a box runs, from the moment that it hides the
+	// cursor until it shows it again. A terminal in raw mode takes a line
+	// feed as a move down and nothing else, where one that is not takes it
+	// with a carriage return.
+	raw bool
 }
 
 // pen is how the next character shows: the codes of its colors, and whether
@@ -59,9 +65,10 @@ func (t *terminal) write(text string) {
 		case '\r':
 			t.col = 0
 		case '\n':
-			t.row, t.col = t.row+1, 0
-			if t.row == len(t.rows) {
-				t.rows = append(t.rows, nil)
+			t.down(1)
+
+			if !t.raw {
+				t.col = 0
 			}
 		default:
 			for len(t.rows[t.row]) <= t.col {
@@ -74,23 +81,58 @@ func (t *terminal) write(text string) {
 	}
 }
 
+// down moves the cursor n rows down, to rows that the terminal adds when it
+// has not reached them yet.
+func (t *terminal) down(n int) {
+	t.row += n
+
+	for len(t.rows) <= t.row {
+		t.rows = append(t.rows, nil)
+	}
+}
+
 // control does what the sequence that ends in final asks: to change the pen,
-// to go up, or to erase from the cursor on. No other one reaches the terminal
-// from a command of phpv.
+// to move the cursor, to erase from the cursor on, in the screen or in the
+// line, or to enter and leave the raw mode of a box. Any other one is not
+// drawn by a command of phpv, and a sequence that starts with a private
+// marker, like ?25l, changes no pen.
 func (t *terminal) control(final byte, args string) {
 	switch final {
 	case 'm':
-		t.pen.change(strings.Split(args, ";"))
-	case 'A':
-		up, err := strconv.Atoi(args)
-		if err != nil {
-			up = 1
+		if !strings.ContainsAny(args[:min(1, len(args))], "<=>?") {
+			t.pen.change(strings.Split(args, ";"))
 		}
-
-		t.row = max(0, t.row-up)
+	case 'A', 'B', 'C', 'D':
+		t.move(final, args)
 	case 'J':
 		t.rows = t.rows[:t.row+1]
 		t.rows[t.row] = t.rows[t.row][:min(t.col, len(t.rows[t.row]))]
+	case 'K':
+		t.rows[t.row] = t.rows[t.row][:min(t.col, len(t.rows[t.row]))]
+	case 'l', 'h':
+		if args == "?25" {
+			t.raw = final == 'l'
+		}
+	}
+}
+
+// move moves the cursor as the sequence that ends in final, and has the
+// count in args, asks: up, down, forward or back.
+func (t *terminal) move(final byte, args string) {
+	count, err := strconv.Atoi(args)
+	if err != nil {
+		count = 1
+	}
+
+	switch final {
+	case 'A':
+		t.row = max(0, t.row-count)
+	case 'B':
+		t.down(count)
+	case 'C':
+		t.col += count
+	case 'D':
+		t.col = max(0, t.col-count)
 	}
 }
 

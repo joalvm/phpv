@@ -217,7 +217,7 @@ matches .github/workflows/ci.yml /composer:Fuzz.*Constraint/
 matches internal/project /[sS]creen\(\w+, "sync-ready"/
 ```
 
-### [ ] Task 5: the user chooses the extensions
+### [x] Task 5: the user chooses the extensions
 
 **Goal:** the user sees every extension that the project asks for, who asks for it, and turns on only the ones they want.
 

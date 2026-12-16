@@ -66,6 +66,11 @@ type Row struct {
 	// Marked makes a free row start marked. A row that is not free never
 	// starts marked.
 	Marked bool
+
+	// Unmarked is the last cell of the row while the user has not marked
+	// it, like "stays as it is" in place of "turns on". Without a text,
+	// the row keeps its last cell.
+	Unmarked console.Cell
 }
 
 // State is what the texts that follow the box ask for: the row of the

@@ -4,7 +4,7 @@
 
 # Each hint is the name of a key and what it does, in the line below the
 # box. The names of the keys that are symbols or letters stay as they are.
-hint_move = "↑↓ mover"
-hint_mark = "espacio marcar"
-hint_all = "a todos"
+hint_move = "↑↓ mueve"
+hint_mark = "espacio marca"
+hint_all = "a todas"
 hint_leave = "esc salir"

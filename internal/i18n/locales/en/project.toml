@@ -46,6 +46,14 @@ turning_on_many = "Turning on %d extensions in the global configuration."
 turning_on_version_one = "Turning on %d extension only in the configuration of PHP %s."
 turning_on_version_many = "Turning on %d extensions only in the configuration of PHP %s."
 
+# The INFO that opens what phpv turns on after the user chose it in the box of
+# extensions, which says how many in its bottom line: so it says no count.
+# %s is the minor version, like 8.5.
+turning_on_chosen = "Turning on in the global configuration."
+turning_on_chosen_version = "Turning on only in the configuration of PHP %s."
+# The INFO of a box that ended with nothing marked, or with esc.
+no_changes = "No changes: no extension was turned on."
+
 # The line of a php.ini that phpv regenerated, as the leader that says that
 # PHP starts with it. With more than one version each names its own, with %s
 # as the minor version, like 8.4.
@@ -108,3 +116,27 @@ row = "%s %s"
 # The INFO that ends a dry run. %s is what phpv would turn on, like gd, intl.
 nothing_changed = "Nothing changed."
 nothing_changed_turns_on = "Nothing changed. phpv sync turns on %s."
+
+# The box of extensions. box_question is its top line. In box_marked, %d is how
+# many rows the user marked, in its bottom line; in box_enter, how many Enter
+# turns on, in the hint of the keys. apply_stays is what a pending row says
+# once the user unmarked it, in place of apply_turns_on.
+box_question = "Which extensions do I turn on?"
+box_marked_one = "%d marked"
+box_marked_many = "%d marked"
+box_enter = "enter turn on %d"
+apply_stays = "stays as it is"
+# The faint line below the box names who asks for the extension of the cursor.
+# In the first two, the first %s is the extension and the second who asks, like
+# phpoffice/phpspreadsheet and intervention/image, or your composer.json. In
+# detail_off, which an extension that a version layer turns off has instead,
+# the first %s is the extension, the second again, and the third the minor
+# version, like 8.5.
+detail_one = "%s: %s asks for it"
+detail_many = "%s: %s ask for it"
+detail_off = "%s: run phpv ext reset %s --php %s to follow the global layer"
+asker_project = "your composer.json"
+# The word that joins the last two who ask. and_before_i takes its place before
+# a name that starts with the sound of i, which Spanish writes with an e.
+list_and = "and"
+list_and_before_i = "and"

@@ -165,3 +165,15 @@ func TestKeyboard_ShowsWhatTheUserTypes(t *testing.T) {
 		t.Errorf("Keyboard(sí) read %q, %v and showed %q, want sí and a line break in both", read, err, screen.String())
 	}
 }
+
+func TestShown_FollowsABoxThatMovesTheCursorInsteadOfDrawingAgain(t *testing.T) {
+	t.Parallel()
+
+	// A box hides the cursor while it runs, and then a line feed only goes
+	// down, so the cursor moves where the next text goes.
+	output := "one\n\x1b[?25lab\r\ncd\x1b[1A\x1b[3DXY\n\x1b[2CZ\x1b[?25h\nend and more\x1b[8D\x1b[K\n"
+
+	if got, want := consoletest.Shown(output), "one\nXY\ncd  Z\nend\n"; got != want {
+		t.Errorf("Shown(%q) = %q, want %q", output, got, want)
+	}
+}

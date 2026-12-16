@@ -77,14 +77,16 @@ func TestRender_PaintsEachPartInItsTone(t *testing.T) {
 		{"the frame is cyan", got[0], "\x1b[36m┌\x1b[0m"},
 		{"the cursor is cyan", got[2], "\x1b[36m›\x1b[0m"},
 		{"a plain cell on the row of the cursor is bold", got[2], "\x1b[1mgd\x1b[0m"},
-		{"a plain cell on another row is plain", got[3], "■ intl  "},
+		{"a plain cell on another row is plain", got[3], "\x1b[0m intl  "},
+		{"a mark is cyan", got[3], "\x1b[36m■\x1b[0m"},
 		{"a cell with a tone keeps it", got[3], "\x1b[32mturns on\x1b[0m"},
 		{"the header has the tone it came with", got[1], "\x1b[90mextension\x1b[0m"},
 		{"a row that is already there has a green mark", got[4], "\x1b[32m●\x1b[0m"},
 		{"a row with a warning has a yellow mark", got[5], "\x1b[33m!\x1b[0m"},
 		{"the detail is faint", got[7], "\x1b[90m  gd: asked"},
-		{"the keys are faint", got[9], "\x1b[90m  ↑↓ move"},
+		{"a key is strong and what it does is faint", got[9], "\x1b[1m↑↓\x1b[0m \x1b[90mmove\x1b[0m"},
 		{"the bottom line is cyan", got[6], "\x1b[36m└"},
+		{"the count of the bottom line is faint", got[6], "\x1b[90m2 marked\x1b[0m"},
 	}
 
 	for _, tc := range tests {

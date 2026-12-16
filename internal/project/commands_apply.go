@@ -19,13 +19,13 @@ type document struct {
 	phpini.SyncResult
 }
 
-// apply turns on the extensions that the project asks for and prints what it
-// did, and ends the command as the result says.
-func (c commands) apply(ctx context.Context, s *Service, report Report, opts options) error {
-	request := phpini.SyncRequest{Version: opts.version, Names: allNames(report.Extensions), DryRun: true, Force: opts.force}
+// apply turns on the extensions of chosen and prints what it did, and ends
+// the command as the result says.
+func (c commands) apply(ctx context.Context, s *Service, report Report, opts options, chosen plan) error {
+	request := phpini.SyncRequest{Version: opts.version, Names: chosen.names, DryRun: true, Force: opts.force}
 
 	if !opts.dryRun {
-		if err := c.announce(ctx, s, request, opts.version); err != nil {
+		if err := c.announce(ctx, s, request, chosen); err != nil {
 			return err
 		}
 	}
@@ -100,10 +100,21 @@ func pendingNames(extensions []Extension) []string {
 	return names
 }
 
-// announce prints the INFO that opens the work when there is some: how many
-// extensions phpv turns on, which a dry run of request says, in the global
-// configuration, or in that of the version that --php names.
-func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncRequest, version string) error {
+// announce prints the INFO that opens the work when there is some: in the
+// global configuration, or in that of the version that request names, and,
+// when the user did not choose in the box, how many extensions phpv turns on,
+// which a dry run of request says.
+func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncRequest, chosen plan) error {
+	version := request.Version
+
+	if chosen.asked && version == "" {
+		return c.out.Info("project.turning_on_chosen")
+	}
+
+	if chosen.asked {
+		return c.out.Info("project.turning_on_chosen_version", version)
+	}
+
 	preview, err := s.ini.SyncExtensions(ctx, request)
 	if err != nil {
 		return err

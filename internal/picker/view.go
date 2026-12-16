@@ -1,6 +1,7 @@
 package picker
 
 import (
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -64,7 +65,7 @@ func (m *model) running() []string {
 	}
 
 	return append(lines, m.bottomLine(ink),
-		ink.faint(m.indented(m.opts.Rows[m.cursor].Detail)), "", ink.faint(m.indented(m.keys())))
+		ink.faint(m.indented(m.opts.Rows[m.cursor].Detail)), "", m.keysLine(ink))
 }
 
 // answered returns the lines of a box that ended with a choice: the question
@@ -135,7 +136,7 @@ func (m *model) bottomLine(ink painter) string {
 
 	dashes := strings.Repeat("─", width-7-console.Width(text))
 
-	return " " + ink.line("└"+dashes) + " " + text + " " + ink.line("──┘")
+	return " " + ink.line("└"+dashes) + " " + ink.faint(text) + " " + ink.line("──┘")
 }
 
 // headerLine returns the row of titles.
@@ -150,7 +151,22 @@ func (m *model) rowLine(ink painter, grid layout, i int) string {
 		cursor, paint = ink.accent("›"), ink.strong
 	}
 
-	return frame(ink, cursor+" "+m.glyph(ink, i)+" ", grid.line(m.opts.Rows[i].Cells, paint))
+	return frame(ink, cursor+" "+m.glyph(ink, i)+" ", grid.line(m.cells(i), paint))
+}
+
+// cells returns the cells of row i as they show now: the row with its last
+// cell changed to the one for a row that is not marked, while the user has
+// not marked it.
+func (m *model) cells(i int) []console.Cell {
+	row := m.opts.Rows[i]
+	if row.Unmarked.Text == "" || m.marked[i] || row.Mark != MarkFree || len(row.Cells) == 0 {
+		return row.Cells
+	}
+
+	cells := slices.Clone(row.Cells)
+	cells[len(cells)-1] = row.Unmarked
+
+	return cells
 }
 
 // frame returns a line between the vertical lines of the box: what goes
@@ -171,12 +187,12 @@ func (m *model) glyph(ink painter, i int) string {
 
 	switch {
 	case m.choice == choiceOne:
-		return "○"
+		return ink.faint("○")
 	case m.marked[i]:
-		return "■"
+		return ink.accent("■")
 	}
 
-	return "□"
+	return ink.faint("□")
 }
 
 // indented returns text two columns from the left and cut to the box, or
@@ -189,8 +205,9 @@ func (m *model) indented(text string) string {
 	return "  " + fit(text, m.frameWidth()-2)
 }
 
-// keys returns the line that names the keys that work in this box.
-func (m *model) keys() string {
+// keysLine returns the line that names the keys that work in this box: each
+// hint is a key, in strong tone, and what it does, faint.
+func (m *model) keysLine(ink painter) string {
 	state := m.state()
 	words := m.opts.Translator
 
@@ -207,7 +224,33 @@ func (m *model) keys() string {
 		hints = append(hints, m.opts.ExtraHint)
 	}
 
-	return strings.Join(append(hints, words.Text("picker.hint_leave")), "  ")
+	hints = append(hints, words.Text("picker.hint_leave"))
+
+	line := "  "
+	room := m.frameWidth() - console.Width(line)
+
+	for i, hint := range hints {
+		gap := "  "
+		if i == 0 {
+			gap = ""
+		}
+
+		// The text is cut before it is painted, so no color is left open.
+		shown := fit(gap+hint, room)
+		piece := strings.TrimLeft(shown, " ")
+		name, what, _ := strings.Cut(piece, " ")
+
+		line += strings.TrimSuffix(shown, piece) + ink.tone(console.ToneStrong, name)
+		if what != "" {
+			line += " " + ink.faint(what)
+		}
+
+		if room -= console.Width(shown); shown != gap+hint {
+			break
+		}
+	}
+
+	return line
 }
 
 // painter paints the parts of a box when color is on, and leaves the text as

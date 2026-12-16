@@ -1,0 +1,17 @@
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.3
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ........................ 7, and PHP already includes 2
+
+ ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
+ │     extension     asked for by                     global   on apply       │
+ │ › ■ gd            composer.json, +2                off      turns on       │
+ │   ■ intl          composer.json                    off      turns on       │
+ │   ● fileinfo      composer.json, +2                on       already active │
+ │   ! curl          composer.json                    on       off in 8.5     │
+ │   ! redis         composer.json                    missing  is in PECL     │
+ └──────────────────────────────────────────────────────────────── 2 marked ──┘
+  gd: your composer.json, intervention/image and more ask for it
+
+  ↑↓ move  space mark  a all  enter turn on 2  esc leave

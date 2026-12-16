@@ -62,6 +62,12 @@ func naturalWidths(header []console.Cell, rows []Row, minimums []int) []int {
 
 	for _, row := range rows {
 		grow(row.Cells)
+
+		// The last column holds the cell of a row that is not marked too,
+		// so marking a row never moves a column.
+		if row.Unmarked.Text != "" && len(row.Cells) > 0 {
+			grow(append(make([]console.Cell, len(row.Cells)-1), row.Unmarked))
+		}
 	}
 
 	for i := range min(len(widths), len(minimums)) {

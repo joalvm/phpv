@@ -1,10 +1,10 @@
  [36m┌[0m Which extensions do I t… [36m─┐[0m
  [36m│[0m     ext…  ask…  glo…  on… [36m│[0m
- [36m│[0m [36m›[0m ■ [1mext…[0m  [1mcom…[0m  [1moff[0m   [1mtu…[0m [36m│[0m
- [36m│[0m   ■ ext…  com…  off   tu… [36m│[0m
+ [36m│[0m [36m›[0m [36m■[0m [1mext…[0m  [1mcom…[0m  [1moff[0m   [1mtu…[0m [36m│[0m
+ [36m│[0m   [36m■[0m ext…  com…  off   tu… [36m│[0m
  [36m│[0m   [32m●[0m ext…  com…  on    ac… [36m│[0m
- [36m│[0m   ■ ext…  com…  off   tu… [36m│[0m
- [36m└───────────────[0m 3 marked [36m──┘[0m
+ [36m│[0m   [36m■[0m ext…  com…  off   tu… [36m│[0m
+ [36m└───────────────[0m [90m3 marked[0m [36m──┘[0m
 [90m  ext_01: asked for by compos…[0m
 
-[90m  ↑↓ move  space mark  a all …[0m
+  [1m↑↓[0m [90mmove[0m  [1mspace[0m [90mmark[0m  [1ma[0m [90mall[0m [1m…[0m

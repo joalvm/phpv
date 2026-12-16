@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"flag"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -227,10 +228,24 @@ func errorTable() console.Table {
 	return slices.Concat(versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
 }
 
-// run runs phpv with args in the working folder dir, on the machine, as app
-// does: under the phpv root command, with the console in the mode that --json
-// chooses, stdin no terminal, and every error reported through the tables.
+// run runs phpv with args in the working folder dir, on the machine, with the
+// console in the mode that --json and --yes choose, stdin no terminal, and
+// every error reported through the tables.
 func (m machine) run(t *testing.T, l consoletest.Look, dir string, args ...string) result {
+	t.Helper()
+
+	var stdout, stderr bytes.Buffer
+
+	out, translator := newConsole(t, l, console.Options{Stdout: &stdout, Stderr: &stderr, Stdin: strings.NewReader("")}, args)
+	code := m.execute(translator, out, dir, args)
+
+	return result{stdout: stdout.String(), stderr: stderr.String(), code: code}
+}
+
+// newConsole returns the console that phpv has in the look l, and its
+// translator: opts with the color of l, the language of l, and the modes
+// that --json and --yes of args choose.
+func newConsole(t *testing.T, l consoletest.Look, opts console.Options, args []string) (*console.Console, *i18n.Translator) {
 	t.Helper()
 
 	translator, err := i18n.New(l.Lang)
@@ -238,18 +253,17 @@ func (m machine) run(t *testing.T, l consoletest.Look, dir string, args ...strin
 		t.Fatal(err)
 	}
 
-	var stdout, stderr bytes.Buffer
+	opts.Translator = translator
+	opts.JSON = slices.Contains(args, "--json")
+	opts.Yes = slices.Contains(args, "--yes")
+	opts.Color, opts.StderrColor = l.Color, l.Color
 
-	out := console.New(console.Options{
-		Stdout:      &stdout,
-		Stderr:      &stderr,
-		Stdin:       strings.NewReader(""),
-		Translator:  translator,
-		JSON:        slices.Contains(args, "--json"),
-		Color:       l.Color,
-		StderrColor: l.Color,
-	})
+	return console.New(opts), translator
+}
 
+// execute runs phpv with args in the working folder dir, on the machine, as
+// app does: under the phpv root command, and returns its exit code.
+func (m machine) execute(translator *i18n.Translator, out *console.Console, dir string, args []string) int {
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
 	root.PersistentFlags().Bool("yes", false, "")
@@ -265,12 +279,10 @@ func (m machine) run(t *testing.T, l consoletest.Look, dir string, args ...strin
 	root.AddCommand(ext)
 
 	root.SetArgs(args)
-	root.SetOut(&stdout)
-	root.SetErr(&stderr)
+	root.SetOut(io.Discard)
+	root.SetErr(io.Discard)
 
-	code := out.Report(root.Execute(), errorTable())
-
-	return result{stdout: stdout.String(), stderr: stderr.String(), code: code}
+	return out.Report(root.Execute(), errorTable())
 }
 
 // spanish is the look of the approved screens: Spanish, with color.

@@ -148,5 +148,10 @@ func (c commands) run(cmd *cobra.Command) error {
 		return err
 	}
 
-	return c.apply(cmd.Context(), s, report, opts)
+	chosen, proceed, err := c.choose(cmd.Context(), report, opts)
+	if err != nil || !proceed {
+		return err
+	}
+
+	return c.apply(cmd.Context(), s, report, opts, chosen)
 }

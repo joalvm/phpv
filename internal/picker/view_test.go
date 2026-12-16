@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 )
 
@@ -158,7 +159,7 @@ func TestRender_SaysTheKeysInTheLanguageOfTheUser(t *testing.T) {
 
 	lines := shown(newModel(opts, choiceSeveral))
 
-	want := "  ↑↓ mover  espacio marcar  a todos  enter turn on 2  v change PHP  esc salir"
+	want := "  ↑↓ mueve  espacio marca  a todas  enter turn on 2  v change PHP  esc salir"
 	if got := lines[len(lines)-1]; got != want {
 		t.Errorf("the keys line in Spanish is %q, want %q", got, want)
 	}
@@ -206,6 +207,44 @@ func TestRender_TheLineBelowTheBoxIsTheDetailOfTheRowOfTheCursor(t *testing.T) {
 
 		if got := shown(m)[7]; got != tc.want {
 			t.Errorf("after %v the detail line is %q, want %q", tc.keys, got, tc.want)
+		}
+	}
+}
+
+func TestRender_AnUnmarkedRowShowsItsOwnLastCell(t *testing.T) {
+	t.Parallel()
+
+	opts := extensionsBox(t)
+	opts.Rows[0].Unmarked = console.Cell{Text: "stays as it is"}
+	opts.Rows[2].Unmarked = console.Cell{Text: "never shown: a row that is there is not free"}
+
+	m := resized(opts, choiceSeveral, 79, 24)
+	marked := shown(m)
+
+	tests := []struct {
+		keys     []string
+		wantLast string
+	}{
+		{keys: nil, wantLast: "turns on"},
+		{keys: []string{"space"}, wantLast: "stays as it is"},
+		{keys: []string{"space"}, wantLast: "turns on"},
+		{keys: []string{"a", "a"}, wantLast: "turns on"},
+	}
+
+	for _, tc := range tests {
+		play(m, tc.keys...)
+
+		got := shown(m)
+		if !strings.Contains(got[2], tc.wantLast) {
+			t.Errorf("after %v the row of gd is %q, want its last cell to be %q", tc.keys, got[2], tc.wantLast)
+		}
+
+		if len(got) != len(marked) || console.Width(got[2]) != console.Width(marked[2]) {
+			t.Errorf("after %v the row of gd is %d columns wide, want the %d of the marked row", tc.keys, console.Width(got[2]), console.Width(marked[2]))
+		}
+
+		if got[4] != marked[4] {
+			t.Errorf("after %v the row that is already there is %q, want it as it was: %q", tc.keys, got[4], marked[4])
 		}
 	}
 }
