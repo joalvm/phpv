@@ -248,6 +248,26 @@ func TestPHP_ReportGivesTheSyntaxErrorOfThePhpIni(t *testing.T) {
 	}
 }
 
+// TestPHP_ReportReadsAPHPWhosePhpIniDisablesTheFunctionsItCalls writes the
+// list of a hardened php.ini. PHP 8 has no such function at all then, so a
+// call ends PHP with 255, and the doctor would say that a PHP that works does
+// not start.
+func TestPHP_ReportReadsAPHPWhosePhpIniDisablesTheFunctionsItCalls(t *testing.T) {
+	t.Parallel()
+
+	php, dir := placeFake(t)
+	ini := writeFile(t, dir, "php.ini", "disable_functions = exec,getenv,php_ini_loaded_file,php_ini_scanned_files")
+
+	got, err := php.Report(t.Context())
+	if err != nil {
+		t.Fatalf("Report of a PHP whose php.ini disables getenv: %v", err)
+	}
+
+	if got.Ini.File != ini {
+		t.Errorf("Report of a PHP whose php.ini disables getenv names %q, want %q", got.Ini.File, ini)
+	}
+}
+
 func TestPHP_ReportStartsPHPOnceAsAShellDoes(t *testing.T) {
 	t.Parallel()
 

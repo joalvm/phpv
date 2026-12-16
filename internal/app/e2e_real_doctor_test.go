@@ -132,13 +132,15 @@ func assertDoctorFindsAPhpCliIni(t *testing.T, phpv func(args ...string) run, di
 
 // assertDoctorFindsAHandEdit edits the php.ini at ini by hand, with PHP
 // reading it again, and fails the test unless phpv doctor reports the edit
-// and still finds that PHP reads the php.ini of phpv.
+// and still finds that PHP reads the php.ini of phpv. The edit takes away
+// the functions that tell the doctor what PHP reads, as a hardened php.ini
+// may.
 func assertDoctorFindsAHandEdit(t *testing.T, phpv func(args ...string) run, ini string) {
 	t.Helper()
 
 	t.Setenv("PHPRC", "")
 
-	if err := os.WriteFile(ini, []byte(readText(t, ini)+"memory_limit = 333M\n"), 0o600); err != nil {
+	if err := os.WriteFile(ini, []byte(readText(t, ini)+"memory_limit = 333M\ndisable_functions = getenv,php_ini_loaded_file\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

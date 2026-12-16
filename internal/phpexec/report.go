@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-
-	"github.com/joalvm/phpv/internal/platform"
 )
 
 // reportCode is the code that one start of PHP runs to say what it read. It
@@ -63,14 +61,13 @@ type Report struct {
 
 // Report starts PHP once, as a shell starts it: no -n and no -c, and phpv's
 // environment unchanged, PHPRC and PHP_INI_SCAN_DIR included, so it reports
-// what PHP reads and loads for a user, not for phpv. The four -d flags of
-// CheckStartup make PHP print its startup lines, and change no file that it
-// reads and no module that it loads. A PHP that starts and prints startup
-// lines is a Report with them in Problems, not an error. A PHP that exits
-// with a code other than 0 is a *StartupError, with what it printed.
-//
-// PHP prints the files in the ANSI code page of Windows, and an environment
-// variable in UTF-8: each line comes back as UTF-8.
+// what PHP reads and loads for a user, not for phpv. The flags of
+// CheckStartup make PHP print its startup lines, and an empty
+// disable_functions keeps the functions that reportCode calls, which a
+// hardened php.ini may take away: none changes a file that PHP reads or a
+// module that it loads. A PHP that starts and prints startup lines is a
+// Report with them in Problems, not an error. A PHP that exits with a code
+// other than 0 is a *StartupError, with what it printed.
 func (p PHP) Report(ctx context.Context) (Report, error) {
 	out, err := p.shell(ctx, reportArgs()...)
 	if err != nil {
@@ -78,8 +75,7 @@ func (p PHP) Report(ctx context.Context) (Report, error) {
 	}
 
 	if out.code != 0 {
-		stdout, stderr := platform.FromANSI(out.stdout), platform.FromANSI(out.stderr)
-		lines := append(nonBlankLines(stdout), nonBlankLines(stderr)...)
+		lines := append(nonBlankLines(out.stdout), nonBlankLines(out.stderr)...)
 
 		return Report{}, &StartupError{Exe: p.exe, Shell: true, Lines: lines, ExitCode: out.code}
 	}
@@ -94,10 +90,7 @@ func (p PHP) Report(ctx context.Context) (Report, error) {
 
 // reportArgs returns the command line of the start of Report.
 func reportArgs() []string {
-	return []string{
-		"-d", "display_startup_errors=1", "-d", "display_errors=stderr",
-		"-d", "error_reporting=-1", "-d", "log_errors=0", "-r", reportCode,
-	}
+	return append(startupFlags(), "-d", "disable_functions=", "-r", reportCode)
 }
 
 // parseReport reads what reportCode printed on stdout, and the startup lines
@@ -111,7 +104,7 @@ func parseReport(stdout, stderr string) (Report, error) {
 		other  []string
 	)
 
-	for _, line := range decodedLines(stdout) {
+	for _, line := range nonBlankLines(stdout) {
 		label, value, ok := dataLine(line)
 		if !ok {
 			other = append(other, line)
@@ -137,7 +130,7 @@ func parseReport(stdout, stderr string) (Report, error) {
 
 	slices.Sort(report.Modules)
 	report.Modules = slices.Compact(report.Modules)
-	report.Problems = problemLines(append(other, decodedLines(stderr)...))
+	report.Problems = problemLines(append(other, nonBlankLines(stderr)...))
 
 	return report, nil
 }
@@ -154,26 +147,12 @@ func dataLine(line string) (label, value string, ok bool) {
 	return "", "", false
 }
 
-// decodedLines returns the lines of text, each without its line end and as
-// UTF-8. It decodes line by line, since a start prints a file in the ANSI
-// code page and an environment variable in UTF-8.
-func decodedLines(text string) []string {
-	var lines []string
-
-	for line := range strings.Lines(text) {
-		lines = append(lines, platform.FromANSI(strings.TrimRight(line, "\r\n")))
-	}
-
-	return lines
-}
-
-// problemLines returns the lines that name a startup problem, without their
-// surrounding spaces.
+// problemLines returns the lines that name a startup problem.
 func problemLines(lines []string) []string {
 	var problems []string
 
 	for _, line := range lines {
-		if line = strings.TrimSpace(line); startupProblem(line) {
+		if startupProblem(line) {
 			problems = append(problems, line)
 		}
 	}

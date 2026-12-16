@@ -600,13 +600,13 @@ func TestDoctor_ChangesNothing(t *testing.T) {
 	}
 
 	// PHP starts once for each run of the doctor, with no -n and no -c, and
-	// only the four flags that make it print its startup lines: it reports
-	// the files it reads and the modules it loads, writes nothing, and
-	// checks nothing else.
-	const start = "-d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "
+	// only the flags that make it print its startup lines and keep the
+	// functions of the report: it reports the files it reads and the modules
+	// it loads, writes nothing, and checks nothing else.
+	const start = "-d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -d disable_functions= -r "
 
 	if got := runs(); len(got) != 2 || !strings.HasPrefix(got[0], start) || !strings.HasPrefix(got[1], start) {
-		t.Errorf("the runs of PHP by phpv doctor, twice = %q, want one start each, with only the flags that print its startup lines", got)
+		t.Errorf("the runs of PHP by phpv doctor, twice = %q, want one start each, with only the flags %q", got, start)
 	}
 
 	if diff := cmp.Diff(beforeKey, key.Snapshot()); diff != "" || broadcasts.Load() != 0 {

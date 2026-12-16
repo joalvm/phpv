@@ -135,6 +135,33 @@ func TestRun_RelativeExtensionDirIsBesidePHP(t *testing.T) {
 	}
 }
 
+func TestRun_AFunctionThatTheIniDisablesEndsPHPWhenTheCodeCallsIt(t *testing.T) {
+	t.Parallel()
+
+	ini := writeIni(t, "disable_functions = exec, getcwd")
+
+	tests := []struct {
+		name string
+		args []string
+		code int
+	}{
+		{name: "the_code_calls_it", args: []string{"-c", ini, "-r", cwdCode}, code: 255},
+		{name: "the_code_does_not_call_it", args: []string{"-c", ini, "-r", "echo 1;"}},
+		{name: "a_flag_empties_the_list", args: []string{"-c", ini, "-d", "disable_functions=", "-r", cwdCode}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, stderr, code := php(t, "", tc.args...)
+			if code != tc.code || strings.Contains(stderr, "Call to undefined function getcwd()") != (tc.code != 0) {
+				t.Errorf("php %q = exit %d, stderr %q, want exit %d, with PHP's fatal error only for 255", tc.args, code, stderr, tc.code)
+			}
+		})
+	}
+}
+
 func TestRun_StartupWarningsComeBeforeTheModules(t *testing.T) {
 	t.Parallel()
 

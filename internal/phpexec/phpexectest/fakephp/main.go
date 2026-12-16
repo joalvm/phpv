@@ -164,6 +164,12 @@ func answer(inv invocation, proc process, out, errs *strings.Builder) int {
 	started := cfg.startup(proc.dir)
 	report(started.messages, cfg, out, errs)
 
+	if name := cfg.disabledCall(inv.code); name != "" {
+		fmt.Fprintf(errs, "Fatal error: Uncaught Error: Call to undefined function %s() in Command line code:1\n", name)
+
+		return 255
+	}
+
 	switch {
 	case inv.modules:
 		printModules(out, started)

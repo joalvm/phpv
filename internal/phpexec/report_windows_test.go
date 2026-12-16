@@ -19,6 +19,31 @@ const vcRuntimeMissing = 3221225781
 // and the Americas, the one whose bytes the test below writes.
 const codePageWesternEurope = 1252
 
+// TestNonBlankLines_ReadsEachPartOfALineInItsOwnEncoding writes the line that
+// PHP 8.5.13 printed on a Windows in Spanish, on 2026-12-15, for a DLL in a
+// folder with an ñ: the path comes in the ANSI code page, and the message of
+// Windows between parentheses comes in UTF-8. One decode of the whole line
+// would garble the one or the other.
+func TestNonBlankLines_ReadsEachPartOfALineInItsOwnEncoding(t *testing.T) {
+	t.Parallel()
+
+	if windows.GetACP() != codePageWesternEurope {
+		t.Skipf("the ANSI code page of this machine is %d, and this test writes bytes of %d", windows.GetACP(), codePageWesternEurope)
+	}
+
+	printed := "\r\nWarning: PHP Startup: Unable to load dynamic library 'php_bad.dll' (tried: " +
+		"C:\\phpv \xf1and\xfa (x86)\\ext\\php_bad.dll (%1 no es una aplicaci\xc3\xb3n Win32 v\xc3\xa1lida), " +
+		"C:\\phpv \xf1and\xfa (x86)\\ext\\php_php_bad.dll.dll (No se puede encontrar el m\xc3\xb3dulo especificado)) in Unknown on line 0\r\n"
+
+	want := []string{"Warning: PHP Startup: Unable to load dynamic library 'php_bad.dll' (tried: " +
+		`C:\phpv ñandú (x86)\ext\php_bad.dll (%1 no es una aplicación Win32 válida), ` +
+		`C:\phpv ñandú (x86)\ext\php_php_bad.dll.dll (No se puede encontrar el módulo especificado)) in Unknown on line 0`}
+
+	if diff := cmp.Diff(want, nonBlankLines(printed)); diff != "" {
+		t.Errorf("nonBlankLines of a line in two encodings (-want +got):\n%s", diff)
+	}
+}
+
 func TestPHP_ReportKeepsTheWholeExitCodeOfAPHPThatWindowsCouldNotStart(t *testing.T) {
 	t.Parallel()
 

@@ -159,6 +159,19 @@ func (c config) value(name string) string {
 	return value
 }
 
+// disabledCall returns the first function of disable_functions that code
+// calls, or "" when it calls none: PHP 8 drops such a function, so the call
+// is a fatal error.
+func (c config) disabledCall(code string) string {
+	for name := range strings.SplitSeq(c.value("disable_functions"), ",") {
+		if name = strings.TrimSpace(name); name != "" && strings.Contains(code, name+"(") {
+			return name
+		}
+	}
+
+	return ""
+}
+
 // report prints each startup error where PHP sends it while it starts,
 // as php_error_cb in main/main.c does: a log line on stderr when
 // log_errors is on or display_startup_errors is off, then, when
