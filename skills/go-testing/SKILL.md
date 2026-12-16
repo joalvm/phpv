@@ -76,6 +76,8 @@ The suite runs on every change, so its time is paid many times a day.
 
 A test of Windows behavior, like junctions or the registry, sits in a `_windows_test.go` file. CI runs the whole suite on Windows, and the portable packages on Linux and macOS too.
 
+Most screens are tested over memory, as the skill `terminal-design` says. What only a real console proves, like a box that reads its keys or a window that changes size, runs the phpv binary in `platformtest.StartInConsole`, in `cmd/phpv`: one test for each program that opens there, not one for each case.
+
 ## Coverage
 
 CI fails when coverage drops under 85 % in any feature package, in `phpbuild` or in `platform`. Coverage shows what no test runs; it never proves a test attacks anything. A line covered only by a happy path still needs its attack.
