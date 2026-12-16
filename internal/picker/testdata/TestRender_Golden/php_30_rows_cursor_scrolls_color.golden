@@ -10,8 +10,8 @@
  [36m│[0m   [90m○[0m PHP 8.18    8.18.22                             installed              [36m│[0m
  [36m│[0m   [90m○[0m PHP 8.17    8.17.23                             installed              [36m│[0m
  [36m│[0m   [90m○[0m PHP 8.16    8.16.24                             installed              [36m│[0m
- [36m│[0m [36m›[0m [90m○[0m [1mPHP 8.15[0m    [1m8.15.25[0m                             [1minstalled[0m              [36m│[0m
+ [36m│[0m [36m›[0m [90m○[0m [1mPHP 8.15[0m    8.15.25                             installed              [36m│[0m
  [36m└────────────────────────────────────────────────────[0m [90m4 versions meet ^8.3[0m [36m──┘[0m
 
 
-  [1m↑↓[0m [90mmove[0m  [1menter[0m [90muse it[0m  [1mesc[0m [90mleave[0m
+  [1m↑↓[0m [90mmove[0m   [1menter[0m [90muse it[0m   [1mesc[0m [90mleave[0m

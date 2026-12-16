@@ -1,6 +1,7 @@
 package picker
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -146,12 +147,25 @@ func (m *model) headerLine(ink painter, grid layout) string {
 
 // rowLine returns row i, with the cursor and the mark in front of its cells.
 func (m *model) rowLine(ink painter, grid layout, i int) string {
-	cursor, paint := " ", ink.cell
+	cursor, cells := " ", m.cells(i)
 	if i == m.cursor {
-		cursor, paint = ink.accent("›"), ink.strong
+		cursor, cells = ink.accent("›"), strongFirst(cells)
 	}
 
-	return frame(ink, cursor+" "+m.glyph(ink, i)+" ", grid.line(m.cells(i), paint))
+	return frame(ink, cursor+" "+m.glyph(ink, i)+" ", grid.line(cells, ink.cell))
+}
+
+// strongFirst returns cells with the first one in bold, when it has no tone of
+// its own: the name of the row of the cursor.
+func strongFirst(cells []console.Cell) []console.Cell {
+	if len(cells) == 0 || cells[0].Tone != console.TonePlain {
+		return cells
+	}
+
+	bold := slices.Clone(cells)
+	bold[0].Tone = console.ToneStrong
+
+	return bold
 }
 
 // cells returns the cells of row i as they show now: the row with its last
@@ -206,10 +220,17 @@ func (m *model) indented(text string) string {
 }
 
 // keysLine returns the line that names the keys that work in this box: each
-// hint is a key, in strong tone, and what it does, faint.
+// hint is a key, in strong tone, and what it does, faint. The hints of a box
+// that chooses one row are three columns apart, and those of one that chooses
+// several, two.
 func (m *model) keysLine(ink painter) string {
 	state := m.state()
 	words := m.opts.Translator
+	apart := "  "
+
+	if m.choice == choiceOne {
+		apart = "   "
+	}
 
 	hints := []string{words.Text("picker.hint_move")}
 	if m.choice == choiceSeveral {
@@ -224,13 +245,13 @@ func (m *model) keysLine(ink painter) string {
 		hints = append(hints, m.opts.ExtraHint)
 	}
 
-	hints = append(hints, words.Text("picker.hint_leave"))
+	hints = append(hints, cmp.Or(m.opts.Leave, words.Text("picker.hint_leave")))
 
 	line := "  "
 	room := m.frameWidth() - console.Width(line)
 
 	for i, hint := range hints {
-		gap := "  "
+		gap := apart
 		if i == 0 {
 			gap = ""
 		}
@@ -284,16 +305,6 @@ func (i painter) accent(text string) string {
 // faint paints what is of no use to the choice, like the keys.
 func (i painter) faint(text string) string {
 	return i.tone(console.ToneFaint, text)
-}
-
-// strong paints a cell of the row of the cursor: a plain one in bold, and
-// any other in its own tone.
-func (i painter) strong(cell console.Cell) string {
-	if cell.Tone == console.TonePlain {
-		return i.tone(console.ToneStrong, cell.Text)
-	}
-
-	return i.cell(cell)
 }
 
 // cell paints a cell in its own tone.

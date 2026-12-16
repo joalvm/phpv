@@ -7,6 +7,7 @@ import (
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // laravelLike is a project that asks for gd, intl and curl, which the builds
@@ -268,7 +269,7 @@ func TestExtSync_IsPhpvSyncUnderItsOldNameAndHiddenFromEveryHelp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if alias := ExtSync(translator, nil, nil, nil); !alias.Hidden {
+	if alias := ExtSync(translator, nil, nil, versions.Changer{}, nil); !alias.Hidden {
 		t.Error("ExtSync() is listed by the help of its group, want it hidden")
 	}
 }

@@ -38,7 +38,7 @@ func TestRender_DrawsTheBoxOfPHPAsTerminalMdHasIt(t *testing.T) {
 		t.Errorf("the box of PHP differs from the sample (-want +got):\n%s", diff)
 	}
 
-	wantBelow := []string{"", "", "  ↑↓ move  enter use it  esc leave"}
+	wantBelow := []string{"", "", "  ↑↓ move   enter use it   esc leave"}
 	if diff := cmp.Diff(wantBelow, got[len(want):]); diff != "" {
 		t.Errorf("below the box of PHP (-want +got):\n%s", diff)
 	}
@@ -114,13 +114,25 @@ func TestRender_TheKeysLineHasOnlyTheKeysThatWork(t *testing.T) {
 			name:   "one_without_an_extra_key",
 			choose: choiceOne,
 			tweak:  func(o *Options) { o.ExtraKey = "" },
-			want:   "  ↑↓ move  enter turn on 0  esc leave",
+			want:   "  ↑↓ move   enter turn on 0   esc leave",
 		},
 		{
 			name:   "one_with_an_extra_key",
 			choose: choiceOne,
 			tweak:  func(o *Options) { o.ExtraKey = "v" },
-			want:   "  ↑↓ move  enter turn on 0  v change PHP  esc leave",
+			want:   "  ↑↓ move   enter turn on 0   v change PHP   esc leave",
+		},
+		{
+			name:   "one_with_its_own_hint_of_esc",
+			choose: choiceOne,
+			tweak:  func(o *Options) { o.ExtraKey, o.Leave = "", "esc back" },
+			want:   "  ↑↓ move   enter turn on 0   esc back",
+		},
+		{
+			name:   "several_with_its_own_hint_of_esc",
+			choose: choiceSeveral,
+			tweak:  func(o *Options) { o.ExtraKey, o.Leave = "", "esc back" },
+			want:   "  ↑↓ move  space mark  a all  enter turn on 2  esc back",
 		},
 		{
 			name:   "several_without_an_extra_key",
@@ -179,7 +191,7 @@ func TestRender_ABoxWithNoTextsAroundItStillDraws(t *testing.T) {
 		t.Errorf("the bottom line with no text is %q, want %q", got[5], wantBottom)
 	}
 
-	if want := "  ↑↓ move  esc leave"; got[8] != want {
+	if want := "  ↑↓ move   esc leave"; got[8] != want {
 		t.Errorf("the keys line with no enter hint is %q, want %q", got[8], want)
 	}
 }

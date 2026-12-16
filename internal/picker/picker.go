@@ -113,6 +113,10 @@ type Options struct {
 	// ExtraHint is the hint of ExtraKey, like "v change PHP".
 	ExtraHint string
 
+	// Leave is the hint of esc, like "esc back". Without one, it is the
+	// hint of leaving, "esc leave".
+	Leave string
+
 	// Stdin gives the keys and Stdout takes the box. A reader that is a
 	// terminal file is read as it is, and any other one is read until it
 	// ends.

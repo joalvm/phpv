@@ -11,7 +11,7 @@
  [36m│[0m   [33m![0m ext_13        composer.json                    missing  is in PECL     [36m│[0m
  [36m│[0m   [36m■[0m ext_14        composer.json                    off      turns on       [36m│[0m
  [36m│[0m   [36m■[0m ext_15        composer.json                    off      turns on       [36m│[0m
- [36m│[0m [36m›[0m [36m■[0m [1mext_16[0m        [1mcomposer.json[0m                    [1moff[0m      [1mturns on[0m       [36m│[0m
+ [36m│[0m [36m›[0m [36m■[0m [1mext_16[0m        composer.json                    off      turns on       [36m│[0m
  [36m└───────────────────────────────────────────────────────────────[0m [90m22 marked[0m [36m──┘[0m
 [90m  ext_16: asked for by composer.json[0m
 

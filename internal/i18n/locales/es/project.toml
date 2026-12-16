@@ -1,7 +1,7 @@
 # Texts of phpv sync: what a project asks for, and what phpv turns on for it.
 
 sync_short = "Prepara el PHP y las extensiones que pide composer.json"
-sync_long = "phpv sync lee composer.json y composer.lock de la carpeta actual y dice qué PHP pide el proyecto, qué extensiones, y cuáles le faltan al PHP activo. Después activa toda extensión para la que la compilación tiene un DLL y que ninguna capa activa, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión, después de que PHP arranque limpio con cada php.ini nuevo. Una extensión que PHP trae integrada no necesita nada. Una extensión para la que una compilación no tiene DLL necesita PECL, que phpv aún no instala: sync la nombra y el código de salida sigue en 0. Una extensión cuyo DLL PHP no puede cargar, como uno que necesita otro DLL que falta, queda fuera de la capa y de todo php.ini: sync activa las demás, imprime lo que dice PHP y el código de salida es 1. Con --dry-run no se escribe nada, y la salida dice qué cambiaría. phpv sync nunca cambia el PHP activo. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. Con --json, el documento trae el proyecto, el PHP y cada extensión con su estado, seguidos del resultado del sync."
+sync_long = "phpv sync lee composer.json y composer.lock de la carpeta actual y dice qué PHP pide el proyecto, qué extensiones, y cuáles le faltan al PHP activo. Después activa toda extensión para la que la compilación tiene un DLL y que ninguna capa activa, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión, después de que PHP arranque limpio con cada php.ini nuevo. Una extensión que PHP trae integrada no necesita nada. Una extensión para la que una compilación no tiene DLL necesita PECL, que phpv aún no instala: sync la nombra y el código de salida sigue en 0. Una extensión cuyo DLL PHP no puede cargar, como uno que necesita otro DLL que falta, queda fuera de la capa y de todo php.ini: sync activa las demás, imprime lo que dice PHP y el código de salida es 1. Con --dry-run no se escribe nada, y la salida dice qué cambiaría. Cuando el PHP activo no cumple lo que pide el proyecto, o no hay ninguno activo, phpv sync ofrece en una caja las versiones que sí lo cumplen, e instala, actualiza y activa la que elijas, como lo hacen phpv install, phpv update y phpv use; con v en la caja de extensiones puedes elegir otra en cualquier momento. Con --yes toma la versión donde empezaría el cursor. Con --php, con --dry-run o sin nadie a quien preguntar, nunca cambia el PHP activo. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. Con --json, el documento trae el proyecto, el PHP y cada extensión con su estado, seguidos del resultado del sync."
 flag_php = "Limita el comando a esta versión `menor`, como 8.5"
 flag_force = "Sobrescribe un php.ini editado a mano"
 flag_dry_run = "No escribe nada: dice qué cambiaría el comando"
@@ -140,3 +140,59 @@ asker_project = "tu composer.json"
 # a name that starts with the sound of i, which Spanish writes with an e.
 list_and = "y"
 list_and_before_i = "e"
+
+# The key of the box of extensions that opens the box of PHP.
+box_change_php = "v cambia PHP"
+
+# The box of PHP. php_name is the first cell of a row, with %s as the minor
+# version, like 8.5. In php_box_bottom, %d is how many versions meet what the
+# project asks for and %s its constraint, like ^8.3, or php_box_what when the
+# project says none. php_box_detail is the faint line below the box.
+php_box_question = "¿Con qué PHP trabajas en este proyecto?"
+php_name = "PHP %s"
+php_box_bottom_one = "%d versión cumple %s"
+php_box_bottom_many = "%d versiones cumplen %s"
+php_box_what = "lo que pide el proyecto"
+php_box_detail = "Cambia el PHP de todas las terminales y el IDE, no solo el de este proyecto."
+
+# What Enter does with a version of the box of PHP, in its last cell.
+php_state_installed = "instalada"
+php_state_updated = "se actualiza"
+php_state_not_installed = "se instala"
+
+# What is worth saying of a version of the box of PHP: the one that
+# composer.json sets, the last one, and how far the PHP project supports it.
+php_note_platform = "la que fija composer.json"
+php_note_lowest = "la mínima que pide"
+php_note_lowest_security = "la mínima, solo seguridad"
+php_note_lowest_ended = "la mínima, sin soporte"
+php_note_security = "solo seguridad"
+php_note_ended = "sin soporte"
+
+# The hints of the keys of the box of PHP. %s is the minor version, like 8.3.
+php_enter_use = "enter usa PHP %s"
+php_enter_install = "enter instala y usa PHP %s"
+php_enter_update = "enter actualiza y usa PHP %s"
+php_enter_stay = "enter sigue con PHP %s"
+php_leave_back = "esc vuelve"
+php_leave_stay = "esc sigue con PHP %s"
+
+# What a change of PHP did, once the header says the new one. %s is the patch,
+# like 8.3.37.
+php_installed_active = "PHP %s instalada y activa."
+php_updated_active = "PHP %s actualizada y activa."
+php_active = "PHP %s activa."
+
+# Why the box of PHP has fewer versions than there are. %s is the constraint of
+# the project, like ^8.3.
+php_none_meets = "Ninguna versión de PHP cumple %s."
+php_none_meets_project = "Ninguna versión de PHP cumple lo que pide el proyecto."
+releases_unreadable = "phpv no pudo leer la lista de versiones de PHP que publica downloads.php.net, así que solo se ofrecen las instaladas."
+releases_unreadable_next = "Revisa tu conexión y ejecuta phpv sync otra vez"
+
+# The error of a project that no PHP version meets, with no PHP to go on with.
+# %s is the constraint of the project.
+no_php_for_project = "Ninguna versión de PHP cumple %s"
+no_php_for_project_hint = "Nada de lo que publica PHP cumple %s: revisa la restricción de PHP en composer.json y las de sus paquetes"
+no_php_for_project_packages = "Ninguna versión de PHP cumple lo que piden los paquetes del proyecto"
+no_php_for_project_packages_hint = "Revisa la restricción de PHP de los paquetes en composer.lock"

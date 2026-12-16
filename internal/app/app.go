@@ -258,8 +258,9 @@ func Run(deps Deps) int {
 // folder or of a version name first, and composer comes after them, with the
 // rows of versions for a lock and a checksum that read right for it too.
 // setup comes next: the launcher that Windows keeps in use is a composer
-// error. selfupdate comes last: a download whose sum does not match reads
-// as a versions error before it.
+// error. project comes next, with the one error that only it raises.
+// selfupdate comes last: a download whose sum does not match reads as a
+// versions error before it.
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
@@ -275,7 +276,7 @@ func errorTable() console.Table {
 		console.Typed(func(e *download.ReplaceError) console.UserError { return writeFailed(e.Dest) }),
 	}
 
-	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), setup.ErrorTable(), selfupdate.ErrorTable())
+	return slices.Concat(shared, versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), project.ErrorTable(), setup.ErrorTable(), selfupdate.ErrorTable())
 }
 
 // writeFailed is the user error of a file that this machine did not let

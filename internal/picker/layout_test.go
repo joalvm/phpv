@@ -80,6 +80,13 @@ func TestNewLayout_WidthsOfTheColumns(t *testing.T) {
 			want:     layout{widths: []int{9, 9}},
 		},
 		{
+			name:     "what_a_minimum_adds_goes_before_a_cell_is_cut",
+			rows:     []Row{{Cells: cells("x", "a note of twenty-five chars", "ok")}},
+			minimums: []int{1, 1, 22},
+			area:     40,
+			want:     layout{widths: []int{1, 27, 8}},
+		},
+		{
 			name: "columns_that_cannot_fit_even_with_one_character_are_dropped",
 			rows: []Row{{Cells: cells("aaaa", "bbbb", "cccc", "dddd")}},
 			area: 8,

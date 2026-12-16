@@ -14,13 +14,18 @@ func (c commands) printHeader(report Report, named string) error {
 		return err
 	}
 
-	datum, state := c.extensionsDatum(report.Extensions)
-
-	for _, line := range []console.Leader{
+	lines := []console.Leader{
 		{Label: console.Text{Key: "project.header_php_asks"}, Datum: c.asksDatum(report.PHP)},
 		c.activeLine(report.PHP, named),
-		{Label: console.Text{Key: "project.header_extensions"}, Datum: datum, State: state},
-	} {
+	}
+
+	// With no PHP there is none to say which extensions it builds in.
+	if report.PHP.Minor != "" {
+		datum, state := c.extensionsDatum(report.Extensions)
+		lines = append(lines, console.Leader{Label: console.Text{Key: "project.header_extensions"}, Datum: datum, State: state})
+	}
+
+	for _, line := range lines {
 		if err := c.out.Leader(line); err != nil {
 			return err
 		}
@@ -47,11 +52,15 @@ func (c commands) asksDatum(php PHP) []console.Piece {
 
 // activeLine returns the line of the PHP that the project is compared with:
 // the active one, or the one that --php names, with its patch, and whether
-// it meets the project when phpv can tell.
+// it meets the project when phpv can tell. With no PHP, it says none.
 func (c commands) activeLine(php PHP, named string) console.Leader {
 	line := console.Leader{
 		Label: console.Text{Key: "project.header_php_active"},
 		Datum: []console.Piece{{Text: console.Value(php.Version)}},
+	}
+
+	if php.Minor == "" {
+		return console.Leader{Label: line.Label, State: console.None()}
 	}
 
 	if named != "" {

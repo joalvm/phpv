@@ -22,11 +22,10 @@ import (
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
-// installForSync installs the real PHP 8.5 in a phpv folder whose global
-// layer turns on mbstring only, so a sync has curl to turn on, for a project
-// whose composer.json requires require. It returns phpv, the phpv folder and
-// the patch version that it installed.
-func installForSync(t *testing.T, require string) (func(args ...string) run, string, string) {
+// syncFolder returns a phpv folder whose global layer turns on mbstring only,
+// so a sync has curl to turn on, and the folder of a project whose
+// composer.json requires require.
+func syncFolder(t *testing.T, require string) (string, string) {
 	t.Helper()
 
 	root := filepath.Join(t.TempDir(), "phpv ñandú")
@@ -44,6 +43,16 @@ func installForSync(t *testing.T, require string) (func(args ...string) run, str
 		t.Fatal(err)
 	}
 
+	return root, project
+}
+
+// installForSync installs the real PHP 8.5 in the phpv folder of syncFolder
+// for a project whose composer.json requires require. It returns phpv, the
+// phpv folder and the patch version that it installed.
+func installForSync(t *testing.T, require string) (func(args ...string) run, string, string) {
+	t.Helper()
+
+	root, project := syncFolder(t, require)
 	phpv := realPHPVIn(t, root, startZipCache(t), project)
 	patch := installReal(t, phpv, root, "8.5", true)
 
@@ -123,4 +132,43 @@ func TestRealPHP_SyncLeavesOutAnExtensionThatTheRealPHPCannotLoad(t *testing.T) 
 	t.Logf("the line of the real PHP: %s", left.Reason)
 
 	assertListedIn(t, root, "8.5", []string{"curl", "mbstring"}, []string{"probe"})
+}
+
+// TestRealPHP_SyncInstallsThePHPThatTheProjectAsksForAndComposerAcceptsIt
+// does not call t.Parallel, for the reason of the tests above.
+func TestRealPHP_SyncInstallsThePHPThatTheProjectAsksForAndComposerAcceptsIt(t *testing.T) {
+	root, project := syncFolder(t, `"php": "~8.4.0", "ext-curl": "*", "ext-mbstring": "*", "ext-openssl": "*"`)
+
+	// Without a vendor folder, Composer checks the platform from the lock file.
+	if err := os.WriteFile(filepath.Join(project, "composer.lock"), []byte(`{"packages": [], "packages-dev": [], "platform": [], "platform-dev": []}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	phpv := realPHPVIn(t, root, startZipCache(t), project)
+	installReal(t, phpv, root, "8.5", true)
+	runJSON(t, phpv, "composer", "install")
+
+	// The active PHP is 8.5, which the project does not take, and 8.4 is
+	// not on the machine: the run installs it and goes on with it.
+	document := runJSON(t, phpv, "sync", "--yes")
+
+	php, _ := document["php"].(map[string]any)
+
+	patch, _ := php["version"].(string)
+	if !strings.HasPrefix(patch, "8.4.") || php["meets"] != true {
+		t.Fatalf("phpv sync --yes --json = php %v, want PHP 8.4 as the one that meets ~8.4.0", php)
+	}
+
+	t.Logf("phpv sync --yes installed PHP %s for a project that asks ~8.4.0", patch)
+
+	assertListedIn(t, root, "8.4", []string{"curl", "mbstring", "openssl"}, nil)
+
+	// The real Composer, run by the launcher with the PHP that is now active,
+	// agrees that the machine has what the project requires. It starts only
+	// with openssl, which the sync turned on.
+	checked := realComposer(root)("check-platform-reqs", "--no-ansi", "--working-dir", project)
+	if checked.code != 0 || !strings.Contains(checked.stdout, "php") || !strings.Contains(checked.stdout, patch) {
+		t.Errorf("composer check-platform-reqs = exit %d, stdout %q, stderr %q, want exit 0 and PHP %s among what it checked",
+			checked.code, checked.stdout, checked.stderr, patch)
+	}
 }

@@ -123,6 +123,26 @@ func TestScreen_AcceptsTheNumbersAndTheTimesOfEachRun(t *testing.T) {
 	}
 }
 
+func TestScreen_ReadsNormalIntensityAsTheEndOfBold(t *testing.T) {
+	t.Parallel()
+
+	// A box that moves its cursor ends the bold of a name and paints the next
+	// cell in one sequence, without a reset between them.
+	screen := printedAs(t, "sync")
+	drawn := "\x1b[1md\x1b[0m" + strings.Repeat(" ", 12) + "\x1b[90mp"
+
+	if !strings.Contains(screen, drawn) {
+		t.Fatalf("the screen sync has no gd followed by 12 columns and a faint p")
+	}
+
+	got := &failures{TB: t}
+	consoletest.Screen(got, "sync", strings.Replace(screen, drawn, "\x1b[1md\x1b[12C\x1b[22;90mp", 1))
+
+	if len(got.reported) != 0 {
+		t.Errorf("Screen() of a box that ends bold with 22 reported %q, want nothing", got.reported)
+	}
+}
+
 // repainted returns the approved screen install with each text of changes,
 // which is faint, in the place of the one it names.
 func repainted(t *testing.T, changes map[string]string) string {

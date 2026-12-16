@@ -254,7 +254,7 @@ contains internal/i18n/locales/es/project.toml "Sin cambios: no se activó ningu
 matches internal/project /[sS]creen\(\w+, "sync-applied"/
 ```
 
-### [ ] Task 6: the user chooses the PHP
+### [x] Task 6: the user chooses the PHP
 
 **Goal:** inside a project, the user changes to the PHP it asks for, or installs it, without leaving `phpv sync`.
 

@@ -5,6 +5,7 @@ package project
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -43,6 +44,10 @@ type Request struct {
 	// Version is the minor version to compare the project with, which must
 	// be installed. Empty means the active version.
 	Version string
+	// AllowNone makes a machine with no PHP to compare with a report of its
+	// own, with no PHP and no extensions, in place of an error: for a run that
+	// chooses one.
+	AllowNone bool
 }
 
 // Report is what the project asks for and what the PHP of the machine gives
@@ -67,8 +72,8 @@ type Report struct {
 // *composer.ProjectMissingError of composer.ReadProject; a version that is
 // not installed, a *phpini.NotInstalledError; with none installed it is a
 // *phpini.NoVersionsError, and with none active and none named, a
-// *phpini.NoActiveVersionError. A PHP that does not run is a
-// *phpini.PHPError.
+// *phpini.NoActiveVersionError, unless req allows none. A PHP that does not
+// run is a *phpini.PHPError.
 func (s *Service) Inspect(ctx context.Context, req Request) (Report, error) {
 	project, err := composer.ReadProject(req.Dir)
 	if err != nil {
@@ -76,6 +81,12 @@ func (s *Service) Inspect(ctx context.Context, req Request) (Report, error) {
 	}
 
 	minor, err := s.version(req.Version)
+	if req.AllowNone && withoutPHP(err) {
+		r := readRules(project)
+
+		return Report{Project: project.Name, PHP: judge(project, r, "", nil), Extensions: []Extension{}, rules: r}, nil
+	}
+
 	if err != nil {
 		return Report{}, err
 	}
@@ -130,4 +141,13 @@ func (s *Service) version(want string) (string, error) {
 	}
 
 	return active, nil
+}
+
+// withoutPHP reports whether err says that the machine has no PHP to compare
+// with: none installed, or none active.
+func withoutPHP(err error) bool {
+	_, noneInstalled := errors.AsType[*phpini.NoVersionsError](err)
+	_, noneActive := errors.AsType[*phpini.NoActiveVersionError](err)
+
+	return noneInstalled || noneActive
 }

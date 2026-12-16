@@ -10,10 +10,16 @@
   extensión cuyo DLL PHP no puede cargar, como uno que necesita otro DLL que
   falta, queda fuera de la capa y de todo php.ini: sync activa las demás,
   imprime lo que dice PHP y el código de salida es 1. Con --dry-run no se
-  escribe nada, y la salida dice qué cambiaría. phpv sync nunca cambia el PHP
-  activo. Un php.ini editado a mano detiene el cambio, salvo que --force lo
-  sobrescriba. Con --json, el documento trae el proyecto, el PHP y cada
-  extensión con su estado, seguidos del resultado del sync.
+  escribe nada, y la salida dice qué cambiaría. Cuando el PHP activo no cumple
+  lo que pide el proyecto, o no hay ninguno activo, phpv sync ofrece en una
+  caja las versiones que sí lo cumplen, e instala, actualiza y activa la que
+  elijas, como lo hacen phpv install, phpv update y phpv use; con v en la caja
+  de extensiones puedes elegir otra en cualquier momento. Con --yes toma la
+  versión donde empezaría el cursor. Con --php, con --dry-run o sin nadie a
+  quien preguntar, nunca cambia el PHP activo. Un php.ini editado a mano
+  detiene el cambio, salvo que --force lo sobrescriba. Con --json, el documento
+  trae el proyecto, el PHP y cada extensión con su estado, seguidos del
+  resultado del sync.
 
   Uso
     phpv sync [flags]

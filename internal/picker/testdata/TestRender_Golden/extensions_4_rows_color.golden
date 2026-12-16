@@ -1,6 +1,6 @@
  [36m┌[0m Which extensions do I turn on? [36m────────────────────────────────────────────┐[0m
  [36m│[0m     extension     asked for by                     global   on apply       [36m│[0m
- [36m│[0m [36m›[0m [36m■[0m [1mext_01[0m        [1mcomposer.json[0m                    [1moff[0m      [1mturns on[0m       [36m│[0m
+ [36m│[0m [36m›[0m [36m■[0m [1mext_01[0m        composer.json                    off      turns on       [36m│[0m
  [36m│[0m   [36m■[0m ext_02        composer.json                    off      turns on       [36m│[0m
  [36m│[0m   [32m●[0m ext_03        composer.json                    on       active         [36m│[0m
  [36m│[0m   [36m■[0m ext_04        composer.json                    off      turns on       [36m│[0m

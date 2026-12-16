@@ -2,14 +2,15 @@ package project
 
 import (
 	"bytes"
-	"errors"
 	"flag"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -18,8 +19,11 @@ import (
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/console/consoletest"
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpbuild"
+	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
@@ -33,6 +37,10 @@ const testLockWait = 5 * time.Second
 
 // testBusyWait is how long a test gives a file that another handle holds.
 const testBusyWait = 50 * time.Millisecond
+
+// productVersionFile is the file beside a fake php.exe that holds its patch,
+// which stands for the version resource of a real one.
+const productVersionFile = "product-version.txt"
 
 // phpIni is the php.ini-development of every fake build: the base that the
 // layers are rendered on.
@@ -57,12 +65,118 @@ type build struct {
 	builtIn    []string
 }
 
-// machine is a phpv folder with fake builds installed, and the service that
-// reads it.
+// machine is a phpv folder with fake builds installed, the service that reads
+// it, and the service of the version commands that changes its PHP, over a
+// fake downloads.php.net.
 type machine struct {
-	home    home.Home
-	ini     *phpini.Service
-	service *Service
+	home     home.Home
+	ini      *phpini.Service
+	service  *Service
+	versions *versions.Service
+}
+
+// readProductVersion reads the patch of the php.exe at path from the file
+// beside it. Without that file it fails, as the version resource of a php.exe
+// that has none does.
+func readProductVersion(path string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(path), productVersionFile))
+	if err != nil {
+		return "", err
+	}
+
+	return string(data), nil
+}
+
+// enoughRuntime is the check of a machine whose VC++ runtime serves every PHP.
+func enoughRuntime(string) (platform.VCRuntime, error) {
+	return platform.VCRuntime{
+		Needed:    platform.LinkerVersion{Major: 14, Minor: 40},
+		Installed: platform.LinkerVersion{Major: 14, Minor: 44},
+		Enough:    true,
+	}, nil
+}
+
+// steppingClock returns a clock that advances 100 ms with each call, so the
+// times that a command prints are the same on every run.
+func steppingClock() func() time.Time {
+	var calls atomic.Int64
+
+	start := time.Date(2026, time.December, 15, 10, 0, 0, 0, time.UTC)
+
+	return func() time.Time { return start.Add(time.Duration(calls.Add(1)) * 100 * time.Millisecond) }
+}
+
+// versionsOf returns the service of the version commands over h, whose
+// downloads come from the sources of sources, which are never the real ones.
+func versionsOf(h home.Home, sources phpbuild.Sources) *versions.Service {
+	return versions.New(h, versions.Options{
+		ProductVersion: readProductVersion,
+		CheckVCRuntime: enoughRuntime,
+		Client:         download.New(download.Options{Backoff: time.Millisecond}),
+		Sources:        sources,
+		Now:            steppingClock(),
+	})
+}
+
+// sourcesOf returns the sources of a fake downloads.php.net.
+func sourcesOf(server *phpbuildtest.Server) phpbuild.Sources {
+	return phpbuild.Sources{Downloads: server.URL, ReleasesJSON: server.ReleasesJSONURL(), Branches: server.BranchesURL()}
+}
+
+// serve returns the machine with a fake downloads.php.net that publishes
+// builds, and the server, which a test may change.
+func (m machine) serve(t *testing.T, builds ...phpbuildtest.Build) (machine, *phpbuildtest.Server) {
+	t.Helper()
+
+	server := phpbuildtest.NewServer(t, builds...)
+	m.versions = versionsOf(m.home, sourcesOf(server))
+
+	return m, server
+}
+
+// published returns build b as downloads.php.net serves it: a zip of the files
+// that installing b writes, whose php.exe says that its patch is patch.
+func published(t *testing.T, patch string, b build) phpbuildtest.Build {
+	t.Helper()
+
+	version, err := phpbuild.ParseVersion(patch)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	minor := strconv.Itoa(version.Major) + "." + strconv.Itoa(version.Minor)
+	scratch := home.New(t.TempDir(), home.Options{})
+
+	b.patch = patch
+	install(t, scratch, phpexectest.Build(t), minor, b)
+
+	dir, err := scratch.VersionPath(minor)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	files := map[string][]byte{}
+
+	err = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+
+		name, err := filepath.Rel(dir, path)
+		files[filepath.ToSlash(name)] = data
+
+		return err
+	})
+	if err != nil {
+		t.Fatalf("read the files of the build %s: %v", patch, err)
+	}
+
+	return phpbuildtest.Build{Version: patch, Compiler: "vs17", Files: files}
 }
 
 // newMachine returns a machine with the builds installed, each under its
@@ -70,21 +184,10 @@ type machine struct {
 func newMachine(t *testing.T, active string, builds map[string]build) machine {
 	t.Helper()
 
-	patches := map[string]string{}
-	for minor, b := range builds {
-		patches[minor] = b.patch
-	}
-
 	h := home.New(t.TempDir(), home.Options{
-		LockWait: testLockWait,
-		BusyWait: testBusyWait,
-		ProductVersion: func(path string) (string, error) {
-			if patch := patches[filepath.Base(filepath.Dir(path))]; patch != "" {
-				return patch, nil
-			}
-
-			return "", errors.New("no product version")
-		},
+		LockWait:       testLockWait,
+		BusyWait:       testBusyWait,
+		ProductVersion: readProductVersion,
 	})
 	fake := phpexectest.Build(t)
 
@@ -105,7 +208,8 @@ func newMachine(t *testing.T, active string, builds map[string]build) machine {
 
 	ini := phpini.New(h)
 
-	return machine{home: h, ini: ini, service: New(h, ini)}
+	// Nothing is published until a test serves builds.
+	return machine{home: h, ini: ini, service: New(h, ini), versions: versionsOf(h, sourcesOf(phpbuildtest.NewServer(t)))}
 }
 
 // install writes the fake build b in the folder of minor.
@@ -126,6 +230,10 @@ func install(t *testing.T, h home.Home, fake, minor string, b build) {
 	}
 
 	writeFile(t, filepath.Join(dir, "php.ini-development"), phpIni)
+
+	if b.patch != "" {
+		writeFile(t, filepath.Join(dir, productVersionFile), b.patch)
+	}
 
 	for _, name := range b.dlls {
 		platformtest.WritePE(t, filepath.Join(dir, "ext", "php_"+name+".dll"), platformtest.PE{Exports: []string{"get_module"}})
@@ -225,7 +333,7 @@ func (r result) shown() string {
 // errorTable is the table that app builds out of the tables of the features
 // that phpv sync uses.
 func errorTable() console.Table {
-	return slices.Concat(versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
+	return slices.Concat(versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), ErrorTable())
 }
 
 // run runs phpv with args in the working folder dir, on the machine, with the
@@ -271,11 +379,13 @@ func (m machine) execute(translator *i18n.Translator, out *console.Console, dir 
 	service := func() (*Service, error) { return m.service, nil }
 	getwd := func() (string, error) { return dir, nil }
 
-	root.AddCommand(Commands(translator, out, service, getwd)...)
+	changer := versions.NewChanger(translator, out, func() (*versions.Service, error) { return m.versions, nil }, errorTable())
+
+	root.AddCommand(Commands(translator, out, service, changer, getwd)...)
 
 	ext := &cobra.Command{Use: "ext"}
 	ext.PersistentFlags().String("php", "", "")
-	ext.AddCommand(ExtSync(translator, out, service, getwd))
+	ext.AddCommand(ExtSync(translator, out, service, changer, getwd))
 	root.AddCommand(ext)
 
 	root.SetArgs(args)

@@ -31,61 +31,104 @@ func boxWidths() []int {
 // some extension is pending, the user chooses them in the box, and with
 // nothing marked, or with esc, the run ends there with an INFO and proceed is
 // false. Anywhere else, every extension that the project asks for goes on.
-// ctrl+c ends the run with console.ErrIncomplete, which prints nothing.
-func (c commands) choose(ctx context.Context, report Report, opts options) (chosen plan, proceed bool, err error) {
-	pending := pendingNames(report.Extensions)
-	if opts.dryRun || !c.out.Interactive() || len(pending) == 0 {
-		return plan{names: allNames(report.Extensions)}, true, nil
+// The key of the box that changes the PHP opens the box of PHP, and the box of
+// extensions comes back after it: as the user left it when the PHP stayed, and
+// for the new PHP when it changed. ctrl+c ends the run with
+// console.ErrIncomplete, which prints nothing.
+func (c commands) choose(ctx context.Context, sess *session) (chosen plan, proceed bool, err error) {
+	var left *picker.Result
+
+	for {
+		if !c.asksExtensions(sess) {
+			return plan{names: allNames(sess.report.Extensions)}, true, nil
+		}
+
+		result, asked := c.askExtensions(ctx, sess, left)
+		if asked != nil {
+			return plan{}, false, asked
+		}
+
+		switch result.Answer {
+		case picker.Left:
+			return plan{}, false, c.out.Info("project.no_changes")
+		case picker.Chosen:
+			return chosenPlan(sess.report, result), true, nil
+		case picker.Key:
+		}
+
+		changed, settled := c.settlePHP(ctx, sess, false)
+		if settled != nil {
+			return plan{}, false, settled
+		}
+
+		left = nil
+		if !changed {
+			left = &result
+		}
 	}
+}
 
-	rows := rowsOf(report.Extensions)
+// asksExtensions reports whether the user chooses the extensions in a box:
+// someone can be asked, the run writes, and some extension is pending.
+func (c commands) asksExtensions(sess *session) bool {
+	return !sess.opts.dryRun && c.out.Interactive() && len(pendingNames(sess.report.Extensions)) > 0
+}
 
+// askExtensions opens the box of extensions of the project, with the cursor
+// and the marks where left says the user had them, when it is not nil, and
+// returns what the user did. ctrl+c is console.ErrIncomplete.
+func (c commands) askExtensions(ctx context.Context, sess *session, left *picker.Result) (picker.Result, error) {
 	var result picker.Result
 
-	err = c.out.Box(func(terminal console.Terminal) (bool, error) {
+	err := c.out.Box(func(terminal console.Terminal) (bool, error) {
 		var asked error
 
-		result, asked = picker.ChooseSeveral(ctx, c.boxOptions(rows, report.PHP.Minor, opts, terminal))
+		result, asked = picker.ChooseSeveral(ctx, c.boxOptions(sess, left, terminal))
 
 		return result.Answer == picker.Chosen, asked
 	})
 	if errors.Is(err, picker.ErrInterrupted) {
-		return plan{}, false, console.ErrIncomplete
+		return result, console.ErrIncomplete
 	}
 
-	if err != nil {
-		return plan{}, false, err
-	}
+	return result, err
+}
 
-	if result.Answer == picker.Left {
-		return plan{}, false, c.out.Info("project.no_changes")
-	}
+// chosenPlan returns what the run turns on after the user chose in the box:
+// everything that the project asks for, except the pending extensions that
+// the user left unmarked.
+func chosenPlan(report Report, result picker.Result) plan {
+	rows := rowsOf(report.Extensions)
 
-	left := slices.DeleteFunc(slices.Clone(pending), func(name string) bool {
+	left := slices.DeleteFunc(pendingNames(report.Extensions), func(name string) bool {
 		return slices.ContainsFunc(result.Rows, func(i int) bool { return rows[i].Name == name })
 	})
 
 	names := slices.DeleteFunc(allNames(report.Extensions), func(name string) bool { return slices.Contains(left, name) })
 
-	return plan{names: names, asked: true}, true, nil
+	return plan{names: names, asked: true}
 }
 
-// boxOptions returns the box of extensions that opts asks for, over the rows
-// of the table, on the terminal of the user.
-func (c commands) boxOptions(rows []Extension, minor string, opts options, terminal console.Terminal) picker.Options {
-	titles := c.columnTitles(opts.version)
+// boxOptions returns the box of extensions of the project, over the rows of the
+// table, on the terminal of the user. The cursor and the marks are the ones
+// that left says, when it is not nil. A run that was not told which PHP to use
+// has the key that changes it.
+func (c commands) boxOptions(sess *session, left *picker.Result, terminal console.Terminal) picker.Options {
+	titles := c.columnTitles(sess.opts.version)
 	header := make([]console.Cell, 0, len(titles))
 
 	for _, title := range titles {
 		header = append(header, console.Cell{Text: title, Tone: console.ToneFaint})
 	}
 
+	rows := rowsOf(sess.report.Extensions)
 	boxRows := make([]picker.Row, 0, len(rows))
+
 	for _, row := range rows {
-		boxRows = append(boxRows, c.boxRow(row, minor))
+		boxRows = append(boxRows, c.boxRow(row, sess.report.PHP.Minor))
 	}
 
-	return picker.Options{
+	opts := picker.Options{
 		Question: c.texts.Text("project.box_question"),
 		Header:   header,
 		Rows:     boxRows,
@@ -101,6 +144,20 @@ func (c commands) boxOptions(rows []Extension, minor string, opts options, termi
 		Color:      terminal.Color,
 		Translator: c.texts,
 	}
+
+	if sess.opts.version == "" {
+		opts.ExtraKey, opts.ExtraHint = "v", c.texts.Text("project.box_change_php")
+	}
+
+	if left != nil {
+		opts.Start = left.Cursor
+
+		for i := range opts.Rows {
+			opts.Rows[i].Marked = opts.Rows[i].Marked && slices.Contains(left.Rows, i)
+		}
+	}
+
+	return opts
 }
 
 // boxRow returns the row of an extension: its name and the cells that the

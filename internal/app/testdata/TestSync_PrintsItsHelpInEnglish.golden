@@ -10,10 +10,15 @@
   like one that needs another DLL that is missing, is left out of the layer and
   of every php.ini: sync turns on the rest, prints what PHP says, and the exit
   code is 1. With --dry-run nothing is written, and the output says what would
-  change. phpv sync never changes the active PHP. A php.ini edited by hand
-  stops the change, unless --force overwrites it. With --json, the document
-  holds the project, the PHP, and each extension with its state, followed by
-  the result of the sync.
+  change. When the active PHP does not meet the project, or none is active,
+  phpv sync offers the versions that do in a box, and installs, updates and
+  activates the one you choose, as phpv install, phpv update and phpv use do;
+  with v in the box of extensions you can choose another one at any time. With
+  --yes it takes the version where the cursor would start. With --php, with
+  --dry-run, or with no one to ask, it never changes the active PHP. A php.ini
+  edited by hand stops the change, unless --force overwrites it. With --json,
+  the document holds the project, the PHP, and each extension with its state,
+  followed by the result of the sync.
 
   Usage
     phpv sync [flags]

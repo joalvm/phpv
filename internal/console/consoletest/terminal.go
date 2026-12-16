@@ -160,6 +160,8 @@ func (p *pen) set(code string) {
 		p.bold = true
 	case code == "2":
 		p.dim = true
+	case code == "22":
+		p.bold, p.dim = false, false
 	case strings.HasPrefix(code, "4"):
 		p.backcolor = code
 	default:

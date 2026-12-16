@@ -21,20 +21,19 @@ type layout struct {
 // newLayout returns the layout of rows and header in area columns. Each
 // column is as wide as its widest cell, or as minimums says when that is
 // wider, and the columns of the whole box share it, so scrolling moves
-// none. When the columns do not fit, the widest one shrinks, a column of
-// the terminal at a time, and the last columns go away when they would not
-// fit even at one each.
+// none. When the columns do not fit, what a minimum adds to a column goes
+// first, the widest of those columns a character at a time. Then the widest
+// column shrinks, a character at a time, and the last columns go away when
+// they would not fit even at one each.
 func newLayout(header []console.Cell, rows []Row, minimums []int, area int) layout {
+	cells := naturalWidths(header, rows, nil)
 	widths := naturalWidths(header, rows, minimums)
 	total := columnsWidth(widths)
 
 	for total > area {
-		widest := widestColumn(widths)
-		if widths[widest] > 1 {
-			widths[widest]--
-		} else if len(widths) > 1 {
-			widths = widths[:len(widths)-1]
-		} else {
+		var shrunk bool
+
+		if widths, shrunk = shrink(widths, cells); !shrunk {
 			break
 		}
 
@@ -42,6 +41,31 @@ func newLayout(header []console.Cell, rows []Row, minimums []int, area int) layo
 	}
 
 	return layout{widths: widths, pad: max(0, area-total)}
+}
+
+// shrink takes one character from the widest column that a minimum made wider
+// than its cells, and when there is none from the widest column, or the last
+// column when no column has a character to give. It reports false when it
+// takes nothing: one column of one character is left.
+func shrink(widths, cells []int) ([]int, bool) {
+	if padded := widestAbove(widths, cells); padded >= 0 {
+		widths[padded]--
+
+		return widths, true
+	}
+
+	widest := widestColumn(widths)
+
+	switch {
+	case widths[widest] > 1:
+		widths[widest]--
+	case len(widths) > 1:
+		widths = widths[:len(widths)-1]
+	default:
+		return widths, false
+	}
+
+	return widths, true
 }
 
 // naturalWidths returns the width that each column asks for.
@@ -96,6 +120,20 @@ func widestColumn(widths []int) int {
 
 	for i, width := range widths {
 		if width >= widths[widest] {
+			widest = i
+		}
+	}
+
+	return widest
+}
+
+// widestAbove returns the widest column that is wider than its floor, and the
+// last of them when more than one is as wide, or -1 when none is.
+func widestAbove(widths, floors []int) int {
+	widest := -1
+
+	for i, width := range widths {
+		if width > floors[i] && (widest < 0 || width >= widths[widest]) {
 			widest = i
 		}
 	}

@@ -1,6 +1,7 @@
 package project
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -8,6 +9,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // The flags of phpv sync.
@@ -29,18 +31,22 @@ type commands struct {
 
 	// service builds the Service when a command runs.
 	service func() (*Service, error)
+	// changer changes the PHP of the machine when the user chooses another.
+	changer versions.Changer
 	// getwd returns the working folder, where the project is.
 	getwd func() (string, error)
 }
 
 // Commands returns phpv sync. Its texts come from texts and its result goes
 // through out. service builds the Service of the command when it runs, not
-// before, so the help of phpv needs no phpv folder. getwd returns the
-// working folder, which holds the project.
+// before, so the help of phpv needs no phpv folder. changer changes the PHP
+// when the project asks for another. getwd returns the working folder, which
+// holds the project.
 func Commands(
-	texts *i18n.Translator, out *console.Console, service func() (*Service, error), getwd func() (string, error),
+	texts *i18n.Translator, out *console.Console, service func() (*Service, error), changer versions.Changer,
+	getwd func() (string, error),
 ) []*cobra.Command {
-	c := commands{texts: texts, out: out, service: service, getwd: getwd}
+	c := commands{texts: texts, out: out, service: service, changer: changer, getwd: getwd}
 
 	cmd := c.sync()
 	cmd.Flags().String(flagPHP, "", texts.Text("project.flag_php"))
@@ -52,9 +58,10 @@ func Commands(
 // same command, hidden from every help. It reads --php from the group ext,
 // which has the flag for all its commands.
 func ExtSync(
-	texts *i18n.Translator, out *console.Console, service func() (*Service, error), getwd func() (string, error),
+	texts *i18n.Translator, out *console.Console, service func() (*Service, error), changer versions.Changer,
+	getwd func() (string, error),
 ) *cobra.Command {
-	cmd := commands{texts: texts, out: out, service: service, getwd: getwd}.sync()
+	cmd := commands{texts: texts, out: out, service: service, changer: changer, getwd: getwd}.sync()
 	cmd.Hidden = true
 
 	return cmd
@@ -117,41 +124,84 @@ func readOptions(cmd *cobra.Command) (options, error) {
 	return options{version: version, dryRun: dryRun, force: force}, nil
 }
 
-// run reads the project in the working folder, says what it asks for, and
-// turns on its extensions.
+// session is a run of phpv sync: where the project is, what the run was
+// asked, and what the project says of the PHP that it is compared with now.
+type session struct {
+	s      *Service
+	dir    string
+	opts   options
+	report Report
+}
+
+// canChange reports whether the run may change the PHP of the machine: it was
+// not told which PHP to compare with, it writes, and someone answers, the user
+// at the box or --yes.
+func (c commands) canChange(opts options) bool {
+	return opts.version == "" && !opts.dryRun && (c.out.Interactive() || c.out.Yes())
+}
+
+// opensByItself reports whether the box of PHP opens by itself: the PHP that
+// the project is compared with does not meet it, or there is none.
+func (s *session) opensByItself() bool {
+	return s.opts.version == "" && (s.report.PHP.Minor == "" || s.report.PHP.Meets != nil && !*s.report.PHP.Meets)
+}
+
+// run reads the project in the working folder, says what it asks for, changes
+// the PHP when it must, and turns on its extensions.
 func (c commands) run(cmd *cobra.Command) error {
 	opts, err := readOptions(cmd)
 	if err != nil {
 		return err
 	}
 
-	dir, err := c.getwd()
-	if err != nil {
-		return fmt.Errorf("read the working folder: %w", err)
-	}
-
-	s, err := c.service()
+	sess, err := c.open(cmd.Context(), opts)
 	if err != nil {
 		return err
 	}
 
-	report, err := s.Inspect(cmd.Context(), Request{Dir: dir, Version: opts.version})
-	if err != nil {
-		return err
-	}
-
-	if err := c.printHeader(report, opts.version); err != nil {
-		return err
-	}
-
-	if err := c.warnPHP(report.PHP); err != nil {
-		return err
-	}
-
-	chosen, proceed, err := c.choose(cmd.Context(), report, opts)
+	chosen, proceed, err := c.choose(cmd.Context(), sess)
 	if err != nil || !proceed {
 		return err
 	}
 
-	return c.apply(cmd.Context(), s, report, opts, chosen)
+	return c.apply(cmd.Context(), sess.s, sess.report, opts, chosen)
+}
+
+// open reads the project, says what it asks for and how the PHP of the machine
+// stands to it, and offers the PHP that it can use when that one does not meet
+// it and the run may change it.
+func (c commands) open(ctx context.Context, opts options) (*session, error) {
+	dir, err := c.getwd()
+	if err != nil {
+		return nil, fmt.Errorf("read the working folder: %w", err)
+	}
+
+	s, err := c.service()
+	if err != nil {
+		return nil, err
+	}
+
+	sess := &session{s: s, dir: dir, opts: opts}
+	canChange := c.canChange(opts)
+
+	sess.report, err = s.Inspect(ctx, Request{Dir: dir, Version: opts.version, AllowNone: canChange})
+	if err != nil {
+		return nil, err
+	}
+
+	if err := c.printHeader(sess.report, opts.version); err != nil {
+		return nil, err
+	}
+
+	if err := c.warnPHP(sess.report.PHP); err != nil {
+		return nil, err
+	}
+
+	if !sess.opensByItself() || !canChange {
+		return sess, nil
+	}
+
+	_, err = c.settlePHP(ctx, sess, true)
+
+	return sess, err
 }

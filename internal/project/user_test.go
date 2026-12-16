@@ -54,11 +54,94 @@ func (b *lockedBuffer) String() string {
 	return b.data.String()
 }
 
+// keyboard is the stdin of a user. It gives each key to the newest read, and
+// ends the older ones. A box that ended leaves the read of its input waiting,
+// as every box does when its input is no terminal file, and a pipe would give
+// the next key to that read and not to the box that follows.
+type keyboard struct {
+	mu      sync.Mutex
+	turn    *sync.Cond
+	waiting chan string
+	closed  bool
+}
+
+// newKeyboard returns a keyboard that no read waits at.
+func newKeyboard() *keyboard {
+	k := &keyboard{}
+	k.turn = sync.NewCond(&k.mu)
+
+	return k
+}
+
+// Read waits for the next key, and gives it in p. It fails with io.EOF when a
+// newer read has taken its place, or the keyboard is closed.
+func (k *keyboard) Read(p []byte) (int, error) {
+	keys := make(chan string, 1)
+
+	k.mu.Lock()
+
+	if k.closed {
+		k.mu.Unlock()
+
+		return 0, io.EOF
+	}
+
+	if k.waiting != nil {
+		close(k.waiting)
+	}
+
+	k.waiting = keys
+	k.turn.Broadcast()
+	k.mu.Unlock()
+
+	key, open := <-keys
+	if !open {
+		return 0, io.EOF
+	}
+
+	return copy(p, key), nil
+}
+
+// Write presses the key that p holds, once a read waits for it.
+func (k *keyboard) Write(p []byte) (int, error) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	for k.waiting == nil && !k.closed {
+		k.turn.Wait()
+	}
+
+	if k.closed {
+		return 0, io.ErrClosedPipe
+	}
+
+	k.waiting <- string(p)
+	k.waiting = nil
+
+	return len(p), nil
+}
+
+// Close ends the read that waits, and every one that follows.
+func (k *keyboard) Close() error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	k.closed = true
+	if k.waiting != nil {
+		close(k.waiting)
+		k.waiting = nil
+	}
+
+	k.turn.Broadcast()
+
+	return nil
+}
+
 // user is a person at a terminal who runs phpv: the keys that they press go to
 // stdin, and what the command writes on either stream is the screen.
 type user struct {
 	t    *testing.T
-	keys *io.PipeWriter
+	keys *keyboard
 	out  *lockedBuffer
 	code chan int
 }
@@ -76,9 +159,9 @@ func (m machine) sit(t *testing.T, l consoletest.Look, dir string, args ...strin
 func (m machine) sitOn(t *testing.T, l consoletest.Look, dir string, setUp func(*console.Options), args ...string) *user {
 	t.Helper()
 
-	stdin, keys := io.Pipe()
+	keys := newKeyboard()
 	out := &lockedBuffer{}
-	opts := console.Options{Stdout: out, Stderr: out, Stdin: stdin}
+	opts := console.Options{Stdout: out, Stderr: out, Stdin: keys}
 
 	setUp(&opts)
 
@@ -90,6 +173,29 @@ func (m machine) sitOn(t *testing.T, l consoletest.Look, dir string, setUp func(
 	t.Cleanup(func() { _ = keys.Close() })
 
 	go func() { u.code <- m.execute(translator, c, dir, args) }()
+
+	return u
+}
+
+// sitAt runs steps for a user at a terminal, for a run whose report is the one
+// given: its steps are those of phpv sync that print and ask, and no project
+// of a folder gives the report, as it does for sit.
+func sitAt(t *testing.T, l consoletest.Look, report Report, steps func(commands, *session) error) *user {
+	t.Helper()
+
+	keys := newKeyboard()
+	out := &lockedBuffer{}
+	opts := console.Options{Stdout: out, Stderr: out, Stdin: keys, StdinIsTerminal: true, StderrIsTerminal: true}
+
+	c, translator := newConsole(t, l, opts, nil)
+	u := &user{t: t, keys: keys, out: out, code: make(chan int, 1)}
+
+	t.Cleanup(func() { _ = keys.Close() })
+
+	go func() {
+		err := steps(commands{texts: translator, out: c}, &session{report: report})
+		u.code <- c.Report(err, errorTable())
+	}()
 
 	return u
 }

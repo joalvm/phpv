@@ -31,6 +31,29 @@ func TestBox_RunsTheBoxOnStderrAndInputBelowAnEmptyLine(t *testing.T) {
 	}
 }
 
+func TestBox_ABoxThatOpensWhereAnotherOneWentAwayTakesItsEmptyLine(t *testing.T) {
+	t.Parallel()
+
+	out, _, stderr := blocksConsole(Options{})
+
+	for _, draw := range []func(Terminal) (bool, error){
+		func(Terminal) (bool, error) { return false, nil },
+		func(terminal Terminal) (bool, error) {
+			_, err := io.WriteString(terminal.Out, "the second box\n")
+
+			return true, err
+		},
+	} {
+		if err := out.Box(draw); err != nil {
+			t.Fatalf("Box() error = %v", err)
+		}
+	}
+
+	if got, want := stderr.String(), "\nthe second box\n"; got != want {
+		t.Errorf("two boxes, the first one gone, wrote %q on stderr, want %q: one empty line", got, want)
+	}
+}
+
 func TestBox_TheBlockThatFollowsStartsWhereTheBoxLeftTheScreen(t *testing.T) {
 	t.Parallel()
 
