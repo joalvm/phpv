@@ -153,15 +153,30 @@ func (c commands) uninstall() *cobra.Command {
 				return err
 			}
 
-			if err := c.out.Print(c.texts.Text("versions.uninstall_done", result.Minor), result); err != nil {
-				return err
-			}
-
-			if result.Removed {
-				return nil
-			}
-
-			return c.out.Warn(c.texts.Text("versions.aside_later", result.aside))
+			return c.uninstalled(result)
 		}),
 	}
+}
+
+// uninstalled prints the report of phpv uninstall: a warning when a program
+// still uses the folder, which a later run removes, then what was done and
+// where the settings of the version stay.
+func (c commands) uninstalled(result uninstallResult) error {
+	if !result.Removed {
+		if err := c.out.Warning("versions.aside_later", result.aside); err != nil {
+			return err
+		}
+	}
+
+	if err := c.out.Done("versions.uninstall_done", result.Minor); err != nil {
+		return err
+	}
+
+	if result.layerKept {
+		if err := c.out.Detail("versions.uninstall_layer_kept", result.Minor); err != nil {
+			return err
+		}
+	}
+
+	return c.out.Document(result)
 }

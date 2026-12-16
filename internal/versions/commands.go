@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 
@@ -57,6 +56,7 @@ func ErrorTable() console.Table {
 			return userError("version_not_installed", []any{e.minor}, e.minor)
 		}),
 		console.Sentinel(errNoActiveVersion, userError("no_active_version", nil)),
+		console.Sentinel(errFlagNeedsRemote, flagNeedsRemote()),
 		console.Typed(func(e *platform.NotJunctionError) console.UserError {
 			return userError("current_not_junction", []any{e.Path})
 		}),
@@ -158,6 +158,15 @@ func versionInvalid(value string) console.UserError {
 	return user
 }
 
+// flagNeedsRemote is the user error of --all without --remote: bad usage,
+// and the hint gives the command that works.
+func flagNeedsRemote() console.UserError {
+	user := userError("flag_needs_remote", nil)
+	user.BadUsage = true
+
+	return user
+}
+
 // noArguments accepts no argument.
 func noArguments(cmd *cobra.Command, args []string) error {
 	return console.ExactArguments(cmd.CommandPath(), 0, len(args))
@@ -202,117 +211,6 @@ type versionDocument struct {
 	Patch string `json:"patch"`
 }
 
-func (c commands) list() *cobra.Command {
-	var remote bool
-
-	cmd := &cobra.Command{
-		Use:   "list",
-		Short: c.texts.Text("versions.list_short"),
-		Long:  c.texts.Text("versions.list_long"),
-		Args:  noArguments,
-		RunE: c.run(func(ctx context.Context, s *Service, _ []string) error {
-			if remote {
-				return c.printPublished(ctx, s)
-			}
-
-			return c.printInstalled(s)
-		}),
-	}
-
-	console.AddSwitch(cmd.Flags(), &remote, "remote", "", c.texts.Text("versions.flag_remote"))
-
-	return cmd
-}
-
-func (c commands) printInstalled(s *Service) error {
-	versions, err := s.list()
-	if err != nil {
-		return err
-	}
-
-	document := versionsDocument[installedVersion]{Versions: versions}
-	if len(versions) == 0 {
-		return c.out.Print(c.texts.Text("versions.list_none"), document)
-	}
-
-	rows := make([][]string, 0, len(versions))
-
-	for _, version := range versions {
-		marker := " "
-		if version.Active {
-			marker = "*"
-		}
-
-		rows = append(rows, []string{marker + " " + version.Minor, version.Patch})
-	}
-
-	return c.out.Print(columns(rows), document)
-}
-
-func (c commands) printPublished(ctx context.Context, s *Service) error {
-	versions, err := s.published(ctx)
-	if err != nil {
-		return err
-	}
-
-	// The list is whole without the support, so a document that cannot be
-	// read leaves the column empty and warns, and never fails the command.
-	if err := s.markSupport(ctx, versions); err != nil {
-		c.out.Trace("%v", err)
-
-		if err := c.out.Warn(c.texts.Text("versions.remote_support_unread")); err != nil {
-			return err
-		}
-	}
-
-	rows := make([][]string, 0, len(versions)+1)
-
-	if len(versions) > 0 {
-		rows = append(rows, []string{
-			c.texts.Text("versions.remote_header_version"),
-			c.texts.Text("versions.remote_header_patch"),
-			c.texts.Text("versions.remote_header_support"),
-		})
-	}
-
-	for _, version := range versions {
-		rows = append(rows, []string{version.Minor, version.Patch, c.supportText(version.Support), c.publishedNote(version)})
-	}
-
-	return c.out.Print(columns(rows), versionsDocument[publishedVersion]{Versions: versions})
-}
-
-// supportText returns what phpv list --remote writes for a support state:
-// nothing for an unknown one.
-func (c commands) supportText(support phpbuild.Support) string {
-	switch support {
-	case phpbuild.SupportSupported:
-		return c.texts.Text("versions.support_supported")
-	case phpbuild.SupportSecurity:
-		return c.texts.Text("versions.support_security")
-	case phpbuild.SupportEOL:
-		return c.texts.Text("versions.support_eol")
-	case phpbuild.SupportUnknown:
-		return ""
-	}
-
-	return ""
-}
-
-// publishedNote returns what phpv list --remote writes after a published
-// version: that it is installed, or the phpv update that brings its new
-// patch.
-func (c commands) publishedNote(version publishedVersion) string {
-	switch {
-	case version.outdated:
-		return c.texts.Text("versions.remote_update", version.InstalledPatch, version.Minor)
-	case version.installed:
-		return c.texts.Text("versions.remote_installed")
-	default:
-		return ""
-	}
-}
-
 func (c commands) current() *cobra.Command {
 	return &cobra.Command{
 		Use:   "current",
@@ -330,76 +228,4 @@ func (c commands) current() *cobra.Command {
 			return c.out.Print(cmp.Or(active.Patch, active.Minor), versionDocument{Minor: active.Minor, Patch: active.Patch})
 		}),
 	}
-}
-
-func (c commands) use() *cobra.Command {
-	return &cobra.Command{
-		Use:   "use <version>",
-		Short: c.texts.Text("versions.use_short"),
-		Long:  c.texts.Text("versions.use_long"),
-		Args:  oneVersion,
-		RunE: c.run(func(ctx context.Context, s *Service, args []string) error {
-			result, err := s.use(ctx, args[0])
-			if err != nil {
-				return err
-			}
-
-			if err := c.out.Print(c.useDone(result), result); err != nil {
-				return err
-			}
-
-			return c.warnPath(result)
-		}),
-	}
-}
-
-// useDone returns the line of phpv use that says which version is active
-// now: with its patch, or alone when its patch cannot be read.
-func (c commands) useDone(result useResult) string {
-	if result.Patch == "" {
-		return c.texts.Text("versions.use_done_minor", result.Minor)
-	}
-
-	return c.texts.Text("versions.use_done", result.Minor, result.Patch)
-}
-
-// warnPath warns on stderr when php in the PATH is not the active version.
-// With --json, the warning is a field of the result instead.
-func (c commands) warnPath(result useResult) error {
-	switch result.PathWarning {
-	case phpNotInPath:
-		return c.out.Warn(c.texts.Text("versions.use_not_in_path"))
-	case otherPHPFirst:
-		return c.out.Warn(c.texts.Text("versions.use_other_first", result.OtherPHP))
-	case pathOK:
-	}
-
-	return nil
-}
-
-// columns lays rows out in columns two spaces apart, each column as wide
-// as its widest cell, and ends no line with spaces.
-func columns(rows [][]string) string {
-	widths := map[int]int{}
-
-	for _, row := range rows {
-		for i, cell := range row {
-			widths[i] = max(widths[i], utf8.RuneCountInString(cell))
-		}
-	}
-
-	lines := make([]string, 0, len(rows))
-
-	for _, row := range rows {
-		var line strings.Builder
-
-		for i, cell := range row {
-			line.WriteString(cell)
-			line.WriteString(strings.Repeat(" ", widths[i]-utf8.RuneCountInString(cell)+2))
-		}
-
-		lines = append(lines, strings.TrimRight(line.String(), " "))
-	}
-
-	return strings.Join(lines, "\n")
 }

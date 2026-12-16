@@ -18,7 +18,7 @@ func TestUninstall_RemovesTheVersionAndKeepsItsLayer(t *testing.T) {
 	writeLayer(t, h, "8.4", "[settings]\nmemory_limit = \"512M\"\n")
 
 	got, err := New(h, Options{ProductVersion: readPatch}).uninstall(t.Context(), "8.4")
-	if want := (uninstallResult{Minor: "8.4", Removed: true}); err != nil || got != want {
+	if want := (uninstallResult{Minor: "8.4", Removed: true, layerKept: true}); err != nil || got != want {
 		t.Errorf("uninstall(8.4) = %+v, %v, want %+v", got, err, want)
 	}
 
@@ -38,6 +38,18 @@ func TestUninstall_RemovesTheVersionAndKeepsItsLayer(t *testing.T) {
 	assertPatch(t, h, "8.5", "8.5.13")
 	assertCurrent(t, h, "8.5")
 	assertNothingLeft(t, h)
+}
+
+func TestUninstall_TellsWhenTheVersionHasNoLayerToKeep(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+	activate(t, h, "8.5")
+
+	got, err := New(h, Options{ProductVersion: readPatch}).uninstall(t.Context(), "8.4")
+	if want := (uninstallResult{Minor: "8.4", Removed: true}); err != nil || got != want {
+		t.Errorf("uninstall(8.4) of a version without a layer = %+v, %v, want %+v", got, err, want)
+	}
 }
 
 func TestUninstall_RemovesAVersionWhenNoneIsActive(t *testing.T) {

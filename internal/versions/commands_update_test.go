@@ -271,25 +271,6 @@ func TestCommands_UpdateOffersNothingWhenTheRuntimeServesTheNewBuilds(t *testing
 	}
 }
 
-func TestCommands_UninstallSaysWhichVersionItRemoved(t *testing.T) {
-	t.Parallel()
-
-	for _, tc := range []struct {
-		lang i18n.Lang
-		args []string
-		want string
-	}{
-		{lang: i18n.English, args: []string{"uninstall", "8.4"}, want: "Removed PHP 8.4.\n"},
-		{lang: "es", args: []string{"uninstall", "8.4"}, want: "PHP 8.4 eliminada.\n"},
-		{lang: i18n.English, args: []string{"uninstall", "8.4", "--json"}, want: "{\n  \"minor\": \"8.4\",\n  \"removed\": true\n}\n"},
-	} {
-		h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
-		activate(t, h, "8.5")
-
-		assertRun(t, runCommand(t, tc.lang, serviceOf(h, Options{ProductVersion: readPatch}), tc.args...), tc.want)
-	}
-}
-
 // updateFailures returns the ways phpv update and uninstall fail.
 func updateFailures() []failure {
 	outdated := func(fail phpbuildtest.Failure, extra string, edited bool) func(t *testing.T) func() (*Service, error) {

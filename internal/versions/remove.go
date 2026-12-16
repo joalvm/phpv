@@ -16,8 +16,10 @@ type uninstallResult struct {
 	Removed bool `json:"removed"`
 
 	// aside is the folder that a later run removes, when Removed is
-	// false. Only the text output tells it.
-	aside string
+	// false, and layerKept tells that the version has a layer file, which
+	// stays. Only the text output tells them.
+	aside     string
+	layerKept bool
 }
 
 // uninstall removes minor, as phpv uninstall says, with the lock of the
@@ -62,7 +64,22 @@ func (s *Service) uninstall(ctx context.Context, minor string) (result uninstall
 		result.aside = aside.Path()
 	}
 
+	result.layerKept, err = s.hasLayer(minor)
+	if err != nil {
+		return uninstallResult{}, err
+	}
+
 	return result, nil
+}
+
+// hasLayer reports whether minor has a layer file, which uninstall keeps.
+func (s *Service) hasLayer(minor string) (bool, error) {
+	path, err := s.home.LayerPath(minor)
+	if err != nil {
+		return false, err
+	}
+
+	return isFile(path), nil
 }
 
 // checkRemovable returns an error unless minor is installed and is not

@@ -142,7 +142,8 @@ func TestUninstall_RemovesAVersionAndKeepsItsLayer(t *testing.T) {
 	writeLayer(t, m, "8.4", "[settings]\nmemory_limit = \"512M\"\n")
 
 	uninstall := []string{"uninstall", "8.4"}
-	assertOutput(t, uninstall, m.run(uninstall...), printed("Removed PHP 8.4.\n"))
+	assertOutput(t, uninstall, m.run(uninstall...), printed(
+		consoletest.Done("PHP 8.4 removed.")+consoletest.Detail("Its settings stay in config\\8.4.toml, in case you install it again.")))
 
 	if _, err := os.Lstat(m.version("8.4")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("the folder of 8.4 after phpv uninstall 8.4: %v, want it gone", err)

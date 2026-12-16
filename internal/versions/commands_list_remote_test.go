@@ -1,28 +1,33 @@
 package versions
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
 
-// remoteServer is a fake downloads.php.net that publishes 7.4.33, 8.4.16
-// and 8.5.13.
+// remoteBuilds are the builds of a fake downloads.php.net that publishes
+// 7.4.33, 8.4.16 and 8.5.13.
+func remoteBuilds() []phpbuildtest.Build {
+	return []phpbuildtest.Build{
+		{Version: "7.4.33", Compiler: "vc15", Archived: true},
+		{Version: "8.4.16", Compiler: "vs17"},
+		{Version: "8.5.13", Compiler: "vs17"},
+	}
+}
+
+// remoteServer is a fake downloads.php.net that publishes remoteBuilds.
 func remoteServer(t *testing.T) *phpbuildtest.Server {
 	t.Helper()
 
-	return phpbuildtest.NewServer(t,
-		phpbuildtest.Build{Version: "7.4.33", Compiler: "vc15", Archived: true},
-		phpbuildtest.Build{Version: "8.4.16", Compiler: "vs17"},
-		phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"},
-	)
+	return phpbuildtest.NewServer(t, remoteBuilds()...)
 }
 
 // remoteService returns what builds the Service of a phpv folder with the
@@ -31,9 +36,51 @@ func remoteServer(t *testing.T) *phpbuildtest.Server {
 func remoteService(t *testing.T, installed map[string]string, sources phpbuild.Sources) func() (*Service, error) {
 	t.Helper()
 
+	return remoteServiceOf(newFolder(t, installed), sources)
+}
+
+// remoteServiceOf is remoteService over the phpv folder h.
+func remoteServiceOf(h home.Home, sources phpbuild.Sources) func() (*Service, error) {
 	opts := Options{ProductVersion: readPatch, Client: download.New(download.Options{Retries: -1}), Sources: sources}
 
-	return serviceOf(newFolder(t, installed), opts)
+	return serviceOf(h, opts)
+}
+
+// manyBuilds is a fake downloads.php.net that publishes 7.4.33, 8.0.30 and
+// 8.1.31, which end their life, then 8.4.16 and 8.5.13.
+func manyBuilds() []phpbuildtest.Build {
+	return []phpbuildtest.Build{
+		{Version: "7.4.33", Compiler: "vc15", Archived: true},
+		{Version: "8.0.30", Compiler: "vs16", Archived: true},
+		{Version: "8.1.31", Compiler: "vs16"},
+		{Version: "8.4.16", Compiler: "vs17"},
+		{Version: "8.5.13", Compiler: "vs17"},
+	}
+}
+
+// remoteScene returns the setup of a golden test of phpv list --remote over
+// a fake downloads.php.net that publishes builds, with the support of each
+// minor version in support, or with a document that fails when support is
+// nil. The phpv folder has the patches of installed, and active is the
+// version that current points at, when it is not empty.
+func remoteScene(builds []phpbuildtest.Build, support, installed map[string]string, active string) func(t *testing.T) scene {
+	return func(t *testing.T) scene {
+		t.Helper()
+
+		server := phpbuildtest.NewServer(t, builds...)
+		if support == nil {
+			server.Fail(phpbuildtest.BranchesPath, phpbuildtest.ServerError)
+		} else {
+			server.SetSupport(t, support)
+		}
+
+		h := newFolder(t, installed)
+		if active != "" {
+			activate(t, h, active)
+		}
+
+		return scene{service: remoteServiceOf(h, sourcesOf(server))}
+	}
 }
 
 // sourcesOf returns the sources of a fake server, with its support
@@ -42,7 +89,84 @@ func sourcesOf(server *phpbuildtest.Server) phpbuild.Sources {
 	return phpbuild.Sources{Downloads: server.URL, Branches: server.BranchesURL()}
 }
 
-func TestCommands_ListRemoteHasAHeaderAndTheSupportOfEachVersion(t *testing.T) {
+func TestCommands_ListRemoteMarksWhatIsOnTheMachineAndSuggestsTheUpdates(t *testing.T) {
+	t.Parallel()
+
+	support := map[string]string{"7.4": "eol", "8.4": "security", "8.5": "stable"}
+	installed := map[string]string{"7.4": "7.4.33", "8.4": "8.4.10", "8.5": "8.5.1"}
+
+	assertLooks(t, remoteScene(remoteBuilds(), support, installed, "8.4"), "list", "--remote")
+}
+
+func TestCommands_ListRemoteLeavesOutTheVersionThatEndedAndIsNotInstalled(t *testing.T) {
+	t.Parallel()
+
+	support := map[string]string{"7.4": "eol", "8.4": "security", "8.5": "stable"}
+
+	assertLooks(t, remoteScene(remoteBuilds(), support, map[string]string{"8.5": "8.5.13"}, "8.5"), "list", "--remote")
+}
+
+func TestCommands_ListRemoteSaysFromWhichToWhichItLeavesOutTheVersionsThatEnded(t *testing.T) {
+	t.Parallel()
+
+	support := map[string]string{"7.4": "eol", "8.0": "eol", "8.1": "eol", "8.4": "security", "8.5": "stable"}
+
+	assertLooks(t, remoteScene(manyBuilds(), support, map[string]string{"8.4": "8.4.16"}, "8.4"), "list", "--remote")
+}
+
+func TestCommands_ListRemoteWithAllListsEveryVersion(t *testing.T) {
+	t.Parallel()
+
+	support := map[string]string{"7.4": "eol", "8.0": "eol", "8.1": "eol", "8.4": "security", "8.5": "stable"}
+
+	assertLooks(t, remoteScene(manyBuilds(), support, map[string]string{"8.4": "8.4.16"}, "8.4"), "list", "--remote", "--all")
+}
+
+func TestCommands_ListRemoteLeavesOutNoneWhenNoneEnded(t *testing.T) {
+	t.Parallel()
+
+	builds := []phpbuildtest.Build{{Version: "8.4.16", Compiler: "vs17"}, {Version: "8.5.13", Compiler: "vs17"}}
+
+	assertLooks(t, remoteScene(builds, map[string]string{"8.4": "security", "8.5": "stable"}, nil, ""), "list", "--remote")
+}
+
+func TestCommands_ListRemoteShowsNoSupportForAStateThatIsUnknown(t *testing.T) {
+	t.Parallel()
+
+	builds := []phpbuildtest.Build{
+		{Version: "8.3.28", Compiler: "vs16"},
+		{Version: "8.4.16", Compiler: "vs17"},
+		{Version: "8.5.13", Compiler: "vs17"},
+	}
+	// 8.3 is not in the document, and 8.4 has a state that phpv does not know.
+	support := map[string]string{"8.4": "future", "8.5": "stable"}
+
+	assertLooks(t, remoteScene(builds, support, map[string]string{"8.4": "8.4.16"}, ""), "list", "--remote")
+}
+
+func TestCommands_ListRemoteWarnsAndLeavesNoVersionOutWhenTheSupportCannotBeRead(t *testing.T) {
+	t.Parallel()
+
+	installed := map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"}
+
+	assertLooks(t, remoteScene(remoteBuilds(), nil, installed, "8.5"), "list", "--remote")
+}
+
+func TestCommands_ListRemoteWarnsWhenTheSourcesHaveNoSupportDocument(t *testing.T) {
+	t.Parallel()
+
+	failing := remoteServer(t)
+	failing.Fail(phpbuildtest.BranchesPath, phpbuildtest.ServerError)
+
+	withoutDocument := runCommand(t, i18n.English, remoteService(t, nil, phpbuild.Sources{Downloads: remoteServer(t).URL}), "list", "--remote")
+	documentDown := runCommand(t, i18n.English, remoteService(t, nil, sourcesOf(failing)), "list", "--remote")
+
+	if withoutDocument != documentDown || withoutDocument.code != 0 {
+		t.Errorf("phpv list --remote without a support document = %+v, want what it prints when the document is down: %+v", withoutDocument, documentDown)
+	}
+}
+
+func TestCommands_ListRemoteAsJSONIsTheSameWithAndWithoutAll(t *testing.T) {
 	t.Parallel()
 
 	server := remoteServer(t)
@@ -50,122 +174,39 @@ func TestCommands_ListRemoteHasAHeaderAndTheSupportOfEachVersion(t *testing.T) {
 
 	service := remoteService(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"}, sourcesOf(server))
 
-	assertRun(t, runCommand(t, i18n.English, service, "list", "--remote"), ""+
-		"VERSION  LATEST  SUPPORT\n"+
-		"7.4      7.4.33  end of life\n"+
-		"8.4      8.4.16  security fixes only  installed\n"+
-		"8.5      8.5.13  supported            8.5.1 installed: run phpv update 8.5\n")
-
-	if asked := server.Asked(phpbuildtest.BranchesPath); asked != 1 {
-		t.Errorf("phpv list --remote asked the support document %d times, want once", asked)
-	}
-
-	assertRun(t, runCommand(t, "es", service, "list", "--remote"), ""+
-		"VERSIÓN  ÚLTIMA  SOPORTE\n"+
-		"7.4      7.4.33  fin de vida\n"+
-		"8.4      8.4.16  solo correcciones de seguridad  instalada\n"+
-		"8.5      8.5.13  soportada                       8.5.1 instalada: ejecuta phpv update 8.5\n")
-
 	want := map[string]any{"versions": []any{
 		map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": "", "support": "eol"},
 		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "security"},
 		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "supported"},
 	}}
-	if diff := cmp.Diff(want, decodeJSON(t, runCommand(t, i18n.English, service, "list", "--remote", "--json"))); diff != "" {
-		t.Errorf("phpv list --remote --json (-want +got):\n%s", diff)
+
+	for _, args := range [][]string{{"list", "--remote", "--json"}, {"list", "--remote", "--all", "--json"}} {
+		got := runCommand(t, i18n.English, service, args...)
+		if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.stderr != "" || got.code != 0 {
+			t.Errorf("phpv %v = exit %d, stderr %q, (-want +got):\n%s", args, got.code, got.stderr, diff)
+		}
+	}
+
+	if asked := server.Asked(phpbuildtest.BranchesPath); asked != 2 {
+		t.Errorf("two runs of phpv list --remote asked the support document %d times, want once each", asked)
 	}
 }
 
-func TestCommands_ListRemoteLeavesAnEmptyCellForAStateThatIsUnknown(t *testing.T) {
+func TestCommands_ListRemoteAsJSONHasNoSupportWhenItCannotBeRead(t *testing.T) {
 	t.Parallel()
 
-	server := phpbuildtest.NewServer(t,
-		phpbuildtest.Build{Version: "8.3.28", Compiler: "vs16"},
-		phpbuildtest.Build{Version: "8.4.16", Compiler: "vs17"},
-		phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"},
-	)
-	// 8.3 is not in the document, and 8.4 has a state that phpv does not know.
-	server.SetSupport(t, map[string]string{"8.4": "future", "8.5": "stable"})
+	server := remoteServer(t)
+	server.Fail(phpbuildtest.BranchesPath, phpbuildtest.ServerError)
 
-	service := remoteService(t, map[string]string{"8.4": "8.4.16"}, sourcesOf(server))
-
-	assertRun(t, runCommand(t, i18n.English, service, "list", "--remote"), ""+
-		"VERSION  LATEST  SUPPORT\n"+
-		"8.3      8.3.28\n"+
-		"8.4      8.4.16             installed\n"+
-		"8.5      8.5.13  supported\n")
+	got := runCommand(t, i18n.English, remoteService(t, map[string]string{"8.4": "8.4.16"}, sourcesOf(server)), "list", "--remote", "--json")
 
 	want := map[string]any{"versions": []any{
-		map[string]any{"minor": "8.3", "patch": "8.3.28", "installed_patch": "", "support": "unknown"},
+		map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": "", "support": "unknown"},
 		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "unknown"},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "", "support": "supported"},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "", "support": "unknown"},
 	}}
-	if diff := cmp.Diff(want, decodeJSON(t, runCommand(t, i18n.English, service, "list", "--remote", "--json"))); diff != "" {
-		t.Errorf("phpv list --remote --json (-want +got):\n%s", diff)
-	}
-}
-
-func TestCommands_ListRemoteWarnsOnceWhenTheSupportCannotBeRead(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name    string
-		sources func(server *phpbuildtest.Server) phpbuild.Sources
-	}{
-		{name: "a_document_that_fails", sources: func(server *phpbuildtest.Server) phpbuild.Sources {
-			server.Fail(phpbuildtest.BranchesPath, phpbuildtest.ServerError)
-
-			return sourcesOf(server)
-		}},
-		{name: "sources_without_the_document", sources: func(server *phpbuildtest.Server) phpbuild.Sources {
-			return phpbuild.Sources{Downloads: server.URL}
-		}},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			service := remoteService(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"}, tc.sources(remoteServer(t)))
-
-			wantEnglish := commandRun{
-				stdout: "" +
-					"VERSION  LATEST  SUPPORT\n" +
-					"7.4      7.4.33\n" +
-					"8.4      8.4.16           installed\n" +
-					"8.5      8.5.13           8.5.1 installed: run phpv update 8.5\n",
-				stderr: "Could not read from php.net which versions PHP supports, so the support column is empty.\n",
-			}
-			if diff := cmp.Diff(wantEnglish, runCommand(t, i18n.English, service, "list", "--remote"), cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv list --remote (-want +got):\n%s", diff)
-			}
-
-			wantSpanish := commandRun{
-				stdout: "" +
-					"VERSIÓN  ÚLTIMA  SOPORTE\n" +
-					"7.4      7.4.33\n" +
-					"8.4      8.4.16           instalada\n" +
-					"8.5      8.5.13           8.5.1 instalada: ejecuta phpv update 8.5\n",
-				stderr: "No se pudo leer de php.net qué versiones soporta PHP, así que la columna de soporte queda vacía.\n",
-			}
-			if diff := cmp.Diff(wantSpanish, runCommand(t, "es", service, "list", "--remote"), cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv list --remote in Spanish (-want +got):\n%s", diff)
-			}
-
-			got := runCommand(t, i18n.English, service, "list", "--remote", "--json")
-			if got.stderr != "" || got.code != 0 {
-				t.Errorf("phpv list --remote --json = exit %d, stderr %q, want exit 0 and no warning", got.code, got.stderr)
-			}
-
-			want := map[string]any{"versions": []any{
-				map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": "", "support": "unknown"},
-				map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "unknown"},
-				map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "unknown"},
-			}}
-			if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" {
-				t.Errorf("phpv list --remote --json (-want +got):\n%s", diff)
-			}
-		})
+	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.stderr != "" || got.code != 0 {
+		t.Errorf("phpv list --remote --json = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)
 	}
 }
 
@@ -175,16 +216,18 @@ func TestCommands_ListRemoteShowsWhyTheSupportCannotBeReadWithVerbose(t *testing
 	server := remoteServer(t)
 	server.Fail(phpbuildtest.BranchesPath, phpbuildtest.ServerError)
 
-	got := runCommand(t, i18n.English, remoteService(t, nil, sourcesOf(server)), "list", "--remote", "--verbose")
+	service := remoteService(t, nil, sourcesOf(server))
+	quiet := runCommand(t, i18n.English, service, "list", "--remote")
+	got := runCommand(t, i18n.English, service, "list", "--remote", "--verbose")
 
 	wantTrace := consoletest.Detail("read the support of each PHP version from \"" + server.BranchesURL() + "\": get " +
 		server.BranchesURL() + ": status 500")
-	if got.code != 0 || strings.Count(got.stderr, "Could not read from php.net") != 1 || !strings.Contains(got.stderr, wantTrace) {
-		t.Errorf("phpv list --remote --verbose = exit %d, stderr %q, want exit 0, the warning once and the detail %q", got.code, got.stderr, wantTrace)
+	if quiet.stderr != "" || got.code != 0 || got.stdout != quiet.stdout || got.stderr != wantTrace {
+		t.Errorf("phpv list --remote --verbose = exit %d, stderr %q, want the same list as without it and the detail %q on stderr", got.code, got.stderr, wantTrace)
 	}
 }
 
-func TestCommands_ListRemoteWithNoPublishedVersionPrintsNoHeaderAndAsksNoSupport(t *testing.T) {
+func TestCommands_ListRemoteWithNoPublishedVersionPrintsOnlyItsTopicAndAsksNoSupport(t *testing.T) {
 	t.Parallel()
 
 	server := phpbuildtest.NewServer(t)
@@ -192,7 +235,7 @@ func TestCommands_ListRemoteWithNoPublishedVersionPrintsNoHeaderAndAsksNoSupport
 
 	service := remoteService(t, nil, sourcesOf(server))
 
-	assertRun(t, runCommand(t, i18n.English, service, "list", "--remote"), "\n")
+	assertRun(t, runCommand(t, i18n.English, service, "list", "--remote"), "\n  PHP  Published on downloads.php.net\n")
 
 	want := map[string]any{"versions": []any{}}
 	if diff := cmp.Diff(want, decodeJSON(t, runCommand(t, i18n.English, service, "list", "--remote", "--json"))); diff != "" {
@@ -228,8 +271,12 @@ func TestCommands_ListWithoutRemoteAsksNoSupport(t *testing.T) {
 
 	service := remoteService(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"}, sourcesOf(server))
 
-	assertRun(t, runCommand(t, i18n.English, service, "list"), "  8.4  8.4.16\n  8.5  8.5.1\n")
-	assertRun(t, runCommand(t, i18n.English, service, "list", "--remote=false"), "  8.4  8.4.16\n  8.5  8.5.1\n")
+	got := runCommand(t, i18n.English, service, "list")
+	assertGolden(t, printed(got, nil))
+
+	if again := runCommand(t, i18n.English, service, "list", "--remote=false"); again != got {
+		t.Errorf("phpv list --remote=false = %+v, want what phpv list prints: %+v", again, got)
+	}
 
 	for _, path := range []string{phpbuildtest.BranchesPath, "releases/"} {
 		if asked := server.Asked(path); asked != 0 {

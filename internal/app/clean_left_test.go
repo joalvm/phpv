@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // plantCopy writes into the bin folder of m the file that another phpv is
@@ -86,16 +88,16 @@ func TestUse_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 	use := []string{"use", "8.5"}
 	quiet := m.run(use...)
 
-	if quiet.code != 0 || quiet.stderr != "No php.exe is in the PATH. Run phpv setup, then open a new terminal.\n" {
-		t.Errorf("phpv %v = exit %d, stderr %q, want exit 0 and the warning of the PATH alone", use, quiet.code, quiet.stderr)
-	}
+	assertOutput(t, use, quiet, printed(
+		consoletest.Warning("No php.exe is in the PATH.")+consoletest.Next("Run phpv setup, then open a new terminal")+
+			consoletest.Done("PHP 8.5.13 is the active version.")+consoletest.Detail("For every terminal, the IDE and Composer.")))
 
 	loud := m.run("use", "8.5", "--verbose")
-	if loud.code != 0 || loud.stdout != quiet.stdout || !strings.HasSuffix(loud.stderr, quiet.stderr) {
+	if loud.code != 0 || loud.stdout != quiet.stdout {
 		t.Errorf("phpv use 8.5 --verbose = %+v, want the output of phpv use 8.5, %+v, and a line more", loud, quiet)
 	}
 
-	assertDetailNaming(t, []string{"use", "8.5", "--verbose"}, strings.TrimSuffix(loud.stderr, quiet.stderr), copying)
+	assertDetailNaming(t, []string{"use", "8.5", "--verbose"}, loud.stderr, copying)
 	assertStays(t, copying)
 }
 

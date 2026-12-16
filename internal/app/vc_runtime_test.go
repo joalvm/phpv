@@ -369,7 +369,7 @@ func TestVCRuntime_FirstInstallWithoutAnAnswerStopsBeforePHPStartsAndLeavesNothi
 		t.Errorf("the folder of 8.5 after phpv install stopped on the runtime: %v", err)
 	}
 
-	assertOutput(t, []string{"list"}, m.run("list"), printed("No PHP version is installed. Install one with phpv install 8.5.\n"))
+	assertPrintedGolden(t, m.run("list"))
 
 	if m.windows.sent.Load() != 0 || len(m.windows.runs) != 0 {
 		t.Errorf("phpv install without an answer downloaded %d installers and ran %d", m.windows.sent.Load(), len(m.windows.runs))
@@ -398,7 +398,7 @@ func TestVCRuntime_UpdateKeepsEveryPatchWhenTheRuntimeIsRefusedAndAsksOnce(t *te
 		code: 1,
 	})
 
-	assertOutput(t, []string{"list"}, m.run("list"), printed("  8.4  8.4.15\n* 8.5  8.5.12\n"))
+	assertPrintedGolden(t, m.run("list"))
 
 	if m.windows.sent.Load() != 0 || len(m.windows.runs) != 0 {
 		t.Errorf("phpv update answered no downloaded %d installers and ran %d", m.windows.sent.Load(), len(m.windows.runs))

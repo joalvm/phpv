@@ -170,7 +170,7 @@ absent internal/i18n/locales/en/app.toml "download_progress"
 matches internal/console/progress.go /█/
 ```
 
-### [ ] Task 3: the lists of versions, use and uninstall
+### [x] Task 3: the lists of versions, use and uninstall
 
 **Goal:** `phpv list` says which PHP is active and what it has on, `phpv list --remote` fits on a screen, and `phpv use` and `phpv uninstall` say what their change reaches.
 
@@ -419,3 +419,5 @@ matches internal/app/usage.go /SuggestionsFor/
 ```
 
 ## Debts
+
+- The text of a topic badge, like `No version is installed` and `Published on downloads.php.net`, has no period, as the samples of terminal.md and of this plan show, while the skill `terminal-design` says the text of a badge ends with one.

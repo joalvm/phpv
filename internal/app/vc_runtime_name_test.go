@@ -124,7 +124,7 @@ func TestVCRuntime_UpdateKeepsEveryPatchWhenTheFileIsNotTheInstaller(t *testing.
 		code: 1,
 	})
 
-	assertOutput(t, []string{"list"}, m.run("list"), printed("  8.4  8.4.15\n* 8.5  8.5.12\n"))
+	assertPrintedGolden(t, m.run("list"))
 
 	if len(m.windows.runs) != 0 {
 		t.Errorf("phpv update ran %q as administrator, want no run of a file that is not the installer", m.windows.runs)

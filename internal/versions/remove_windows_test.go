@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -44,8 +43,16 @@ func TestUninstall_LeavesTheFolderToTheProgramThatRunsFromIt(t *testing.T) {
 	runFrom(t, filepath.Join(h.VersionsDir(), "8.4", "php.exe"))
 
 	got := runCommand(t, i18n.English, serviceOf(h, Options{ProductVersion: readPatch}), "uninstall", "8.4")
-	if got.code != 0 || got.stdout != "Removed PHP 8.4.\n" || !strings.Contains(got.stderr, "phpv removes it on a later run") {
-		t.Errorf("phpv uninstall 8.4 while its php.exe runs = %+v, want it removed and a note", got)
+
+	aside, err := filepath.Glob(filepath.Join(h.VersionsDir(), ".old-8.4-*"))
+	if err != nil || len(aside) != 1 {
+		t.Fatalf("the folders set aside by uninstall(8.4) = %v, %v, want one", aside, err)
+	}
+
+	want := consoletest.Warning("A running program still uses "+consoletest.Piece(aside[0])+", so phpv removes it on a later run.") +
+		consoletest.Done("PHP 8.4 removed.")
+	if got.code != 0 || got.stdout != want || got.stderr != "" {
+		t.Errorf("phpv uninstall 8.4 while its php.exe runs = %+v, want exit 0, the warning and the end on stdout, and %q", got, want)
 	}
 
 	if installed, err := h.Installed(); err != nil || len(installed) != 1 {
@@ -84,7 +91,7 @@ func TestUninstall_RemovesForGoodAnOldPatchThatAProgramStillRunsFrom(t *testing.
 	runFrom(t, filepath.Join(previous, "php.exe"))
 
 	got := runCommand(t, i18n.English, serviceOf(h, Options{ProductVersion: readPatch}), "uninstall", "8.4")
-	if got.code != 0 || got.stdout != "Removed PHP 8.4.\n" {
+	if got.code != 0 || got.stdout != consoletest.Done("PHP 8.4 removed.") || got.stderr != "" {
 		t.Fatalf("phpv uninstall 8.4 while a program runs from its old patch = %+v, want it removed", got)
 	}
 

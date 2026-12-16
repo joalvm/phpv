@@ -102,3 +102,53 @@ func TestQuestion_PutsTheAnswersAfterTheLastWordAndTheArrowBelow(t *testing.T) {
 		})
 	}
 }
+
+func TestNext_PutsTheArrowBeforeTheTextAndBreaksItUnderTheText(t *testing.T) {
+	t.Parallel()
+
+	got := consoletest.Next("See how to remove it with phpv doctor, and open a new terminal after it, so the PATH is read again")
+	want := "\n  → See how to remove it with phpv doctor, and open a new terminal after it, so\n    the PATH is read again\n"
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Next mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestBlock_PutsTheWordOfTheBadgeBeforeTheText(t *testing.T) {
+	t.Parallel()
+
+	got := consoletest.Block("AVISO", "No hay ningún php.exe en el PATH.")
+	want := "\n  AVISO  No hay ningún php.exe en el PATH.\n"
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Block mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestWarningAndDone_PutTheirBadgeBeforeTheTextAndBreakItUnderTheText(t *testing.T) {
+	t.Parallel()
+
+	text := "A running program still uses " + consoletest.Piece(`C:\a b\x`) + ", so phpv removes it on a later run."
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{
+			name: "warning",
+			got:  consoletest.Warning(text),
+			want: "\n  WARNING  A running program still uses C:\\a b\\x, so phpv removes it on a later\n           run.\n",
+		},
+		{name: "done", got: consoletest.Done("PHP 8.4 removed."), want: "\n  DONE  PHP 8.4 removed.\n"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if diff := cmp.Diff(tc.want, tc.got); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

@@ -1,6 +1,6 @@
 // Package consoletest holds what the tests of other packages need to read
-// the output of the console: the shape of an error block, a detail and a
-// question.
+// the output of the console: the shape of the blocks of an error, a warning
+// and the end of a command, a detail and a question.
 package consoletest
 
 import (
@@ -21,7 +21,7 @@ const piece = "\u00a0"
 // line goes under the first letter of the text. A word wider than the line
 // stays whole.
 func ErrorBlock(message, hint string) string {
-	return Explained(message) + "\n" + wrapped("  → ", hint)
+	return Explained(message) + Next(hint)
 }
 
 // Explained returns what an error prints on stderr without color when it
@@ -44,6 +44,34 @@ type Template struct {
 // %s. The lines break after the value is in, as the console breaks them.
 func (t Template) Fill(value string) string {
 	return ErrorBlock(strings.ReplaceAll(t.Message, "%s", value), strings.ReplaceAll(t.Hint, "%s", value))
+}
+
+// Warning returns what a warning prints on stdout without color: an empty
+// line, and the badge and the text, in lines that break as those of
+// ErrorBlock do.
+func Warning(text string) string {
+	return Block("WARNING", text)
+}
+
+// Next returns what a next step prints without color: an empty line, and the
+// arrow with the text, in lines that break as those of ErrorBlock do.
+func Next(text string) string {
+	return "\n" + wrapped("  → ", text)
+}
+
+// Done returns what the closing block prints on stdout without color: an
+// empty line, and the badge and the text, in lines that break as those of
+// ErrorBlock do.
+func Done(text string) string {
+	return Block("DONE", text)
+}
+
+// Block returns what a block with the word of a badge prints without color: an
+// empty line, and the badge and the text, in lines that break as those of
+// ErrorBlock do. A test in another language gives the word of that language,
+// like AVISO or LISTO.
+func Block(badge, text string) string {
+	return "\n" + wrapped("  "+badge+"  ", text)
 }
 
 // Question returns what a question prints on stderr without color before the

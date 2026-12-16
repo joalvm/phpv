@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -69,7 +70,7 @@ func TestCommands_UpdateUpdatesAVersionWhoseDLLAProgramLoadedAndTheNextCommandSt
 	}
 
 	again := runCommand(t, i18n.English, installService(h, server), "uninstall", "8.4")
-	if again.code != 0 || again.stdout != "Removed PHP 8.4.\n" {
+	if again.code != 0 || again.stdout != consoletest.Done("PHP 8.4 removed.") {
 		t.Errorf("phpv uninstall 8.4 after that update = %+v, want 8.4 removed: the old folder is no error of it", again)
 	}
 }
