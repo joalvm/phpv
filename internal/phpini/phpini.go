@@ -22,12 +22,29 @@ type Service struct {
 	// phpWait is how long a run of PHP that the Service starts may take:
 	// zero means the default of phpexec.
 	phpWait time.Duration
+	// now is the clock that measures how long PHP takes to start with a new
+	// php.ini.
+	now func() time.Time
 }
 
 // New returns the Service that works in the phpv folder h. Its text
 // editor is the default one of the system.
 func New(h home.Home) *Service {
-	return &Service{home: h, editor: platform.Editor{}}
+	return &Service{home: h, editor: platform.Editor{}, now: time.Now}
+}
+
+// WithClock returns a Service like s that measures with now how long PHP
+// takes to start with a new php.ini, which a test sets to know that time. A
+// nil now is the clock of the system.
+func (s *Service) WithClock(now func() time.Time) *Service {
+	copied := *s
+
+	copied.now = now
+	if now == nil {
+		copied.now = time.Now
+	}
+
+	return &copied
 }
 
 // WithEditor returns a Service like s that opens the copy of a layer in

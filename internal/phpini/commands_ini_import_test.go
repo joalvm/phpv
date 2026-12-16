@@ -8,7 +8,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/home"
-	"github.com/joalvm/phpv/internal/i18n"
 )
 
 // handEditedBoth returns a service whose php.ini of 8.4 has hand edits that
@@ -28,72 +27,6 @@ func handEditedBoth(t *testing.T) (home.Home, *Service) {
 	})
 
 	return h, s
-}
-
-func TestIniCommands_ImportPrintsWhatMovedWhatStayedAndTheBackup(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		lang i18n.Lang
-		want string
-	}{
-		{
-			lang: "en",
-			want: "moved into the layer of PHP 8.4: gd = true\n" +
-				"moved into the layer of PHP 8.4: memory_limit = \"1G\"\n" +
-				"left out of the layer of PHP 8.4: C:\\php\\ext\\php_x.dll, an extension given by its path, where a layer names extensions\n" +
-				"the old php.ini of PHP 8.4 is saved as <backup>\n",
-		},
-		{
-			lang: "es",
-			want: "movido a la capa de PHP 8.4: gd = true\n" +
-				"movido a la capa de PHP 8.4: memory_limit = \"1G\"\n" +
-				"fuera de la capa de PHP 8.4: C:\\php\\ext\\php_x.dll, una extensión dada por su ruta, y una capa nombra las extensiones\n" +
-				"el php.ini anterior de PHP 8.4 se guardó como <backup>\n",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(string(tc.lang), func(t *testing.T) {
-			t.Parallel()
-
-			h, s := handEditedBoth(t)
-
-			got := runCommand(t, tc.lang, s, "ini", "import")
-
-			stdout := strings.ReplaceAll(got.stdout, backupOf(t, h, "8.4"), "<backup>")
-			if got.code != 0 || got.stderr != "" || stdout != tc.want {
-				t.Errorf("phpv ini import = code %d, stdout %q, stderr %q, want code 0, stdout %q, no stderr", got.code, stdout, got.stderr, tc.want)
-			}
-		})
-	}
-}
-
-func TestIniCommands_ImportSaysThereIsNothingToImport(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		lang i18n.Lang
-		args []string
-		want string
-	}{
-		{lang: "en", args: []string{"ini", "import"}, want: "No php.ini has hand edits, so there is nothing to import\n"},
-		{lang: "es", args: []string{"ini", "import"}, want: "Ningún php.ini tiene ediciones a mano, así que no hay nada que importar\n"},
-	}
-
-	for _, tc := range tests {
-		t.Run(string(tc.lang), func(t *testing.T) {
-			t.Parallel()
-
-			_, s := newTestService(t)
-			applyOK(t, s, memoryLimit(), ApplyOptions{})
-
-			got := runCommand(t, tc.lang, s, tc.args...)
-			if got.code != 0 || got.stdout != tc.want || got.stderr != "" {
-				t.Errorf("phpv %s = code %d, stdout %q, stderr %q, want code 0, stdout %q, no stderr", strings.Join(tc.args, " "), got.code, got.stdout, got.stderr, tc.want)
-			}
-		})
-	}
 }
 
 func TestIniCommands_ImportPrintsItsDocument(t *testing.T) {

@@ -11,7 +11,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/home"
-	"github.com/joalvm/phpv/internal/i18n"
 )
 
 // afterAFailedRename returns a service whose global layer says gd on, and
@@ -273,44 +272,6 @@ func TestSetExtensions_AnUnchangedRunStopsWhereALayerCannotBeRead(t *testing.T) 
 	}
 }
 
-func TestExtCommands_TheSameCommandAgainPrintsTheVersionsItRegenerated(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		lang string
-		args []string
-		want string
-	}{
-		{
-			name: "english", lang: "en", args: []string{"ext", "enable", "gd"},
-			want: "gd: unchanged in the global layer\nphp.ini regenerated: 8.4\n",
-		},
-		{
-			name: "spanish", lang: "es", args: []string{"ext", "enable", "gd"},
-			want: "gd: sin cambios en la capa global\nphp.ini regenerado: 8.4\n",
-		},
-		{
-			name: "settings", lang: "en", args: []string{"ini", "set", "memory_limit", "512M"},
-			want: "memory_limit: unchanged in the global layer\nphp.ini regenerated: 8.4\n",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			h, s := afterAFailedRename(t, "8.4")
-			withoutPHP(t, h, "8.5")
-
-			got := runCommand(t, i18n.Lang(tc.lang), s, tc.args...)
-			if diff := cmp.Diff(ran(tc.want, ""), got, cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv %s again (-want +got):\n%s", strings.Join(tc.args, " "), diff)
-			}
-		})
-	}
-}
-
 func TestExtCommands_TheSameCommandAgainPutsTheVersionsInItsDocument(t *testing.T) {
 	t.Parallel()
 
@@ -326,38 +287,5 @@ func TestExtCommands_TheSameCommandAgainPutsTheVersionsInItsDocument(t *testing.
 
 	if diff := cmp.Diff(regenerated("8.4"), document.Versions); diff != "" || len(document.Changed) != 0 || len(document.Unchanged) != 1 {
 		t.Errorf("phpv ext enable gd --json again = %+v, want gd unchanged and 8.4 regenerated; versions (-want +got):\n%s", document, diff)
-	}
-}
-
-func TestExtCommands_TheSameCommandAgainRegeneratesAHandEditedPHPIniOnlyWithForce(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		args []string
-		want string
-	}{
-		{
-			name: "without_force", args: []string{"ext", "enable", "gd"},
-			want: "gd: unchanged in the global layer\nphp.ini regenerated: 8.4\n",
-		},
-		{
-			name: "with_force", args: []string{"ext", "enable", "gd", "--force"},
-			want: "gd: unchanged in the global layer\nphp.ini regenerated: 8.4, 8.5\n",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			h, s := afterAFailedRename(t, "8.4", "8.5")
-			handEdit(t, h, "8.5", appendLines("; mine\n"))
-
-			got := runCommand(t, "en", s, tc.args...)
-			if diff := cmp.Diff(ran(tc.want, ""), got, cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv %s again (-want +got):\n%s", strings.Join(tc.args, " "), diff)
-			}
-		})
 	}
 }

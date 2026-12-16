@@ -28,7 +28,20 @@ func (p powerShell) appendToIni(t *testing.T, minor, text string) {
 func TestSetup_NamesEachEntryThatTheImportLeftOutButExtensionDirInEachLanguage(t *testing.T) {
 	t.Parallel()
 
-	for _, lang := range []string{"en", "es"} {
+	tests := map[string][]string{
+		"en": {
+			"WARNING Left out of the layer of PHP 8.4: memory_limit, in a [PATH] or [HOST] section, which a layer cannot hold.",
+			"WARNING Left out of the layer of PHP 8.5: missing, an extension whose DLL this version does not have.",
+			"DONE Open a new terminal to use phpv.",
+		},
+		"es": {
+			"AVISO Fuera de la capa de PHP 8.4: memory_limit, en una sección [PATH] o [HOST], que una capa no puede tener.",
+			"AVISO Fuera de la capa de PHP 8.5: missing, una extensión cuya DLL esta versión no tiene.",
+			"LISTO Abre una terminal nueva para usar phpv.",
+		},
+	}
+
+	for lang, lines := range tests {
 		t.Run(lang, func(t *testing.T) {
 			t.Parallel()
 
@@ -41,15 +54,11 @@ func TestSetup_NamesEachEntryThatTheImportLeftOutButExtensionDirInEachLanguage(t
 			m.appendToIni(t, "8.5", "\nextension=missing\n")
 
 			got := m.run("setup")
-			if got.code != 0 || got.stderr != "" {
-				t.Fatalf("phpv setup = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-			}
-
 			if strings.Contains(got.stdout, "extension_dir") {
 				t.Errorf("phpv setup stdout = %q, want no line about extension_dir, which phpv owns", got.stdout)
 			}
 
-			assertGolden(t, m.withoutTemp(got.stdout))
+			assertShowsWithStderr(t, []string{"setup"}, got, run{}, lines...)
 		})
 	}
 }

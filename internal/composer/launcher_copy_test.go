@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 )
@@ -299,12 +300,12 @@ func TestErrorTable_LauncherInUseNamesTheFileAndWhatToDo(t *testing.T) {
 		{
 			name: "english",
 			lang: i18n.English,
-			want: "phpv: could not replace " + path + ", because Composer is running. Close Composer and run phpv setup again.\n",
+			want: consoletest.ErrorBlock("Could not replace "+path+", because Composer is running", "Close Composer and run phpv setup again"),
 		},
 		{
 			name: "spanish",
 			lang: "es",
-			want: "phpv: no se pudo reemplazar " + path + ", porque Composer está en ejecución. Cierra Composer y ejecuta phpv setup de nuevo.\n",
+			want: consoletest.ErrorBlock("No se pudo reemplazar "+path+", porque Composer está en ejecución", "Cierra Composer y ejecuta phpv setup de nuevo"),
 		},
 	}
 

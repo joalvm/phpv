@@ -1,0 +1,24 @@
+
+  DOCTOR  Revisando PHP, Composer y tu proyecto
+
+  Terminal
+  PHP ............................................ otro PHP va primero PROBLEMA
+  Composer ......................................... phpv\bin\composer.exe BIEN
+  Lanzador de Composer ................................... el de este phpv BIEN
+
+  Esta máquina
+  Visual C++ Redistributable ....................................... 14.50 BIEN
+  Carpeta de phpv .............................. nadie más puede cambiarla BIEN
+
+  php.ini
+  El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Cambios a mano ................................................. ninguno BIEN
+
+  Proyecto
+  Extensiones ............................... aquí no hay composer.json OMITIDO
+
+  1 PROBLEMA
+
+  La terminal encuentra antes otro PHP
+  Está en C:\xampp\php\php.exe, y por eso phpv use no tiene efecto.
+  → Quita C:\xampp\php del PATH del sistema, o desinstala XAMPP.

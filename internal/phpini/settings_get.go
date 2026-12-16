@@ -30,6 +30,9 @@ type Setting struct {
 	Layer string `json:"layer"`
 	// Known reports whether that PHP knows the directive.
 	Known bool `json:"known"`
+	// File is the layer file that sets the directive, and "" when the base
+	// php.ini of the build does. The document does not hold it.
+	File string `json:"-"`
 }
 
 // GetSetting returns the value that the PHP of version uses for
@@ -76,7 +79,27 @@ func (s *Service) GetSetting(ctx context.Context, version, directive string) (Se
 		return Setting{}, err
 	}
 
-	return lookupSetting(directive, minor, versionLayer, global, php)
+	setting, err := lookupSetting(directive, minor, versionLayer, global, php)
+	if err != nil {
+		return Setting{}, err
+	}
+
+	setting.File = s.settingFile(setting.Layer, layerPath)
+
+	return setting, nil
+}
+
+// settingFile returns the file of the layer that sets a directive: the file
+// of the version at versionPath, or the global one, and "" for the base.
+func (s *Service) settingFile(layer, versionPath string) string {
+	switch layer {
+	case SettingFromVersion:
+		return versionPath
+	case SettingFromGlobal:
+		return s.home.GlobalLayerPath()
+	default:
+		return ""
+	}
 }
 
 // lookupSetting returns the Setting of directive in the version minor,

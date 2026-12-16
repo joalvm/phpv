@@ -1,0 +1,61 @@
+
+  DOCTOR  Checking PHP, Composer and your project
+
+  Terminal
+  PHP ............................................... another PHP first PROBLEM
+  Composer ............................................ not in the PATH PROBLEM
+  Composer launcher ....................................... out of date PROBLEM
+
+  This machine
+  Visual C++ Redistributable ........................... 14.38, too old PROBLEM
+  phpv folder .................................... others can change it PROBLEM
+
+  php.ini
+  The one PHP reads ................................... could not check PROBLEM
+  Hand edits ................................................. 8.4, 8.5 PROBLEM
+
+  Project
+  Extensions ................................... not loaded, needs PECL PROBLEM
+
+  8 PROBLEMS
+
+  The terminal finds another PHP first
+  It is at C:\xampp\php\php.exe, so phpv use has no effect.
+  → Remove C:\xampp\php from the system PATH, or uninstall XAMPP.
+
+  The terminal does not find the Composer of phpv
+  It should run C:\Users\ana\AppData\Local\phpv\bin\composer.exe.
+  → Run phpv setup, then open a new terminal.
+
+  The Composer launcher is not the one of this phpv
+  C:\Users\ana\AppData\Local\phpv\bin\composer.version holds "v0.2.0", and this
+  phpv is v0.3.0.
+  → Run phpv setup, with Composer closed.
+
+  The Visual C++ Redistributable is too old
+  Windows has 14.38, and PHP needs 14.40 or newer in these versions: 8.4, 8.5.
+  → Install the latest Visual C++ Redistributable from
+    https://aka.ms/vs/17/release/vc_redist.x64.exe.
+
+  Other accounts can change the phpv folder
+  It is C:\Users\ana\AppData\Local\phpv, and these accounts can write in it:
+  Everyone (S-1-1-0).
+  → Run icacls "C:\Users\ana\AppData\Local\phpv" /reset.
+  → Then run
+    icacls "C:\Users\ana\AppData\Local\phpv" /inheritance:r /grant:r "*S-1-5-21-1:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+    to leave the folder as phpv creates it.
+
+  Could not run the check: The one PHP reads
+  Something went wrong that phpv did not expect.
+  → Run the command again with --verbose, and report what it prints as an issue
+    of phpv on GitHub.
+
+  A php.ini was edited by hand
+  It is the one of these versions: 8.4, 8.5.
+  → Run phpv ini import to keep the edits in a layer; the next change that
+    rewrites a php.ini needs --force, which discards them.
+
+  The project asks for extensions that PHP lacks
+  PHP 8.5 does not load gd, intl, and has no DLL for redis.
+  → Run phpv ext sync to turn on the first ones; the others need PECL, which
+    phpv does not install yet.

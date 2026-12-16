@@ -87,21 +87,21 @@ func TestArguments_RejectOtherCounts(t *testing.T) {
 func TestGroupArguments_AcceptsNoWordAndRefusesTheFirstOne(t *testing.T) {
 	t.Parallel()
 
-	if err := GroupArguments("phpv ext", nil); err != nil {
+	if err := GroupArguments("phpv ext", nil, noneClose); err != nil {
 		t.Errorf("GroupArguments(phpv ext, no words) = %v, want nil", err)
 	}
 
 	want := UserError{
 		Code:        "usage",
 		MessageKey:  "console.unknown_command",
-		MessageArgs: []any{"enabel", "phpv ext"},
+		MessageArgs: []any{"phpv ext", "enabel"},
 		HintKey:     "console.usage_hint",
 		HintArgs:    []any{"phpv ext --help"},
 		BadUsage:    true,
 	}
 
 	for _, words := range [][]string{{"enabel"}, {"enabel", "gd"}} {
-		user, ok := errors.AsType[*UserError](GroupArguments("phpv ext", words))
+		user, ok := errors.AsType[*UserError](GroupArguments("phpv ext", words, noneClose))
 		if !ok {
 			t.Fatalf("GroupArguments(phpv ext, %v) = nil, want a *UserError", words)
 		}
@@ -118,10 +118,54 @@ func TestGroupArguments_AcceptsNoWordAndRefusesTheFirstOne(t *testing.T) {
 	}
 }
 
+// noneClose is the commands close to a word when none is.
+func noneClose(string) []string { return nil }
+
+func TestDidYouMean_NamesTheFirstCloseCommandAndNothingForAnEmptyWord(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		word    string
+		closest []string
+		want    UserError
+	}{
+		{
+			name: "a_close_command", word: "enabel", closest: []string{"enable", "disable"},
+			want: UserError{HintKey: "console.did_you_mean", HintArgs: []any{"phpv ext enable"}},
+		},
+		{
+			name: "the_nearest_of_two", word: "sett", closest: []string{"get", "set"},
+			want: UserError{HintKey: "console.did_you_mean", HintArgs: []any{"phpv ext set"}},
+		},
+		{
+			name: "no_close_command", word: "xyz", closest: nil,
+			want: UserError{HintKey: "console.usage_hint", HintArgs: []any{"phpv ext --help"}},
+		},
+		{
+			name: "an_empty_word", word: "", closest: []string{"enable", "disable"},
+			want: UserError{HintKey: "console.usage_hint", HintArgs: []any{"phpv ext --help"}},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			user := DidYouMean(UsageError("phpv ext", nil, "console.unknown_command", "phpv ext", tc.word), "phpv ext", tc.word, tc.closest)
+
+			got := UserError{HintKey: user.HintKey, HintArgs: user.HintArgs}
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("DidYouMean(%q, %v) hint (-want +got):\n%s", tc.word, tc.closest, diff)
+			}
+		})
+	}
+}
+
 func TestReport_AnUnknownCommandOfAGroup(t *testing.T) {
 	t.Parallel()
 
-	err := GroupArguments("phpv ext", []string{"enabel", "gd"})
+	err := GroupArguments("phpv ext", []string{"enabel", "gd"}, noneClose)
 
 	tests := []struct {
 		name    string
@@ -129,8 +173,8 @@ func TestReport_AnUnknownCommandOfAGroup(t *testing.T) {
 		message string
 		hint    string
 	}{
-		{name: "english", texts: english(), message: `unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help"},
-		{name: "spanish", texts: spanish(), message: `comando desconocido "enabel" en "phpv ext"`, hint: "Ejecuta phpv ext --help"},
+		{name: "english", texts: english(), message: `phpv ext has no command "enabel"`, hint: "Run phpv ext --help"},
+		{name: "spanish", texts: spanish(), message: `phpv ext no tiene el comando "enabel"`, hint: "Ejecuta phpv ext --help"},
 	}
 
 	for _, tc := range tests {
@@ -139,7 +183,7 @@ func TestReport_AnUnknownCommandOfAGroup(t *testing.T) {
 
 			got := runReport(t, Options{Translator: tc.texts}, err)
 
-			want := reportRun{stderr: "phpv: " + tc.message + ". " + tc.hint + ".\n", code: ExitUsage}
+			want := reportRun{stderr: errorBlock(tc.message, tc.hint), code: ExitUsage}
 			if diff := cmp.Diff(want, got, cmp.AllowUnexported(reportRun{})); diff != "" {
 				t.Errorf("Report(unknown command) (-want +got):\n%s", diff)
 			}
@@ -226,7 +270,7 @@ func TestReport_AWrongNumberOfArguments(t *testing.T) {
 
 			got := runReport(t, Options{Translator: tc.texts}, tc.err)
 
-			want := reportRun{stderr: "phpv: " + tc.message + ". " + tc.hint + ".\n", code: ExitUsage}
+			want := reportRun{stderr: errorBlock(tc.message, tc.hint), code: ExitUsage}
 			if diff := cmp.Diff(want, got, cmp.AllowUnexported(reportRun{})); diff != "" {
 				t.Errorf("Report(%s) (-want +got):\n%s", tc.name, diff)
 			}

@@ -19,12 +19,24 @@ Install official PHP builds, switch versions in one command, and never hand-edit
 
 ```text
 $ phpv install 8.5
-Installed PHP 8.5.13 in C:\Users\you\AppData\Local\phpv\versions\8.5.
-PHP 8.5 is the active version now.
+
+  INFO  Installing PHP 8.5.13 for Windows x64.
+
+  Download the zip ...................................... 32.7 MB in 2.4 s DONE
+  Check its SHA-256 checksum ............................................. DONE
+  Check the Visual C++ Redistributable ............................. 14.50 DONE
+  Write and test php.ini .......................................... 104 ms DONE
+
+  DONE  PHP 8.5.13 installed.
+
+  DONE  PHP 8.5.13 is the active version in every terminal.
 
 $ phpv ext enable gd
-gd: on in the global layer
-php.ini regenerated: 8.5
+
+  INFO  Turning on in every version.
+
+  gd ................................................................ TURNED ON
+  php.ini of 8.5 ................................................... 95 ms DONE
 
 $ composer install
 # runs with PHP 8.5, whatever else is in your PATH
@@ -118,7 +130,7 @@ Then open a new terminal and install a version:
 phpv install 8.5
 ```
 
-The first version you install becomes the active one. If the Visual C++ runtime or Composer is missing, phpv offers to install them. The runtime installer asks for admin rights once. If the runtime is still missing, `phpv install` stops before PHP runs, and `phpv update` keeps the old patch of a version whose new build needs it.
+The first version you install becomes the active one; for any other, phpv asks whether to use it from now on. If the Visual C++ runtime or Composer is missing, phpv offers to install them. The runtime installer asks for admin rights once. If the runtime is still missing, `phpv install` stops before PHP runs, and `phpv update` keeps the old patch of a version whose new build needs it.
 
 ## Usage
 
@@ -127,8 +139,9 @@ The first version you install becomes the active one. If the Visual C++ runtime 
 ```text
 phpv install 8.4          install the latest 8.4 patch
 phpv use 8.4              switch every terminal, the IDE and Composer to 8.4
-phpv list                 installed versions; * marks the active one
-phpv list --remote        versions you can install, which ones have a new patch, and which ones PHP supports
+phpv list                 installed versions, how many extensions each one loads, and which one is active
+phpv list --remote        versions you can install, which ones have a new patch, and how far PHP supports them
+phpv list --remote --all  the same, with every version without support
 phpv current              the active patch, like 8.4.16
 phpv update               update every installed version, and Composer
 phpv update 8.4           update only 8.4

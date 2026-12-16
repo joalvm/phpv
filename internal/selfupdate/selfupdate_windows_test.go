@@ -33,7 +33,7 @@ func TestRun_AWinGetInstallGetsNoUpdateAndMakesNoRequest(t *testing.T) {
 	got, err := u.run(t)
 
 	want := Result{WinGet: true, Current: "v0.1.0", wingetPackage: "joalvm.phpv"}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload()); err != nil || diff != "" {
 		t.Errorf("Run() of a WinGet install = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 
@@ -81,7 +81,7 @@ func TestRun_AnUpdateReplacesAPhpvThatRuns(t *testing.T) {
 	got, err := u.run(t)
 
 	want := Result{Current: "v0.1.0", Latest: ptr("v0.1.1"), Updated: true}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{})); err != nil || diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload()); err != nil || diff != "" {
 		t.Fatalf("Run() of a phpv that runs = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 
@@ -132,7 +132,7 @@ func TestRun_AnUpdateIsDoneWhenComposerKeepsTheLauncherInUse(t *testing.T) {
 	disarm()
 
 	want := Result{Current: "v0.1.0", Latest: ptr("v0.1.1"), Updated: true, launcherLater: true}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreLauncherErr()); err != nil || diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload(), ignoreLauncherErr()); err != nil || diff != "" {
 		t.Fatalf("Run() with a launcher in use = %+v, %v, want %+v (-want +got):\n%s", got, err, want, diff)
 	}
 

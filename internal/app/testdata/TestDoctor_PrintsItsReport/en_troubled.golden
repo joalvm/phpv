@@ -1,14 +1,60 @@
-problem  Another PHP runs before the one of phpv: <tmp>/xampp/php/php.exe.
-         Remove the folder of that PHP from the PATH, or uninstall that PHP; the system PATH needs an administrator to change it.
-problem  Another Composer runs before the one of phpv: <tmp>/ProgramData/ComposerSetup/bin/composer.bat.
-         Remove the folder of that Composer from the PATH, or uninstall it; the system PATH needs an administrator to change it. Composer-Setup puts its composer.bat in the system PATH, and its uninstaller removes it.
-problem  The Composer launcher is not the one of this phpv: <root>/bin/.launcher-version holds "v0.1.0", and this phpv is v0.2.0.
-         Run phpv setup, with Composer closed.
-problem  Windows has the Visual C++ Redistributable 14.30, and PHP needs 14.40 or newer in these versions: 8.5.
-         Install the latest Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe.
-problem  PHP reads <tmp>/xampp/php/php.ini, not the php.ini of phpv: <root>/versions/8.5/php.ini.
-         PHPRC is set to <tmp>/xampp/php, so PHP reads the php.ini there: unset PHPRC.
-problem  The php.ini of these versions was edited by hand: 8.5.
-         Run phpv ini import to keep the edits in a layer; the next change that rewrites a php.ini needs --force, which discards them.
-skipped  The working folder has neither composer.json nor composer.lock.
-ok       No other account can change what the phpv folder holds.
+
+  DOCTOR  Checking PHP, Composer and your project
+
+  Terminal
+  PHP ............................................... another PHP first PROBLEM
+  Composer ..................................... another Composer first PROBLEM
+  Composer launcher ....................................... out of date PROBLEM
+
+  This machine
+  Visual C++ Redistributable ........................... 14.30, too old PROBLEM
+  phpv folder .................................... no one else can change it OK
+
+  php.ini
+  The one PHP reads ................................... another php.ini PROBLEM
+  Hand edits ...................................................... 8.5 PROBLEM
+
+  Project
+  Extensions .................................... no composer.json here SKIPPED
+
+  6 PROBLEMS
+
+  The terminal finds another PHP first
+  It is at
+  <tmp>/xampp/php/php.exe,
+  so phpv use has no effect.
+  → Remove
+    <tmp>/xampp/php
+    from the system PATH, or uninstall XAMPP.
+
+  The terminal finds another Composer first
+  It is at
+  <tmp>/ProgramData/ComposerSetup/bin/composer.bat,
+  and it runs in place of the one of phpv.
+  → Remove
+    <tmp>/ProgramData/ComposerSetup/bin
+    from the system PATH, or uninstall that Composer.
+
+  The Composer launcher is not the one of this phpv
+  <root>/bin/.launcher-version
+  holds "v0.1.0", and this phpv is v0.2.0.
+  → Run phpv setup, with Composer closed.
+
+  The Visual C++ Redistributable is too old
+  Windows has 14.30, and PHP needs 14.40 or newer in these versions: 8.5.
+  → Install the latest Visual C++ Redistributable from
+    https://aka.ms/vc14/vc_redist.x64.exe.
+
+  PHP reads another php.ini
+  It reads
+  <tmp>/xampp/php/php.ini,
+  and the one of phpv is
+  <root>/versions/8.5/php.ini.
+  → PHPRC is set to
+    <tmp>/xampp/php,
+    so PHP reads the php.ini there: unset PHPRC.
+
+  A php.ini was edited by hand
+  It is the one of these versions: 8.5.
+  → Run phpv ini import to keep the edits in a layer; the next change that
+    rewrites a php.ini needs --force, which discards them.

@@ -1,0 +1,23 @@
+> phpv list --remote
+
+   PHP   Publicadas en downloads.php.net
+
+  8.6  8.6.0 ............................................. con soporte completo
+  8.5  8.5.13 ..................................... con soporte completo ACTIVA
+  8.4  8.4.28 .................................. con soporte completo INSTALADA
+  8.3  8.3.37 .................................. solo correcciones de seguridad
+  8.2  8.2.36 .................................. solo correcciones de seguridad
+  8.1  8.1.34 ..................................................... sin soporte
+  y 5 más sin soporte, de 7.0 a 8.0: phpv list --remote --all
+
+--- tones ---
+
+  ttttt
+
+  SSS        ............................................. fff fffffff ffffffff
+  SSS         ..................................... fff fffffff ffffffff GGGGGG
+  SSS         .................................. fff fffffff ffffffff ccccccccc
+  SSS         .................................. yyyy yyyyyyyyyyyy yy yyyyyyyyy
+  SSS         .................................. yyyy yyyyyyyyyyyy yy yyyyyyyyy
+  fff  ffffff ..................................................... fff fffffff
+  f f fff fff ffffffff ff fff f ffff ffff ffff ffffffff fffff

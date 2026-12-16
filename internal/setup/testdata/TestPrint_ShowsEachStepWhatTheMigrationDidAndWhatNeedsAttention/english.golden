@@ -1,0 +1,52 @@
+
+  INFO  Making this machine ready.
+
+  User PATH .............................................................. DONE
+  PHPV_HOME ....................................................... D:\php DONE
+  Composer launcher ................................................ ALREADY SO
+
+  The php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is
+  saved as D:\php\versions\8.4\php.ini.phpv-bak.
+  The php.ini of PHP 8.5 now comes from the layers of phpv. The old php.ini is
+  saved as D:\php\versions\8.5\php.ini.phpv-bak.
+  Moved to the global layer, for every version: gd, memory_limit.
+  Removed from the user PATH: C:\Users\ana\phpv\bin, %PHPV_HOME%\composer.
+  Deleted the old Composer launchers: D:\php\composer\composer.bat,
+  D:\php\composer\composer.
+  The old PowerShell phpv is still in C:\Users\ana\phpv. phpv no longer uses
+  it, and you can delete that folder.
+
+  WARNING  Left out of the layer of PHP 8.4: auto_prepend_file, a directive
+           that the edit removed, which no layer can remove.
+
+  WARNING  Left out of the layer of PHP 8.4: C:\php\ext\php_x.dll, an extension
+           given by its path, where a layer names extensions.
+
+  WARNING  Left out of the layer of PHP 8.4: memory_limit, in a [PATH] or
+           [HOST] section, which a layer cannot hold.
+
+  WARNING  Left out of the layer of PHP 8.4: sendmail_path, whose value has a
+           double quote, a line break, a character that is not UTF-8 or ${,
+           which no layer can hold.
+
+  WARNING  Left out of the layer of PHP 8.5: session.cookie_samesite, whose
+           value PHP reads as something else without its quotes, as a layer
+           writes it.
+
+  WARNING  Left out of the layer of PHP 8.5: my ext, whose name has something
+           other than letters, digits, _, . and -.
+
+  WARNING  Left out of the layer of PHP 8.5: xdebug, an extension whose DLL
+           this version does not have.
+
+  WARNING  C:\xampp\php\php.exe is another PHP, and it runs before the PHP of
+           phpv.
+
+  → See how to remove it with phpv doctor
+
+  WARNING  C:\tools\php\php.exe is another PHP, and it runs before the PHP of
+           phpv.
+
+  → See how to remove it with phpv doctor
+
+  DONE  Open a new terminal to use phpv.

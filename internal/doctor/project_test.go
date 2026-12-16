@@ -35,7 +35,7 @@ func TestProjectExtensions_IsSkippedWhenTheFolderIsNoProject(t *testing.T) {
 	writeProject(t, f, "composer.phar", "not a manifest")
 
 	want := Result{ID: "project_extensions", Status: StatusSkipped, Message: Text{Key: "doctor.no_project"}}
-	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("project_extensions in a folder with neither composer.json nor composer.lock (-want +got):\n%s", diff)
 	}
 }
@@ -47,7 +47,7 @@ func TestProjectExtensions_IsSkippedWithNoActiveVersion(t *testing.T) {
 	writeProject(t, f, "composer.json", `{"require": {"ext-redis": "*"}}`)
 
 	want := Result{ID: "project_extensions", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}}
-	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("project_extensions of a project with no active version (-want +got):\n%s", diff)
 	}
 }

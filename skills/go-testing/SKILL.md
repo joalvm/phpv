@@ -29,6 +29,9 @@ A test is an **attack**: it tries to break the code with the input, the state or
 
 Output that is long or shaped, like a rendered `php.ini`, a `--json` result or a screen frame, is compared against `testdata/<TestName>.golden`. The test takes an `-update` flag that rewrites the golden files. Run it on purpose, then read the golden diff before committing it: a golden file approved without reading proves nothing.
 
+- **One for each look.** A case has its own golden file when its output looks different: another block, another state, another layout. Cases that differ only in their data, or in who answered, are rows of one table test, which checks the files on disk, the document and the line that changes.
+- **Another language and color, once.** Each command has one scene in every other language and one with color, its fullest one. `console` proves the tones and the columns of each kind of block.
+
 ## Fakes instead of the real world
 
 - **PHP.** `phpexec/phpexectest` builds a fake `php.exe` from Go once, and every test binary reuses it (see Fast tests). It answers `-m`, `-r` and `-c` from fixtures, and can fail at startup the way a broken `php.ini` does.

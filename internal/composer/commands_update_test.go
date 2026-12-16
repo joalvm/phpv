@@ -52,33 +52,48 @@ func TestCommands_UpdatePrintsItsDocumentWithJSON(t *testing.T) {
 	}
 }
 
-func TestCommands_UpdateAnnouncesTheDownloadOnStderr(t *testing.T) {
+func TestCommands_UpdatePrintsTheStepOfTheDownloadAndTheVersionItInstalled(t *testing.T) {
+	t.Parallel()
+
+	server := composertest.NewServer(t, stableReleases()...)
+
+	assertLooks(t, func(t *testing.T) func() (*Service, error) {
+		t.Helper()
+
+		h := newHome(t)
+
+		linkPHP(t, h, "")
+		writeScriptPhar(t, h, versionLines("2.10.0")...)
+
+		return serviceOf(h, server.URL)
+	}, "composer", "update")
+}
+
+func TestCommands_UpdateOfTheNewestReleaseOrOfAPharItCannotReadSaysSoInOneLine(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		lang i18n.Lang
-		told string
-		done string
+		name  string
+		lines []string
+		want  string
 	}{
-		{lang: i18n.English, told: "Downloading %s.\n", done: "Updated Composer from 2.10.0 to 2.11.4.\n"},
-		{lang: "es", told: "Descargando %s.\n", done: "Composer actualizado de 2.10.0 a 2.11.4.\n"},
+		{name: "up_to_date", lines: versionLines("2.11.4"), want: "DONE Composer 2.11.4 is up to date."},
+		{name: "unknown_version", lines: nil, want: "DONE composer.phar, whose version phpv could not read, is now Composer 2.11.4."},
 	}
 
 	for _, tc := range tests {
-		t.Run(string(tc.lang), func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			server := composertest.NewServer(t, stableReleases()...)
 			h := newHome(t)
 
 			linkPHP(t, h, "")
-			writeScriptPhar(t, h, versionLines("2.10.0")...)
+			writeScriptPhar(t, h, tc.lines...)
 
-			got := runCommand(t, tc.lang, serviceOf(h, server.URL), "composer", "update")
-
-			want := commandRun{stdout: tc.done, stderr: strings.Replace(tc.told, "%s", server.URL+"/download/2.11.4/composer.phar", 1)}
-			if diff := cmp.Diff(want, got, cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv composer update (-want +got):\n%s", diff)
+			got := runCommand(t, i18n.English, serviceOf(h, server.URL), "composer", "update")
+			if got.code != 0 || got.stderr != "" || !strings.HasSuffix(collapsed(got.stdout), tc.want) {
+				t.Errorf("phpv composer update = %+v, want exit 0 and a stdout that ends with %q", got, tc.want)
 			}
 		})
 	}

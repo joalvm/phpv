@@ -14,6 +14,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 )
@@ -32,6 +33,14 @@ type commandRun struct {
 func runCommand(t *testing.T, lang i18n.Lang, service func() (*Service, error), args ...string) commandRun {
 	t.Helper()
 
+	return execute(t, lang, console.Options{}, service, args...)
+}
+
+// execute is runCommand with the options of the console that the caller
+// sets: the color of a look, for one.
+func execute(t *testing.T, lang i18n.Lang, opts console.Options, service func() (*Service, error), args ...string) commandRun {
+	t.Helper()
+
 	translator, err := i18n.New(lang)
 	if err != nil {
 		t.Fatal(err)
@@ -39,16 +48,16 @@ func runCommand(t *testing.T, lang i18n.Lang, service func() (*Service, error), 
 
 	var stdout, stderr bytes.Buffer
 
-	out := console.New(console.Options{
-		Stdout:     &stdout,
-		Stderr:     &stderr,
-		Stdin:      strings.NewReader(""),
-		Translator: translator,
-		JSON:       slices.Contains(args, "--json"),
-	})
+	opts.Stdout, opts.Stderr, opts.Translator = &stdout, &stderr, translator
+	opts.Stdin = strings.NewReader("")
+	opts.JSON = slices.Contains(args, "--json")
+	opts.Verbose = slices.Contains(args, "--verbose")
+
+	out := console.New(opts)
 
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
+	root.PersistentFlags().Bool("verbose", false, "")
 	root.AddCommand(Commands(translator, out, service)...)
 	root.SetOut(&stdout)
 	root.SetArgs(args)
@@ -99,37 +108,32 @@ func decodeError(t *testing.T, got commandRun) errorBody {
 	return document.Error
 }
 
-func TestCommands_InstallPrintsTheReleaseItWrote(t *testing.T) {
+func TestCommands_InstallPrintsTheStepOfTheDownloadAndTheReleaseItWrote(t *testing.T) {
 	t.Parallel()
 
 	server := composertest.NewServer(t, composertest.Release{Version: "2.2.34", Path: "/lts/composer.phar"}, composertest.Release{Version: "2.11.4"})
 
-	tests := []struct {
-		name        string
-		lang        i18n.Lang
-		done        string
-		downloading string
-	}{
-		{name: "english", lang: i18n.English, done: "Installed Composer 2.11.4 in %s.\n", downloading: "Downloading %s.\n"},
-		{name: "spanish", lang: "es", done: "Composer 2.11.4 instalado en %s.\n", downloading: "Descargando %s.\n"},
+	assertLooks(t, func(t *testing.T) func() (*Service, error) {
+		t.Helper()
+
+		return serviceOf(newHome(t), server.URL)
+	}, "composer", "install")
+}
+
+func TestCommands_InstallShowsTheURLItDownloadsOnlyWithVerbose(t *testing.T) {
+	t.Parallel()
+
+	server := composertest.NewServer(t, composertest.Release{Version: "2.11.4"})
+	url := server.URL + "/download/2.11.4/composer.phar"
+
+	quiet := runCommand(t, i18n.English, serviceOf(newHome(t), server.URL), "composer", "install")
+	if quiet.stderr != "" {
+		t.Errorf("phpv composer install printed %q on stderr, want nothing", quiet.stderr)
 	}
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			h := newHome(t)
-			got := runCommand(t, tc.lang, serviceOf(h, server.URL), "composer", "install")
-
-			want := commandRun{
-				stdout: strings.Replace(tc.done, "%s", h.ComposerPharPath(), 1),
-				stderr: strings.Replace(tc.downloading, "%s", server.URL+"/download/2.11.4/composer.phar", 1),
-			}
-
-			if diff := cmp.Diff(want, got, cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv composer install (-want +got):\n%s", diff)
-			}
-		})
+	loud := runCommand(t, i18n.English, serviceOf(newHome(t), server.URL), "composer", "install", "--verbose")
+	if !strings.Contains(collapsed(loud.stderr), url) {
+		t.Errorf("phpv composer install --verbose printed %q on stderr, want %s", loud.stderr, url)
 	}
 }
 
@@ -159,29 +163,26 @@ func TestCommands_InstallSaysThatComposerIsThereAndNamesUpdate(t *testing.T) {
 	t.Parallel()
 
 	server := composertest.NewServer(t, composertest.Release{Version: "2.11.4"})
-	h := newHome(t)
+	installed := func(t *testing.T) func() (*Service, error) {
+		t.Helper()
 
-	if err := os.MkdirAll(h.ComposerDir(), 0o750); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := os.WriteFile(h.ComposerPharPath(), []byte("a composer.phar"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	tests := []struct {
-		lang i18n.Lang
-		want string
-	}{
-		{lang: i18n.English, want: "Composer is already installed in " + h.ComposerPharPath() + ". Run phpv composer update to get its newest release.\n"},
-		{lang: "es", want: "Composer ya está instalado en " + h.ComposerPharPath() + ". Ejecuta phpv composer update para obtener su última versión.\n"},
-	}
-
-	for _, tc := range tests {
-		want := commandRun{stdout: tc.want}
-		if got := runCommand(t, tc.lang, serviceOf(h, server.URL), "composer", "install"); got != want {
-			t.Errorf("phpv composer install with composer.phar in %s = %+v, want %+v", tc.lang, got, want)
+		h := newHome(t)
+		if err := os.MkdirAll(h.ComposerDir(), 0o750); err != nil {
+			t.Fatal(err)
 		}
+
+		if err := os.WriteFile(h.ComposerPharPath(), []byte("a composer.phar"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		return serviceOf(h, server.URL)
+	}
+
+	assertIn(t, consoletest.Looks()[:1], installed, "composer", "install")
+
+	spanish := runCommand(t, "es", installed(t), "composer", "install")
+	if line := "LISTO Composer ya está instalado. Su última versión: phpv composer update"; spanish.code != 0 || collapsed(spanish.stdout) != line {
+		t.Errorf("phpv composer install with composer.phar in Spanish = %+v, want %q", spanish, line)
 	}
 
 	if requests := server.Requests(); len(requests) != 0 {

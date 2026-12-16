@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -23,6 +24,21 @@ type program struct {
 	// folder is the folder of phpv that the user PATH holds so a terminal
 	// finds want: current for PHP, bin for Composer.
 	folder string
+}
+
+// packageOf returns the program that brings a PHP and a Composer in folder,
+// as it names itself, or "" when phpv knows none: XAMPP, Laragon and
+// WampServer install in a folder with their name.
+func packageOf(folder string) string {
+	known := map[string]string{"xampp": "XAMPP", "laragon": "Laragon", "wamp": "WampServer", "wamp64": "WampServer"}
+
+	for name := range strings.SplitSeq(strings.ToLower(filepath.ToSlash(folder)), "/") {
+		if program, ok := known[name]; ok {
+			return program
+		}
+	}
+
+	return ""
 }
 
 // phpInPath checks that the first php of the PATH is the one of the active
@@ -77,10 +93,24 @@ func (s *Service) inPath(p program, found []string) Result {
 	case at == "":
 		return s.notFound(p)
 	case len(before) > 0:
-		return problem(p.id, say(p.id+"_other", strings.Join(before, ", ")), say(p.id+"_other_hint"), before)
+		return s.otherFirst(p, before)
 	default:
-		return pass(p.id, say(p.id+"_ok", at))
+		return pass(p.id, say(p.id+"_ok", at)).withDatum(s.fromFolderName(at))
 	}
+}
+
+// otherFirst returns the problem of the programs before, which a terminal
+// runs before the file of phpv for p. Its step names the folder to remove,
+// and the program to uninstall.
+func (s *Service) otherFirst(p program, before []string) Result {
+	folder := filepath.Dir(before[0])
+	step := say(p.id+"_other_fix", folder)
+
+	if name := packageOf(folder); name != "" {
+		step = say(p.id+"_other_fix_program", folder, name)
+	}
+
+	return problem(p.id, say(p.id+"_other", console.List(before)), say(p.id+"_other_hint"), before).withSteps(step)
 }
 
 // notFound words the problem of a PATH that finds no file of phpv for p. When

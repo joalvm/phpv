@@ -27,6 +27,9 @@ const (
 	otherArguments issue = "the text takes other arguments than the English text"
 	invalidTOML    issue = "the file is not valid TOML"
 	notAString     issue = "the value is not a string"
+	oddBackticks   issue = "the text has a backtick that closes nothing"
+	otherCommands  issue = "the text marks other commands than the English text"
+	lonelyForm     issue = "a count has one of its two forms, _one and _many"
 )
 
 // problem is one way the translation files disagree with English.
@@ -175,7 +178,9 @@ func readFolder(fsys fs.FS, lang Lang) (folder, []problem, error) {
 // decode reads the values of a translation file, like es/app.toml, each
 // under the key that code reads it by. A file that is not valid TOML has
 // nil values, and a value that is not a string, like a table, an array
-// or a number, is reported.
+// or a number, is reported, and so is a text that marks a command with a
+// backtick that closes nothing, and a count that has only one of its two
+// forms.
 func decode(file string, data []byte) (map[string]any, []problem) {
 	var raw map[string]any
 	if err := toml.Unmarshal(data, &raw); err != nil {
@@ -189,14 +194,44 @@ func decode(file string, data []byte) (map[string]any, []problem) {
 	for name, value := range raw {
 		key := textKey(file, name)
 
-		if _, ok := value.(string); !ok {
+		text, ok := value.(string)
+		if !ok {
 			problems = append(problems, problem{path: file, key: key, what: notAString})
+		} else if strings.Count(text, "`")%2 != 0 {
+			problems = append(problems, problem{path: file, key: key, what: oddBackticks})
 		}
 
 		values[key] = value
 	}
 
-	return values, problems
+	return values, append(problems, lonelyForms(file, values)...)
+}
+
+// lonelyForms reports each text of values named <name>_one whose
+// <name>_many is missing, and each <name>_many whose <name>_one is: a
+// count needs both, as Plural reads one of them by the number.
+func lonelyForms(file string, values map[string]any) []problem {
+	var problems []problem
+
+	for key := range values {
+		name, isOne := strings.CutSuffix(key, oneSuffix)
+		partner := name + manySuffix
+
+		if !isOne {
+			name, isMany := strings.CutSuffix(key, manySuffix)
+			if !isMany {
+				continue
+			}
+
+			partner = name + oneSuffix
+		}
+
+		if _, found := values[partner]; !found {
+			problems = append(problems, problem{path: file, key: key, what: lonelyForm})
+		}
+	}
+
+	return problems
 }
 
 // compareFolders reports each file that the folder of lang and the
@@ -246,6 +281,8 @@ func compareFiles(file string, values, english map[string]any) []problem {
 			problems = append(problems, problem{path: file, key: key, what: missingKey})
 		case argumentsDiffer(got, want):
 			problems = append(problems, problem{path: file, key: key, what: otherArguments})
+		case commandsDiffer(got, want):
+			problems = append(problems, problem{path: file, key: key, what: otherCommands})
 		}
 	}
 
@@ -271,6 +308,21 @@ func argumentsDiffer(text, english any) bool {
 	}
 
 	return !maps.Equal(arguments(got), arguments(want))
+}
+
+// commandsDiffer reports whether a text marks another number of commands
+// than the English text does, which is how many pairs of backticks it has.
+// A backtick that closes nothing was reported when its file was read, and
+// so was a value that is not a string.
+func commandsDiffer(text, english any) bool {
+	got, gotText := text.(string)
+	want, wantText := english.(string)
+
+	if !gotText || !wantText {
+		return false
+	}
+
+	return strings.Count(got, "`")/2 != strings.Count(want, "`")/2
 }
 
 // verbPattern finds %% and every verb of a format text, with its explicit

@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 type errorDocument struct {
@@ -105,8 +107,8 @@ func TestFlags_VerboseAddsTheChainToAUsageError(t *testing.T) {
 		t.Errorf("phpv --bogus --verbose exit = %d, want 2", loud.code)
 	}
 
-	if !strings.HasPrefix(loud.stderr, quiet.stderr) || strings.Count(loud.stderr, "\n") != 2 {
-		t.Errorf("phpv --bogus --verbose stderr = %q, want %q and one line with the chain", loud.stderr, quiet.stderr)
+	if want := quiet.stderr + consoletest.Detail("error chain: usage: unknown flag: --bogus"); loud.stderr != want {
+		t.Errorf("phpv --bogus --verbose stderr = %q, want %q", loud.stderr, want)
 	}
 }
 
@@ -143,8 +145,8 @@ func TestUsage_ExitsTwoAndNamesTheBadPart(t *testing.T) {
 				t.Errorf("phpv %v = exit %d, stdout %q, want exit 2 and nothing on stdout", tc.args, got.code, got.stdout)
 			}
 
-			if !strings.HasPrefix(got.stderr, "phpv: ") || !strings.Contains(got.stderr, tc.bad) || !strings.Contains(got.stderr, "--help.") {
-				t.Errorf("phpv %v stderr = %q, want one line naming %q with the hint to run --help", tc.args, got.stderr, tc.bad)
+			if !strings.HasPrefix(got.stderr, "\n  ERROR  ") || !strings.Contains(got.stderr, tc.bad) || !strings.HasSuffix(got.stderr, "--help\n") {
+				t.Errorf("phpv %v stderr = %q, want an error block naming %q with the hint to run --help", tc.args, got.stderr, tc.bad)
 			}
 		})
 	}

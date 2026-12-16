@@ -76,7 +76,7 @@ func TestVCRuntime_IsOkWhenTheRuntimeServesEveryInstalledVersion(t *testing.T) {
 	f := newFixture(t).withRuntimes(t, r, "8.10", "8.4", "8.5")
 
 	want := Result{ID: "vc_runtime", Status: StatusOK, Message: Text{Key: "doctor.vc_runtime_ok", Args: []any{"14.44"}}}
-	if diff := cmp.Diff(want, f.service().vcRuntime()); diff != "" {
+	if diff := cmp.Diff(want, f.service().vcRuntime(), ignoringTheScreen()); diff != "" {
 		t.Errorf("vc_runtime over a runtime that serves every version (-want +got):\n%s", diff)
 	}
 
@@ -144,7 +144,7 @@ func TestVCRuntime_NamesTheVersionsThatNeedANewerRuntime(t *testing.T) {
 			r := &runtimes{installed: tc.installed, needs: tc.needs}
 			f := newFixture(t).withRuntimes(t, r, "8.5", "8.4")
 
-			if diff := cmp.Diff(tc.want, f.service().vcRuntime()); diff != "" {
+			if diff := cmp.Diff(tc.want, f.service().vcRuntime(), ignoringTheScreen()); diff != "" {
 				t.Errorf("vc_runtime (-want +got):\n%s", diff)
 			}
 		})
@@ -163,7 +163,7 @@ func TestVCRuntime_NamesTheVersionsWhenNoRuntimeIsInstalled(t *testing.T) {
 		Hint:    Text{Key: "doctor.vc_runtime_hint", Args: []any{runtimeURL}},
 		Items:   []string{"8.4", "8.5"},
 	}
-	if diff := cmp.Diff(want, f.service().vcRuntime()); diff != "" {
+	if diff := cmp.Diff(want, f.service().vcRuntime(), ignoringTheScreen()); diff != "" {
 		t.Errorf("vc_runtime without a runtime (-want +got):\n%s", diff)
 	}
 }
@@ -190,7 +190,7 @@ func TestVCRuntime_IsSkippedWithoutAnInstalledVersion(t *testing.T) {
 	f := newFixture(t).withRuntimes(t, r)
 
 	want := Result{ID: "vc_runtime", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}}
-	if diff := cmp.Diff(want, f.service().vcRuntime()); diff != "" {
+	if diff := cmp.Diff(want, f.service().vcRuntime(), ignoringTheScreen()); diff != "" {
 		t.Errorf("vc_runtime with no version (-want +got):\n%s", diff)
 	}
 

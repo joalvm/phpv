@@ -24,8 +24,8 @@ func TestDiffLayers_ListsEveryKeyThatDiffers(t *testing.T) {
 		changedExtension("opcache", "on"),
 		changedExtension("zip", "on"),
 		changedSetting("date.timezone", new("UTC")),
-		changedSetting("error_log", nil),
-		changedSetting("memory_limit", new("256M")),
+		changedFrom("error_log", new("a.log"), nil),
+		changedFrom("memory_limit", new("128M"), new("256M")),
 	}
 
 	if diff := cmp.Diff(want, diffLayers(before, after)); diff != "" {
@@ -55,7 +55,7 @@ func TestDiffLayers_AnEmptyValueIsNotARemovedSetting(t *testing.T) {
 	before := Layer{Settings: map[string]string{"error_log": "a.log"}}
 	after := Layer{Settings: map[string]string{"error_log": ""}}
 
-	if diff := cmp.Diff([]ChangedName{changedSetting("error_log", new(""))}, diffLayers(before, after)); diff != "" {
+	if diff := cmp.Diff([]ChangedName{changedFrom("error_log", new("a.log"), new(""))}, diffLayers(before, after)); diff != "" {
 		t.Errorf("diffLayers() (-want +got):\n%s", diff)
 	}
 }

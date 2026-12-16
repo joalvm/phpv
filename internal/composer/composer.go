@@ -27,6 +27,9 @@ type Service struct {
 	// phpWait is how long the run of PHP that reads the version of
 	// composer.phar may take: zero means the default of phpexec.
 	phpWait time.Duration
+
+	// now is the clock that measures a download.
+	now func() time.Time
 }
 
 // New returns the Service of the phpv folder of h, which downloads
@@ -38,7 +41,22 @@ func New(h home.Home, client *download.Client, baseURL string) *Service {
 		home:    h,
 		client:  client,
 		baseURL: strings.TrimSuffix(cmp.Or(baseURL, DefaultURL), "/"),
+		now:     time.Now,
 	}
+}
+
+// WithClock returns a Service like s whose downloads are measured with now,
+// which a test sets to know the time a download took. A nil now is the
+// clock of the system.
+func (s *Service) WithClock(now func() time.Time) *Service {
+	copied := *s
+
+	copied.now = now
+	if now == nil {
+		copied.now = time.Now
+	}
+
+	return &copied
 }
 
 // WithPHPWait returns a Service like s whose run of PHP, the one that asks

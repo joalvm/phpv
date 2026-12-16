@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 func TestGroups_ARefuseAWordThatIsNoCommandOfTheirs(t *testing.T) {
@@ -20,23 +22,31 @@ func TestGroups_ARefuseAWordThatIsNoCommandOfTheirs(t *testing.T) {
 	}{
 		{
 			name: "ext_in_english", args: []string{"ext", "enabel", "gd"},
-			message: `unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help",
+			message: `phpv ext has no command "enabel"`, hint: "Did you mean phpv ext enable?",
 		},
 		{
 			name: "ini_in_english", args: []string{"ini", "sett", "memory_limit", "1G"},
-			message: `unknown command "sett" in "phpv ini"`, hint: "Run phpv ini --help",
+			message: `phpv ini has no command "sett"`, hint: "Did you mean phpv ini set?",
 		},
 		{
 			name: "ext_in_spanish", env: spanish(), args: []string{"ext", "enabel"},
-			message: `comando desconocido "enabel" en "phpv ext"`, hint: "Ejecuta phpv ext --help",
+			message: `phpv ext no tiene el comando "enabel"`, hint: "¿Quisiste decir phpv ext enable?",
 		},
 		{
 			name: "ini_in_spanish", env: spanish(), args: []string{"ini", "sett"},
-			message: `comando desconocido "sett" en "phpv ini"`, hint: "Ejecuta phpv ini --help",
+			message: `phpv ini no tiene el comando "sett"`, hint: "¿Quisiste decir phpv ini set?",
 		},
 		{
 			name: "after_a_flag", args: []string{"ext", "--php", "8.5", "enabel"},
-			message: `unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help",
+			message: `phpv ext has no command "enabel"`, hint: "Did you mean phpv ext enable?",
+		},
+		{
+			name: "no_command_is_close", args: []string{"ext", "xyz"},
+			message: `phpv ext has no command "xyz"`, hint: "Run phpv ext --help",
+		},
+		{
+			name: "an_empty_word", args: []string{"ext", ""},
+			message: `phpv ext has no command ""`, hint: "Run phpv ext --help",
 		},
 	}
 
@@ -46,7 +56,7 @@ func TestGroups_ARefuseAWordThatIsNoCommandOfTheirs(t *testing.T) {
 
 			got := runPhpv(t, tc.env, tc.args...)
 
-			want := run{stderr: "phpv: " + tc.message + ". " + tc.hint + ".\n", code: 2}
+			want := run{stderr: consoletest.ErrorBlock(tc.message, tc.hint), code: 2}
 			if got != want {
 				t.Errorf("phpv %s = exit %d, stdout %q, stderr %q, want exit 2, no stdout, stderr %q",
 					strings.Join(tc.args, " "), got.code, got.stdout, got.stderr, want.stderr)

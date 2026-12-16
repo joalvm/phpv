@@ -222,7 +222,7 @@ func TestExtensionMatrix_WithNoVersionInstalledHasTheNamesOfTheGlobalLayer(t *te
 	t.Parallel()
 
 	h := home.New(t.TempDir(), home.Options{})
-	s := New(h)
+	s := New(h).WithClock(frozenClock())
 
 	empty := mustMatrix(t, s, "")
 	if diff := cmp.Diff(ExtensionMatrix{Versions: []string{}, Extensions: []ExtensionRow{}}, empty); diff != "" {

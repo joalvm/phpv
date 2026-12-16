@@ -15,8 +15,8 @@ func TestTrace_WritesALineOnStderrOnlyWithVerbose(t *testing.T) {
 		json       bool
 		wantStderr string
 	}{
-		{name: "verbose", verbose: true, wantStderr: "phpv: could not refresh the launcher: access denied\n"},
-		{name: "verbose_json", verbose: true, json: true, wantStderr: "phpv: could not refresh the launcher: access denied\n"},
+		{name: "verbose", verbose: true, wantStderr: "\n  could not refresh the launcher: access denied\n"},
+		{name: "verbose_json", verbose: true, json: true, wantStderr: "\n  could not refresh the launcher: access denied\n"},
 		{name: "quiet", wantStderr: ""},
 	}
 

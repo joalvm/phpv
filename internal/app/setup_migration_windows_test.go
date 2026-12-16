@@ -152,7 +152,26 @@ func powerShellMachine(t *testing.T) powerShell {
 func TestSetup_PrintsWhatItMigrated(t *testing.T) {
 	t.Parallel()
 
-	for _, lang := range []string{"en", "es"} {
+	tests := map[string][]string{
+		"en": {
+			"The php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is saved as <root>/versions/8.4/php.ini.phpv-bak.",
+			"Moved to the global layer, for every version: curl, fileinfo, intl, mbstring, openssl, sodium, zip, memory_limit.",
+			"Removed from the user PATH: <tmp>/old phpv/bin, %PHPV_HOME%/composer.",
+			"Deleted the old Composer launchers: <root>/composer/composer.bat, <root>/composer/composer.",
+			"The old PowerShell phpv is still in <tmp>/old phpv. phpv no longer uses it, and you can delete that folder.",
+			"DONE Open a new terminal to use phpv.",
+		},
+		"es": {
+			"El php.ini de PHP 8.4 ahora sale de las capas de phpv. El php.ini anterior se guardó como <root>/versions/8.4/php.ini.phpv-bak.",
+			"Pasó a la capa global, para todas las versiones: curl, fileinfo, intl, mbstring, openssl, sodium, zip, memory_limit.",
+			"Se quitó del PATH del usuario: <tmp>/old phpv/bin, %PHPV_HOME%/composer.",
+			"Se borraron los lanzadores antiguos de Composer: <root>/composer/composer.bat, <root>/composer/composer.",
+			"El phpv de PowerShell sigue en <tmp>/old phpv. phpv ya no lo usa, y puedes borrar esa carpeta.",
+			"LISTO Abre una terminal nueva para usar phpv.",
+		},
+	}
+
+	for lang, lines := range tests {
 		t.Run(lang, func(t *testing.T) {
 			t.Parallel()
 
@@ -160,11 +179,9 @@ func TestSetup_PrintsWhatItMigrated(t *testing.T) {
 			m.machine = m.in(lang)
 
 			got := m.run("setup")
-			if got.code != 0 || got.stderr != "" {
-				t.Fatalf("phpv setup = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-			}
+			got.stdout = m.withoutTemp(got.stdout)
 
-			assertGolden(t, m.withoutTemp(got.stdout))
+			assertShowsWithStderr(t, []string{"setup"}, got, run{}, lines...)
 		})
 	}
 }

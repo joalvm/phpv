@@ -11,7 +11,7 @@ The plan says **what** to build; the skills say **how**. You write the code and 
 
 ## Before the code
 
-1. **Baseline.** If the previous task closed green and the base has not changed since, that close is the baseline: do not repeat it. Otherwise, run the full checks once on a clean tree and note what already fails. Without a baseline, any later red is yours.
+1. **Baseline.** If the previous task closed green and the base has not changed since, that close is the baseline: do not repeat it. Otherwise, run the touched checks of the packages that the task names once on a clean tree, and note what already fails. Without a baseline, any later red is yours.
 2. **Read the plan.** The whole header, the whole task and, of the following tasks, only their title and goal: they explain why this task is cut where it is. Also read every skill and spec the specification names.
 3. **Check the prerequisites.** In `docs/plans/README.md`, every prerequisite of the part is `done`.
 4. **Take the first unmarked task.** Nothing from a later task, even if it looks obvious.
@@ -34,8 +34,8 @@ Each check answers a different question, and running a costlier one too early gi
 | Check | When | Scope |
 |---|---|---|
 | One test | In the tests-first cycle | That test |
-| Touched checks | After each coherent block of changes | Format, lint and tests of the touched packages |
-| Full checks | Once, when closing the task, already marked | The whole repository, with coverage |
+| Touched checks | Once, when closing the task, already marked | Format, lint and tests of the touched packages, and `go vet ./...`, which compiles every other one |
+| Full checks | Once, when the orchestrator reviews the part | The whole repository, with coverage, and the real end-to-end tests |
 
 - A green check is not repeated without a change in between. A red one is fixed, and only that check is repeated, not the whole ladder.
 - From the output, read the failure, not the whole log: filter by the error and read the first one.
@@ -47,13 +47,13 @@ In this order:
 1. Regenerate every derived artifact the task left behind, like golden files, and include it.
 2. Read the whole diff: only changes of the task, no secrets, no paths of your machine, and no violations injected to see a rule go red.
 3. Verify by hand every line of its `check` block: all green.
-4. Mark the task, `### [x] Task N:`, with a lowercase `x`, the form someone resuming the plan searches for, and run the full checks.
+4. Mark the task, `### [x] Task N:`, with a lowercase `x`, the form someone resuming the plan searches for, and run the touched checks.
 5. Commit the task (`git-workflow` skill). The push waits for what the plan's global constraints say.
 6. Go on with the next task.
 
 ## Plan finished
 
-With the last task marked, its full checks green and its commit made, hand the part to the orchestrator with a report: for each task, its commit and what it delivered; what departed from the plan and why; the debts noted; and the commands you ran with their result.
+With the last task marked, its checks green and its commit made, hand the part to the orchestrator with a report: for each task, its commit and what it delivered; what departed from the plan and why; the debts noted; and the commands you ran with their result.
 
 The plan stays in the repository until the orchestrator reviews the part and closes it.
 
@@ -65,6 +65,7 @@ The plan stays in the repository until the orchestrator reviews the part and clo
 | Writing the check after the code | It describes what came out, not what was asked |
 | Two tasks in one commit | The reviewer cannot isolate a failure |
 | Writing the test after the code | Nobody knows whether the test tests anything |
-| Repeating the full checks when green, or running them on every change | Minutes spent on the same answer |
+| Repeating a check when green, or running the full checks on every task | Minutes spent on the same answer |
+| Waiting for a check that takes minutes | Run it in the background, and go on with the next file |
 | Adding a package, shared type or dependency the plan does not ask for | Scope nobody asked for or reviewed |
 | Changing a skill, a spec or `AGENTS.md` | A rule the orchestrator did not decide |

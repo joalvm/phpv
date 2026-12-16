@@ -1,5 +1,7 @@
 package phpini
 
+import "time"
+
 // The kinds of what a writing command changes.
 const (
 	// KindExtension is an extension turned on, off or back to inherit.
@@ -49,6 +51,9 @@ type ChangedName struct {
 	// Value is on, off or inherit for an extension; for a setting, its
 	// value, or nil, which prints as null, when it was unset.
 	Value *string `json:"value"`
+	// Old is the value that the layer had for a setting before the change,
+	// or nil when it had none. The document does not hold it.
+	Old *string `json:"-"`
 }
 
 // RegeneratedVersion is one version whose php.ini a command regenerated.
@@ -61,6 +66,9 @@ type RegeneratedVersion struct {
 	// Skipped are the extensions that the global layer turns on and the
 	// version lacks.
 	Skipped []string `json:"skipped"`
+	// Took is how long PHP took to start cleanly with the new php.ini. The
+	// document does not hold it.
+	Took time.Duration `json:"-"`
 }
 
 // Notice is something a writing command tells the user next to its result.
@@ -99,6 +107,8 @@ func (w *Writing) addVersions(result ApplyResult) {
 			skipped = append(skipped, extension.Extension)
 		}
 
-		w.Versions = append(w.Versions, RegeneratedVersion{Version: version.Version, Written: version.Written, Skipped: skipped})
+		w.Versions = append(w.Versions, RegeneratedVersion{
+			Version: version.Version, Written: version.Written, Skipped: skipped, Took: version.Took,
+		})
 	}
 }

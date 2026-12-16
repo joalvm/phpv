@@ -10,6 +10,7 @@ phpv is a Go CLI for Windows. It installs official PHP builds, switches the acti
 |---|---|---|
 | `docs/specs/core-and-config.md` | The design of the first release: decisions D1–D17, commands, configuration layers, Composer, the matrix of the screen, distribution, CI, open questions, acceptance tests. | Every design decision. Change a decision there, never only in code or a skill. |
 | `docs/specs/terminal.md` | What a user sees: the look of every command, questions, `phpv sync`, the full screen. | What phpv prints and asks. Its decisions are D5, D16 and D17 of the other spec. |
+| `docs/specs/screens/` | The screens that the owner approved, line by line, with their tones. | The exact words, order and colors that phpv prints. Only the owner changes one. |
 | `docs/research/` | Sourced research behind the decisions. | Facts with their sources. |
 | `docs/plans/` | The index of the parts in `docs/plans/README.md`, and one plan per part being built. | What to build next. |
 | `skills/` | The agent skills of this repository. | How to write code, tests, commits and plans. |

@@ -113,7 +113,7 @@ func TestProjectExtensions_GivesTheLinesOfPHPForTheExtensionsItFailsToLoad(t *te
 			projectFake(t, f, tc.required, tc.dlls...)
 			writeIni(t, f, "8.5", tc.ini)
 
-			if diff := cmp.Diff(tc.want, projectCheck(t, f)); diff != "" {
+			if diff := cmp.Diff(tc.want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 				t.Errorf("project_extensions of a project that requires %q, with the php.ini %q (-want +got):\n%s", tc.required, tc.ini, diff)
 			}
 		})
@@ -133,7 +133,7 @@ func TestProjectExtensions_CountsAFileThatIsNoPEFileAsNoDLL(t *testing.T) {
 		Hint:    Text{Key: "doctor.project_extensions_pecl_hint"},
 		Items:   []string{"redis"},
 	}
-	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
 		t.Errorf("project_extensions of a project that requires redis, with a text file as its DLL (-want +got):\n%s", diff)
 	}
 }

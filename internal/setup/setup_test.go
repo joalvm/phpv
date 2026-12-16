@@ -1,6 +1,7 @@
 package setup
 
 import (
+	"flag"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,6 +11,11 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 )
+
+func TestMain(m *testing.M) {
+	flag.Bool("update", false, "rewrite the golden files of the tests")
+	m.Run()
+}
 
 // testBusyWait is how long a test gives a file that another handle holds:
 // milliseconds, where production waits 2 seconds.

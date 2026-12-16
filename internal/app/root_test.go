@@ -27,6 +27,17 @@ func TestRoot_PrintsTheHelpInSpanish(t *testing.T) {
 	assertGolden(t, got.stdout)
 }
 
+func TestRoot_PrintsTheHelpWithColor(t *testing.T) {
+	t.Parallel()
+
+	got := newMachine(t, nil).colored().run()
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv = exit %d, stderr %q, want exit 0 and no stderr", got.code, got.stderr)
+	}
+
+	assertGolden(t, got.stdout)
+}
+
 func TestRoot_HelpFlagAndHelpCommandPrintTheSameHelp(t *testing.T) {
 	t.Parallel()
 
@@ -106,7 +117,7 @@ func TestRoot_OnOffFlagsTakeAnOptionalValue(t *testing.T) {
 		}
 	}
 
-	if got := runPhpv(t, nil, "--version=false"); got.code != 0 || !strings.Contains(got.stdout, "phpv [command]") {
+	if got := runPhpv(t, nil, "--version=false"); got.code != 0 || !strings.Contains(got.stdout, "\n  Versions\n") {
 		t.Errorf("phpv --version=false = exit %d, stdout %q, want exit 0 and the help", got.code, got.stdout)
 	}
 }

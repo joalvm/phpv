@@ -206,7 +206,7 @@ func TestRefreshLauncher_VerboseShowsAFailedCopyOnStderr(t *testing.T) {
 	gone := filepath.Join(t.TempDir(), "gone", "phpv.exe")
 	got := m.runningFrom(gone, "v0.1.0").run("list", "--verbose")
 
-	if got.code != 0 || !strings.HasPrefix(got.stderr, "phpv: could not refresh the launcher: ") || !strings.Contains(got.stderr, gone) {
+	if got.code != 0 || !strings.HasPrefix(got.stderr, "\n  could not refresh the launcher: ") || !strings.Contains(got.stderr, gone) {
 		t.Errorf("phpv list --verbose with a refresh that fails = exit %d, stderr %q, want exit 0 and a line on stderr that names %s", got.code, got.stderr, gone)
 	}
 

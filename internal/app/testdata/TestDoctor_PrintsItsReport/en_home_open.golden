@@ -1,9 +1,30 @@
-ok       PHP runs from <root>/current/php.exe.
-ok       Composer runs from <root>/bin/composer.exe.
-ok       The Composer launcher is the one of phpv v0.2.0.
-ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
-ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
-ok       No php.ini was edited by hand.
-skipped  The working folder has neither composer.json nor composer.lock.
-problem  Other accounts can change what the phpv folder <root> holds: Everyone (S-1-1-0), S-1-9-4242-9.
-         Run icacls "<root>" /reset and then icacls "<root>" /inheritance:r /grant:r "*S-1-5-21-1111111111-2222222222-3333333333-1001:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" to leave the folder as phpv creates it.
+
+  DOCTOR  Checking PHP, Composer and your project
+
+  Terminal
+  PHP ........................................... phpv ñandú/current/php.exe OK
+  Composer ..................................... phpv ñandú/bin/composer.exe OK
+  Composer launcher ................................... the one of this phpv OK
+
+  This machine
+  Visual C++ Redistributable ......................................... 14.44 OK
+  phpv folder .................................... others can change it PROBLEM
+
+  php.ini
+  The one PHP reads ................................... versions/8.5/php.ini OK
+  Hand edits .......................................................... none OK
+
+  Project
+  Extensions .................................... no composer.json here SKIPPED
+
+  1 PROBLEM
+
+  Other accounts can change the phpv folder
+  It is
+  <root>,
+  and these accounts can write in it: Everyone (S-1-1-0), S-1-9-4242-9.
+  → Run
+    icacls "<root>" /reset.
+  → Then run
+    icacls "<root>" /inheritance:r /grant:r "*S-1-5-21-1111111111-2222222222-3333333333-1001:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+    to leave the folder as phpv creates it.

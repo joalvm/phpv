@@ -88,7 +88,7 @@ func TestHomeAccess_TheCommandsOfTheHintMakeAnOpenFolderPrivate(t *testing.T) {
 			}
 
 			want := Result{ID: "home_access", Status: StatusOK, Message: Text{Key: "doctor.home_access_ok"}}
-			if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
+			if diff := cmp.Diff(want, f.service().homeAccess(), ignoringTheScreen()); diff != "" {
 				t.Errorf("home_access after the commands of its hint (-want +got):\n%s", diff)
 			}
 
@@ -134,7 +134,7 @@ func TestHomeAccess_AFolderThatPhpvCreatedIsOk(t *testing.T) {
 	}
 
 	want := Result{ID: "home_access", Status: StatusOK, Message: Text{Key: "doctor.home_access_ok"}}
-	if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
+	if diff := cmp.Diff(want, f.service().homeAccess(), ignoringTheScreen()); diff != "" {
 		t.Errorf("home_access over a folder that phpv created (-want +got):\n%s", diff)
 	}
 }
@@ -145,7 +145,7 @@ func TestHomeAccess_IsSkippedForAFolderThatIsNotThere(t *testing.T) {
 	f := newFixture(t).realAccess()
 
 	want := Result{ID: "home_access", Status: StatusSkipped, Message: Text{Key: "doctor.no_home"}}
-	if diff := cmp.Diff(want, f.service().homeAccess()); diff != "" {
+	if diff := cmp.Diff(want, f.service().homeAccess(), ignoringTheScreen()); diff != "" {
 		t.Errorf("home_access over a phpv folder that does not exist (-want +got):\n%s", diff)
 	}
 }

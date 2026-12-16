@@ -79,10 +79,16 @@ func (s *Service) use(ctx context.Context, minor string) (result useResult, err 
 		return useResult{}, err
 	}
 
-	result = useResult{Minor: minor, Patch: s.patch(minor)}
+	return s.activeResult(minor), nil
+}
+
+// activeResult returns what phpv use says of minor, the active version: its
+// patch and which php.exe the PATH starts.
+func (s *Service) activeResult(minor string) useResult {
+	result := useResult{Minor: minor, Patch: s.patch(minor)}
 	result.PathWarning, result.OtherPHP = s.checkPath()
 
-	return result, nil
+	return result
 }
 
 // checkPath finds the first php of the PATH, as a terminal finds it, so a

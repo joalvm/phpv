@@ -1,36 +1,135 @@
-# Texts of the console: the error that no command maps, the usage errors
-# that every command shares, and what a question prints and reads.
+# Texts of the console: the words and the numbers of its blocks, the error
+# that no command maps, the usage errors that every command shares, and what
+# a question prints and reads.
 
-# phpv prints the error as "phpv: <unexpected>. <unexpected_hint>.", so
-# neither text ends with a period.
-unexpected = "algo salió mal y phpv no lo esperaba"
+# The word of each badge, in capital letters. A badge is a word between two
+# spaces, painted, so the word sets how wide the badge is: the text after it
+# starts at the width of the word plus four columns. The words are the table
+# "Blocks" of docs/specs/terminal.md.
+badge_info = "INFO"
+badge_done = "LISTO"
+badge_warning = "AVISO"
+badge_error = "ERROR"
+# The topic of phpv sync.
+badge_sync = "SYNC"
+# The topic of the commands about PHP versions.
+badge_php = "PHP"
+# The topic of the commands about extensions.
+badge_extensions = "EXTENSIONES"
+# The topic of the commands about settings.
+badge_settings = "AJUSTES"
+# The topic of phpv doctor.
+badge_doctor = "DOCTOR"
+# The topic of phpv itself.
+badge_phpv = "PHPV"
+
+# The word of each state, in capital letters. A state is the word at the end of
+# a leader line, and its tone is fixed. The words are the table "States" of
+# docs/specs/terminal.md.
+# The PHP that a terminal runs, or an extension that is on.
+state_active = "ACTIVA"
+# A step ended.
+state_done = "LISTO"
+# The layer gives way to the one below.
+state_inherits = "HEREDA"
+# The PHP is one that the project admits.
+state_meets = "CUMPLE"
+# A check found nothing wrong.
+state_ok = "BIEN"
+# The command turned the extension off.
+state_turned_off = "DESACTIVADA"
+# The command turned the extension on.
+state_turned_on = "ACTIVADA"
+# There is nothing newer.
+state_up_to_date = "AL DÍA"
+# The command moved it to a newer patch.
+state_updated = "ACTUALIZADA"
+# It is on this machine.
+state_installed = "INSTALADA"
+# Something outside phpv, like an open program, did not let it change.
+state_kept = "CONSERVADA"
+# PHP starts without the extension.
+state_does_not_load = "NO CARGA"
+# The PHP is not one that the project admits.
+state_does_not_meet = "NO CUMPLE"
+# An error stopped it.
+state_failed = "FALLÓ"
+# No PHP is active.
+state_none = "NINGUNO"
+# The file stayed as it was.
+state_not_written = "NO ESCRITO"
+# A check found something to fix.
+state_problem = "PROBLEMA"
+# The extension was on before the command.
+state_already_active = "YA ACTIVA"
+# It was as the command leaves it.
+state_already_so = "YA ESTABA"
+# The check does not apply here.
+state_skipped = "OMITIDO"
+
+# A value that a command brings in, like a version or a path, as the text of
+# a label or a datum. It must stay as it is in every language.
+value = "%s"
+
+# The decimal mark of the numbers that phpv writes, like 12,4 MB.
+decimal_mark = ","
+# %s is a size in megabytes with one decimal, 1 MB being 1048576 bytes.
+megabytes = "%s MB"
+# %d is a whole number of milliseconds, under one second.
+milliseconds = "%d ms"
+# %s is a number of seconds with one decimal, from one second on.
+seconds = "%s s"
+
+# phpv prints the error as a block, like any other error: see the texts of
+# app.toml. Neither text ends with a period.
+unexpected = "Algo salió mal y phpv no lo esperaba"
 unexpected_hint = "Vuelve a ejecutar el comando con --verbose y reporta lo que muestre como un issue de phpv en GitHub"
 
 # The first %s is the hint of an error, and the second one more thing that
 # the user must know, like where a file is kept. Neither ends with a period.
 noted = "%s. %s"
 
-# phpv prints a usage error as "phpv: <message>. <hint>.", so neither text
-# ends with a period.
+# phpv prints a usage error as any other error, so neither text ends with a
+# period.
 
 # %q is the command, like phpv use, and %d the number of arguments it
 # takes.
-wrong_arguments = "el número de argumentos de %q debe ser %d"
+wrong_arguments = "El número de argumentos de %q debe ser %d"
 # %q is the command, like phpv ext enable, and %d the least number of
 # arguments it takes.
-few_arguments = "el número de argumentos de %q debe ser al menos %d"
+few_arguments = "El número de argumentos de %q debe ser al menos %d"
 # %q is the command, like phpv ini list, and %d the most arguments it
 # takes.
-many_arguments = "el número de argumentos de %q debe ser como máximo %d"
-# The first %q is the word that the user typed after a group of commands,
-# and the second %q the group, like phpv ext.
-unknown_command = "comando desconocido %q en %q"
+many_arguments = "El número de argumentos de %q debe ser como máximo %d"
+# The first %s is a command or a group of commands, like phpv or phpv ext, and
+# the %q is the word that the user typed after it.
+unknown_command = "%s no tiene el comando %q"
 # %s is the command that prints the help, like phpv use --help.
-usage_hint = "Ejecuta %s"
+usage_hint = "Ejecuta `%s`"
+# %s is the command that the word is close to, like phpv install.
+did_you_mean = "¿Quisiste decir `%s`?"
 
-# The choices that follow a question, like "Install it now? [Y/n]". Enter
-# answers yes, so the letter of yes is the capital one.
-question_choices = "[S/n]"
+# The two answers that follow a question, like "Install it now? [yes/no]". Enter
+# answers yes, and phpv shows yes in the warning tone to say so.
+yes = "sí"
+no = "no"
 # The words that answer yes to a question, separated by commas. Case does
-# not matter. Enter answers yes too, and anything else answers no.
+# not matter. Enter answers yes too.
 yes_words = "s,si,sí"
+# The words that answer no to a question, in the same way. Any other text
+# asks the question again.
+no_words = "n,no"
+
+# What ends a list of names when more of them do not fit, after a space.
+and_more = "y más"
+
+# The first line of a download that is going on. %s is the name of the file,
+# like composer.phar.
+progress_name = "Descargando %s"
+# The percentage of a download that arrived, like 64 %. %d is a whole number,
+# rounded down.
+percentage = "%d %%"
+# The bytes of a download that arrived, as the megabytes of the first %s with
+# no unit, and the size of the file, as the second %s with its unit, like
+# 20.9 of 32.7 MB.
+progress_size = "%s de %s"

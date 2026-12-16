@@ -1,22 +1,38 @@
 package phpini
 
+import "github.com/joalvm/phpv/internal/console"
+
 // printEdit prints how an edit ended: what it changed, when it applied the
 // copy; when the copy did not change, that the layer was not written and
 // the versions that were regenerated all the same; and otherwise that
-// nothing was written.
+// nothing was written, as a block of its own.
 func (c commands) printEdit(result EditResult) error {
 	w := result.Writing
 
 	switch {
 	case result.Outcome == EditApplied:
-		return c.printWriting(w)
-	case result.Outcome == EditUnchanged && len(w.Versions) > 0:
-		lines := append([]string{c.texts.Text("phpini.edit_unchanged_layer")}, c.writingLines(w)...)
+		if err := c.printWriting(changing(), w); err != nil {
+			return err
+		}
 
-		return c.printResult(lines, w)
+		return c.out.Document(w)
+	case result.Outcome == EditUnchanged && len(w.Versions) > 0:
+		if err := c.out.Info("phpini.edit_unchanged_layer"); err != nil {
+			return err
+		}
+
+		if err := c.printChanges(w, console.AlreadySo()); err != nil {
+			return err
+		}
+
+		return c.out.Document(w)
 	}
 
-	return c.out.Print(c.texts.Text("phpini.edit_"+string(result.Outcome)), w)
+	if err := c.out.Done("phpini.edit_" + string(result.Outcome)); err != nil {
+		return err
+	}
+
+	return c.out.Document(w)
 }
 
 // consoleDialogue is the Dialogue of phpv ini edit: its questions go
@@ -32,7 +48,7 @@ func (d consoleDialogue) Interactive() bool {
 
 // Saved asks whether the user saved the copy.
 func (d consoleDialogue) Saved() (bool, error) {
-	return d.out.Ask(d.texts.Text("phpini.edit_apply"))
+	return d.out.Ask("phpini.edit_apply")
 }
 
 // Again says why the copy cannot be applied, and asks whether to open it
@@ -47,5 +63,5 @@ func (d consoleDialogue) Again(problem error) (bool, error) {
 		return false, err
 	}
 
-	return d.out.Ask(d.texts.Text("phpini.edit_again"))
+	return d.out.Ask("phpini.edit_again")
 }

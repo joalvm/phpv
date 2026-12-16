@@ -22,6 +22,11 @@ const (
 	ToneWarning
 	// ToneFaint is dim, for what is not there.
 	ToneFaint
+	// ToneAccent is cyan, for a command that a text tells to run.
+	ToneAccent
+	// ToneRule is dimmer than ToneFaint, for the dots and the lines that lead
+	// the eye and say nothing.
+	ToneRule
 )
 
 // Cell is one cell of a grid: its text and its tone.
@@ -33,8 +38,23 @@ type Cell struct {
 // columnGap separates two columns of a grid.
 const columnGap = "  "
 
+// tableGap separates two columns of a table. The first column of a table
+// leaves room for a name of nameWidth columns, and the others for a word of
+// cellWidth, so tables with short names look alike.
+const (
+	tableGap  = "   "
+	nameWidth = 11
+	cellWidth = 5
+)
+
 // sgrReset ends the sequence of a tone.
 const sgrReset = "\x1b[0m"
+
+// sgr returns the sequence that starts the display attributes codes, which
+// are the numbers of SGR separated by semicolons.
+func sgr(codes string) string {
+	return "\x1b[" + codes + "m"
+}
 
 // Grid returns rows as text in aligned columns, one line per row, with no
 // newline after the last one. The first row is the header, but the grid
@@ -49,10 +69,28 @@ func (c *Console) Grid(rows [][]Cell) string {
 	lines := make([]string, len(rows))
 
 	for i, row := range rows {
-		lines[i] = c.gridLine(row, widths)
+		lines[i] = c.gridLine(row, widths, columnGap)
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+// tableLines returns rows as the lines of a table, in aligned columns.
+func (c *Console) tableLines(rows [][]Cell) []string {
+	widths := columnWidths(rows)
+	for i, width := range widths {
+		widths[i] = max(width, cellWidth)
+		if i == 0 {
+			widths[i] = max(width, nameWidth)
+		}
+	}
+
+	lines := make([]string, len(rows))
+	for i, row := range rows {
+		lines[i] = c.gridLine(row, widths, tableGap)
+	}
+
+	return lines
 }
 
 // columnWidths returns the width of each column of rows: the most code
@@ -73,14 +111,14 @@ func columnWidths(rows [][]Cell) []int {
 	return widths
 }
 
-// gridLine returns row padded to widths and painted when color is on. The
-// last cell has no padding after it.
-func (c *Console) gridLine(row []Cell, widths []int) string {
+// gridLine returns row padded to widths, with gap between its cells, and
+// painted when color is on. The last cell has no padding after it.
+func (c *Console) gridLine(row []Cell, widths []int, gap string) string {
 	var line strings.Builder
 
 	for i, cell := range row {
 		if i > 0 {
-			line.WriteString(columnGap)
+			line.WriteString(gap)
 		}
 
 		line.WriteString(c.paint(cell))
@@ -105,19 +143,34 @@ func (c *Console) paint(cell Cell) string {
 }
 
 // toneSequence returns the SGR sequence that starts tone, and none for a
-// plain cell.
+// plain cell. The tones are those of "Color" in the terminal spec: they
+// use the 16 colors of the terminal, with the bright red, and dim the faint
+// one for a rule.
 func toneSequence(tone Tone) string {
+	if codes := toneCodes(tone); codes != "" {
+		return sgr(codes)
+	}
+
+	return ""
+}
+
+// toneCodes returns the SGR codes of tone, and none for a plain one.
+func toneCodes(tone Tone) string {
 	switch tone {
 	case ToneStrong:
-		return "\x1b[1m"
+		return "1"
 	case ToneGood:
-		return "\x1b[32m"
+		return "32"
 	case ToneBad:
-		return "\x1b[31m"
+		return "91"
 	case ToneWarning:
-		return "\x1b[33m"
+		return "33"
 	case ToneFaint:
-		return "\x1b[2m"
+		return "90"
+	case ToneAccent:
+		return "36"
+	case ToneRule:
+		return "2;90"
 	case TonePlain:
 		return ""
 	}

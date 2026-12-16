@@ -1,0 +1,23 @@
+
+  [1mphpv[0m [32m(devel)[0m   PHP on Windows: versions, extensions and Composer
+
+  [33mYour project[0m
+    [32msync[0m          Set up the PHP and the extensions that composer.json asks for
+
+  [33mVersions[0m
+    [32mlist[0m          The installed ones, or the published ones with --remote
+    [32minstall[0m       Install a version
+    [32muse[0m           Switch the active version
+    [32mupdate[0m        Move PHP and Composer to their latest patch
+    [32muninstall[0m     Remove a version
+
+  [33mConfiguration[0m
+    [32mconfig[0m        Extensions and settings on one screen
+    [32mext  ini[0m      The same, with commands
+
+  [33mThis machine[0m
+    [32mdoctor[0m        Find what keeps PHP and Composer from working
+    [32msetup[0m         Set up the PATH
+    [32mself-update[0m   Update phpv
+
+  [90mMore about a command: [0m[36mphpv sync --help[0m

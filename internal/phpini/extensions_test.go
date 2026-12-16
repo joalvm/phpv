@@ -289,7 +289,7 @@ func TestSetExtensions_WithNoVersionInstalledAnyNameIsWritten(t *testing.T) {
 	t.Parallel()
 
 	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
-	s := New(h)
+	s := New(h).WithClock(frozenClock())
 
 	got := setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "nosuch", "curl"))
 
@@ -321,7 +321,7 @@ func TestSetExtensions_TheFirstGlobalLayerOnlyAppearsWhenSomethingChanges(t *tes
 	t.Parallel()
 
 	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
-	s := New(h)
+	s := New(h).WithClock(frozenClock())
 
 	for _, req := range []ExtensionRequest{
 		extensionRequest(ExtensionOn, "", "curl"),
@@ -467,7 +467,7 @@ func TestSetExtensions_StopsWhileAnotherWriterKeepsTheLock(t *testing.T) {
 
 	t.Cleanup(func() { _ = holder.Release() })
 
-	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait}))
+	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait})).WithClock(frozenClock())
 	before := snapshot(t, h.Root())
 
 	_, err = s.SetExtensions(t.Context(), extensionRequest(ExtensionOn, "", "gd"))

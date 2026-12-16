@@ -1,0 +1,12 @@
+
+  [1;97;48;5;24m EXTENSIONS [0m  1 with settings, 2 not turned on
+
+  [90mextension[0m     [90mall[0m     [90m8.4[0m     [90m8.5[0m
+  [2;90m─────────────────────────────────────────────────────────────────────────────[0m
+  gd            [32mon[0m      [90m·[0m       [91moff[0m
+
+  [90mNot turned on:[0m opcache, xdebug
+
+  [90m·  uses what the column all says[0m
+
+  [90mChange: [0m[36mphpv ext enable gd[0m[90m   or on a screen: [0m[36mphpv config[0m

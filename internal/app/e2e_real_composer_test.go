@@ -62,8 +62,8 @@ func TestRealPHP_ComposerInstallWritesComposerPharAndReportsItPresentAfterwards(
 	}
 
 	text := phpv("composer", "install")
-	if text.code != 0 || text.stderr != "" || !strings.Contains(text.stdout, "already installed in "+phar) {
-		t.Errorf("phpv composer install = exit %d, stdout %q, stderr %q, want exit 0, nothing on stderr, and the path of composer.phar", text.code, text.stdout, text.stderr)
+	if text.code != 0 || text.stderr != "" || !strings.Contains(text.stdout, "Composer is already installed.") {
+		t.Errorf("phpv composer install = exit %d, stdout %q, stderr %q, want exit 0, nothing on stderr, and that it is there", text.code, text.stdout, text.stderr)
 	}
 }
 

@@ -55,7 +55,7 @@ func newSyncService(t *testing.T, builds map[string]syncBuild) (home.Home, *Serv
 		}
 	}
 
-	return h, New(h)
+	return h, New(h).WithClock(frozenClock())
 }
 
 // syncOK runs SyncExtensions and stops the test when it fails.

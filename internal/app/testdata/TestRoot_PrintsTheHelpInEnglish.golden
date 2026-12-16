@@ -1,32 +1,23 @@
-phpv installs the official PHP builds for Windows and switches the active version through one folder in the PATH. It generates each version's php.ini from layers, a global one and one per version, so a setting written once reaches every version. Composer always runs with the active PHP.
 
-Usage:
-  phpv [flags]
-  phpv [command]
+  phpv (devel)   PHP on Windows: versions, extensions and Composer
 
-Commands:
-  completion  Print the completion script of a shell
-  composer    Manage the composer.phar that phpv keeps
-  config      Open the screen that shows every layer and changes it
-  current     Print the active patch, like 8.5.13
-  doctor      Report what keeps PHP or Composer from running right
-  ext         List extensions and change what each layer says of them
-  help        Show the help of any command
-  ini         Read, change, edit and import PHP settings
-  install     Install the latest patch of a version
-  list        List the installed versions, or the published ones
-  self-update Update phpv to the newest release
-  setup       Make this machine ready: PATH, PHPV_HOME and the Composer launcher
-  uninstall   Remove an installed version
-  update      Move installed versions to their latest patch
-  use         Switch the active version
+  Your project
+    sync          Set up the PHP and the extensions that composer.json asks for
 
-Flags:
-  -h, --help       Show the help of a command
-      --json       Print the result, or the error, as JSON on stdout
-      --no-color   Print without color, as does a NO_COLOR variable that is not empty
-      --verbose    Show the full chain of an error
-      --version    Show the version of phpv
-      --yes        Answer yes to every question
+  Versions
+    list          The installed ones, or the published ones with --remote
+    install       Install a version
+    use           Switch the active version
+    update        Move PHP and Composer to their latest patch
+    uninstall     Remove a version
 
-Run phpv [command] --help for more about a command.
+  Configuration
+    config        Extensions and settings on one screen
+    ext  ini      The same, with commands
+
+  This machine
+    doctor        Find what keeps PHP and Composer from working
+    setup         Set up the PATH
+    self-update   Update phpv
+
+  More about a command: phpv sync --help

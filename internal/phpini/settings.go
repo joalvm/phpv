@@ -100,7 +100,9 @@ func (s *Service) changeDirective(ctx context.Context, req DirectiveRequest, val
 		return s.refreshed(ctx, writing, req.Version, req.Force)
 	}
 
-	writing.Changed = append(writing.Changed, ChangedName{Kind: KindSetting, Name: req.Directive, Value: value})
+	writing.Changed = append(writing.Changed, ChangedName{
+		Kind: KindSetting, Name: req.Directive, Value: value, Old: layer.setting(req.Directive),
+	})
 
 	if value != nil {
 		if writing.Notices, err = s.unknownNotices(ctx, targets, req); err != nil {

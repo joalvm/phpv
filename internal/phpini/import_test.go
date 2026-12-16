@@ -394,7 +394,7 @@ func TestImport_WaitsForTheLockAndGivesUp(t *testing.T) {
 
 	t.Cleanup(func() { _ = holder.Release() })
 
-	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait}))
+	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait})).WithClock(frozenClock())
 
 	if _, err := s.Import(t.Context(), ImportRequest{}); !isLocked(err) {
 		t.Errorf("Import() error = %v, want the lock error", err)

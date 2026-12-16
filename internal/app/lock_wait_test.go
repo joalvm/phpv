@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -54,7 +55,8 @@ func TestLock_AnotherPhpvThatKeepsItMakesAWritingCommandStopAfterTheWaitOfTheRun
 
 			disarm()
 
-			want := "phpv: another phpv holds the lock " + filepath.Join(m.root, ".lock") + ". Wait until it ends, then run the command again.\n"
+			want := consoletest.ErrorBlock("Another phpv holds the lock "+consoletest.Piece(filepath.Join(m.root, ".lock")),
+				"Wait until it ends, then run the command again")
 			assertOutput(t, tc.args, got, failed(1, want))
 		})
 	}

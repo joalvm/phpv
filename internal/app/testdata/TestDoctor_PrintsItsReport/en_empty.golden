@@ -1,8 +1,20 @@
-skipped  No PHP version is active.
-skipped  The Composer launcher is not installed.
-skipped  The version of this phpv, (devel), is not a release, so the launcher is not compared.
-skipped  No PHP version is installed.
-skipped  No PHP version is active.
-skipped  No PHP version is installed.
-skipped  The working folder has neither composer.json nor composer.lock.
-skipped  The phpv folder does not exist.
+
+  DOCTOR  Checking PHP, Composer and your project
+
+  Terminal
+  PHP ................................................... no active PHP SKIPPED
+  Composer ................................................ no launcher SKIPPED
+  Composer launcher ................................. development build SKIPPED
+
+  This machine
+  Visual C++ Redistributable ......................... no PHP installed SKIPPED
+  phpv folder .......................................... no phpv folder SKIPPED
+
+  php.ini
+  The one PHP reads ..................................... no active PHP SKIPPED
+  Hand edits ......................................... no PHP installed SKIPPED
+
+  Project
+  Extensions .................................... no composer.json here SKIPPED
+
+  DONE  Everything is fine.

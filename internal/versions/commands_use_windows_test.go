@@ -7,8 +7,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 )
+
+// phpv finds the php of the PATH by the extensions of PATHEXT, which only
+// Windows has.
 
 func TestCommands_UseAsJSONKeepsTheWarningInTheResult(t *testing.T) {
 	t.Parallel()
@@ -34,50 +38,67 @@ func TestCommands_UseAsJSONKeepsTheWarningInTheResult(t *testing.T) {
 	}
 }
 
-func TestCommands_UsePrintsTheActivePatchAndWarnsAboutThePathOnStderr(t *testing.T) {
-	t.Parallel()
+// useScene returns the setup of a golden test of phpv use 8.5, over a phpv
+// folder where 8.4 is active, and where the PATH is what path builds from
+// the folder of current and of another PHP.
+func useScene(path func(h home.Home, other string) string) func(t *testing.T) scene {
+	return func(t *testing.T) scene {
+		t.Helper()
 
-	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
-	activate(t, h, "8.4")
-	other := phpFolder(t)
-	sep := string(os.PathListSeparator)
+		h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+		activate(t, h, "8.4")
+		other := phpFolder(t)
 
-	cases := []struct {
-		name   string
-		lang   i18n.Lang
-		path   string
-		stdout string
-		stderr string
-	}{
-		{name: "current_first", lang: i18n.English, path: h.CurrentPath() + sep + other, stdout: "Using PHP 8.5 (8.5.13).\n"},
-		{name: "spanish", lang: "es", path: h.CurrentPath(), stdout: "Usando PHP 8.5 (8.5.13).\n"},
-		{name: "no_php", lang: i18n.English, path: "", stdout: "Using PHP 8.5 (8.5.13).\n",
-			stderr: "No php is in the PATH. Run phpv setup, then open a new terminal.\n"},
-		{name: "another_first", lang: "es", path: other + sep + h.CurrentPath(), stdout: "Usando PHP 8.5 (8.5.13).\n",
-			stderr: "El primer php del PATH no es el de la versión activa: está en " + other + ".\n"},
-	}
-
-	for _, tc := range cases {
-		service := serviceOf(h, Options{ProductVersion: readPatch, Getenv: pathOf(tc.path)})
-
-		want := commandRun{stdout: tc.stdout, stderr: tc.stderr}
-		if got := runCommand(t, tc.lang, service, "use", "8.5"); got != want {
-			t.Errorf("%s: phpv use 8.5 = %+v, want %+v", tc.name, got, want)
+		return scene{
+			service: serviceOf(h, Options{ProductVersion: readPatch, Getenv: pathOf(path(h, other))}),
+			names:   map[string]string{other: "<another php>"},
 		}
 	}
 }
 
-func TestCommands_UseOfAVersionWithoutAPatchNamesItsMinorVersionOnce(t *testing.T) {
+func TestCommands_UseSaysWhichPHPIsActiveAndWhatThatReaches(t *testing.T) {
+	t.Parallel()
+
+	assertLooks(t, useScene(func(h home.Home, other string) string {
+		return h.CurrentPath() + string(os.PathListSeparator) + other
+	}), "use", "8.5")
+}
+
+func TestCommands_UseWarnsWhenNoPHPIsInThePathAndSaysWhatToDo(t *testing.T) {
+	t.Parallel()
+
+	assertLooks(t, useScene(func(home.Home, string) string { return "" }), "use", "8.5")
+}
+
+func TestCommands_UseWarnsWhenAnotherPHPComesFirstAndSaysWhatToDo(t *testing.T) {
+	t.Parallel()
+
+	assertLooks(t, useScene(func(h home.Home, other string) string {
+		return other + string(os.PathListSeparator) + h.CurrentPath()
+	}), "use", "8.5")
+}
+
+func noVersionResource(path string) (string, error) {
+	return "", fmt.Errorf("read the product version of %s: no version resource", path)
+}
+
+func TestCommands_UseOfAVersionWithoutAPatchNamesItsMinorVersion(t *testing.T) {
+	t.Parallel()
+
+	assertLooks(t, func(t *testing.T) scene {
+		t.Helper()
+
+		h := newFolder(t, map[string]string{"8.5": "8.5.13"})
+
+		return scene{service: serviceOf(h, Options{ProductVersion: noVersionResource, Getenv: pathOf(h.CurrentPath())})}
+	}, "use", "8.5")
+}
+
+func TestCommands_UseOfAVersionWithoutAPatchHasNoPatchInItsDocument(t *testing.T) {
 	t.Parallel()
 
 	h := newFolder(t, map[string]string{"8.5": "8.5.13"})
-	noVersionResource := func(path string) (string, error) {
-		return "", fmt.Errorf("read the product version of %s: no version resource", path)
-	}
 	service := serviceOf(h, Options{ProductVersion: noVersionResource, Getenv: pathOf(h.CurrentPath())})
-
-	assertRun(t, runCommand(t, i18n.English, service, "use", "8.5"), "Using PHP 8.5.\n")
-	assertRun(t, runCommand(t, "es", service, "use", "8.5"), "Usando PHP 8.5.\n")
 
 	want := map[string]any{"minor": "8.5", "patch": "", "path_warning": "", "other_php": ""}
 	if diff := cmp.Diff(want, decodeJSON(t, runCommand(t, i18n.English, service, "use", "8.5", "--json"))); diff != "" {

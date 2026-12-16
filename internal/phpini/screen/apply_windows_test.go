@@ -39,7 +39,7 @@ func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T
 	disarm()
 
 	frame := strings.Join(strings.Fields(m.View().Content), " ")
-	if !strings.Contains(frame, "the php.ini of PHP 8.4 could not be replaced") || !strings.Contains(frame, "press ctrl+s again") {
+	if !strings.Contains(frame, "The php.ini of PHP 8.4 could not be replaced") || !strings.Contains(frame, "press ctrl+s again") {
 		t.Errorf("the footer of a failed rename lacks the version or the hint of the screen:\n%s", frame)
 	}
 

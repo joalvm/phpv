@@ -1,9 +1,25 @@
-skipped  No PHP version is active.
-skipped  The Composer launcher is not installed.
-problem  The Composer launcher does not exist: <root>/bin/composer.exe.
-         Run phpv setup, with Composer closed.
-skipped  No PHP version is installed.
-skipped  No PHP version is active.
-skipped  No PHP version is installed.
-skipped  The working folder has neither composer.json nor composer.lock.
-skipped  The phpv folder does not exist.
+
+  DOCTOR  Checking PHP, Composer and your project
+
+  Terminal
+  PHP ................................................... no active PHP SKIPPED
+  Composer ................................................ no launcher SKIPPED
+  Composer launcher ........................................... missing PROBLEM
+
+  This machine
+  Visual C++ Redistributable ......................... no PHP installed SKIPPED
+  phpv folder .......................................... no phpv folder SKIPPED
+
+  php.ini
+  The one PHP reads ..................................... no active PHP SKIPPED
+  Hand edits ......................................... no PHP installed SKIPPED
+
+  Project
+  Extensions .................................... no composer.json here SKIPPED
+
+  1 PROBLEM
+
+  The Composer launcher is missing
+  It should be at
+  <root>/bin/composer.exe.
+  → Run phpv setup, with Composer closed.

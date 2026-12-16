@@ -181,7 +181,7 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 		{ID: "project_extensions", Status: StatusSkipped, Message: Text{Key: "doctor.no_project"}},
 		{ID: "home_access", Status: StatusSkipped, Message: Text{Key: "doctor.no_home"}},
 	}
-	if diff := cmp.Diff(want, got.Checks); diff != "" {
+	if diff := cmp.Diff(want, got.Checks, ignoringTheScreen()); diff != "" {
 		t.Errorf("Run() on an empty phpv folder (-want +got):\n%s", diff)
 	}
 

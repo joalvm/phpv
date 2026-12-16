@@ -1,6 +1,7 @@
 package download
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -53,6 +54,24 @@ func save(body io.Reader, address, dest, want string, busyWait time.Duration) (e
 	}
 
 	return nil
+}
+
+// heldBody reads a body until ctx ends. A body that the server already sent
+// whole goes on arriving after that, and would replace the destination of a
+// download that the user stopped.
+type heldBody struct {
+	ctx  context.Context
+	body io.Reader
+}
+
+// Read reads from the body, and fails once ctx has ended.
+func (b *heldBody) Read(p []byte) (int, error) {
+	n, err := b.body.Read(p)
+	if ended := b.ctx.Err(); ended != nil {
+		return n, ended
+	}
+
+	return n, err
 }
 
 // cappedBody reads a body of at most bound bytes. The first byte past the

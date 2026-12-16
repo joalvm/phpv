@@ -349,7 +349,15 @@ func TestDoctor_PrintsItsReport(t *testing.T) {
 	t.Parallel()
 
 	for kind, tc := range doctorKinds() {
-		for _, lang := range []string{"en", "es"} {
+		// Spanish is one scene, the one with the most to say: the goldens of
+		// the English cover each case, and those of the doctor package the
+		// words of each language.
+		langs := []string{"en"}
+		if kind == "troubled" {
+			langs = append(langs, "es")
+		}
+
+		for _, lang := range langs {
 			t.Run(lang+"_"+kind, func(t *testing.T) {
 				t.Parallel()
 
@@ -369,24 +377,18 @@ func TestDoctor_PrintsItsReport(t *testing.T) {
 func TestDoctor_PaintsItsStatusWordsWhenTheTerminalShowsColor(t *testing.T) {
 	t.Parallel()
 
-	for _, kind := range []string{"healthy", "troubled", "empty"} {
-		t.Run(kind, func(t *testing.T) {
-			t.Parallel()
+	m := doctorKinds()["troubled"].machine(t).colored()
 
-			m := doctorKinds()[kind].machine(t).colored()
+	got := m.run("doctor")
+	if got.stderr != "" {
+		t.Fatalf("phpv doctor = %+v, want nothing on stderr", got)
+	}
 
-			got := m.run("doctor")
-			if got.stderr != "" {
-				t.Fatalf("phpv doctor = %+v, want nothing on stderr", got)
-			}
+	assertGolden(t, m.withoutTemp(got.stdout))
 
-			assertGolden(t, m.withoutTemp(got.stdout))
-
-			plain := m.run("doctor", "--no-color")
-			if plain.stdout == got.stdout || plain.code != got.code {
-				t.Errorf("phpv doctor --no-color = %+v, want the report without color and the same exit code %d", plain, got.code)
-			}
-		})
+	plain := m.run("doctor", "--no-color")
+	if plain.stdout == got.stdout || plain.code != got.code {
+		t.Errorf("phpv doctor --no-color = %+v, want the report without color and the same exit code %d", plain, got.code)
 	}
 }
 

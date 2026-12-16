@@ -47,7 +47,7 @@ func TestPHPInPath_IsOkWhenThePHPOfPhpvRunsFirst(t *testing.T) {
 			g := f.withPath(tc.path)
 
 			want := Result{ID: "php_in_path", Status: StatusOK, Message: Text{Key: "doctor.php_in_path_ok", Args: []any{tc.want}}}
-			if diff := cmp.Diff(want, pathCheck(t, g.service(), "php_in_path")); diff != "" {
+			if diff := cmp.Diff(want, pathCheck(t, g.service(), "php_in_path"), ignoringTheScreen()); diff != "" {
 				t.Errorf("php_in_path over PATH %q (-want +got):\n%s", tc.path, diff)
 			}
 		})
@@ -88,7 +88,7 @@ func TestPHPInPath_NamesTheProgramsThatRunBeforeThePHPOfPhpv(t *testing.T) {
 				Message: Text{Key: "doctor.php_in_path_other", Args: []any{strings.Join(tc.items, ", ")}},
 				Hint:    Text{Key: "doctor.php_in_path_other_hint"},
 			}
-			if diff := cmp.Diff(want, pathCheck(t, g.service(), "php_in_path")); diff != "" {
+			if diff := cmp.Diff(want, pathCheck(t, g.service(), "php_in_path"), ignoringTheScreen()); diff != "" {
 				t.Errorf("php_in_path over PATH %q (-want +got):\n%s", tc.path, diff)
 			}
 		})
@@ -155,7 +155,7 @@ func TestPHPInPath_NamesThatThePHPOfPhpvIsNotInThePath(t *testing.T) {
 				Message: Text{Key: "doctor.php_in_path_none", Args: []any{current(f)}},
 				Hint:    Text{Key: tc.wantHint},
 			}
-			if diff := cmp.Diff(want, pathCheck(t, f.service(), "php_in_path")); diff != "" {
+			if diff := cmp.Diff(want, pathCheck(t, f.service(), "php_in_path"), ignoringTheScreen()); diff != "" {
 				t.Errorf("php_in_path (-want +got):\n%s", diff)
 			}
 
@@ -245,7 +245,7 @@ func TestComposerInPath_ComparesTheLauncherOfPhpvWithTheFirstComposer(t *testing
 
 			g := f.withPath(tc.path)
 
-			if diff := cmp.Diff(tc.want, pathCheck(t, g.service(), "composer_in_path")); diff != "" {
+			if diff := cmp.Diff(tc.want, pathCheck(t, g.service(), "composer_in_path"), ignoringTheScreen()); diff != "" {
 				t.Errorf("composer_in_path over PATH %q (-want +got):\n%s", tc.path, diff)
 			}
 		})
@@ -268,7 +268,7 @@ func TestComposerInPath_AsksForANewTerminalWhenTheUserPathHoldsTheBinFolder(t *t
 		Message: Text{Key: "doctor.composer_in_path_none", Args: []any{launcher}},
 		Hint:    Text{Key: "doctor.composer_in_path_none_new_terminal"},
 	}
-	if diff := cmp.Diff(want, pathCheck(t, f.service(), "composer_in_path")); diff != "" {
+	if diff := cmp.Diff(want, pathCheck(t, f.service(), "composer_in_path"), ignoringTheScreen()); diff != "" {
 		t.Errorf("composer_in_path with the bin folder in the user PATH (-want +got):\n%s", diff)
 	}
 }
@@ -284,7 +284,7 @@ func TestComposerInPath_IsSkippedWithoutTheLauncher(t *testing.T) {
 	f.env["PATH"] = filepath.Dir(setup[0])
 
 	want := Result{ID: "composer_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_launcher"}}
-	if diff := cmp.Diff(want, pathCheck(t, f.service(), "composer_in_path")); diff != "" {
+	if diff := cmp.Diff(want, pathCheck(t, f.service(), "composer_in_path"), ignoringTheScreen()); diff != "" {
 		t.Errorf("composer_in_path without bin\\composer.exe (-want +got):\n%s", diff)
 	}
 }
@@ -299,7 +299,7 @@ func TestPHPInPath_IsSkippedWithoutAnActiveVersion(t *testing.T) {
 	f.env["PATH"] = filepath.Dir(other[0])
 
 	want := Result{ID: "php_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}}
-	if diff := cmp.Diff(want, pathCheck(t, f.service(), "php_in_path")); diff != "" {
+	if diff := cmp.Diff(want, pathCheck(t, f.service(), "php_in_path"), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_in_path without an active version (-want +got):\n%s", diff)
 	}
 }

@@ -5,6 +5,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"slices"
@@ -61,15 +62,21 @@ type Deps struct {
 	// a test sets it.
 	StdoutIsTerminal bool
 
-	// StderrIsTerminal reports that Stderr is a terminal, where a download
-	// shows its progress in one line that it rewrites. cmd/phpv reads it with
-	// platform.IsTerminal; a test sets it.
+	// StderrIsTerminal reports that Stderr is a terminal, where a question
+	// shows and a download shows its progress in one line that it rewrites.
+	// cmd/phpv reads it with platform.IsTerminal; a test sets it.
 	StderrIsTerminal bool
 
 	// StdoutColor reports that Stdout shows color, which a run still
 	// turns off for --json, --no-color and a NO_COLOR with a value.
 	// cmd/phpv reads it with platform.EnableColor; a test sets it.
 	StdoutColor bool
+
+	// StderrColor is the same for Stderr, where the errors and the questions
+	// print. The two streams are apart: stdout may be a terminal while
+	// stderr is a file. cmd/phpv reads it with platform.EnableColor; a test
+	// sets it.
+	StderrColor bool
 
 	// Getenv reads one environment variable, like os.Getenv.
 	Getenv func(string) string
@@ -102,6 +109,19 @@ type Deps struct {
 	// the Composer launcher has no bound. cmd/phpv leaves it zero; a test
 	// sets it in milliseconds, so a PHP that never ends costs no seconds.
 	PHPWait time.Duration
+
+	// Now is the clock that measures how long the steps of a command take, as
+	// the download of install and the write of a php.ini. Nil is time.Now;
+	// a test sets one that advances by a fixed time, so the times that a
+	// command prints are the same on every run.
+	Now func() time.Time
+
+	// Interruptible returns a context that ends when the user presses Ctrl-C,
+	// and the function that gives Ctrl-C back its meaning, which is to end
+	// the program. cmd/phpv passes one over the signals of the process, and a
+	// download of a file uses it, as download.Options.Interruptible says. Nil
+	// leaves Ctrl-C alone; a test passes a context that it ends.
+	Interruptible func(ctx context.Context) (context.Context, context.CancelFunc)
 
 	// UILanguage is the user's UI language, like es-ES, or empty.
 	UILanguage string
@@ -213,7 +233,7 @@ func Run(deps Deps) int {
 
 	translator := newTranslator(deps)
 	out := newConsole(deps, readGlobalFlags(args), translator)
-	deps.progress = progressReporter(translator, out)
+	deps.progress = progressReporter(out)
 
 	if deps.ExplainDoubleClick {
 		explainDoubleClick(translator)
@@ -242,6 +262,7 @@ func Run(deps Deps) int {
 func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
+		console.Sentinel(download.ErrInterrupted, console.UserError{Code: "interrupted", MessageKey: "app.interrupted"}),
 		console.Sentinel(errNoTerminal, console.UserError{Code: "no_terminal", MessageKey: "app.no_terminal", HintKey: "app.no_terminal_hint"}),
 		console.Typed(func(e *phpexec.TimeoutError) console.UserError {
 			return console.UserError{Code: "php_timeout", MessageKey: "app.php_timeout", MessageArgs: []any{e.Exe, e.Wait.Seconds()}, HintKey: "app.php_timeout_hint"}
@@ -264,11 +285,12 @@ func writeFailed(path string) console.UserError {
 }
 
 // newClient returns the download client of a run: the options of deps, with
-// the wait of the run for a busy destination, and the report of the run.
+// the wait of the run for a busy destination, its report, and its Ctrl-C.
 func newClient(deps Deps) *download.Client {
 	options := deps.Download
 	options.BusyWait = deps.BusyWait
 	options.Progress = deps.progress
+	options.Interruptible = deps.Interruptible
 
 	return download.New(options)
 }
@@ -284,7 +306,7 @@ func composerService(deps Deps, out *console.Console) func() (*composer.Service,
 
 		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
-		return composer.New(h, newClient(deps), deps.ComposerURL).WithPHPWait(deps.PHPWait), nil
+		return composer.New(h, newClient(deps), deps.ComposerURL).WithPHPWait(deps.PHPWait).WithClock(deps.Now), nil
 	}
 }
 
@@ -302,7 +324,7 @@ func phpiniService(deps Deps, out *console.Console) func() (*phpini.Service, err
 
 		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
-		return phpini.New(h).WithEditor(editor).WithPHPWait(deps.PHPWait), nil
+		return phpini.New(h).WithEditor(editor).WithPHPWait(deps.PHPWait).WithClock(deps.Now), nil
 	}
 }
 
@@ -330,8 +352,9 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 			Sources:          deps.Sources,
 			VCRuntimeURLs:    deps.VCRuntimeURLs,
 			Getenv:           deps.Getenv,
-			Composer:         composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
+			Composer:         composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait).WithClock(deps.Now),
 			PHPWait:          deps.PHPWait,
+			Now:              deps.Now,
 		}), nil
 	}
 }
@@ -349,6 +372,7 @@ func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *cons
 		Translator:       translator,
 		JSON:             flags.json,
 		Color:            showColor(deps, flags),
+		StderrColor:      showStderrColor(deps, flags),
 		Verbose:          flags.verbose,
 	})
 }
@@ -357,7 +381,17 @@ func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *cons
 // color, the run asks for no JSON and no --no-color, and NO_COLOR has no
 // value. A NO_COLOR that is empty leaves color on, as no-color.org says.
 func showColor(deps Deps, flags globalFlags) bool {
-	return deps.StdoutColor && !flags.json && !flags.noColor && deps.Getenv("NO_COLOR") == ""
+	return paints(deps.StdoutColor, deps, flags)
+}
+
+// showStderrColor is showColor for stderr.
+func showStderrColor(deps Deps, flags globalFlags) bool {
+	return paints(deps.StderrColor, deps, flags)
+}
+
+// paints reports whether a stream that shows color gets it in this run.
+func paints(shows bool, deps Deps, flags globalFlags) bool {
+	return shows && !flags.json && !flags.noColor && deps.Getenv("NO_COLOR") == ""
 }
 
 // newTranslator builds the translator of the chosen language from the

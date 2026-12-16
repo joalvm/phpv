@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
@@ -29,7 +30,7 @@ func TestInstall_RefusesABuildThatUnpacksPastTheBoundAndLeavesNothing(t *testing
 	opts := installOptions(phpbuildtest.NewServer(t, build))
 	opts.MaxBuildSize = unpackedSize(build) - 1
 
-	_, err := New(h, opts).install(t.Context(), "8.5", func(string, string) error { return nil }, noOffer(t))
+	_, err := New(h, opts).install(t.Context(), "8.5", quiet{}, noOffer(t))
 
 	if tooLarge, ok := errors.AsType[*buildTooLargeError](err); !ok || tooLarge.bound != opts.MaxBuildSize {
 		t.Fatalf("install(8.5) of a build one byte over the bound %d error = %v, want a *buildTooLargeError of that bound", opts.MaxBuildSize, err)
@@ -67,12 +68,11 @@ func TestCommands_InstallNamesTheZipAndTheBoundOfABuildThatIsTooLarge(t *testing
 	}{
 		{
 			lang: i18n.English,
-			want: "phpv: the zip " + build.File() + " unpacks to more than 1024 bytes. No real PHP build is that large. Report it as an issue of phpv on GitHub.\n",
+			want: consoletest.ErrorBlock("The zip "+build.File()+" unpacks to more than 1024 bytes", "No real PHP build is that large. Report it as an issue of phpv on GitHub"),
 		},
 		{
 			lang: "es",
-			want: "phpv: el zip " + build.File() + " se descomprime en más de 1024 bytes. Ninguna compilación real de PHP es tan grande. " +
-				"Reporta el problema como un issue de phpv en GitHub.\n",
+			want: consoletest.ErrorBlock("El zip "+build.File()+" se descomprime en más de 1024 bytes", "Ninguna compilación real de PHP es tan grande. "+"Reporta el problema como un issue de phpv en GitHub"),
 		},
 	}
 

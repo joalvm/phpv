@@ -1,0 +1,31 @@
+> phpv install 8.6
+
+   INFO   Instalando PHP 8.6.0 para Windows x64.
+
+  Descargar el zip ..................................... 32,7 MB en 2,4 s LISTO
+  Comprobar su suma SHA-256 ............................................. LISTO
+  Comprobar el Visual C++ Redistributable ......................... 14.50 LISTO
+  Escribir y probar php.ini ...................................... 104 ms LISTO
+
+   LISTO   PHP 8.6.0 instalada.
+
+  ¿Usar PHP 8.6 desde ahora? [sí/no]
+  › sí
+
+   LISTO   PHP 8.6.0 es la versión activa en todas las terminales.
+
+--- tones ---
+
+  iiiiii
+
+                   ..................................... ffff ff ff fff f GGGGG
+                            ............................................. GGGGG
+                                          ......................... fffff GGGGG
+                            ...................................... fff ff GGGGG
+
+  ddddddd
+
+                             gyygggg
+  c
+
+  ddddddd

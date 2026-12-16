@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/joalvm/phpv/internal/phpexec"
 )
@@ -36,6 +37,12 @@ type UpdateResult struct {
 
 	// Path is the path of composer.phar.
 	Path string `json:"path"`
+
+	// Size is how many bytes the download of the new composer.phar had, and
+	// Took how long it took, which the command prints. Both are zero when
+	// nothing was downloaded, and neither is part of the document.
+	Size int64         `json:"-"`
+	Took time.Duration `json:"-"`
 }
 
 // Update replaces composer.phar with the target release when the
@@ -185,11 +192,12 @@ func (s *Service) replace(ctx context.Context, result UpdateResult, target relea
 		}
 	}
 
-	if err := s.store(ctx, target, sum, downloading); err != nil {
+	got, err := s.store(ctx, target, sum, downloading)
+	if err != nil {
 		return UpdateResult{}, err
 	}
 
-	result.Updated = true
+	result.Updated, result.Size, result.Took = true, got.size, got.took
 
 	return result, nil
 }

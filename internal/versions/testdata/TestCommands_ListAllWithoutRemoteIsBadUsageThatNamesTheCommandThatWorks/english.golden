@@ -1,0 +1,6 @@
+--- stderr ---
+
+  ERROR  The flag --all works only with --remote.
+
+  → Run phpv list --remote --all
+--- exit code 2 ---

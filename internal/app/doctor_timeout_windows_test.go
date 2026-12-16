@@ -28,20 +28,13 @@ func TestDoctor_APHPThatNeverEndsIsACheckThatCouldNotRunAndTheOthersGoOn(t *test
 	t.Parallel()
 
 	m := hangingDoctor(t)
-	php := filepath.Join(m.current(), "php.exe")
-	composer := filepath.Join(m.root, "bin", "composer.exe")
 
-	want := run{code: 1, stdout: "ok       PHP runs from " + php + ".\n" +
-		"ok       Composer runs from " + composer + ".\n" +
-		"ok       The Composer launcher is the one of phpv v0.2.0.\n" +
-		"ok       The Visual C++ Redistributable 14.44 serves every installed PHP.\n" +
-		"problem  " + php + " did not end within 0.3 seconds.\n" +
-		"         Turn off what holds PHP, like a debugger that starts with every request, then run the command again.\n" +
-		"ok       No php.ini was edited by hand.\n" +
-		"skipped  The working folder has neither composer.json nor composer.lock.\n" +
-		"ok       No other account can change what the phpv folder holds.\n"}
+	got := m.run("doctor")
+	if got.code != 1 || got.stderr != "" {
+		t.Fatalf("phpv doctor = exit %d, stderr %q, want exit 1 and nothing on stderr", got.code, got.stderr)
+	}
 
-	assertOutput(t, []string{"doctor"}, m.run("doctor"), want)
+	assertGolden(t, m.withoutTemp(got.stdout))
 }
 
 func TestDoctor_APHPThatNeverEndsHasTheTimeoutOfItsCheckInTheDocument(t *testing.T) {

@@ -21,6 +21,7 @@ func selfupdateService(deps Deps, out *console.Console) func() (*selfupdate.Serv
 			ReleasesURL:  deps.ReleasesURL,
 			Composer:     service,
 			UninstallKey: deps.UninstallKey,
+			Now:          deps.Now,
 		}), nil
 	}
 }

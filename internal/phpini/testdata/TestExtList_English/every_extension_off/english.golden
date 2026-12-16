@@ -1,0 +1,6 @@
+
+  EXTENSIONS  No extension has settings: 3 not turned on
+
+  Not turned on: gd, opcache, xdebug
+
+  Change: phpv ext enable gd   or on a screen: phpv config

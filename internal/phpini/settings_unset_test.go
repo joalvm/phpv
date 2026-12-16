@@ -31,7 +31,7 @@ func TestUnsetDirective_TakesTheDirectiveOutOfItsLayerAndRegenerates(t *testing.
 
 	want := Writing{
 		Layer:     "global",
-		Changed:   []ChangedName{changedSetting("memory_limit", nil)},
+		Changed:   []ChangedName{changedFrom("memory_limit", new("512M"), nil)},
 		Unchanged: []string{},
 		Versions:  regenerated("8.4", "8.5"),
 		Notices:   []Notice{},
@@ -115,7 +115,7 @@ func TestUnsetDirective_StartsFromTheFirstGlobalLayerWhenNoVersionIsInstalled(t 
 	t.Parallel()
 
 	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
-	s := New(h)
+	s := New(h).WithClock(frozenClock())
 
 	got := unsetOK(t, s, DirectiveRequest{Directive: "memory_limit"})
 

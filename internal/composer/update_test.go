@@ -180,7 +180,7 @@ func TestUpdate_GetsTheNewestReleaseOfTheLineItIsOn(t *testing.T) {
 			}
 
 			want := UpdateResult{From: tc.installed, To: tc.want.Version, Updated: tc.updated, Path: h.ComposerPharPath()}
-			if diff := cmp.Diff(want, got); diff != "" {
+			if diff := cmp.Diff(want, got, ignoreDownload()); diff != "" {
 				t.Errorf("Update() with %s installed (-want +got):\n%s", tc.installed, diff)
 			}
 
@@ -248,7 +248,7 @@ func TestUpdate_AnUnknownVersionGetsTheHighestRelease(t *testing.T) {
 			}
 
 			want := UpdateResult{From: "", To: "2.11.4", Updated: true, Path: h.ComposerPharPath()}
-			if diff := cmp.Diff(want, got); diff != "" {
+			if diff := cmp.Diff(want, got, ignoreDownload()); diff != "" {
 				t.Errorf("Update() with an unknown version (-want +got):\n%s", diff)
 			}
 
@@ -273,7 +273,7 @@ func TestUpdate_ReadsTheVersionWithThePhpIniBesideTheActivePHP(t *testing.T) {
 	}
 
 	want := UpdateResult{From: "2.2.30", To: "2.2.34", Updated: true, Path: h.ComposerPharPath()}
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, ignoreDownload()); diff != "" {
 		t.Errorf("Update() (-want +got):\n%s", diff)
 	}
 }
@@ -305,7 +305,7 @@ func TestUpdate_AnUnknownVersionWhoseFileIsTheTargetIsUpToDate(t *testing.T) {
 	}
 
 	want := UpdateResult{From: "2.11.4", To: "2.11.4", Updated: false, Path: h.ComposerPharPath()}
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, ignoreDownload()); diff != "" {
 		t.Errorf("Update() (-want +got):\n%s", diff)
 	}
 

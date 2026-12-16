@@ -30,7 +30,7 @@ func TestLauncher_IsOkWhenTheCopyIsTheOneOfThisPhpv(t *testing.T) {
 	f.putLauncher(t, phpvVersion)
 
 	want := Result{ID: "launcher", Status: StatusOK, Message: Text{Key: "doctor.launcher_ok", Args: []any{phpvVersion}}}
-	if diff := cmp.Diff(want, f.service().launcher()); diff != "" {
+	if diff := cmp.Diff(want, f.service().launcher(), ignoringTheScreen()); diff != "" {
 		t.Errorf("launcher over a current copy (-want +got):\n%s", diff)
 	}
 }
@@ -47,7 +47,7 @@ func TestLauncher_NamesAMissingLauncher(t *testing.T) {
 		Hint:    Text{Key: "doctor.launcher_hint"},
 		Items:   []string{path},
 	}
-	if diff := cmp.Diff(want, f.service().launcher()); diff != "" {
+	if diff := cmp.Diff(want, f.service().launcher(), ignoringTheScreen()); diff != "" {
 		t.Errorf("launcher without composer.exe (-want +got):\n%s", diff)
 	}
 }
@@ -77,7 +77,7 @@ func TestLauncher_NamesAStaleLauncher(t *testing.T) {
 				Hint:    Text{Key: "doctor.launcher_hint"},
 				Items:   []string{f.home.LauncherPath()},
 			}
-			if diff := cmp.Diff(want, f.service().launcher()); diff != "" {
+			if diff := cmp.Diff(want, f.service().launcher(), ignoringTheScreen()); diff != "" {
 				t.Errorf("launcher over a copy of %q (-want +got):\n%s", tc.held, diff)
 			}
 		})
@@ -104,7 +104,7 @@ func TestLauncher_IsSkippedForAPhpvThatIsNoRelease(t *testing.T) {
 				}
 
 				want := Result{ID: "launcher", Status: StatusSkipped, Message: Text{Key: "doctor.not_a_release", Args: []any{version}}}
-				if diff := cmp.Diff(want, f.service().launcher()); diff != "" {
+				if diff := cmp.Diff(want, f.service().launcher(), ignoringTheScreen()); diff != "" {
 					t.Errorf("launcher of phpv %q over a copy of %q (-want +got):\n%s", version, held, diff)
 				}
 			}

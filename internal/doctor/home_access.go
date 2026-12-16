@@ -3,8 +3,8 @@ package doctor
 import (
 	"errors"
 	"io/fs"
-	"strings"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -38,10 +38,11 @@ func (s *Service) homeAccess() Result {
 		items = append(items, describeAccount(other))
 	}
 
-	message := say("home_access_open", folder, strings.Join(items, ", "))
+	message := say("home_access_open", folder, console.List(items))
 	hint := say("home_access_open_hint", folder, folder, access.User)
 
-	return problem(id, message, hint, items)
+	return problem(id, message, hint, items).
+		withSteps(say("home_access_open_reset", folder), say("home_access_open_inherit", folder, access.User))
 }
 
 // describeAccount returns an account as the report names it: <name> (<SID>),

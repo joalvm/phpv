@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"time"
 )
 
 // Change is a batch of edits to one layer: the global layer, or the layer
@@ -95,6 +96,8 @@ type VersionResult struct {
 	// Skipped are the extensions that the global layer turns on and the
 	// version lacks.
 	Skipped []SkippedExtension
+	// Took is how long PHP took to start cleanly with its new php.ini.
+	Took time.Duration
 }
 
 // ApplyChanges makes every change to its layer and regenerates the php.ini
@@ -239,6 +242,8 @@ type stagedIni struct {
 	build   build
 	temp    string
 	skipped []SkippedExtension
+	// took is how long PHP took to start cleanly with it.
+	took time.Duration
 }
 
 // stage writes the new php.ini of each of versions into a temporary file
@@ -298,12 +303,14 @@ func (s *Service) stageVersion(ctx context.Context, b build, global Layer, edite
 		return stagedIni{}, err
 	}
 
+	start := s.now()
+
 	temp, err := b.stageIni(ctx, render(base, merged))
 	if err != nil {
 		return stagedIni{}, err
 	}
 
-	return stagedIni{build: b, temp: temp, skipped: merged.skipped}, nil
+	return stagedIni{build: b, temp: temp, skipped: merged.skipped, took: s.now().Sub(start)}, nil
 }
 
 // removeStaged removes the temporary file of each of staged.
@@ -336,7 +343,7 @@ func (s *Service) commit(staged []stagedIni) (ApplyResult, error) {
 		}
 
 		result.Versions = append(result.Versions, VersionResult{
-			Version: next.build.minor, Written: err == nil, Skipped: next.skipped,
+			Version: next.build.minor, Written: err == nil, Skipped: next.skipped, Took: next.took,
 		})
 	}
 

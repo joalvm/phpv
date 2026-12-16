@@ -56,7 +56,28 @@ func newTestService(t *testing.T) (home.Home, *Service) {
 		writeBuild(t, versionFolder(t, h, minor), fake, dlls)
 	}
 
-	return h, New(h)
+	return h, New(h).WithClock(frozenClock())
+}
+
+// frozenClock returns a clock that never moves, so the time that PHP takes
+// to start with a php.ini is zero.
+func frozenClock() func() time.Time {
+	at := time.Date(2026, time.December, 16, 9, 0, 0, 0, time.UTC)
+
+	return func() time.Time { return at }
+}
+
+// steppingClock returns a clock that moves 100 ms each time it is read, so
+// each php.ini that a Service writes took 100 ms to start with. It is not
+// safe for two goroutines: a test gives each Service its own.
+func steppingClock() func() time.Time {
+	at := time.Date(2026, time.December, 16, 9, 0, 0, 0, time.UTC)
+
+	return func() time.Time {
+		at = at.Add(100 * time.Millisecond)
+
+		return at
+	}
 }
 
 // moduleDLL returns the DLL of an extension that PHP loads with extension=.

@@ -36,6 +36,12 @@ func changedSetting(name string, value *string) ChangedName {
 	return ChangedName{Kind: KindSetting, Name: name, Value: value}
 }
 
+// changedFrom returns the change of the setting name from the value old, or
+// from none when old is nil, to value.
+func changedFrom(name string, old, value *string) ChangedName {
+	return ChangedName{Kind: KindSetting, Name: name, Value: value, Old: old}
+}
+
 // layerSettings returns the settings of the layer of minor in h, or of the
 // global layer when minor is "".
 func layerSettings(t *testing.T, h home.Home, minor string) map[string]string {
@@ -272,7 +278,7 @@ func TestSetDirective_AskNoPHPWhenNoVersionIsInstalledAndWritesTheFirstGlobalLay
 	t.Parallel()
 
 	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
-	s := New(h)
+	s := New(h).WithClock(frozenClock())
 
 	got := setOK(t, s, directive("", "nosuch.directive", "1"))
 
@@ -365,7 +371,7 @@ func TestSetDirective_StopsWhileAnotherWriterHoldsTheLock(t *testing.T) {
 
 	t.Cleanup(func() { _ = holder.Release() })
 
-	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait}))
+	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait})).WithClock(frozenClock())
 	before := snapshot(t, h.Root())
 
 	if _, err := s.SetDirective(t.Context(), directive("", "memory_limit", "512M")); !isLocked(err) {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
@@ -16,16 +17,15 @@ func TestCommands_InstallOfAVersionThatPHPNeverPublishedNamesThePublishedOnes(t 
 
 	wantEnglish := commandRun{
 		code:   1,
-		stderr: "phpv: downloads.php.net publishes no build of PHP 9.9 for Windows. Try one of the published versions: 7.4, 8.4, 8.5.\n",
+		stderr: consoletest.ErrorBlock("downloads.php.net publishes no PHP 9.9 for Windows", "Published: 8.5, 8.4, 7.4"),
 	}
 	if diff := cmp.Diff(wantEnglish, runCommand(t, i18n.English, service, "install", "9.9"), cmp.AllowUnexported(commandRun{})); diff != "" {
 		t.Errorf("phpv install 9.9 (-want +got):\n%s", diff)
 	}
 
 	wantSpanish := commandRun{
-		code: 1,
-		stderr: "phpv: downloads.php.net no publica ninguna compilación de PHP 9.9 para Windows. " +
-			"Prueba con una de las versiones publicadas: 7.4, 8.4, 8.5.\n",
+		code:   1,
+		stderr: consoletest.ErrorBlock("downloads.php.net no publica PHP 9.9 para Windows", "Publicadas: 8.5, 8.4, 7.4"),
 	}
 	if diff := cmp.Diff(wantSpanish, runCommand(t, "es", service, "install", "9.9"), cmp.AllowUnexported(commandRun{})); diff != "" {
 		t.Errorf("phpv install 9.9 in Spanish (-want +got):\n%s", diff)
@@ -35,8 +35,8 @@ func TestCommands_InstallOfAVersionThatPHPNeverPublishedNamesThePublishedOnes(t 
 
 	wantError := errorBody{
 		Code:    "build_not_found",
-		Message: "downloads.php.net publishes no build of PHP 9.9 for Windows",
-		Hint:    "Try one of the published versions: 7.4, 8.4, 8.5",
+		Message: "downloads.php.net publishes no PHP 9.9 for Windows",
+		Hint:    "Published: 8.5, 8.4, 7.4",
 	}
 	if got.code != 1 || cmp.Diff(wantError, decodeError(t, got)) != "" {
 		t.Errorf("phpv install 9.9 --json = exit %d, error %+v, want exit 1 and %+v", got.code, decodeError(t, got), wantError)
@@ -61,11 +61,11 @@ func TestCommands_InstallOfAVersionWhenPHPPublishesNoneKeepsTheHintToList(t *tes
 	}{
 		{
 			name: "english", lang: i18n.English,
-			want: "phpv: downloads.php.net publishes no build of PHP 8.5 for Windows. See the published versions with phpv list --remote.\n",
+			want: consoletest.ErrorBlock("downloads.php.net publishes no PHP 8.5 for Windows", "See the published versions with phpv list --remote"),
 		},
 		{
 			name: "spanish", lang: "es",
-			want: "phpv: downloads.php.net no publica ninguna compilación de PHP 8.5 para Windows. Consulta las versiones publicadas con phpv list --remote.\n",
+			want: consoletest.ErrorBlock("downloads.php.net no publica PHP 8.5 para Windows", "Consulta las versiones publicadas con phpv list --remote"),
 		},
 	}
 

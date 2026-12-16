@@ -1,0 +1,15 @@
+
+  INFO  Installing PHP 8.5.13 for Windows x64.
+
+  Download the zip ...................................... 2.7 MB in 100 ms DONE
+  Check its SHA-256 checksum ............................................. DONE
+  Check the Visual C++ Redistributable ............................. 14.44 DONE
+  Write and test php.ini .......................................... 100 ms DONE
+
+  DONE  PHP 8.5.13 installed.
+
+  WARNING  No php is in the PATH.
+
+  → Run phpv setup, then open a new terminal
+
+  DONE  PHP 8.5.13 is the active version in every terminal.

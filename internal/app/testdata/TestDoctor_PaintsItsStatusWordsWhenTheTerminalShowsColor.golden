@@ -1,0 +1,60 @@
+
+  [1;97;48;5;24m DOCTOR [0m  Checking PHP, Composer and your project
+
+  [1mTerminal[0m
+  PHP [2;90m...............................................[0m [90manother PHP first[0m [1;91mPROBLEM[0m
+  Composer [2;90m.....................................[0m [90manother Composer first[0m [1;91mPROBLEM[0m
+  Composer launcher [2;90m.......................................[0m [90mout of date[0m [1;91mPROBLEM[0m
+
+  [1mThis machine[0m
+  Visual C++ Redistributable [2;90m...........................[0m [90m14.30, too old[0m [1;91mPROBLEM[0m
+  phpv folder [2;90m....................................[0m [90mno one else can change it[0m [1;32mOK[0m
+
+  [1mphp.ini[0m
+  The one PHP reads [2;90m...................................[0m [90manother php.ini[0m [1;91mPROBLEM[0m
+  Hand edits [2;90m......................................................[0m [90m8.5[0m [1;91mPROBLEM[0m
+
+  [1mProject[0m
+  Extensions [2;90m....................................[0m [90mno composer.json here[0m [90mSKIPPED[0m
+
+  [1;97;41m 6 PROBLEMS [0m
+
+  [1mThe terminal finds another PHP first[0m
+  It is at
+  <tmp>/xampp/php/php.exe,
+  so phpv use has no effect.
+  [36m→[0m Remove
+    <tmp>/xampp/php
+    from the system PATH, or uninstall XAMPP.
+
+  [1mThe terminal finds another Composer first[0m
+  It is at
+  <tmp>/ProgramData/ComposerSetup/bin/composer.bat,
+  and it runs in place of the one of phpv.
+  [36m→[0m Remove
+    <tmp>/ProgramData/ComposerSetup/bin
+    from the system PATH, or uninstall that Composer.
+
+  [1mThe Composer launcher is not the one of this phpv[0m
+  <root>/bin/.launcher-version
+  holds "v0.1.0", and this phpv is v0.2.0.
+  [36m→[0m Run phpv setup, with Composer closed.
+
+  [1mThe Visual C++ Redistributable is too old[0m
+  Windows has 14.30, and PHP needs 14.40 or newer in these versions: 8.5.
+  [36m→[0m Install the latest Visual C++ Redistributable from
+    https://aka.ms/vc14/vc_redist.x64.exe.
+
+  [1mPHP reads another php.ini[0m
+  It reads
+  <tmp>/xampp/php/php.ini,
+  and the one of phpv is
+  <root>/versions/8.5/php.ini.
+  [36m→[0m PHPRC is set to
+    <tmp>/xampp/php,
+    so PHP reads the php.ini there: unset PHPRC.
+
+  [1mA php.ini was edited by hand[0m
+  It is the one of these versions: 8.5.
+  [36m→[0m Run phpv ini import to keep the edits in a layer; the next change that
+    rewrites a php.ini needs --force, which discards them.

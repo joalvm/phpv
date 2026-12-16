@@ -1,0 +1,12 @@
+
+  [1;97;44m INFO [0m  Changing only PHP 8.4.
+
+  gd [2;90m................................................................[0m [1;32mTURNED ON[0m
+  memory_limit [2;90m........................................................[0m [1m1G[0m [1;32mDONE[0m
+  php.ini of 8.4 [2;90m..................................................[0m [90m100 ms[0m [1;32mDONE[0m
+
+  [1;38;5;16;43m WARNING [0m  Left out of the layer of PHP 8.4: C:/php/ext/php_x.dll, an
+             extension given by its path, where a layer names extensions.
+
+  [90mThe old php.ini is saved as[0m
+  [90m<home>/versions/8.4/php.ini.phpv-bak[0m

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
@@ -160,7 +161,9 @@ func TestRun_MigratesAPowerShellPhpvInstallation(t *testing.T) {
 		OldFiles:  []string{},
 	}
 
-	if diff := cmp.Diff(want, got.Migration); diff != "" {
+	// How long PHP took to start with each php.ini is not part of what setup
+	// says, and it is not the same twice.
+	if diff := cmp.Diff(want, got.Migration, cmpopts.IgnoreFields(phpini.ImportedVersion{}, "Took")); diff != "" {
 		t.Errorf("Run() migration (-want +got):\n%s", diff)
 	}
 

@@ -48,7 +48,7 @@ func TestPHPIniEdited_IsOkWhenPhpvWroteEveryPhpIni(t *testing.T) {
 	writeIni(t, f, "8.5", generatedIni("memory_limit = 2G\n"))
 
 	want := Result{ID: "php_ini_edited", Status: StatusOK, Message: Text{Key: "doctor.php_ini_edited_ok"}}
-	if diff := cmp.Diff(want, result(t, f.service().Run(t.Context()), "php_ini_edited")); diff != "" {
+	if diff := cmp.Diff(want, result(t, f.service().Run(t.Context()), "php_ini_edited"), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_edited over two php.ini that phpv wrote (-want +got):\n%s", diff)
 	}
 }
@@ -71,7 +71,7 @@ func TestPHPIniEdited_NamesEveryVersionWhosePhpIniWasEditedInOrder(t *testing.T)
 		Hint:    Text{Key: "doctor.php_ini_edited_hint"},
 		Items:   edited,
 	}
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_edited with 8.4 and 8.5 edited and %s clean (-want +got):\n%s", clean, diff)
 	}
 }
@@ -93,7 +93,7 @@ func TestPHPIniEdited_IsSkippedWithNoInstalledVersion(t *testing.T) {
 
 	want := Result{ID: "php_ini_edited", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}}
 
-	if diff := cmp.Diff(want, result(t, newFixture(t).service().Run(t.Context()), "php_ini_edited")); diff != "" {
+	if diff := cmp.Diff(want, result(t, newFixture(t).service().Run(t.Context()), "php_ini_edited"), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_edited with no version (-want +got):\n%s", diff)
 	}
 }
@@ -119,7 +119,7 @@ func TestPHPIniRead_IsSkippedWithNoActiveVersion(t *testing.T) {
 
 	want := Result{ID: "php_ini_read", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}}
 
-	if diff := cmp.Diff(want, result(t, newFixture(t).service().Run(t.Context()), "php_ini_read")); diff != "" {
+	if diff := cmp.Diff(want, result(t, newFixture(t).service().Run(t.Context()), "php_ini_read"), ignoringTheScreen()); diff != "" {
 		t.Errorf("php_ini_read with no active version (-want +got):\n%s", diff)
 	}
 }

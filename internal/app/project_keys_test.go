@@ -57,10 +57,8 @@ func TestExtSync_SkipsAProjectKeyThatIsNoExtensionName(t *testing.T) {
 	got := hostile.run(text...)
 
 	// The valid names are handled as in a project without the other keys.
-	assertOutput(t, text, got, printed("gd: on in the global layer\n"+
-		"intl: unchanged in the global layer\n"+
-		"built in, no DLL needed: ctype\n"+
-		"Dry run: nothing was written\n"))
+	assertShowsWithStderr(t, text, got, run{},
+		"gd TURNED ON", "intl ALREADY ACTIVE", "Built in, no DLL needed: ctype", "DONE Dry run: nothing was written.")
 	assertNoControlCharacter(t, text, got)
 
 	document := append(text, "--json")

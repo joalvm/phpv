@@ -1,0 +1,11 @@
+> phpv instal 8.3
+
+   ERROR   phpv no tiene el comando "instal".
+
+  → ¿Quisiste decir phpv install?
+
+--- tones ---
+
+  eeeeeee
+
+  c                 cccc ccccccc
