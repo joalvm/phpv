@@ -306,9 +306,7 @@ func useFailures() []failure {
 			t.Helper()
 
 			h := newFolder(t, map[string]string{"8.4": "8.4.16"})
-			if err := os.Mkdir(h.CurrentPath(), 0o750); err != nil {
-				t.Fatal(err)
-			}
+			brokenCurrents()[0].apply(t, h)
 
 			return serviceOf(h, Options{ProductVersion: readPatch})
 		}, code: "current_not_junction", exit: 1},

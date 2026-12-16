@@ -231,7 +231,7 @@ phpv/
 
 `PHPV_HOME` defaults to `%LOCALAPPDATA%\phpv`, as in the PowerShell phpv, so an existing installation keeps its versions.
 
-When phpv or the install script creates the `PHPV_HOME` folder, it gives it an access list of its own. That list grants full control to the user, SYSTEM and Administrators, and takes nothing from the parent. It is set as the folder is created. Otherwise a folder like `C:\phpv` would take from the drive root that Authenticated Users may change what it holds. Every other local user could then replace `php.exe`, `phpv.exe`, a layer or a `php.ini`. A folder that already exists keeps its access list: `phpv doctor` reports it when other accounts can change what it holds ([Versions](#versions)).
+When phpv or the install script creates the `PHPV_HOME` folder, it gives it an access list of its own. That list grants full control to the user, SYSTEM and Administrators, and takes nothing from the parent. It is set as the folder is created. Otherwise a folder like `C:\phpv` would take from the drive root that Authenticated Users may change what it holds. Every other local user could then replace `php.exe`, `phpv.exe`, a layer or a `php.ini`. Each parent that phpv or the script creates on the way, like `C:\tools` for `C:\tools\phpv`, gets the same list: whoever can rename it can put a folder of their own in its place. A folder that already exists keeps its access list: `phpv doctor` reports it when other accounts can change what it holds ([Versions](#versions)).
 
 ```text
 %PHPV_HOME%
@@ -322,7 +322,7 @@ Both `PATH` checks read the terminal's `PATH` as a shell does: each entry as it 
 
 **An extension that does not load.** A startup line `Unable to load dynamic library '<library>'` or `Failed loading Zend extension '<library>'` names an extension when `<library>` is its name or the name of its DLL, `php_<name>.dll`, whatever the case. While the project asks for such an extension, `project_extensions` reports only those, each with PHP's line; the ones that are off and the ones without a DLL show on the run after. A build has the DLL of an extension when `phpv sync` would find it: a `php_<name>.dll` that exports what PHP looks for ([Rendering php.ini](#rendering-phpini)).
 
-**The phpv folder.** `home_access` reads the access list of the `PHPV_HOME` folder itself, not of what it holds. An account counts when an allow entry of that list grants it a right that changes the folder or what it holds: `FILE_ADD_FILE`, `FILE_ADD_SUBDIRECTORY`, `FILE_DELETE_CHILD`, `DELETE`, `WRITE_DAC`, `WRITE_OWNER`, `GENERIC_WRITE` or `GENERIC_ALL` ([File access rights constants](https://learn.microsoft.com/en-us/windows/win32/fileio/file-access-rights-constants)). An inherited entry counts, and so does one that applies only to what the folder holds. Five accounts never count: the user, SYSTEM (`S-1-5-18`), Administrators (`S-1-5-32-544`), TrustedInstaller (`S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464`) and `CREATOR OWNER` (`S-1-3-0`), which stands for whoever creates a file there. A folder with no access list lets every account in: it is a problem, reported as Everyone (`S-1-1-0`). The report names each account as Windows names it, with its SID, like `Everyone (S-1-1-0)`, or by its SID alone when Windows has no name for it. Its fix is these two commands, one after the other:
+**The phpv folder.** `home_access` reads the access list of the `PHPV_HOME` folder itself, not of what it holds nor of the folders above it. An account counts when an allow entry of that list grants it a right that changes the folder or what it holds: `FILE_ADD_FILE`, `FILE_ADD_SUBDIRECTORY`, `FILE_DELETE_CHILD`, `DELETE`, `WRITE_DAC`, `WRITE_OWNER`, `GENERIC_WRITE` or `GENERIC_ALL` ([File access rights constants](https://learn.microsoft.com/en-us/windows/win32/fileio/file-access-rights-constants)). An inherited entry counts, and so does one that applies only to what the folder holds. Five accounts never count: the user, SYSTEM (`S-1-5-18`), Administrators (`S-1-5-32-544`), TrustedInstaller (`S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464`) and `CREATOR OWNER` (`S-1-3-0`), which stands for whoever creates a file there. A folder with no access list lets every account in: it is a problem, reported as Everyone (`S-1-1-0`). The report names each account as Windows names it, with its SID, like `Everyone (S-1-1-0)`, or by its SID alone when Windows has no name for it. Its fix is these two commands, one after the other:
 
 ```text
 icacls "<folder>" /reset
@@ -406,7 +406,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
    When a step fails, phpv removes the staging folder and the zip: nothing is left.
 5. Rename the staging folder to `versions\<minor>`.
 6. When the version was installed already (step 3), check the [VC++ runtime](#the-vc-runtime) of its `php.exe`, and offer to install it when it is missing or old, so an offer refused earlier comes back. A refusal here only warns, as The VC++ runtime, step 8, says.
-7. When no version is active, make this one active, as `phpv use` does. When another version is active and this run installed the version, ask whether to use it from now on: yes makes it active. When `current` is a real folder, warn as `phpv use` would, ask nothing, and leave the version installed but inactive.
+7. When no version is active, make this one active, as `phpv use` does. When another version is active and this run installed the version, ask whether to use it from now on: yes makes it active. When `current` is a folder that `phpv use` refuses, warn as it would, ask nothing, and leave the version installed but inactive.
 8. Offer Composer when `composer.phar` is missing ([Install and update](#install-and-update)).
 
 ### phpv update
@@ -441,7 +441,7 @@ The command ends with exit code 1 when any version kept its old patch or failed.
 ### phpv use
 
 1. The version must be installed.
-2. When `current` exists and is not a junction, stop: it is a real folder, and phpv never removes a folder it did not create.
+2. When `current` exists and is not a junction, stop: it is a real folder, and phpv never removes a folder it did not create. An empty one is the exception, because it holds nothing to lose and a phpv that ended while it created `current` leaves one: it becomes the junction.
 3. Point `current` at `versions\<minor>`, in one step ([Junction](#junction)).
 4. Say which patch is active now.
 5. Warn when `php` in the `PATH` is not the active version. With no `php.exe` in the `PATH`, suggest `phpv setup` and a new terminal. When the first `php.exe` in the `PATH` is outside `current`, name its folder.

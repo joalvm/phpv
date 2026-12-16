@@ -21,17 +21,25 @@ func TestCreatePrivateFolder_TakesNothingFromAnOpenParent(t *testing.T) {
 	open := filepath.Join(t.TempDir(), "abierta")
 	platformtest.OpenFolder(t, open)
 
-	// The parent passes Everyone down to the folders between.
-	folder := filepath.Join(open, "Usuario ñandú", "phpv")
+	// A folder that anything else creates there lets Everyone in.
+	plain := filepath.Join(open, "plain")
+	if err := os.Mkdir(plain, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := platformtest.ReadAccess(t, plain); got.Allowed[platformtest.Everyone] == 0 {
+		t.Fatalf("the access list of %s = %s, want Everyone passed down, or the test proves nothing", plain, got.SDDL)
+	}
+
+	folder := filepath.Join(open, "herramientas", "Usuario ñandú", "phpv")
 	if err := platform.CreatePrivateFolder(folder); err != nil {
 		t.Fatalf("CreatePrivateFolder(%q) error = %v", folder, err)
 	}
 
-	if between := platformtest.ReadAccess(t, filepath.Dir(folder)); between.Allowed[platformtest.Everyone] == 0 {
-		t.Fatalf("the access list of %s = %s, want Everyone passed down, or the test proves nothing", filepath.Dir(folder), between.SDDL)
+	// Whoever can rename a folder above can put their own phpv in its place.
+	for path := folder; path != open; path = filepath.Dir(path) {
+		assertPrivate(t, path)
 	}
-
-	assertPrivate(t, folder)
 }
 
 func TestCreatePrivateFolder_LeavesAFolderThatExists(t *testing.T) {
