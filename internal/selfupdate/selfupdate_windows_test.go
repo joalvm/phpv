@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sync"
 	"testing"
 	"time"
 
@@ -123,7 +122,7 @@ func TestRun_AnUpdateIsDoneWhenComposerKeepsTheLauncherInUse(t *testing.T) {
 	t.Parallel()
 
 	u := newUpdate(t, "v0.1.0", "v0.1.1").withLauncher(t, "v0.1.0")
-	release := holdOpen(t, u.home.LauncherPath())
+	release := platformtest.HoldOpen(t, u.home.LauncherPath())
 
 	// A run that waits the two seconds of production finds the launcher
 	// free after the trap's delay and copies it, which is the failure.
@@ -270,21 +269,4 @@ func programSize(t *testing.T) int64 {
 	}
 
 	return info.Size()
-}
-
-// holdOpen opens the file at path until the test ends or the function it
-// returns is called: Windows refuses to rename or delete a file that is
-// open this way.
-func holdOpen(t *testing.T, path string) (release func()) {
-	t.Helper()
-
-	file, err := os.Open(path)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
-
-	release = sync.OnceFunc(func() { _ = file.Close() })
-	t.Cleanup(release)
-
-	return release
 }

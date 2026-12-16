@@ -14,6 +14,7 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -23,15 +24,20 @@ import (
 // its patch cannot live inside it.
 const productVersionFile = "product-version.txt"
 
+// testBusyWait is how long a test gives a file or a folder that a program
+// holds: milliseconds, where production waits 2 seconds.
+const testBusyWait = 50 * time.Millisecond
+
 // newFolder returns a phpv folder whose path has a space and non-ASCII
 // letters, with a version folder for each minor version of patches,
 // whose php.exe has that patch. An empty patch leaves the folder without
-// php.exe.
+// php.exe. The php.exe is a link to the fake PHP, never a text file that
+// Windows cannot start: a phpv update runs the active one.
 func newFolder(t *testing.T, patches map[string]string) home.Home {
 	t.Helper()
 
 	root := filepath.Join(t.TempDir(), "phpv ñandú")
-	h := home.New(root, home.Options{LockWait: 20 * time.Millisecond})
+	h := home.New(root, home.Options{LockWait: 20 * time.Millisecond, BusyWait: testBusyWait})
 
 	for minor, patch := range patches {
 		dir := filepath.Join(h.VersionsDir(), minor)
@@ -40,7 +46,10 @@ func newFolder(t *testing.T, patches map[string]string) home.Home {
 		}
 
 		if patch != "" {
-			writeFile(t, filepath.Join(dir, "php.exe"), "a php.exe")
+			if err := os.Link(phpexectest.Build(t), filepath.Join(dir, "php.exe")); err != nil {
+				t.Fatalf("link the fake PHP as the php.exe of %s: %v", minor, err)
+			}
+
 			writeFile(t, filepath.Join(dir, productVersionFile), patch)
 		}
 	}

@@ -118,3 +118,27 @@ func TestArchivedChecksum_ReadsNothingForABuildThatNeedsNoDocument(t *testing.T)
 		}
 	}
 }
+
+func FuzzSPDXSum(f *testing.F) {
+	const file = "php-8.4.27-nts-Win32-vs17-x64.zip"
+
+	f.Add(string(phpbuildtest.SPDX(file, strings.Repeat("a", 64))), file)
+	f.Add(string(phpbuildtest.SPDX(file, strings.Repeat("A", 64))), file)
+	f.Add(string(phpbuildtest.SPDX(file, strings.Repeat("a", 63))), file)
+	f.Add(string(phpbuildtest.SPDX("php-8.4.26-nts-Win32-vs17-x64.zip", strings.Repeat("a", 64))), file)
+	f.Add(`{"packages":[{"packageFileName":"`+file+`","checksums":[{"algorithm":"SHA512","checksumValue":"`+strings.Repeat("a", 128)+`"}]}]}`, file)
+	f.Add(`{"packages":[{"packageFileName":"`+file+`"}]}`, file)
+	f.Add(`{"packages":null}`, file)
+	f.Add("<html>", file)
+
+	f.Fuzz(func(t *testing.T, text, file string) {
+		sum, err := spdxSum(text, file)
+		if err != nil {
+			return
+		}
+
+		if len(sum) != 64 || !sha256Pattern.MatchString(sum) || sum != strings.ToLower(sum) {
+			t.Errorf("spdxSum() = %q, want 64 hexadecimal characters in lowercase", sum)
+		}
+	})
+}

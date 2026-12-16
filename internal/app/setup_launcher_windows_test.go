@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestSetup_OverAStaleLauncherCopiesItAndReportsIt(t *testing.T) {
@@ -42,7 +44,7 @@ func TestSetup_AStaleLauncherInUseIsNotRefreshedBeforeSetupFailsOnIt(t *testing.
 
 	m, _, _ := setupMachine(t)
 	staleLauncher(t, m, "v0.0.9")
-	holdOpen(t, filepath.Join(m.root, "bin", "composer.exe"))
+	platformtest.HoldOpen(t, filepath.Join(m.root, "bin", "composer.exe"))
 
 	got := m.run("setup", "--verbose")
 

@@ -426,27 +426,23 @@ func TestBroadcastEnvironmentChange_ReturnsWithoutError(t *testing.T) {
 	}
 }
 
-// throwawayUserEnv returns a UserEnv on a new key below
-// HKEY_CURRENT_USER\Software, deleted when the test ends, and the key
-// itself, to arrange and read its values. Its variables expand from
-// expandFake, never from the environment of the machine.
+// throwawayUserEnv returns a UserEnv on a new key of platformtest, deleted
+// when the test ends, and the key itself, to arrange and read its values.
+// Its variables expand from expandFake, never from the environment of the
+// machine.
 func throwawayUserEnv(t *testing.T) (UserEnv, registry.Key) {
 	t.Helper()
 
-	subkey := `Software\phpv-test-` + rand.Text()
+	subkey := platformtest.NewUserEnvKey(t).Subkey
 
-	key, _, err := registry.CreateKey(registry.CURRENT_USER, subkey, registry.QUERY_VALUE|registry.SET_VALUE)
+	key, err := registry.OpenKey(registry.CURRENT_USER, subkey, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
-		t.Fatalf(`create HKEY_CURRENT_USER\%s: %v`, subkey, err)
+		t.Fatalf(`open HKEY_CURRENT_USER\%s: %v`, subkey, err)
 	}
 
 	t.Cleanup(func() {
 		if err := key.Close(); err != nil {
 			t.Errorf(`close HKEY_CURRENT_USER\%s: %v`, subkey, err)
-		}
-
-		if err := registry.DeleteKey(registry.CURRENT_USER, subkey); err != nil {
-			t.Errorf(`delete HKEY_CURRENT_USER\%s: %v`, subkey, err)
 		}
 	})
 

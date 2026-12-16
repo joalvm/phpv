@@ -47,7 +47,7 @@ func runScript(inv invocation, proc process, stdout, stderr io.Writer) int {
 	var out, errs strings.Builder
 
 	cfg := configure(inv, proc, &errs)
-	report(cfg.startup(proc.dir).messages, cfg, &out, &errs)
+	report(cfg.startup(proc).messages, cfg, &out, &errs)
 
 	if deliver(0, &out, &errs, stdout, stderr) != 0 {
 		return 1

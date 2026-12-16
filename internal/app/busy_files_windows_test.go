@@ -26,7 +26,7 @@ func TestUse_AnotherPhpvCopyingTheLauncherDoesNotStopTheCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	holdOpen(t, copying)
+	platformtest.HoldOpen(t, copying)
 
 	use := []string{"use", "8.5"}
 	assertOutput(t, use, m.run(use...), run{
@@ -44,7 +44,7 @@ func TestIni_APhpIniThatStaysHeldFailsAfterTheBusyWaitOfTheRun(t *testing.T) {
 
 	m := extMachine(t)
 	before := m.iniOf(t, "8.4")
-	release := holdOpen(t, filepath.Join(m.version("8.4"), "php.ini"))
+	release := platformtest.HoldOpen(t, filepath.Join(m.version("8.4"), "php.ini"))
 
 	// A run that waits the two seconds of production finds the php.ini
 	// free after the trap's delay and replaces it, which is the failure. The

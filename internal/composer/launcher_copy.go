@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 
 	"github.com/joalvm/phpv/internal/buildinfo"
-	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -41,7 +40,7 @@ func (s *Service) CopyLauncher(exe, version string) (bool, error) {
 		return false, err
 	}
 
-	if err := home.WriteFile(s.home.LauncherVersionPath(), []byte(version)); err != nil {
+	if err := s.home.WriteFile(s.home.LauncherVersionPath(), []byte(version)); err != nil {
 		return false, err
 	}
 

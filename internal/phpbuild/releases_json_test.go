@@ -13,12 +13,12 @@ import (
 )
 
 // mustBase returns testBase parsed.
-func mustBase(t *testing.T) *url.URL {
-	t.Helper()
+func mustBase(tb testing.TB) *url.URL {
+	tb.Helper()
 
 	base, err := parseBase(testBase)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	return base
@@ -151,4 +151,29 @@ func TestParseReleasesJSON_KeepsTheHigherCompilerAndSkipsWhatIsNotNTSx64(t *test
 	if diff := cmp.Diff([]Build{build(t, "releases/", "8.5.13", "vs17", sum8513)}, index.Latest()); diff != "" {
 		t.Errorf("parseReleasesJSON().Latest() (-want +got):\n%s", diff)
 	}
+}
+
+func FuzzParseReleasesJSON(f *testing.F) {
+	const zip = "php-8.5.13-nts-Win32-vs17-x64.zip"
+
+	base := mustBase(f)
+
+	f.Add(`{"8.5":{"nts-vs17-x64":{"zip":{"path":"` + zip + `","sha256":"` + sum8513 + `"}}}}`)
+	f.Add(`{"8.5":{"nts-vs16-x64":{"zip":{"path":"php-8.5.13-nts-Win32-vs16-x64.zip","sha256":"` + strings.Repeat("1", 64) + `"}},"nts-vs17-x64":{"zip":{"path":"` + zip + `","sha256":"` + strings.ToUpper(sum8513) + `"}}}}`)
+	f.Add(`{"comment":{"note":"not a minor version"},"8.4":{"ts-vs17-x64":{"zip":{"path":"php-8.4.28-Win32-vs17-x64.zip","sha256":"x"}}}}`)
+	f.Add(`{"8.5":{"nts-vs17-x64":{"zip":{"path":"php-8.4.28-nts-Win32-vs17-x64.zip","sha256":"` + sum8513 + `"}}}}`)
+	f.Add(`{"8.5":{"nts-vs17-x64":{"zip":{"path":"` + zip + `","sha256":"` + sum8513[1:] + `"}}}}`)
+	f.Add(`{"8.5":{"NTS-VS17-X64":{"zip":{"path":"` + zip + `","sha256":"` + sum8513 + `"}}}}`)
+	f.Add(`{"8.5":null}`)
+	f.Add("<html>")
+
+	f.Fuzz(func(t *testing.T, text string) {
+		index, err := parseReleasesJSON(text, base)
+		if err != nil {
+			return
+		}
+
+		assertWellFormedBuilds(t, index)
+		assertEverySum(t, index)
+	})
 }

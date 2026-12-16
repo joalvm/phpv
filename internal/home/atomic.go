@@ -6,18 +6,17 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-
-	"github.com/joalvm/phpv/internal/platform"
 )
 
 // WriteFile writes data to path in one step, so a reader finds the old
 // content or the new one, never half of either. It writes a temporary file
-// in the folder of path, syncs it to disk, and renames it over path. On any
-// failure it removes the temporary file, path keeps what it held, and the
-// error names path. A path that is read-only is a *ReadOnlyError, before any
-// write: Windows would refuse the rename as a busy file. The folder of path
-// must exist.
-func WriteFile(path string, data []byte) error {
+// in the folder of path, syncs it to disk, and renames it over path, as
+// Rename does, so a file that a program holds makes it wait the busy wait of
+// the Home. On any failure it removes the temporary file, path keeps what it
+// held, and the error names path. A path that is read-only is a
+// *ReadOnlyError, before any write: Windows would refuse the rename as a
+// busy file. The folder of path must exist.
+func (h Home) WriteFile(path string, data []byte) error {
 	if IsReadOnly(path) {
 		return fmt.Errorf("write %s: %w", path, &ReadOnlyError{Path: path})
 	}
@@ -28,7 +27,7 @@ func WriteFile(path string, data []byte) error {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 
-	if err := platform.Rename(temp, path); err != nil {
+	if err := h.Rename(temp, path); err != nil {
 		return fmt.Errorf("write %s: %w", path, errors.Join(err, os.Remove(temp)))
 	}
 

@@ -26,23 +26,55 @@ const holdArg = "hold"
 func TestHome_SetAsideRefusesAFolderInUse(t *testing.T) {
 	t.Parallel()
 
-	h := New(t.TempDir(), Options{})
+	h := New(t.TempDir(), Options{BusyWait: testBusyWait})
 	version := filepath.Join(h.VersionsDir(), "8.5")
 	makeFolders(t, version)
 	writeTestFile(t, filepath.Join(version, "php.exe"), "8.5.12")
 
 	// A terminal open in the version folder holds it as its current folder.
-	startHelper(t, os.Args[0], version)
+	// A set-aside that waits the 2 seconds of production finds the folder
+	// free after the trap's delay and moves it, which is the failure.
+	helper := startHelper(t, os.Args[0], version)
+	disarm := platformtest.TrapLongWait(func() { stopHelper(helper) })
 
 	aside, err := h.SetAside("8.5")
 
+	disarm()
+
 	inUse, ok := errors.AsType[*InUseError](err)
-	if !ok || inUse.Path != version {
-		t.Fatalf("SetAside(%q) while a process works in %s = %+v, %v, want an *InUseError for it", "8.5", version, aside, err)
+	if !ok || inUse.Path != version || !platform.IsBusy(inUse.Err) {
+		t.Fatalf("SetAside(%q) while a process works in %s = %+v, %v, want an *InUseError for it with the refusal of Windows", "8.5", version, aside, err)
 	}
 
 	assertEntries(t, h.VersionsDir(), "8.5")
 	assertContent(t, filepath.Join(version, "php.exe"), "8.5.12")
+}
+
+func TestHome_RetirePreviousStopsAtAFolderInUseAfterTheBusyWaitOfTheHome(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{BusyWait: testBusyWait})
+	previous := filepath.Join(h.VersionsDir(), ".prev-8.5-AAAAAA")
+	makeFolders(t, previous)
+	writeTestFile(t, filepath.Join(previous, "php.exe"), "8.5.12")
+
+	// A program that works in the folder that an update set aside, as a php
+	// -S does, keeps Windows from renaming it. A rename that waits the 2
+	// seconds of production finds the folder free after the trap's delay.
+	helper := startHelper(t, os.Args[0], previous)
+	disarm := platformtest.TrapLongWait(func() { stopHelper(helper) })
+
+	err := h.RetirePrevious("8.5")
+
+	disarm()
+
+	inUse, ok := errors.AsType[*InUseError](err)
+	if !ok || inUse.Path != previous || !platform.IsBusy(inUse.Err) {
+		t.Fatalf("RetirePrevious(%q) while a process works in %s error = %v, want an *InUseError for it with the refusal of Windows", "8.5", previous, err)
+	}
+
+	assertEntries(t, h.VersionsDir(), ".prev-8.5-AAAAAA")
+	assertContent(t, filepath.Join(previous, "php.exe"), "8.5.12")
 }
 
 func TestAside_RemoveKeepsAFolderAProgramRunsFrom(t *testing.T) {
