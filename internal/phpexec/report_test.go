@@ -52,16 +52,16 @@ func writeFile(t *testing.T, dir, name string, lines ...string) string {
 // php.ini whose DLL it cannot find in ext, as the fake prints it.
 func unableToLoad(ext, name string) string {
 	return "Warning: PHP Startup: Unable to load dynamic library '" + name + "' (tried: " +
-		ext + `\` + name + " (The specified module could not be found), " +
-		ext + `\php_` + name + ".dll (The specified module could not be found)) in Unknown on line 0"
+		filepath.Join(ext, name) + " (The specified module could not be found), " +
+		filepath.Join(ext, "php_"+name+".dll") + " (The specified module could not be found)) in Unknown on line 0"
 }
 
 // failedLoading returns the line that PHP prints for a Zend extension of the
 // php.ini whose DLL it cannot find in ext, as the fake prints it.
 func failedLoading(ext, name string) string {
 	return "Warning: Failed loading Zend extension '" + name + "' (tried: " +
-		ext + `\` + name + " (The specified module could not be found), " +
-		ext + `\php_` + name + ".dll (The specified module could not be found)) in Unknown on line 0"
+		filepath.Join(ext, name) + " (The specified module could not be found), " +
+		filepath.Join(ext, "php_"+name+".dll") + " (The specified module could not be found)) in Unknown on line 0"
 }
 
 func TestPHP_ReportNamesThePhpIniBesidePHPAndItsModules(t *testing.T) {
