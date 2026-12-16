@@ -310,7 +310,7 @@ The note says `the one composer.json sets` on the minor version of `config.platf
 **Without a user to ask:**
 
 - **With `--yes`,** phpv takes the row where the cursor would start.
-- **Otherwise** it never changes the active PHP. It warns, and goes on with the extensions. With no active version, it stops as [`phpv current`](core-and-config.md#phpv-list-and-phpv-current) does, and with none installed, with the code `no_versions`.
+- **Otherwise** it never changes the active PHP. It warns, a `→` says that `phpv sync` offers another one in a terminal and takes one with `--yes`, and it goes on with the extensions. With no active version, it stops as [`phpv current`](core-and-config.md#phpv-list-and-phpv-current) does, and with none installed, with the code `no_versions`.
 - **`--dry-run`** never changes the active PHP either, not even with `--yes`.
 
 ### Choosing extensions
@@ -366,10 +366,10 @@ phpv writes as [the project's extensions](core-and-config.md#phpv-sync) says: in
 - **The `INFO`** says how many only when no box asked: `Turning on 3 extensions in the global configuration.`
 - **The second line of a `WARNING`,** when it has one, is faint and starts below its text.
 - **A name that PHP could not load** has the state `DOES NOT LOAD`, and a block with the badge `ERROR` says which PHP cannot load it. Two faint lines follow: what PHP said, and that a library that the DLL needs is usually missing and the others stay on. No `DONE` comes after it, and the command ends with exit code 1.
-- **An extension that the layer of the version turns off** has a `WARNING` too, `gd is off in the configuration of PHP 8.5.`, and its second line names the command that turns it on, `phpv ext reset gd --php 8.5`.
+- **An extension that the layer of the version turns off** has a `WARNING` too, `gd is off in the configuration of PHP 8.5.`, and a `→` with the command that turns it on, `phpv ext reset gd --php 8.5`.
 - **PHP starts with the new php.ini** is one line per version whose `php.ini` changed. With more than one, each says its version: `PHP 8.4 starts with the new php.ini`.
-- **The last block** says what the project still lacks, the unmarked ones included, or that it has everything it asks for. It is an `INFO` when nothing was turned on and the project lacks something: `Nothing to turn on. The project only lacks redis.`
-- **Nothing to turn on:** no box and no `INFO`. The last block says that the project has everything it asks for, or what it lacks. When the active PHP is not the minor version where the box of PHP would put its cursor with `v`, a faint line names the command that changes it: `phpv use 8.3`, or `phpv install 8.3`.
+- **The last block** says what the project still lacks, the unmarked ones included, or that it has everything it asks for, which is only every extension when PHP does not meet it. It is an `INFO` when nothing was turned on and the project lacks something: `Nothing to turn on. The project only lacks redis.`
+- **Nothing to turn on:** no box and no `INFO`. The last block says that the project has everything it asks for, or what it lacks. When `config.platform.php` names another minor version, which meets the project, a faint line names the command that changes to it: `phpv use 8.3`, or `phpv install 8.3`.
 - **`--dry-run`** asks nothing and writes nothing. It prints the header, the warning about PHP, the table of extensions without its box, with every pending one marked, and an `INFO` that says `Nothing changed. phpv sync turns on gd and intl.`, or only `Nothing changed.` when none is pending.
 
 ### `--json`

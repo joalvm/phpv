@@ -14,7 +14,7 @@ import (
 func (c commands) printEnd(s *Service, report Report, result phpini.SyncResult) error {
 	turned := turnedOn(result)
 	names := lacks(report, turned)
-	sentence := lacksText(names)
+	sentence := lacksText(report, names)
 
 	switch {
 	case len(turned) > 0:
@@ -24,7 +24,7 @@ func (c commands) printEnd(s *Service, report Report, result phpini.SyncResult) 
 			return err
 		}
 	default:
-		if err := c.out.Done("project.has_everything"); err != nil {
+		if err := c.out.Done(sentence.Key); err != nil {
 			return err
 		}
 	}
@@ -77,11 +77,16 @@ func lacks(report Report, turned []string) []string {
 	return names
 }
 
-// lacksText returns the sentence of what the project lacks, which names the
-// extensions, or says that it lacks none.
-func lacksText(names []string) console.Text {
+// lacksText returns the sentence of what the project of report lacks, which
+// names the extensions, or says that it lacks nothing: no extension, when the
+// PHP does not meet it.
+func lacksText(report Report, names []string) console.Text {
 	switch len(names) {
 	case 0:
+		if report.PHP.refused() {
+			return console.Text{Key: "project.has_every_extension"}
+		}
+
 		return console.Text{Key: "project.has_everything"}
 	case 1:
 		return console.Text{Key: "project.lacks_one", Args: []any{names[0]}}

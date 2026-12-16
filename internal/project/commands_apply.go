@@ -190,7 +190,7 @@ func (c commands) printOffInVersion(report Report) error {
 			return err
 		}
 
-		if err := c.out.Aside("project.off_in_version_how", extension.Name, report.PHP.Minor); err != nil {
+		if err := c.out.Next("project.off_in_version_next", extension.Name, report.PHP.Minor); err != nil {
 			return err
 		}
 	}

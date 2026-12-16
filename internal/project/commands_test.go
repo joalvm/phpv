@@ -212,6 +212,11 @@ func TestSync_WarnsWhyThePHPDoesNotMeetTheProject(t *testing.T) {
 				t.Errorf("phpv sync printed %q, want it to hold the warning %q", got, want)
 			}
 
+			next := "→ Run phpv sync in a terminal to choose a PHP that meets it, or with --yes to let phpv choose"
+			if end := "DONE The project has every extension it asks for."; !strings.Contains(got, next) || !strings.Contains(got, end) {
+				t.Errorf("phpv sync printed %q, want it to say %q, and to end with %q", got, next, end)
+			}
+
 			if strings.Contains(got, "CUMPLE") || !strings.Contains(got, "DOES NOT MEET") {
 				t.Errorf("phpv sync printed %q, want the state DOES NOT MEET of the active PHP", got)
 			}

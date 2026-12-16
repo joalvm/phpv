@@ -146,7 +146,7 @@ func (c commands) canChange(opts options) bool {
 // opensByItself reports whether the box of PHP opens by itself: the PHP that
 // the project is compared with does not meet it, or there is none.
 func (s *session) opensByItself() bool {
-	return s.opts.version == "" && (s.report.PHP.Minor == "" || s.report.PHP.Meets != nil && !*s.report.PHP.Meets)
+	return s.opts.version == "" && (s.report.PHP.Minor == "" || s.report.PHP.refused())
 }
 
 // run reads the project in the working folder, says what it asks for, changes
@@ -200,8 +200,12 @@ func (c commands) open(ctx context.Context, opts options) (*session, error) {
 		return nil, err
 	}
 
-	if !sess.opensByItself() || !canChange {
+	if !sess.opensByItself() {
 		return sess, nil
+	}
+
+	if !canChange {
+		return sess, c.out.Next("project.php_choose")
 	}
 
 	_, err = c.settlePHP(ctx, sess, true)

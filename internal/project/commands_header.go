@@ -121,7 +121,7 @@ func activeState(total int) console.State {
 // the packages that refuse it, it names the first one with its constraint, and
 // counts the others.
 func (c commands) warnPHP(php PHP) error {
-	if php.Meets == nil || *php.Meets {
+	if !php.refused() {
 		return nil
 	}
 

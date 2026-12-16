@@ -60,6 +60,9 @@ type PHP struct {
 	Why Why `json:"-"`
 }
 
+// refused reports whether the PHP does not meet the project.
+func (p PHP) refused() bool { return p.Meets != nil && !*p.Meets }
+
 // packageRule is a constraint of PHP that a package of the project asks for.
 type packageRule struct {
 	Refusal

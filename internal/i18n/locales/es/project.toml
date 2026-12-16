@@ -40,6 +40,8 @@ php_package = "%s pide PHP %s, y PHP %s no lo cumple."
 php_package_more_one = "%d paquete más tampoco lo admite."
 php_package_more_many = "%d paquetes más tampoco lo admiten."
 php_not_admitted = "El proyecto no admite PHP %s."
+# What to do about it, in a run that cannot ask.
+php_choose = "Ejecuta `phpv sync` en una terminal para elegir un PHP que lo cumpla, o con `--yes` para que phpv lo elija"
 
 # The INFO that opens what phpv turns on, with how many extensions, and,
 # without --php, in which configuration: the global one, which every version
@@ -71,9 +73,9 @@ skipped = "PHP %s omite %s, que la capa global activa: su compilación no trae p
 
 # An extension that the configuration of one version turns off. The first %s is
 # the extension, like gd, and the second the minor version, like 8.5. In
-# off_in_version_how, the command is the one that turns it on.
+# off_in_version_next, the command is the one that turns it on.
 off_in_version = "%s está desactivada en la configuración de PHP %s."
-off_in_version_how = "Actívala con `phpv ext reset %s --php %s`."
+off_in_version_next = "Actívala con `phpv ext reset %s --php %s`"
 
 # An extension that PHP does not have a DLL for. %s is the extension, like
 # redis. In needs_pecl_where, %s is the minor versions of the PHP that lack its
@@ -95,6 +97,8 @@ done_turned_on_one = "%d extensión activada. %s"
 done_turned_on_many = "%d extensiones activadas. %s"
 nothing_to_turn_on = "Nada que activar. %s"
 has_everything = "El proyecto tiene todo lo que pide."
+# The same, when the active PHP does not meet the project.
+has_every_extension = "El proyecto tiene todas las extensiones que pide."
 # %s is the extensions that the project lacks, like redis and intl.
 lacks_one = "Al proyecto solo le falta %s."
 lacks_many = "Al proyecto le faltan %s."
