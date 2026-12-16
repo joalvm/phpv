@@ -62,6 +62,10 @@ type Build struct {
 	// sha256sum.txt lists it, instead of in releases/.
 	Archived bool
 
+	// Unlisted leaves a build of releases/ without a line in
+	// sha256sum.txt.
+	Unlisted bool
+
 	// Files holds the content of each file of the zip by its path, like
 	// php.exe or ext/php_curl.dll.
 	Files map[string][]byte
@@ -140,7 +144,7 @@ func NewServer(tb testing.TB, builds ...Build) *Server {
 
 	s.files["releases/"] = listing("releases", slices.Concat([]string{"archives/"}, released, []string{"sha256sum.txt"}))
 	s.files["releases/archives/"] = listing("releases/archives", s.zips("releases/archives/"))
-	s.files["releases/sha256sum.txt"] = s.sums(released)
+	s.files["releases/sha256sum.txt"] = s.sums(builds)
 	s.files["releases/releases.json"] = s.releasesJSON(tb, builds)
 	s.files[BranchesPath] = []byte("[]")
 
@@ -214,13 +218,15 @@ func (s *Server) zips(folder string) []string {
 	return names
 }
 
-// sums returns the sha256sum.txt of the zips of releases/ that names
-// lists.
-func (s *Server) sums(names []string) []byte {
+// sums returns the sha256sum.txt of releases/: a line for each of builds
+// that is there, but for the unlisted ones.
+func (s *Server) sums(builds []Build) []byte {
 	var text strings.Builder
 
-	for _, name := range names {
-		fmt.Fprintf(&text, "%s *%s\n", sumOf(s.files["releases/"+name]), name)
+	for _, build := range builds {
+		if !build.Archived && !build.Unlisted {
+			fmt.Fprintf(&text, "%s *%s\n", sumOf(s.files[build.Path()]), build.File())
+		}
 	}
 
 	return []byte(text.String())

@@ -1,8 +1,10 @@
 package phpini
 
 import (
+	"cmp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // LeftOutReason is why an entry of a hand-edited php.ini does not move
@@ -21,9 +23,13 @@ const (
 	// LeftOutSection is an entry of a [PATH=...] or [HOST=...] section,
 	// which PHP applies only there.
 	LeftOutSection LeftOutReason = "section"
-	// LeftOutValue is a value with a double quote, a line break or ${,
-	// which no layer holds, since phpv never expands a variable.
+	// LeftOutValue is a value with a double quote, a line break, a
+	// character that is not UTF-8 or ${, which no layer holds, since phpv
+	// never expands a variable.
 	LeftOutValue LeftOutReason = "value"
+	// LeftOutQuoted is a text in quotes that PHP reads as something else
+	// without them, as the php.ini that phpv writes from a layer has it.
+	LeftOutQuoted LeftOutReason = "quoted"
 	// LeftOutName is a name that the layer format refuses.
 	LeftOutName LeftOutReason = "name"
 	// LeftOutDLLMissing is an extension, loaded by name, whose DLL the
@@ -116,11 +122,12 @@ func (d *iniDiff) diffDirectives(current, rendered iniFile) {
 		value, has := current.directives[name]
 		was, had := rendered.directives[name]
 
-		if has && had && value == was || name == extensionDir && !has {
+		same := has && had && value == was && current.unfit[name] == rendered.unfit[name]
+		if same || name == extensionDir && !has {
 			continue
 		}
 
-		if reason := directiveLeftOut(name, value, has); reason != "" {
+		if reason := cmp.Or(directiveLeftOut(name, value, has), current.unfit[name]); reason != "" {
 			d.leftOut = append(d.leftOut, LeftOut{Name: name, Reason: reason})
 
 			continue
@@ -174,8 +181,8 @@ func (d *iniDiff) diffConditional(current, rendered iniFile) {
 }
 
 // isLayerValue reports whether a layer can hold value: no double quote and
-// no line break, as checkSettingText says, and no ${, which PHP would
-// expand and phpv never does.
+// no line break, as checkSettingText says, nothing but UTF-8, which a layer
+// is written in, and no ${, which PHP would expand and phpv never does.
 func isLayerValue(value string) bool {
-	return checkSettingText(value) == nil && !strings.Contains(value, "${")
+	return checkSettingText(value) == nil && utf8.ValidString(value) && !strings.Contains(value, "${")
 }

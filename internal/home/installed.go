@@ -71,12 +71,5 @@ func (h Home) Active() (string, error) {
 // or both on disk as one folder, as when Windows spells the root in another
 // case or with its short 8.3 names.
 func sameFolder(a, b string) bool {
-	if a == b {
-		return true
-	}
-
-	aInfo, aErr := os.Stat(a)
-	bInfo, bErr := os.Stat(b)
-
-	return aErr == nil && bErr == nil && os.SameFile(aInfo, bInfo)
+	return a == b || platform.SameFile(a, b)
 }

@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -47,25 +46,11 @@ func (s *Service) phpInPath() Result {
 	p := program{id: id, name: "php", want: filepath.Join(current, "php.exe"), folder: current}
 	found := platform.FindPrograms(p.name, s.opts.Getenv)
 
-	if len(found) > 0 && s.pinsAVersion(found[0]) {
+	if len(found) > 0 && s.home.PinsVersion(found[0]) {
 		return problem(id, say(id+"_pinned", found[0]), say(id+"_pinned_hint"), []string{found[0]})
 	}
 
 	return s.inPath(p, found)
-}
-
-// pinsAVersion reports whether php, the first php that the PATH finds, is
-// the php.exe of an installed version that the PATH reaches through the
-// folder of that version, and not through current. The folder of a version is
-// named for its minor version and sits below versions, which is told by the
-// file, so a spelling of its parents does not hide it; current is named
-// current, under any spelling of its parents.
-func (s *Service) pinsAVersion(php string) bool {
-	folder := filepath.Dir(php)
-
-	return strings.EqualFold(filepath.Base(php), "php.exe") &&
-		home.ValidateMinor(filepath.Base(folder)) == nil &&
-		sameFile(filepath.Dir(folder), s.home.VersionsDir())
 }
 
 // composerInPath checks that the first composer of the PATH is the launcher
@@ -180,14 +165,7 @@ func sameProgram(a, b string) bool {
 		return true
 	}
 
-	infoA, err := os.Stat(a)
-	if err != nil {
-		return false
-	}
-
-	infoB, err := os.Stat(b)
-
-	return err == nil && os.SameFile(infoA, infoB)
+	return platform.SameFile(a, b)
 }
 
 // isFile reports whether path is a file, through any link.

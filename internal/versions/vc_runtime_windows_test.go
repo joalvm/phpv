@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // attack is what another program does to the installer between the check
@@ -108,5 +109,33 @@ func TestInstallVCRuntime_WithoutTheHoldAnotherProgramChangesTheInstaller(t *tes
 
 	if written != nil || got.Outcome != vcBadSignature {
 		t.Errorf("a write over the installer with no hold = %v, outcome %q, want it to go through", written, got.Outcome)
+	}
+}
+
+func TestInstallVCRuntime_AnInstallerThatStaysHeldFailsNothing(t *testing.T) {
+	t.Parallel()
+
+	url, _ := installerServer(t)
+	w := &fakeWindows{}
+	opts := w.options(url)
+
+	release := func() {}
+
+	// Windows Installer, or an antivirus, holds the file after its run.
+	opts.RunElevated = func(path string, args []string) (int, error) {
+		release = platformtest.HoldOpen(t, path)
+
+		return w.runElevated(path, args)
+	}
+
+	got, _ := installRuntimeOf85(t, New(newFolder(t, nil), opts))
+	if got.Outcome != vcInstalled || !got.Enough || !platform.IsBusy(got.kept) {
+		t.Errorf("installVCRuntime with its file held = %+v, want the outcome installed, and why the file stays", got)
+	}
+
+	release()
+
+	if err := os.RemoveAll(filepath.Dir(w.held[0])); err != nil {
+		t.Errorf("remove the folder of the installer once nothing holds it: %v", err)
 	}
 }

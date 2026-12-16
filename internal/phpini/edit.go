@@ -76,6 +76,9 @@ type EditResult struct {
 	// unless the Outcome is EditApplied, and no version unless the Outcome
 	// is EditApplied or EditUnchanged.
 	Writing Writing
+	// Kept is the path of the copy that holds what the user wrote, when an
+	// error stopped the edit before that became the layer, and "" otherwise.
+	Kept string
 }
 
 // replaceText is the edit that makes the saved copy the text of the
@@ -103,11 +106,13 @@ type editCopy struct {
 // layers render differently, or that a version lacks.
 //
 // The copy lives in a folder of the system's temporary folder, named like
-// the layer file, and Edit removes the folder before it returns. Edit
-// takes the lock of the phpv folder before the editor opens and holds it
-// until it returns, through every round, and it checks the version, the
-// hand edits of php.ini and the read-only files first, so the user never
-// edits in vain.
+// the layer file, and Edit removes the folder before it returns, unless an
+// error stops it with text of the user that no layer holds: then the copy
+// stays, and the result names it beside the error. Edit takes the lock of
+// the phpv folder before the editor opens and holds it until it returns,
+// through every round. It checks the version, the hand edits of php.ini,
+// the read-only files and the other layers first, so the user does not
+// write what cannot be applied.
 //
 // A text editor that does not wait, like Notepad, needs a user who can say
 // when the copy is saved: without one, Edit returns platform.ErrNoEditor
@@ -127,13 +132,7 @@ func (s *Service) edit(ctx context.Context, req EditRequest) (EditResult, error)
 		return EditResult{}, err
 	}
 
-	if !req.Force {
-		if err := checkHandEdits(versions); err != nil {
-			return EditResult{}, err
-		}
-	}
-
-	if err := checkReadOnly([]string{path}, versions); err != nil {
+	if err := s.checkEdit(req, path, versions); err != nil {
 		return EditResult{}, err
 	}
 
@@ -152,23 +151,86 @@ func (s *Service) edit(ctx context.Context, req EditRequest) (EditResult, error)
 		// nothing, so every key of the repaired copy is a change.
 		base, _ := parseLayer(path, start)
 
-		return s.editRounds(ctx, req, editCopy{file: file, start: start, base: base})
+		c := editCopy{file: file, start: start, base: base}
+
+		result, err := s.editRounds(ctx, req, c)
+		if err != nil && result.Outcome != EditApplied && c.changed() {
+			result.Kept = file
+		}
+
+		return result, err
 	})
+}
+
+// checkEdit returns the error that would stop the apply of any copy of the
+// layer at path, which the php.ini of versions take: a php.ini edited by
+// hand, unless req forces it, a read-only file, or another layer that phpv
+// cannot read.
+func (s *Service) checkEdit(req EditRequest, path string, versions []build) error {
+	if !req.Force {
+		if err := checkHandEdits(versions); err != nil {
+			return err
+		}
+	}
+
+	if err := checkReadOnly([]string{path}, versions); err != nil {
+		return err
+	}
+
+	return s.checkOtherLayers(path, versions)
+}
+
+// checkOtherLayers returns the error of the first layer that phpv cannot
+// read among those that the php.ini of versions take, the global one and
+// the one of each, except the layer at path, which the edit may repair.
+func (s *Service) checkOtherLayers(path string, versions []build) error {
+	paths := []string{s.home.GlobalLayerPath()}
+
+	for _, b := range versions {
+		layer, err := s.home.LayerPath(b.minor)
+		if err != nil {
+			return err
+		}
+
+		paths = append(paths, layer)
+	}
+
+	for _, other := range paths {
+		if other == path {
+			continue
+		}
+
+		if _, err := ReadLayer(other); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// changed reports whether the copy holds another text than the one it
+// started from. A copy that cannot be read may hold one.
+func (c editCopy) changed() bool {
+	text, err := os.ReadFile(c.file)
+
+	return err != nil || !bytes.Equal(text, c.start)
 }
 
 // withTempFolder runs work with a new folder in the system's temporary
 // folder. It stays outside the phpv folder, whose cleanup at each write
 // removes the entries that start with .tmp-. It removes the folder when
-// work returns, and joins the error of the removal to the one of work.
-func withTempFolder[T any](work func(dir string) (T, error)) (T, error) {
+// work returns, unless the result keeps the copy that it holds, and joins
+// the error of the removal to the one of work.
+func withTempFolder(work func(dir string) (EditResult, error)) (EditResult, error) {
 	dir, err := os.MkdirTemp("", "phpv-edit-")
 	if err != nil {
-		var none T
-
-		return none, fmt.Errorf("create a folder for the copy of the layer: %w", err)
+		return EditResult{}, fmt.Errorf("create a folder for the copy of the layer: %w", err)
 	}
 
 	result, err := work(dir)
+	if result.Kept != "" {
+		return result, err
+	}
 
 	if removeErr := os.RemoveAll(dir); removeErr != nil {
 		return result, errors.Join(err, fmt.Errorf("remove %s: %w", dir, removeErr))

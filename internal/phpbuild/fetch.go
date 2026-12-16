@@ -51,7 +51,7 @@ func readListings(ctx context.Context, client texter, base *url.URL) ([]string, 
 	paths := []string{
 		base.JoinPath("releases/").String(),
 		base.JoinPath("releases", "archives/").String(),
-		base.JoinPath("releases", "sha256sum.txt").String(),
+		base.JoinPath("releases", sumsFile).String(),
 	}
 
 	texts := make([]string, len(paths))

@@ -147,31 +147,44 @@ func (s *Service) oldLaunchers() []string {
 	return found
 }
 
-// expand expands the variables of a PATH entry with the environment of the
-// running process. PHPV_HOME is the phpv folder even when the process does
-// not have it, as in a terminal that was open before the old setup saved
-// it.
+// expand returns the folder that a PATH entry names: without the quotes and
+// the final separator that Windows lets an entry have, and with its variables
+// expanded with the environment of the running process. PHPV_HOME is the phpv
+// folder even when the process does not have it, as in a terminal that was
+// open before the old setup saved it.
 func (s *Service) expand(entry string) string {
-	return platform.ExpandFolder(entry, func(name string) string {
+	return filepath.Clean(platform.ExpandFolder(strings.ReplaceAll(entry, `"`, ""), func(name string) string {
 		if value := s.opts.Getenv(name); value != "" || !strings.EqualFold(name, homeVariable) {
 			return value
 		}
 
 		return s.home.Root()
-	})
+	}))
 }
 
-// sameFolder reports whether two paths name the same folder, without case.
+// sameFolder reports whether two paths name the same folder: spelled alike
+// but for the case, or one folder on disk under two spellings.
 func sameFolder(a, b string) bool {
-	return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+	return strings.EqualFold(filepath.Clean(a), filepath.Clean(b)) || platform.SameFile(a, b)
 }
 
-// holds reports whether path is folder or lies inside it, without case on
-// Windows. A folder whose name only starts like folder's holds nothing of it.
+// holds reports whether path is folder or lies inside it: path or one of the
+// folders above it is folder itself, as the system tells by the file, so any
+// spelling of the folders, like their 8.3 names or their case, finds it. A
+// folder that the system cannot read holds nothing.
 func holds(folder, path string) bool {
-	rel, err := filepath.Rel(folder, path)
+	for {
+		if platform.SameFile(folder, path) {
+			return true
+		}
 
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+		parent := filepath.Dir(path)
+		if parent == path {
+			return false
+		}
+
+		path = parent
+	}
 }
 
 // isFile reports whether path is a file, and no folder.
