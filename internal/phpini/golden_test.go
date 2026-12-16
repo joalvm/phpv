@@ -1,7 +1,6 @@
 package phpini
 
 import (
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -100,5 +99,6 @@ func printed(got commandRun, names map[string]string) string {
 		result = strings.ReplaceAll(result, what, name)
 	}
 
-	return filepath.ToSlash(result)
+	// ToSlash leaves the backslashes of a Windows path on another system.
+	return strings.ReplaceAll(result, `\`, "/")
 }
