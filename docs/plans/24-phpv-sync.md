@@ -31,6 +31,7 @@ The executor reads these before the first task:
 - **The samples of the spec are exact** in their layout, their words and their order. Versions, sizes, times and names in them are examples.
 - **A project is not trusted.** Every name and every constraint that comes from its files reaches the terminal only in the characters that the spec allows.
 - The executor changes neither the READMEs, nor a spec, nor a skill.
+- **Golden files** follow the skill `go-testing`: one for each look, and one scene per command in Spanish and with color. Every other case of a "Tests" list is a row of a table.
 - **Tasks 1 to 3 do not need part 23** and can be built beside it. Task 4 starts when part 23 is in `main`: the branch brings it in first.
 
 ## Libraries before code
@@ -169,7 +170,7 @@ no-match internal/picker /lipgloss|bubbles\/v2/
 
 **Delivery:**
 
-- **The command,** in `internal/project`, with the flags of "phpv sync" in terminal.md. It asks nothing yet: it turns on every pending extension, and it never changes the active PHP. `app` adds it to phpv, with its group of "Help" in terminal.md, and adds the same command, hidden, under `ext`.
+- **The command,** in `internal/project`, with the flags of "phpv sync" in terminal.md. It asks nothing yet: it turns on every pending extension, and it never changes the active PHP. `app` adds it to phpv, with its group of "Help" in terminal.md, first in `help.go` of `app`, and adds the same command, hidden, under `ext`.
 - **The header,** as "The header" says. Whether PHP meets the project takes in the constraints of the packages.
 - **The warning about PHP** of "Choosing PHP", when the active PHP does not meet the project, with the reason that applies.
 - **The states** of the extensions, as the table of "Choosing extensions" has them, computed for the active PHP, or for the `--php` version.
@@ -181,7 +182,7 @@ no-match internal/picker /lipgloss|bubbles\/v2/
 
 **Tests:**
 
-- golden files in English and in Spanish of: everything active; two pending and one in PECL; nothing to turn on and one in PECL; a name that does not load; a project with no extension; `--php 8.4`; `--dry-run`;
+- golden files of: everything active; two pending and one in PECL, in Spanish and with color too; a name that does not load; a project with no extension; `--dry-run`. In a table: nothing to turn on and one in PECL, and `--php 8.4`;
 - a PHP that the project refuses, and one that only a package refuses: the warning names each;
 - a constraint that phpv cannot read, a project that says nothing about PHP, and a `php.exe` whose patch cannot be read;
 - an extension off in the layer of the active version and on in the global one;
@@ -193,7 +194,7 @@ no-match internal/picker /lipgloss|bubbles\/v2/
 
 **Do not:** open a box. Read the release index: nothing here needs the network.
 
-**Close:** the touched checks of `./internal/project/...`, `./internal/phpini/...`, `./internal/composer/...`, `./internal/doctor/...`, `./internal/phpexec/...`, `./internal/i18n/...` and `./internal/app/...`, the real end-to-end tests of the extensions of a project, and the full checks.
+**Close:** the touched checks of `./internal/project/...`, `./internal/phpini/...`, `./internal/composer/...`, `./internal/doctor/...`, `./internal/phpexec/...`, `./internal/i18n/...` and `./internal/app/...`.
 
 **Check:**
 
@@ -231,11 +232,11 @@ matches .github/workflows/ci.yml /composer:Fuzz.*Constraint/
 - an extension that a package of 60 characters asks for, and one that 12 ask for;
 - `--php 8.4`: the column is named 8.4 and says what its layer gives;
 - `--yes`, `--json`, stdin that is no terminal, and stderr that is no terminal: no box, and every pending one on;
-- the whole run in a terminal, from the header to the last block, with `teatest` or with the pseudo console of Windows, whichever the tests of `phpv config` use.
+- the whole run in a terminal, from the header to the last block, with `teatest`, as the tests of `phpv config` do.
 
 **Do not:** change the PHP.
 
-**Close:** the touched checks of `./internal/project/...`, `./internal/picker/...` and `./internal/app/...`, and the full checks.
+**Close:** the touched checks of `./internal/project/...`, `./internal/picker/...` and `./internal/app/...`.
 
 **Check:**
 
@@ -274,7 +275,7 @@ contains internal/i18n/locales/en/project.toml "Nothing changed: no extension wa
 
 **Do not:** keep a PHP per project, nor write in the project.
 
-**Close:** the touched checks of `./internal/project/...`, `./internal/versions/...` and `./internal/app/...`, the real end-to-end test of this task, run on purpose, and the full checks.
+**Close:** the touched checks of `./internal/project/...`, `./internal/versions/...` and `./internal/app/...`, and the real end-to-end test of this task, run on purpose.
 
 **Check:**
 
