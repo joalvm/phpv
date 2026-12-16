@@ -35,7 +35,7 @@ The decisions are D5, D16 and D17 of [core-and-config.md](core-and-config.md#dec
 
 ### Blocks
 
-A command prints blocks, with an empty line between two of them. The text of a block starts two columns from the left.
+A command prints blocks, with an empty line before each one, the first one too. The text of a block starts two columns from the left.
 
 A **badge** opens a block and says what kind of block it is. It is one word in capitals with a space on each side:
 
@@ -57,8 +57,10 @@ A **leader line** holds one fact: what on the left, its datum and the word of it
 ```
 
 - The word of a state is in capitals and bold. The datum before it is faint, unless it is the answer the user asked for.
-- A line whose texts leave no room for two dots keeps two dots and grows past 79 columns. phpv never cuts a printed text.
+- A line whose texts leave no room for two dots keeps two dots and grows past 79 columns.
 - A block of steps prints each line when its step ends.
+
+A **sentence** wraps between words at 79 columns, and its next lines start under its first letter. What phpv quotes in it, like a path or a line of PHP, stays in one piece, however long: phpv never cuts a printed text, and a path can be copied.
 
 A **table** has a faint header, two spaces between columns, and no lines but the one below the header.
 
@@ -122,10 +124,10 @@ A question reaches the user only when stdin and stderr are terminals, without `-
 
 ```text
   Use PHP 8.6 from now on? [yes/no]
-  › 
+  ›
 ```
 
-The default is in the warning tone. Enter takes it, a yes word or a no word of the language answers, in any case, and any other text asks again. The end of the input answers no. Every question of phpv has yes as its default.
+The default is in the warning tone. Enter takes it, a yes word or a no word of the language answers, in any case, and after any other text the line of `›` comes back. The end of the input answers no. Every question of phpv has yes as its default.
 
 Without a user to ask, the answer is yes with `--yes` and no otherwise.
 
@@ -355,7 +357,7 @@ Topic `DOCTOR`. One leader line per check, below the title of its section, with 
 
 The datum says in a few words what the check found, like `phpv\current\php.exe` or `another PHP comes first`. For a skipped check it says why.
 
-After the sections, `DONE` says that everything is fine, or an `ERROR` badge has the number of problems, and each problem follows with its message in bold, its items, and its fix after `→`. The fix of `home_access`, its two commands, keeps its lines, so it can be copied whole.
+After the sections, `DONE` says that everything is fine, or a badge in the colors of `ERROR` has the number of problems, and each problem follows with its message in bold and its fix after `→`. The fix of `home_access`, its two commands, keeps its lines, so it can be copied whole.
 
 The order of the checks in `--json`, and all it holds, stays.
 

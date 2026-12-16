@@ -498,7 +498,7 @@ A build downloads from the first source of this list that gives it whole, with i
 3. `https://github.com/shivammathur/php-builder-windows/releases/download/php<major>.<minor>/<zip>`, only with a checksum. It holds only the latest patch of each minor version.
 4. `https://dl.cloudsmith.io/public/shivammathur/php-builder-windows/raw/files/<zip>`, only with a checksum.
 
-phpv moves to the next source after a network error, a timeout or a 4xx or 5xx status, once the retries of that source are spent, and after a file whose SHA-256 does not match, which it deletes. Before each source it says which URL it downloads, and before the next one that the last one failed. When every source fails, the error names the last failure and the hint lists every URL tried. A download that starts on `https` never follows a redirect to `http`. `--json` gives the URL that served the build in `source`.
+phpv moves to the next source after a network error, a timeout or a 4xx or 5xx status, once the retries of that source are spent, and after a file whose SHA-256 does not match, which it deletes. When a source fails, it warns with its URL and the one it tries next. The URL of a source that works shows only with `--verbose`. When every source fails, the error names the last failure and the hint lists every URL tried. A download that starts on `https` never follows a redirect to `http`. `--json` gives the URL that served the build in `source`.
 
 **Progress.** While phpv downloads a file, like a build, the VC++ installer, `composer.phar` or its own zip, it shows how far the download is, in one line of stderr that it rewrites in place: the megabytes received and, when the server gives the size of the file, a bar, the percentage and that size. The percentage is a whole number, rounded down, so 100 shows only when every byte arrived. [Progress](terminal.md#progress) has how the line looks.
 
@@ -781,9 +781,10 @@ phpv config                                       active: 8.5
 - **Arguments.** A text takes its values through `fmt` verbs, like `%s` or `%d`, and may reorder them with explicit indexes, like `%[2]s`.
 - **Languages.** A list in `internal/i18n` names the languages phpv speaks, by their two-letter ISO 639-1 code: `en` and `es` ([D8](#d8-two-languages)). English comes first: it is the fallback, and the reference that every other language is checked against.
 - **Adding a language.** Copy `locales/en` to `locales/<code>`, translate every text, and add the code to the list. No other code changes. `README.md` and `README.es.md` list the new code beside `PHPV_LANG`.
-- **A test** checks every language of the list against English: the same files, the same keys, and the same arguments in each text. It fails, too, on a folder whose language is not in the list, and on a value that is not a string.
+- **A test** checks every language of the list against English: the same files, the same keys, and the same arguments and commands in each text. It fails, too, on a folder whose language is not in the list, and on a value that is not a string.
 - **Gaps.** A text missing in a language falls back to English. A key missing in English prints the key itself, so a gap shows in a test and never stops a command.
-- **No plural forms.** Texts are worded so that no number needs a plural form, like "versions installed: 3".
+- **Plural forms.** A text that counts something has two keys, `<name>_one` for 1 and `<name>_many` for any other number, 0 included. Both languages of the list need no more. A language with other plural forms brings its own rule with it.
+- **Commands in a text.** What is between two backticks is a command that the user can type. phpv prints it in the color of a command and without the backticks ([Blocks](terminal.md#blocks)). The texts of the help have none.
 - **Language choice,** first match wins:
   1. `PHPV_LANG`, when its language is in the list. Any other value is ignored.
   2. The first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is not empty, in that order, as POSIX reads them. Git Bash sets `LANG`. Its language chooses itself when it is in the list; any other value chooses English.

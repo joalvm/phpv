@@ -1,6 +1,6 @@
 # Plans
 
-phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Parts 01 to 15 built the first release. Parts 16 to 22 pay what it left open: its follow-ups and the weak points a review of the product found. Each part stands on the ones it needs, and none reaches into a later one.
+phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Parts 01 to 15 built the first release. Parts 16 to 22 pay what it left open: its follow-ups and the weak points a review of the product found. Parts 23 to 25 build what a user sees, as [terminal.md](../specs/terminal.md) designs it. Each part stands on the ones it needs, and none reaches into a later one.
 
 - **The part in progress** is the first one that is not `done`. Parts 16, 17 and 18 need none of each other, so they can be built at the same time.
 - **A plan is written when its part opens,** anchored against the code the earlier parts left. A part marked `no plan` waits for its plan; its line "Before its plan" names what the orchestrator settles first.
@@ -195,6 +195,30 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Plan:** [22-steady-tests-and-fuzzing.md](22-steady-tests-and-fuzzing.md)
 - **Status:** `planned`
 
+### [ ] 23. Commands that print in blocks
+
+- **Delivers:** the look of [terminal.md](../specs/terminal.md) in every command: a badge that says what kind of message it is, leader lines with the datum and the state on the right, what to do next, and the same words without color in a file. `phpv list` says what each version has on, `phpv list --remote` leaves out the versions at end of life unless `--all` asks for them, `phpv install` shows each step and offers to use the new version, a question shows its default and asks again after a typing mistake, and a misspelled command gets the right one.
+- **For users:** the result of any command reads in one look, and says what to do next.
+- **Needs:** 21 and 22, whose output and tests it changes.
+- **Plan:** [23-commands-in-blocks.md](23-commands-in-blocks.md)
+- **Status:** `planned`
+
+### [ ] 24. phpv sync
+
+- **Delivers:** `phpv sync`, as [its section](../specs/terminal.md#phpv-sync) says: the PHP that a project asks for, read as Composer reads its constraints; a box to choose another installed or published version, which phpv installs, updates or activates; and a box to choose which extensions to turn on, with who asks for each one. `phpv ext sync` becomes its old name.
+- **For users:** one command in the folder of a project leaves its PHP and its extensions ready.
+- **Needs:** 23, whose blocks it prints.
+- **Before its plan:** the skill `go-architecture` gets the packages `project` and `picker` and their edges, and loses the one from `phpini` to `composer`.
+- **Status:** `no plan`
+
+### [ ] 25. The full screen
+
+- **Delivers:** `phpv` alone opens [one screen](../specs/terminal.md#the-full-screen) with five tabs: the project, the versions, the extensions, the settings and the diagnosis. It installs, updates, switches and removes versions with their progress, and does in place what each command does. `phpv config` opens it on Extensions.
+- **For users:** everything phpv does, in one place, without learning its commands.
+- **Needs:** 24, whose project and choices it shows.
+- **Before its plan:** the skill `go-architecture` gets the package `screen`, which takes the place of `phpini/screen`.
+- **Status:** `no plan`
+
 ## Without a plan
 
 Work that needs no executor, or that waits for something outside the code:
@@ -203,5 +227,5 @@ Work that needs no executor, or that waits for something outside the code:
 - [ ] **WinGet.** The owner's pull request `microsoft/winget-pkgs#505711` submits `joalvm.phpv` 0.2.0 from their own account, which signs the Microsoft CLA, as a portable zip package ([spec D10](../specs/core-and-config.md#d10-scoop-and-an-install-script-first-winget-next)). Once it is accepted, both READMEs give `winget install joalvm.phpv`, and the `winget` pipe of GoReleaser opens the pull request of each later release from a fork, with a classic token that has only `public_repo`.
 - [ ] **Official Scoop bucket.** When phpv meets the criteria of the Extras bucket, a package-request issue there replaces the release link in both READMEs.
 - [ ] **Documentation.** The orchestrator's own work, in both READMEs and `SECURITY.md`: what cosign signs and the identity to verify, `.github/workflows/release.yml@refs/tags/<tag>` with issuer `token.actions.githubusercontent.com`; once part 18 ships, that `checksums.txt` names `install.ps1` and how `gh attestation verify` checks a file; a comparison with the other ways to manage PHP on Windows; a recording of `phpv config`; how to turn on shell completion; where the changes of each release are listed; and, as parts 19 to 21 ship, the doctor's check of the phpv folder and of a pinned version, the progress of a download, and the support column of `phpv list --remote`.
-- [ ] **Website.** After parts 16 to 22, on the GitHub Pages of the repository. It needs its own design first.
+- [ ] **Website.** After parts 16 to 25, on the GitHub Pages of the repository. It needs its own design first.
 - [ ] **Code signing.** Open as [Q4 of the spec](../specs/core-and-config.md#open-questions): no part depends on it.
