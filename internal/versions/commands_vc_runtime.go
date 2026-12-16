@@ -87,6 +87,8 @@ func (c commands) outcomeText(outcome vcOutcome) string {
 		return c.texts.Text("versions.vc_newer")
 	case vcBadSignature:
 		return c.texts.Text("versions.vc_bad_signature")
+	case vcNotTheRuntime:
+		return c.texts.Text("versions.vc_not_the_runtime")
 	case vcFailed, vcNothing, vcRefused:
 	}
 

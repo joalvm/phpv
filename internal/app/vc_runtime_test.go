@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -32,9 +33,11 @@ const vcMissing = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, 
 type vcWindows struct {
 	installed platform.LinkerVersion
 
-	// unsigned refuses the signature of every file, and exitCode is what
-	// the installer ends with.
+	// unsigned refuses the signature of every file, original is the
+	// OriginalFilename of every file, VC_redist.x64.exe when it is empty,
+	// and exitCode is what the installer ends with.
 	unsigned bool
+	original string
 	exitCode int
 
 	// url is where a fake server sends the installer, and sent counts
@@ -42,9 +45,13 @@ type vcWindows struct {
 	url  string
 	sent *atomic.Int32
 
-	// verified holds each file whose signature was checked, and runs the
-	// path and the arguments of each run of the installer.
+	// held holds each file that phpv held, verified each file whose
+	// signature was checked, named each file whose OriginalFilename was
+	// read, and runs the path and the arguments of each run of the
+	// installer.
+	held     []string
 	verified []string
+	named    []string
 	runs     [][]string
 }
 
@@ -73,6 +80,19 @@ func (w *vcWindows) checkVCRuntime(string) (platform.VCRuntime, error) {
 	return platform.VCRuntime{Needed: needed, Installed: w.installed, Enough: enough}, nil
 }
 
+// holdFile holds the file for real, as phpv does, and records it. No other
+// system can hold a file, so there it only records it.
+func (w *vcWindows) holdFile(path string) (io.Closer, error) {
+	w.held = append(w.held, path)
+
+	held, err := platform.HoldFile(path)
+	if errors.Is(err, errors.ErrUnsupported) {
+		return io.NopCloser(nil), nil
+	}
+
+	return held, err
+}
+
 func (w *vcWindows) verifySignature(path, signer string) error {
 	w.verified = append(w.verified, path)
 
@@ -86,6 +106,16 @@ func (w *vcWindows) verifySignature(path, signer string) error {
 	}
 
 	return nil
+}
+
+func (w *vcWindows) originalFilename(path string) (string, error) {
+	w.named = append(w.named, path)
+
+	if w.original != "" {
+		return w.original, nil
+	}
+
+	return "VC_redist.x64.exe", nil
 }
 
 func (w *vcWindows) runElevated(path string, args []string) (int, error) {
@@ -143,14 +173,18 @@ func vcWarning(w *vcWindows) string {
 	return "PHP 8.5 does not start without the Visual C++ Redistributable. Install it from " + w.url + ".\n"
 }
 
-// assertInstallerRan fails unless phpv downloaded the installer once,
-// checked its signature, ran it as administrator runs times with the
+// assertInstallerRan fails unless phpv downloaded the installer once, held
+// the file that it checked, ran it as administrator runs times with the
 // flags of an install with no restart, and deleted it.
 func assertInstallerRan(t *testing.T, w *vcWindows, runs int) {
 	t.Helper()
 
 	if w.sent.Load() != 1 || len(w.verified) != 1 {
 		t.Fatalf("phpv downloaded the installer %d times and checked %q, want once", w.sent.Load(), w.verified)
+	}
+
+	if diff := cmp.Diff(w.verified, w.held); diff != "" {
+		t.Errorf("the files that phpv held (-checked +held):\n%s", diff)
 	}
 
 	var want [][]string

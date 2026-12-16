@@ -6,3 +6,4 @@ skipped  No PHP version is installed.
 skipped  No PHP version is active.
 skipped  No PHP version is installed.
 skipped  The working folder has neither composer.json nor composer.lock.
+skipped  The phpv folder does not exist.

@@ -2,6 +2,7 @@ package versions
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -41,12 +42,27 @@ type fakeWindows struct {
 	runErr   error
 	breakErr error
 
-	// checked holds the php.exe of each check of the runtime, verified
-	// each file whose signature was checked, and runs the path and the
-	// arguments of each run of the installer.
+	// holdErr is what holding the installer returns, and releaseErr what
+	// releasing it returns.
+	holdErr    error
+	releaseErr error
+
+	// original is the OriginalFilename of every file, VC_redist.x64.exe
+	// when it is empty, and nameErr what reading it returns.
+	original string
+	nameErr  error
+
+	// checked holds the php.exe of each check of the runtime, held each
+	// file that was held, verified each file whose signature was checked,
+	// named each file whose OriginalFilename was read, and runs the path
+	// and the arguments of each run of the installer. events is the order
+	// of the calls on the installer: hold, verify, name, run and release.
 	checked  []string
+	held     []string
 	verified []string
+	named    []string
 	runs     [][]string
+	events   []string
 
 	// onRun is what a run of the installer does to the world besides the
 	// runtime, like making a php.exe that waited for it start.
@@ -70,7 +86,38 @@ func (w *fakeWindows) checkVCRuntime(phpExe string) (platform.VCRuntime, error) 
 	return platform.VCRuntime{Needed: needed, Installed: w.installed, Enough: enough}, nil
 }
 
+// holdFile records that path was held, and refuses with holdErr. What it
+// returns records the release, and whether the file was still there.
+func (w *fakeWindows) holdFile(path string) (io.Closer, error) {
+	w.events = append(w.events, "hold")
+	w.held = append(w.held, path)
+
+	if w.holdErr != nil {
+		return nil, w.holdErr
+	}
+
+	return release{windows: w, path: path}, nil
+}
+
+// release is the hold of fakeWindows on one file.
+type release struct {
+	windows *fakeWindows
+	path    string
+}
+
+func (r release) Close() error {
+	event := "release"
+	if _, err := os.Stat(r.path); err != nil {
+		event = "release of a file that is gone"
+	}
+
+	r.windows.events = append(r.windows.events, event)
+
+	return r.windows.releaseErr
+}
+
 func (w *fakeWindows) verifySignature(path, signer string) error {
+	w.events = append(w.events, "verify")
 	w.verified = append(w.verified, path)
 
 	content, err := os.ReadFile(path)
@@ -85,7 +132,23 @@ func (w *fakeWindows) verifySignature(path, signer string) error {
 	return nil
 }
 
+func (w *fakeWindows) originalFilename(path string) (string, error) {
+	w.events = append(w.events, "name")
+	w.named = append(w.named, path)
+
+	if w.nameErr != nil {
+		return "", w.nameErr
+	}
+
+	if w.original != "" {
+		return w.original, nil
+	}
+
+	return "VC_redist.x64.exe", nil
+}
+
 func (w *fakeWindows) runElevated(path string, args []string) (int, error) {
+	w.events = append(w.events, "run")
 	w.runs = append(w.runs, append([]string{path}, args...))
 	w.checkErr = w.breakErr
 
@@ -109,12 +172,14 @@ func (w *fakeWindows) runElevated(path string, args []string) (int, error) {
 // downloads the installer from url.
 func (w *fakeWindows) options(url string) Options {
 	return Options{
-		ProductVersion:  readPatch,
-		CheckVCRuntime:  w.checkVCRuntime,
-		VerifySignature: w.verifySignature,
-		RunElevated:     w.runElevated,
-		Client:          download.New(download.Options{Backoff: time.Millisecond}),
-		VCRuntimeURLs:   []string{url},
+		ProductVersion:   readPatch,
+		CheckVCRuntime:   w.checkVCRuntime,
+		HoldFile:         w.holdFile,
+		VerifySignature:  w.verifySignature,
+		OriginalFilename: w.originalFilename,
+		RunElevated:      w.runElevated,
+		Client:           download.New(download.Options{Backoff: time.Millisecond}),
+		VCRuntimeURLs:    []string{url},
 	}
 }
 
@@ -225,6 +290,10 @@ func TestInstallVCRuntime_OutcomeFollowsTheInstaller(t *testing.T) {
 		{name: "installer_fails", windows: fakeWindows{exitCode: 1}, want: vcFailed, runs: 1},
 		{name: "uac_prompt_refused", windows: fakeWindows{runErr: errors.New("the user refused the UAC prompt")}, want: vcFailed, runs: 1},
 		{name: "bad_signature", windows: fakeWindows{unsigned: true}, want: vcBadSignature},
+		{name: "another_signed_program", windows: fakeWindows{original: "Cmd.Exe.MUI"}, want: vcNotTheRuntime},
+		{name: "name_in_another_case", windows: fakeWindows{original: "vc_redist.X64.EXE"}, want: vcInstalled, installed: "14.50", runs: 1},
+		{name: "name_cannot_be_read", windows: fakeWindows{nameErr: errors.New("the file has no version resource")}, want: vcNotTheRuntime},
+		{name: "hold_fails", windows: fakeWindows{holdErr: errors.New("another program is writing the installer")}, want: vcFailed},
 		{name: "download_fails", missing: true, want: vcFailed},
 	}
 
@@ -279,7 +348,7 @@ func installRuntimeOf85(t *testing.T, s *Service) (vcRuntimeResult, []string) {
 
 // assertInstallerRuns fails unless the installer ran runs times, from the
 // file whose signature was checked, with the flags of an install with no
-// restart, and unless that file and its folder are gone.
+// restart, and unless every file that phpv held and its folder are gone.
 func assertInstallerRuns(t *testing.T, w *fakeWindows, runs int) {
 	t.Helper()
 
@@ -294,7 +363,7 @@ func assertInstallerRuns(t *testing.T, w *fakeWindows, runs int) {
 		}
 	}
 
-	for _, path := range w.verified {
+	for _, path := range w.held {
 		if _, err := os.Stat(filepath.Dir(path)); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("the folder of the installer %s stays after the install: %v", path, err)
 		}

@@ -28,6 +28,7 @@ func doctorService(deps Deps) func() (*doctor.Service, error) {
 			CheckVCRuntime: deps.CheckVCRuntime,
 			VCRuntimeURL:   deps.vcRuntimeLink(),
 			PHPWait:        deps.PHPWait,
+			FolderAccess:   deps.FolderAccess,
 		}), nil
 	}
 }

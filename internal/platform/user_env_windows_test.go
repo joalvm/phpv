@@ -2,11 +2,16 @@ package platform
 
 import (
 	"crypto/rand"
+	"errors"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
 	"golang.org/x/sys/windows/registry"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestPrependPath_CreatesAMissingPathValue(t *testing.T) {
@@ -300,6 +305,93 @@ func TestUserEnv_MissingKeyIsAnError(t *testing.T) {
 		_ = key.Close()
 		t.Errorf(`HKEY_CURRENT_USER\%s exists after the calls, want it never created`, subkey)
 	}
+}
+
+// userEnvMethods is each method of a UserEnv that reads or writes the
+// registry, called with arguments that a writing method would write.
+func userEnvMethods() map[string]func(UserEnv) error {
+	return map[string]func(UserEnv) error{
+		"PrependPath":       func(e UserEnv) error { _, err := e.PrependPath(`C:\phpv\bin`); return err },
+		"RemoveFromPath":    func(e UserEnv) error { _, err := e.RemoveFromPath(`C:\phpv\bin`); return err },
+		"PathEntries":       func(e UserEnv) error { _, err := e.PathEntries(); return err },
+		"HasPathFolder":     func(e UserEnv) error { _, err := e.HasPathFolder(`C:\phpv\bin`); return err },
+		"SetVariable":       func(e UserEnv) error { return e.SetVariable("PHPV_HOME", `C:\phpv`) },
+		"SetFolderVariable": func(e UserEnv) error { _, err := e.SetFolderVariable("PHPV_HOME", `C:\phpv`); return err },
+	}
+}
+
+func TestUserEnv_EmptyKeyIsRefusedByEveryMethod(t *testing.T) {
+	t.Parallel()
+
+	for name, call := range userEnvMethods() {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := call(NewUserEnv("")); !errors.Is(err, ErrNoUserEnvKey) {
+				t.Errorf("%s on a UserEnv with no key error = %v, want one that matches ErrNoUserEnvKey", name, err)
+			}
+		})
+	}
+}
+
+func TestUserEnv_KeyOfSpacesIsAName(t *testing.T) {
+	t.Parallel()
+
+	for name, call := range userEnvMethods() {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			err := call(NewUserEnv("   "))
+			if errors.Is(err, ErrNoUserEnvKey) || !errors.Is(err, registry.ErrNotExist) {
+				t.Errorf("%s on a UserEnv whose key is three spaces error = %v, want the answer of Windows for a key it lacks", name, err)
+			}
+		})
+	}
+}
+
+func TestUserEnv_EmptyKeyWritesNothing(t *testing.T) {
+	t.Parallel()
+
+	throwaway := platformtest.NewUserEnvKey(t)
+	throwaway.Set("PHPV_HOME", `C:\phpv`)
+	before := throwaway.Snapshot()
+
+	root := hkcuValueNames(t)
+	env := NewUserEnv("")
+
+	for name, call := range userEnvMethods() {
+		_ = call(env)
+
+		if got := hkcuValueNames(t); !slices.Equal(root, got) {
+			t.Fatalf("%s on a UserEnv with no key changed the values of HKEY_CURRENT_USER: had %q, has %q", name, root, got)
+		}
+	}
+
+	if after := throwaway.Snapshot(); !maps.Equal(before, after) {
+		t.Errorf("a value of the throwaway key changed: had %v, has %v", before, after)
+	}
+}
+
+// hkcuValueNames returns the names of the values of HKEY_CURRENT_USER
+// itself, which is where an empty key would write.
+func hkcuValueNames(t *testing.T) []string {
+	t.Helper()
+
+	key, err := registry.OpenKey(registry.CURRENT_USER, "", registry.QUERY_VALUE)
+	if err != nil {
+		t.Fatalf("open HKEY_CURRENT_USER: %v", err)
+	}
+
+	defer func() { _ = key.Close() }()
+
+	names, err := key.ReadValueNames(-1)
+	if err != nil {
+		t.Fatalf("list the values of HKEY_CURRENT_USER: %v", err)
+	}
+
+	slices.Sort(names)
+
+	return names
 }
 
 func TestExpandVariables_UsesTheEnvironmentOfPhpv(t *testing.T) {

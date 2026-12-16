@@ -38,7 +38,8 @@ func TestDoctor_APHPThatNeverEndsIsACheckThatCouldNotRunAndTheOthersGoOn(t *test
 		"problem  " + php + " did not end within 0.3 seconds.\n" +
 		"         Turn off what holds PHP, like a debugger that starts with every request, then run the command again.\n" +
 		"ok       No php.ini was edited by hand.\n" +
-		"skipped  The working folder has neither composer.json nor composer.lock.\n"}
+		"skipped  The working folder has neither composer.json nor composer.lock.\n" +
+		"ok       No other account can change what the phpv folder holds.\n"}
 
 	assertOutput(t, []string{"doctor"}, m.run("doctor"), want)
 }

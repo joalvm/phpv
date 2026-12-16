@@ -341,6 +341,7 @@ func doctorKinds() map[string]doctorKind {
 		"project_missing": {machine: missingProjectDoctor, code: 1},
 		"project_invalid": {machine: invalidProjectDoctor, code: 1},
 		"stale_launcher":  {machine: staleDoctor, code: 1},
+		"home_open":       {machine: openHomeDoctor, code: 1},
 	}
 }
 

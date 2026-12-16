@@ -5,3 +5,4 @@
 [32mok     [0m  PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
 [32mok     [0m  No php.ini was edited by hand.
 [2mskipped[0m  The working folder has neither composer.json nor composer.lock.
+[32mok     [0m  No other account can change what the phpv folder holds.

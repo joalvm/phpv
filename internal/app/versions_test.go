@@ -80,6 +80,10 @@ type machine struct {
 
 	// mirrors are the mirrors of the PHP builds, or none.
 	mirrors []phpbuild.Mirror
+
+	// open are the accounts, besides its user, that can change the phpv
+	// folder of the machine, once the folder exists: none by default.
+	open []platform.Account
 }
 
 // productVersionFile is the file beside the php.exe of a test that holds
@@ -212,28 +216,31 @@ func (m machine) deps(args []string) app.Deps {
 	}
 
 	deps := app.Deps{
-		Args:            args,
-		Stdin:           strings.NewReader(""),
-		StdoutColor:     m.color,
-		Getenv:          func(name string) string { return env[name] },
-		Environ:         func() []string { return environOf(env) },
-		ProductVersion:  readPatch,
-		CheckVCRuntime:  windows.checkVCRuntime,
-		VerifySignature: windows.verifySignature,
-		RunElevated:     windows.runElevated,
-		Sources:         fakeSources(m.downloadsURL),
-		ComposerURL:     m.composerURL,
-		ReleasesURL:     m.releasesURL,
-		Executable:      m.executable,
-		Version:         m.phpvVersion,
-		UserEnvKey:      m.userEnvKey,
-		UninstallKey:    m.uninstallKey,
-		Broadcast:       m.broadcast,
-		Getwd:           func() (string, error) { return m.project, nil },
-		VCRuntimeURLs:   []string{windows.url},
-		Download:        download.Options{Backoff: time.Millisecond, ProgressEvery: -time.Nanosecond},
-		BusyWait:        busyWait,
-		PHPWait:         m.phpWait,
+		Args:             args,
+		Stdin:            strings.NewReader(""),
+		StdoutColor:      m.color,
+		Getenv:           func(name string) string { return env[name] },
+		Environ:          func() []string { return environOf(env) },
+		ProductVersion:   readPatch,
+		CheckVCRuntime:   windows.checkVCRuntime,
+		HoldFile:         windows.holdFile,
+		VerifySignature:  windows.verifySignature,
+		OriginalFilename: windows.originalFilename,
+		FolderAccess:     m.readFolderAccess,
+		RunElevated:      windows.runElevated,
+		Sources:          fakeSources(m.downloadsURL),
+		ComposerURL:      m.composerURL,
+		ReleasesURL:      m.releasesURL,
+		Executable:       m.executable,
+		Version:          m.phpvVersion,
+		UserEnvKey:       m.userEnvKey,
+		UninstallKey:     m.uninstallKey,
+		Broadcast:        m.broadcast,
+		Getwd:            func() (string, error) { return m.project, nil },
+		VCRuntimeURLs:    []string{windows.url},
+		Download:         download.Options{Backoff: time.Millisecond, ProgressEvery: -time.Nanosecond},
+		BusyWait:         busyWait,
+		PHPWait:          m.phpWait,
 	}
 
 	if m.typed != nil {
