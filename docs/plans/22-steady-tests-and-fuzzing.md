@@ -211,7 +211,7 @@ matches internal/selfupdate/release_test.go /^func FuzzFindZip\(/
 matches .github/workflows/ci.yml /-fuzztime/
 ```
 
-### [ ] Task 6: `internal/platform` holds 85 % coverage, and the gate says so
+### [x] Task 6: `internal/platform` holds 85 % coverage, and the gate says so
 
 **Goal:** the package that talks to Windows is held to the coverage of the feature packages.
 
@@ -235,3 +235,8 @@ matches .github/workflows/ci.yml /gated="phpbuild versions phpini composer setup
 ```
 
 ## Debts
+
+- Task 5: the table says every build of `Parse` has a checksum of 64 hexadecimal characters, but the builds that only the archives list give have none by design, so `FuzzParse` accepts an empty checksum or 64 hexadecimal characters, and `FuzzParseReleasesJSON`, whose feed always has one, requires it.
+- Task 6: no test double exists for the Windows calls of `internal/platform`, so the failure of `RunElevated`'s UAC prompt, of `Editor.Open`'s default editor, of the `Close*` calls of the signature check, of `GetFileVersionInfo`, of the token and DACL calls of the private folder and of the broadcast stays unreached; each line is listed in the report of the task.
+- Task 6: `throwawayUserEnv` of `internal/platform/user_env_windows_test.go` and `platformtest.NewUserEnvKey` create the same throwaway registry key twice over.
+- Task 6: the elevated-only tests of `internal/platform` (`RunElevated`, the symlink ones) count only in the coverage of the CI job `test-windows`, so a run on a machine without administrator rights reads a lower number.

@@ -97,11 +97,11 @@ jobs:
       - name: Test
         run: go test -race -cover ./... | tee go-test.txt
       # Prints the coverage of every package from the run above, and fails
-      # when phpbuild or a feature package covers under 85 % of its
-      # statements. A package that does not exist yet is skipped.
+      # when phpbuild, platform or a feature package covers under 85 % of
+      # its statements. A package that does not exist yet is skipped.
       - name: Coverage gate
         run: |
-          awk -v gated="phpbuild versions phpini composer setup doctor selfupdate" '
+          awk -v gated="phpbuild versions phpini composer setup doctor selfupdate platform" '
             BEGIN {
               count = split(gated, names, " ")
               for (i = 1; i <= count; i++) {
