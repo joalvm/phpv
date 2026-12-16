@@ -226,13 +226,14 @@ func TestCommands_UpdateGivesTheSourceOfEachVersion(t *testing.T) {
 	}
 }
 
-func TestSourcesFailed_ReadsAsAMismatchOnlyWhenEverySourceGaveOtherBytes(t *testing.T) {
+func TestSourcesFailed_ReadsAsAMismatchOnlyWhenEverySourceThatHasTheFileGaveOtherBytes(t *testing.T) {
 	t.Parallel()
 
 	mismatch := func(url string) download.SourceFailure {
 		return download.SourceFailure{URL: url, Err: &download.ChecksumError{URL: url}}
 	}
 	down := download.SourceFailure{URL: "https://b.test/php.zip", Err: &download.StatusError{URL: "https://b.test/php.zip", Code: 503}}
+	missing := download.SourceFailure{URL: "https://d.test/php.zip", Err: &download.StatusError{URL: "https://d.test/php.zip", Code: 404}}
 
 	tests := []struct {
 		name     string
@@ -243,6 +244,19 @@ func TestSourcesFailed_ReadsAsAMismatchOnlyWhenEverySourceGaveOtherBytes(t *test
 			name:     "every source gave other bytes",
 			failures: []download.SourceFailure{mismatch("https://a.test/php.zip"), mismatch("https://c.test/php.zip")},
 			want:     userError("checksum_mismatch", []any{"https://c.test/php.zip"}),
+		},
+		{
+			name:     "one source does not have the file",
+			failures: []download.SourceFailure{mismatch("https://a.test/php.zip"), missing},
+			want:     userError("checksum_mismatch", []any{"https://a.test/php.zip"}),
+		},
+		{
+			name:     "no source has the file",
+			failures: []download.SourceFailure{missing},
+			want: console.UserError{
+				Code: "download_failed", MessageKey: "versions.download_failed", MessageArgs: []any{"https://d.test/php.zip"},
+				HintKey: "versions.download_failed_sources_hint", HintArgs: []any{"https://d.test/php.zip"},
+			},
 		},
 		{
 			name:     "one source was down",

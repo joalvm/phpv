@@ -3,7 +3,6 @@ package versions
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -91,27 +90,20 @@ func ErrorTable() console.Table {
 }
 
 // sourcesFailed is the user error of a download that failed from every
-// source. It reads as a checksum that does not match only when every
-// source gave other bytes; otherwise as a failed download, of the last
-// URL, with a hint that lists every URL tried.
+// source. It reads as a checksum that does not match only when every source
+// that has the file gave other bytes; otherwise as a failed download, of the
+// last URL, with a hint that lists every URL tried.
 func sourcesFailed(e *download.SourcesError) console.UserError {
 	urls := make([]string, 0, len(e.Failures))
-	mismatched := 0
-
 	for _, failure := range e.Failures {
 		urls = append(urls, failure.URL)
-
-		if _, ok := errors.AsType[*download.ChecksumError](failure.Err); ok {
-			mismatched++
-		}
 	}
 
-	last := urls[len(urls)-1]
-	if mismatched == len(urls) {
-		return userError("checksum_mismatch", []any{last})
+	if sum, ok := mismatch(e); ok {
+		return userError("checksum_mismatch", []any{sum.URL})
 	}
 
-	user := userError("download_failed", []any{last}, strings.Join(urls, ", "))
+	user := userError("download_failed", []any{urls[len(urls)-1]}, strings.Join(urls, ", "))
 	user.HintKey = "versions.download_failed_sources_hint"
 
 	return user

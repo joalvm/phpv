@@ -48,6 +48,9 @@ type ChecksumError struct {
 	// sum of the bytes received, in lowercase hexadecimal.
 	Expected string
 	Actual   string
+
+	// Size is how many bytes were received.
+	Size int64
 }
 
 // Error names the URL and both sums.

@@ -193,7 +193,7 @@ func TestCommands_InstallThatFailsPrintsTheStepsBeforeItAndLeavesNothing(t *test
 		done, next string
 	}{
 		{name: "server_error", fail: phpbuildtest.ServerError, done: "Installing PHP 8.5.13", next: "Download the zip"},
-		{name: "wrong_checksum", fail: phpbuildtest.WrongChecksum, done: "Installing PHP 8.5.13", next: "Download the zip"},
+		{name: "wrong_checksum", fail: phpbuildtest.WrongChecksum, done: "Check its SHA-256 checksum", next: "Write and test php.ini"},
 		{name: "php_does_not_start", extra: "phpv_test.startup_error = broken on purpose\n", done: "Check its SHA-256 checksum", next: "Write and test php.ini"},
 		{name: "missing_dll", layer: "[extensions]\nxdebug = true\n", done: "Check its SHA-256 checksum", next: "Write and test php.ini"},
 	}
