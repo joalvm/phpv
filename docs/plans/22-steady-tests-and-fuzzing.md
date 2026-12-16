@@ -149,7 +149,7 @@ matches internal/phpexec/phpexectest/fakephp/startup.go /Getwd|current folder/
 matches internal/app /func TestExt.*PlantedIn.*CurrentFolder|func Test.*PlantedAsExtCurl.*Fake/
 ```
 
-### [ ] Task 4: the real end-to-end test of `phpv setup` reads `old_files`
+### [x] Task 4: the real end-to-end test of `phpv setup` reads `old_files`
 
 **Goal:** the migration's list of old files is checked against a real installation.
 
@@ -240,3 +240,4 @@ matches .github/workflows/ci.yml /gated="phpbuild versions phpini composer setup
 - Task 6: no test double exists for the Windows calls of `internal/platform`, so the failure of `RunElevated`'s UAC prompt, of `Editor.Open`'s default editor, of the `Close*` calls of the signature check, of `GetFileVersionInfo`, of the token and DACL calls of the private folder and of the broadcast stays unreached; each line is listed in the report of the task.
 - Task 6: `throwawayUserEnv` of `internal/platform/user_env_windows_test.go` and `platformtest.NewUserEnvKey` create the same throwaway registry key twice over.
 - Task 6: the elevated-only tests of `internal/platform` (`RunElevated`, the symlink ones) count only in the coverage of the CI job `test-windows`, so a run on a machine without administrator rights reads a lower number.
+- Task 1: the restore in `internal/versions/update.go` renames through the wait the run sets, but no test fails when it uses another one: the held-file case it would need runs against the real rename wait only.
