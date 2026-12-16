@@ -250,10 +250,13 @@ func TestRealPHP_DoctorGivesTheLineOfAnExtensionThatThePHPFailsToLoad(t *testing
 
 	got := doctorChecks(t, phpv, 1)["project_extensions"]
 
-	wantMessage := "PHP 8.5 fails to load these extensions of the project: pdo_firebird"
-	if got.Status != "problem" || got.Message != wantMessage || !strings.Contains(got.Hint, "phpv ext disable") || len(got.Items) != 1 ||
-		!strings.Contains(got.Items[0], "Unable to load dynamic library 'php_pdo_firebird.dll'") {
-		t.Errorf("project_extensions with pdo_firebird on and no fbclient.dll = %+v, want the problem %q, with the line of PHP as its only item and phpv ext disable in the hint", got, wantMessage)
+	if len(got.Items) != 1 || !strings.Contains(got.Items[0], "Unable to load dynamic library 'php_pdo_firebird.dll'") {
+		t.Fatalf("project_extensions with pdo_firebird on and no fbclient.dll = %+v, want the line of PHP as its only item", got)
+	}
+
+	wantMessage := "PHP 8.5 fails to load these extensions of the project: pdo_firebird. PHP says: " + got.Items[0]
+	if got.Status != "problem" || got.Message != wantMessage || !strings.Contains(got.Hint, "phpv ext disable") {
+		t.Errorf("project_extensions with pdo_firebird on and no fbclient.dll = %+v, want the problem %q, and phpv ext disable in the hint", got, wantMessage)
 	}
 
 	// With the line gone, the other extensions show: pdo_firebird has its DLL,
