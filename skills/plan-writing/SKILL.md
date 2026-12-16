@@ -21,7 +21,7 @@ This skill orders a part whose value is already decided. If the part's value is 
 3. **Libraries before code.** A required section, before the first task. For each piece: candidate, decision and reason. Every candidate that goes in carries its exact version, its license and its publish date, read from `proxy.golang.org` or `pkg.go.dev` at that moment. The version is the latest stable one: phpv keeps Go and its dependencies current. A version with no release in twelve months, or a pre-release, goes in only with a written reason. Writing the piece by hand needs the same justification as adding a dependency: a big library for a small part loses to own code.
 4. **Place each piece.** Each piece names its package and its file according to the `go-architecture` skill, and its responsibility in one sentence.
 5. **Justify what is new.** A new package, dependency or shared type names the consumer in this part that asks for it.
-6. **Get the skills and specs ready.** Before the executor starts, every rule the part follows is in its skill, and every decision is in its spec. The plan names the skill and the spec, and does not copy the rule.
+6. **Get the skills and specs ready.** Before the executor starts, every rule the part follows is in its skill, and every decision is in its spec. The plan names the skill and the spec, and does not copy the rule. A part that prints or draws something has its approved screens in `docs/specs/screens` first, and each task names the ones it must reproduce and their tests.
 7. **Split into tasks**, with the shape below.
 8. **Read it cold.** Read each task as the executor will, with only the plan and the files it names. Where a sentence allows two builds, decide it, or say in one line that the choice is the executor's and what it must still meet. Where a name has nothing to point at, anchor it or give it to a task that creates it.
 9. **See every check red.** By hand, with an `ls` or a search per line. A line that is green on the day it is written checks the past: rewrite it or delete it.
@@ -62,7 +62,7 @@ Each task reads without jumping to another:
 - **Delivery:** the pieces, with their package, file and responsibility, and the contract they meet.
 - **Tests:** the attacks that prove it, written as behaviors.
 - **Do not:** what is one step away and belongs to another task or part.
-- **Close:** the checks from `AGENTS.md` that run when it ends: the touched checks of its packages, and anything more the task needs, like the real end-to-end tests; the full checks run once at every close (`plan-execution` skill). Check that each command exists before writing it: a command that does not exist is a false close.
+- **Close:** the checks from `AGENTS.md` that run when it ends: the touched checks of its packages, and anything more that only this task can prove. The full checks and the real end-to-end tests wait for the review of the part (`plan-execution` skill). Check that each command exists before writing it: a command that does not exist is a false close.
 - **Check:** one block, with the shape below.
 
 ## `check` block
@@ -100,7 +100,7 @@ When the executor delivers the part:
 
 1. Every task is marked, and every line of its `check` block, verified by hand, is green.
 2. Read the diff of each commit against its task: its delivery, its do not and its tests.
-3. Run the full checks of `AGENTS.md` once.
+3. Run the full checks of `AGENTS.md` once, and the real end-to-end tests of what the part changed.
 4. Fix what the review changes in its owner: you change the skill or the spec, and the executor changes the code, with a debt task in the plan.
 
 ## Closing a plan

@@ -14,7 +14,7 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
-func TestCommands_UpdatePrintsALinePerVersionNewestFirst(t *testing.T) {
+func TestCommands_UpdatePrintsALinePerVersionOldestFirst(t *testing.T) {
 	t.Parallel()
 
 	assertEnglish(t, func(t *testing.T) scene {
@@ -185,11 +185,11 @@ func TestCommands_UpdateKeepsThePatchesInSpanishWithoutAnAnswer(t *testing.T) {
 func TestCommands_UpdateAsksOnceAndInstallsTheRuntimeBeforeTheStagedPHPStarts(t *testing.T) {
 	t.Parallel()
 
-	// The newest version updates first, so its build is the one that needs
+	// The oldest version updates first, so its build is the one that needs
 	// the runtime.
-	builds := []phpbuildtest.Build{fakeBuild(t, "8.4.16", "", commonDLLs()), refusingBuild(t, "8.5.13")}
+	builds := []phpbuildtest.Build{refusingBuild(t, "8.4.16"), fakeBuild(t, "8.5.13", "", commonDLLs())}
 	m := outdatedOnOldRuntime(t, builds...)
-	m.windows.startAfterInstaller(t, m.home, "8.5")
+	m.windows.startAfterInstaller(t, m.home, "8.4")
 
 	got := runCommand(t, i18n.English, serviceOf(m.home, m.opts), "update", "--yes")
 	if out := collapsed(got.stdout); got.code != 0 || len(m.windows.runs) != 1 || !strings.Contains(out, "14.50 INSTALLED") || !strings.Contains(out, "DONE 2 updates installed.") {
@@ -221,7 +221,7 @@ func TestCommands_UpdateOffersNothingForVersionsThatAreUpToDate(t *testing.T) {
 	opts.Sources = phpbuild.Sources{Downloads: server.URL}
 
 	got := runCommand(t, "es", serviceOf(h, opts), "update")
-	if line := "8.4.16 AL DÍA LISTO Todo está al día."; got.code != 0 || got.stderr != "" || !strings.Contains(collapsed(got.stdout), line) || sent.Load() != 0 {
+	if line := "8.5.13 AL DÍA LISTO Todo está al día."; got.code != 0 || got.stderr != "" || !strings.Contains(collapsed(got.stdout), line) || sent.Load() != 0 {
 		t.Errorf("phpv update in Spanish of versions up to date with an old runtime = %+v, %d installers sent, want %q and none", got, sent.Load(), line)
 	}
 }

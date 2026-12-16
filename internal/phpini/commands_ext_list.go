@@ -41,9 +41,9 @@ func (c commands) listExtensions() *cobra.Command {
 }
 
 // printExtensions prints the extensions that some layer names as a table,
-// the names of the others in a faint paragraph, what the marks of the table
-// mean, and how to change them; or matrix as its document with --json. A
-// matrix with no extension prints the topic alone.
+// the names of the others, what the marks of the table mean, and how to change
+// them; or matrix as its document with --json. A matrix with no extension
+// prints the topic alone.
 func (c commands) printExtensions(matrix ExtensionMatrix) error {
 	if len(matrix.Extensions) == 0 {
 		if err := c.out.Topic(console.BadgeExtensions, "phpini.ext_list_empty"); err != nil {
@@ -65,17 +65,34 @@ func (c commands) printExtensions(matrix ExtensionMatrix) error {
 		return err
 	}
 
-	if len(named) > 0 {
-		if err := c.out.Table(c.extensionRows(matrix.Versions, named)); err != nil {
-			return err
-		}
+	if err := c.printNamesAndMarks(matrix.Versions, named, others); err != nil {
+		return err
 	}
 
-	if err := c.explainExtensions(named, others); err != nil {
+	if err := c.out.Detail("phpini.ext_list_change"); err != nil {
 		return err
 	}
 
 	return c.out.Document(matrix)
+}
+
+// printNamesAndMarks prints the extensions that some layer names as a table,
+// then the names of the others, and then what the marks of the table mean. What
+// has no extension to show prints nothing.
+func (c commands) printNamesAndMarks(versions []string, named []ExtensionRow, others []string) error {
+	if len(named) > 0 {
+		if err := c.out.Table(c.extensionRows(versions, named)); err != nil {
+			return err
+		}
+	}
+
+	if len(others) > 0 {
+		if err := c.out.Listing("phpini.ext_list_off", others); err != nil {
+			return err
+		}
+	}
+
+	return c.explainMarks(named)
 }
 
 // namedByALayer reports whether the global layer or the layer of a version
@@ -100,29 +117,18 @@ func offEverywhere(rows []ExtensionRow) []string {
 	return names
 }
 
-// explainExtensions prints, below the table, the extensions that are off
-// everywhere, what the marks of the table mean, and the commands that
-// change what it says.
-func (c commands) explainExtensions(named []ExtensionRow, others []string) error {
-	if len(others) > 0 {
-		if err := c.out.Detail("phpini.ext_list_off", console.List(others)); err != nil {
-			return err
-		}
-	}
-
-	if len(named) > 0 {
-		if err := c.out.Detail("phpini.ext_list_inherit"); err != nil {
-			return err
-		}
+// explainMarks prints what the marks of the table mean: the one of a cell that
+// inherits and, when some cell has it, the one of a missing DLL.
+func (c commands) explainMarks(named []ExtensionRow) error {
+	if len(named) == 0 {
+		return nil
 	}
 
 	if slices.ContainsFunc(named, hasMissing) {
-		if err := c.out.Detail("phpini.ext_list_missing"); err != nil {
-			return err
-		}
+		return c.out.Legend("phpini.ext_list_marks")
 	}
 
-	return c.out.Detail("phpini.ext_list_change")
+	return c.out.Legend("phpini.ext_list_inherit")
 }
 
 // hasMissing reports whether some version of the matrix has no DLL for the

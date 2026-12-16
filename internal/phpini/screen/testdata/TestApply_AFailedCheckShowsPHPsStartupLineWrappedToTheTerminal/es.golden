@@ -1,9 +1,9 @@
  phpv config                                             ninguna versión activa
  [Extensiones]  Ajustes                                                / buscar
 
- extensión   global      8.4            8.5
- curl       [activada]   ·              ·
- gd          activada*   desactivada    ·
+ extensión   global   8.4      8.5
+ curl       [on]      ·        ·
+ gd          on*      off      ·
 
  space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir
  cambios pendientes: 1   ctrl+s: aplicar   esc: descartar

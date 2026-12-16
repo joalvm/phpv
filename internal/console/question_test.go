@@ -273,8 +273,8 @@ func TestAsk_PaintsTheDefaultInTheWarningToneOnlyWithColor(t *testing.T) {
 		color bool
 		want  string
 	}{
-		{name: "english", texts: english(), color: true, want: "\n  Install it now? [\x1b[33myes\x1b[0m/no]\n" + waiting},
-		{name: "spanish", texts: spanish(), color: true, want: "\n  ¿Instalarlo ahora? [\x1b[33msí\x1b[0m/no]\n" + waiting},
+		{name: "english", texts: english(), color: true, want: "\n  Install it now? \x1b[32m[\x1b[0m\x1b[33myes\x1b[0m\x1b[32m/no]\x1b[0m\n  \x1b[36m›\x1b[0m "},
+		{name: "spanish", texts: spanish(), color: true, want: "\n  ¿Instalarlo ahora? \x1b[32m[\x1b[0m\x1b[33msí\x1b[0m\x1b[32m/no]\x1b[0m\n  \x1b[36m›\x1b[0m "},
 		{name: "no_color", texts: english(), want: englishQuestion + waiting},
 		{name: "only_stdout_colored", texts: english(), want: englishQuestion + waiting},
 	}

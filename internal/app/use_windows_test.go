@@ -56,10 +56,10 @@ func TestUse_WarnsWhenPHPInThePathIsNotTheActiveOne(t *testing.T) {
 
 	assertOutput(t, use, m.run(use...), printed(
 		consoletest.Warning("No php is in the PATH.")+consoletest.Next("Run phpv setup, then open a new terminal")+
-			consoletest.Done("PHP 8.5.13 is the active version.")+consoletest.Detail("For every terminal, the IDE and Composer.")))
+			consoletest.Done("PHP 8.5.13 is the active version.")+consoletest.Detail("It reaches every terminal, the IDE and Composer.")))
 	assertOutput(t, use, m.in("es").run(use...), printed(
 		consoletest.Block("AVISO", "No hay ningún php en el PATH.")+consoletest.Next("Ejecuta phpv setup y abre una terminal nueva")+
-			consoletest.Block("LISTO", "PHP 8.5.13 es la versión activa.")+consoletest.Detail("Para todas las terminales, el IDE y Composer.")))
+			consoletest.Block("LISTO", "PHP 8.5.13 es la versión activa.")+consoletest.Detail("Vale para todas las terminales, el IDE y Composer.")))
 	assertJSON(t, m, use, 0,
 		map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "php_not_in_path", "other_php": ""})
 
@@ -68,11 +68,11 @@ func TestUse_WarnsWhenPHPInThePathIsNotTheActiveOne(t *testing.T) {
 	assertOutput(t, use, m.run(use...), printed(
 		consoletest.Warning("The first php in the PATH is not the active one: it is in "+consoletest.Piece(other)+".")+
 			consoletest.Next("See how to remove it with phpv doctor")+
-			consoletest.Done("PHP 8.5.13 is the active version.")+consoletest.Detail("For every terminal, the IDE and Composer.")))
+			consoletest.Done("PHP 8.5.13 is the active version.")+consoletest.Detail("It reaches every terminal, the IDE and Composer.")))
 	assertOutput(t, use, m.in("es").run(use...), printed(
 		consoletest.Block("AVISO", "El primer php del PATH no es el de la versión activa: está en "+consoletest.Piece(other)+".")+
 			consoletest.Next("Mira cómo quitarlo con phpv doctor")+
-			consoletest.Block("LISTO", "PHP 8.5.13 es la versión activa.")+consoletest.Detail("Para todas las terminales, el IDE y Composer.")))
+			consoletest.Block("LISTO", "PHP 8.5.13 es la versión activa.")+consoletest.Detail("Vale para todas las terminales, el IDE y Composer.")))
 	assertJSON(t, m, use, 0,
 		map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "other_php_first", "other_php": other})
 }
@@ -86,9 +86,9 @@ func TestUse_NamesTheMinorVersionOnceWhenItsPatchCannotBeRead(t *testing.T) {
 
 	use := []string{"use", "8.5"}
 	assertOutput(t, use, m.run(use...), printed(
-		consoletest.Done("PHP 8.5 is the active version.")+consoletest.Detail("For every terminal, the IDE and Composer.")))
+		consoletest.Done("PHP 8.5 is the active version.")+consoletest.Detail("It reaches every terminal, the IDE and Composer.")))
 	assertOutput(t, use, m.in("es").run(use...), printed(
-		consoletest.Block("LISTO", "PHP 8.5 es la versión activa.")+consoletest.Detail("Para todas las terminales, el IDE y Composer.")))
+		consoletest.Block("LISTO", "PHP 8.5 es la versión activa.")+consoletest.Detail("Vale para todas las terminales, el IDE y Composer.")))
 	assertJSON(t, m, use, 0, map[string]any{"minor": "8.5", "patch": "", "path_warning": "", "other_php": ""})
 	assertOutput(t, []string{"current"}, m.run("current"), printed("8.5\n"))
 }

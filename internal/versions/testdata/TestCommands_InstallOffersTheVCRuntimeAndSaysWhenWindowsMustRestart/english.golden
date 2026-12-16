@@ -2,7 +2,7 @@
   WARNING  PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and
            Windows has none.
 
-  Visual C++ Redistributable .................................. 14.50 INSTALLED
+  Check the Visual C++ Redistributable ........................ 14.50 INSTALLED
 
   WARNING  Restart Windows to finish installing the Visual C++ Redistributable.
 

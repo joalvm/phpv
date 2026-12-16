@@ -1,6 +1,8 @@
 package phpini
 
 import (
+	"path/filepath"
+
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
@@ -42,7 +44,7 @@ func (c commands) getSetting() *cobra.Command {
 func (c commands) printSetting(setting Setting) error {
 	err := c.out.Leader(console.Leader{
 		Label: console.Value(setting.Directive),
-		Datum: []console.Piece{console.Plain("console.value", shownValue(setting.Value))},
+		Datum: []console.Piece{{Text: console.Value(shownValue(setting.Value)), Tone: console.ToneStrong}},
 	})
 	if err != nil {
 		return err
@@ -62,7 +64,8 @@ func (c commands) printSetting(setting Setting) error {
 }
 
 // setterPieces returns the datum that says who sets setting: its layer and,
-// faint, the file of the layer.
+// faint, the file of the layer inside the phpv folder, like
+// config\8.5.toml.
 func (c commands) setterPieces(setting Setting) []console.Piece {
 	var who console.Piece
 
@@ -77,8 +80,14 @@ func (c commands) setterPieces(setting Setting) []console.Piece {
 
 	pieces := []console.Piece{who}
 	if setting.File != "" {
-		pieces = append(pieces, console.Faint("console.value", setting.File))
+		pieces = append(pieces, console.Faint("console.value", fileInHome(setting.File)))
 	}
 
 	return pieces
+}
+
+// fileInHome returns the path of file, the one of a layer, from the phpv
+// folder: its folder and its name.
+func fileInHome(file string) string {
+	return filepath.Join(filepath.Base(filepath.Dir(file)), filepath.Base(file))
 }

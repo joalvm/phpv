@@ -40,6 +40,27 @@ func (e *notInstalledError) Error() string {
 	return "PHP " + e.minor + " is not installed"
 }
 
+// notPublishedError reports a minor version that downloads.php.net publishes
+// no build of, with the versions that it does publish.
+type notPublishedError struct {
+	minor string
+
+	// published are the versions that the user can choose, newest first: the
+	// ones that PHP supports, or every one when phpv cannot tell them apart.
+	published []string
+
+	// ended is how many more are published and have no support.
+	ended int
+
+	err error
+}
+
+// Error names the version.
+func (e *notPublishedError) Error() string { return e.err.Error() }
+
+// Unwrap returns the error of the index.
+func (e *notPublishedError) Unwrap() error { return e.err }
+
 // downloadError reports what phpv could not download, the index of the
 // PHP builds or a build, with the error of the download.
 type downloadError struct {

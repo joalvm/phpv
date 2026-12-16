@@ -1,0 +1,13 @@
+> phpv install 8.6
+
+   INFO   Instalando PHP 8.6.0 para Windows x64.
+
+  Descargando php-8.6.0-nts-Win32-vs17-x64.zip
+  █████████████████████████████████░░░░░░░░░░░░░░░░░░░  64 %  20,9 de 32,7 MB
+
+--- tones ---
+
+  iiiiii
+
+
+  ccccccccccccccccccccccccccccccccc...................        ffff ff ffff ff

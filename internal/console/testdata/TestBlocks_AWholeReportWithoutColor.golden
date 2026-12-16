@@ -19,8 +19,8 @@
   → Use it with phpv use 8.5
   → Use it with phpv use 8.4
 
-  extension  all  8.5
+  extension     all     8.5
   ─────────────────────────────────────────────────────────────────────────────
-  gd         on   ·
+  gd            on      ·
 
   DONE  PHP 8.5.14 is ready.

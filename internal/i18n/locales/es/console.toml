@@ -60,6 +60,8 @@ state_none = "NINGUNO"
 state_not_written = "NO ESCRITO"
 # A check found something to fix.
 state_problem = "PROBLEMA"
+# The extension was on before the command.
+state_already_active = "YA ACTIVA"
 # It was as the command leaves it.
 state_already_so = "YA ESTABA"
 # The check does not apply here.
@@ -116,6 +118,12 @@ yes_words = "s,si,sí"
 # asks the question again.
 no_words = "n,no"
 
+# What ends a list of names when more of them do not fit, after a space.
+and_more = "y más"
+
+# The first line of a download that is going on. %s is the name of the file,
+# like composer.phar.
+progress_name = "Descargando %s"
 # The percentage of a download that arrived, like 64 %. %d is a whole number,
 # rounded down.
 percentage = "%d %%"

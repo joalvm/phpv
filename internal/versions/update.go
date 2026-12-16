@@ -150,9 +150,9 @@ type pendingUpdate struct {
 // does not let phpv move, or whose new build needs a VC++ runtime that
 // Windows lacks, keeps its patch, and the others go on. So does one whose
 // update fails, when no minor version limits the update: it comes back as
-// failed, with its error, and a context that ends stops the update. The
-// versions update newest first, and opts.steps hears each one when it ends,
-// but the result keeps them in ascending order.
+// failed, with its error, and a context that ends stops the update.
+// opts.steps hears that phpv looks for patches before it asks for them, and
+// each version when it ends.
 func (s *Service) update(ctx context.Context, opts updateOptions) (result updateResult, err error) {
 	if opts.minor != "" {
 		if _, err := s.home.VersionPath(opts.minor); err != nil {
@@ -171,7 +171,7 @@ func (s *Service) update(ctx context.Context, opts updateOptions) (result update
 		return updateResult{}, err
 	}
 
-	pending, err := s.pendingUpdates(ctx, opts.minor)
+	pending, err := s.pendingUpdates(ctx, opts)
 	if err != nil {
 		return updateResult{}, err
 	}
@@ -182,19 +182,19 @@ func (s *Service) update(ctx context.Context, opts updateOptions) (result update
 		}
 	}
 
-	if err := opts.steps.looking(); err != nil {
-		return updateResult{}, err
-	}
-
 	return s.applyUpdates(ctx, pending, opts)
 }
 
-// pendingUpdates returns each version that phpv update looks at, minor or
-// every installed one, with the latest build of each from the index,
-// read once.
-func (s *Service) pendingUpdates(ctx context.Context, minor string) ([]pendingUpdate, error) {
-	minors, err := s.updateTargets(minor)
+// pendingUpdates returns each version that phpv update looks at, the one of
+// opts or every installed one, with the latest build of each from the index,
+// read once. opts.steps hears of it before the index is asked for.
+func (s *Service) pendingUpdates(ctx context.Context, opts updateOptions) ([]pendingUpdate, error) {
+	minors, err := s.updateTargets(opts.minor)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := opts.steps.looking(); err != nil {
 		return nil, err
 	}
 
@@ -301,17 +301,16 @@ func (s *Service) checkHandEdits(pending []pendingUpdate) error {
 	return nil
 }
 
-// applyUpdates moves each outdated version of pending to its build, newest
-// first, and returns what happened to every version, in the order of
-// pending. A version whose update fails keeps its patch and the others go
+// applyUpdates moves each outdated version of pending to its build, one after
+// the other, and returns what happened to every version, in the same order. A version whose update fails keeps its patch and the others go
 // on, unless opts names one version, or ctx ended: then the error is the
 // error of the update. opts.steps hears each version as it ends.
 func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opts updateOptions) (updateResult, error) {
 	result := updateResult{Versions: make([]versionUpdate, len(pending))}
 	runtimes := &updateRuntime{offer: opts.offerRuntime}
 
-	for i := len(pending) - 1; i >= 0; i-- {
-		done, err := s.applyUpdate(ctx, pending[i], opts, runtimes)
+	for i, update := range pending {
+		done, err := s.applyUpdate(ctx, update, opts, runtimes)
 		if err != nil {
 			return updateResult{}, err
 		}

@@ -2,7 +2,7 @@
   AVISO  PHP 8.5 necesita el Visual C++ Redistributable 14.40 o posterior, y
          Windows no tiene ninguno.
 
-  Visual C++ Redistributable .................................. 14.50 INSTALADA
+  Comprobar el Visual C++ Redistributable ..................... 14.50 INSTALADA
 
   AVISO  Reinicia Windows para terminar de instalar el Visual C++
          Redistributable.

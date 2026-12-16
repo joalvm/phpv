@@ -1,9 +1,9 @@
 
- [30;46m PHP [0m Published on downloads.php.net
+  [1;97;48;5;24m PHP [0m  Published on downloads.php.net
 
-  8.5  8.5.13 [90m.......................................[0m [90msupported[0m [33m8.5.1[0m [1;33mINSTALLED[0m
-  8.4  8.4.16 [90m...............................[0m [33msecurity fixes only[0m [33m8.4.10[0m [1;32mACTIVE[0m
-  7.4  7.4.33 [90m...........................................[0m [90mend of life[0m [1;36mINSTALLED[0m
+  [1m8.5[0m  8.5.13 [2;90m....................................[0m [90mfull support[0m [33m8.5.1[0m [1;33mINSTALLED[0m
+  [1m8.4[0m  8.4.16 [2;90m...............................[0m [33msecurity fixes only[0m [33m8.4.10[0m [1;32mACTIVE[0m
+  [90m7.4[0m  [90m7.4.33[0m [2;90m............................................[0m [90mno support[0m [36mINSTALLED[0m
 
-  → Update it with [36mphpv update 8.5[0m
-  → Update it with [36mphpv update 8.4[0m
+  [36m→[0m Update it with [36mphpv update 8.5[0m
+  [36m→[0m Update it with [36mphpv update 8.4[0m

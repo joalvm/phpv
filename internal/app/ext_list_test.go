@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
@@ -78,7 +80,9 @@ func TestExtList_PaintsOnlyWhereStdoutShowsColorAndTheRunAllowsIt(t *testing.T) 
 				t.Errorf("phpv ext list %v is painted = %t, want %t: %q", tc.args, has, tc.painted, got.stdout)
 			}
 
-			if tc.painted && unpainted != plain.stdout {
+			// A badge is a box with a space at each side of its word, so the
+			// words are the same and the spaces around them are not.
+			if tc.painted && !slices.Equal(strings.Fields(unpainted), strings.Fields(plain.stdout)) {
 				t.Errorf("phpv ext list %v without its color shows %q, want what the plain run shows, %q", tc.args, unpainted, plain.stdout)
 			}
 		})

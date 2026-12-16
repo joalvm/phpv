@@ -74,7 +74,7 @@ func (c commands) printSyncLines(result SyncResult) error {
 		return err
 	}
 
-	if err := c.printChanges(result.Writing); err != nil {
+	if err := c.printChanges(result.Writing, console.AlreadyActive()); err != nil {
 		return err
 	}
 

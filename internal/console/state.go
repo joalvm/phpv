@@ -18,6 +18,17 @@ func (s State) key() string {
 	return "console.state_" + s.name
 }
 
+// codes returns the SGR codes of the word of the state: its tone, and bold
+// when the word is what the user looks for in the line. A state in the accent
+// or the faint tone asks for nothing, so it is not bold.
+func (s State) codes() string {
+	if s.tone == ToneAccent || s.tone == ToneFaint {
+		return toneCodes(s.tone)
+	}
+
+	return "1;" + toneCodes(s.tone)
+}
+
 // Active is the PHP that a terminal runs, or an extension that is on.
 func Active() State { return State{name: "active", tone: ToneGood} }
 
@@ -73,6 +84,10 @@ func NotWritten() State { return State{name: "not_written", tone: ToneBad} }
 
 // Problem is a check that found something to fix.
 func Problem() State { return State{name: "problem", tone: ToneBad} }
+
+// AlreadyActive is an extension that was on before the command that turns it
+// on.
+func AlreadyActive() State { return State{name: "already_active", tone: ToneFaint} }
 
 // AlreadySo is a thing that was as the command leaves it.
 func AlreadySo() State { return State{name: "already_so", tone: ToneFaint} }

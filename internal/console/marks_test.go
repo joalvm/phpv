@@ -40,7 +40,7 @@ func TestMarks_ACommandPrintsWithoutItsBackticksAndInTheAccentTone(t *testing.T)
 	}
 
 	painted := infoLines(t, Options{Translator: wrapTexts(), Color: true}, "fake.install", "8.5")
-	want := " \x1b[97;44m INFO \x1b[0m Install it with \x1b[36mphpv install 8.5\x1b[0m and then use it"
+	want := "  \x1b[1;97;44m INFO \x1b[0m  Install it with \x1b[36mphpv install 8.5\x1b[0m and then use it"
 
 	if painted[0] != want {
 		t.Errorf("Info() with color = %q, want %q", painted[0], want)
@@ -58,7 +58,7 @@ func TestMarks_ABacktickThatAnArgumentBringsMarksNothing(t *testing.T) {
 		want  string
 	}{
 		{name: "without_color", want: "  INFO  The folder C:\\tools\\a`b`c holds it"},
-		{name: "with_color", color: true, want: " \x1b[97;44m INFO \x1b[0m The folder C:\\tools\\a`b`c holds it"},
+		{name: "with_color", color: true, want: "  \x1b[1;97;44m INFO \x1b[0m  The folder C:\\tools\\a`b`c holds it"},
 	}
 
 	for _, tc := range tests {
@@ -179,8 +179,8 @@ func TestWrap_ACommandThatWrapsKeepsItsColorOnEachLine(t *testing.T) {
 
 	got := infoLines(t, Options{Translator: texts, Color: true}, "fake.command")
 	want := []string{
-		" \x1b[97;44m INFO \x1b[0m Run \x1b[36mphpv ext enable gd ext enable gd ext enable gd ext enable gd ext\x1b[0m",
-		"        \x1b[36menable gd\x1b[0m.",
+		"  \x1b[1;97;44m INFO \x1b[0m  Run \x1b[36mphpv ext enable gd ext enable gd ext enable gd ext enable gd ext\x1b[0m",
+		"          \x1b[36menable gd\x1b[0m.",
 	}
 
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {

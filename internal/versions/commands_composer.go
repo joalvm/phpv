@@ -1,7 +1,6 @@
 package versions
 
 import (
-	"cmp"
 	"context"
 	"errors"
 
@@ -137,7 +136,7 @@ func (c commands) updateComposer(ctx context.Context, s *Service, minor string) 
 		return composerUpdateResult{Outcome: composerUpdated, From: updated.From, To: updated.To}, c.out.Leader(composerMoved(updated.From, updated.To))
 	}
 
-	return composerUpdateResult{Outcome: composerUpToDate, From: updated.From, To: updated.To}, c.out.Leader(composerKept(updated.From, updated.To))
+	return composerUpdateResult{Outcome: composerUpToDate, From: updated.From, To: updated.To}, c.out.Leader(composerKept())
 }
 
 // notUpdated is the result of phpv update for a Composer that did not
@@ -154,13 +153,13 @@ func notUpdated(why error) (composerUpdateResult, error) {
 // composerMoved returns the line of Composer in phpv update when it moved:
 // the release that it moved from and to.
 func composerMoved(from, to string) console.Leader {
-	return console.Leader{Label: console.Value("Composer"), Datum: []console.Piece{movedPiece(from, to)}, State: console.Updated()}
+	return console.Leader{Label: console.Value("Composer"), Datum: console.Moved(from, to), State: console.Updated()}
 }
 
-// composerKept returns the line of Composer in phpv update when it keeps its
-// release: the release that it keeps.
-func composerKept(from, to string) console.Leader {
-	return console.Leader{Label: console.Value("Composer"), Datum: []console.Piece{patchPiece(cmp.Or(from, to))}, State: console.UpToDate()}
+// composerKept returns the line of Composer in phpv update when it was the
+// newest release of its line.
+func composerKept() console.Leader {
+	return console.Leader{Label: console.Value("Composer"), State: console.UpToDate()}
 }
 
 // warnComposerFailed tells why Composer could not be installed or updated,

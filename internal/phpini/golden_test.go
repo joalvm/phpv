@@ -70,6 +70,19 @@ func assertIn(t *testing.T, in []consoletest.Look, setup func(t *testing.T) scen
 	})
 }
 
+// assertScreen runs phpv with args on the scene of setup, in a terminal with
+// color and in Spanish, and compares what the user sees with the approved
+// screen name.
+func assertScreen(t *testing.T, name string, setup func(t *testing.T) scene, args ...string) {
+	t.Helper()
+
+	machine := setup(t)
+	got := runIn(t, consoletest.Look{Lang: "es", Color: true}, machine.project, machine.service, args...)
+
+	// A screen has the path of a layer as Windows writes it.
+	consoletest.Screen(t, name, strings.ReplaceAll(got.stdout+got.stderr, "config/", `config\`))
+}
+
 // printed returns what a run printed as a golden file holds it, with names
 // in place of what changes with each run, and every path with the slashes of
 // Linux, so the file reads the same on every system.

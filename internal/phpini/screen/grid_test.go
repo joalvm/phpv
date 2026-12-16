@@ -119,7 +119,7 @@ func TestGrid_TheVersionColumnsScrollWithTheCursor(t *testing.T) {
 			t.Parallel()
 
 			opts := Options{Translator: translator(t, "es")}
-			got, _ := play(t, screenOf(t, opts, versionsWide("curl"), 80, 10), test.keys...)
+			got, _ := play(t, screenOf(t, opts, versionsWide("curl"), 45, 10), test.keys...)
 
 			checkHead(t, head(got.View().Content), test)
 

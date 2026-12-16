@@ -10,11 +10,6 @@ import (
 	"github.com/joalvm/phpv/internal/phpbuild"
 )
 
-// hintGap is what separates the two hints that end phpv list. It is a value
-// and not a part of the text because a text wraps between words, and a run of
-// spaces in it would shrink to one.
-const hintGap = "   "
-
 func (c commands) list() *cobra.Command {
 	var remote, all bool
 
@@ -28,9 +23,11 @@ func (c commands) list() *cobra.Command {
 			case all && !remote:
 				return errFlagNeedsRemote
 			case remote:
-				return c.printPublished(ctx, s, func(version publishedVersion) bool {
-					return !all && version.endedAndAbsent()
-				})
+				if all {
+					return c.printPublished(ctx, s, everyVersion)
+				}
+
+				return c.printPublished(ctx, s, shownAndLeft)
 			default:
 				return c.printInstalled(s)
 			}
@@ -89,53 +86,49 @@ func (c commands) listInstalled(versions []installedVersion, counts map[string]i
 }
 
 // installedLeader returns the line of an installed version: its minor
-// version and patch, how many extensions it loads when that is known, and
-// ACTIVE for the active one.
+// version and patch, how many extensions it loads when that is known, and, for
+// the active one, its minor version in strong text and ACTIVE.
 func (c commands) installedLeader(version installedVersion, counts map[string]int) console.Leader {
-	line := console.Leader{Label: versionLabel(version.Minor, version.Patch)}
+	line := console.Leader{Name: console.Piece{Text: console.Value(version.Minor)}, Label: patchLabel(version.Patch)}
 
 	if count, known := counts[version.Minor]; known {
 		line.Datum = []console.Piece{console.Faint(c.texts.Plural("versions.list_extensions", count), count)}
 	}
 
 	if version.Active {
-		line.State = console.Active()
+		line.Name.Tone, line.State = console.ToneStrong, console.Active()
 	}
 
 	return line
 }
 
-// versionLabel returns the label of a version on its line: the minor version
-// and its patch, or the minor version alone when its patch cannot be read.
-func versionLabel(minor, patch string) console.Text {
+// patchLabel returns the label of a version beside its minor version: its
+// patch, or nothing when the patch cannot be read.
+func patchLabel(patch string) console.Text {
 	if patch == "" {
-		return console.Value(minor)
+		return console.Text{}
 	}
 
-	return console.Text{Key: "versions.list_label", Args: []any{minor, patch}}
+	return console.Value(patch)
 }
 
 // listHints prints the line that ends phpv list: the version that phpv use
 // would switch to, when there is one, and phpv list --remote.
 func (c commands) listHints(versions []installedVersion) error {
-	published := console.Text{Key: "versions.list_published"}
-
 	for _, version := range slices.Backward(versions) {
 		if !version.Active {
-			hint := console.Text{Key: "versions.list_switch", Args: []any{version.Minor}}
-
-			return c.out.Detail("versions.list_hints", hint, console.Value(hintGap), published)
+			return c.out.Detail("versions.list_switch", version.Minor)
 		}
 	}
 
-	return c.out.Detail(published.Key)
+	return c.out.Detail("versions.list_published")
 }
 
 // printPublished prints the versions that downloads.php.net publishes, newest
-// first, with how far PHP supports each one, except the ones that leavesOut
-// names, which become one line that says how many. A support that cannot be
-// read is a warning after the list, and leaves no version out.
-func (c commands) printPublished(ctx context.Context, s *Service, leavesOut func(publishedVersion) bool) error {
+// first, with how far PHP supports each one. split says which ones have a line,
+// and which ones become a last one that says how many they are. A support that
+// cannot be read is a warning after the list, and leaves no version out.
+func (c commands) printPublished(ctx context.Context, s *Service, split func([]publishedVersion) (shown, left []publishedVersion)) error {
 	versions, err := s.published(ctx)
 	if err != nil {
 		return err
@@ -148,8 +141,8 @@ func (c commands) printPublished(ctx context.Context, s *Service, leavesOut func
 		c.out.Trace("%v", supportErr)
 	}
 
-	shown, err := c.listPublished(versions, leavesOut)
-	if err != nil {
+	shown, left := split(versions)
+	if err := c.listPublished(shown, left); err != nil {
 		return err
 	}
 
@@ -166,38 +159,64 @@ func (c commands) printPublished(ctx context.Context, s *Service, leavesOut func
 	return c.out.Document(versionsDocument[publishedVersion]{Versions: versions})
 }
 
-// listPublished prints the topic and the lines of phpv list --remote, and
-// returns the versions that have a line.
-func (c commands) listPublished(versions []publishedVersion, leavesOut func(publishedVersion) bool) ([]publishedVersion, error) {
-	if err := c.out.Topic(console.BadgePHP, "versions.remote_title"); err != nil {
-		return nil, err
-	}
+// everyVersion returns versions newest first, and leaves none out.
+func everyVersion(versions []publishedVersion) (shown, left []publishedVersion) {
+	shown = slices.Clone(versions)
+	slices.Reverse(shown)
 
-	var shown, left []publishedVersion
+	return shown, nil
+}
+
+// shownAndLeft returns versions newest first, split into the ones that have a
+// line in phpv list --remote and the ones that it leaves out: the versions that
+// PHP no longer supports and that are not installed, but for the newest one
+// that PHP no longer supports, which shows where the support ends.
+func shownAndLeft(versions []publishedVersion) (shown, left []publishedVersion) {
+	ended := false
 
 	for _, version := range slices.Backward(versions) {
-		if leavesOut(version) {
+		if ended && version.endedAndAbsent() {
 			left = append(left, version)
 		} else {
 			shown = append(shown, version)
 		}
+
+		ended = ended || version.Support == phpbuild.SupportEOL
+	}
+
+	return shown, left
+}
+
+// listPublished prints the topic and the lines of phpv list --remote: one for
+// each version of shown, and one that says how many versions left has.
+func (c commands) listPublished(shown, left []publishedVersion) error {
+	if err := c.out.Topic(console.BadgePHP, "versions.remote_title"); err != nil {
+		return err
 	}
 
 	for _, version := range shown {
 		if err := c.out.Leader(c.publishedLeader(version)); err != nil {
-			return nil, err
+			return err
 		}
 	}
 
-	return shown, c.sayLeftOut(left)
+	return c.sayLeftOut(left)
 }
 
 // publishedLeader returns the line of a published version: its minor version
 // and latest patch, its support when it is known, the patch installed when it
 // is an older one, and ACTIVE or INSTALLED when the version is on this
-// machine.
+// machine. The minor version is strong, unless PHP no longer supports it: then
+// the version and its patch are faint.
 func (c commands) publishedLeader(version publishedVersion) console.Leader {
-	line := console.Leader{Label: versionLabel(version.Minor, version.Patch)}
+	line := console.Leader{
+		Name:  console.Piece{Text: console.Value(version.Minor), Tone: console.ToneStrong},
+		Label: patchLabel(version.Patch),
+	}
+
+	if version.Support == phpbuild.SupportEOL {
+		line.Name.Tone, line.LabelTone = console.ToneFaint, console.ToneFaint
+	}
 
 	if piece, known := c.supportPiece(version.Support); known {
 		line.Datum = append(line.Datum, piece)
@@ -237,17 +256,18 @@ func (c commands) supportPiece(support phpbuild.Support) (console.Piece, bool) {
 	return console.Piece{}, false
 }
 
-// sayLeftOut prints the line that tells how many versions at end of life
-// phpv list --remote left out, from which to which, and the flag that shows
-// them. left is newest first, and has nothing when no version was left out.
+// sayLeftOut prints, under the last version, the line that tells how many
+// versions with no support phpv list --remote left out, from which to which,
+// and the flag that shows them. left is newest first, and has nothing when no
+// version was left out.
 func (c commands) sayLeftOut(left []publishedVersion) error {
 	switch len(left) {
 	case 0:
 		return nil
 	case 1:
-		return c.out.Detail(c.texts.Plural("versions.list_hidden", 1), left[0].Minor)
+		return c.out.Rest(c.texts.Plural("versions.list_hidden", 1), left[0].Minor)
 	default:
-		return c.out.Detail(c.texts.Plural("versions.list_hidden", len(left)), len(left), left[len(left)-1].Minor, left[0].Minor)
+		return c.out.Rest(c.texts.Plural("versions.list_hidden", len(left)), len(left), left[len(left)-1].Minor, left[0].Minor)
 	}
 }
 

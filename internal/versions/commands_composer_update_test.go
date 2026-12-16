@@ -41,7 +41,7 @@ func TestCommands_UpdateUpdatesComposerWhenItIsThere(t *testing.T) {
 		{name: "up_to_date", setup: func(t *testing.T, h home.Home, _ *composertest.Server) {
 			t.Helper()
 			installedComposer(t, h, "2.11.4")
-		}, line: func(*composertest.Server) string { return "2.11.4 UP TO DATE DONE Everything is up to date." }},
+		}, line: func(*composertest.Server) string { return ".. UP TO DATE DONE Everything is up to date." }},
 		{name: "updated", setup: func(t *testing.T, h home.Home, _ *composertest.Server) {
 			t.Helper()
 			installedComposer(t, h, "2.10.1")

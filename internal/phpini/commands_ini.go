@@ -82,7 +82,7 @@ func (c commands) writeDirective(cmd *cobra.Command, req DirectiveRequest, write
 
 	req.Version = version
 
-	return c.printAfter(cmd.Context(), func(ctx context.Context) (Writing, error) { return write(s, ctx, req) })
+	return c.printAfter(cmd.Context(), changing(), func(ctx context.Context) (Writing, error) { return write(s, ctx, req) })
 }
 
 // iniPaths returns phpv ini path, which prints where the layers and the

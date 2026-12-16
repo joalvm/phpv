@@ -143,7 +143,7 @@ func TestIni_GetNamesTheLayerThatSetsTheValue(t *testing.T) {
 	m.activate(t, "8.4")
 
 	active := []string{"ini", "get", "post_max_size"}
-	assertShows(t, active, m.in("es").run(active...), 0, "post_max_size 8M", "Fijada por el php.ini de la compilación")
+	assertShows(t, active, m.in("es").run(active...), 0, "post_max_size 8M", "Lo fija el php.ini de la compilación")
 }
 
 func TestIni_PathPrintsTheFilesOfTheActiveOrTheAskedVersion(t *testing.T) {

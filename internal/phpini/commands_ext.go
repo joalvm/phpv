@@ -68,7 +68,7 @@ func (c commands) writeExtensions(cmd *cobra.Command, req ExtensionRequest) erro
 
 	req.Version = version
 
-	return c.printAfter(cmd.Context(), func(ctx context.Context) (Writing, error) { return s.SetExtensions(ctx, req) })
+	return c.printAfter(cmd.Context(), workOf(req.State), func(ctx context.Context) (Writing, error) { return s.SetExtensions(ctx, req) })
 }
 
 // syncExtensions returns phpv ext sync, which turns on the extensions that

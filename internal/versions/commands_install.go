@@ -82,7 +82,7 @@ func (c commands) installDone(result installResult) error {
 func (c commands) activate(ctx context.Context, s *Service, result installResult) (installResult, error) {
 	switch {
 	case result.Activated:
-		return result, c.printActive(s.activeResult(result.Minor))
+		return result, c.nowActive(s.activeResult(result.Minor))
 	case !result.offerUse:
 		return result, nil
 	}
@@ -99,7 +99,17 @@ func (c commands) activate(ctx context.Context, s *Service, result installResult
 
 	result.Active, result.Activated = true, true
 
-	return result, c.printActive(used)
+	return result, c.nowActive(used)
+}
+
+// nowActive says that the version that phpv install installed is the active
+// one, after the warning of phpv use when php in the PATH is another one.
+func (c commands) nowActive(result useResult) error {
+	if err := c.warnPath(result); err != nil {
+		return err
+	}
+
+	return c.out.Done("versions.install_active", cmp.Or(result.Patch, result.Minor))
 }
 
 // warnInstalled prints the warnings of an install: what the build skips,

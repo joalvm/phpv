@@ -29,7 +29,7 @@ func TestUpdate_AVersionWhosePHPNeverEndsFailsWithPHPTimeoutAndTheOthersUpdate(t
 	update := []string{"update"}
 	got := m.run(update...)
 	assertShows(t, update, got, 1,
-		"PHP 8.5 8.5.12 → 8.5.13 UPDATED", "PHP 8.4 8.4.15 FAILED", "ERROR "+message+".", "→ "+hint, "DONE 1 update installed.")
+		"PHP 8.4 8.4.15 FAILED", "PHP 8.5 8.5.12 → 8.5.13 UPDATED", "ERROR "+message+".", "→ "+hint, "DONE 1 update installed.")
 
 	if got.stderr != "" {
 		t.Errorf("phpv update with the new PHP of 8.4 never ending printed %q on stderr, want the error on stdout with the report", got.stderr)

@@ -109,7 +109,7 @@ func TestVCRuntime_UpdateKeepsEveryPatchWhenTheFileIsNotTheInstaller(t *testing.
 
 	update := []string{"update", "--yes"}
 	assertShowsWithStderr(t, update, m.run(update...), run{code: 1},
-		keptForRuntime(m.windows, "8.5", "8.5.12", "WARNING PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none.", notTheRuntime)...)
+		keptForRuntime(m.windows, "WARNING PHP 8.4 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none.", notTheRuntime)...)
 
 	assertPrintedGolden(t, m.run("list"))
 

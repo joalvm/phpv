@@ -1,6 +1,6 @@
 --- stderr ---
 
- [97;41m ERROR [0m The flag --all works only with --remote.
+  [1;97;41m ERROR [0m  The flag --all works only with --remote.
 
-  → Run [36mphpv list --remote --all[0m
+  [36m→[0m Run [36mphpv list --remote --all[0m
 --- exit code 2 ---

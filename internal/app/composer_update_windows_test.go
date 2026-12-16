@@ -68,7 +68,7 @@ func TestUpdate_AComposerPharInUseOnlyWarnsAndKeepsTheFile(t *testing.T) {
 
 	disarm()
 	assertShows(t, update, got, 0,
-		"PHP 8.5 8.5.12 → 8.5.13 UPDATED", "PHP 8.4 8.4.15 → 8.4.16 UPDATED",
+		"PHP 8.4 8.4.15 → 8.4.16 UPDATED", "PHP 8.5 8.5.12 → 8.5.13 UPDATED",
 		"WARNING "+m.pharPath()+" is in use, so the new file cannot take its place: Composer may be running.",
 		"→ Try again with phpv composer update", "DONE 2 updates installed.")
 

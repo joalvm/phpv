@@ -1,21 +1,26 @@
 ---
 name: terminal-design
-description: How everything phpv shows in the terminal keeps one look, with the closed set of blocks, states, symbols and tones, which one fits each message, the words of a text, who draws, and the proof that an output follows the design. Use when adding or changing what a command prints or asks, an error, the help, a box to choose in, or a tab of the full screen, when writing or translating their texts, and when planning or reviewing such a change.
+description: The design the owner approved for everything phpv shows in the terminal, printed literally, screen by screen, with the test that compares each one, and the closed set of blocks, states, symbols, tones and words for what has no screen. Use when adding or changing what a command prints or asks, an error, the help, a box to choose in, or a tab of the full screen, when writing or translating their texts, and when planning or reviewing such a change.
 ---
 
 # Terminal design
 
-phpv reads as one program because its look is a **closed set**: a few blocks, states, symbols and tones, and every command composes its output with them. `docs/specs/terminal.md` owns the set, the samples and the reasons. This skill says how to compose with it, and how to prove that the result follows it.
+The owner drew phpv and approved it, screen by screen. Those drawings are in `docs/specs/screens`, and phpv prints them **literally**: the same words, order, states, tones, columns and empty lines. Your work is to reach the drawing, and the design is already decided.
+
+What has no drawing takes its look from a **closed set** of blocks, states, symbols and tones, which `docs/specs/terminal.md` owns with its reasons.
 
 ## Steps
 
-1. **Find the sample.** Open the spec at the section of what you are changing: "The look" always, and then "Questions", "phpv sync", "Every other command", "Errors" or "The full screen". A sample there is the contract: its layout, its words and their order.
-2. **Without a sample, design first.** Write it as the spec does: the exact text, in 79 columns, with data that looks real, for the case that goes well, the one that fails and the one that has nothing to do. The owner approves it, and it enters the spec before the code. The same holds for a task that asks for something else than the sample says.
-3. **Name the block of each line** with the table below. A line that fits no row says two things, or says nothing: split it or drop it.
-4. **Write the texts** in every language, as "Words" says.
-5. **Prove it,** as "Proof" says.
+1. **Find the screen.** List `docs/specs/screens`, and open every file of what you are changing, with its tones. "Approved screens" of `docs/specs/terminal.md` says how to read one. Then read the sections of that spec about it: "The look" always, and "Questions", "phpv sync", "Every other command", "Errors" or "The full screen".
+2. **Write its test first.** `consoletest.Screen(t, "<name>", output)` compares what phpv prints, in Spanish and with color, with the file. Give the command the data of the drawing, and see the test red.
+3. **Change the code until it is equal.** A text, a helper of `internal/console`, an older test or a golden file that says something else is what changes. A helper that cannot draw the screen gets what it lacks, for every command.
+4. **For what has no screen,** like an error or a case that went another way, take the closest screen: its blocks, its words, its tones. Name the block of each line with the table below. A line that fits no row says two things, or says nothing: split it or drop it.
+5. **Write the texts** in every language, as "Words" says. Spanish is the text of the drawing, letter by letter, and English is its translation, line by line.
+6. **Prove it,** as "Proof" says.
 
-The change is done when every line of its output has its row in the table, and every point of "Proof" holds.
+The change is done when every screen of what you touched is equal to the output, every line without a screen has its row in the table, and every point of "Proof" holds.
+
+**The design does not fit?** A drawing that clashes with the spec, with another drawing or with what the command can know goes to the owner, with the drawing and the output side by side. Until they answer, the output follows the drawing. A preference, like a clearer word or a tidier order, is not a clash: print the drawing.
 
 ## Which block
 
@@ -42,23 +47,28 @@ The change is done when every line of its output has its row in the table, and e
 - Plain and short, for someone who does not know phpv inside: what happened, then what to do. The tone is calm: no exclamation mark, no joke, no apology.
 - A thing keeps one name everywhere, the one of the glossary of `docs/specs/core-and-config.md`.
 - A command is whole, so it can be copied: `phpv use 8.4`, with a version that the user really has.
-- A sentence starts with a capital letter. The text of a badge ends with a period. A label, a state and a `→` do not.
+- A sentence starts with a capital letter. The text of a badge ends with a period, but for the one of a topic, which is a title. A label, a state and a `→` have none.
 - Spanish is the neutral one of Latin America, and speaks to the user as `tú`: `Ejecuta`, `Abre`. It runs longer than English, so write a label that fits its line in both.
 - Where texts live, and how they take a number or a value, is in the skill `go-code-style`, "User-facing text".
 
 ## Who draws
 
-- **`internal/console` draws what a command prints.** A command says what each line is, and `console` decides columns, dots, tones and streams. When it lacks something that the spec has, add it there, with its golden file, for every command.
+- **`internal/console` draws what a command prints.** A command says what each line is, and `console` decides columns, dots, tones and streams. When it lacks something that a screen or the spec has, add it there, with its golden file, for every command.
 - **The boxes and the full screen** are drawn by the packages that the skill `go-architecture` names, with the same tones, symbols and states. A key does the same thing in all of them, as "A box" and "The full screen" of the spec say.
 - **The document of `--json` is an API,** apart from the look: a change of the look leaves it byte by byte as it was, and a new datum is a new field.
 
 ## What the owner decides
 
-A new badge, state, symbol, tone, kind of block or key, and a new use for one that exists. Bring the sample with it and the sample without it. When the owner agrees, it enters the spec first, and then the code.
+- **Every file of `docs/specs/screens`.** A screen changes when the owner approves another drawing, and it never changes to make a test pass.
+- **A new kind of output,** like a command or a tab without a screen. Draw it first: the exact text, in 79 columns, with data that looks real, for the case that goes well, the one that fails and the one that has nothing to do.
+- **A new badge, state, symbol, tone, kind of block or key,** and a new use for one that exists. Bring the drawing with it and the drawing without it.
+
+What the owner approves enters `docs/specs/screens` and the spec first, and then the code.
 
 ## Proof
 
-- **Golden files** of the output, in English and in Spanish, with color and without it: when it goes well, when a part fails, and when there is nothing to do. Read each golden beside the sample of the spec, column by column.
+- **Equal to the approved screen,** text and tones, with a test for each one that you print. Only the numbers and the times of a run may differ.
+- **Golden files** of the output, as the skill `go-testing` shares them out: when it goes well, when a part fails, and when there is nothing to do, in English and without color; and the fullest scene of the command in Spanish, and with color. Read each golden beside the closest screen, column by column.
 - **Seen in a terminal.** Build phpv and run the command with `PHPV_HOME` in a throwaway folder, in a window of 80 columns. Tests do not see an ugly screen: you do.
 - **Read without color,** with `NO_COLOR=1`: every line still says everything, because a word goes with each tone.
 - **Read by a program.** With stdout in a file or a pipe, it has whole lines, no escape sequence, and no question that waits. With `--json`, only the document.
@@ -68,6 +78,9 @@ Some rules check themselves. A finding means that the output left the design: ch
 
 | Rule | Checked by |
 |---|---|
+| The output is equal to the approved screen | `consoletest.Screen`, in the tests of each command |
+| Every approved screen has that test, and is well formed | `internal/conventions` |
+| The badges and the states, and their words, are those of the spec | `internal/conventions`, which reads its tables |
 | Only `internal/console` holds an escape sequence | `internal/conventions` |
 | Every symbol, in the code and in the translation files, is in the table of the spec | `internal/conventions`, which reads that table |
 | Only `console` writes to the terminal | `forbidigo` |

@@ -52,7 +52,7 @@ type steps interface {
 	written(took time.Duration) error
 
 	// ended is called when update is done with a version, and in the order
-	// that update goes, newest first.
+	// that update goes, oldest first.
 	ended(update versionUpdate) error
 }
 

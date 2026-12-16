@@ -62,12 +62,12 @@ func optionalVersion(cmd *cobra.Command, args []string) error {
 }
 
 // updated prints the report of phpv update after the line of each version
-// and of Composer: what each version needs from the user, newest first, then
-// what Composer needs, the restart that Windows asks for, and DONE with what
+// and of Composer: what each version needs from the user, in the order of
+// the lines, then what Composer needs, the restart that Windows asks for, and DONE with what
 // phpv installed.
 func (c commands) updated(result updateResult) error {
-	for i := len(result.Versions) - 1; i >= 0; i-- {
-		if err := c.warnUpdated(result.Versions[i]); err != nil {
+	for _, update := range result.Versions {
+		if err := c.warnUpdated(update); err != nil {
 			return err
 		}
 	}

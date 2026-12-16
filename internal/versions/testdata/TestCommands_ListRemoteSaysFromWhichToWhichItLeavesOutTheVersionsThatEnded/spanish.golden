@@ -1,7 +1,7 @@
 
   PHP  Publicadas en downloads.php.net
 
-  8.5  8.5.13 ....................................................... soportada
+  8.5  8.5.13 ............................................ con soporte completo
   8.4  8.4.16 ........................... solo correcciones de seguridad ACTIVA
-
-  y 3 más en fin de vida, de 7.4 a 8.1: phpv list --remote --all
+  8.1  8.1.31 ..................................................... sin soporte
+  y 2 más sin soporte, de 7.4 a 8.0: phpv list --remote --all

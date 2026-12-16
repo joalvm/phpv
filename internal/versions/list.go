@@ -74,8 +74,7 @@ func (s *Service) list() ([]installedVersion, error) {
 }
 
 // endedAndAbsent reports a version whose support ended and that is not
-// installed: the ones that phpv list --remote leaves out unless --all asks
-// for them. A version whose support is unknown is never one of them.
+// installed. A version whose support is unknown is never one of them.
 func (v publishedVersion) endedAndAbsent() bool {
 	return v.Support == phpbuild.SupportEOL && !v.installed
 }

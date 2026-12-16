@@ -121,11 +121,11 @@ func TestLeader_PaintsTheDotsTheDatumAndTheState(t *testing.T) {
 		sgr   string
 		word  string
 	}{
-		{name: "good", state: Done(), sgr: "32", word: "DONE"},
-		{name: "bad", state: Failed(), sgr: "91", word: "FAILED"},
-		{name: "warning", state: Kept(), sgr: "33", word: "KEPT"},
+		{name: "good", state: Done(), sgr: "1;32", word: "DONE"},
+		{name: "bad", state: Failed(), sgr: "1;91", word: "FAILED"},
+		{name: "warning", state: Kept(), sgr: "1;33", word: "KEPT"},
 		{name: "accent", state: Installed(), sgr: "36", word: "INSTALLED"},
-		{name: "installed_with_a_newer_patch", state: InstalledBehind(), sgr: "33", word: "INSTALLED"},
+		{name: "installed_with_a_newer_patch", state: InstalledBehind(), sgr: "1;33", word: "INSTALLED"},
 		{name: "faint", state: AlreadySo(), sgr: "90", word: "ALREADY SO"},
 	}
 
@@ -138,11 +138,53 @@ func TestLeader_PaintsTheDotsTheDatumAndTheState(t *testing.T) {
 
 			// The dots take what the datum and the word leave of the 79 columns.
 			dots := strings.Repeat(".", 69-len(tc.word))
-			want := "  a \x1b[90m" + dots + "\x1b[0m \x1b[90m9 ms\x1b[0m \x1b[1;" + tc.sgr + "m" + tc.word + "\x1b[0m"
+			want := "  a \x1b[2;90m" + dots + "\x1b[0m \x1b[90m9 ms\x1b[0m \x1b[" + tc.sgr + "m" + tc.word + "\x1b[0m"
 			if got != want {
 				t.Errorf("Leader() with color = %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+func TestLeader_ANameGoesTwoColumnsBeforeItsLabel(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		label Text
+		tone  Tone
+		start string
+	}{
+		{name: "a_name_and_a_label", label: Value("8.5.13"), start: "  \x1b[1m8.5\x1b[0m  8.5.13 \x1b[2;90m.."},
+		{name: "a_label_in_a_tone", label: Value("8.5.13"), tone: ToneFaint, start: "  \x1b[1m8.5\x1b[0m  \x1b[90m8.5.13\x1b[0m \x1b[2;90m.."},
+		{name: "a_name_alone", start: "  \x1b[1m8.5\x1b[0m \x1b[2;90m.."},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			l := Leader{Name: Piece{Text: Value("8.5"), Tone: ToneStrong}, Label: tc.label, LabelTone: tc.tone, State: Active()}
+
+			got := leaderOutput(t, Options{Translator: english(), Color: true}, l)
+			if !strings.HasPrefix(got, tc.start) || utf8.RuneCountInString(stripSequences(got)) != lineWidth {
+				t.Errorf("Leader() = %q, want %d columns that start with %q", got, lineWidth, tc.start)
+			}
+		})
+	}
+}
+
+func TestMoved_ShowsTheOldValueOnlyWhenThereIsOne(t *testing.T) {
+	t.Parallel()
+
+	for from, want := range map[string]string{
+		"8.5.13": " 8.5.13 \x1b[90m→\x1b[0m \x1b[1m8.5.14\x1b[0m",
+		"":       "\x1b[0m \x1b[1m8.5.14\x1b[0m",
+	} {
+		got := leaderOutput(t, Options{Translator: english(), Color: true}, Leader{Label: Value("a"), Datum: Moved(from, "8.5.14")})
+		if !strings.HasSuffix(got, want) {
+			t.Errorf("Leader() of Moved(%q, 8.5.14) = %q, want it to end with %q", from, got, want)
+		}
 	}
 }
 

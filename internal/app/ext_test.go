@@ -73,7 +73,7 @@ func TestExt_EnableTurnsAnExtensionOnInEveryVersion(t *testing.T) {
 		}
 	}
 
-	assertShows(t, enable, m.in("es").run(enable...), 0, "gd YA ESTABA")
+	assertShows(t, enable, m.in("es").run(enable...), 0, "gd YA ACTIVA")
 }
 
 func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
@@ -84,7 +84,7 @@ func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
 	m.succeed(t, "ext", "enable", "gd")
 
 	disable := []string{"ext", "disable", "gd", "--php", "8.5"}
-	assertShows(t, disable, m.run(disable...), 0, "INFO Changing only PHP 8.5.", "gd TURNED OFF", "php.ini of 8.5", "DONE")
+	assertShows(t, disable, m.run(disable...), 0, "INFO Turning off only in PHP 8.5.", "gd TURNED OFF", "php.ini of 8.5", "DONE")
 
 	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.5 with gd off in its layer = %q, want no gd", ini)
@@ -154,7 +154,7 @@ func TestExt_WithNoVersionInstalledTheFirstGlobalLayerTakesTheChange(t *testing.
 	m := newMachine(t, nil)
 
 	enable := []string{"ext", "enable", "gd"}
-	assertShowsWithStderr(t, enable, m.run(enable...), run{}, "INFO Changing every version.", "gd TURNED ON")
+	assertShowsWithStderr(t, enable, m.run(enable...), run{}, "INFO Turning on in every version.", "gd TURNED ON")
 
 	layer, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml"))
 	if err != nil || !strings.Contains(string(layer), "curl = true") || !strings.Contains(string(layer), "gd = true") {
