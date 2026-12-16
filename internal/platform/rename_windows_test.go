@@ -9,41 +9,9 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
-
-// holdWithoutDeleteSharing opens path as an antivirus that scans it does:
-// other handles may read and write it, but not rename or delete it. It
-// returns a func that closes the handle.
-func holdWithoutDeleteSharing(t *testing.T, path string) func() {
-	t.Helper()
-
-	name, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
-		nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
-	if err != nil {
-		t.Fatalf("open %s without delete sharing: %v", path, err)
-	}
-
-	closed := false
-
-	release := func() {
-		if !closed {
-			closed = true
-
-			if err := windows.CloseHandle(handle); err != nil {
-				t.Errorf("close %s: %v", path, err)
-			}
-		}
-	}
-
-	t.Cleanup(release)
-
-	return release
-}
 
 // newBuild writes a folder that holds php.exe and returns the folder and
 // the path of php.exe.
@@ -80,7 +48,7 @@ func TestRenameWithin_WaitsForAHeldFileToBeReleased(t *testing.T) {
 			t.Parallel()
 
 			dir, exe := newBuild(t)
-			release := holdWithoutDeleteSharing(t, exe)
+			release := platformtest.HoldOpen(t, exe)
 			from := tc.pick(dir, exe)
 			to := from + "-renamed"
 
@@ -106,7 +74,7 @@ func TestRenameWithin_FailsWhenTheFileStaysHeld(t *testing.T) {
 	t.Parallel()
 
 	_, exe := newBuild(t)
-	holdWithoutDeleteSharing(t, exe)
+	platformtest.HoldOpen(t, exe)
 
 	err := RenameWithin(exe, exe+"-renamed", 50*time.Millisecond)
 	if !errors.Is(err, windows.ERROR_SHARING_VIOLATION) && !errors.Is(err, windows.ERROR_ACCESS_DENIED) {

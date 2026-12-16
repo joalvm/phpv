@@ -30,7 +30,7 @@ func TestImport_StopsWhenALayerCannotBeWritten(t *testing.T) {
 	// delete sharing.
 	// A Service that waits the two seconds of production finds the layer free
 	// after the trap's delay and writes it, which is the failure.
-	release := holdOpen(t, layer)
+	release := platformtest.HoldOpen(t, layer)
 	disarm := platformtest.TrapLongWait(release)
 
 	result, err := s.Import(t.Context(), ImportRequest{})
@@ -70,7 +70,7 @@ func TestImport_NamesTheVersionThatKeptItsPHPIniAndTheSameCommandFinishesIt(t *t
 
 	edited := handEdit(t, h, "8.4", appendLines("display_errors = Off\n"))
 
-	release := holdOpen(t, iniPath(t, h, "8.4"))
+	release := platformtest.HoldOpen(t, iniPath(t, h, "8.4"))
 
 	got, err := s.Import(t.Context(), ImportRequest{})
 

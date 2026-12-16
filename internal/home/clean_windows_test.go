@@ -12,6 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestHome_CleanKeepsASetAsideFolderUntilItsProgramEnds(t *testing.T) {
@@ -202,7 +203,7 @@ func holdAll(t *testing.T, held map[string]string) map[string]func() {
 		writeTestFile(t, path, "being written")
 		makeOld(t, path, time.Hour)
 
-		releases[name] = holdOpen(t, path)
+		releases[name] = platformtest.HoldOpen(t, path)
 	}
 
 	return releases
