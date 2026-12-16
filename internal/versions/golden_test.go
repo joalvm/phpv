@@ -40,6 +40,12 @@ func serverAddress() *regexp.Regexp {
 	return regexp.MustCompile(`127\.0\.0\.1:\d+`)
 }
 
+// downloadSize matches the size of a fake build, which holds a php.exe that Go
+// compiles: it changes with the system and with the version of Go.
+func downloadSize() *regexp.Regexp {
+	return regexp.MustCompile(`[1-9]([.,])\d MB`)
+}
+
 // assertLooks runs phpv with args on a new scene in each look, and compares
 // what it printed with the golden file of the look. The file holds stdout,
 // and after a line that says so, stderr when it printed something and the
@@ -116,6 +122,8 @@ func printed(got commandRun, names map[string]string) string {
 	}
 
 	result := serverAddress().ReplaceAllString(text.String(), "127.0.0.1:PORT")
+	result = downloadSize().ReplaceAllString(result, "2${1}7 MB")
+
 	for what, name := range names {
 		result = strings.ReplaceAll(result, what, name)
 	}
