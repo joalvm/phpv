@@ -52,6 +52,18 @@ Open a new terminal, and `php -v` and `composer -V` run PHP 8.5. No Scoop? See [
 | A full stack like XAMPP, or an installer with services, just to get a `php.exe`. | One binary. No services, no web server, no admin rights. |
 | Each new patch means downloading a zip and copying your `php.ini` over. | `phpv update` moves every version to its latest patch, and rebuilds `php.ini` from your layers. |
 
+### phpv and the other ways
+
+| | What it is | `php.ini` |
+|---|---|---|
+| **phpv** | The PHP of your command line, your IDE and Composer. No web server, no database. | Built from layers: a setting you give once reaches every version. |
+| [Laravel Herd](https://herd.laravel.com/docs/windows) | A desktop app with PHP and nginx, which serves your sites on `.test` domains. Its setup needs admin rights. | [One file per version](https://herd.laravel.com/docs/windows/technology/php-settings), which you edit. |
+| [Laragon](https://laragon.org/docs/) | A full stack: web servers, databases and several languages. [Free for non-commercial use](https://laragon.org/docs/faq.html). | One file per version. Its menu turns extensions on and opens the file. |
+| [pvm](https://github.com/hjbdev/pvm) | A command that installs and switches PHP versions, like phpv. | One file per version. Its commands turn on an extension the file already lists. |
+| A zip from [php.net](https://www.php.net/downloads.php) | The same official build that phpv installs. | You write it, and copy it at each patch. |
+
+Pick Herd or Laragon when you want something that serves your sites too. They can live beside phpv: `phpv doctor` tells you which `php.exe` your terminal runs.
+
 ## Features
 
 **Versions**
@@ -71,12 +83,12 @@ Open a new terminal, and `php -v` and `composer -V` run PHP 8.5. No Scoop? See [
 **Composer and diagnostics**
 
 - **Composer, done right.** phpv installs and updates Composer, and runs it with the active PHP in cmd, PowerShell and Git Bash.
-- **`phpv doctor`.** Finds a competing PHP or Composer in your `PATH`, a missing VC++ runtime, a hand-edited `php.ini`, a stale launcher, or an extension your project needs, and says what to do.
+- **`phpv doctor`.** Finds a competing PHP or Composer in your `PATH`, a `PATH` entry that pins one version, a missing VC++ runtime, a hand-edited `php.ini`, a stale launcher, a phpv folder that other accounts can change, or an extension your project needs, and says what to do.
 
 **Built to trust**
 
 - **Verified downloads.** PHP builds, Composer and phpv itself are checked against SHA-256 checksums from their publisher.
-- **Signed releases.** Each release's `checksums.txt` is signed with [Sigstore](https://www.sigstore.dev/), from the workflow that built it. See [Verify a release](#verify-a-release).
+- **Signed releases.** The `checksums.txt` of each release is signed with [Sigstore](https://www.sigstore.dev/), from the workflow that built it. See [Verify a release](#verify-a-release).
 - **No telemetry.** phpv contacts downloads.php.net and www.php.net, getcomposer.org, Microsoft's download links, GitHub, and the [php-builder-windows](https://github.com/shivammathur/php-builder-windows) mirrors on GitHub and Cloudsmith when the official host fails, and only when a command needs them.
 - **Your language.** Every message, in English and Spanish, chosen from your system.
 - **Scriptable.** Every command takes `--json`, with stable error codes.
@@ -123,7 +135,9 @@ phpv update 8.4           update only 8.4
 phpv uninstall 8.4        remove a version that is not active
 ```
 
-Versions are minor versions, like `8.4`. phpv always installs the latest patch of each one, and `update` replaces it in the same folder, so paths never change.
+Versions are minor versions, like `8.4`. phpv always installs the latest patch of each one, and `update` replaces it in the same folder, so paths never change. When one version cannot be updated, `phpv update` goes on with the rest, and names it at the end.
+
+`phpv list --remote` says which versions get fixes, which get only security fixes, and which get none, from the [support dates](https://www.php.net/supported-versions.php) that php.net publishes. A download that takes a while shows its progress in the terminal.
 
 ### Extensions
 
@@ -195,9 +209,23 @@ phpv self-update
 
 It installs the newest version of phpv, checked against its SHA-256, and refreshes the `composer` command. If you installed phpv with Scoop, run `scoop update phpv` instead; `phpv self-update` tells you so.
 
+What changed in each version is in its [release notes](https://github.com/joalvm/phpv/releases).
+
+### Shell completion
+
+`phpv completion` prints a script that completes the commands and flags of phpv. In PowerShell, add this line to your profile, which `notepad $PROFILE` opens:
+
+```powershell
+phpv completion powershell | Out-String | Invoke-Expression
+```
+
+`phpv completion --help` has the line for bash, zsh and fish.
+
 ## Verify a release
 
-Each release publishes `checksums.txt`, with the SHA-256 of both zips, and `checksums.txt.sigstore.json`, its keyless [cosign](https://docs.sigstore.dev/cosign/) signature from the release workflow. To check a download by hand, in the folder that holds the three files:
+Scoop and `phpv self-update` check the SHA-256 of what they download. To check a file by hand, there are two ways.
+
+**With cosign.** Each release publishes `checksums.txt`, with the SHA-256 of its files, and `checksums.txt.sigstore.json`, its keyless [cosign](https://docs.sigstore.dev/cosign/) signature. The signature proves that the release workflow of this repository wrote `checksums.txt`, for that tag. In the folder that holds both and the zip:
 
 ```powershell
 cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
@@ -206,7 +234,13 @@ cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
 (Get-FileHash phpv_0.1.0_windows_amd64.zip -Algorithm SHA256).Hash
 ```
 
-The first command prints `Verified OK`; the hash must match the line of that zip in `checksums.txt`. Use the tag and file names of the release you downloaded. Scoop and `phpv self-update` check the SHA-256 for you.
+The first command prints `Verified OK`; the hash must match the line of that zip in `checksums.txt`. Use the tag and file names of the release you downloaded.
+
+**With the GitHub CLI.** Releases after v0.2.0 also carry a build attestation of each file, and list `install.ps1` in `checksums.txt`. One command checks a zip or the install script:
+
+```powershell
+gh attestation verify install.ps1 --repo joalvm/phpv
+```
 
 ## How configuration works
 
