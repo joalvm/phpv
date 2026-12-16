@@ -52,6 +52,18 @@ Abre una terminal nueva, y `php -v` y `composer -V` corren PHP 8.5. ¿Sin Scoop?
 | Un stack completo como XAMPP, o un instalador con servicios, solo para tener un `php.exe`. | Un binario. Sin servicios, sin servidor web, sin permisos de administrador. |
 | Cada parche nuevo es bajar un zip y copiar tu `php.ini` encima. | `phpv update` lleva cada versión a su último parche y rehace `php.ini` desde tus capas. |
 
+### phpv y las otras opciones
+
+| | Qué es | `php.ini` |
+|---|---|---|
+| **phpv** | El PHP de tu línea de comandos, tu IDE y Composer. Sin servidor web ni base de datos. | Se arma desde capas: un ajuste que pones una vez llega a todas las versiones. |
+| [Laravel Herd](https://herd.laravel.com/docs/windows) | Una app de escritorio con PHP y nginx, que sirve tus sitios en dominios `.test`. Su instalación pide permisos de administrador. | [Un archivo por versión](https://herd.laravel.com/docs/windows/technology/php-settings), que editas tú. |
+| [Laragon](https://laragon.org/docs/) | Un stack completo: servidores web, bases de datos y varios lenguajes. [Gratis para uso no comercial](https://laragon.org/docs/faq.html). | Un archivo por versión. Su menú activa extensiones y abre el archivo. |
+| [pvm](https://github.com/hjbdev/pvm) | Un comando que instala y cambia versiones de PHP, como phpv. | Un archivo por versión. Sus comandos activan una extensión que el archivo ya nombra. |
+| Un zip de [php.net](https://www.php.net/downloads.php) | La misma compilación oficial que instala phpv. | Lo escribes tú, y lo copias en cada parche. |
+
+Elige Herd o Laragon cuando quieras algo que también sirva tus sitios. Pueden convivir con phpv: `phpv doctor` te dice qué `php.exe` corre tu terminal.
+
 ## Qué hace
 
 **Versiones**
@@ -71,7 +83,7 @@ Abre una terminal nueva, y `php -v` y `composer -V` corren PHP 8.5. ¿Sin Scoop?
 **Composer y diagnóstico**
 
 - **Composer, bien hecho.** phpv instala y actualiza Composer, y lo corre con el PHP activo en cmd, PowerShell y Git Bash.
-- **`phpv doctor`.** Encuentra otro PHP u otro Composer que compite en tu `PATH`, el runtime de VC++ que falta, un `php.ini` editado a mano, un lanzador desactualizado o una extensión que tu proyecto necesita, y te dice qué hacer.
+- **`phpv doctor`.** Encuentra otro PHP u otro Composer que compite en tu `PATH`, una entrada del `PATH` que fija una sola versión, el runtime de VC++ que falta, un `php.ini` editado a mano, un lanzador desactualizado, una carpeta de phpv que otras cuentas pueden cambiar o una extensión que tu proyecto necesita, y te dice qué hacer.
 
 **Hecho para confiar**
 
@@ -123,7 +135,9 @@ phpv update 8.4           actualiza solo 8.4
 phpv uninstall 8.4        borra una versión que no está activa
 ```
 
-Las versiones son versiones menores, como `8.4`. phpv instala siempre el último parche de cada una, y `update` lo cambia en la misma carpeta, así que las rutas nunca cambian.
+Las versiones son versiones menores, como `8.4`. phpv instala siempre el último parche de cada una, y `update` lo cambia en la misma carpeta, así que las rutas nunca cambian. Cuando una versión no se puede actualizar, `phpv update` sigue con las demás y la nombra al final.
+
+`phpv list --remote` dice qué versiones reciben correcciones, cuáles solo parches de seguridad y cuáles ya nada, según las [fechas de soporte](https://www.php.net/supported-versions.php) que publica php.net. Una descarga que tarda muestra su avance en la terminal.
 
 ### Extensiones
 
@@ -195,9 +209,23 @@ phpv self-update
 
 Instala la versión más nueva de phpv, comprobada contra su SHA-256, y actualiza el comando `composer`. Si instalaste phpv con Scoop, corre `scoop update phpv`; `phpv self-update` te lo recuerda.
 
+Lo que cambió en cada versión está en las [notas de cada release](https://github.com/joalvm/phpv/releases), en inglés.
+
+### Autocompletado
+
+`phpv completion` imprime un script que completa los comandos y las opciones de phpv. En PowerShell, agrega esta línea a tu perfil, que se abre con `notepad $PROFILE`:
+
+```powershell
+phpv completion powershell | Out-String | Invoke-Expression
+```
+
+`phpv completion --help` tiene la línea para bash, zsh y fish.
+
 ## Verificar un release
 
-Cada release publica `checksums.txt`, con el SHA-256 de los dos zips, y `checksums.txt.sigstore.json`, su firma [cosign](https://docs.sigstore.dev/cosign/) sin llaves, hecha por el workflow del release. Para comprobar una descarga a mano, en la carpeta con los tres archivos:
+Scoop y `phpv self-update` comprueban el SHA-256 de lo que bajan. Para comprobar un archivo a mano hay dos formas.
+
+**Con cosign.** Cada release publica `checksums.txt`, con el SHA-256 de sus archivos, y `checksums.txt.sigstore.json`, su firma [cosign](https://docs.sigstore.dev/cosign/) sin llaves. La firma prueba que el workflow de releases de este repositorio escribió `checksums.txt` para ese tag. En la carpeta con los dos archivos y el zip:
 
 ```powershell
 cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
@@ -206,7 +234,13 @@ cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
 (Get-FileHash phpv_0.1.0_windows_amd64.zip -Algorithm SHA256).Hash
 ```
 
-El primer comando imprime `Verified OK`; el hash debe coincidir con la línea de ese zip en `checksums.txt`. Usa el tag y los nombres de archivo del release que bajaste. Scoop y `phpv self-update` comprueban el SHA-256 por ti.
+El primer comando imprime `Verified OK`; el hash debe coincidir con la línea de ese zip en `checksums.txt`. Usa el tag y los nombres de archivo del release que bajaste.
+
+**Con la CLI de GitHub.** Los releases posteriores a v0.2.0 traen además una atestación de cada archivo, y nombran `install.ps1` en `checksums.txt`. Un solo comando comprueba un zip o el script de instalación:
+
+```powershell
+gh attestation verify install.ps1 --repo joalvm/phpv
+```
 
 ## Cómo funciona la configuración
 
