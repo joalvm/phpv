@@ -136,7 +136,8 @@ edit_unchanged_layer = "La copia no cambió, así que la capa no se escribió."
 # the copy, which phpv keeps because it holds what the user wrote.
 edit_kept = "Lo que escribiste está en %s"
 
-# The result of phpv ini import. In each left_out text, the first %s is the
+# The result of phpv ini import, whose left_out texts phpv setup prints too
+# for a migration. In each left_out text, the first %s is the
 # minor version, like 8.5, and the second the directive, the extension or the
 # path that stays out; each says why, as a warning. import_backup has the
 # path of the file that keeps the old php.ini. import_not_edited is the first
@@ -146,7 +147,7 @@ left_out_reserved = "Fuera de la capa de PHP %s: %s, que phpv fija por su cuenta
 left_out_removed = "Fuera de la capa de PHP %s: %s, una directiva que la edición quitó, y ninguna capa puede quitarla."
 left_out_path = "Fuera de la capa de PHP %s: %s, una extensión dada por su ruta, y una capa nombra las extensiones."
 left_out_section = "Fuera de la capa de PHP %s: %s, en una sección [PATH] o [HOST], que una capa no puede tener."
-left_out_value = "Fuera de la capa de PHP %s: %s, cuyo valor tiene comillas dobles, un salto de línea, un carácter que no es UTF-8 o ${, y ninguna capa puede tenerlo."
+left_out_value = "Fuera de la capa de PHP %s: %s, cuyo valor ninguna capa puede tener: lleva comillas dobles, un salto de línea, un carácter que no es UTF-8 o ${, o mezcla un texto con un operador o una constante de PHP."
 left_out_quoted = "Fuera de la capa de PHP %s: %s, cuyo valor PHP lee como otra cosa sin sus comillas, que es como lo escribe una capa."
 left_out_name = "Fuera de la capa de PHP %s: %s, cuyo nombre tiene algo distinto de letras, dígitos, _, . y -."
 left_out_dll_missing = "Fuera de la capa de PHP %s: %s, una extensión cuya DLL esta versión no tiene."
@@ -162,6 +163,7 @@ rule_nested_table = "es una tabla anidada, y una directiva con un punto va entre
 rule_array = "es un arreglo"
 rule_name = "un nombre solo admite letras, dígitos, _, . y -"
 rule_extension_value = "una extensión es true o false"
+rule_extension_twice = "una extensión va en una sola línea, sin importar las mayúsculas de su nombre"
 rule_setting_value = "un ajuste es una cadena, un número o un booleano"
 rule_extension_dir = "phpv fija extension_dir por su cuenta"
 rule_extension_directive = "extension y zend_extension no son ajustes: activa una extensión en la tabla extensions"

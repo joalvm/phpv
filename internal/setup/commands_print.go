@@ -167,12 +167,12 @@ func (c commands) printWarnings(result Result) error {
 // the import left out of the layers, with its reason, as phpv ini import
 // does.
 func (c commands) warnLeftOut(version phpini.ImportedVersion) error {
-	for _, out := range version.LeftOut {
-		if out.Reason == phpini.LeftOutReserved {
+	for _, entry := range version.LeftOut {
+		if entry.Reason == phpini.LeftOutReserved {
 			continue
 		}
 
-		if err := c.out.Warning("setup.left_out_"+string(out.Reason), version.Version, out.Name); err != nil {
+		if err := phpini.WarnLeftOut(c.out, version.Version, entry); err != nil {
 			return err
 		}
 	}

@@ -23,9 +23,8 @@ func (h Home) WriteFile(path string, data []byte) error {
 		return fmt.Errorf("write %s: %w", path, &ReadOnlyError{Path: path})
 	}
 
-	temp := filepath.Join(filepath.Dir(path), ".tmp-"+filepath.Base(path)+"-"+rand.Text())
-
-	if err := writeTemp(temp, data); err != nil {
+	temp, err := WriteTemp(path, data)
+	if err != nil {
 		return &platform.WriteError{Path: path, Err: err}
 	}
 
@@ -36,20 +35,24 @@ func (h Home) WriteFile(path string, data []byte) error {
 	return nil
 }
 
-// writeTemp creates the new file temp with data, synced to disk: renamed
-// before its data reaches the disk, a crash could leave path empty. On
-// failure it removes what it created.
-func writeTemp(temp string, data []byte) error {
+// WriteTemp writes data to a new file in the folder of path, synced to disk:
+// renamed over path before its data reaches the disk, a crash could leave
+// path empty. Its name starts with .tmp-, so Clean removes it when a run
+// stops before the rename. It returns the path of the file, and on failure it
+// removes what it created.
+func WriteTemp(path string, data []byte) (string, error) {
+	temp := filepath.Join(filepath.Dir(path), ".tmp-"+filepath.Base(path)+"-"+rand.Text())
+
 	file, err := os.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if err := errors.Join(writeAndSync(file, data), file.Close()); err != nil {
-		return errors.Join(err, os.Remove(temp))
+		return "", errors.Join(err, os.Remove(temp))
 	}
 
-	return nil
+	return temp, nil
 }
 
 func writeAndSync(file *os.File, data []byte) error {

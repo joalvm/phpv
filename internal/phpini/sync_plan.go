@@ -66,12 +66,7 @@ func (b build) supply(ctx context.Context) (supply, error) {
 		return supply{}, err
 	}
 
-	builtIn := make(map[string]bool, len(modules))
-	for _, module := range modules {
-		builtIn[phpexec.ExtensionName(module)] = true
-	}
-
-	return supply{minor: b.minor, builtIn: builtIn, dlls: dlls}, nil
+	return supply{minor: b.minor, builtIn: phpexec.ExtensionNames(modules), dlls: dlls}, nil
 }
 
 // add sorts name into the plan, by what each of supplies has of it.

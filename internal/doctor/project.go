@@ -66,7 +66,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 		return failed(id, err)
 	}
 
-	loaded := loadedExtensions(report)
+	loaded := phpexec.ExtensionNames(report.Modules)
 
 	if names, lines := notLoading(required, loaded, report.Problems); len(names) > 0 {
 		message := say("project_extensions_not_loading", minor, console.Names(names), strings.Join(lines, "; "))
@@ -167,17 +167,6 @@ func sortMissing(required []string, loaded map[string]bool, extDir string) (turn
 	}
 
 	return turnOn, needPECL, nil
-}
-
-// loadedExtensions returns the modules that report says the active PHP
-// loads when a terminal runs it, named as Composer names extensions.
-func loadedExtensions(report phpexec.Report) map[string]bool {
-	loaded := make(map[string]bool, len(report.Modules))
-	for _, module := range report.Modules {
-		loaded[phpexec.ExtensionName(module)] = true
-	}
-
-	return loaded
 }
 
 // judgeExtensions words what the check found: turnOn are the extensions that

@@ -15,43 +15,24 @@ func (s *Service) apply(ctx context.Context, changes []Change, opts ApplyOptions
 }
 
 // applyThen is apply with a step, before, that runs once PHP started cleanly
-// with every new php.ini and before anything is written: a migration backs
-// up the old php.ini files there, so a check that fails leaves no backup. An
+// with every new php.ini and before anything is written: an import backs up
+// the old php.ini files there, so a check that fails leaves no backup. An
 // error of before stops the call, and nothing is written. Without a step,
 // before is nil.
+//
+// It removes what an interrupted run left, as every command that writes in
+// versions does (Set-aside folders; the set-aside folders that a program
+// still runs from wait for a later run), then stages the php.ini of each
+// version from the layers as edited, checks them, and only then writes the
+// layers and renames the php.ini files in place (Writing safely, steps 3 to
+// 7).
 func (s *Service) applyThen(ctx context.Context, changes []Change, opts ApplyOptions, before func() error) (ApplyResult, error) {
-	edited, err := s.editLayers(changes)
-	if err != nil {
-		return ApplyResult{}, err
-	}
-
-	versions, err := s.toRegenerate(edited, opts.Force)
+	edited, versions, err := s.planChanges(changes, opts)
 	if err != nil || (len(versions) == 0 && !edited.changed()) {
 		return ApplyResult{}, err
 	}
 
-	return s.regenerate(ctx, versions, edited, opts, before)
-}
-
-// regenerate removes what an interrupted run left, as every command that
-// writes in versions does (Set-aside folders; the set-aside folders that a
-// program still runs from wait for a later run), then stages the php.ini of
-// each of versions from the layers as edited, checks them, and only then
-// writes the layers and renames the php.ini files in place (Writing safely,
-// steps 3 to 7). before runs between the check and the writes, as applyThen
-// says.
-func (s *Service) regenerate(ctx context.Context, versions []build, edited editedLayers, opts ApplyOptions, before func() error) (ApplyResult, error) {
 	if _, err := s.home.Clean(); err != nil {
-		return ApplyResult{}, err
-	}
-
-	if !opts.Force {
-		if err := checkHandEdits(versions); err != nil {
-			return ApplyResult{}, err
-		}
-	}
-
-	if err := checkReadOnly(edited.changedPaths(), versions); err != nil {
 		return ApplyResult{}, err
 	}
 
@@ -60,10 +41,8 @@ func (s *Service) regenerate(ctx context.Context, versions []build, edited edite
 		return ApplyResult{}, err
 	}
 
-	if before != nil {
-		if err := before(); err != nil {
-			return ApplyResult{}, errors.Join(err, removeStaged(staged))
-		}
+	if err := lastStep(versions, opts, before); err != nil {
+		return ApplyResult{}, errors.Join(err, removeStaged(staged))
 	}
 
 	if err := edited.write(s.home); err != nil {
@@ -71,6 +50,70 @@ func (s *Service) regenerate(ctx context.Context, versions []build, edited edite
 	}
 
 	return s.commit(staged)
+}
+
+// planChanges makes changes in memory, and returns the layers as edited and
+// the versions that a call regenerates. It makes the checks that come before
+// anything is written and that read no php.ini but the one of now (Writing
+// safely, steps 2 and 3).
+func (s *Service) planChanges(changes []Change, opts ApplyOptions) (editedLayers, []build, error) {
+	edited, err := s.editLayers(changes)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	versions, err := s.toRegenerate(edited, opts.Force)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if !opts.Force {
+		if err := checkHandEdits(versions); err != nil {
+			return nil, nil, err
+		}
+	}
+
+	return edited, versions, checkReadOnly(edited.changedPaths(), versions)
+}
+
+// lastStep runs what comes between the last PHP and the first write (Writing
+// safely, step 6): PHP takes its time to start in every version, so the
+// php.ini files are looked at again for an edit that someone made in the
+// meantime, unless opts.Force, and then before runs.
+func lastStep(versions []build, opts ApplyOptions, before func() error) error {
+	if !opts.Force {
+		if err := checkHandEdits(versions); err != nil {
+			return err
+		}
+	}
+
+	if before != nil {
+		return before()
+	}
+
+	return nil
+}
+
+// checkChanges returns the error that stops ApplyChanges before it starts a
+// PHP, for a command that only says what it would do. It writes nothing.
+func (s *Service) checkChanges(changes []Change, opts ApplyOptions) error {
+	edited, versions, err := s.planChanges(changes, opts)
+	if err != nil {
+		return err
+	}
+
+	global, err := edited.read(s.home.GlobalLayerPath())
+	if err != nil {
+		return err
+	}
+
+	for _, v := range versions {
+		if _, _, err := s.renderVersion(v, global, edited); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // toRegenerate returns the versions that a call regenerates, sorted as

@@ -88,8 +88,8 @@ type SyncResult struct {
 // version; with none installed it returns a *NoVersionsError. A PHP that
 // does not run is a *PHPError. With req.DryRun, nothing is written: the
 // result holds the changes that SetExtensions would make, and no version,
-// and a php.ini that someone edited by hand stops it with an *EditedError,
-// unless req.Force, as it stops the real run.
+// and what stops the real run before it starts a PHP with a new php.ini stops
+// it too, as a php.ini that someone edited by hand does, unless req.Force.
 // A failed rename returns the result, with Written false for the versions
 // that kept their old php.ini, and the *RenameError.
 func (s *Service) SyncExtensions(ctx context.Context, req SyncRequest) (SyncResult, error) {
@@ -156,39 +156,25 @@ func (s *Service) syncWriting(ctx context.Context, req SyncRequest, enable []str
 }
 
 // wouldEnable returns the Writing that setExtensions would return for req,
-// without a version and without writing a thing, not even the first global
-// layer. It stops where setExtensions stops: a php.ini that someone edited
-// by hand is an *EditedError, unless req.Force, when the change has a name
-// to turn on, and a layer file or a php.ini that is read-only is a
-// *home.ReadOnlyError, even with req.Force.
+// without a version and without writing a thing. It stops where setExtensions
+// stops before it starts a PHP: at a layer that cannot be read, at an
+// extension that a version layer turns on and the version lacks, at a php.ini
+// that someone edited by hand, unless req.Force, and at a read-only file.
 func (s *Service) wouldEnable(req ExtensionRequest) (Writing, error) {
-	path, targets, err := s.target(req.Version)
+	path, _, err := s.target(req.Version)
 	if err != nil {
 		return Writing{}, err
 	}
 
-	installed, err := s.home.Installed()
-	if err != nil {
-		return Writing{}, err
-	}
-
-	layer, _, err := startingLayer(path, req.Version, len(installed))
+	layer, err := ReadLayer(path)
 	if err != nil {
 		return Writing{}, err
 	}
 
 	writing, edits := diffExtensions(layer, req, req.Names)
 
-	if len(edits) > 0 && !req.Force {
-		if err := checkHandEdits(targets); err != nil {
-			return Writing{}, err
-		}
-	}
-
-	if len(edits) > 0 {
-		if err := checkReadOnly([]string{path}, targets); err != nil {
-			return Writing{}, err
-		}
+	if err := s.checkChanges([]Change{{Version: req.Version, Edits: edits}}, ApplyOptions{Force: req.Force}); err != nil {
+		return Writing{}, err
 	}
 
 	return writing, nil

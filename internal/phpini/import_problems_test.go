@@ -63,6 +63,21 @@ func TestImport_LeavesOutWhatNoLayerHolds(t *testing.T) {
 			want: []LeftOut{{Name: "error_log", Reason: LeftOutValue}},
 		},
 		{
+			name: "a_text_with_an_operator",
+			edit: appendLines("error_log = C:\\php (old)\\php.log\n"),
+			want: []LeftOut{{Name: "error_log", Reason: LeftOutValue}},
+		},
+		{
+			name: "a_text_that_a_single_quote_ends",
+			edit: appendLines("error_log = it's\n"),
+			want: []LeftOut{{Name: "error_log", Reason: LeftOutValue}},
+		},
+		{
+			name: "a_text_with_a_constant_between_spaces",
+			edit: appendLines("user_agent = PHP_VERSION bot\n"),
+			want: []LeftOut{{Name: "user_agent", Reason: LeftOutValue}},
+		},
+		{
 			name: "a_name_the_layer_refuses",
 			edit: appendLines("a name = 1\n"),
 			want: []LeftOut{{Name: "a name", Reason: LeftOutName}},

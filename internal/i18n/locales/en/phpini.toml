@@ -136,7 +136,8 @@ edit_unchanged_layer = "The copy did not change, so the layer was not written."
 # the copy, which phpv keeps because it holds what the user wrote.
 edit_kept = "What you wrote is in %s"
 
-# The result of phpv ini import. In each left_out text, the first %s is the
+# The result of phpv ini import, whose left_out texts phpv setup prints too
+# for a migration. In each left_out text, the first %s is the
 # minor version, like 8.5, and the second the directive, the extension or the
 # path that stays out; each says why, as a warning. import_backup has the
 # path of the file that keeps the old php.ini. import_not_edited is the first
@@ -146,7 +147,7 @@ left_out_reserved = "Left out of the layer of PHP %s: %s, which phpv sets itself
 left_out_removed = "Left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove."
 left_out_path = "Left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions."
 left_out_section = "Left out of the layer of PHP %s: %s, in a [PATH] or [HOST] section, which a layer cannot hold."
-left_out_value = "Left out of the layer of PHP %s: %s, whose value has a double quote, a line break, a character that is not UTF-8 or ${, which no layer can hold."
+left_out_value = "Left out of the layer of PHP %s: %s, whose value no layer can hold: it has a double quote, a line break, a character that is not UTF-8 or ${, or it mixes a text with an operator or a constant of PHP."
 left_out_quoted = "Left out of the layer of PHP %s: %s, whose value PHP reads as something else without its quotes, as a layer writes it."
 left_out_name = "Left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -."
 left_out_dll_missing = "Left out of the layer of PHP %s: %s, an extension whose DLL this version does not have."
@@ -162,6 +163,7 @@ rule_nested_table = "it is a nested table, and a directive with a dot goes in qu
 rule_array = "it is an array"
 rule_name = "a name takes only letters, digits, _, . and -"
 rule_extension_value = "an extension is true or false"
+rule_extension_twice = "an extension takes one line, whatever the case of its name"
 rule_setting_value = "a setting is a string, a number or a boolean"
 rule_extension_dir = "phpv sets extension_dir itself"
 rule_extension_directive = "extension and zend_extension are not settings: turn an extension on in the extensions table"
