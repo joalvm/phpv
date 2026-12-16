@@ -3,8 +3,11 @@ package phpini
 import (
 	"bytes"
 	"errors"
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -281,4 +284,87 @@ func TestReadLayer_FolderIsAnErrorNotALayerError(t *testing.T) {
 	if _, ok := errors.AsType[*LayerError](err); ok {
 		t.Errorf("ReadLayer(%q) error = %v, want a read error, not a *LayerError", path, err)
 	}
+}
+
+// seedTexts returns the text of each file that matches pattern, for a fuzz
+// test to seed its corpus with.
+func seedTexts(f *testing.F, pattern string) []string {
+	f.Helper()
+
+	paths, err := filepath.Glob(pattern)
+	if err != nil || len(paths) == 0 {
+		f.Fatalf("find the seeds %s: %v, want some files", pattern, err)
+	}
+
+	texts := make([]string, 0, len(paths))
+
+	for _, path := range paths {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			f.Fatalf("read the seed %s: %v", path, err)
+		}
+
+		texts = append(texts, string(text))
+	}
+
+	return texts
+}
+
+// serializeLayer returns the text of layer as phpv writes it: through its editor,
+// one key at a time, from an empty file.
+func serializeLayer(path string, layer Layer) ([]byte, error) {
+	var (
+		written []byte
+		err     error
+	)
+
+	for _, name := range slices.Sorted(maps.Keys(layer.Extensions)) {
+		if written, err = setExtension(path, written, name, layer.Extensions[name]); err != nil {
+			return nil, fmt.Errorf("setExtension(%q): %w", name, err)
+		}
+	}
+
+	for _, directive := range slices.Sorted(maps.Keys(layer.Settings)) {
+		if written, err = setSetting(path, written, directive, layer.Settings[directive]); err != nil {
+			return nil, fmt.Errorf("setSetting(%q): %w", directive, err)
+		}
+	}
+
+	return written, nil
+}
+
+func FuzzParseLayer(f *testing.F) {
+	f.Add(threeLayersExample)
+	f.Add(firstGlobalLayerExample)
+	f.Add("\ufeff" + threeLayersExample)
+	f.Add("[settings]\nmemory_limit = 512\nprecision = 1.5\ndisplay_errors = true\n")
+	f.Add("[settings]\n\"error_log\" = \"C:\\\\php\\\\err.log\"\n")
+	f.Add("[extensions]\ngd = true\n[extensions.gd]\n")
+
+	for _, text := range seedTexts(f, filepath.Join("testdata", "edit", "*.toml")) {
+		f.Add(text)
+	}
+
+	f.Fuzz(func(t *testing.T, text string) {
+		const path = "layer.toml"
+
+		layer, err := parseLayer(path, []byte(text))
+		if err != nil {
+			return
+		}
+
+		written, err := serializeLayer(path, layer)
+		if err != nil {
+			t.Fatalf("write the accepted layer %q: %v", text, err)
+		}
+
+		again, err := parseLayer(path, written)
+		if err != nil {
+			t.Fatalf("parseLayer() of the written layer %q error = %v", written, err)
+		}
+
+		if !maps.Equal(again.Extensions, layer.Extensions) || !maps.Equal(again.Settings, layer.Settings) {
+			t.Errorf("the layer %q written as %q reads back as %+v, want %+v", text, written, again, layer)
+		}
+	})
 }

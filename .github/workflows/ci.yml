@@ -239,9 +239,51 @@ jobs:
             fi
           done
 
+  # Each parser of text that phpv did not write runs for 20 seconds on
+  # generated inputs, after the seeds that every test run checks. -fuzz takes
+  # one target of one package, so each target is one command, and they all
+  # run: one failure does not hide another. A target that fails prints the
+  # input that broke it in this log, as go test writes it: the fix saves it
+  # in testdata/fuzz/<target>/. The Go cache of this job has a key of its
+  # own, go.mod alone, so that no other Linux job shares it.
+  fuzz:
+    name: fuzz
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.mod
+      - name: Fuzz each parser
+        run: |
+          status=0
+          for target in \
+            phpbuild:FuzzParse \
+            phpbuild:FuzzParseReleasesJSON \
+            phpbuild:FuzzSPDXSum \
+            phpini:FuzzParseLayer \
+            phpini:FuzzSetSetting \
+            phpini:FuzzReadIni \
+            composer:FuzzProjectExtensions \
+            selfupdate:FuzzFindZip; do
+            package="${target%%:*}"
+            name="${target##*:}"
+            echo "::group::fuzz $name"
+            if ! go test -run '^$' -fuzz "^${name}\$" -fuzztime 20s "./internal/${package}"; then
+              echo "::error::$name failed"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"
+
   ci:
     if: always()
-    needs: [lint, test-windows, test-portable, release-check]
+    needs: [lint, test-windows, test-portable, release-check, fuzz]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed

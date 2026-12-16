@@ -170,7 +170,7 @@ matches internal/app /func TestExt.*PlantedIn.*CurrentFolder|func Test.*PlantedA
 contains internal/app/e2e_real_setup_test.go "old_files"
 ```
 
-### [ ] Task 5: the parsers of outside text have fuzz tests, and CI runs them
+### [x] Task 5: the parsers of outside text have fuzz tests, and CI runs them
 
 **Goal:** each parser of text that phpv did not write ends, with a result or an error, for any input.
 
