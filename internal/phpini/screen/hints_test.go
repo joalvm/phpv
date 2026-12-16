@@ -7,11 +7,13 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // hintCase is an error that ApplyChanges can return, the key of the hint
@@ -75,6 +77,24 @@ func hintCases() []hintCase {
 			&phpini.PHPError{Version: "8.5", Err: errors.New("no")},
 			[]string{"PHP 8.5 did not run to read its modules and settings", "install the version again, then press ctrl+s again"},
 			[]string{"o instala la versión otra vez, y pulsa ctrl+s otra vez"},
+		},
+		{
+			"hint_php_timeout",
+			&phpini.PHPError{Version: "8.5", Err: &phpexec.TimeoutError{Exe: "php.exe", Wait: 30 * time.Second}},
+			[]string{"php.exe did not end within 30 seconds", "Turn off what holds PHP", "then press ctrl+s again"},
+			[]string{"php.exe no terminó en 30 segundos", "Desactiva lo que retiene PHP", "y pulsa ctrl+s otra vez"},
+		},
+		{
+			"hint_read_only",
+			&home.ReadOnlyError{Path: `C:\phpv\config\8.5.toml`},
+			[]string{`8.5.toml is read-only`, "Clear the read-only attribute of that file, then press ctrl+s again"},
+			[]string{"Quita el atributo de solo lectura de ese archivo y pulsa ctrl+s otra vez"},
+		},
+		{
+			"hint_write_failed",
+			&platform.WriteError{Path: `C:\phpv\config\8.5.toml`, Err: errors.New("no space")},
+			[]string{`could not write C:\phpv\config\8.5.toml`, "Check that the disk has free space", "then press ctrl+s again"},
+			[]string{`no se pudo escribir C:\phpv\config\8.5.toml`, "y pulsa ctrl+s otra vez"},
 		},
 		{
 			"hint_retry",

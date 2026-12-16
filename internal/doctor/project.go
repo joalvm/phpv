@@ -19,7 +19,8 @@ import (
 // reads the names as Composer does. An extension that a php.ini turns on and
 // PHP fails to load comes with the line of PHP that says why. A missing
 // extension whose php_<name>.dll is in the ext folder of the active version
-// is one that phpv ext sync turns on, and every other needs PECL. It is
+// is one that phpv ext sync turns on, unless the layer of that version turns
+// it off, which phpv ext sync never changes, and every other needs PECL. It is
 // skipped when the folder has neither composer.json nor composer.lock, and
 // when no version is active. A PHP that does not start is a problem of its
 // own.
@@ -82,7 +83,41 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 		return failed(id, err)
 	}
 
+	off, err := s.offInVersion(minor, turnOn)
+	if err != nil {
+		return failed(id, err)
+	}
+
+	if len(off) > 0 {
+		return problem(id, say("project_extensions_off", minor, strings.Join(off, ", ")),
+			say("project_extensions_off_hint", strings.Join(off, " "), minor), off)
+	}
+
 	return judgeExtensions(id, minor, turnOn, needPECL)
+}
+
+// offInVersion returns the extensions of names that the layer of the version
+// minor turns off.
+func (s *Service) offInVersion(minor string, names []string) ([]string, error) {
+	path, err := s.home.LayerPath(minor)
+	if err != nil {
+		return nil, err
+	}
+
+	layer, err := phpini.ReadLayer(path)
+	if err != nil {
+		return nil, err
+	}
+
+	var off []string
+
+	for _, name := range names {
+		if on, says := layer.Extensions[name]; says && !on {
+			off = append(off, name)
+		}
+	}
+
+	return off, nil
 }
 
 // notLoading returns the extensions of required that a line of problems

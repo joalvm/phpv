@@ -349,28 +349,6 @@ func TestStartingText_ReadsTheFileOrExplainsWhyItCannot(t *testing.T) {
 	}
 }
 
-func TestWithTempFolder_RemovesTheFolderAndKeepsTheErrorOfItsWork(t *testing.T) {
-	t.Parallel()
-
-	var folder string
-
-	failure := errors.New("work failed")
-
-	got, err := withTempFolder(func(dir string) (int, error) {
-		folder = dir
-
-		return 7, failure
-	})
-
-	if got != 7 || !errors.Is(err, failure) {
-		t.Errorf("withTempFolder() = %d, %v, want 7 and the error of the work", got, err)
-	}
-
-	if _, err := os.Stat(folder); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the temporary folder after withTempFolder: %v, want it removed", err)
-	}
-}
-
 // missingEditor returns an Editor whose program does not exist.
 func missingEditor() Editor {
 	return platform.Editor{Command: "phpv-no-such-editor"}
@@ -387,10 +365,10 @@ func TestWithTempFolder_StopsWhenTheSystemHasNoTemporaryFolder(t *testing.T) {
 
 	ran := false
 
-	_, err := withTempFolder(func(string) (int, error) {
+	_, err := withTempFolder(func(string) (EditResult, error) {
 		ran = true
 
-		return 0, nil
+		return EditResult{}, nil
 	})
 
 	if err == nil || ran {

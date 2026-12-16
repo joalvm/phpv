@@ -14,6 +14,11 @@ type iniFile struct {
 	// sections that PHP applies only to a path or a host. A value is the
 	// text that PHP gets: without the quotes it was written in.
 	directives map[string]string
+	// unfit says why no layer can hold the value of a directive as the file
+	// writes it, for the directives where the quotes are why: LeftOutValue
+	// for a value of several lines or parts, and LeftOutQuoted for a text
+	// that changesUnquoted tells.
+	unfit map[string]LeftOutReason
 	// extensions holds the name of each extension that an extension= or
 	// zend_extension= line loads by name: gd for gd, php_gd.dll and
 	// gd.dll, in lowercase.
@@ -66,7 +71,21 @@ const (
 type iniLine struct {
 	kind  lineKind
 	name  string
-	value string
+	value iniText
+}
+
+// iniText is the value of an entry.
+type iniText struct {
+	// text is what PHP gets. A value in parts, which this line does not end
+	// or which goes on after its closing quote, where PHP joins them, is the
+	// text as written, with its quotes.
+	text string
+	// quoted reports whether text was written in quotes, and parts whether
+	// it is one of several parts.
+	quoted, parts bool
+	// open is the quote that this line leaves open, so that the value goes
+	// on in the next lines, or 0.
+	open byte
 }
 
 // readIni reads text, the content of a php.ini, as PHP reads it. A byte
@@ -74,13 +93,25 @@ type iniLine struct {
 // last value of a directive wins. A directive in a section that PHP
 // applies only to a path or a host, which PHP's CLI never reads, is
 // conditional, and goes apart. Every other section header is skipped, as
-// PHP skips it, and its entries are directives like the rest.
+// PHP skips it, and its entries are directives like the rest. The lines that
+// a value in quotes goes on in are part of it, and no entries of their own.
 func readIni(text []byte) iniFile {
-	file := iniFile{directives: map[string]string{}, extensions: map[string]bool{}}
+	file := iniFile{directives: map[string]string{}, unfit: map[string]LeftOutReason{}, extensions: map[string]bool{}}
 	section := ""
 
+	var open byte
+
 	for raw := range bytes.Lines(bytes.TrimPrefix(text, []byte(byteOrderMark))) {
+		if open != 0 {
+			if _, _, closed := unquote(string(raw), open); closed {
+				open = 0
+			}
+
+			continue
+		}
+
 		line := readIniLine(string(raw))
+		open = line.value.open
 
 		switch line.kind {
 		case lineSkipped:
@@ -117,25 +148,30 @@ func (f *iniFile) add(section string, line iniLine) {
 	if section != "" {
 		name := line.name
 		if loads {
-			name = strings.ToLower(name) + "=" + line.value
+			name = strings.ToLower(name) + "=" + line.value.text
 		}
 
-		f.conditional = append(f.conditional, conditionalEntry{section: section, name: name, value: line.value})
+		f.conditional = append(f.conditional, conditionalEntry{section: section, name: name, value: line.value.text})
 
 		return
 	}
 
 	if !loads {
-		f.directives[line.name] = line.value
+		f.directives[line.name] = line.value.text
+		delete(f.unfit, line.name)
+
+		if reason := line.value.unfit(); reason != "" {
+			f.unfit[line.name] = reason
+		}
 
 		return
 	}
 
-	f.addExtension(line.value)
+	f.addExtension(line.value.text)
 }
 
-// addExtension notes the extension that an extension line loads: by name,
-// or, when its value has a \, a / or a :, by path.
+// addExtension notes the extension that an extension line loads: by name, as
+// ExtensionOf reads it, or, when its value has a \, a / or a :, by path.
 func (f *iniFile) addExtension(value string) {
 	if strings.ContainsAny(value, `\/:`) {
 		if !slices.Contains(f.paths, value) {
@@ -145,8 +181,7 @@ func (f *iniFile) addExtension(value string) {
 		return
 	}
 
-	name := strings.TrimSuffix(strings.TrimPrefix(strings.ToLower(value), "php_"), ".dll")
-	if name != "" {
+	if name := ExtensionOf(value); name != "" {
 		f.extensions[name] = true
 	}
 }
@@ -181,36 +216,51 @@ func readIniLine(raw string) iniLine {
 // the reverse of iniString. A value in single quotes loses its quotes and
 // keeps everything else. A bare value stays as written, up to a ; that
 // starts a comment, without the spaces around it.
-func readIniValue(rest string) string {
+func readIniValue(rest string) iniText {
 	rest = strings.TrimLeft(rest, " \t")
 
-	switch {
-	case rest == "":
-		return ""
-	case rest[0] == '"':
-		return unquoteDouble(rest[1:])
-	case rest[0] == '\'':
-		inside, _, _ := strings.Cut(rest[1:], "'")
+	if rest == "" || rest[0] != '"' && rest[0] != '\'' {
+		bare, _, _ := strings.Cut(rest, ";")
 
-		return inside
+		return iniText{text: strings.TrimRight(bare, " \t")}
 	}
 
-	bare, _, _ := strings.Cut(rest, ";")
+	inside, after, closed := unquote(rest[1:], rest[0])
+	if !closed {
+		return iniText{text: rest, quoted: true, parts: true, open: rest[0]}
+	}
 
-	return strings.TrimRight(bare, " \t")
+	if after = strings.TrimLeft(after, " \t"); after != "" && after[0] != ';' {
+		return iniText{text: rest, quoted: true, parts: true}
+	}
+
+	return iniText{text: inside, quoted: true}
 }
 
-// unquoteDouble returns what a double-quoted value holds, given the text
-// after its opening quote: up to the closing quote, or the end of the line
-// for a value that never closes.
-func unquoteDouble(text string) string {
+// unfit returns why the quotes of v keep it out of a layer, or "".
+func (v iniText) unfit() LeftOutReason {
+	switch {
+	case v.parts:
+		return LeftOutValue
+	case v.quoted && changesUnquoted(v.text):
+		return LeftOutQuoted
+	}
+
+	return ""
+}
+
+// unquote reads a value in quotes from the text that comes after its opening
+// quote: what the quotes hold, as PHP reads it, and what comes after the
+// closing one. closed is false for a text that ends before its closing
+// quote. PHP reads a \ as an escape in double quotes alone.
+func unquote(text string, quote byte) (inside, after string, closed bool) {
 	var b strings.Builder
 
 	for i := 0; i < len(text); i++ {
 		switch {
-		case text[i] == '"':
-			return b.String()
-		case text[i] == '\\' && i+1 < len(text) && strings.IndexByte(`"\$`, text[i+1]) >= 0:
+		case text[i] == quote:
+			return b.String(), text[i+1:], true
+		case quote == '"' && text[i] == '\\' && i+1 < len(text) && strings.IndexByte(`"\$`, text[i+1]) >= 0:
 			i++
 
 			b.WriteByte(text[i])
@@ -219,5 +269,5 @@ func unquoteDouble(text string) string {
 		}
 	}
 
-	return b.String()
+	return b.String(), "", false
 }

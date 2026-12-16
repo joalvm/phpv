@@ -16,14 +16,27 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
-// lockedRow is the row of the error table of app for a phpv folder that
-// another phpv holds, which the screen tests have no other way to get.
-func lockedRow() console.Row {
-	return console.Typed(func(e *home.LockedError) console.UserError {
-		return console.UserError{Code: "locked", MessageKey: "versions.locked", MessageArgs: []any{e.Path}, HintKey: "versions.locked_hint"}
-	})
+// errorTable is the error table that the screen gets from app, which the tests
+// have no other way to get: the rows of app that an apply can reach, the one of
+// versions for a phpv folder that another phpv holds, and those of phpini.
+func errorTable() console.Table {
+	row := func(code, key string, args ...any) console.UserError {
+		return console.UserError{Code: code, MessageKey: key, MessageArgs: args, HintKey: key + "_hint"}
+	}
+
+	return append(console.Table{
+		console.Typed(func(e *phpexec.TimeoutError) console.UserError {
+			return row("php_timeout", "app.php_timeout", e.Exe, e.Wait.Seconds())
+		}),
+		console.Typed(func(e *home.ReadOnlyError) console.UserError {
+			return row("file_read_only", "app.file_read_only", e.Path)
+		}),
+		console.Typed(func(e *platform.WriteError) console.UserError { return row("write_failed", "app.write_failed", e.Path) }),
+		console.Typed(func(e *home.LockedError) console.UserError { return row("locked", "versions.locked", e.Path) }),
+	}, phpini.ErrorTable()...)
 }
 
 // afterResult returns the model of a screen in lang, with one pending
@@ -31,7 +44,7 @@ func lockedRow() console.Row {
 func afterResult(t *testing.T, lang i18n.Lang, msg applyMsg) model {
 	t.Helper()
 
-	opts := Options{Translator: translator(t, lang), Errors: append(phpini.ErrorTable(), lockedRow())}
+	opts := Options{Translator: translator(t, lang), Errors: errorTable()}
 	m := screenOf(t, opts, twoVersions(), 80, 14)
 	key, change := gdOnGlobally()
 	m.pending[key] = change
@@ -329,7 +342,7 @@ func TestApply_AnotherPhpvHoldingTheLockStopsTheChange(t *testing.T) {
 	t.Cleanup(func() { _ = holder.Release() })
 
 	m.opts.Service = phpini.New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait}))
-	m.opts.Errors = append(phpini.ErrorTable(), lockedRow())
+	m.opts.Errors = errorTable()
 
 	key, change := gdOnGlobally()
 	m.pending[key] = change

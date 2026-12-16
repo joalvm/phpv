@@ -316,6 +316,13 @@ func TestCommandIniEdit_ABrokenCopyIsALayerInvalidError(t *testing.T) {
 		t.Errorf("phpv ini edit with a broken copy = exit %d, stderr %q, want exit 1 naming memory_limit", got.code, got.stderr)
 	}
 
+	kept := fake.Opened(t, 1)
+	if want := ". What you wrote is in " + kept + ".\n"; !strings.HasSuffix(got.stderr, want) {
+		t.Errorf("phpv ini edit with a broken copy = stderr %q, want it to end in %q", got.stderr, want)
+	}
+
+	assertKept(t, kept, brokenCopy)
+
 	if string(readFile(t, h.GlobalLayerPath())) != handLayer {
 		t.Errorf("global layer = %q, want it as it was", readFile(t, h.GlobalLayerPath()))
 	}
@@ -333,7 +340,8 @@ func TestCommandIniEdit_ACopyThatTurnsOnAMissingDLLIsAnErrorThatPrintsNoResult(t
 	got := runCommand(t, "en", s.WithEditor(waitingEditor(fake)), "ini", "edit", "--php", "8.5")
 
 	wantError := "phpv: PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on. " +
-		"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer.\n"
+		"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer. " +
+		"What you wrote is in " + fake.Opened(t, 1) + ".\n"
 	if got.code != 1 || got.stdout != "" || got.stderr != wantError {
 		t.Errorf("phpv ini edit --php 8.5 = exit %d, stdout %q, stderr %q, want exit 1, no result and stderr %q", got.code, got.stdout, got.stderr, wantError)
 	}

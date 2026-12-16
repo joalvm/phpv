@@ -53,6 +53,9 @@ type migratedVersion struct {
 	// diff is what its php.ini says beyond the layers, with the entries
 	// that go to the global layer taken out of imported.
 	diff iniDiff
+	// backup is the file that keeps its php.ini, once writeBackups wrote
+	// it.
+	backup string
 }
 
 // Migrate moves the php.ini files of a PowerShell phpv installation into
@@ -67,7 +70,8 @@ type migratedVersion struct {
 // that have no phpv-hash line.
 //
 // PHP must start cleanly with every new php.ini before Migrate writes
-// anything: one that does not stops it with a *CheckError, and no layer, no
+// anything: one that does not stops it with an *ImportCheckError, or with
+// the *CheckError of a version that it does not import, and no layer, no
 // php.ini and no backup changes. A php.ini that phpv generated and someone
 // edited stops it with an *EditedError that names it, as ApplyChanges does, and a
 // failed rename returns the result with a *RenameError. Without a php.ini
@@ -107,7 +111,7 @@ func (s *Service) migrate(ctx context.Context) (MigrateResult, error) {
 
 	applied, err := s.applyThen(ctx, migrationChanges(versions, global), ApplyOptions{Force: true}, backups)
 	if failedWithoutWriting(err) {
-		return MigrateResult{}, err
+		return MigrateResult{}, importFailure(err, targets...)
 	}
 
 	return migrateResult(versions, global, applied), err
@@ -220,20 +224,24 @@ func migrationChanges(versions []migratedVersion, global []ChangedName) []Change
 	return changes
 }
 
-// writeBackups keeps the php.ini of each of versions as php.ini.phpv-bak.
-// When one backup cannot be written, it removes the ones it wrote, so a
-// migration that stops leaves nothing behind.
+// writeBackups keeps the php.ini of each of versions in a backup beside it,
+// and notes the backup in the version. When one backup cannot be written, it
+// removes the ones it wrote, so a migration that stops leaves nothing
+// behind.
 func writeBackups(h home.Home, versions []migratedVersion) error {
 	var written []string
 
-	for _, v := range versions {
-		path := backupPath(v.target.build)
-
-		if err := h.WriteFile(path, v.target.text); err != nil {
+	for i, v := range versions {
+		kept, err := keepIni(h, v.target.build, v.target.text)
+		if err != nil {
 			return errors.Join(err, removeFiles(written))
 		}
 
-		written = append(written, path)
+		if kept.created {
+			written = append(written, kept.path)
+		}
+
+		versions[i].backup = kept.path
 	}
 
 	return nil
@@ -262,7 +270,7 @@ func migrateResult(versions []migratedVersion, global []ChangedName, applied App
 			Version:  minor,
 			Imported: v.diff.imported,
 			LeftOut:  v.diff.leftOut,
-			Backup:   new(backupPath(v.target.build)),
+			Backup:   new(v.backup),
 			Written:  writtenIn(applied, minor),
 		})
 	}

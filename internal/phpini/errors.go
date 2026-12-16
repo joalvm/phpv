@@ -148,6 +148,27 @@ func (e *CheckError) Unwrap() error {
 	return e.Err
 }
 
+// ImportCheckError reports a php.ini to import whose new version fails the
+// startup check. What PHP complains about comes from that php.ini most
+// times, where PHP starts with the same warning, so that file is the one to
+// fix.
+type ImportCheckError struct {
+	// Path is the php.ini to import.
+	Path string
+	// Check is the failed check.
+	Check *CheckError
+}
+
+// Error names the php.ini and the failed check.
+func (e *ImportCheckError) Error() string {
+	return "import " + e.Path + ": " + e.Check.Error()
+}
+
+// Unwrap returns the failed check.
+func (e *ImportCheckError) Unwrap() error {
+	return e.Check
+}
+
 // RenameError names the versions that kept their old php.ini because the
 // new one could not take its place, as when a program holds the file open.
 // The layer already holds the change, so running it again finishes the

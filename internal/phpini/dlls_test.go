@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -179,6 +180,18 @@ func TestHasExtensionDLL_HasNoneInAFolderThatDoesNotExist(t *testing.T) {
 	}
 }
 
+func TestHasExtensionDLL_FailsOnAFolderThatCannotBeListed(t *testing.T) {
+	t.Parallel()
+
+	// No system lists a folder whose name has a NUL, and the error is not that
+	// the folder does not exist.
+	dir := filepath.Join(t.TempDir(), "ext\x00")
+
+	if got, err := HasExtensionDLL(dir, "gd"); err == nil || !strings.Contains(err.Error(), "list the extensions in ") {
+		t.Errorf("HasExtensionDLL(%q, %q) = %v, %v, want the error of the list", dir, "gd", got, err)
+	}
+}
+
 func TestHasExtensionDLL_FailsOnADLLWhoseExportsCannotBeRead(t *testing.T) {
 	t.Parallel()
 
@@ -212,7 +225,9 @@ func TestExtensionOf_NamesTheExtensionOfALibraryInLowercase(t *testing.T) {
 		{library: "pdo_firebird", want: "pdo_firebird"},
 		{library: `C:\php\ext\php_gd.dll`, want: `c:\php\ext\php_gd.dll`},
 		{library: "php_.dll", want: "php_.dll"},
-		{library: "php_gd", want: "php_gd"},
+		{library: "php_gd", want: "gd"},
+		{library: "gd.dll", want: "gd.dll"},
+		{library: "php_", want: "php_"},
 		{library: "", want: ""},
 	}
 

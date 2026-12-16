@@ -33,7 +33,7 @@ func archivedBuild(t *testing.T, doc func(file string) []byte) (*phpbuildtest.Se
 	return server, fake, build
 }
 
-func TestArchivedChecksum_ReadsTheSumOfThePackageNamedLikeTheZip(t *testing.T) {
+func TestChecksum_ReadsTheSumOfThePackageNamedLikeTheZip(t *testing.T) {
 	t.Parallel()
 
 	server, fake, build := archivedBuild(t, func(file string) []byte {
@@ -41,32 +41,32 @@ func TestArchivedChecksum_ReadsTheSumOfThePackageNamedLikeTheZip(t *testing.T) {
 	})
 	want := strings.Repeat("a", 64)
 
-	got, err := ArchivedChecksum(t.Context(), fastClient(), build)
+	got, err := Checksum(t.Context(), fastClient(), build)
 	if err != nil {
-		t.Fatalf("ArchivedChecksum() error = %v", err)
+		t.Fatalf("Checksum() error = %v", err)
 	}
 
 	if got.SHA256 != want {
-		t.Errorf("ArchivedChecksum().SHA256 = %q, want %q, the sum of %s and not of a dependency", got.SHA256, want, fake.File())
+		t.Errorf("Checksum().SHA256 = %q, want %q, the sum of %s and not of a dependency", got.SHA256, want, fake.File())
 	}
 
 	if got.URL != server.URL+fake.Path() {
-		t.Errorf("ArchivedChecksum().URL = %q, want it unchanged", got.URL)
+		t.Errorf("Checksum().URL = %q, want it unchanged", got.URL)
 	}
 }
 
-func TestArchivedChecksum_AMissingDocumentLeavesTheBuildWithoutASum(t *testing.T) {
+func TestChecksum_AMissingDocumentLeavesTheBuildWithoutASum(t *testing.T) {
 	t.Parallel()
 
 	_, _, build := archivedBuild(t, nil)
 
-	got, err := ArchivedChecksum(t.Context(), fastClient(), build)
+	got, err := Checksum(t.Context(), fastClient(), build)
 	if err != nil || got != build {
-		t.Errorf("ArchivedChecksum() = %+v, %v; want the build unchanged and no error", got, err)
+		t.Errorf("Checksum() = %+v, %v; want the build unchanged and no error", got, err)
 	}
 }
 
-func TestArchivedChecksum_ADocumentItCannotTrustIsAChecksumSourceError(t *testing.T) {
+func TestChecksum_ADocumentItCannotTrustIsAChecksumSourceError(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -93,17 +93,17 @@ func TestArchivedChecksum_ADocumentItCannotTrustIsAChecksumSourceError(t *testin
 				server.Fail(fake.Path()+".spdx.json", tc.fail)
 			}
 
-			_, err := ArchivedChecksum(t.Context(), fastClient(), build)
+			_, err := Checksum(t.Context(), fastClient(), build)
 
 			sourceErr, ok := errors.AsType[*ChecksumSourceError](err)
 			if want := server.URL + fake.Path() + ".spdx.json"; !ok || sourceErr.URL != want {
-				t.Errorf("ArchivedChecksum() error = %v, want a *ChecksumSourceError of %s", err, want)
+				t.Errorf("Checksum() error = %v, want a *ChecksumSourceError of %s", err, want)
 			}
 		})
 	}
 }
 
-func TestArchivedChecksum_ReadsNothingForABuildThatNeedsNoDocument(t *testing.T) {
+func TestChecksum_ReadsNothingForABuildThatNeedsNoDocument(t *testing.T) {
 	t.Parallel()
 
 	current := build(t, "releases/", "8.5.13", "vs17", sum8513)
@@ -112,10 +112,27 @@ func TestArchivedChecksum_ReadsNothingForABuildThatNeedsNoDocument(t *testing.T)
 	for _, b := range []Build{current, summed} {
 		client := &fixtureClient{}
 
-		got, err := ArchivedChecksum(t.Context(), client, b)
+		got, err := Checksum(t.Context(), client, b)
 		if err != nil || got != b || len(client.asked) != 0 {
-			t.Errorf("ArchivedChecksum(%s) = %+v, %v, asked for %q; want it unchanged and nothing asked", b.File, got, err, client.asked)
+			t.Errorf("Checksum(%s) = %+v, %v, asked for %q; want it unchanged and nothing asked", b.File, got, err, client.asked)
 		}
+	}
+}
+
+func TestChecksum_RefusesAReleaseWithoutALineInTheSums(t *testing.T) {
+	t.Parallel()
+
+	client := &fixtureClient{}
+
+	got, err := Checksum(t.Context(), client, build(t, "releases/", "8.5.13", "vs17", ""))
+
+	sourceErr, ok := errors.AsType[*ChecksumSourceError](err)
+	if want := testBase + "releases/sha256sum.txt"; !ok || sourceErr.URL != want {
+		t.Errorf("Checksum() = %+v, %v; want a *ChecksumSourceError of %s", got, err, want)
+	}
+
+	if len(client.asked) != 0 {
+		t.Errorf("Checksum() asked for %q, want nothing: a release has no SPDX document to fall back to", client.asked)
 	}
 }
 

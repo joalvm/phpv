@@ -40,8 +40,10 @@ type mountPointHeader struct {
 // SetJunction points the junction link at target, the absolute path of an
 // existing folder. A missing link is created. An existing junction gets
 // its target rewritten in place, in one step, so link never goes missing
-// while it switches. When link is a real folder, a file or a symbolic
-// link, SetJunction returns a *NotJunctionError and touches nothing.
+// while it switches. An empty folder becomes the junction: it holds nothing
+// to lose, and a phpv that ended while it created current leaves one. When
+// link is a folder that holds something, a file or a symbolic link,
+// SetJunction returns a *NotJunctionError and touches nothing.
 func SetJunction(link, target string) error {
 	if err := checkJunctionTarget(target); err != nil {
 		return fmt.Errorf("set the junction %s: %w", link, err)
@@ -87,9 +89,11 @@ func readJunction(link string) (target string, err error) {
 	return readMountPoint(handle, link)
 }
 
-// rewriteJunction gives the junction link new reparse data. It checks
-// that link is a junction through the handle it writes with, so nothing
-// can take the junction's place in between.
+// rewriteJunction gives link, a junction or an empty folder, new reparse
+// data. It checks what link is through the handle it writes with, so
+// nothing can take its place in between. Windows itself refuses the data
+// for anything else: a folder that holds something, a file, and a reparse
+// point of another kind.
 func rewriteJunction(link string, data []byte) (err error) {
 	handle, err := openReparsePoint(link, windows.GENERIC_WRITE)
 	if err != nil {
@@ -98,11 +102,20 @@ func rewriteJunction(link string, data []byte) (err error) {
 
 	defer func() { err = errors.Join(err, windows.CloseHandle(handle)) }()
 
-	if _, err := readMountPoint(handle, link); err != nil {
+	_, err = readMountPoint(handle, link)
+
+	notJunction, isNotJunction := errors.AsType[*NotJunctionError](err)
+	if err != nil && !isNotJunction {
 		return err
 	}
 
-	return setReparseData(handle, data)
+	if err := setReparseData(handle, data); err != nil && !isNotJunction {
+		return err
+	} else if err != nil {
+		return notJunction
+	}
+
+	return nil
 }
 
 // createJunction creates link as an empty folder and turns it into a

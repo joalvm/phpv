@@ -89,6 +89,9 @@ hint_layer_invalid = "Arregla el archivo de la capa, o muévelo a otra parte, y 
 hint_missing_dll = "Pulsa space en %s, en la columna de PHP %s, hasta que su celda muestre %s con un *, que la deja fuera de esa capa, y pulsa ctrl+s otra vez"
 hint_not_installed = "Pulsa esc para descartar los cambios y ctrl+s para leer otra vez las versiones instaladas"
 hint_php_failed = "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión otra vez, y pulsa ctrl+s otra vez"
+hint_php_timeout = "Desactiva lo que retiene PHP, como un depurador que se inicia con cada solicitud, y pulsa ctrl+s otra vez"
+hint_read_only = "Quita el atributo de solo lectura de ese archivo y pulsa ctrl+s otra vez"
+hint_write_failed = "Revisa que el disco tenga espacio libre, que puedas escribir en esa carpeta y que ningún otro programa use ese archivo, y pulsa ctrl+s otra vez"
 hint_retry = "Pulsa ctrl+s para intentarlo otra vez y, si falla de nuevo, informa de lo que dice la cadena de errores como una incidencia de phpv en GitHub"
 # %s es la cadena de errores que imprime --verbose, que está en inglés.
 error_chain = "Cadena de errores: %s"

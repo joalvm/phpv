@@ -151,39 +151,3 @@ func TestEnvironValue(t *testing.T) {
 		})
 	}
 }
-
-func TestSameFile(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	first := writeFiles(t, dir, "first.ini")[0]
-	other := writeFiles(t, dir, "other.ini")[0]
-	linked := filepath.Join(dir, "linked.ini")
-
-	if err := os.Link(first, linked); err != nil {
-		t.Fatal(err)
-	}
-
-	missing := filepath.Join(dir, "missing.ini")
-
-	tests := []struct {
-		name string
-		a, b string
-		want bool
-	}{
-		{name: "one_file_by_two_names", a: first, b: linked, want: true},
-		{name: "two_files", a: first, b: other, want: false},
-		{name: "a_missing_file", a: first, b: missing, want: false},
-		{name: "two_missing_files", a: missing, b: missing, want: false},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			if got := sameFile(tc.a, tc.b); got != tc.want {
-				t.Errorf("sameFile(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
-			}
-		})
-	}
-}

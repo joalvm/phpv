@@ -6,14 +6,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 
 	"github.com/joalvm/phpv/internal/home"
 )
-
-// backupName is the file beside a php.ini that keeps the php.ini that an
-// import replaced.
-const backupName = "php.ini.phpv-bak"
 
 // ImportRequest asks to move the hand edits of php.ini into layers.
 type ImportRequest struct {
@@ -76,6 +71,9 @@ type importItem struct {
 	// layer.
 	layer  editedLayer
 	writes bool
+	// backup is the file that keeps the old php.ini, once writeImports
+	// wrote it.
+	backup string
 }
 
 // Import moves the hand edits of a php.ini into the layer of its version,
@@ -97,7 +95,7 @@ type importItem struct {
 // Under the lock of the phpv folder, a layer or a php.ini that Import would
 // replace and that is read-only stops it with a *home.ReadOnlyError, and
 // PHP must start cleanly with every new php.ini: one that does not stops it
-// with a *CheckError. Both come before Import writes anything, so no
+// with an *ImportCheckError. Both come before Import writes anything, so no
 // version changes, no backup included. Then it backs up each old php.ini,
 // writes the layers, and renames the new php.ini files over the old ones; a
 // failed rename returns the result with a *RenameError, as ApplyChanges
@@ -318,7 +316,7 @@ func (s *Service) stageImports(ctx context.Context, items []importItem, global L
 
 		next, err := s.stageVersion(ctx, item.target.build, global, editedLayers{item.layer})
 		if err != nil {
-			return nil, errors.Join(err, removeStaged(staged))
+			return nil, errors.Join(importFailure(err, item.target), removeStaged(staged))
 		}
 
 		staged = append(staged, next)
@@ -327,14 +325,35 @@ func (s *Service) stageImports(ctx context.Context, items []importItem, global L
 	return staged, nil
 }
 
-// writeImports backs up the old php.ini of each item that writes, then
-// writes the layers.
+// importFailure returns err, a failure of a change that imports the php.ini
+// of targets, as the *ImportCheckError of the first version whose startup
+// check failed, when that version is one of them.
+func importFailure(err error, targets ...importTarget) error {
+	check, ok := errors.AsType[*CheckError](err)
+	if !ok {
+		return err
+	}
+
+	for _, target := range targets {
+		if target.build.minor == check.Version {
+			return &ImportCheckError{Path: target.build.iniPath(), Check: check}
+		}
+	}
+
+	return err
+}
+
+// writeImports backs up the old php.ini of each item that writes, and notes
+// the backup in the item, then writes the layers.
 func writeImports(h home.Home, items []importItem) error {
-	for _, item := range items {
+	for i, item := range items {
 		if item.writes {
-			if err := h.WriteFile(backupPath(item.target.build), item.target.text); err != nil {
+			kept, err := keepIni(h, item.target.build, item.target.text)
+			if err != nil {
 				return err
 			}
+
+			items[i].backup = kept.path
 		}
 	}
 
@@ -347,11 +366,6 @@ func writeImports(h home.Home, items []importItem) error {
 	}
 
 	return nil
-}
-
-// backupPath returns the file that keeps the old php.ini of b.
-func backupPath(b build) string {
-	return filepath.Join(b.dir, backupName)
 }
 
 // importResult tells what Import did in each of items, once commit gave
@@ -367,7 +381,7 @@ func importResult(items []importItem, applied ApplyResult) ImportResult {
 		}
 
 		if item.writes {
-			version.Backup = new(backupPath(item.target.build))
+			version.Backup = new(item.backup)
 			version.Written = writtenIn(applied, version.Version)
 		}
 

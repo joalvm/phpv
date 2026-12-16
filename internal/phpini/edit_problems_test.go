@@ -1,7 +1,11 @@
 package phpini
 
 import (
+	"context"
 	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -29,12 +33,26 @@ const (
 func editFails(t *testing.T, s *Service, editor Editor, req EditRequest) error {
 	t.Helper()
 
+	_, err := editKeeps(t, s, editor, req)
+
+	return err
+}
+
+// editKeeps runs Edit and returns the path of the copy that it kept and its
+// error, which the test expects. It removes that copy when the test ends.
+func editKeeps(t *testing.T, s *Service, editor Editor, req EditRequest) (string, error) {
+	t.Helper()
+
 	result, err := s.WithEditor(editor).Edit(t.Context(), req)
 	if err == nil {
 		t.Fatalf("Edit(%+v) = %+v, want an error", req, result)
 	}
 
-	return err
+	if result.Kept != "" {
+		t.Cleanup(func() { _ = os.RemoveAll(filepath.Dir(result.Kept)) })
+	}
+
+	return result.Kept, err
 }
 
 // assertShownBrokenCopy fails the test unless user was shown one problem:
@@ -161,24 +179,124 @@ func TestEdit_APHPThatDoesNotStartAnsweredNoStopsAndWritesNothing(t *testing.T) 
 	assertNothingWritten(t, h, before)
 }
 
-func TestEdit_AnotherLayerThatBreaksTheFormatStopsWithoutAskingToOpenAgain(t *testing.T) {
+func TestEdit_AnotherLayerThatCannotBeReadStopsBeforeTheEditorOpens(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		version string
+		broken  string
+	}{
+		{name: "the_global_one_for_a_version", version: "8.4", broken: "global.toml"},
+		{name: "the_one_of_a_version_for_the_global_one", version: "", broken: "8.5.toml"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h, s := newTestService(t)
+			brokenLayer(tc.broken)(t, h)
+
+			user := asksAgain(true)
+			fake := platformtest.NewFakeEditor(t, fixedCopy)
+
+			err := editFails(t, s, waitingEditor(fake), EditRequest{Version: tc.version, Dialogue: user})
+
+			want := filepath.Join(filepath.Dir(h.GlobalLayerPath()), tc.broken)
+			if layerErr, ok := errors.AsType[*LayerError](err); !ok || layerErr.Path != want {
+				t.Errorf("Edit(%q) error = %v, want a *LayerError on %s", tc.version, err, want)
+			}
+
+			if fake.Runs() != 0 || len(user.problems) != 0 {
+				t.Errorf("Edit(%q) opened the editor %d times and showed %d problems, want neither: no copy could be applied", tc.version, fake.Runs(), len(user.problems))
+			}
+		})
+	}
+}
+
+func TestEdit_KeepsWhatTheUserWroteWhenAnErrorStopsIt(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
-	brokenLayer("global.toml")(t, h)
+	withGeneratedLayers(t, h, s, handLayer)
 
-	user := asksAgain(true)
-	fake := platformtest.NewFakeEditor(t, fixedCopy)
+	// Someone edits a php.ini by hand while the copy is open, after the
+	// checks that come before the editor.
+	editor := editorFunc(func(path string) error {
+		_ = editByHand(t, h, map[string]func([]byte) []byte{
+			"8.5": func(text []byte) []byte { return append(text, "memory_limit = 1G\n"...) },
+		})
 
-	err := editFails(t, s, waitingEditor(fake), EditRequest{Version: "8.4", Dialogue: user})
+		return os.WriteFile(path, []byte(fixedCopy), 0o600)
+	})
 
-	layerErr, ok := errors.AsType[*LayerError](err)
-	if !ok || layerErr.Path != h.GlobalLayerPath() {
-		t.Errorf("Edit(8.4) error = %v, want a *LayerError on the global layer", err)
+	kept, err := editKeeps(t, s, editor, EditRequest{Dialogue: noUser()})
+	if _, ok := errors.AsType[*EditedError](err); !ok {
+		t.Fatalf("Edit() error = %v, want an *EditedError", err)
 	}
 
-	if len(user.problems) != 0 || fake.Runs() != 1 {
-		t.Errorf("Edit(8.4) showed %d problems in %d runs, want none in 1: the copy is not at fault", len(user.problems), fake.Runs())
+	assertKept(t, kept, fixedCopy)
+
+	if got := string(readFile(t, h.GlobalLayerPath())); got == fixedCopy {
+		t.Errorf("the global layer holds the copy, want it as it was")
+	}
+}
+
+func TestEdit_KeepsABrokenCopyThatTheUserDoesNotOpenAgain(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	withGeneratedLayers(t, h, s, handLayer)
+
+	kept, _ := editKeeps(t, s, waitingEditor(platformtest.NewFakeEditor(t, brokenCopy)), EditRequest{Dialogue: asksAgain(false)})
+
+	assertKept(t, kept, brokenCopy)
+}
+
+func TestEdit_KeepsNoCopyThatHoldsNothingOfTheUser(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	withGeneratedLayers(t, h, s, handLayer)
+
+	var opened string
+
+	failure := errors.New("the editor broke")
+
+	kept, err := editKeeps(t, s, editorFunc(func(path string) error {
+		opened = path
+
+		return failure
+	}), EditRequest{Dialogue: noUser()})
+
+	if !errors.Is(err, failure) || kept != "" {
+		t.Errorf("Edit() kept %q with the error %v, want no copy and the error of the editor", kept, err)
+	}
+
+	if _, err := os.Stat(filepath.Dir(opened)); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the folder of the copy after Edit: %v, want it removed", err)
+	}
+}
+
+// editorFunc is an Editor that waits, and that does in the test what the
+// user does with the file.
+type editorFunc func(path string) error
+
+func (editorFunc) Waits() bool { return true }
+
+func (f editorFunc) Open(_ context.Context, path string) error { return f(path) }
+
+// assertKept fails the test unless the copy at path holds text.
+func assertKept(t *testing.T, path, text string) {
+	t.Helper()
+
+	if path == "" {
+		t.Fatal("Edit kept no copy, want the one with what the user wrote")
+	}
+
+	if got := string(readFile(t, path)); got != text {
+		t.Errorf("the copy kept in %s holds %q, want %q", path, got, text)
 	}
 }
 

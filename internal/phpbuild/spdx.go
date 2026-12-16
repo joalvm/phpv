@@ -8,12 +8,14 @@ import (
 	"strings"
 )
 
-// ChecksumSourceError reports an SPDX document of an archived build that
-// phpv could not read or trust: a read that failed for another reason
-// than a missing file, a document that is not JSON, or one that gives no
-// SHA-256 for the zip. The zip is never downloaded after it.
+// ChecksumSourceError reports a document of the PHP project that does not
+// give the SHA-256 it should: a sha256sum.txt without a line for a build of
+// releases/, or an SPDX document of an archived build that phpv could not
+// read or trust. That is a read that failed for another reason than a
+// missing file, a document that is not JSON, or one that gives no SHA-256
+// for the zip. The zip is never downloaded after it.
 type ChecksumSourceError struct {
-	// URL is the URL of the SPDX document.
+	// URL is the URL of the document.
 	URL string
 
 	Err error
@@ -47,14 +49,21 @@ type spdxDocument struct {
 	} `json:"packages"`
 }
 
-// ArchivedChecksum returns b with the SHA-256 that its SPDX document,
-// <zip>.spdx.json beside the zip, gives for it, as Checksums says. It
-// reads nothing for a build that has a sum already, or that the index
-// found in releases/. A document that is not there, a 404, leaves b as it
-// is; any other failure is a *ChecksumSourceError.
-func ArchivedChecksum(ctx context.Context, client texter, b Build) (Build, error) {
-	if b.SHA256 != "" || b.ArchiveURL != "" {
+// Checksum returns b with the SHA-256 that its zip must match, as
+// Checksums says. It reads nothing for a build that has a sum already. A
+// build of releases/ always has a line in sha256sum.txt, so one without it
+// is a *ChecksumSourceError. The sum of an archived build is in its SPDX
+// document, <zip>.spdx.json beside the zip: one that is not there, a 404,
+// leaves b without a sum, and any other failure is a *ChecksumSourceError.
+func Checksum(ctx context.Context, client texter, b Build) (Build, error) {
+	if b.SHA256 != "" {
 		return b, nil
+	}
+
+	if b.ArchiveURL != "" {
+		sums := strings.TrimSuffix(b.URL, b.File) + sumsFile
+
+		return Build{}, &ChecksumSourceError{URL: sums, Err: fmt.Errorf("no line names %s", b.File)}
 	}
 
 	address := b.URL + ".spdx.json"

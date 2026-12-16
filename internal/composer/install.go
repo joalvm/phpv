@@ -105,8 +105,8 @@ func (s *Service) store(ctx context.Context, r release, sum string, downloading 
 // was downloaded and checked and could not take its place, so a Composer
 // that runs may hold composer.phar, or it was not downloaded.
 func storeError(url, path string, err error) error {
-	if _, replace := errors.AsType[*download.ReplaceError](err); replace {
-		return &inUseError{path: path, err: err}
+	if replace, ok := errors.AsType[*download.ReplaceError](err); ok {
+		return &inUseError{path: path, err: replace.Err}
 	}
 
 	return &downloadError{url: url, err: err}

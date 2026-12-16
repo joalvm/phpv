@@ -109,7 +109,7 @@ func TestParse_PicksTheBuildOfEachPatch(t *testing.T) {
 			want: build(t, "releases/archives/", "8.5.13", "vs17", ""),
 		},
 		{
-			name:     "release_without_a_line_has_no_checksum",
+			name:     "release_without_a_line_waits_for_Checksum_to_refuse_it",
 			releases: vs17,
 			want:     build(t, "releases/", "8.5.13", "vs17", ""),
 		},

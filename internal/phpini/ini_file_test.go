@@ -34,7 +34,11 @@ func TestReadIni_ReadsDirectivesAsPHPDoes(t *testing.T) {
 		{name: "crlf_lines", text: "memory_limit = 1G\r\ndisplay_errors = Off\r\n", want: map[string]string{"memory_limit": "1G", "display_errors": "Off"}},
 		{name: "a_byte_order_mark", text: "\ufeffmemory_limit = 1G\n", want: map[string]string{"memory_limit": "1G"}},
 		{name: "blank_lines_and_a_line_with_no_equal_sign", text: "\n   \nnothing here\nmemory_limit = 1G\n", want: map[string]string{"memory_limit": "1G"}},
-		{name: "a_double_quote_that_never_closes", text: `a = "open` + "\n", want: map[string]string{"a": "open"}},
+		{name: "a_quoted_value_that_goes_on_in_the_next_lines_as_written", text: "a = \"one\nb = 2\nthree\" ; note\nc = 'x\ny'\nd = 4\n",
+			want: map[string]string{"a": "\"one", "c": "'x", "d": "4"}},
+		{name: "a_quoted_value_that_goes_on_after_its_quotes_as_written", text: `a = "one" "two"` + "\n" + `b = 'one' two` + "\n",
+			want: map[string]string{"a": `"one" "two"`, "b": `'one' two`}},
+		{name: "a_quote_that_never_closes_takes_the_rest", text: "a = \"open\nb = 2\n", want: map[string]string{"a": `"open`}},
 		{name: "an_equal_sign_inside_the_value", text: "a = b=c\n", want: map[string]string{"a": "b=c"}},
 		{name: "a_section_header_is_skipped_and_its_entries_apply", text: "[PHP]\nmemory_limit = 1G\n[Date]\ndate.timezone = UTC\n",
 			want: map[string]string{"memory_limit": "1G", "date.timezone": "UTC"}},
@@ -61,7 +65,8 @@ func TestReadIni_ReadsEachFormOfAnExtensionLine(t *testing.T) {
 		names []string
 		paths []string
 	}{
-		{name: "the_three_forms_of_one_name", text: "extension=gd\nextension=php_gd.dll\nextension = gd.dll\n", names: []string{"gd"}},
+		{name: "the_three_forms_of_one_name", text: "extension=gd\nextension=php_gd.dll\nextension = php_gd\n", names: []string{"gd"}},
+		{name: "a_dll_that_is_not_the_one_of_gd", text: "extension = gd.dll\n", names: []string{"gd.dll"}},
 		{name: "zend_extension", text: "zend_extension=opcache\nzend_extension=php_xdebug.dll\n", names: []string{"opcache", "xdebug"}},
 		{name: "a_name_in_another_case", text: "extension=GD\nextension=PHP_Curl.DLL\n", names: []string{"curl", "gd"}},
 		{name: "the_line_in_another_case", text: "Extension=gd\nZEND_EXTENSION=opcache\n", names: []string{"gd", "opcache"}},
@@ -72,7 +77,7 @@ func TestReadIni_ReadsEachFormOfAnExtensionLine(t *testing.T) {
 		{name: "a_path_with_only_a_colon", text: "extension=D:php_z.dll\n", paths: []string{"D:php_z.dll"}},
 		{name: "a_path_once", text: "extension=C:\\x\\a.dll\nextension=C:\\x\\a.dll\n", paths: []string{`C:\x\a.dll`}},
 		{name: "a_commented_extension", text: ";extension=gd\n; zend_extension=opcache\n"},
-		{name: "an_empty_extension", text: "extension=\nextension=.dll\n"},
+		{name: "an_empty_extension", text: "extension=\nextension=\"\"\n"},
 		{name: "a_name_and_a_path_together", text: "extension=gd\nextension=C:\\x\\a.dll\n", names: []string{"gd"}, paths: []string{`C:\x\a.dll`}},
 	}
 

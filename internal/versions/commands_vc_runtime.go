@@ -55,7 +55,8 @@ func (c commands) vcNeedText(vc vcRuntimeResult) string {
 }
 
 // askVCRuntime asks to install the runtime that the version of vc lacks
-// and, on yes, installs it and tells what came of it.
+// and, on yes, installs it and tells what came of it. --verbose tells why
+// the installer stays on the disk, when it does.
 func (c commands) askVCRuntime(ctx context.Context, s *Service, vc vcRuntimeResult) (vcRuntimeResult, error) {
 	yes, err := c.out.Ask(c.texts.Text("versions.vc_question"))
 	if err != nil {
@@ -71,6 +72,10 @@ func (c commands) askVCRuntime(ctx context.Context, s *Service, vc vcRuntimeResu
 	vc, err = s.installVCRuntime(ctx, vc, c.announceSource)
 	if err != nil {
 		return vcRuntimeResult{}, err
+	}
+
+	if vc.kept != nil {
+		c.out.Trace("could not delete the installer of the VC++ runtime: %v", vc.kept)
 	}
 
 	return vc, c.out.Warn(c.outcomeText(vc.Outcome))

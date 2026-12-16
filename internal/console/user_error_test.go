@@ -89,3 +89,45 @@ func TestUserError_KeepsItsCauseInTheChain(t *testing.T) {
 		t.Errorf("Error() without a cause = %q, want %q", got, want)
 	}
 }
+
+func TestNotedError_ReportsItsNoteAfterTheHintOfTheErrorItIsAbout(t *testing.T) {
+	t.Parallel()
+
+	texts := english()
+	texts["console.noted"] = "%s. %s"
+	texts["fake.kept"] = "Your text is in %s"
+
+	note := Text{Key: "fake.kept", Args: []any{"global.toml"}}
+
+	tests := []struct {
+		name string
+		err  error
+		want reportRun
+	}{
+		{
+			name: "an_error_of_the_table_through_wrapping",
+			err:  fmt.Errorf("edit: %w", &NotedError{Err: errNotInstalled, Note: note}),
+			want: reportRun{stderr: "phpv: PHP 8.4 is not installed. Run phpv install 8.4. Your text is in global.toml.\n", code: ExitError},
+		},
+		{
+			name: "an_unexpected_error",
+			err:  &NotedError{Err: errors.New("disk on fire"), Note: note},
+			want: reportRun{stderr: "phpv: something unexpected happened. Report it. Your text is in global.toml.\n", code: ExitError},
+		},
+		{
+			name: "bad_usage_keeps_its_exit_code",
+			err:  &NotedError{Err: usageError(), Note: note},
+			want: reportRun{stderr: "phpv: unknown flag --bogus. Run phpv --help. Your text is in global.toml.\n", code: ExitUsage},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := runReport(t, Options{Translator: texts}, tc.err); got != tc.want {
+				t.Errorf("Report(%v) = %+v, want %+v", tc.err, got, tc.want)
+			}
+		})
+	}
+}

@@ -68,7 +68,7 @@ type activation struct {
 	// activated reports that this install made it so.
 	activated bool
 
-	// realCurrent is current when it is a real folder.
+	// realCurrent is current when it is a folder that holds something.
 	realCurrent string
 }
 
@@ -230,15 +230,15 @@ func (s *Service) stage(ctx context.Context, minor string, build phpbuild.Build,
 }
 
 // fill downloads build into the zip of staging and extracts it into its
-// folder. An archived build without a line in sha256sum.txt takes the sum
-// of its SPDX document first, and one that cannot be read is a
+// folder. A build that the index has no sum for gets it first, as
+// phpbuild.Checksum says, and a sum that phpv cannot read is a
 // *phpbuild.ChecksumSourceError, before any download. The zip comes from
 // the first source of the build that gives it whole, as Download sources
 // says. A download that fails everywhere is a *downloadError of the
 // build, which wraps a *download.SourcesError. A zip that unpacks to more
 // than the bound of the Service is a *buildTooLargeError.
 func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild.Build, downloading announcer) error {
-	build, err := phpbuild.ArchivedChecksum(ctx, s.client, build)
+	build, err := phpbuild.Checksum(ctx, s.client, build)
 	if err != nil {
 		return err
 	}
@@ -275,23 +275,24 @@ func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild
 
 // activateFirst makes minor, installed in dir, the active version when no
 // version is, as phpv install, step 7, says: when current is missing or
-// points at no installed version. A current that is a real folder stays
-// as it is, as phpv use leaves it, and minor stays inactive.
+// points at no installed version. A current that is a folder with something
+// in it stays as it is, as phpv use leaves it, and minor stays inactive.
 func (s *Service) activateFirst(minor, dir string) (activation, error) {
 	current, err := s.activeVersion()
-
-	realFolder, isRealFolder := errors.AsType[*platform.NotJunctionError](err)
-
-	switch {
-	case err == nil:
+	if err == nil {
 		return activation{active: current == minor}, nil
-	case isRealFolder:
-		return activation{realCurrent: realFolder.Path}, nil
-	case !errors.Is(err, errNoActiveVersion):
+	}
+
+	if _, isFolder := errors.AsType[*platform.NotJunctionError](err); !isFolder && !errors.Is(err, errNoActiveVersion) {
 		return activation{}, err
 	}
 
-	if err := platform.SetJunction(s.home.CurrentPath(), dir); err != nil {
+	err = platform.SetJunction(s.home.CurrentPath(), dir)
+	if realFolder, stays := errors.AsType[*platform.NotJunctionError](err); stays {
+		return activation{realCurrent: realFolder.Path}, nil
+	}
+
+	if err != nil {
 		return activation{}, err
 	}
 

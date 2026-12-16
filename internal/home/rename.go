@@ -16,3 +16,9 @@ func (h Home) Rename(oldpath, newpath string) error {
 
 	return platform.RenameWithin(oldpath, newpath, h.busyWait)
 }
+
+// RemoveAll removes path and what it holds, and tries again a removal that
+// Windows refuses as busy for the busy wait of this Home, as Rename does.
+func (h Home) RemoveAll(path string) error {
+	return platform.RemoveAllWithin(path, h.busyWait)
+}

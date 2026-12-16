@@ -395,20 +395,26 @@ func TestInstall_MakesAPhpvFolderThatOtherUsersCannotChange(t *testing.T) {
 		platformtest.OpenFolder(t, open)
 
 		s := newScenario(t, sh, zipsOf(t, "amd64"))
-		s.home = filepath.Join(open, "phpv")
+		s.home = filepath.Join(open, "herramientas", "phpv")
 		s.env["PHPV_HOME"] = s.home
 
 		assertInstalled(t, s.run(t))
 
-		for _, folder := range []string{s.home, filepath.Join(s.home, "bin")} {
+		// Whoever can rename the folder above can put their own phpv in its
+		// place.
+		above := filepath.Dir(s.home)
+
+		for _, folder := range []string{above, s.home, filepath.Join(s.home, "bin")} {
 			got := platformtest.ReadAccess(t, folder)
 			if _, open := got.Allowed[platformtest.Everyone]; open || got.Allowed[platformtest.UserSID(t)] == 0 {
 				t.Errorf("the access list of %s = %s, want the user let in and Everyone not", folder, got.SDDL)
 			}
 		}
 
-		if got := platformtest.ReadAccess(t, s.home); !got.Protected {
-			t.Errorf("the access list of %s = %s, want one that takes nothing from its parent", s.home, got.SDDL)
+		for _, folder := range []string{above, s.home} {
+			if got := platformtest.ReadAccess(t, folder); !got.Protected {
+				t.Errorf("the access list of %s = %s, want one that takes nothing from its parent", folder, got.SDDL)
+			}
 		}
 	})
 }

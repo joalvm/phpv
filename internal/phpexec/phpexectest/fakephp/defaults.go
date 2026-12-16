@@ -26,6 +26,7 @@ func defaultSettings() map[string]any {
 		"allow_url_fopen":        "1",
 		"date.timezone":          "UTC",
 		"default_charset":        "UTF-8",
+		"disable_functions":      "",
 		"display_errors":         "1",
 		"display_startup_errors": "1",
 		"error_log":              nil,

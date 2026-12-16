@@ -44,6 +44,24 @@ type Text struct {
 	Args []any
 }
 
+// NotedError is an error with one more thing that the user must know, like
+// where the text that a command could not use is kept. The error reads as
+// Err does, with Note after its hint.
+type NotedError struct {
+	Err  error
+	Note Text
+}
+
+// Error returns the text of the error that the note is about.
+func (e *NotedError) Error() string {
+	return e.Err.Error()
+}
+
+// Unwrap returns the error that the note is about.
+func (e *NotedError) Unwrap() error {
+	return e.Err
+}
+
 // Row turns the errors it matches into a user error, and reports whether
 // it matched.
 type Row func(err error) (*UserError, bool)

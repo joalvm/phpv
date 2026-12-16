@@ -30,7 +30,8 @@ migrated_version = "The php.ini of PHP %s now comes from the layers of phpv. The
 left_out_removed = "left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove"
 left_out_path = "left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions"
 left_out_section = "left out of the layer of PHP %s: %s, in a [PATH] or [HOST] section, which a layer cannot hold"
-left_out_value = "left out of the layer of PHP %s: %s, whose value has a double quote, a line break or ${, which no layer can hold"
+left_out_value = "left out of the layer of PHP %s: %s, whose value has a double quote, a line break, a character that is not UTF-8 or ${, which no layer can hold"
+left_out_quoted = "left out of the layer of PHP %s: %s, whose value PHP reads as something else without its quotes, as a layer writes it"
 left_out_name = "left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -"
 left_out_dll_missing = "left out of the layer of PHP %s: %s, an extension whose DLL this version does not have"
 # %s is the names, separated by commas, of the extensions and settings that

@@ -70,8 +70,9 @@ func TestEdit_ACopyThatTurnsOnAMissingDLLStopsWithItsErrorAndWritesNothing(t *te
 				t.Errorf("Edit(8.5) error = %v, want a *MissingDLLError for opcache in 8.5", err)
 			}
 
-			// Nothing was written, so the edit does not say it applied.
-			if diff := cmp.Diff(EditResult{}, got); diff != "" {
+			// Nothing was written, so the edit does not say it applied,
+			// and the copy stays.
+			if diff := cmp.Diff(EditResult{Kept: fake.Opened(t, 1)}, got); diff != "" {
 				t.Errorf("Edit(8.5) result (-want +got):\n%s", diff)
 			}
 
@@ -103,7 +104,7 @@ func TestEdit_AMissingDLLOfAnotherLayerIsNotAProblemOfTheCopy(t *testing.T) {
 		t.Errorf("Edit() showed %d problems in %d runs, want none in 1: the copy is not at fault", len(user.problems), fake.Runs())
 	}
 
-	if diff := cmp.Diff(EditResult{}, got); diff != "" {
+	if diff := cmp.Diff(EditResult{Kept: fake.Opened(t, 1)}, got); diff != "" {
 		t.Errorf("Edit() result (-want +got):\n%s", diff)
 	}
 }
@@ -122,7 +123,7 @@ func TestEdit_APHPThatDoesNotStartWithTheCopyNeverReportsApplied(t *testing.T) {
 		t.Errorf("Edit() error = %v, want a *CheckError", err)
 	}
 
-	if diff := cmp.Diff(EditResult{}, got); diff != "" {
+	if diff := cmp.Diff(EditResult{Kept: fake.Opened(t, 1)}, got); diff != "" {
 		t.Errorf("Edit() result (-want +got):\n%s", diff)
 	}
 }

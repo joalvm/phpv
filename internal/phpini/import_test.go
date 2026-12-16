@@ -266,7 +266,7 @@ func TestImport_BacksUpAndRegeneratesAnEditedPHPIniWithNoDifference(t *testing.T
 	}
 }
 
-func TestImport_ReplacesAnOlderBackup(t *testing.T) {
+func TestImport_KeepsTheBackupOfAnEarlierImport(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
@@ -276,10 +276,19 @@ func TestImport_ReplacesAnOlderBackup(t *testing.T) {
 
 	edited := handEdit(t, h, "8.4", appendLines("display_errors = Off\n"))
 
-	importOK(t, s, "")
+	got := importOK(t, s, "")
 
-	if text := readFile(t, backupOf(t, h, "8.4")); string(text) != edited {
-		t.Errorf("backup = %q, want the php.ini that the import replaced", text)
+	if text := readFile(t, backupOf(t, h, "8.4")); string(text) != "an older backup\n" {
+		t.Errorf("the older backup = %q, want it as it was: it may be the only copy of what that import left out", text)
+	}
+
+	second := backupOf(t, h, "8.4") + ".2"
+	if text := readFile(t, second); string(text) != edited {
+		t.Errorf("%s = %q, want the php.ini that the import replaced", second, text)
+	}
+
+	if backup := got.Versions[0].Backup; backup == nil || *backup != second {
+		t.Errorf("Import() names the backup %v, want %s", backup, second)
 	}
 }
 

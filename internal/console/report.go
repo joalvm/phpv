@@ -138,7 +138,18 @@ func (c *Console) text(key string, args []any) string {
 	return c.opts.Translator.Text(key, resolved...)
 }
 
+// userError returns err as the user reads it: the user error in its chain,
+// the one of the first row of table that matches, or the unexpected one. A
+// note goes after the hint of the error that it is about.
 func userError(err error, table Table) *UserError {
+	if noted, ok := errors.AsType[*NotedError](err); ok {
+		user := *userError(noted.Err, table)
+		user.HintArgs = []any{Text{Key: user.HintKey, Args: user.HintArgs}, noted.Note}
+		user.HintKey = "console.noted"
+
+		return &user
+	}
+
 	if user, ok := errors.AsType[*UserError](err); ok {
 		return user
 	}

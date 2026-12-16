@@ -84,12 +84,13 @@
         }
     }
 
-    # New-PrivateFolder creates the phpv folder when it is missing, with an
-    # access list of its own: full control for this user, SYSTEM and
-    # Administrators, and nothing its parent passes down. A folder at the
-    # root of a drive would otherwise let every other user change what phpv
-    # runs. The access list is set as the folder is created, and a folder
-    # that exists keeps its own.
+    # New-PrivateFolder creates the phpv folder when it is missing, and each
+    # missing folder above it, with an access list of its own: full control
+    # for this user, SYSTEM and Administrators, and nothing its parent passes
+    # down. A folder at the root of a drive would otherwise let every other
+    # user change what phpv runs, or rename the folder above and put one of
+    # their own in its place. The access list is set as the folder is
+    # created, and a folder that exists keeps its own.
     function New-PrivateFolder($path) {
         if (Test-Path -LiteralPath $path) {
             return
@@ -97,7 +98,7 @@
 
         $parent = Split-Path -Parent $path
         if ($parent -and -not (Test-Path -LiteralPath $parent)) {
-            New-Item -ItemType Directory -Force -Path $parent | Out-Null
+            New-PrivateFolder $parent
         }
 
         $security = New-Object System.Security.AccessControl.DirectorySecurity
@@ -247,9 +248,12 @@
         # The new file is written beside the old one under a name of its own,
         # so the old phpv.exe is replaced in one step.
         $fresh = Join-Path $bin ('.tmp-phpv.exe-' + [Guid]::NewGuid().ToString('N'))
-        Copy-Item -LiteralPath $source -Destination $fresh
+        $old = "$target.old"
+        $halfway = $false
 
         try {
+            Copy-Item -LiteralPath $source -Destination $fresh
+
             if (-not (Test-Path -LiteralPath $target)) {
                 Move-Retried $fresh $target
             }
@@ -262,12 +266,12 @@
                 # place. A phpv.exe.old that an earlier update left is no
                 # more than a leftover; one that runs stays, and stops this
                 # before anything moves.
-                $old = "$target.old"
                 Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue
                 if (Test-Path -LiteralPath $old) {
                     throw "$old is held by a phpv that still runs, left by an earlier update. Close that phpv, then run this script again."
                 }
 
+                $halfway = $true
                 Move-Retried $target $old
 
                 try {
@@ -280,6 +284,7 @@
                         Move-Retried $old $target
                     }
                     catch {
+                        $halfway = $false
                         throw "phpv.exe could not be replaced, and the old one could not be put back: it is at $old. Rename it to phpv.exe. $($failure.Exception.Message)"
                     }
 
@@ -292,6 +297,11 @@
             }
         }
         finally {
+            # Ctrl-C runs this block and no catch: the old phpv.exe comes back
+            # here when it stopped the script between the two moves.
+            if ($halfway -and -not (Test-Path -LiteralPath $target)) {
+                Move-Item -LiteralPath $old -Destination $target -ErrorAction SilentlyContinue
+            }
             Remove-Item -LiteralPath $fresh -Force -ErrorAction SilentlyContinue
         }
 

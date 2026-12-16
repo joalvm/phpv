@@ -7,7 +7,8 @@ import (
 )
 
 // NotJunctionError reports a link path that holds something SetJunction
-// never replaces: a real folder, a file or, on Windows, a symbolic link.
+// never replaces: a folder that holds something, a file or, on Windows, a
+// symbolic link. ReadJunction reports an empty folder with it too.
 type NotJunctionError struct {
 	Path string
 }

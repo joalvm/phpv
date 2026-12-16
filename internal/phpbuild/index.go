@@ -32,6 +32,9 @@ var (
 	minorPattern = regexp.MustCompile(`^\d+\.\d+$`)
 )
 
+// sumsFile is the file of releases/ with the SHA-256 of each of its builds.
+const sumsFile = "sha256sum.txt"
+
 // oldestCompiler is the number of the oldest compiler phpv installs the
 // builds of, vc14. PHP 5.5 and 5.6, built with VC11, need the VC++ 2012
 // runtime, which phpv does not check.
@@ -60,7 +63,7 @@ type Build struct {
 	// SHA256 is the sum that the PHP project publishes for the zip, in
 	// hexadecimal: its line of sha256sum.txt, or its value in
 	// releases.json. It is empty when the zip has none, as a build of
-	// archives/ until ArchivedChecksum reads its SPDX document.
+	// archives/ until Checksum reads its SPDX document.
 	SHA256 string
 }
 

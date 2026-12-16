@@ -25,6 +25,10 @@ type config struct {
 	// scanned the other files it parsed, in the order it parsed them.
 	loaded  string
 	scanned []string
+
+	// disabled is the disable_functions of those files, which a -d entry does
+	// not change: what parse_ini_file reads of them.
+	disabled string
 }
 
 // configure reads what PHP reads for inv, in PHP's order, so a later value
@@ -39,6 +43,7 @@ func configure(inv invocation, proc process, errs *strings.Builder) config {
 		cfg.readScanDir(proc.scanDir, errs)
 	}
 
+	cfg.disabled = cfg.value("disable_functions")
 	cfg.read(overrideText(inv.overrides), "Unknown", errs)
 
 	return cfg

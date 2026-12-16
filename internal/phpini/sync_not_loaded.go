@@ -18,15 +18,17 @@ import (
 // Writing of the last round, and what the rounds left out, with the line of
 // PHP for each version. When every name is left out, nothing is written.
 // Any other failure, like a warning that names no library or an extension
-// that was on before this run, is the error of setExtensions.
+// that was on before this run, is the error of setExtensions: that of the
+// round that finds it when no name is left to turn on, since a round that
+// turns on nothing starts no PHP, and would hide it.
 func (s *Service) enableWhatLoads(ctx context.Context, req ExtensionRequest, names []string) (Writing, []NotLoadedExtension, error) {
 	left := []NotLoadedExtension{}
 
 	for len(names) > 0 {
 		writing, err := s.setExtensions(ctx, req, names)
 
-		out := notLoaded(err, writing.Changed)
-		if len(out) == 0 {
+		out, others := notLoaded(err, writing.Changed)
+		if len(out) == 0 || others && !turnsOnMore(writing.Changed, out) {
 			return writing, sortNotLoaded(left), err
 		}
 
@@ -40,24 +42,34 @@ func (s *Service) enableWhatLoads(ctx context.Context, req ExtensionRequest, nam
 // notLoaded returns what the failed checks of err say that PHP could not
 // load, among the names that the run turns on: one entry for each version
 // and each name whose line names it. A line that names a library that the
-// run does not turn on is not one of them, so the error stays.
-func notLoaded(err error, changed []ChangedName) []NotLoadedExtension {
+// run does not turn on is not one of them, nor is any other line: others
+// reports whether the checks have one.
+func notLoaded(err error, changed []ChangedName) (out []NotLoadedExtension, others bool) {
 	failures, ok := errors.AsType[checkFailures](err)
 	if !ok {
-		return nil
+		return nil, false
 	}
-
-	var out []NotLoadedExtension
 
 	for _, check := range failures.checks() {
 		for _, line := range check.Err.Lines {
-			if left, found := leftOut(check.Version, line, changed); found && !slices.Contains(out, left) {
+			left, found := leftOut(check.Version, line, changed)
+			others = others || !found
+
+			if found && !slices.Contains(out, left) {
 				out = append(out, left)
 			}
 		}
 	}
 
-	return out
+	return out, others
+}
+
+// turnsOnMore reports whether changed has an extension that is not in out, so
+// the run still turns on something without those of out.
+func turnsOnMore(changed []ChangedName, out []NotLoadedExtension) bool {
+	return slices.ContainsFunc(changed, func(c ChangedName) bool {
+		return !slices.ContainsFunc(out, func(left NotLoadedExtension) bool { return left.Name == c.Name })
+	})
 }
 
 // leftOut returns the extension that line, a startup line of the PHP of

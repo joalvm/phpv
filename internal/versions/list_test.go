@@ -100,9 +100,11 @@ func brokenCurrents() []brokenCurrent {
 		{name: "real_folder", apply: func(t *testing.T, h home.Home) {
 			t.Helper()
 
-			if err := os.Mkdir(h.CurrentPath(), 0o750); err != nil {
+			if err := os.MkdirAll(h.CurrentPath(), 0o750); err != nil {
 				t.Fatal(err)
 			}
+
+			writeFile(t, filepath.Join(h.CurrentPath(), "php.ini"), "; of the user\n")
 		}},
 		{name: "outside_versions", apply: func(t *testing.T, h home.Home) {
 			t.Helper()

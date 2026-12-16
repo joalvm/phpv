@@ -18,6 +18,15 @@ func TestOtherPHP_IsAnEmptyListWhenThePathFindsNone(t *testing.T) {
 	}
 }
 
+func TestIsBelow_AFolderThatDoesNotExistHoldsNothing(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join(t.TempDir(), "missing")
+	if path := filepath.Join(root, "php.exe"); isBelow(root, path) {
+		t.Errorf("isBelow(%q, %q) = true, want false: the folder is not on disk", root, path)
+	}
+}
+
 func TestIsBelow_ComparesPathsInsideAFolderOnly(t *testing.T) {
 	t.Parallel()
 

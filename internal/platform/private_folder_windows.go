@@ -12,14 +12,16 @@ import (
 )
 
 // CreatePrivateFolder creates the folder path, with its missing parents,
-// when it does not exist. The folder itself gets its own access list, which
-// takes nothing from its parent: full control for the user who runs phpv,
-// SYSTEM and Administrators, and nothing for anyone else. A folder at the
-// root of a drive would otherwise let every other user change what phpv
-// runs, since the root passes Modify down to Authenticated Users. The
-// access list is set as the folder is created, so no moment exists when
-// another user can write in it. A folder that exists keeps its access list:
-// the user chose it. A file at path is an error.
+// when it does not exist. Each folder it creates gets its own access list,
+// which takes nothing from its parent: full control for the user who runs
+// phpv, SYSTEM and Administrators, and nothing for anyone else. A folder at
+// the root of a drive would otherwise let every other user change what phpv
+// runs, since the root passes Modify down to Authenticated Users. A parent
+// has the list too, because whoever can rename it can put a folder of their
+// own in its place, with another phpv inside. The access list is set as the
+// folder is created, so no moment exists when another user can write in it.
+// A folder that exists keeps its access list: the user chose it. A file at
+// path is an error.
 func CreatePrivateFolder(path string) error {
 	info, err := os.Stat(path)
 	if err == nil && !info.IsDir() {
@@ -34,23 +36,35 @@ func CreatePrivateFolder(path string) error {
 		return fmt.Errorf("create the folder %s: %w", path, err)
 	}
 
-	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+	if parent := filepath.Dir(path); parent != path {
+		if err := CreatePrivateFolder(parent); err != nil {
+			return err
+		}
+	}
+
+	if err := makePrivateFolder(path); err != nil {
 		return fmt.Errorf("create the folder %s: %w", path, err)
 	}
 
+	return nil
+}
+
+// makePrivateFolder creates path, whose parent exists, with the access list
+// of a private folder. Another phpv may create it first: the one that
+// exists stays.
+func makePrivateFolder(path string) error {
 	attributes, err := privateAttributes()
 	if err != nil {
-		return fmt.Errorf("create the folder %s: %w", path, err)
+		return err
 	}
 
 	name, err := windows.UTF16PtrFromString(path)
 	if err != nil {
-		return fmt.Errorf("create the folder %s: %w", path, err)
+		return err
 	}
 
-	// Another phpv may create it first: the one that exists stays.
 	if err := windows.CreateDirectory(name, attributes); err != nil && !errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
-		return fmt.Errorf("create the folder %s: %w", path, err)
+		return err
 	}
 
 	return nil

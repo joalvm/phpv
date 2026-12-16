@@ -260,6 +260,15 @@ func TestInstall_AnInstalledVersionReportsItsPatchAndBecomesActiveWhenNoneIs(t *
 			want: installResult{}},
 	}
 
+	tests = append(tests, activation{name: "current_empty_folder", want: installResult{Active: true, activated: true},
+		current: func(t *testing.T, h home.Home) {
+			t.Helper()
+
+			if err := os.Mkdir(h.CurrentPath(), 0o750); err != nil {
+				t.Fatal(err)
+			}
+		}})
+
 	// A current that points at no version leaves no version active, so
 	// install switches it, but a real folder stays as it is, as phpv use
 	// leaves it, and install names it.

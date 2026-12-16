@@ -137,6 +137,15 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 				"Corrige lo que PHP indica en la capa global o en la capa de PHP 8.5 y vuelve a ejecutar el comando.\n",
 		},
 		{
+			name: "php_startup_failed_in_an_import",
+			err:  &ImportCheckError{Path: `C:\phpv\versions\8.5\php.ini`, Check: &CheckError{Version: "8.5", Err: startup}},
+			code: "php_startup_failed", exit: 1,
+			en: "phpv: PHP 8.5 does not start with its new php.ini: Warning: PHP Startup: broken. " +
+				"Fix what PHP names in C:\\phpv\\versions\\8.5\\php.ini, which phpv imports, or in the layers, then run the command again.\n",
+			es: "phpv: PHP 8.5 no arranca con su php.ini nuevo: Warning: PHP Startup: broken. " +
+				"Corrige lo que PHP indica en C:\\phpv\\versions\\8.5\\php.ini, que phpv importa, o en las capas, y vuelve a ejecutar el comando.\n",
+		},
+		{
 			name: "missing_dll",
 			err:  &MissingDLLError{Version: "8.5", Extension: "opcache"},
 			code: "missing_dll", exit: 1,

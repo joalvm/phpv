@@ -125,16 +125,19 @@ func extensionName(file string) (string, bool) {
 // ExtensionOf returns the extension that a library names, as a php.ini
 // writes the value of an extension line, and as PHP prints it in a line that
 // says it could not load it: the name of the extension, like gd, or the name
-// of its DLL, php_gd.dll, in any case. It returns the name in lowercase. A
-// library that is neither, like a path, comes back in lowercase as it is.
+// of its DLL, php_gd.dll or php_gd, in any case. It returns the name in
+// lowercase. A library that is none of them comes back in lowercase as it is:
+// a path, or gd.dll, which PHP looks for as gd.dll and php_gd.dll.dll. Checked
+// with PHP 8.5.13 on 2026-12-15.
 func ExtensionOf(library string) string {
 	library = strings.ToLower(library)
 
-	if name, ok := extensionName(library); ok {
-		return name
+	name, ok := strings.CutPrefix(library, "php_")
+	if name = strings.TrimSuffix(name, ".dll"); !ok || name == "" {
+		return library
 	}
 
-	return library
+	return name
 }
 
 // dllFileName returns the file name of the DLL of the extension called name,
