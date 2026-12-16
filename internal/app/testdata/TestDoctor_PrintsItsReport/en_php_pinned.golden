@@ -1,0 +1,9 @@
+problem  This terminal runs PHP from the folder of one version, and phpv use cannot change it: <root>/versions/8.5/php.exe.
+         Remove that folder from the PATH, run phpv setup, then open a new terminal.
+ok       Composer runs from <root>/bin/composer.exe.
+ok       The Composer launcher is the one of phpv v0.2.0.
+ok       The Visual C++ Redistributable 14.44 serves every installed PHP.
+ok       PHP reads the php.ini of phpv: <root>/versions/8.5/php.ini.
+ok       No php.ini was edited by hand.
+skipped  The working folder has neither composer.json nor composer.lock.
+ok       No other account can change what the phpv folder holds.

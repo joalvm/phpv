@@ -27,11 +27,17 @@ func TestPHPInPath_IsOkWhenThePHPOfPhpvRunsFirst(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
+		// want is the file that the PATH finds, spelled as the PATH spells its folder.
+		want string
 	}{
-		{name: "phpv_first", path: pathOf(f.home.CurrentPath(), filepath.Dir(other[0]))},
-		{name: "other_case_and_trailing_backslash", path: pathOf(strings.ToUpper(f.home.CurrentPath())+`\`, filepath.Dir(other[0]))},
-		{name: "between_double_quotes", path: pathOf(`"`+f.home.CurrentPath()+`"`, filepath.Dir(other[0]))},
-		{name: "empty_entries_and_missing_folders_before", path: pathOf("", filepath.Join(f.home.Root(), "missing"), f.home.CurrentPath())},
+		{name: "phpv_first", path: pathOf(f.home.CurrentPath(), filepath.Dir(other[0])), want: current},
+		{
+			name: "other_case_and_trailing_backslash",
+			path: pathOf(strings.ToUpper(f.home.CurrentPath())+`\`, filepath.Dir(other[0])),
+			want: filepath.Join(strings.ToUpper(f.home.CurrentPath()), "php.exe"),
+		},
+		{name: "between_double_quotes", path: pathOf(`"`+f.home.CurrentPath()+`"`, filepath.Dir(other[0])), want: current},
+		{name: "empty_entries_and_missing_folders_before", path: pathOf("", filepath.Join(f.home.Root(), "missing"), f.home.CurrentPath()), want: current},
 	}
 
 	for _, tc := range tests {
@@ -40,7 +46,7 @@ func TestPHPInPath_IsOkWhenThePHPOfPhpvRunsFirst(t *testing.T) {
 
 			g := f.withPath(tc.path)
 
-			want := Result{ID: "php_in_path", Status: StatusOK, Message: Text{Key: "doctor.php_in_path_ok", Args: []any{current}}}
+			want := Result{ID: "php_in_path", Status: StatusOK, Message: Text{Key: "doctor.php_in_path_ok", Args: []any{tc.want}}}
 			if diff := cmp.Diff(want, pathCheck(t, g.service(), "php_in_path")); diff != "" {
 				t.Errorf("php_in_path over PATH %q (-want +got):\n%s", tc.path, diff)
 			}

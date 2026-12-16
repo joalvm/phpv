@@ -160,7 +160,7 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 16, which changes `internal/versions` and `internal/platform` first.
 - **Status:** `done`
 
-### [ ] 20. A sharper doctor and `ext sync`
+### [x] 20. A sharper doctor and `ext sync`
 
 - **Delivers:**
   - **`php_ini_read`** names a `php-cli.ini` beside `php.exe`, which PHP reads before `php.ini`, instead of the registry's `IniFilePath`.
@@ -172,8 +172,7 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
   - **`PHPError.Error()`** names modules and settings, as its text does. Fast tests show that a `PHP_INI_SCAN_DIR` with no `.ini` file is `ok`, and that `php --ini` printed in the ANSI code page reads right.
 - **For users:** the doctor names the real cause in the cases where it now points at the wrong file or says `ok`, and `ext sync` gets a project as far as it can.
 - **Needs:** 16, which bounds the PHP that the doctor starts.
-- **Plan:** [20-sharper-doctor-and-ext-sync.md](20-sharper-doctor-and-ext-sync.md)
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [x] 21. Output that says more
 

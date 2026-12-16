@@ -51,6 +51,7 @@ func NewUserEnv(subkey string) UserEnv {
 // the order given, and reports whether it wrote. The PATH is read raw and
 // written back as REG_EXPAND_SZ, so the variables of the other entries,
 // like %USERPROFILE%, stay unexpanded, and its empty entries are dropped.
+// A ; between double quotes belongs to its entry, which keeps its quotes.
 // An entry names the same folder as a dir when both match without case,
 // without a trailing \ and without double quotes, once their variables are
 // expanded.
@@ -254,9 +255,27 @@ func (e UserEnv) folderKey(entry string) string {
 	return filepath.Clean(e.expand(strings.ReplaceAll(entry, `"`, "")))
 }
 
-// splitPathList splits a PATH at ; and drops its empty entries.
+// splitPathList splits a PATH at the ; that no pair of double quotes holds,
+// as Windows reads it, and drops its empty entries. Each entry keeps its
+// quotes. An odd double quote opens a run that ends with the value.
 func splitPathList(raw string) []string {
-	return slices.DeleteFunc(strings.Split(raw, ";"), func(entry string) bool {
+	var entries []string
+
+	start, quoted := 0, false
+
+	for i, char := range raw {
+		switch {
+		case char == '"':
+			quoted = !quoted
+		case char == ';' && !quoted:
+			entries = append(entries, raw[start:i])
+			start = i + len(";")
+		}
+	}
+
+	entries = append(entries, raw[start:])
+
+	return slices.DeleteFunc(entries, func(entry string) bool {
 		return entry == ""
 	})
 }

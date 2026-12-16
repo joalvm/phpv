@@ -136,7 +136,7 @@ phpv ext sync                      activa lo que piden el composer.json y el com
 phpv ext sync --dry-run            muestra lo que sync activaría, sin cambiar nada
 ```
 
-`phpv ext sync` también nombra las extensiones que ninguna build de PHP trae: esas vienen de PECL.
+`phpv ext sync` también nombra las extensiones que ninguna build de PHP trae: esas vienen de PECL. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
 
 ### Ajustes
 

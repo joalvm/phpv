@@ -28,8 +28,7 @@ func TestPHP_WaitStopsAPHPThatNeverEnds(t *testing.T) {
 		{name: "settings", run: func(php PHP) error { _, err := php.Settings(t.Context(), ""); return err }},
 		{name: "script", run: func(php PHP) error { _, err := php.Script(t.Context(), "", "script.php", "arg"); return err }},
 		{name: "check_startup", run: func(php PHP) error { return php.CheckStartup(t.Context(), "") }},
-		{name: "loaded_ini", run: func(php PHP) error { _, err := php.LoadedIni(t.Context()); return err }},
-		{name: "loaded_modules", run: func(php PHP) error { _, err := php.LoadedModules(t.Context()); return err }},
+		{name: "report", run: func(php PHP) error { _, err := php.Report(t.Context()); return err }},
 	}
 
 	for _, tc := range runs {
