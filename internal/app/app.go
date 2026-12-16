@@ -61,6 +61,11 @@ type Deps struct {
 	// a test sets it.
 	StdoutIsTerminal bool
 
+	// StderrIsTerminal reports that Stderr is a terminal, where a download
+	// shows its progress in one line that it rewrites. cmd/phpv reads it with
+	// platform.IsTerminal; a test sets it.
+	StderrIsTerminal bool
+
 	// StdoutColor reports that Stdout shows color, which a run still
 	// turns off for --json, --no-color and a NO_COLOR with a value.
 	// cmd/phpv reads it with platform.EnableColor; a test sets it.
@@ -166,6 +171,11 @@ type Deps struct {
 	// Download tunes every download. Its zero value holds the production
 	// timeouts and retries; a test sets their waits in milliseconds.
 	Download download.Options
+
+	// progress is where the download clients of a run report how far a file
+	// is. Run sets it from the console, so the launcher, which downloads
+	// nothing, and phpv doctor leave it nil.
+	progress func(download.Progress)
 }
 
 // Run runs phpv once with deps and returns its exit code. Started under
@@ -184,6 +194,7 @@ func Run(deps Deps) int {
 
 	translator := newTranslator(deps)
 	out := newConsole(deps, readGlobalFlags(args), translator)
+	deps.progress = progressReporter(translator, out)
 
 	if deps.ExplainDoubleClick {
 		explainDoubleClick(translator)
@@ -225,10 +236,11 @@ func errorTable() console.Table {
 }
 
 // newClient returns the download client of a run: the options of deps, with
-// the wait of the run for a busy destination.
+// the wait of the run for a busy destination, and the report of the run.
 func newClient(deps Deps) *download.Client {
 	options := deps.Download
 	options.BusyWait = deps.BusyWait
+	options.Progress = deps.progress
 
 	return download.New(options)
 }
@@ -298,15 +310,16 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 // global flags, which cobra has not parsed yet.
 func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *console.Console {
 	return console.New(console.Options{
-		Stdout:          deps.Stdout,
-		Stderr:          deps.Stderr,
-		Stdin:           deps.Stdin,
-		StdinIsTerminal: deps.StdinIsTerminal,
-		Yes:             flags.yes,
-		Translator:      translator,
-		JSON:            flags.json,
-		Color:           showColor(deps, flags),
-		Verbose:         flags.verbose,
+		Stdout:           deps.Stdout,
+		Stderr:           deps.Stderr,
+		Stdin:            deps.Stdin,
+		StdinIsTerminal:  deps.StdinIsTerminal,
+		StderrIsTerminal: deps.StderrIsTerminal,
+		Yes:              flags.yes,
+		Translator:       translator,
+		JSON:             flags.json,
+		Color:            showColor(deps, flags),
+		Verbose:          flags.verbose,
 	})
 }
 

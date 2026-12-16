@@ -176,13 +176,12 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Plan:** [20-sharper-doctor-and-ext-sync.md](20-sharper-doctor-and-ext-sync.md)
 - **Status:** `planned`
 
-### [ ] 21. Output that says more
+### [x] 21. Output that says more
 
 - **Delivers:** `phpv install` and `phpv update` show how far a download is. `phpv list --remote` has a header and says which versions PHP still supports. A version that PHP never published gets a hint with the versions that exist.
 - **For users:** a 35 MB download no longer looks like a hang, and the list says which version to pick.
 - **Needs:** 16, which changes the download client and the output of `phpv update` first.
-- **Plan:** [21-output-that-says-more.md](21-output-that-says-more.md)
-- **Status:** `planned`
+- **Status:** `done`
 
 ### [ ] 22. Steady tests and fuzzing
 

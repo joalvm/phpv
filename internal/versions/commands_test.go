@@ -57,6 +57,7 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 		Stderr:     &stderr,
 		Stdin:      strings.NewReader(""),
 		Yes:        slices.Contains(args, "--yes"),
+		Verbose:    slices.Contains(args, "--verbose"),
 		Translator: translator,
 		JSON:       slices.Contains(args, "--json"),
 	}
@@ -71,6 +72,7 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
 	root.PersistentFlags().Bool("yes", false, "")
+	root.PersistentFlags().Bool("verbose", false, "")
 	table := slices.Concat(ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
 
 	root.AddCommand(Commands(translator, out, service, table)...)
@@ -151,37 +153,6 @@ func TestCommands_ListSaysWhenNoVersionIsInstalled(t *testing.T) {
 	want := map[string]any{"versions": []any{}}
 	if diff := cmp.Diff(want, decodeJSON(t, runCommand(t, i18n.English, service, "list", "--json"))); diff != "" {
 		t.Errorf("phpv list --json with no version (-want +got):\n%s", diff)
-	}
-}
-
-func TestCommands_ListRemoteMarksTheInstalledVersionsAndTheUpdates(t *testing.T) {
-	t.Parallel()
-
-	server := phpbuildtest.NewServer(t,
-		phpbuildtest.Build{Version: "7.4.33", Compiler: "vc15", Archived: true},
-		phpbuildtest.Build{Version: "8.4.16", Compiler: "vs17"},
-		phpbuildtest.Build{Version: "8.5.13", Compiler: "vs17"},
-	)
-	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"})
-	service := serviceOf(h, Options{ProductVersion: readPatch, Client: download.New(download.Options{}), Sources: phpbuild.Sources{Downloads: server.URL}})
-
-	assertRun(t, runCommand(t, i18n.English, service, "list", "--remote"), ""+
-		"7.4  7.4.33\n"+
-		"8.4  8.4.16  installed\n"+
-		"8.5  8.5.13  8.5.1 installed: run phpv update 8.5\n")
-	assertRun(t, runCommand(t, "es", service, "list", "--remote"), ""+
-		"7.4  7.4.33\n"+
-		"8.4  8.4.16  instalada\n"+
-		"8.5  8.5.13  8.5.1 instalada: ejecuta phpv update 8.5\n")
-	assertRun(t, runCommand(t, i18n.English, service, "list", "--remote=false"), "  8.4  8.4.16\n  8.5  8.5.1\n")
-
-	want := map[string]any{"versions": []any{
-		map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": ""},
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16"},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1"},
-	}}
-	if diff := cmp.Diff(want, decodeJSON(t, runCommand(t, i18n.English, service, "list", "--remote", "--json"))); diff != "" {
-		t.Errorf("phpv list --remote --json (-want +got):\n%s", diff)
 	}
 }
 

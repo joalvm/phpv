@@ -42,11 +42,20 @@ type Options struct {
 	// Verbose adds the full error chain, in English, as one more line on
 	// stderr.
 	Verbose bool
+
+	// StderrIsTerminal reports that Stderr is a terminal, where a line of
+	// progress can be rewritten in place. Without it, Progress writes
+	// nothing.
+	StderrIsTerminal bool
 }
 
 // Console prints what a command gives the user.
 type Console struct {
 	opts Options
+
+	// progressWidth is how many characters the line of progress that shows
+	// has, or 0 when none shows.
+	progressWidth int
 }
 
 // New returns a console that prints as opts says.
@@ -57,6 +66,8 @@ func New(opts Options) *Console {
 // Print writes a result: text and a newline in text mode, or value as one
 // JSON document in JSON mode.
 func (c *Console) Print(text string, value any) error {
+	c.ClearProgress()
+
 	if c.opts.JSON {
 		return c.writeJSON(value)
 	}
@@ -75,6 +86,8 @@ func (c *Console) Warn(text string) error {
 	if c.opts.JSON {
 		return nil
 	}
+
+	c.ClearProgress()
 
 	if _, err := fmt.Fprintln(c.opts.Stderr, text); err != nil {
 		return fmt.Errorf("print a warning: %w", err)

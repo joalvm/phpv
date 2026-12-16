@@ -1,0 +1,273 @@
+package app_test
+
+import (
+	"bytes"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/phpbuild"
+	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+)
+
+// A showing is one time that the line of progress shows and goes: each text
+// that it rewrote in place, and then the erase, which covers the last text
+// with spaces. A text is the megabytes received, the megabytes of the file
+// and the percentage.
+var (
+	showing    = regexp.MustCompile(`(?:\r\d+\.\d of \d+\.\d MB \(\d+%\) *)+\r +\r`)
+	shownText  = regexp.MustCompile(`\r(\d+\.\d of \d+\.\d MB \(\d+%\)) *`)
+	percentage = regexp.MustCompile(`\((\d+)%\)`)
+)
+
+// onTerminal returns the machine with stderr a terminal.
+func (m machine) onTerminal() machine {
+	m.stderrTerminal = true
+
+	return m
+}
+
+// together runs phpv args with stdout and stderr in one buffer, as one
+// terminal shows them in the order they were written, and returns that
+// buffer with the exit code.
+func (m machine) together(args ...string) (string, int) {
+	var screen bytes.Buffer
+
+	deps := m.deps(args)
+	deps.Stdout, deps.Stderr = &screen, &screen
+	code := app.Run(deps)
+
+	return screen.String(), code
+}
+
+// showings returns the percentages that each showing of the line of
+// progress in screen reached, in order.
+func showings(t *testing.T, screen string) [][]int {
+	t.Helper()
+
+	var all [][]int
+
+	for _, one := range showing.FindAllString(screen, -1) {
+		var reached []int
+
+		for _, text := range shownText.FindAllStringSubmatch(one, -1) {
+			number, err := strconv.Atoi(percentage.FindStringSubmatch(text[1])[1])
+			if err != nil {
+				t.Fatalf("the percentage of %q: %v", text[1], err)
+			}
+
+			reached = append(reached, number)
+		}
+
+		all = append(all, reached)
+	}
+
+	return all
+}
+
+// withoutProgress returns screen with each showing of the line replaced by
+// <progress>, so what stays is what a log would hold.
+func withoutProgress(screen string) string {
+	return showing.ReplaceAllString(screen, "<progress>")
+}
+
+// assertWholeFile fails unless reached counts a file up to all of it.
+func assertWholeFile(t *testing.T, reached []int) {
+	t.Helper()
+
+	if len(reached) == 0 || !slices.IsSorted(reached) || reached[len(reached)-1] != 100 {
+		t.Errorf("a download showed the percentages %v, want them to count up to 100", reached)
+	}
+}
+
+func TestInstall_ShowsTheDownloadAsOneLineThatIsGoneBeforeTheNextLine(t *testing.T) {
+	t.Parallel()
+
+	build := fakeBuild(t, "8.5.13", "")
+	m, server := newMachine(t, nil).serve(t, build)
+
+	screen, code := m.onTerminal().together("install", "8.5")
+
+	want := "Downloading " + server.URL + build.Path() + ".\n<progress>"
+	installed := "Installed PHP 8.5.13 in " + m.version("8.5") + ".\n"
+	lines := withoutProgress(screen)
+
+	if code != 0 || !strings.HasPrefix(lines, want) || strings.Contains(lines, "\r") || !strings.Contains(lines, installed) {
+		t.Fatalf("phpv install 8.5 on a terminal = exit %d and %q, want exit 0, the line of progress gone before any other line, and %q after %q", code, screen, installed, want)
+	}
+
+	shown := showings(t, screen)
+	if len(shown) != 1 {
+		t.Fatalf("phpv install 8.5 showed the line of progress %d times, want once: %q", len(shown), screen)
+	}
+
+	assertWholeFile(t, shown[0])
+}
+
+func TestInstall_ShowsNoProgressWithJSONOrWithoutATerminalOnStderr(t *testing.T) {
+	t.Parallel()
+
+	// {version} is the folder of the version and {url} the URL of the build.
+	tests := []struct {
+		name       string
+		terminal   bool
+		args       []string
+		wantStdout string
+		wantStderr string
+	}{
+		{
+			name:       "stderr_is_no_terminal",
+			args:       []string{"install", "8.5"},
+			wantStdout: "Installed PHP 8.5.13 in {version}.\nPHP 8.5 is the active version now.\n",
+			wantStderr: "Downloading {url}.\nPHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.\n",
+		},
+		{name: "json_on_a_terminal", terminal: true, args: []string{"install", "8.5", "--json"}, wantStdout: `"patch": "8.5.13"`},
+		{name: "json_and_no_terminal", args: []string{"install", "8.5", "--json"}, wantStdout: `"patch": "8.5.13"`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			build := fakeBuild(t, "8.5.13", "")
+			m, server := newMachine(t, nil).serve(t, build)
+			m.stderrTerminal = tc.terminal
+
+			fill := strings.NewReplacer("{version}", m.version("8.5"), "{url}", server.URL+build.Path())
+			wantStdout, wantStderr := fill.Replace(tc.wantStdout), fill.Replace(tc.wantStderr)
+
+			got := m.run(tc.args...)
+			if got.code != 0 || got.stderr != wantStderr || !strings.Contains(got.stdout, wantStdout) || strings.Contains(got.stdout, "\r") {
+				t.Errorf("phpv %v = exit %d, stdout %q, stderr %q, want exit 0, stdout with %q and no carriage return, stderr %q",
+					tc.args, got.code, got.stdout, got.stderr, wantStdout, wantStderr)
+			}
+		})
+	}
+}
+
+func TestUpdate_EachDownloadShowsAndErasesItsOwnLine(t *testing.T) {
+	t.Parallel()
+
+	m, server, builds := outdatedMachine(t)
+
+	screen, code := m.onTerminal().together("update")
+
+	first, second := server.URL+builds[0].Path(), server.URL+builds[1].Path()
+	order := regexp.MustCompile(`(?s)^Downloading ` + regexp.QuoteMeta(first) + `\.\n<progress>.*Downloading ` + regexp.QuoteMeta(second) + `\.\n<progress>`)
+	lines := withoutProgress(screen)
+
+	if code != 0 || !order.MatchString(lines) || strings.Contains(lines, "\r") {
+		t.Fatalf("phpv update on a terminal = exit %d and %q, want exit 0, the line of each download gone before the next line, and no other carriage return", code, screen)
+	}
+
+	shown := showings(t, screen)
+	if len(shown) != 2 {
+		t.Fatalf("phpv update of two versions showed the line of progress %d times, want twice: %q", len(shown), screen)
+	}
+
+	for _, reached := range shown {
+		assertWholeFile(t, reached)
+	}
+
+	// The second file counts from its own first bytes, not from the end of
+	// the first.
+	if shown[1][0] == 100 {
+		t.Errorf("the second download of phpv update started at 100%%: %v", shown)
+	}
+}
+
+func TestInstall_ASourceThatFailsHalfWayStartsEachAttemptAtZeroAndLeavesTheWarningOnAFreshLine(t *testing.T) {
+	t.Parallel()
+
+	build := fakeBuild(t, "8.5.13", "")
+	m, server := newMachine(t, nil).serve(t, build)
+	mirror := phpbuildtest.NewMirror(t, build)
+	m.mirrors = []phpbuild.Mirror{{BaseURL: mirror.PerMinorURL, PerMinor: true}}
+
+	// The build is not in releases/archives/, so its second source fails
+	// with no body at all, and the third, a mirror, serves it whole.
+	server.Fail(build.Path(), phpbuildtest.CutBody)
+
+	official, archive, copied := server.URL+build.Path(), server.URL+"releases/archives/"+build.File(), mirror.PerMinorURL+"php8.5/"+build.File()
+	screen, code := m.onTerminal().together("install", "8.5")
+
+	cut, _, found := strings.Cut(screen, official+" failed")
+	if !found {
+		t.Fatalf("phpv install 8.5 with a cut download = exit %d and %q, want the warning that %s failed", code, screen, official)
+	}
+
+	attempts := showings(t, cut)
+	if len(attempts) < 2 {
+		t.Errorf("the cut download showed its line %d times, want one for each attempt, at least two: %q", len(attempts), cut)
+	}
+
+	for _, reached := range attempts {
+		// The server sends half of the file under all of its length: an
+		// attempt that counted from the end of the one before would pass it.
+		if reached[len(reached)-1] > 50 {
+			t.Errorf("an attempt at the cut download reached %v%%, want at most 50: every attempt counts from zero", reached[len(reached)-1])
+		}
+	}
+
+	want := "Downloading " + official + ".\n" + strings.Repeat("<progress>", len(attempts)) + official + " failed; trying the next source.\n" +
+		"Downloading " + archive + ".\n" + archive + " failed; trying the next source.\n" +
+		"Downloading " + copied + ".\n<progress>"
+	lines := withoutProgress(screen)
+
+	if code != 0 || !strings.HasPrefix(lines, want) || strings.Contains(lines, "\r") {
+		t.Errorf("phpv install 8.5 with a cut first source = exit %d and %q, want exit 0 and %q at its start, with no carriage return left", code, lines, want)
+	}
+
+	// The last showing is the one of the mirror, which sends the whole file.
+	if shown := showings(t, screen); len(shown) > 0 {
+		assertWholeFile(t, shown[len(shown)-1])
+	}
+}
+
+func TestInstall_ADownloadThatFailsLeavesNoLineBehindTheError(t *testing.T) {
+	t.Parallel()
+
+	build := fakeBuild(t, "8.5.13", "")
+	m, server := newMachine(t, nil).serve(t, build)
+	server.Fail(build.Path(), phpbuildtest.CutBody)
+
+	screen, code := m.onTerminal().together("install", "8.5")
+	lines := withoutProgress(screen)
+
+	if code != 1 || strings.Contains(lines, "\r") || !strings.Contains(lines, "\nphpv: could not download ") {
+		t.Errorf("phpv install 8.5 of a download that fails = exit %d and %q, want exit 1, the error on a fresh line and no carriage return left", code, screen)
+	}
+
+	if len(showings(t, screen)) == 0 {
+		t.Errorf("phpv install 8.5 of a download that fails showed no line of progress: %q", screen)
+	}
+}
+
+func TestComposerInstall_ShowsTheProgressOfItsDownload(t *testing.T) {
+	t.Parallel()
+
+	m, server := composerMachine(t)
+
+	screen, code := m.onTerminal().together("composer", "install")
+
+	want := "Downloading " + server.URL + "/download/2.11.4/composer.phar.\n<progress>Installed Composer 2.11.4 in " + m.pharPath() + ".\n"
+	if got := withoutProgress(screen); code != 0 || got != want || len(showings(t, screen)) != 1 {
+		t.Errorf("phpv composer install on a terminal = exit %d and %q, want exit 0 and %q, with one line of progress", code, got, want)
+	}
+}
+
+func TestSelfUpdate_ShowsTheProgressOfItsDownload(t *testing.T) {
+	t.Parallel()
+
+	m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
+
+	screen, code := m.onTerminal().together("self-update")
+
+	want := "<progress>phpv updated from v0.1.0 to v0.1.1\n"
+	if got := withoutProgress(screen); code != 0 || got != want || len(showings(t, screen)) != 1 {
+		t.Errorf("phpv self-update on a terminal = exit %d and %q, want exit 0 and %q, with one line of progress", code, got, want)
+	}
+}

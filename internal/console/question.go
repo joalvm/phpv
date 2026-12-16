@@ -23,6 +23,8 @@ func (c *Console) Ask(question string) (bool, error) {
 		return false, nil
 	}
 
+	c.ClearProgress()
+
 	choices := c.opts.Translator.Text("console.question_choices")
 	if _, err := fmt.Fprintf(c.opts.Stderr, "%s %s ", question, choices); err != nil {
 		return false, fmt.Errorf("ask %q: %w", question, err)

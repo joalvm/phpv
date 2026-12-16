@@ -28,6 +28,7 @@ func main() {
 		Stderr:             os.Stderr,
 		Stdin:              os.Stdin,
 		StdinIsTerminal:    platform.IsTerminal(os.Stdin),
+		StderrIsTerminal:   platform.IsTerminal(os.Stderr),
 		StdoutIsTerminal:   platform.IsTerminal(os.Stdout),
 		StdoutColor:        platform.EnableColor(os.Stdout),
 		Getenv:             os.Getenv,

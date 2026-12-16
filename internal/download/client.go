@@ -69,6 +69,19 @@ type Options struct {
 	// Proxy chooses the proxy of each request. Nil means
 	// http.ProxyFromEnvironment, which reads HTTPS_PROXY and NO_PROXY.
 	Proxy func(*http.Request) (*url.URL, error)
+
+	// Progress, when not nil, hears how far each attempt of File and
+	// FileFrom is, from the goroutine that copies the body. Text never
+	// reports.
+	Progress func(Progress)
+
+	// ProgressEvery is the least time between two reports of an attempt
+	// that are not its last, counted from the start of its body. Zero
+	// means 100 milliseconds. A negative duration reports every read that
+	// brings bytes, which a test uses: the clock of Windows moves in steps
+	// of about half a millisecond, so no positive interval is short enough
+	// to report two reads that come close together.
+	ProgressEvery time.Duration
 }
 
 // Client gets texts and files over HTTP. It is safe for concurrent use.
@@ -81,6 +94,8 @@ type Client struct {
 	backoff        time.Duration
 	maxFileSize    int64
 	busyWait       time.Duration
+	progress       func(Progress)
+	progressEvery  time.Duration
 }
 
 // New returns a Client that follows opts.
@@ -99,6 +114,8 @@ func New(opts Options) *Client {
 		backoff:        cmp.Or(opts.Backoff, defaultBackoff),
 		maxFileSize:    cmp.Or(opts.MaxFileSize, defaultMaxFileSize),
 		busyWait:       cmp.Or(opts.BusyWait, platform.BusyWait),
+		progress:       opts.Progress,
+		progressEvery:  cmp.Or(opts.ProgressEvery, defaultProgressEvery),
 	}
 }
 
@@ -151,14 +168,20 @@ func (c *Client) Text(ctx context.Context, url string) (string, error) {
 // A file larger than Options.MaxFileSize is a *SizeError, from its
 // Content-Length before the body is read, or as soon as the body passes
 // the bound. It is not retried.
+//
+// When Options.Progress is set, File reports each attempt that gets a
+// response body, and ends each with one report whose Done is true.
 func (c *Client) File(ctx context.Context, url, dest, sha256 string) error {
 	return c.get(ctx, url, func(body io.Reader, size int64) error {
+		// The count sits above the bound, so it holds only the bytes that
+		// the copy gets.
+		counted, end := c.follow(&cappedBody{body: body, url: url, bound: c.maxFileSize, left: c.maxFileSize}, url, size)
+		defer end()
+
 		if size > c.maxFileSize {
 			return &SizeError{URL: url, Bound: c.maxFileSize}
 		}
 
-		capped := &cappedBody{body: body, url: url, bound: c.maxFileSize, left: c.maxFileSize}
-
-		return save(capped, url, dest, sha256, c.busyWait)
+		return save(counted, url, dest, sha256, c.busyWait)
 	})
 }

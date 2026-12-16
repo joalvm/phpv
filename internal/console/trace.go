@@ -12,5 +12,7 @@ func (c *Console) Trace(format string, args ...any) {
 		return
 	}
 
+	c.ClearProgress()
+
 	_, _ = fmt.Fprintf(c.opts.Stderr, "phpv: "+format+"\n", args...)
 }

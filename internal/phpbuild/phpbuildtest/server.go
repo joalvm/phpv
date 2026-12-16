@@ -1,7 +1,8 @@
 // Package phpbuildtest serves a fake downloads.php.net for tests: the
 // releases/ and releases/archives/ listings, sha256sum.txt, releases.json,
-// the zip of each fake build and its SPDX document, any of which a test
-// can make fail. A fake mirror serves copies of the zips.
+// the support document, the zip of each fake build and its SPDX document,
+// any of which a test can make fail. A fake mirror serves copies of the
+// zips.
 package phpbuildtest
 
 import (
@@ -88,7 +89,8 @@ func (b Build) Path() string {
 // made each fail.
 type store struct {
 	// files holds the body of each path. The constructor fills it before
-	// the first request, so requests read it without the lock.
+	// the first request. mu guards it too, since SetSupport replaces a body
+	// that requests read.
 	files map[string][]byte
 
 	// mu guards failures, which requests read while the test writes it,
@@ -140,6 +142,7 @@ func NewServer(tb testing.TB, builds ...Build) *Server {
 	s.files["releases/archives/"] = listing("releases/archives", s.zips("releases/archives/"))
 	s.files["releases/sha256sum.txt"] = s.sums(released)
 	s.files["releases/releases.json"] = s.releasesJSON(tb, builds)
+	s.files[BranchesPath] = []byte("[]")
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path, inBase := strings.CutPrefix(r.URL.Path, basePath)
@@ -227,9 +230,9 @@ func (s *Server) sums(names []string) []byte {
 func (s *store) serve(w http.ResponseWriter, r *http.Request, path string) {
 	s.mu.Lock()
 	s.asked[path]++
+	data, found := s.files[path]
 	s.mu.Unlock()
 
-	data, found := s.files[path]
 	if !found {
 		http.NotFound(w, r)
 

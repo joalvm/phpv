@@ -14,7 +14,8 @@ import (
 
 // assertRemote checks phpv list --remote: the installed versions with
 // their patch, and the latest patch of each, which for 7.4, out of
-// support, is its last one.
+// support, is its last one. The zip cache has no support document, so
+// every support is unknown.
 func assertRemote(t *testing.T, phpv func(args ...string) run, patches map[string]string) {
 	t.Helper()
 
@@ -29,9 +30,9 @@ func assertRemote(t *testing.T, phpv func(args ...string) run, patches map[strin
 	}
 
 	want := map[string]any{
-		"7.4": map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": patches["7.4"]},
-		"8.4": map[string]any{"minor": "8.4", "patch": patches["8.4"], "installed_patch": patches["8.4"]},
-		"8.5": map[string]any{"minor": "8.5", "patch": patches["8.5"], "installed_patch": patches["8.5"]},
+		"7.4": map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": patches["7.4"], "support": "unknown"},
+		"8.4": map[string]any{"minor": "8.4", "patch": patches["8.4"], "installed_patch": patches["8.4"], "support": "unknown"},
+		"8.5": map[string]any{"minor": "8.5", "patch": patches["8.5"], "installed_patch": patches["8.5"], "support": "unknown"},
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {

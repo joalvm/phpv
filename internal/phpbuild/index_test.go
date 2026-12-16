@@ -358,6 +358,52 @@ func TestIndex_FindWithoutABuild(t *testing.T) {
 	}
 }
 
+func TestIndex_FindWithoutABuildNamesTheMinorVersionsItHas(t *testing.T) {
+	t.Parallel()
+
+	// 8.9 has two patches and 8.10 comes after it, as a number.
+	listing := "php-8.10.2-nts-Win32-vs17-x64.zip\nphp-8.9.1-nts-Win32-vs17-x64.zip\nphp-8.9.3-nts-Win32-vs17-x64.zip\nphp-7.4.33-nts-Win32-vc15-x64.zip\n"
+
+	index, err := Parse(listing, "", "", testBase)
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+
+	tests := []struct {
+		name  string
+		index Index
+		minor string
+		want  []string
+	}{
+		{name: "an_index_with_builds", index: index, minor: "9.9", want: []string{"7.4", "8.9", "8.10"}},
+		{name: "a_minor_version_between_two", index: index, minor: "8.0", want: []string{"7.4", "8.9", "8.10"}},
+		{name: "an_index_with_no_build", index: Index{}, minor: "8.5", want: []string{}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := tc.index.Find(tc.minor)
+
+			noBuild, ok := errors.AsType[*NoBuildError](err)
+			if !ok {
+				t.Fatalf("Find(%s) error = %v, want a *NoBuildError", tc.minor, err)
+			}
+
+			if diff := cmp.Diff(tc.want, noBuild.Published); diff != "" {
+				t.Errorf("Find(%s) error Published (-want +got):\n%s", tc.minor, diff)
+			}
+		})
+	}
+
+	for _, minor := range []string{"7.4", "8.9", "8.10"} {
+		if got, err := index.Find(minor); err != nil || got.File == "" {
+			t.Errorf("Find(%s) = %+v, %v, want the build and no error", minor, got, err)
+		}
+	}
+}
+
 func TestIndex_FindRejectsWhatIsNotAMinorVersion(t *testing.T) {
 	t.Parallel()
 

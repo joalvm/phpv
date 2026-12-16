@@ -10,6 +10,10 @@ import (
 // the listings of downloads.php.net fail.
 const ReleasesJSONURL = "https://www.php.net/backend/win-releases.json"
 
+// BranchesURL is the document where the PHP project says, for each minor
+// version, whether it is supported: the one phpv list --remote reads.
+const BranchesURL = "https://www.php.net/releases/branches.php"
+
 // Mirror is a host outside the PHP project that keeps copies of the
 // builds under their own names. phpv downloads from it only a build whose
 // SHA-256 it read from the PHP project.
@@ -33,17 +37,22 @@ type Sources struct {
 	// under Downloads fail, like ReleasesJSONURL. Empty means none.
 	ReleasesJSON string
 
+	// Branches is the URL of the document that says which minor versions
+	// the PHP project supports, like BranchesURL. It has no mirror.
+	Branches string
+
 	// Mirrors are tried in order after the official URLs of a build.
 	Mirrors []Mirror
 }
 
 // DefaultSources returns the sources of the release: downloads.php.net,
-// the index of www.php.net, and the copies of php-builder-windows on
-// GitHub and on Cloudsmith.
+// the index and the support document of www.php.net, and the copies of
+// php-builder-windows on GitHub and on Cloudsmith.
 func DefaultSources() Sources {
 	return Sources{
 		Downloads:    DownloadsURL,
 		ReleasesJSON: ReleasesJSONURL,
+		Branches:     BranchesURL,
 		Mirrors: []Mirror{
 			{BaseURL: "https://github.com/shivammathur/php-builder-windows/releases/download/", PerMinor: true},
 			{BaseURL: "https://dl.cloudsmith.io/public/shivammathur/php-builder-windows/raw/files/"},
