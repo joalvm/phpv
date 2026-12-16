@@ -20,11 +20,11 @@
   2 PROBLEMS
 
   The terminal does not find the PHP of phpv
-  The PATH of this terminal does not find the PHP of phpv:
+  It should run
   <root>/current/php.exe.
   → Run phpv setup, then open a new terminal.
 
   The terminal does not find the Composer of phpv
-  The PATH of this terminal does not find the Composer of phpv:
+  It should run
   <root>/bin/composer.exe.
   → Run phpv setup, then open a new terminal.

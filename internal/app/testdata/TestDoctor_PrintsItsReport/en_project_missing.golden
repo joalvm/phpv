@@ -20,7 +20,6 @@
   1 PROBLEM
 
   The project asks for extensions that PHP lacks
-  PHP 8.5 does not load these extensions of the project: mbstring; and it has
-  no DLL for these: redis.
+  PHP 8.5 does not load mbstring, and has no DLL for redis.
   → Run phpv ext sync to turn on the first ones; the others need PECL, which
     phpv does not install yet.

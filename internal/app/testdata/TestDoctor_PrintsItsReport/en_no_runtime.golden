@@ -20,7 +20,6 @@
   1 PROBLEM
 
   Windows has no Visual C++ Redistributable
-  Windows has no Visual C++ Redistributable, and PHP needs 14.40 or newer in
-  these versions: 8.5.
+  PHP needs 14.40 or newer in these versions: 8.5.
   → Install the latest Visual C++ Redistributable from
     https://aka.ms/vc14/vc_redist.x64.exe.

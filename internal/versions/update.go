@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpini"
@@ -340,7 +341,7 @@ func (s *Service) applyUpdate(ctx context.Context, update pendingUpdate, opts up
 		return done, nil
 	}
 
-	if opts.minor != "" || ctx.Err() != nil {
+	if opts.minor != "" || ctx.Err() != nil || errors.Is(err, download.ErrInterrupted) {
 		return versionUpdate{}, err
 	}
 

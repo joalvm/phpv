@@ -100,16 +100,12 @@ func (c commands) finding(r Result) console.Finding {
 		return c.failedFinding(r)
 	}
 
-	found, steps := r.Message, []Text{r.Hint}
-	if r.Found.Key != "" {
-		found = r.Found
+	steps := r.Steps
+	if len(steps) == 0 {
+		steps = []Text{r.Hint}
 	}
 
-	if len(r.Steps) > 0 {
-		steps = r.Steps
-	}
-
-	finding := console.Finding{Title: shown(r.Title), Found: shown(found)}
+	finding := console.Finding{Title: shown(r.Title), Found: shown(r.Found)}
 	for _, step := range steps {
 		finding.Fix = append(finding.Fix, shown(step))
 	}

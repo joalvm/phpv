@@ -20,15 +20,11 @@
   1 PROBLEM
 
   Other accounts can change the phpv folder
-  Other accounts can change what the phpv folder
-  <root>
-  holds: Everyone (S-1-1-0), S-1-9-4242-9.
-  → Run icacls
-    "<root>"
-    /reset.
-  → Then run icacls
-    "<root>"
-    /inheritance:r /grant:r
-    "*S-1-5-21-1111111111-2222222222-3333333333-1001:(OI)(CI)F"
-    "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" to leave the folder as phpv
-    creates it.
+  It is
+  <root>,
+  and these accounts can write in it: Everyone (S-1-1-0), S-1-9-4242-9.
+  → Run
+    icacls "<root>" /reset.
+  → Then run
+    icacls "<root>" /inheritance:r /grant:r "*S-1-5-21-1111111111-2222222222-3333333333-1001:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+    to leave the folder as phpv creates it.

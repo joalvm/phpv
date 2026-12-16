@@ -1,8 +1,10 @@
 package console
 
 // wrap breaks the text into lines of at most room characters, between its
-// words. A word wider than room goes whole on a line of its own, so a path
-// can be copied. A line break of the text starts a line.
+// words. A command is one word, with its spaces: half of it, pasted in a
+// terminal, would run as another command. A word wider than room goes whole
+// on a line of its own, so a path can be copied. A line break of the text
+// starts a line.
 func (t styledText) wrap(room int) []styledText {
 	var lines []styledText
 
@@ -29,7 +31,7 @@ func (t styledText) paragraphs() []styledText {
 	return append(paragraphs, t.slice(from, len(t.runes)))
 }
 
-// words splits the text at its spaces. A run of spaces splits at its first
+// words splits the text at its spaces that are not inside a command. A run of spaces splits at its first
 // one, and the others stay at the start of the next word, so a text that
 // separates two parts with three spaces keeps them when both fit on a line.
 func (t styledText) words() []styledText {
@@ -44,7 +46,7 @@ func (t styledText) words() []styledText {
 	for i < len(t.runes) {
 		from := i - extra
 
-		for i < len(t.runes) && t.runes[i] != ' ' {
+		for i < len(t.runes) && (t.runes[i] != ' ' || t.inCommand(i)) {
 			i++
 		}
 
@@ -60,6 +62,12 @@ func (t styledText) words() []styledText {
 	}
 
 	return words
+}
+
+// inCommand reports whether the character at i is inside a command that the
+// text marks: in a text whose base is the accent tone, nothing is.
+func (t styledText) inCommand(i int) bool {
+	return t.base != ToneAccent && t.tones[i] == ToneAccent
 }
 
 // unindented returns the text without the spaces at its start.

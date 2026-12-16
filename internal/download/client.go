@@ -66,6 +66,14 @@ type Options struct {
 	// milliseconds.
 	BusyWait time.Duration
 
+	// Interruptible returns a context that ends when the user interrupts the
+	// program, and the function that gives the interruption back to whoever
+	// had it. File and FileFrom hold it while a file downloads, so Ctrl-C
+	// ends the download with ErrInterrupted, and the program cleans up and
+	// says so, instead of ending the program halfway through a line. Nil
+	// means that an interruption is not theirs.
+	Interruptible func(ctx context.Context) (context.Context, context.CancelFunc)
+
 	// Proxy chooses the proxy of each request. Nil means
 	// http.ProxyFromEnvironment, which reads HTTPS_PROXY and NO_PROXY.
 	Proxy func(*http.Request) (*url.URL, error)
@@ -94,6 +102,7 @@ type Client struct {
 	backoff        time.Duration
 	maxFileSize    int64
 	busyWait       time.Duration
+	interruptible  func(ctx context.Context) (context.Context, context.CancelFunc)
 	progress       func(Progress)
 	progressEvery  time.Duration
 }
@@ -105,6 +114,11 @@ func New(opts Options) *Client {
 		proxy = http.ProxyFromEnvironment
 	}
 
+	interruptible := opts.Interruptible
+	if interruptible == nil {
+		interruptible = context.WithCancel
+	}
+
 	return &Client{
 		httpClient:     &http.Client{Transport: &http.Transport{Proxy: proxy}, CheckRedirect: checkRedirect},
 		userAgent:      opts.UserAgent,
@@ -114,6 +128,7 @@ func New(opts Options) *Client {
 		backoff:        cmp.Or(opts.Backoff, defaultBackoff),
 		maxFileSize:    cmp.Or(opts.MaxFileSize, defaultMaxFileSize),
 		busyWait:       cmp.Or(opts.BusyWait, platform.BusyWait),
+		interruptible:  interruptible,
 		progress:       opts.Progress,
 		progressEvery:  cmp.Or(opts.ProgressEvery, defaultProgressEvery),
 	}
@@ -169,10 +184,15 @@ func (c *Client) Text(ctx context.Context, url string) (string, error) {
 // Content-Length before the body is read, or as soon as the body passes
 // the bound. It is not retried.
 //
+// An interruption that Options.Interruptible tells of is ErrInterrupted.
+//
 // When Options.Progress is set, File reports each attempt that gets a
 // response body, and ends each with one report whose Done is true.
 func (c *Client) File(ctx context.Context, url, dest, sha256 string) error {
-	return c.get(ctx, url, func(body io.Reader, size int64) error {
+	held, release := c.interruptible(ctx)
+	defer release()
+
+	err := c.get(held, url, func(body io.Reader, size int64) error {
 		// The count sits above the bound, so it holds only the bytes that
 		// the copy gets.
 		counted, end := c.follow(&cappedBody{body: body, url: url, bound: c.maxFileSize, left: c.maxFileSize}, url, size)
@@ -184,4 +204,9 @@ func (c *Client) File(ctx context.Context, url, dest, sha256 string) error {
 
 		return save(counted, url, dest, sha256, c.busyWait)
 	})
+	if err != nil && held.Err() != nil && ctx.Err() == nil {
+		return ErrInterrupted
+	}
+
+	return err
 }

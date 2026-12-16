@@ -10,6 +10,12 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 )
 
+// unlistedCommands are the commands that the help of phpv does not list,
+// though they work: their own help says what they are.
+func unlistedCommands() []string {
+	return []string{"current", "composer", "completion"}
+}
+
 func TestHelpGroups_ListEveryCommandOfPhpvOnceExceptTheOnesItLeavesOut(t *testing.T) {
 	t.Parallel()
 

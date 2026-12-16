@@ -20,7 +20,7 @@
   1 PROBLEM
 
   The active PHP does not start
-  The PHP of version 8.5 does not start:
+  PHP 8.5 says:
   The code execution cannot proceed because VCRUNTIME140.dll was not found.
   → Run php --version in a terminal to see why, and check the Visual C++
     Redistributable.

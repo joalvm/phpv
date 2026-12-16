@@ -131,7 +131,7 @@ func TestTally_IsABadgeInTheColorsOfErrorThatSaysNothingAfterIt(t *testing.T) {
 		want  string
 	}{
 		{name: "without_color", want: "\n  2 PROBLEMS\n"},
-		{name: "with_color", color: true, want: "\n \x1b[97;41m 2 PROBLEMS \x1b[0m\n"},
+		{name: "with_color", color: true, want: "\n  \x1b[1;97;41m 2 PROBLEMS \x1b[0m\n"},
 	}
 
 	for _, tc := range tests {

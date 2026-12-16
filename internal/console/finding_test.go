@@ -43,7 +43,7 @@ func TestFinding_PrintsTheTitleWhatWasFoundAndEachStepOfTheFix(t *testing.T) {
 			color: true,
 			want: "\n  \x1b[1mThe terminal finds another PHP first\x1b[0m\n" +
 				"  It is at C:\\xampp\\php\\php.exe, so \x1b[36mphpv use\x1b[0m has no effect.\n" +
-				"  → Remove C:\\xampp\\php from the system PATH, or uninstall that PHP.\n",
+				"  \x1b[36m→\x1b[0m Remove C:\\xampp\\php from the system PATH, or uninstall that PHP.\n",
 		},
 	}
 
@@ -83,8 +83,8 @@ func TestFinding_GivesEachStepOfTheFixALineOfItsOwnAndEndsItWithAPeriod(t *testi
 	want := "\n  The terminal finds another PHP first\n" +
 		"  It is at C:/a, so phpv use has no effect.\n" +
 		"  → Run icacls \"C:\\Users\\someone\\AppData\\Local\\phpv\" /reset.\n" +
-		"  → Then run icacls \"C:\\Users\\someone\\AppData\\Local\\phpv\" /inheritance:r\n" +
-		"    /grant:r \"*S-1-5-18:(OI)(CI)F\".\n"
+		"  → Then run\n" +
+		"    icacls \"C:\\Users\\someone\\AppData\\Local\\phpv\" /inheritance:r /grant:r \"*S-1-5-18:(OI)(CI)F\".\n"
 
 	if got := stdout.String(); got != want {
 		t.Errorf("Finding() = %q, want %q", got, want)

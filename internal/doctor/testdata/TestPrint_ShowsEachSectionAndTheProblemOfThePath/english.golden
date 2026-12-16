@@ -21,4 +21,4 @@
 
   The terminal finds another PHP first
   It is at C:\xampp\php\php.exe, so phpv use has no effect.
-  → Remove C:\xampp\php from the system PATH, or uninstall that PHP.
+  → Remove C:\xampp\php from the system PATH, or uninstall XAMPP.

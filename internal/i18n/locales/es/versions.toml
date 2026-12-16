@@ -193,6 +193,8 @@ version_invalid_hint = "Indica una versión menor, como 8.5"
 # %s is a minor version, like 8.5, in both texts.
 version_not_installed = "PHP %s no está instalada"
 version_not_installed_hint = "Instálala con `phpv install %s`"
+# The hint of phpv uninstall, which installing the version would not help.
+version_not_installed_list_hint = "Mira las instaladas con `phpv list`"
 
 no_active_version = "Ninguna versión de PHP está activa"
 no_active_version_hint = "Elige una con `phpv use`, como `phpv use 8.5`"

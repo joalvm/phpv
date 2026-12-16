@@ -46,12 +46,6 @@ func helpGroups() []helpGroup {
 	}
 }
 
-// unlistedCommands are the commands that the help of phpv does not list,
-// though they work: their own help says what they are.
-func unlistedCommands() []string {
-	return []string{"current", "composer", "completion"}
-}
-
 // showHelp prints the help of cmd through out, in the language of texts. It
 // is what cobra runs for --help, for phpv help and for a group of commands
 // that runs alone. A write that fails has no stream left to report to.

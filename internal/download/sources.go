@@ -17,10 +17,11 @@ import (
 //
 // Any error of one URL moves on to the next: a network error, a timeout,
 // any status, a sum that does not match, a file larger than
-// Options.MaxFileSize, or a redirect to http. Three errors stop at once: the
-// end of ctx, and a *platform.WriteError or a *ReplaceError, which are about
-// this machine and not about the source. When every URL fails, the error is a *SourcesError. dest changes
-// only on success, as with File.
+// Options.MaxFileSize, or a redirect to http. Four errors stop at once: the
+// end of ctx, ErrInterrupted, and a *platform.WriteError or a *ReplaceError,
+// which are about this machine and not about the source. When every URL
+// fails, the error is a *SourcesError. dest changes only on success, as with
+// File.
 func (c *Client) FileFrom(ctx context.Context, urls []string, dest, sha256 string, trying func(url string, failed error) error) (string, error) {
 	if len(urls) == 0 {
 		return "", fmt.Errorf("download %s: no URL to download it from", filepath.Base(dest))
@@ -52,10 +53,10 @@ func (c *Client) FileFrom(ctx context.Context, urls []string, dest, sha256 strin
 }
 
 // stopsSources reports whether err of one URL ends FileFrom without the
-// next URL: the caller's context ended, or this machine refused the file,
-// as it would refuse it from any other URL.
+// next URL: the caller's context ended, the user interrupted the download,
+// or this machine refused the file, as it would refuse it from any other URL.
 func stopsSources(ctx context.Context, err error) bool {
-	if ctx.Err() != nil {
+	if ctx.Err() != nil || errors.Is(err, ErrInterrupted) {
 		return true
 	}
 

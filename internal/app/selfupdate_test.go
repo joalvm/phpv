@@ -271,8 +271,8 @@ func failureCases(t *testing.T) []failureCase {
 	return []failureCase{
 		{
 			name: "not_a_release", current: "",
-			english: consoletest.Template{Message: "This phpv is (devel), which is not a release, so it cannot tell which release is newer", Hint: "Install phpv with the install script or with Scoop, then run phpv self-update"},
-			spanish: consoletest.Template{Message: "Este phpv es (devel), que no es una versión publicada, así que no puede saber cuál es más reciente", Hint: "Instala phpv con el script de instalación o con Scoop y luego ejecuta phpv self-update"},
+			english: consoletest.Template{Message: "This phpv is (devel), which is not a release, so it cannot tell which release is newer", Hint: "Install phpv with the install script or with Scoop, then run `phpv self-update`"},
+			spanish: consoletest.Template{Message: "Este phpv es (devel), que no es una versión publicada, así que no puede saber cuál es más reciente", Hint: "Instala phpv con el script de instalación o con Scoop y luego ejecuta `phpv self-update`"},
 		},
 		{
 			name: "no_release_build", current: "v0.1.0", zips: map[string][]byte{other: zip},

@@ -171,7 +171,7 @@ func TestWrap_ALineBreakStartsAnAlignedLine(t *testing.T) {
 	}
 }
 
-func TestWrap_ACommandThatWrapsKeepsItsColorOnEachLine(t *testing.T) {
+func TestWrap_ACommandStaysWholeHoweverLongItIs(t *testing.T) {
 	t.Parallel()
 
 	texts := wrapTexts()
@@ -179,12 +179,12 @@ func TestWrap_ACommandThatWrapsKeepsItsColorOnEachLine(t *testing.T) {
 
 	got := infoLines(t, Options{Translator: texts, Color: true}, "fake.command")
 	want := []string{
-		"  \x1b[1;97;44m INFO \x1b[0m  Run \x1b[36mphpv ext enable gd ext enable gd ext enable gd ext enable gd ext\x1b[0m",
-		"          \x1b[36menable gd\x1b[0m.",
+		"  \x1b[1;97;44m INFO \x1b[0m  Run",
+		"          \x1b[36mphpv ext enable gd ext enable gd ext enable gd ext enable gd ext enable gd\x1b[0m.",
 	}
 
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("Info(command that wraps) =\n%q\nwant\n%q", got, want)
+		t.Errorf("Info(a command wider than the line) =\n%q\nwant\n%q", got, want)
 	}
 }
 

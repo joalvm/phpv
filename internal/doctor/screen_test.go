@@ -36,7 +36,7 @@ func soundReport() Report {
 func otherPHPReport() Report {
 	report := soundReport()
 	report.Checks[0] = problem("php_in_path", say("php_in_path_other", `C:\xampp\php\php.exe`), say("php_in_path_other_hint"), []string{`C:\xampp\php\php.exe`}).
-		onScreen(say("php_in_path_other_found", `C:\xampp\php\php.exe`), say("php_in_path_other_fix", `C:\xampp\php`))
+		withSteps(say("php_in_path_other_fix_program", `C:\xampp\php`, "XAMPP"))
 
 	return report
 }
@@ -52,8 +52,7 @@ func brokenReport() Report {
 	report.Checks[5] = problem("php_ini_edited", say("php_ini_edited", "8.4, 8.5"), say("php_ini_edited_hint"), nil).withDatum(value("8.4, 8.5"))
 	report.Checks[6] = problem("project_extensions", say("project_extensions_both", "8.5", "gd, intl", "redis"), say("project_extensions_both_hint"), nil)
 	report.Checks[7] = problem("home_access", say("home_access_open", folderOf, "Everyone (S-1-1-0)"), say("home_access_open_hint", folderOf, folderOf, "S-1-5-21-1"), nil).
-		onScreen(say("home_access_open", folderOf, "Everyone (S-1-1-0)"),
-			say("home_access_open_reset", folderOf), say("home_access_open_inherit", folderOf, "S-1-5-21-1"))
+		withSteps(say("home_access_open_reset", folderOf), say("home_access_open_inherit", folderOf, "S-1-5-21-1"))
 
 	return report
 }
@@ -80,6 +79,12 @@ func TestPrint_ShowsEachSectionAndTheProblemOfThePath(t *testing.T) {
 
 		return printed(t, l, otherPHPReport())
 	})
+}
+
+func TestScreen_Doctor(t *testing.T) {
+	t.Parallel()
+
+	consoletest.Screen(t, "doctor", printed(t, consoletest.Look{Lang: "es", Color: true}, otherPHPReport()))
 }
 
 func TestPrint_ShowsTheReportOfEveryKindOfMachineInEnglish(t *testing.T) {

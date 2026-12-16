@@ -99,7 +99,7 @@ func (s *Service) checkRemovable(minor string) error {
 	}
 
 	if !installed {
-		return &notInstalledError{minor: minor}
+		return &notInstalledError{minor: minor, removing: true}
 	}
 
 	active, err := s.activeVersion()

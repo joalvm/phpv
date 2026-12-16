@@ -33,6 +33,10 @@ func (e *activeVersionError) Error() string {
 // versions.
 type notInstalledError struct {
 	minor string
+
+	// removing reports that the command was to uninstall it, so installing it
+	// is no way out.
+	removing bool
 }
 
 // Error names the version.

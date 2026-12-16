@@ -87,9 +87,11 @@ A **leader line** holds one fact: what on the left, its datum and the word of it
 - A line whose texts leave no room for two dots keeps two dots and grows past 79 columns.
 - A block of steps prints each line when its step ends.
 
-A **sentence** wraps between words at 79 columns, and its next lines start under its first letter. What phpv quotes in it, like a path or a line of PHP, stays in one piece, however long: phpv never cuts a printed text, and a path can be copied.
+A **sentence** wraps between words at 79 columns, and its next lines start under its first letter. What phpv quotes in it, like a path or a line of PHP, and a command that it names stay in one piece, however long: phpv never cuts a printed text, and half a command, pasted in a terminal, would run as another one. A list of names may break after a comma.
 
 A **table** has a faint header, three spaces between columns, and no lines but the one below the header. Its first column takes at least 11 columns, and each of the others at least 5. What its marks mean comes after it as a faint block of its own.
+
+A **finding** is one problem of a report: its title in strong, what was found, which adds to the title and does not repeat it, and each step of the fix on a line of its own after `→`.
 
 A **list of names,** like the extensions that no layer names, takes two lines at most, and ends in `and more` when the names do not fit. What opens it is faint.
 
@@ -420,11 +422,11 @@ Topic `DOCTOR`. One leader line per check, below the title of its section, with 
 | php.ini | `php_ini_read` the one PHP reads, `php_ini_edited` hand edits |
 | Project | `project_extensions` extensions |
 
-The datum says in a few words what the check found, like `phpv\current\php.exe` or `another PHP comes first`. For a skipped check it says why.
+The datum says in a few words what the check found, like `phpv\current\php.exe` or `another PHP first`. For a skipped check it says why. It takes 30 columns at most, a path aside.
 
-After the sections, `DONE` says that everything is fine, or a badge in the colors of `ERROR` has the number of problems, and each problem follows with its message in bold and its fix after `→`. The fix of `home_access`, its two commands, keeps its lines, so it can be copied whole.
+After the sections, `DONE` says that everything is fine, or a badge in the colors of `ERROR` has the number of problems, and each problem follows as a finding. A PHP or a Composer that comes first in the `PATH` is named with the program that brought it, XAMPP, Laragon or WampServer, when its folder has that name. `home_access` has one step for each of its two commands.
 
-The order of the checks in `--json`, and all it holds, stays.
+The order of the checks in `--json`, and all it holds, stays: its messages and its hints are texts of their own.
 
 ### Help
 

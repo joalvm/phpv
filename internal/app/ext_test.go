@@ -210,7 +210,7 @@ func TestExt_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "dll_a_version_lacks",
 			args: []string{"ext", "enable", "opcache", "--php", "8.5"},
-			want: failed(1, consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer")),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext reset opcache --php 8.5` to leave it out of that layer")),
 		},
 	}
 

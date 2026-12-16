@@ -20,6 +20,6 @@
   1 PROBLEM
 
   PHP reads no php.ini
-  PHP reads no php.ini; the one of phpv would be
+  The one of phpv would be
   <root>/versions/8.5/php.ini.
   → Run phpv config and press ctrl+s: it writes the php.ini of every version.

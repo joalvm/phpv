@@ -6,6 +6,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/download"
 )
 
 // composerOutcome is what a Composer step of phpv install or phpv update
@@ -104,6 +105,8 @@ func (c commands) installComposer(ctx context.Context, s *Service) (composerInst
 	installed, err := s.composer.Install(ctx, c.traceDownload)
 
 	switch {
+	case errors.Is(err, download.ErrInterrupted):
+		return composerInstallResult{}, err
 	case err != nil:
 		return composerInstallResult{Outcome: composerFailed}, c.warnComposerFailed(err, "install")
 	case installed.AlreadyInstalled:
@@ -141,10 +144,15 @@ func (c commands) updateComposer(ctx context.Context, s *Service, minor string) 
 
 // notUpdated is the result of phpv update for a Composer that did not
 // update: absent when there is no composer.phar, failed with the error of
-// the update otherwise. Neither ends the command.
+// the update otherwise. Neither ends the command, but an interruption of the
+// user does.
 func notUpdated(why error) (composerUpdateResult, error) {
 	if errors.Is(why, composer.ErrNotInstalled) {
 		return composerUpdateResult{Outcome: composerAbsent}, nil
+	}
+
+	if errors.Is(why, download.ErrInterrupted) {
+		return composerUpdateResult{}, why
 	}
 
 	return composerUpdateResult{Outcome: composerFailed, err: why}, nil

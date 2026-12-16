@@ -26,6 +26,9 @@ unknown_shell = "Shell desconocida %q"
 no_home = "Ni PHPV_HOME ni LOCALAPPDATA están definidas"
 no_home_hint = "Define PHPV_HOME con la carpeta donde phpv guarda sus versiones de PHP"
 
+# The user pressed Ctrl-C while a file downloaded.
+interrupted = "Cancelaste la descarga"
+
 # phpv config needs a terminal to draw on and to read keys from. Its hint
 # names the commands that print the same tables.
 no_terminal = "phpv config necesita una terminal en su entrada y en su salida, y no --json"

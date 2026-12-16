@@ -53,9 +53,12 @@ type Result struct {
 	// not have it.
 	Title Text
 
-	// Found and Steps word a problem for a terminal when they are not Message
-	// and Hint: what was found, and what to do, one step for each line.
+	// Found says what a problem found, for a terminal, which shows it below
+	// Title: it adds to the title and does not repeat it, as Message does.
 	Found Text
+
+	// Steps say what to do, one for each line of a terminal, when Hint alone
+	// does not fit there.
 	Steps []Text
 }
 
@@ -95,12 +98,15 @@ func skip(id string, reason Text) Result {
 }
 
 // problem returns the result of a check that found a problem: its message,
-// the hint that says how to fix it, and the items it is about. Its title and
-// its datum are the texts of the message with the endings _title and _datum.
+// the hint that says how to fix it, and the items it is about. Its title,
+// what it found and its datum are the texts of the message with the endings
+// _title, _found and _datum, and the second one takes the arguments of the
+// message.
 func problem(id string, message, hint Text, items []string) Result {
 	return Result{
 		ID: id, Status: StatusProblem, Message: message, Hint: hint, Items: items,
 		Title: sibling(message, "_title"), Datum: sibling(message, "_datum"),
+		Found: Text{Key: message.Key + "_found", Args: message.Args},
 	}
 }
 
@@ -117,10 +123,10 @@ func (r Result) withDatum(datum Text) Result {
 	return r
 }
 
-// onScreen returns r with the words that a terminal uses in place of its
-// message and its hint: what was found, and each step of the fix.
-func (r Result) onScreen(found Text, steps ...Text) Result {
-	r.Found, r.Steps = found, steps
+// withSteps returns r with the steps that a terminal shows in place of its
+// hint.
+func (r Result) withSteps(steps ...Text) Result {
+	r.Steps = steps
 
 	return r
 }

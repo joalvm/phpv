@@ -66,6 +66,10 @@ func verbOf(f fmt.State, verb rune) string {
 // name.
 type List []string
 
+// String returns the names separated by commas, for a text that no line
+// wraps, like the one of a JSON document.
+func (l List) String() string { return strings.Join(l, ", ") }
+
 // joined returns the names separated by commas, each one protected as an
 // argument is.
 func (l List) joined() string {

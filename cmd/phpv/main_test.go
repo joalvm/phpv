@@ -66,8 +66,8 @@ func TestMain_ExitCodes(t *testing.T) {
 			t.Fatalf("phpv ext list: %v", err)
 		}
 
-		if got := stdout.String(); got != "extension  global\n" || strings.Contains(got, "\x1b") {
-			t.Errorf("phpv ext list piped = %q, want the header with no escape byte", got)
+		if got := stdout.String(); got != "\n  EXTENSIONS  There is no extension to list\n" || strings.Contains(got, "\x1b") {
+			t.Errorf("phpv ext list piped = %q, want its topic with no escape byte", got)
 		}
 	})
 }

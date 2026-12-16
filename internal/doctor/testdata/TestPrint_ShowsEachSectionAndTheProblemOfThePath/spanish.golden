@@ -21,4 +21,4 @@
 
   La terminal encuentra antes otro PHP
   Está en C:\xampp\php\php.exe, y por eso phpv use no tiene efecto.
-  → Quita C:\xampp\php del PATH del sistema, o desinstala ese PHP.
+  → Quita C:\xampp\php del PATH del sistema, o desinstala XAMPP.

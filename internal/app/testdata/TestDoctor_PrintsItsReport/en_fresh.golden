@@ -20,6 +20,6 @@
   1 PROBLEM
 
   The Composer launcher is missing
-  The Composer launcher does not exist:
+  It should be at
   <root>/bin/composer.exe.
   → Run phpv setup, with Composer closed.

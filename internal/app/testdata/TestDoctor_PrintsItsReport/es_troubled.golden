@@ -25,38 +25,38 @@
   y por eso phpv use no tiene efecto.
   → Quita
     <tmp>/xampp/php
-    del PATH del sistema, o desinstala ese PHP.
+    del PATH del sistema, o desinstala XAMPP.
 
   La terminal encuentra antes otro Composer
-  Otro Composer se ejecuta antes que el de phpv:
-  <tmp>/ProgramData/ComposerSetup/bin/composer.bat.
-  → Quita la carpeta de ese Composer del PATH, o desinstálalo; cambiar el PATH
-    del sistema requiere un administrador. Composer-Setup pone su composer.bat
-    en el PATH del sistema, y su desinstalador lo quita.
+  Está en
+  <tmp>/ProgramData/ComposerSetup/bin/composer.bat,
+  y se ejecuta en lugar del de phpv.
+  → Quita
+    <tmp>/ProgramData/ComposerSetup/bin
+    del PATH del sistema, o desinstala ese Composer.
 
   El lanzador de Composer no es el de este phpv
-  El lanzador de Composer no es el de este phpv:
   <root>/bin/.launcher-version
   contiene "v0.1.0", y este phpv es v0.2.0.
   → Ejecuta phpv setup, con Composer cerrado.
 
   El Visual C++ Redistributable es demasiado antiguo
-  Windows tiene el Visual C++ Redistributable 14.30, y PHP necesita el 14.40 o
-  posterior en estas versiones: 8.5.
+  Windows tiene el 14.30, y PHP necesita el 14.40 o posterior en estas
+  versiones: 8.5.
   → Instala el último Visual C++ Redistributable desde
     https://aka.ms/vc14/vc_redist.x64.exe.
 
   PHP lee otro php.ini
-  PHP lee
+  Lee
   <tmp>/xampp/php/php.ini,
-  no el php.ini de phpv:
+  y el de phpv es
   <root>/versions/8.5/php.ini.
   → PHPRC vale
     <tmp>/xampp/php,
     así que PHP lee el php.ini de esa carpeta: borra la variable PHPRC.
 
   Se editó un php.ini a mano
-  El php.ini de estas versiones se editó a mano: 8.5.
+  Es el de estas versiones: 8.5.
   → Ejecuta phpv ini import para conservar los cambios en una capa; el
     siguiente cambio que reescriba un php.ini necesita --force, que los
     descarta.

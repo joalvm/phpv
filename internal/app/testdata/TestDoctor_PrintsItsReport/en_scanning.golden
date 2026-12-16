@@ -20,8 +20,9 @@
   1 PROBLEM
 
   PHP parses extra .ini files
-  PHP also parses these .ini files:
-  <tmp>/scan/10-redis.ini, <tmp>/scan/20-xdebug.ini.
+  They are
+  <tmp>/scan/10-redis.ini,
+  <tmp>/scan/20-xdebug.ini.
   → PHP scans
     <tmp>/scan
     for them: unset the environment variable PHP_INI_SCAN_DIR.

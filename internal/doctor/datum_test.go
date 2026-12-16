@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,9 +18,15 @@ import (
 
 // ignoringTheScreen makes a comparison of results skip the texts that only
 // the terminal shows: the checks that make them are tested in this file and
-// in the goldens of screen_test.go.
+// in the goldens of screen_test.go. Two texts are equal when they read the
+// same, whatever the types of their arguments.
 func ignoringTheScreen() cmp.Option {
-	return cmpopts.IgnoreFields(Result{}, "Datum", "Title", "Found", "Steps")
+	return cmp.Options{
+		cmpopts.IgnoreFields(Result{}, "Datum", "Title", "Found", "Steps"),
+		cmp.Comparer(func(a, b Text) bool {
+			return a.Key == b.Key && fmt.Sprintf("%v", a.Args) == fmt.Sprintf("%v", b.Args)
+		}),
+	}
 }
 
 // datumWidth is the most that a datum may take, in columns: the screen holds
@@ -53,6 +60,26 @@ func TestWithin_TellsAPathInsideTheFolderFromOneOutsideIt(t *testing.T) {
 				t.Errorf("within(%q, %q) = %q, %v, want %q, %v", folder, tc.path, got, inside, tc.want, tc.wantInside)
 			}
 		})
+	}
+}
+
+func TestPackageOf_NamesTheProgramThatBroughtThePHP(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]string{
+		`C:\xampp\php`:                     "XAMPP",
+		`D:\Tools\XAMPP\php`:               "XAMPP",
+		`C:\laragon\bin\php\php-8.3.1`:     "Laragon",
+		`C:\wamp64\bin\php\php8.2.0`:       "WampServer",
+		`C:\php`:                           "",
+		`C:\Users\ana\my-xampp-backup\php`: "",
+	}
+
+	for folder, want := range tests {
+		// ToSlash leaves the backslashes of a Windows path on another system.
+		if got := packageOf(strings.ReplaceAll(folder, `\`, "/")); got != want {
+			t.Errorf("packageOf(%q) = %q, want %q", folder, got, want)
+		}
 	}
 }
 
@@ -148,7 +175,7 @@ func datumStems() []string {
 	)
 }
 
-func TestDoctorTexts_EveryProblemHasATitleAndEveryLineADatum(t *testing.T) {
+func TestDoctorTexts_EveryProblemHasATitleAndWhatItFoundAndEveryLineADatum(t *testing.T) {
 	t.Parallel()
 
 	for _, lang := range []string{"en", "es"} {
@@ -159,6 +186,10 @@ func TestDoctorTexts_EveryProblemHasATitleAndEveryLineADatum(t *testing.T) {
 
 			if diff := cmp.Diff(sorted(problemStems()), endingIn(texts, "_title", "check_failed_title")); diff != "" {
 				t.Errorf("the problems that have a title (-want +got):\n%s", diff)
+			}
+
+			if diff := cmp.Diff(sorted(problemStems()), endingIn(texts, "_found")); diff != "" {
+				t.Errorf("the problems that say what they found (-want +got):\n%s", diff)
 			}
 
 			if diff := cmp.Diff(sorted(datumStems()), endingIn(texts, "_datum")); diff != "" {

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
@@ -63,7 +64,7 @@ func (s *Service) judgeIni(id, own string, loaded phpexec.LoadedIni) Result {
 	case len(loaded.Additional) > 0:
 		scan := cmp.Or(environValue(environ, "PHP_INI_SCAN_DIR"), loaded.ScanDir)
 
-		return problem(id, say("php_ini_read_scan", strings.Join(loaded.Additional, ", ")), say("php_ini_read_scan_hint", scan), loaded.Additional)
+		return problem(id, say("php_ini_read_scan", console.List(loaded.Additional)), say("php_ini_read_scan_hint", scan), loaded.Additional)
 	default:
 		return pass(id, say("php_ini_read_ok", own)).withDatum(s.insideFolder(own))
 	}
@@ -150,7 +151,7 @@ func (s *Service) phpIniEdited() Result {
 		return pass(id, say("php_ini_edited_ok"))
 	}
 
-	list := strings.Join(edited, ", ")
+	list := console.List(edited)
 
-	return problem(id, say("php_ini_edited", list), say("php_ini_edited_hint"), paths).withDatum(value(list))
+	return problem(id, say("php_ini_edited", list), say("php_ini_edited_hint"), paths).withDatum(value(list.String()))
 }

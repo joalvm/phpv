@@ -20,7 +20,7 @@
   1 PROBLEM
 
   The terminal runs a PHP pinned to one version
-  This terminal runs PHP from the folder of one version, and phpv use cannot
-  change it:
-  <root>/versions/8.5/php.exe.
+  It is at
+  <root>/versions/8.5/php.exe,
+  so phpv use has no effect.
   → Remove that folder from the PATH, run phpv setup, then open a new terminal.

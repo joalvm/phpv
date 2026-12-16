@@ -20,7 +20,6 @@
   1 PROBLEM
 
   The active PHP does not start
-  The PHP of version 8.5 does not start: it printed nothing and exited with the
-  code 0xC0000135.
+  PHP 8.5 printed nothing and exited with the code 0xC0000135.
   → Run php --version in a terminal to see why, and check the Visual C++
     Redistributable.

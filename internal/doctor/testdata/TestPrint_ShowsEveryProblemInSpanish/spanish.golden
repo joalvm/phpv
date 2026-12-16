@@ -21,32 +21,30 @@
 
   La terminal encuentra antes otro PHP
   Está en C:\xampp\php\php.exe, y por eso phpv use no tiene efecto.
-  → Quita C:\xampp\php del PATH del sistema, o desinstala ese PHP.
+  → Quita C:\xampp\php del PATH del sistema, o desinstala XAMPP.
 
   La terminal no encuentra el Composer de phpv
-  El PATH de esta terminal no encuentra el Composer de phpv:
-  C:\Users\ana\AppData\Local\phpv\bin\composer.exe.
+  Debería ejecutar C:\Users\ana\AppData\Local\phpv\bin\composer.exe.
   → Ejecuta phpv setup y abre una terminal nueva.
 
   El lanzador de Composer no es el de este phpv
-  El lanzador de Composer no es el de este phpv:
   C:\Users\ana\AppData\Local\phpv\bin\composer.version contiene "v0.2.0", y
   este phpv es v0.3.0.
   → Ejecuta phpv setup, con Composer cerrado.
 
   El Visual C++ Redistributable es demasiado antiguo
-  Windows tiene el Visual C++ Redistributable 14.38, y PHP necesita el 14.40 o
-  posterior en estas versiones: 8.4, 8.5.
+  Windows tiene el 14.38, y PHP necesita el 14.40 o posterior en estas
+  versiones: 8.4, 8.5.
   → Instala el último Visual C++ Redistributable desde
     https://aka.ms/vs/17/release/vc_redist.x64.exe.
 
   Otras cuentas pueden cambiar la carpeta de phpv
-  Otras cuentas pueden cambiar lo que contiene la carpeta de phpv
-  C:\Users\ana\AppData\Local\phpv: Everyone (S-1-1-0).
+  Es C:\Users\ana\AppData\Local\phpv, y estas cuentas pueden escribir en ella:
+  Everyone (S-1-1-0).
   → Ejecuta icacls "C:\Users\ana\AppData\Local\phpv" /reset.
-  → Luego ejecuta icacls "C:\Users\ana\AppData\Local\phpv" /inheritance:r
-    /grant:r "*S-1-5-21-1:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
-    "*S-1-5-32-544:(OI)(CI)F" para dejar la carpeta como la crea phpv.
+  → Luego ejecuta
+    icacls "C:\Users\ana\AppData\Local\phpv" /inheritance:r /grant:r "*S-1-5-21-1:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+    para dejar la carpeta como la crea phpv.
 
   No se pudo ejecutar la comprobación: El que lee PHP
   Algo salió mal y phpv no lo esperaba.
@@ -54,13 +52,12 @@
     issue de phpv en GitHub.
 
   Se editó un php.ini a mano
-  El php.ini de estas versiones se editó a mano: 8.4, 8.5.
+  Es el de estas versiones: 8.4, 8.5.
   → Ejecuta phpv ini import para conservar los cambios en una capa; el
     siguiente cambio que reescriba un php.ini necesita --force, que los
     descarta.
 
   El proyecto pide extensiones que PHP no tiene
-  PHP 8.5 no carga estas extensiones del proyecto: gd, intl; y no tiene DLL
-  para estas: redis.
+  PHP 8.5 no carga gd, intl, y no tiene DLL para redis.
   → Ejecuta phpv ext sync para activar las primeras; las otras necesitan PECL,
     que phpv aún no instala.

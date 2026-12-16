@@ -33,6 +33,7 @@ The change is done when every screen of what you touched is equal to the output,
 | It went on, and something needs a look | `WARNING` | After the lines it is about |
 | One part failed, and the command went on | `ERROR` in the report | After the lines it is about |
 | It ended well, or had nothing to do | `DONE` | Last badge, once. An error that ends the command takes its place. |
+| One problem of a report, with its fix | Finding: title in strong, what was found, a `→` for each step | Below the badge that counts them |
 | What to do next | `→` | Right below its `WARNING` or `ERROR`, or last of all |
 | What helps and nobody needs | Faint detail | Below the badge it explains |
 
@@ -46,7 +47,7 @@ The change is done when every screen of what you touched is equal to the output,
 
 - Plain and short, for someone who does not know phpv inside: what happened, then what to do. The tone is calm: no exclamation mark, no joke, no apology.
 - A thing keeps one name everywhere, the one of the glossary of `docs/specs/core-and-config.md`.
-- A command is whole, so it can be copied: `phpv use 8.4`, with a version that the user really has.
+- A command is whole, so it can be copied, and its text has it between backticks, which keep it in one line: `phpv use 8.4`, with a version that the user really has.
 - A sentence starts with a capital letter. The text of a badge ends with a period, but for the one of a topic, which is a title. A label, a state and a `→` have none.
 - Spanish is the neutral one of Latin America, and speaks to the user as `tú`: `Ejecuta`, `Abre`. It runs longer than English, so write a label that fits its line in both.
 - Where texts live, and how they take a number or a value, is in the skill `go-code-style`, "User-facing text".
@@ -85,4 +86,5 @@ Some rules check themselves. A finding means that the output left the design: ch
 | Every symbol, in the code and in the translation files, is in the table of the spec | `internal/conventions`, which reads that table |
 | Only `console` writes to the terminal | `forbidigo` |
 | Bubble Tea and Lip Gloss stay in the packages that draw screens | `depguard` |
+| A text has no letter that its language does not write | `internal/conventions` |
 | Every language has every text, with the same arguments | The tests of `internal/i18n` |

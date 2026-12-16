@@ -187,70 +187,98 @@ home_access_open_hint = 'Run icacls "%s" /reset and then icacls "%s" /inheritanc
 # What a terminal shows of each result, besides its message. The title of a
 # problem names it in a few words. The datum of every result is on the right
 # of its line: at most 30 characters, a path or a number of the machine aside.
-# Both take the key of the message that they belong to, with the ending
-# _title or _datum.
+# What was found goes below the title, adds to it and does not repeat it: it
+# takes the arguments of the message, in the same order. The three take the key
+# of the message that they belong to, with the ending _title, _datum or _found.
 
 php_in_path_pinned_title = "The terminal runs a PHP pinned to one version"
+php_in_path_pinned_found = "It is at %s, so phpv use has no effect"
 php_in_path_pinned_datum = "pinned to one version"
 php_in_path_other_title = "The terminal finds another PHP first"
 php_in_path_other_datum = "another PHP first"
-# %s is the paths of the programs that the terminal finds first, separated by
-# commas.
 php_in_path_other_found = "It is at %s, so phpv use has no effect"
 # %s is the folder of the first of those programs.
 php_in_path_other_fix = "Remove %s from the system PATH, or uninstall that PHP"
+# The same, for a PHP that came with a program phpv knows, like XAMPP: the second
+# %s is its name.
+php_in_path_other_fix_program = "Remove %s from the system PATH, or uninstall %s"
 php_in_path_none_title = "The terminal does not find the PHP of phpv"
+php_in_path_none_found = "It should run %s"
 php_in_path_none_datum = "not in the PATH"
 php_in_path_unexpanded_title = "The PATH has an entry that Windows did not expand"
+php_in_path_unexpanded_found = "It is %s, and no shell expands it"
 php_in_path_unexpanded_datum = "PATH not expanded"
 
 composer_in_path_other_title = "The terminal finds another Composer first"
+composer_in_path_other_found = "It is at %s, and it runs in place of the one of phpv"
 composer_in_path_other_datum = "another Composer first"
+composer_in_path_other_fix = "Remove %s from the system PATH, or uninstall that Composer"
+# The same, for a Composer that came with a program phpv knows, like XAMPP: the second
+# %s is its name.
+composer_in_path_other_fix_program = "Remove %s from the system PATH, or uninstall %s"
 composer_in_path_none_title = "The terminal does not find the Composer of phpv"
+composer_in_path_none_found = "It should run %s"
 composer_in_path_none_datum = "not in the PATH"
 composer_in_path_unexpanded_title = "The PATH has an entry that Windows did not expand"
+composer_in_path_unexpanded_found = "It is %s, and no shell expands it"
 composer_in_path_unexpanded_datum = "PATH not expanded"
 
 launcher_ok_datum = "the one of this phpv"
 launcher_missing_title = "The Composer launcher is missing"
+launcher_missing_found = "It should be at %s"
 launcher_missing_datum = "missing"
 launcher_stale_title = "The Composer launcher is not the one of this phpv"
+launcher_stale_found = "%s holds %q, and this phpv is %s"
 launcher_stale_datum = "out of date"
 
 vc_runtime_missing_title = "Windows has no Visual C++ Redistributable"
+vc_runtime_missing_found = "PHP needs %s or newer in these versions: %s"
 vc_runtime_missing_datum = "not installed"
 vc_runtime_old_title = "The Visual C++ Redistributable is too old"
+vc_runtime_old_found = "Windows has %s, and PHP needs %s or newer in these versions: %s"
 # %s is the runtime that Windows has, like 14.38.
 vc_runtime_old_datum = "%s, too old"
 
 php_ini_read_none_title = "PHP reads no php.ini"
+php_ini_read_none_found = "The one of phpv would be %s"
 php_ini_read_none_datum = "no php.ini"
 php_ini_read_other_title = "PHP reads another php.ini"
+php_ini_read_other_found = "It reads %s, and the one of phpv is %s"
 php_ini_read_other_datum = "another php.ini"
 php_ini_read_scan_title = "PHP parses extra .ini files"
+php_ini_read_scan_found = "They are %s"
 php_ini_read_scan_datum = "extra .ini files"
 php_not_starting_title = "The active PHP does not start"
+php_not_starting_found = "PHP %s says: %s"
 php_not_starting_datum = "PHP does not start"
 php_not_starting_code_title = "The active PHP does not start"
+php_not_starting_code_found = "PHP %s printed nothing and exited with the code 0x%X"
 php_not_starting_code_datum = "PHP does not start"
 
 php_ini_edited_ok_datum = "none"
 php_ini_edited_title = "A php.ini was edited by hand"
+php_ini_edited_found = "It is the one of these versions: %s"
 
 project_extensions_ok_datum = "all loaded"
 project_extensions_missing_title = "PHP does not load what the project asks for"
+project_extensions_missing_found = "PHP %s does not load these extensions: %s"
 project_extensions_missing_datum = "not loaded"
 project_extensions_off_title = "A layer turns off what the project asks for"
+project_extensions_off_found = "The layer of PHP %s turns off these extensions: %s"
 project_extensions_off_datum = "turned off"
 project_extensions_not_loading_title = "PHP fails to load an extension of the project"
+project_extensions_not_loading_found = "PHP %s cannot load %s, and says: %s"
 project_extensions_not_loading_datum = "does not load"
 project_extensions_pecl_title = "The project asks for extensions that have no DLL"
+project_extensions_pecl_found = "PHP %s has no DLL for these extensions: %s"
 project_extensions_pecl_datum = "needs PECL"
 project_extensions_both_title = "The project asks for extensions that PHP lacks"
+project_extensions_both_found = "PHP %s does not load %s, and has no DLL for %s"
 project_extensions_both_datum = "not loaded, needs PECL"
 
 home_access_ok_datum = "no one else can change it"
 home_access_open_title = "Other accounts can change the phpv folder"
+home_access_open_found = "It is %s, and these accounts can write in it: %s"
 home_access_open_datum = "others can change it"
 # The steps of the fix, one on each line, each with its command whole. %s is
 # the phpv folder, and the second %s of the last is the SID of the user.

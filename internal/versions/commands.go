@@ -53,6 +53,13 @@ func ErrorTable() console.Table {
 		console.Sentinel(home.ErrEmptyVersion, versionInvalid("")),
 		console.Typed(func(e *home.VersionError) console.UserError { return versionInvalid(e.Value) }),
 		console.Typed(func(e *notInstalledError) console.UserError {
+			if e.removing {
+				return console.UserError{
+					Code: "version_not_installed", MessageKey: "versions.version_not_installed", MessageArgs: []any{e.minor},
+					HintKey: "versions.version_not_installed_list_hint",
+				}
+			}
+
 			return userError("version_not_installed", []any{e.minor}, e.minor)
 		}),
 		console.Sentinel(errNoActiveVersion, userError("no_active_version", nil)),
