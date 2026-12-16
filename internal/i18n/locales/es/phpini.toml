@@ -138,6 +138,9 @@ edit_declined = "La copia no se aplicó, así que no se escribió nada"
 # that the layers render differently was regenerated all the same; the next
 # line says which versions.
 edit_unchanged_layer = "La copia no cambió, así que la capa no se escribió"
+# What follows the hint of an error that stopped the edit. %s is the path of
+# the copy, which phpv keeps because it holds what the user wrote.
+edit_kept = "Lo que escribiste está en %s"
 
 # The result of phpv ini import. In each text, the first %s is the minor
 # version, like 8.5. imported has the entry as the layer holds it, like
@@ -152,7 +155,8 @@ left_out_reserved = "fuera de la capa de PHP %s: %s, que phpv fija por su cuenta
 left_out_removed = "fuera de la capa de PHP %s: %s, una directiva que la edición quitó, y ninguna capa puede quitarla"
 left_out_path = "fuera de la capa de PHP %s: %s, una extensión dada por su ruta, y una capa nombra las extensiones"
 left_out_section = "fuera de la capa de PHP %s: %s, en una sección [PATH] o [HOST], que una capa no puede tener"
-left_out_value = "fuera de la capa de PHP %s: %s, cuyo valor tiene comillas dobles, un salto de línea o ${, y ninguna capa puede tenerlo"
+left_out_value = "fuera de la capa de PHP %s: %s, cuyo valor tiene comillas dobles, un salto de línea, un carácter que no es UTF-8 o ${, y ninguna capa puede tenerlo"
+left_out_quoted = "fuera de la capa de PHP %s: %s, cuyo valor PHP lee como otra cosa sin sus comillas, que es como lo escribe una capa"
 left_out_name = "fuera de la capa de PHP %s: %s, cuyo nombre tiene algo distinto de letras, dígitos, _, . y -"
 left_out_dll_missing = "fuera de la capa de PHP %s: %s, una extensión cuya DLL esta versión no tiene"
 import_backup = "el php.ini anterior de PHP %s se guardó como %s"
@@ -200,6 +204,8 @@ layer_invalid_hint = "Corrige la capa, o muévela, y vuelve a ejecutar el comand
 # that PHP printed about the problem. The hint takes the minor version.
 php_startup_failed = "PHP %s no arranca con su php.ini nuevo: %s"
 php_startup_failed_hint = "Corrige lo que PHP indica en la capa global o en la capa de PHP %s y vuelve a ejecutar el comando"
+# The hint of an import takes the path of the php.ini that is imported.
+php_startup_failed_import_hint = "Corrige lo que PHP indica en %s, que phpv importa, o en las capas, y vuelve a ejecutar el comando"
 
 # The message takes the minor version, like 8.5, and the extension, like
 # xdebug; the hint, the extension twice and the minor version.

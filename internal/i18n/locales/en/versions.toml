@@ -49,9 +49,9 @@ remote_support_unread = "Could not read from php.net which versions PHP supports
 use_done = "Using PHP %s (%s)."
 # %s is the minor version, like 8.5, whose patch phpv cannot read.
 use_done_minor = "Using PHP %s."
-use_not_in_path = "No php.exe is in the PATH. Run phpv setup, then open a new terminal."
-# %s is the folder of the first php.exe in the PATH.
-use_other_first = "The first php.exe in the PATH is not the active one: it is in %s."
+use_not_in_path = "No php is in the PATH. Run phpv setup, then open a new terminal."
+# %s is the folder of the first php in the PATH, which may be a php.bat.
+use_other_first = "The first php in the PATH is not the active one: it is in %s."
 
 # %s is the URL of the build, or of the installer of the VC++ runtime,
 # that phpv downloads.

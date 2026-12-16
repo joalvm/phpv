@@ -82,9 +82,6 @@ func ErrorTable() console.Table {
 			return userError("extension_unknown", []any{e.Name})
 		}),
 		console.Typed(layerInvalid),
-		console.Typed(func(e *CheckError) console.UserError {
-			return userError("php_startup_failed", []any{e.Version, strings.Join(e.Err.Lines, "; ")}, e.Version)
-		}),
 		console.Typed(func(e *MissingDLLError) console.UserError {
 			return userError("missing_dll", []any{e.Version, e.Extension}, e.Extension, e.Extension, e.Version)
 		}),
@@ -117,7 +114,28 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *PHPError) console.UserError {
 			return userError("php_failed", []any{e.Version})
 		}),
-	}, versionErrors(), editorErrors())
+	}, startupErrors(), versionErrors(), editorErrors())
+}
+
+// startupErrors maps the errors of a new php.ini that PHP does not start
+// cleanly with. The one of an import comes first, since its chain holds the
+// other, and its hint names the php.ini that it imports.
+func startupErrors() console.Table {
+	return console.Table{
+		console.Typed(func(e *ImportCheckError) console.UserError {
+			user := startupFailed(e.Check)
+			user.HintKey, user.HintArgs = "phpini.php_startup_failed_import_hint", []any{e.Path}
+
+			return user
+		}),
+		console.Typed(startupFailed),
+	}
+}
+
+// startupFailed is the user error of a new php.ini that PHP does not start
+// cleanly with.
+func startupFailed(e *CheckError) console.UserError {
+	return userError("php_startup_failed", []any{e.Version, strings.Join(e.Err.Lines, "; ")}, e.Version)
 }
 
 // versionErrors maps the errors of a command that needs a PHP version to

@@ -73,6 +73,32 @@ func TestProjectExtensions_IsOkWhenPHPLoadsEveryExtensionTheProjectAsksFor(t *te
 	}
 }
 
+func TestProjectExtensions_NamesOnlyTheOnesThatTheLayerOfTheVersionTurnsOff(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	projectFake(t, f, []string{"gd", "intl", "mbstring", "redis"}, "gd", "intl", "mbstring")
+
+	if err := os.MkdirAll(f.home.ConfigDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	layer := "[extensions]\nintl = false\ngd = false\nmbstring = true\n"
+	if err := os.WriteFile(filepath.Join(f.home.ConfigDir(), "8.5.toml"), []byte(layer), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	want := Result{
+		ID: "project_extensions", Status: StatusProblem,
+		Message: Text{Key: "doctor.project_extensions_off", Args: []any{"8.5", "gd, intl"}},
+		Hint:    Text{Key: "doctor.project_extensions_off_hint", Args: []any{"gd intl", "8.5"}},
+		Items:   []string{"gd", "intl"},
+	}
+	if diff := cmp.Diff(want, projectCheck(t, f)); diff != "" {
+		t.Errorf("project_extensions with gd and intl off in the layer of 8.5 (-want +got):\n%s", diff)
+	}
+}
+
 func TestProjectExtensions_NamesTheMissingOnesThatPhpvExtSyncTurnsOnAndThosePECLHas(t *testing.T) {
 	t.Parallel()
 

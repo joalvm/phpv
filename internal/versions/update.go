@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -310,7 +309,7 @@ func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opt
 			continue
 		}
 
-		done, err := s.updateVersion(ctx, update, opts.downloading, runtimes)
+		done, err := s.updateVersion(ctx, update, opts, runtimes)
 		if err != nil {
 			if opts.minor != "" || ctx.Err() != nil {
 				return updateResult{}, err
@@ -340,10 +339,10 @@ func failedUpdate(update versionUpdate, err error) versionUpdate {
 // build after the offer, or when Windows does not let phpv set the old
 // folder aside, it removes the staging folder and the version keeps its
 // patch.
-func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downloading announcer, runtimes *updateRuntime) (versionUpdate, error) {
+func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, opts updateOptions, runtimes *updateRuntime) (versionUpdate, error) {
 	done := update.versionUpdate
 
-	tracked, source := trackSource(downloading)
+	tracked, source := trackSource(opts.downloading)
 
 	staging, vc, err := s.stageServed(ctx, update.Minor, update.build, tracked, runtimes.offerOnce)
 	if err != nil {
@@ -364,7 +363,7 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 		return done, nil
 	}
 
-	aside, skipped, err := s.swap(ctx, update.Minor, staging)
+	aside, skipped, err := s.swap(ctx, update, staging, opts)
 	if err != nil {
 		if discardErr := staging.Discard(); discardErr != nil {
 			return versionUpdate{}, errors.Join(err, discardErr)
@@ -388,22 +387,38 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, downl
 	return done, nil
 }
 
-// swap prepares the staged build of minor, with the DLLs that the old
-// build had and the new one lacks and a php.ini from the layers, sets the
-// old folder aside and renames the staging folder into its place. It
-// returns the set-aside folder and the extensions that the global layer
-// turns on and the new build lacks. When the rename fails, it puts the old
-// folder back, so the version never goes missing.
-func (s *Service) swap(ctx context.Context, minor string, staging home.Staging) (home.Aside, []phpini.SkippedExtension, error) {
+// swap prepares the staged build of update, with the DLLs that the old
+// build had and the new one lacks, the backups of the old php.ini files and
+// a php.ini from the layers, sets the old folder aside and renames the
+// staging folder into its place. It returns the set-aside folder and the
+// extensions that the global layer turns on and the new build lacks. When
+// the rename fails, it puts the old folder back, so the version never goes
+// missing.
+//
+// The download and the VC++ question leave time to edit the php.ini by hand,
+// so swap looks at it again right before the old folder goes: without the
+// force of opts, an edit stops it.
+func (s *Service) swap(ctx context.Context, update pendingUpdate, staging home.Staging, opts updateOptions) (home.Aside, []phpini.SkippedExtension, error) {
+	minor := update.Minor
 	dir := filepath.Join(s.home.VersionsDir(), minor)
 
-	if err := copyMissingDLLs(filepath.Join(dir, "ext"), filepath.Join(staging.Dir(), "ext")); err != nil {
+	if err := copyMissingFiles(filepath.Join(dir, "ext"), filepath.Join(staging.Dir(), "ext"), isDLL); err != nil {
+		return home.Aside{}, nil, err
+	}
+
+	if err := copyMissingFiles(dir, staging.Dir(), phpini.IsBackup); err != nil {
 		return home.Aside{}, nil, err
 	}
 
 	generated, err := s.ini.Generate(ctx, minor, staging.Dir())
 	if err != nil {
 		return home.Aside{}, nil, err
+	}
+
+	if !opts.force {
+		if err := s.checkHandEdits([]pendingUpdate{update}); err != nil {
+			return home.Aside{}, nil, err
+		}
 	}
 
 	aside, err := s.home.SetAsidePrevious(minor)
@@ -416,56 +431,4 @@ func (s *Service) swap(ctx context.Context, minor string, staging home.Staging) 
 	}
 
 	return aside, generated.Skipped, nil
-}
-
-// copyMissingDLLs copies into newExt each DLL of oldExt that newExt
-// lacks, like a php_xdebug.dll added by hand, so a new patch keeps what
-// the old one loaded. A missing oldExt has no DLL to keep.
-func copyMissingDLLs(oldExt, newExt string) error {
-	entries, err := os.ReadDir(oldExt)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-
-	if err != nil {
-		return fmt.Errorf("list the DLLs of %s: %w", oldExt, err)
-	}
-
-	for _, entry := range entries {
-		if !entry.Type().IsRegular() || !strings.EqualFold(filepath.Ext(entry.Name()), ".dll") {
-			continue
-		}
-
-		if err := copyMissing(filepath.Join(oldExt, entry.Name()), filepath.Join(newExt, entry.Name())); err != nil {
-			return fmt.Errorf("keep %s: %w", entry.Name(), err)
-		}
-	}
-
-	return nil
-}
-
-// copyMissing copies the file at from to to, unless a file is at to
-// already, whatever the case of its name on Windows.
-func copyMissing(from, to string) error {
-	content, err := os.ReadFile(from)
-	if err != nil {
-		return err
-	}
-
-	if err := os.MkdirAll(filepath.Dir(to), 0o750); err != nil {
-		return err
-	}
-
-	file, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if errors.Is(err, fs.ErrExist) {
-		return nil
-	}
-
-	if err != nil {
-		return err
-	}
-
-	_, err = file.Write(content)
-
-	return errors.Join(err, file.Close())
 }

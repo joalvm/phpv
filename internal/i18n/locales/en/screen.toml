@@ -89,6 +89,9 @@ hint_layer_invalid = "Fix the layer file, or move it away, then press ctrl+s aga
 hint_missing_dll = "Press space on %s in the column of PHP %s until its cell shows %s with a *, which leaves it out of that layer, then press ctrl+s again"
 hint_not_installed = "Press esc to drop the changes, then ctrl+s to read the installed versions again"
 hint_php_failed = "Run the php.exe of that version by hand to see what it prints, or install the version again, then press ctrl+s again"
+hint_php_timeout = "Turn off what holds PHP, like a debugger that starts with every request, then press ctrl+s again"
+hint_read_only = "Clear the read-only attribute of that file, then press ctrl+s again"
+hint_write_failed = "Check that the disk has free space, that you may write in that folder and that no other program holds that file, then press ctrl+s again"
 hint_retry = "Press ctrl+s to try again, and if it fails again, report what the error chain says as an issue of phpv on GitHub"
 # %s is the error chain that --verbose prints, which is in English.
 error_chain = "Error chain: %s"

@@ -10,6 +10,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // phpIniRead checks that the php.ini that PHP reads when a terminal runs it
@@ -57,7 +58,7 @@ func (s *Service) judgeIni(id, own string, loaded phpexec.LoadedIni) Result {
 	switch {
 	case loaded.File == "":
 		return problem(id, say("php_ini_read_none", own), say("php_ini_read_none_hint"), []string{own})
-	case !sameFile(loaded.File, own):
+	case !platform.SameFile(loaded.File, own):
 		return problem(id, say("php_ini_read_other", loaded.File, own), otherIniHint(loaded.File, environ), []string{loaded.File})
 	case len(loaded.Additional) > 0:
 		scan := cmp.Or(environValue(environ, "PHP_INI_SCAN_DIR"), loaded.ScanDir)
@@ -94,16 +95,6 @@ func notStarting(id, minor string, startup *phpexec.StartupError) Result {
 	}
 
 	return problem(id, say("php_not_starting", minor, strings.Join(startup.Lines, "; ")), hint, nil)
-}
-
-// sameFile reports whether a and b are one file on disk, whatever way each is
-// spelled: through the current junction or the folder of its version. A file
-// that does not exist is no file that another one can be.
-func sameFile(a, b string) bool {
-	infoA, errA := os.Stat(a)
-	infoB, errB := os.Stat(b)
-
-	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }
 
 // environValue returns the value of the variable name in environ, a list of

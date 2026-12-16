@@ -222,9 +222,9 @@ func TestMigrate_WritesNothingWhenPHPDoesNotStartWithANewPHPIni(t *testing.T) {
 
 	got, err := s.Migrate(t.Context())
 
-	checkErr, ok := errors.AsType[*CheckError](err)
-	if !ok || checkErr.Version != "8.5" {
-		t.Fatalf("Migrate() error = %v, want a *CheckError of 8.5", err)
+	failed, ok := errors.AsType[*ImportCheckError](err)
+	if !ok || failed.Check.Version != "8.5" || failed.Path != iniPath(t, h, "8.5") {
+		t.Fatalf("Migrate() error = %v, want an *ImportCheckError with the php.ini of 8.5", err)
 	}
 
 	if len(got.Versions) != 0 || len(got.Global) != 0 {
@@ -244,6 +244,10 @@ func TestMigrate_WritesNothingWhenABackupCannotBeWritten(t *testing.T) {
 
 	h, s := newTestService(t)
 	twoPowerShellVersions(t, h)
+
+	// The backup of 8.4 is there already, with the same text, so it is not
+	// one that the migration takes away when it stops.
+	writeFile(t, backupOf(t, h, "8.4"), readFile(t, iniPath(t, h, "8.4")))
 
 	// A folder where the backup of 8.5 goes: the backup cannot replace it.
 	if err := os.MkdirAll(filepath.Join(backupOf(t, h, "8.5"), "inside"), 0o750); err != nil {

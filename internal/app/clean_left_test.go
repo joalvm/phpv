@@ -76,7 +76,7 @@ func TestUse_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 	use := []string{"use", "8.5"}
 	quiet := m.run(use...)
 
-	if quiet.code != 0 || quiet.stderr != "No php.exe is in the PATH. Run phpv setup, then open a new terminal.\n" {
+	if quiet.code != 0 || quiet.stderr != "No php is in the PATH. Run phpv setup, then open a new terminal.\n" {
 		t.Errorf("phpv %v = exit %d, stderr %q, want exit 0 and the warning of the PATH alone", use, quiet.code, quiet.stderr)
 	}
 

@@ -31,7 +31,7 @@ func TestUse_AnotherPhpvCopyingTheLauncherDoesNotStopTheCommand(t *testing.T) {
 	use := []string{"use", "8.5"}
 	assertOutput(t, use, m.run(use...), run{
 		stdout: "Using PHP 8.5 (8.5.13).\n",
-		stderr: "No php.exe is in the PATH. Run phpv setup, then open a new terminal.\n",
+		stderr: "No php is in the PATH. Run phpv setup, then open a new terminal.\n",
 	})
 
 	if _, err := os.Stat(copying); err != nil {

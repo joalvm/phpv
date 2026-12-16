@@ -2,6 +2,8 @@ package platformtest
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -62,6 +64,40 @@ func TestFakeEditor_WritesItsRoundsAndKeepsWhatItSaw(t *testing.T) {
 
 	if editor.Runs() != len(wants) {
 		t.Errorf("Runs() = %d, want %d", editor.Runs(), len(wants))
+	}
+}
+
+func TestFakeEditor_RemovesTheCopiesThatPhpvKeptWhenTheTestEnds(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	kept := filepath.Join(dir, keptCopyPrefix+"1", "global.toml")
+	other := filepath.Join(dir, "layers", "global.toml")
+
+	t.Run("a_test_that_edits", func(t *testing.T) {
+		editor := NewFakeEditor(t, "first\n", "second\n")
+
+		for _, file := range []string{kept, other} {
+			if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := os.WriteFile(file, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := openWith(t.Context(), editor, file); err != nil {
+				t.Fatalf("open %s: %v", file, err)
+			}
+		}
+	})
+
+	if _, err := os.Stat(filepath.Dir(kept)); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the folder of the copy after the test: %v, want it removed", err)
+	}
+
+	if _, err := os.Stat(other); err != nil {
+		t.Errorf("a file that is no copy of phpv after the test: %v, want it as it was", err)
 	}
 }
 
