@@ -82,10 +82,3 @@ more_help = "Run %s [command] --help for more about a command"
 # The text that a double click on phpv.exe shows for five seconds, in a
 # console that would close at once. It names the commands that help.
 mousetrap = "phpv is a command-line tool, so it has no window of its own.\n\nOpen a terminal, then run phpv setup to make this machine ready, or phpv --help to see every command."
-
-# The line that shows how far a download is, rewritten in place on stderr.
-# The first two %s are megabytes with one decimal and a point, like 12.4, in
-# every language, and %d is a whole percentage. The unsized text is for a
-# server that does not give the size of the file.
-download_progress = "%s of %s MB (%d%%)"
-download_progress_unsized = "%s MB"

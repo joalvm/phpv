@@ -20,10 +20,12 @@ const (
 	// brokenLayer breaks a rule of the layer format: a setting is not an
 	// array.
 	brokenLayer = "[settings]\nmemory_limit = []\n"
-
-	// reopenQuestion is what phpv asks after it names the problem of a copy.
-	reopenQuestion = "Open the copy again to fix it? [Y/n] "
 )
+
+// reopenQuestion is what phpv asks after it names the problem of a copy.
+func reopenQuestion() string {
+	return consoletest.Question("Open the copy again to fix it?", "[yes/no]")
+}
 
 // brokenCopy is the problem that phpv names when the copy that the editor
 // saved cannot be a layer. The copy lives in a folder that phpv names at
@@ -186,7 +188,7 @@ func TestIniEdit_ABrokenCopyAnsweredYesIsOpenedAgain(t *testing.T) {
 
 	got := m.withEditor(fake).run("ini", "edit")
 
-	wantErr := consoletest.Explained(brokenCopy(t, got.stderr)) + reopenQuestion
+	wantErr := consoletest.Explained(brokenCopy(t, got.stderr)) + reopenQuestion()
 	if got.code != 0 || got.stderr != wantErr || !strings.HasPrefix(got.stdout, "gd: off in the global layer\n") {
 		t.Errorf("phpv ini edit with a broken copy answered yes = %+v, want exit 0, the problem and the question on stderr, and the change on stdout", got)
 	}
@@ -246,7 +248,7 @@ func nothing(string) string { return "" }
 // askedToOpenAgain is what phpv prints before the error of a broken copy when
 // it names the problem and asks to open the copy again.
 func askedToOpenAgain(problem string) string {
-	return consoletest.Explained(problem) + reopenQuestion
+	return consoletest.Explained(problem) + reopenQuestion()
 }
 
 // assertBrokenCopyEnds fails unless got is the end of a phpv ini edit whose

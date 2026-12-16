@@ -57,7 +57,7 @@ func (c commands) vcNeedText(vc vcRuntimeResult) string {
 // askVCRuntime asks to install the runtime that the version of vc lacks
 // and, on yes, installs it and tells what came of it.
 func (c commands) askVCRuntime(ctx context.Context, s *Service, vc vcRuntimeResult) (vcRuntimeResult, error) {
-	yes, err := c.out.Ask(c.texts.Text("versions.vc_question"))
+	yes, err := c.out.Ask("versions.vc_question")
 	if err != nil {
 		return vcRuntimeResult{}, err
 	}

@@ -288,7 +288,7 @@ func TestVCRuntime_RefusedQuestionPrintsTheWarningAndTheLink(t *testing.T) {
 	assertOutput(t, install, m.run(install...), run{
 		stdout: "PHP 8.5.13 ya está instalada. Ejecuta phpv update 8.5 para obtener su último parche.\n",
 		stderr: "PHP 8.5 necesita el Visual C++ Redistributable 14.40 o posterior, y Windows no tiene ninguno.\n" +
-			"¿Instalar ahora el último Visual C++ Redistributable de Microsoft? Windows pide permisos de administrador. [S/n] " +
+			consoletest.Question("¿Instalar ahora el último Visual C++ Redistributable de Microsoft? Windows pide permisos de administrador.", "[sí/no]") +
 			"PHP 8.5 no arranca sin el Visual C++ Redistributable. Instálalo desde " + m.windows.url + ".\n",
 	})
 
@@ -393,7 +393,7 @@ func TestVCRuntime_UpdateKeepsEveryPatchWhenTheRuntimeIsRefusedAndAsksOnce(t *te
 		stdout: kept("8.4", "8.4.15") + kept("8.5", "8.5.12"),
 		stderr: "Downloading " + server.URL + builds[0].Path() + ".\n" +
 			"PHP 8.4 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n" +
-			"Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] " +
+			consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]") +
 			"Downloading " + server.URL + builds[1].Path() + ".\n",
 		code: 1,
 	})

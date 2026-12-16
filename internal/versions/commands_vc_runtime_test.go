@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform"
 )
@@ -18,10 +19,11 @@ func TestCommands_InstallOffersTheVCRuntimeThatWindowsLacks(t *testing.T) {
 	t.Parallel()
 
 	const (
-		missing  = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none.\n"
-		old      = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n"
-		question = "Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] "
+		missing = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none.\n"
+		old     = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n"
 	)
+
+	question := consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]")
 
 	downloading := func(url string) string { return "Downloading " + url + ".\n" }
 	warning := func(url string) string {
@@ -38,7 +40,7 @@ func TestCommands_InstallOffersTheVCRuntimeThatWindowsLacks(t *testing.T) {
 	}{
 		{name: "no_terminal_asks_nothing", stderr: func(url string) string { return missing + warning(url) }},
 		{name: "answer_no", typed: typed("n\n"), stderr: func(url string) string { return missing + question + warning(url) }},
-		{name: "end_of_input", typed: typed(""), stderr: func(url string) string { return missing + question + warning(url) }},
+		{name: "end_of_input", typed: typed(""), stderr: func(url string) string { return missing + question + "\n" + warning(url) }},
 		{name: "yes_installs", yes: true, runs: 1, stderr: func(url string) string {
 			return missing + downloading(url) + "Installed the Visual C++ Redistributable.\n"
 		}},

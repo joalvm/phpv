@@ -80,7 +80,7 @@ func (c commands) offerComposer(ctx context.Context, s *Service) (composerInstal
 		return composerInstallResult{Outcome: composerPresent}, nil
 	}
 
-	yes, err := c.out.Ask(c.texts.Text("versions.composer_question"))
+	yes, err := c.out.Ask("versions.composer_question")
 	if err != nil {
 		return composerInstallResult{}, err
 	}

@@ -101,9 +101,21 @@ unknown_command = "Unknown command %q in %q"
 # %s is the command that prints the help, like phpv use --help.
 usage_hint = "Run `%s`"
 
-# The choices that follow a question, like "Install it now? [Y/n]". Enter
-# answers yes, so the letter of yes is the capital one.
-question_choices = "[Y/n]"
+# The two answers that follow a question, like "Install it now? [yes/no]". Enter
+# answers yes, and phpv shows yes in the warning tone to say so.
+yes = "yes"
+no = "no"
 # The words that answer yes to a question, separated by commas. Case does
-# not matter. Enter answers yes too, and anything else answers no.
+# not matter. Enter answers yes too.
 yes_words = "y,yes"
+# The words that answer no to a question, in the same way. Any other text
+# asks the question again.
+no_words = "n,no"
+
+# The percentage of a download that arrived, like 64 %. %d is a whole number,
+# rounded down.
+percentage = "%d %%"
+# The bytes of a download that arrived, as the megabytes of the first %s with
+# no unit, and the size of the file, as the second %s with its unit, like
+# 20.9 of 32.7 MB.
+progress_size = "%s of %s"

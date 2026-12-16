@@ -61,9 +61,9 @@ type Deps struct {
 	// a test sets it.
 	StdoutIsTerminal bool
 
-	// StderrIsTerminal reports that Stderr is a terminal, where a download
-	// shows its progress in one line that it rewrites. cmd/phpv reads it with
-	// platform.IsTerminal; a test sets it.
+	// StderrIsTerminal reports that Stderr is a terminal, where a question
+	// shows and a download shows its progress in one line that it rewrites.
+	// cmd/phpv reads it with platform.IsTerminal; a test sets it.
 	StderrIsTerminal bool
 
 	// StdoutColor reports that Stdout shows color, which a run still
@@ -219,7 +219,7 @@ func Run(deps Deps) int {
 
 	translator := newTranslator(deps)
 	out := newConsole(deps, readGlobalFlags(args), translator)
-	deps.progress = progressReporter(translator, out)
+	deps.progress = progressReporter(out)
 
 	if deps.ExplainDoubleClick {
 		explainDoubleClick(translator)

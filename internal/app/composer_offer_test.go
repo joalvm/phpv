@@ -5,11 +5,14 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
-// composerQuestion is the question that phpv install asks, with the end
-// that the console gives it.
-const composerQuestion = "Composer is not installed; install it now? [Y/n] "
+// composerQuestion is what phpv install prints on stderr to ask whether to
+// install Composer, with the line of the arrow that waits for the answer.
+func composerQuestion() string {
+	return consoletest.Question("Composer is not installed; install it now?", "[yes/no]")
+}
 
 // firstInstallMachine returns a machine with no PHP, served a build of
 // 8.5.13 by a fake downloads.php.net, and a fake getcomposer.org of
@@ -38,7 +41,7 @@ func TestInstall_OffersComposerAfterTheVersionAndInstallsItOnYes(t *testing.T) {
 	install := []string{"install", "8.5"}
 	assertOutput(t, install, m.run(install...), run{
 		stdout: "Installed PHP 8.5.13 in " + m.version("8.5") + ".\nPHP 8.5 is the active version now.\nInstalled Composer 2.11.4.\n",
-		stderr: phpLines + composerQuestion + "Downloading " + server.URL + "/download/2.11.4/composer.phar.\n",
+		stderr: phpLines + composerQuestion() + "Downloading " + server.URL + "/download/2.11.4/composer.phar.\n",
 	})
 
 	if content := pharOf(t, m); content != string(composertest.Release{Version: "2.11.4"}.Content()) {
@@ -55,12 +58,12 @@ func TestInstall_ComposerAnsweredNoIsLeftAloneAndAskedAgainNextTime(t *testing.T
 	install := []string{"install", "8.5"}
 	assertOutput(t, install, m.run(install...), run{
 		stdout: "Installed PHP 8.5.13 in " + m.version("8.5") + ".\nPHP 8.5 is the active version now.\n",
-		stderr: phpLines + composerQuestion,
+		stderr: phpLines + composerQuestion(),
 	})
 
 	again := m.run(install...)
-	if again.code != 0 || again.stderr != composerQuestion {
-		t.Errorf("phpv install 8.5 again = exit %d, stderr %q, want exit 0 and the question %q", again.code, again.stderr, composerQuestion)
+	if again.code != 0 || again.stderr != composerQuestion() {
+		t.Errorf("phpv install 8.5 again = exit %d, stderr %q, want exit 0 and the question %q", again.code, again.stderr, composerQuestion())
 	}
 
 	if requests := server.Requests(); len(requests) != 0 {
@@ -98,7 +101,7 @@ func TestInstall_ComposerThatCannotBeInstalledOnlyWarns(t *testing.T) {
 	install := []string{"install", "8.5"}
 	assertOutput(t, install, m.run(install...), run{
 		stdout: "Installed PHP 8.5.13 in " + m.version("8.5") + ".\nPHP 8.5 is the active version now.\n",
-		stderr: phpLines + composerQuestion +
+		stderr: phpLines + composerQuestion() +
 			"\n  ERROR  Could not download " + server.URL + "/versions.\n" +
 			"phpv left Composer as it was. Run phpv composer install to try again.\n",
 	})

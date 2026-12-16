@@ -1,5 +1,6 @@
 // Package consoletest holds what the tests of other packages need to read
-// the output of the console: the shape of an error block.
+// the output of the console: the shape of an error block, a detail and a
+// question.
 package consoletest
 
 import (
@@ -43,6 +44,15 @@ type Template struct {
 // %s. The lines break after the value is in, as the console breaks them.
 func (t Template) Fill(value string) string {
 	return ErrorBlock(strings.ReplaceAll(t.Message, "%s", value), strings.ReplaceAll(t.Hint, "%s", value))
+}
+
+// Question returns what a question prints on stderr without color before the
+// user answers: an empty line, the question with its answers after its last
+// word, in lines that break as those of ErrorBlock do, and the line of the
+// arrow, with the cursor after it. choices is the answers of the language, like
+// [yes/no] or [sí/no].
+func Question(question, choices string) string {
+	return "\n" + wrapped("  ", question+" "+choices) + "  › "
 }
 
 // Detail returns what a faint detail prints on stderr without color: an empty

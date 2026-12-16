@@ -19,8 +19,11 @@ import (
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
-// composerQuestion is what phpv install asks, with the choices of English.
-const composerQuestion = "Composer is not installed; install it now? [Y/n] "
+// composerQuestion is what phpv install asks, with the choices of English and
+// the line of the arrow that waits for the answer.
+func composerQuestion() string {
+	return consoletest.Question("Composer is not installed; install it now?", "[yes/no]")
+}
 
 // composerFolder returns a phpv folder where PHP 8.5.13 is installed and
 // active, and a fake getcomposer.org whose stable releases are 2.2.34 and
@@ -105,11 +108,15 @@ func TestCommands_InstallOffersComposerWhenItsPharIsMissing(t *testing.T) {
 	}{
 		{name: "no_terminal_asks_nothing"},
 		{name: "answer_yes", typed: typed("y\n"), stdout: "Installed Composer 2.11.4.\n", downloaded: true,
-			stderr: func(site *composertest.Server) string { return composerQuestion + composerDownloading(site, "2.11.4") }},
+			stderr: func(site *composertest.Server) string {
+				return composerQuestion() + composerDownloading(site, "2.11.4")
+			}},
 		{name: "enter_answers_yes", typed: typed("\n"), stdout: "Installed Composer 2.11.4.\n", downloaded: true,
-			stderr: func(site *composertest.Server) string { return composerQuestion + composerDownloading(site, "2.11.4") }},
-		{name: "answer_no", typed: typed("n\n"), stderr: func(*composertest.Server) string { return composerQuestion }},
-		{name: "end_of_input", typed: typed(""), stderr: func(*composertest.Server) string { return composerQuestion }},
+			stderr: func(site *composertest.Server) string {
+				return composerQuestion() + composerDownloading(site, "2.11.4")
+			}},
+		{name: "answer_no", typed: typed("n\n"), stderr: func(*composertest.Server) string { return composerQuestion() }},
+		{name: "end_of_input", typed: typed(""), stderr: func(*composertest.Server) string { return composerQuestion() + "\n" }},
 		{name: "yes_flag_asks_nothing", args: []string{"--yes"}, stdout: "Installed Composer 2.11.4.\n", downloaded: true,
 			stderr: func(site *composertest.Server) string { return composerDownloading(site, "2.11.4") }},
 	}
@@ -188,7 +195,7 @@ func TestCommands_InstallSaysWhatItDidWithComposerInSpanish(t *testing.T) {
 	got := runInTerminal(t, "es", typed("s\n"), serviceOf(h, composerOptions(h, site)), "install", "8.5")
 	want := commandRun{
 		stdout: "PHP 8.5.13 ya está instalada. Ejecuta phpv update 8.5 para obtener su último parche.\nComposer 2.11.4 instalado.\n",
-		stderr: "Composer no está instalado; ¿instalarlo ahora? [S/n] Descargando " + site.URL + "/download/2.11.4/composer.phar.\n",
+		stderr: consoletest.Question("Composer no está instalado; ¿instalarlo ahora?", "[sí/no]") + "Descargando " + site.URL + "/download/2.11.4/composer.phar.\n",
 	}
 
 	if got != want {

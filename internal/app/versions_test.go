@@ -251,12 +251,20 @@ func (m machine) deps(args []string) app.Deps {
 		PHPWait:          m.phpWait,
 	}
 
+	// A question reaches the user where stdin and stderr are terminals.
 	if m.typed != nil {
 		deps.Stdin = strings.NewReader(*m.typed)
 		deps.StdinIsTerminal = true
 	}
 
-	deps.StderrIsTerminal = m.stderrTerminal
+	deps.StderrIsTerminal = m.stderrTerminal || m.typed != nil
+
+	// Where stderr is a terminal for its line of progress, every read of a
+	// download reports.
+	if m.stderrTerminal {
+		deps.Download.ProgressEvery = -time.Nanosecond
+	}
+
 	deps.Sources.Mirrors = m.mirrors
 
 	return deps

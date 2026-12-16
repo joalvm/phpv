@@ -43,6 +43,12 @@ func newDialogue(t *testing.T, lang i18n.Lang, typed string, options console.Opt
 	return dialogueRun{dialogue: consoleDialogue{c}, stderr: stderr}
 }
 
+// terminals returns the options of a console whose stdin and stderr are
+// terminals, where a question reaches the user.
+func terminals() console.Options {
+	return console.Options{StdinIsTerminal: true, StderrIsTerminal: true}
+}
+
 func TestConsoleDialogue_AsksOnlyWhereAQuestionReachesTheUser(t *testing.T) {
 	t.Parallel()
 
@@ -51,10 +57,11 @@ func TestConsoleDialogue_AsksOnlyWhereAQuestionReachesTheUser(t *testing.T) {
 		options console.Options
 		want    bool
 	}{
-		{name: "terminal", options: console.Options{StdinIsTerminal: true}, want: true},
+		{name: "terminals", options: terminals(), want: true},
 		{name: "no_terminal", options: console.Options{}, want: false},
-		{name: "json", options: console.Options{StdinIsTerminal: true, JSON: true}, want: false},
-		{name: "yes", options: console.Options{StdinIsTerminal: true, Yes: true}, want: false},
+		{name: "stderr_a_file", options: console.Options{StdinIsTerminal: true}, want: false},
+		{name: "json", options: console.Options{StdinIsTerminal: true, StderrIsTerminal: true, JSON: true}, want: false},
+		{name: "yes", options: console.Options{StdinIsTerminal: true, StderrIsTerminal: true, Yes: true}, want: false},
 	}
 
 	for _, tc := range tests {
@@ -77,16 +84,16 @@ func TestConsoleDialogue_SavedAsksWhetherTheCopyIsSavedInTheLanguageOfTheUser(t 
 		answer bool
 		asked  string
 	}{
-		{lang: "en", typed: "\n", answer: true, asked: "Save the copy in the editor, then apply it? [Y/n] "},
-		{lang: "en", typed: "n\n", answer: false, asked: "Save the copy in the editor, then apply it? [Y/n] "},
-		{lang: "es", typed: "s\n", answer: true, asked: "¿Guardaste la copia en el editor? ¿La aplico? [S/n] "},
+		{lang: "en", typed: "\n", answer: true, asked: consoletest.Question("Save the copy in the editor, then apply it?", "[yes/no]")},
+		{lang: "en", typed: "n\n", answer: false, asked: consoletest.Question("Save the copy in the editor, then apply it?", "[yes/no]")},
+		{lang: "es", typed: "s\n", answer: true, asked: consoletest.Question("¿Guardaste la copia en el editor? ¿La aplico?", "[sí/no]")},
 	}
 
 	for _, tc := range tests {
 		t.Run(string(tc.lang)+"_"+strings.TrimSpace(tc.typed), func(t *testing.T) {
 			t.Parallel()
 
-			run := newDialogue(t, tc.lang, tc.typed, console.Options{StdinIsTerminal: true})
+			run := newDialogue(t, tc.lang, tc.typed, terminals())
 
 			got, err := run.dialogue.Saved()
 			if err != nil || got != tc.answer || run.stderr.String() != tc.asked {
@@ -100,13 +107,13 @@ func TestConsoleDialogue_AgainShowsTheProblemThenAsksToOpenTheCopyAgain(t *testi
 	t.Parallel()
 
 	problem := &LayerError{Path: "global.toml", Key: "memory_limit", Err: ErrArray}
-	options := console.Options{StdinIsTerminal: true}
+	options := terminals()
 
 	run := newDialogue(t, "en", "y\n", options)
 
 	got, err := run.dialogue.Again(problem)
 
-	want := consoletest.Explained(`The layer global.toml cannot be used at "memory_limit": it is an array`) + "Open the copy again to fix it? [Y/n] "
+	want := consoletest.Explained(`The layer global.toml cannot be used at "memory_limit": it is an array`) + consoletest.Question("Open the copy again to fix it?", "[yes/no]")
 	if err != nil || !got || run.stderr.String() != want {
 		t.Errorf("Again() = %t, %v after %q, want true after %q", got, err, run.stderr.String(), want)
 	}
@@ -125,8 +132,9 @@ func TestConsoleDialogue_AgainSaysNothingWhereNoQuestionReachesTheUser(t *testin
 
 	for name, options := range map[string]console.Options{
 		"no_terminal": {},
-		"json":        {StdinIsTerminal: true, JSON: true},
-		"yes":         {StdinIsTerminal: true, Yes: true},
+		"stderr_file": {StdinIsTerminal: true},
+		"json":        {StdinIsTerminal: true, StderrIsTerminal: true, JSON: true},
+		"yes":         {StdinIsTerminal: true, StderrIsTerminal: true, Yes: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

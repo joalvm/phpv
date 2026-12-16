@@ -189,10 +189,9 @@ func installFromScratch(t *testing.T, w *fakeWindows, build phpbuildtest.Build) 
 func TestCommands_InstallOffersTheRuntimeBeforeTheStagedPHPStarts(t *testing.T) {
 	t.Parallel()
 
-	const (
-		old      = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n"
-		question = "Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] "
-	)
+	const old = "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has 14.38.\n"
+
+	question := consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]")
 
 	tests := []struct {
 		name  string
@@ -257,10 +256,9 @@ func TestCommands_InstallHoldsTheRuntimeOfAFirstInstallInItsJSONResult(t *testin
 func TestCommands_InstallStopsWhenTheRuntimeStillDoesNotServeTheBuild(t *testing.T) {
 	t.Parallel()
 
-	const (
-		question = "Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] "
-		hint     = ", then run the command again"
-	)
+	const hint = ", then run the command again"
+
+	question := consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]")
 
 	old := platform.LinkerVersion{Major: 14, Minor: 38}
 	missing := "PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and Windows has none"

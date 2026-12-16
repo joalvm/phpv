@@ -130,7 +130,7 @@ absent internal/console/report.go "phpv: %s. %s."
 no-match internal/i18n/locales/en /^no_active_version = "no /
 ```
 
-### [ ] Task 2: questions and the bar of a download
+### [x] Task 2: questions and the bar of a download
 
 **Goal:** a question shows its default and never takes a typing mistake for a no, and a download shows how far it is at a glance.
 

@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -155,7 +156,7 @@ func TestCommands_UpdateKeepsThePatchOfEveryVersionWhoseNewBuildNeedsARuntimeTha
 			"Install it from " + m.url + ", then run phpv update 8.5 again.\n",
 		stderr: "Downloading " + m.server.URL + builds[0].Path() + ".\n" +
 			"PHP 8.4 needs the Visual C++ Redistributable 14.50 or newer, and Windows has 14.44.\n" +
-			"Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] " +
+			consoletest.Question("Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.", "[yes/no]") +
 			"Downloading " + m.server.URL + builds[1].Path() + ".\n",
 		code: 1,
 	}

@@ -15,12 +15,12 @@ import (
 
 // A showing is one time that the line of progress shows and goes: each text
 // that it rewrote in place, and then the erase, which covers the last text
-// with spaces. A text is the megabytes received, the megabytes of the file
-// and the percentage.
+// with spaces. A text is the bar, the percentage, and the megabytes received
+// and those of the file.
 var (
-	showing    = regexp.MustCompile(`(?:\r\d+\.\d of \d+\.\d MB \(\d+%\) *)+\r +\r`)
-	shownText  = regexp.MustCompile(`\r(\d+\.\d of \d+\.\d MB \(\d+%\)) *`)
-	percentage = regexp.MustCompile(`\((\d+)%\)`)
+	showing    = regexp.MustCompile(`(?:\r  [█░]{52}  \d+ %  \d+\.\d of \d+\.\d MB *)+\r +\r`)
+	shownText  = regexp.MustCompile(`\r  ([█░]{52}  \d+ %  \d+\.\d of \d+\.\d MB) *`)
+	percentage = regexp.MustCompile(`  (\d+) %  `)
 )
 
 // onTerminal returns the machine with stderr a terminal.

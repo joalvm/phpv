@@ -145,15 +145,17 @@ func TestNewConsole_AsksWithYesStdinAndTheTerminalState(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name     string
-		terminal bool
-		flags    globalFlags
-		want     bool
-		asked    bool
+		name          string
+		stdin, stderr bool
+		flags         globalFlags
+		want          bool
+		asked         bool
 	}{
-		{name: "terminal", terminal: true, want: false, asked: true},
-		{name: "terminal_and_yes", terminal: true, flags: globalFlags{yes: true}, want: true},
-		{name: "terminal_and_json", terminal: true, flags: globalFlags{json: true}, want: false},
+		{name: "terminals", stdin: true, stderr: true, want: false, asked: true},
+		{name: "terminals_and_yes", stdin: true, stderr: true, flags: globalFlags{yes: true}, want: true},
+		{name: "terminals_and_json", stdin: true, stderr: true, flags: globalFlags{json: true}, want: false},
+		{name: "stderr_a_file", stdin: true, want: false},
+		{name: "stdin_no_terminal", stderr: true, want: false},
 		{name: "no_terminal", want: false},
 		{name: "no_terminal_and_yes", flags: globalFlags{yes: true}, want: true},
 	}
@@ -169,9 +171,12 @@ func TestNewConsole_AsksWithYesStdinAndTheTerminalState(t *testing.T) {
 
 			var stderr bytes.Buffer
 
-			deps := Deps{Stdout: &bytes.Buffer{}, Stderr: &stderr, Stdin: strings.NewReader("n\n"), StdinIsTerminal: tc.terminal}
+			deps := Deps{
+				Stdout: &bytes.Buffer{}, Stderr: &stderr, Stdin: strings.NewReader("n\n"),
+				StdinIsTerminal: tc.stdin, StderrIsTerminal: tc.stderr,
+			}
 
-			got, err := newConsole(deps, tc.flags, translator).Ask("Install it now?")
+			got, err := newConsole(deps, tc.flags, translator).Ask("phpini.edit_again")
 			if err != nil || got != tc.want {
 				t.Errorf("Ask() = %v, %v, want %v and no error", got, err, tc.want)
 			}

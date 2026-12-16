@@ -75,3 +75,30 @@ func TestErrorBlock_AddsThePeriodOfTheMessageAndNoneToTheHint(t *testing.T) {
 		})
 	}
 }
+
+func TestQuestion_PutsTheAnswersAfterTheLastWordAndTheArrowBelow(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, question, choices, want string
+	}{
+		{"short", "Use PHP 8.6 from now on?", "[yes/no]", "\n  Use PHP 8.6 from now on? [yes/no]\n  › "},
+		{"spanish", "¿Usar PHP 8.6 desde ahora?", "[sí/no]", "\n  ¿Usar PHP 8.6 desde ahora? [sí/no]\n  › "},
+		{
+			"long",
+			"Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights.",
+			"[yes/no]",
+			"\n  Install the latest Visual C++ Redistributable from Microsoft now? Windows\n  asks for administrator rights. [yes/no]\n  › ",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if diff := cmp.Diff(tc.want, consoletest.Question(tc.question, tc.choices)); diff != "" {
+				t.Errorf("Question(%q, %q) mismatch (-want +got):\n%s", tc.question, tc.choices, diff)
+			}
+		})
+	}
+}

@@ -21,7 +21,8 @@ type Options struct {
 	Stdin io.Reader
 
 	// StdinIsTerminal reports that Stdin is a terminal, where someone can
-	// type an answer. Without it, a question asks nothing.
+	// type an answer. A question asks only where StderrIsTerminal is true
+	// too.
 	StdinIsTerminal bool
 
 	// Yes answers yes to every question, without asking.
@@ -45,9 +46,9 @@ type Options struct {
 	// stderr.
 	Verbose bool
 
-	// StderrIsTerminal reports that Stderr is a terminal, where a line of
-	// progress can be rewritten in place. Without it, Progress writes
-	// nothing.
+	// StderrIsTerminal reports that Stderr is a terminal, where a question
+	// reaches the user and a line of progress can be rewritten in place.
+	// Without it, a question asks nothing and Progress writes nothing.
 	StderrIsTerminal bool
 }
 

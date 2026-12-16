@@ -64,7 +64,7 @@ func runInTerminal(t *testing.T, lang i18n.Lang, typed *string, service func() (
 
 	if typed != nil {
 		opts.Stdin = strings.NewReader(*typed)
-		opts.StdinIsTerminal = true
+		opts.StdinIsTerminal, opts.StderrIsTerminal = true, true
 	}
 
 	out := console.New(opts)

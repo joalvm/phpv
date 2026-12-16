@@ -32,7 +32,7 @@ func (d consoleDialogue) Interactive() bool {
 
 // Saved asks whether the user saved the copy.
 func (d consoleDialogue) Saved() (bool, error) {
-	return d.out.Ask(d.texts.Text("phpini.edit_apply"))
+	return d.out.Ask("phpini.edit_apply")
 }
 
 // Again says why the copy cannot be applied, and asks whether to open it
@@ -47,5 +47,5 @@ func (d consoleDialogue) Again(problem error) (bool, error) {
 		return false, err
 	}
 
-	return d.out.Ask(d.texts.Text("phpini.edit_again"))
+	return d.out.Ask("phpini.edit_again")
 }
