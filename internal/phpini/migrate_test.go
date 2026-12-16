@@ -343,7 +343,7 @@ func TestMigrate_WritesNothingWhileAnotherWriterHoldsTheLock(t *testing.T) {
 
 	t.Cleanup(func() { _ = holder.Release() })
 
-	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait})).WithClock(frozenClock())
+	s := New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond})).WithClock(frozenClock())
 	before := snapshot(t, h.Root())
 
 	if _, err := s.Migrate(t.Context()); !isLocked(err) {

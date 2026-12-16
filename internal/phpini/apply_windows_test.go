@@ -10,7 +10,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -25,19 +24,9 @@ func TestApplyChanges_NamesTheVersionsAFailedRenameKeeps(t *testing.T) {
 
 	// A program that reads php.ini, like PHP at startup, opens it without
 	// delete sharing, and Windows refuses to replace a file open that way.
-	release := platformtest.HoldOpen(t, ini)
+	platformtest.HoldOpen(t, ini)
 
-	// A Service that waits the two seconds of production finds the php.ini
-	// free after the trap's delay and replaces it, which is the failure. The
-	// delay starts when PHP checks the php.ini of 8.5, the last of the
-	// stages, which comes before the rename of the php.ini of 8.4.
-	last := versionFolder(t, h, "8.5")
-	phpexectest.WatchRuns(t, last)
-
-	disarm := platformtest.TrapLongWaitOnRun(last, filepath.Join(last, phpexectest.RunLog), release)
 	got, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
-
-	disarm()
 
 	renameErr, ok := errors.AsType[*RenameError](err)
 	if !ok {
@@ -74,16 +63,11 @@ func TestApplyChanges_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
 	h, s := newTestService(t)
 	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
-	release := platformtest.HoldOpen(t, h.GlobalLayerPath())
+	platformtest.HoldOpen(t, h.GlobalLayerPath())
 
 	before := snapshot(t, h.Root())
 
-	// A Service that waits the two seconds of production finds the layer free
-	// after the trap's delay and writes it, which is the failure.
-	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(h.GlobalLayerPath()), release)
 	_, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
-
-	disarm()
 
 	if err == nil {
 		t.Errorf("ApplyChanges(gd on) while the global layer is held open error = nil, want an error")

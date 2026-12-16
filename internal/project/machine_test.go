@@ -35,9 +35,6 @@ import (
 // it runs out only when the lock is never released, which fails the test.
 const testLockWait = 5 * time.Second
 
-// testBusyWait is how long a test gives a file that another handle holds.
-const testBusyWait = 50 * time.Millisecond
-
 // productVersionFile is the file beside a fake php.exe that holds its patch,
 // which stands for the version resource of a real one.
 const productVersionFile = "product-version.txt"
@@ -186,7 +183,6 @@ func newMachine(t *testing.T, active string, builds map[string]build) machine {
 
 	h := home.New(t.TempDir(), home.Options{
 		LockWait:       testLockWait,
-		BusyWait:       testBusyWait,
 		ProductVersion: readProductVersion,
 	})
 	fake := phpexectest.Build(t)

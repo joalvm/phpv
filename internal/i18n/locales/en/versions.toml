@@ -254,3 +254,8 @@ version_active_hint = "Make another version active with `phpv use`, then run the
 # The message takes the minor version, like 8.4, and the hint its folder.
 version_in_use = "PHP %s is in use, so Windows does not let phpv move its folder"
 version_in_use_hint = "Close the terminals and programs open in %s, then run the command again"
+
+# %s is the minor version, like 8.5. A program, most often an antivirus, holds
+# a file of the build that phpv just extracted.
+build_in_use = "Another program holds the new files of PHP %s, so Windows does not let phpv put them in place"
+build_in_use_hint = "An antivirus may be checking them. Wait a moment, then run the command again"

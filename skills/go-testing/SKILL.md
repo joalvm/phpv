@@ -68,12 +68,15 @@ A parser of text that phpv did not write, like a download, a file of a project o
 The suite runs on every change, so its time is paid many times a day.
 
 - **Build once.** A Go program that a test runs, like phpv itself, is built once per test function: the test builds it, then runs its cases as parallel subtests. A fake that many packages run, like the fake `php.exe`, is built by its `<package>test` helper into a folder named after the hash of its source, so every test binary and every later run reuse the same build. `gochecknoglobals` holds in tests too, so no package variable carries a build from one test to another.
-- **No real waits.** A wait, a timeout or a backoff that production counts in seconds, like the 10-second lock, the 2 seconds of a busy rename or the download retries, is a parameter that the test sets in milliseconds. A rename inside `PHPV_HOME` waits the busy wait of its `home.Home`, so a test of a held file or folder sets `home.Options.BusyWait`. A test waits for a condition, never sleeps for a fixed time.
+- **No real waits.** A wait, a timeout or a backoff that production counts in seconds, like the 10-second lock or the download retries, is a parameter that the test sets in milliseconds. A test waits for a condition, never sleeps for a fixed time, and no clock frees what a test holds: a slow machine passes any time that the test guessed.
+- **A busy file waits as in production.** An antivirus holds a new file for a moment, so a test that shortens the 2 seconds of a busy rename fails on a slow machine where phpv would not. Only the tests of the wait itself, in `home` and `download`, set it. A test that holds a file or a folder holds it through the whole call, and pays the 2 seconds in parallel with the others.
 - **One run in CI.** The race detector, the fast end-to-end tests and the coverage profile come from one `go test -race` run.
 
 ## Windows-only tests
 
 A test of Windows behavior, like junctions or the registry, sits in a `_windows_test.go` file. CI runs the whole suite on Windows, and the portable packages on Linux and macOS too.
+
+Most screens are tested over memory, as the skill `terminal-design` says. What only a real console proves, like a box that reads its keys or a window that changes size, runs the phpv binary in `platformtest.StartInConsole`, in `cmd/phpv`: one test for each program that opens there, not one for each case.
 
 ## Coverage
 

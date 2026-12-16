@@ -16,7 +16,7 @@ func setupService(deps Deps, out *console.Console) func() (*setup.Service, error
 			return nil, err
 		}
 
-		h := home.New(root, home.Options{BusyWait: deps.BusyWait, Left: traceLeft(out)})
+		h := home.New(root, home.Options{Left: traceLeft(out)})
 
 		return setup.New(h, setup.Options{
 			UserEnvKey: deps.UserEnvKey,
