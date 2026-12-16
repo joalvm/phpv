@@ -48,6 +48,16 @@ func TestImport_LeavesOutWhatNoLayerHolds(t *testing.T) {
 			want: []LeftOut{{Name: "error_log", Reason: LeftOutValue}},
 		},
 		{
+			name: "a_value_that_is_not_utf_8",
+			edit: appendLines("error_log = \"C:\\caf\xe9\\php.log\"\n"),
+			want: []LeftOut{{Name: "error_log", Reason: LeftOutValue}},
+		},
+		{
+			name: "a_text_that_php_reads_as_a_constant_without_its_quotes",
+			edit: appendLines("error_log = \"None\"\n"),
+			want: []LeftOut{{Name: "error_log", Reason: LeftOutQuoted}},
+		},
+		{
 			name: "a_value_with_a_variable",
 			edit: appendLines("error_log = \"${HOME}\\php.log\"\n"),
 			want: []LeftOut{{Name: "error_log", Reason: LeftOutValue}},
@@ -110,6 +120,10 @@ func TestImport_ChecksEveryPHPIniBeforeWritingAny(t *testing.T) {
 	before := snapshot(t, h.Root())
 
 	_, err := s.Import(t.Context(), ImportRequest{})
+
+	if failed, ok := errors.AsType[*ImportCheckError](err); !ok || failed.Path != iniPath(t, h, "8.5") {
+		t.Errorf("Import(everything) error = %v, want an *ImportCheckError with the php.ini of 8.5", err)
+	}
 
 	checkErr, ok := errors.AsType[*CheckError](err)
 	if !ok {

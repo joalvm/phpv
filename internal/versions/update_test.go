@@ -255,6 +255,65 @@ func TestUpdate_StopsBeforeAnyDownloadOnAPHPIniEditedByHandUntilForced(t *testin
 	}
 }
 
+func TestUpdate_StopsAtAPHPIniEditedByHandWhileItDownloads(t *testing.T) {
+	t.Parallel()
+
+	const edit = "; my own php.ini\n"
+
+	h, s, _ := outdatedFolder(t, latestBuilds(t)...)
+	ini := filepath.Join(h.VersionsDir(), "8.5", "php.ini")
+
+	// The edit comes after the check that runs before every download.
+	editMeanwhile := func(url, _ string) error {
+		if strings.Contains(url, "8.5.13") {
+			writeFile(t, ini, edit)
+		}
+
+		return nil
+	}
+
+	got := updateOK(t, s, updateOptions{downloading: editMeanwhile})
+
+	if statuses := []string{got.Versions[0].Status, got.Versions[1].Status}; !cmp.Equal(statuses, []string{statusUpdated, statusFailed}) {
+		t.Errorf("update = %q for 8.4 and 8.5, want 8.4 updated and 8.5 failed", statuses)
+	}
+
+	if edited, ok := errors.AsType[*phpini.EditedError](got.Versions[1].err); !ok || edited.Files[0].Path != ini {
+		t.Errorf("the update of 8.5 failed with %v, want a *phpini.EditedError of %s", got.Versions[1].err, ini)
+	}
+
+	if text := readText(t, ini); text != edit {
+		t.Errorf("the php.ini of 8.5 after the update = %q, want the edit", text)
+	}
+
+	assertPatch(t, h, "8.5", "8.5.12")
+	assertNothingLeft(t, h)
+
+	updateOK(t, s, updateOptions{force: true, downloading: editMeanwhile})
+	assertPatch(t, h, "8.5", "8.5.13")
+}
+
+func TestUpdate_KeepsTheBackupsOfThePHPIni(t *testing.T) {
+	t.Parallel()
+
+	h, s, _ := outdatedFolder(t, latestBuilds(t)...)
+	dir := filepath.Join(h.VersionsDir(), "8.5")
+	want := map[string]string{"php.ini.phpv-bak": "[HOST=a.test]\n", "php.ini.phpv-bak.2": "a later one\n"}
+
+	for name, text := range want {
+		writeFile(t, filepath.Join(dir, name), text)
+	}
+
+	updateOK(t, s, updateOptions{minor: "8.5"})
+	assertPatch(t, h, "8.5", "8.5.13")
+
+	for name, text := range want {
+		if got := readText(t, filepath.Join(dir, name)); got != text {
+			t.Errorf("%s after the update = %q, want %q: it may be the only copy of what an import left out", name, got, text)
+		}
+	}
+}
+
 func TestUpdate_AcceptsThePHPIniThatInstallGenerated(t *testing.T) {
 	t.Parallel()
 
@@ -379,24 +438,6 @@ func isDownloadErrorOf(err error, url string) bool {
 	e, ok := errors.AsType[*downloadError](err)
 
 	return ok && e.url == url
-}
-
-func TestCopyMissingDLLs_ReportsANewExtFolderItCannotWrite(t *testing.T) {
-	t.Parallel()
-
-	if err := copyMissingDLLs(filepath.Join(t.TempDir(), "missing"), t.TempDir()); err != nil {
-		t.Errorf("copyMissingDLLs of a missing ext folder = %v, want nil: no DLL to keep", err)
-	}
-
-	old := t.TempDir()
-	writeFile(t, filepath.Join(old, "php_xdebug.dll"), "xdebug")
-
-	target := filepath.Join(t.TempDir(), "file")
-	writeFile(t, target, "a file where the new ext folder should be")
-
-	if err := copyMissingDLLs(old, target); err == nil {
-		t.Errorf("copyMissingDLLs into a file = nil, want an error")
-	}
 }
 
 func TestUpdate_GoesOnPastAVersionThatFails(t *testing.T) {

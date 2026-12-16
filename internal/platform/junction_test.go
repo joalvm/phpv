@@ -94,7 +94,7 @@ func TestSetJunction_LeavesWhatIsNotAJunctionUntouched(t *testing.T) {
 	tests := []struct {
 		name string
 		// build puts the thing at link, and returns the file whose content
-		// must survive, or an empty string when there is none.
+		// must survive.
 		build func(link string) (string, error)
 	}{
 		{
@@ -107,12 +107,6 @@ func TestSetJunction_LeavesWhatIsNotAJunctionUntouched(t *testing.T) {
 				kept := filepath.Join(link, "php.ini")
 
 				return kept, os.WriteFile(kept, []byte("keep"), 0o600)
-			},
-		},
-		{
-			name: "empty_real_folder",
-			build: func(link string) (string, error) {
-				return "", os.Mkdir(link, 0o750)
 			},
 		},
 		{
@@ -147,10 +141,32 @@ func TestSetJunction_LeavesWhatIsNotAJunctionUntouched(t *testing.T) {
 				t.Errorf("type of %s after SetJunction = %v, want %v untouched", link, after, before)
 			}
 
-			if kept != "" {
-				assertContent(t, kept, "keep")
-			}
+			assertContent(t, kept, "keep")
 		})
+	}
+}
+
+func TestSetJunction_TakesOverAnEmptyFolder(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	link := filepath.Join(root, "current")
+	first, second := versionFolder(t, root, "8.4"), versionFolder(t, root, "8.5")
+
+	// A phpv that ends between the two steps of a new junction leaves this.
+	if err := os.Mkdir(link, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := ReadJunction(link)
+	assertNotJunction(t, link, err)
+
+	for _, target := range []string{first, second} {
+		if err := SetJunction(link, target); err != nil {
+			t.Fatalf("SetJunction(an empty folder, %q) error = %v", target, err)
+		}
+
+		assertJunction(t, link, target)
 	}
 }
 

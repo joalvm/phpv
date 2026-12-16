@@ -216,6 +216,29 @@ func TestSyncExtensions_AnExtensionThatWasOnBeforeAndFailsStopsTheCommand(t *tes
 	assertNothingWritten(t, h, before)
 }
 
+// TestSyncExtensions_AnOldFailureStopsTheCommandWhenNoNameIsLeftToTurnOn
+// leaves out redis, the one name that the run turns on: what PHP says besides
+// must reach the user, though no round is left that starts PHP.
+func TestSyncExtensions_AnOldFailureStopsTheCommandWhenNoNameIsLeftToTurnOn(t *testing.T) {
+	t.Parallel()
+
+	both := []string{"gd", "redis"}
+	h, s := newSyncService(t, map[string]syncBuild{"8.5": {dlls: both, cannotLoad: []string{"redis"}}})
+	setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "gd"))
+	phpexectest.CannotLoad(t, versionFolder(t, h, "8.5"), "gd")
+
+	before := snapshot(t, h.Root())
+
+	_, err := s.SyncExtensions(t.Context(), SyncRequest{Names: both})
+
+	check, ok := errors.AsType[*CheckError](err)
+	if !ok || !slices.Contains(check.Err.Lines, unableToLoad("php_gd.dll")) {
+		t.Errorf("SyncExtensions(gd redis) with redis failing, and gd on and failing, error = %v, want the *CheckError with the line of gd", err)
+	}
+
+	assertNothingWritten(t, h, before)
+}
+
 func TestSyncExtensions_AWarningThatNamesNoLibraryStopsTheCommand(t *testing.T) {
 	t.Parallel()
 

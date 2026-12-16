@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // try is one call of the trying callback of FileFrom.
@@ -295,5 +297,30 @@ func TestStatusError_NotFoundIsTrueFor404Only(t *testing.T) {
 		if got := (&StatusError{Code: code}).NotFound(); got != want {
 			t.Errorf("StatusError{Code: %d}.NotFound() = %v, want %v", code, got, want)
 		}
+	}
+}
+
+func TestFileFrom_AFileThatThisMachineCannotWriteStopsBeforeTheNextSource(t *testing.T) {
+	t.Parallel()
+
+	first, _ := serve(t, text(t, "a build"))
+	mirror, mirrorRequests := serve(t, text(t, "a build"))
+
+	// No source gives a file that has no folder to go to.
+	dest := filepath.Join(t.TempDir(), "missing", "php.zip")
+
+	_, err := New(fast()).FileFrom(t.Context(), []string{first.URL, mirror.URL}, dest, "", recorder(new([]try)))
+
+	failure, ok := errors.AsType[*platform.WriteError](err)
+	if !ok || failure.Path != dest {
+		t.Errorf("FileFrom() error = %v, want a *platform.WriteError of %s", err, dest)
+	}
+
+	if _, ok := errors.AsType[*SourcesError](err); ok {
+		t.Errorf("FileFrom() error = %v, want no *SourcesError: the source did not fail", err)
+	}
+
+	if n := mirrorRequests.Load(); n != 0 {
+		t.Errorf("FileFrom() sent %d requests to the second source, want none", n)
 	}
 }

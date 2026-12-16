@@ -12,8 +12,13 @@ import (
 )
 
 // settingsCode prints the JSON of every setting that PHP knows, with the
-// value it runs with.
-const settingsCode = "echo json_encode(ini_get_all(null, false));"
+// value it runs with, but disable_functions, which Settings empties: that one
+// has the value that the php.ini gives it. A byte that is no UTF-8, as in a
+// path of the ANSI code page, prints as U+FFFD, where json_encode would fail
+// and print nothing.
+const settingsCode = `$settings = ini_get_all(null, false); $ini = (string) php_ini_loaded_file(); ` +
+	`if ($ini !== '') { $settings['disable_functions'] = @parse_ini_file($ini)['disable_functions'] ?? ''; } ` +
+	`echo json_encode($settings, JSON_INVALID_UTF8_SUBSTITUTE);`
 
 // PHP runs one php.exe.
 type PHP struct {
@@ -59,9 +64,10 @@ func (p PHP) Modules(ctx context.Context, ini string) ([]string, error) {
 // Settings returns every setting that ini_get_all(null, false) reports,
 // with null as "". It runs PHP with the php.ini at ini, or with none when
 // ini is "". Like Modules, it passes no display flags with -d: they would
-// change the settings it reads.
+// change the settings it reads. An empty disable_functions keeps the functions
+// that settingsCode calls, which a hardened php.ini may take away.
 func (p PHP) Settings(ctx context.Context, ini string) (map[string]string, error) {
-	stdout, err := p.read(ctx, ini, "-r", settingsCode)
+	stdout, err := p.read(ctx, ini, "-d", "disable_functions=", "-r", settingsCode)
 	if err != nil {
 		return nil, err
 	}

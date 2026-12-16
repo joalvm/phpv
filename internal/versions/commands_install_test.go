@@ -53,9 +53,7 @@ func TestCommands_InstallWarnsOfARealCurrentFolderAndLeavesTheVersionInactive(t 
 	t.Parallel()
 
 	h := newFolder(t, nil)
-	if err := os.MkdirAll(h.CurrentPath(), 0o750); err != nil {
-		t.Fatal(err)
-	}
+	brokenCurrents()[0].apply(t, h)
 
 	build := fakeBuild(t, "8.5.13", "", commonDLLs())
 	server := phpbuildtest.NewServer(t, build)
