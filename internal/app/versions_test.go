@@ -446,18 +446,18 @@ func TestUse_WarnsOnStderrWhenPHPInThePathIsNotTheActiveOne(t *testing.T) {
 	use := []string{"use", "8.5"}
 
 	assertOutput(t, use, m.run(use...), run{stdout: "Using PHP 8.5 (8.5.13).\n",
-		stderr: "No php.exe is in the PATH. Run phpv setup, then open a new terminal.\n"})
+		stderr: "No php is in the PATH. Run phpv setup, then open a new terminal.\n"})
 	assertOutput(t, use, m.in("es").run(use...), run{stdout: "Usando PHP 8.5 (8.5.13).\n",
-		stderr: "No hay ningún php.exe en el PATH. Ejecuta phpv setup y abre una terminal nueva.\n"})
+		stderr: "No hay ningún php en el PATH. Ejecuta phpv setup y abre una terminal nueva.\n"})
 	assertJSON(t, m, use, 0,
 		map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "php_not_in_path", "other_php": ""})
 
 	m.path = other + string(os.PathListSeparator) + m.current()
 
 	assertOutput(t, use, m.run(use...), run{stdout: "Using PHP 8.5 (8.5.13).\n",
-		stderr: "The first php.exe in the PATH is not the active one: it is in " + other + ".\n"})
+		stderr: "The first php in the PATH is not the active one: it is in " + other + ".\n"})
 	assertOutput(t, use, m.in("es").run(use...), run{stdout: "Usando PHP 8.5 (8.5.13).\n",
-		stderr: "El primer php.exe del PATH no es el de la versión activa: está en " + other + ".\n"})
+		stderr: "El primer php del PATH no es el de la versión activa: está en " + other + ".\n"})
 	assertJSON(t, m, use, 0,
 		map[string]any{"minor": "8.5", "patch": "8.5.13", "path_warning": "other_php_first", "other_php": other})
 }

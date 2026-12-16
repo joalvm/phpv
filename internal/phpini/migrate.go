@@ -70,7 +70,8 @@ type migratedVersion struct {
 // that have no phpv-hash line.
 //
 // PHP must start cleanly with every new php.ini before Migrate writes
-// anything: one that does not stops it with a *CheckError, and no layer, no
+// anything: one that does not stops it with an *ImportCheckError, or with
+// the *CheckError of a version that it does not import, and no layer, no
 // php.ini and no backup changes. A php.ini that phpv generated and someone
 // edited stops it with an *EditedError that names it, as ApplyChanges does, and a
 // failed rename returns the result with a *RenameError. Without a php.ini
@@ -110,7 +111,7 @@ func (s *Service) migrate(ctx context.Context) (MigrateResult, error) {
 
 	applied, err := s.applyThen(ctx, migrationChanges(versions, global), ApplyOptions{Force: true}, backups)
 	if failedWithoutWriting(err) {
-		return MigrateResult{}, err
+		return MigrateResult{}, importFailure(err, targets...)
 	}
 
 	return migrateResult(versions, global, applied), err

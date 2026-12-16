@@ -222,9 +222,9 @@ func TestMigrate_WritesNothingWhenPHPDoesNotStartWithANewPHPIni(t *testing.T) {
 
 	got, err := s.Migrate(t.Context())
 
-	checkErr, ok := errors.AsType[*CheckError](err)
-	if !ok || checkErr.Version != "8.5" {
-		t.Fatalf("Migrate() error = %v, want a *CheckError of 8.5", err)
+	failed, ok := errors.AsType[*ImportCheckError](err)
+	if !ok || failed.Check.Version != "8.5" || failed.Path != iniPath(t, h, "8.5") {
+		t.Fatalf("Migrate() error = %v, want an *ImportCheckError with the php.ini of 8.5", err)
 	}
 
 	if len(got.Versions) != 0 || len(got.Global) != 0 {

@@ -154,7 +154,8 @@ left_out_reserved = "left out of the layer of PHP %s: %s, which phpv sets itself
 left_out_removed = "left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove"
 left_out_path = "left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions"
 left_out_section = "left out of the layer of PHP %s: %s, in a [PATH] or [HOST] section, which a layer cannot hold"
-left_out_value = "left out of the layer of PHP %s: %s, whose value has a double quote, a line break or ${, which no layer can hold"
+left_out_value = "left out of the layer of PHP %s: %s, whose value has a double quote, a line break, a character that is not UTF-8 or ${, which no layer can hold"
+left_out_quoted = "left out of the layer of PHP %s: %s, whose value PHP reads as something else without its quotes, as a layer writes it"
 left_out_name = "left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -"
 left_out_dll_missing = "left out of the layer of PHP %s: %s, an extension whose DLL this version does not have"
 import_backup = "the old php.ini of PHP %s is saved as %s"
@@ -202,6 +203,8 @@ layer_invalid_hint = "Fix the layer, or move it away, then run the command again
 # that PHP printed about the problem. The hint takes the minor version.
 php_startup_failed = "PHP %s does not start with its new php.ini: %s"
 php_startup_failed_hint = "Fix what PHP names in the global layer or in the layer of PHP %s, then run the command again"
+# The hint of an import takes the path of the php.ini that is imported.
+php_startup_failed_import_hint = "Fix what PHP names in %s, which phpv imports, or in the layers, then run the command again"
 
 # The message takes the minor version, like 8.5, and the extension, like
 # xdebug; the hint, the extension twice and the minor version.

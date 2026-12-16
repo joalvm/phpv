@@ -329,7 +329,7 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 			Client:           client,
 			Sources:          deps.Sources,
 			VCRuntimeURLs:    deps.VCRuntimeURLs,
-			SearchPath:       deps.Getenv("PATH"),
+			Getenv:           deps.Getenv,
 			Composer:         composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait),
 			PHPWait:          deps.PHPWait,
 		}), nil

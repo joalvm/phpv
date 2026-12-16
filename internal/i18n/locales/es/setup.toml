@@ -30,7 +30,8 @@ migrated_version = "El php.ini de PHP %s ahora sale de las capas de phpv. El php
 left_out_removed = "fuera de la capa de PHP %s: %s, una directiva que la edición quitó, y ninguna capa puede quitarla"
 left_out_path = "fuera de la capa de PHP %s: %s, una extensión dada por su ruta, y una capa nombra las extensiones"
 left_out_section = "fuera de la capa de PHP %s: %s, en una sección [PATH] o [HOST], que una capa no puede tener"
-left_out_value = "fuera de la capa de PHP %s: %s, cuyo valor tiene comillas dobles, un salto de línea o ${, y ninguna capa puede tenerlo"
+left_out_value = "fuera de la capa de PHP %s: %s, cuyo valor tiene comillas dobles, un salto de línea, un carácter que no es UTF-8 o ${, y ninguna capa puede tenerlo"
+left_out_quoted = "fuera de la capa de PHP %s: %s, cuyo valor PHP lee como otra cosa sin sus comillas, que es como lo escribe una capa"
 left_out_name = "fuera de la capa de PHP %s: %s, cuyo nombre tiene algo distinto de letras, dígitos, _, . y -"
 left_out_dll_missing = "fuera de la capa de PHP %s: %s, una extensión cuya DLL esta versión no tiene"
 # %s is the names, separated by commas, of the extensions and settings that

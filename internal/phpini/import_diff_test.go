@@ -96,6 +96,33 @@ func TestDiffIni_SaysWhatTheCurrentPHPIniAddsToTheRenderedOne(t *testing.T) {
 			},
 		},
 		{
+			name:        "a_value_in_several_parts",
+			current:     "a = \"one\" \"two\"\nb = 'one' two\nc = 'x\ny'\nd = \"x\nlost = 1\ny\"\n",
+			wantLeftOut: []LeftOut{{Name: "a", Reason: LeftOutValue}, {Name: "b", Reason: LeftOutValue}, {Name: "c", Reason: LeftOutValue}, {Name: "d", Reason: LeftOutValue}},
+		},
+		{
+			name:    "a_text_in_quotes_that_php_reads_as_something_else_without_them",
+			current: "a = \"None\"\nb = '1 | 2'\nc = \"E_ALL\"\nd = \"PHP_VERSION\"\ne = \"Lax\"\nf = \"128M\"\ng = None\nh = \"C:\\a (b)\"\n",
+			wantLeftOut: []LeftOut{
+				{Name: "a", Reason: LeftOutQuoted}, {Name: "b", Reason: LeftOutQuoted}, {Name: "c", Reason: LeftOutQuoted}, {Name: "d", Reason: LeftOutQuoted},
+			},
+			wantImported: []ChangedName{
+				{Kind: KindSetting, Name: "e", Value: new("Lax")},
+				{Kind: KindSetting, Name: "f", Value: new("128M")},
+				{Kind: KindSetting, Name: "g", Value: new("None")},
+				{Kind: KindSetting, Name: "h", Value: new(`C:\a (b)`)},
+			},
+		},
+		{
+			name:        "a_text_whose_quotes_alone_changed",
+			current:     "a = \"None\"\nb = None\n",
+			rendered:    "a = None\nb = \"None\"\n",
+			wantLeftOut: []LeftOut{{Name: "a", Reason: LeftOutQuoted}},
+			wantImported: []ChangedName{
+				{Kind: KindSetting, Name: "b", Value: new("None")},
+			},
+		},
+		{
 			name:        "left_out_sorted_by_name",
 			current:     "[PATH=A]\nz = 1\n",
 			rendered:    "m = 1\nextension_dir = \"ext\"\n",
@@ -141,6 +168,8 @@ func TestIsLayerValue_RefusesWhatNoLayerHolds(t *testing.T) {
 		{value: "a\nb", want: false},
 		{value: "a\rb", want: false},
 		{value: "${HOME}", want: false},
+		{value: "café", want: true},
+		{value: "caf\xe9", want: false},
 	}
 
 	for _, tc := range tests {

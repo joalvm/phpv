@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/phpexec"
 )
 
 // doctorCheck is one check of the document of phpv doctor --json.
@@ -133,15 +135,23 @@ func assertDoctorFindsAPhpCliIni(t *testing.T, phpv func(args ...string) run, di
 // assertDoctorFindsAHandEdit edits the php.ini at ini by hand, with PHP
 // reading it again, and fails the test unless phpv doctor reports the edit
 // and still finds that PHP reads the php.ini of phpv. The edit takes away
-// the functions that tell the doctor what PHP reads, as a hardened php.ini
-// may.
+// the functions that tell phpv what PHP reads and its settings, as a hardened
+// php.ini may, and phpv still reads those settings.
 func assertDoctorFindsAHandEdit(t *testing.T, phpv func(args ...string) run, ini string) {
 	t.Helper()
 
 	t.Setenv("PHPRC", "")
 
-	if err := os.WriteFile(ini, []byte(readText(t, ini)+"memory_limit = 333M\ndisable_functions = getenv,php_ini_loaded_file\n"), 0o600); err != nil {
+	const disabled = "getenv,php_ini_loaded_file,ini_get_all,json_encode,parse_ini_file"
+
+	if err := os.WriteFile(ini, []byte(readText(t, ini)+"memory_limit = 333M\ndisable_functions = "+disabled+"\n"), 0o600); err != nil {
 		t.Fatal(err)
+	}
+
+	settings, err := phpexec.New(filepath.Join(filepath.Dir(ini), "php.exe")).Settings(t.Context(), ini)
+	if err != nil || settings["memory_limit"] != "333M" || settings["disable_functions"] != disabled {
+		t.Errorf("the settings of %s = memory_limit %q, disable_functions %q, %v; want 333M and %q",
+			ini, settings["memory_limit"], settings["disable_functions"], err, disabled)
 	}
 
 	checks := doctorChecks(t, phpv, 1)

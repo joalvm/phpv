@@ -132,6 +132,34 @@ func TestPHP_SettingsAreThoseOfTheIniWithoutDisplayFlags(t *testing.T) {
 	}
 }
 
+func TestPHP_SettingsReadAHardenedIniAndOneInTheANSICodePage(t *testing.T) {
+	t.Parallel()
+
+	const disabled = "ini_get_all,json_encode,parse_ini_file,php_ini_loaded_file"
+
+	ini := writeIni(t, "memory_limit = 96M", "disable_functions = "+disabled, "error_log = \"C:\\caf\xe9.log\"")
+
+	got, err := New(phpexectest.Build(t)).Settings(t.Context(), ini)
+	if err != nil {
+		t.Fatalf("Settings with %s: %v", ini, err)
+	}
+
+	for name, value := range map[string]string{"memory_limit": "96M", "disable_functions": disabled, "error_log": "C:\\caf\ufffd.log"} {
+		if got[name] != value {
+			t.Errorf("Settings with %s: %s = %q, want %q", ini, name, got[name], value)
+		}
+	}
+}
+
+func TestPHP_SettingsWithNoIniDisableNothing(t *testing.T) {
+	t.Parallel()
+
+	got, err := New(phpexectest.Build(t)).Settings(t.Context(), "")
+	if value, found := got["disable_functions"]; err != nil || !found || value != "" {
+		t.Errorf("Settings with no php.ini: disable_functions = %q, %t, %v; want an empty value", value, found, err)
+	}
+}
+
 func TestPHP_ModulesAndSettingsReadPastAStartupWarningOnStdout(t *testing.T) {
 	t.Parallel()
 

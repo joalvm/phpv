@@ -19,10 +19,19 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // settingsCall is the call in the code of -r that asks for the settings.
 const settingsCall = "ini_get_all(null, false)"
+
+// disabledCode is the part of that code that asks for the disable_functions
+// of the php.ini, and substituteFlag the flag that keeps json_encode going
+// past a byte that is no UTF-8.
+const (
+	disabledCode   = "@parse_ini_file($ini)['disable_functions']"
+	substituteFlag = "JSON_INVALID_UTF8_SUBSTITUTE"
+)
 
 // reportCall is the call in the code of -r that asks for the php.ini that
 // PHP loaded, with the other files it parsed and its modules.
@@ -180,7 +189,7 @@ func answer(inv invocation, proc process, out, errs *strings.Builder) int {
 	case inv.code == cwdCode:
 		out.WriteString(proc.cwd)
 	case strings.Contains(inv.code, settingsCall):
-		printSettings(out, cfg, started)
+		printSettings(out, inv.code, cfg, started)
 	case strings.Contains(inv.code, reportCall):
 		printReport(out, proc, cfg, started)
 	default:
@@ -284,8 +293,9 @@ func sortedWithoutCase(names []string) []string {
 // printSettings prints the JSON of ini_get_all(null, false): every setting
 // PHP knows, with the value it read or its default, those of the modules
 // it loaded included. A directive PHP does not know is not a setting,
-// whatever the ini says.
-func printSettings(out *strings.Builder, cfg config, started started) {
+// whatever the ini says. A value that is no UTF-8 makes json_encode fail, and
+// PHP prints nothing, unless code has substituteFlag.
+func printSettings(out *strings.Builder, code string, cfg config, started started) {
 	settings := defaultSettings()
 
 	for _, module := range started.modules {
@@ -296,6 +306,14 @@ func printSettings(out *strings.Builder, cfg config, started started) {
 		if value, found := cfg.directives[name]; found {
 			settings[name] = value
 		}
+
+		if text, _ := settings[name].(string); !utf8.ValidString(text) && !strings.Contains(code, substituteFlag) {
+			return
+		}
+	}
+
+	if cfg.loaded != "" && strings.Contains(code, disabledCode) {
+		settings["disable_functions"] = cfg.disabled
 	}
 
 	data, err := json.Marshal(settings)
