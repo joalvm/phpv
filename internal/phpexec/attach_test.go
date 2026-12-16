@@ -176,9 +176,13 @@ func TestPHP_AttachRunsWithoutStreams(t *testing.T) {
 	}
 }
 
+// TestPHP_AttachFailsWhenPHPCannotStart does not call t.Parallel, and nor
+// do its subtests: it starts a text file as php.exe, the one test of this
+// package that does. A PHP that starts and fails gives an exit code and no
+// error, so only a file that Windows cannot start reaches the error.
+// Windows Server 2025 fails fast in kernel32 when three of these starts run
+// at once, so no other test of the package starts one.
 func TestPHP_AttachFailsWhenPHPCannotStart(t *testing.T) {
-	t.Parallel()
-
 	notAProgram := filepath.Join(t.TempDir(), "php.exe")
 	if err := os.WriteFile(notAProgram, []byte("not a program"), 0o600); err != nil {
 		t.Fatal(err)
@@ -195,8 +199,6 @@ func TestPHP_AttachFailsWhenPHPCannotStart(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
 			code, err := New(tc.exe).Attach(t.Context(), []string{"composer.phar"}, Streams{})
 
 			if err == nil || code != 0 || !strings.Contains(err.Error(), tc.exe) || (tc.want != nil && !errors.Is(err, tc.want)) {

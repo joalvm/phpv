@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestMigrate_AVersionWhosePHPIniStaysHeldKeepsItAndTheNextRunFinishesIt(t *testing.T) {
@@ -15,7 +17,7 @@ func TestMigrate_AVersionWhosePHPIniStaysHeldKeepsItAndTheNextRunFinishesIt(t *t
 
 	// PHP at startup opens php.ini without delete sharing, and Windows
 	// refuses to replace a file open that way.
-	release := holdOpen(t, iniPath(t, h, "8.4"))
+	release := platformtest.HoldOpen(t, iniPath(t, h, "8.4"))
 
 	got, err := s.Migrate(t.Context())
 	if renameErr, ok := errors.AsType[*RenameError](err); !ok || len(renameErr.Versions) != 1 || renameErr.Versions[0] != "8.4" {

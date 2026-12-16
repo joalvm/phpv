@@ -24,7 +24,7 @@ func afterAnEditThatFailedToRename(t *testing.T) (home.Home, *Service, func()) {
 
 	// PHP at startup opens php.ini without delete sharing, and Windows
 	// refuses to replace a file open that way.
-	release := holdOpen(t, iniPath(t, h, "8.4"))
+	release := platformtest.HoldOpen(t, iniPath(t, h, "8.4"))
 
 	fake := platformtest.NewFakeEditor(t, gdCopy)
 

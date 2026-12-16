@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
@@ -209,6 +210,12 @@ func TestInstall_TwoAtOnceInstallTheVersionOnce(t *testing.T) {
 	t.Parallel()
 
 	m, _ := newMachine(t, nil).serve(t, fakeBuild(t, "8.5.13", ""))
+
+	// The second run waits for the lock until the first ends. On a machine
+	// under load an install takes seconds, so the wait is far longer than
+	// the 10 seconds of production, which a run that works never spends.
+	m.lockWait = 2 * time.Minute
+
 	runs := make([]run, 2)
 
 	var wg sync.WaitGroup

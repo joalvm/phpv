@@ -242,7 +242,7 @@ func TestSetup_AComposerInUseStopsItWithItsCode(t *testing.T) {
 	// the text. A run that waits the two seconds of production finds
 	// composer.exe free after the trap's delay and replaces it, which is
 	// the failure.
-	disarm := platformtest.TrapLongWaitOnTemp(bin, holdOpen(t, launcher))
+	disarm := platformtest.TrapLongWaitOnTemp(bin, platformtest.HoldOpen(t, launcher))
 	got := m.run("setup", "--json")
 
 	disarm()

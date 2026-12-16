@@ -20,7 +20,7 @@ func heldFile(t *testing.T) (from, to string, release func()) {
 	from = filepath.Join(t.TempDir(), "composer.exe")
 	writeTestFile(t, from, "old")
 
-	return from, from + "-renamed", holdOpen(t, from)
+	return from, from + "-renamed", platformtest.HoldOpen(t, from)
 }
 
 func TestHome_RenameWaitsForAHeldFileAsLongAsTheBusyWaitOfTheHome(t *testing.T) {

@@ -28,16 +28,18 @@ func TestWriteFile_StopsAtAReadOnlyFileWithoutWaitingForIt(t *testing.T) {
 	platformtest.ReadOnly(t, path)
 
 	// Windows refuses a rename onto a read-only file as access denied,
-	// which platform.Rename takes for a busy file and tries again for
-	// platform.BusyWait: the error must come before that wait.
+	// which a rename takes for a busy file and tries again for the busy
+	// wait of the Home: the error must come before that wait.
+	busyWait := 10 * time.Second
+
 	start := time.Now()
-	err := WriteFile(path, []byte("memory_limit = -1\n"))
+	err := New(t.TempDir(), Options{BusyWait: busyWait}).WriteFile(path, []byte("memory_limit = -1\n"))
 
 	assertReadOnlyError(t, err, path)
 	assertNamesPath(t, err, path)
 
-	if elapsed := time.Since(start); elapsed > time.Second {
-		t.Errorf("WriteFile(%q) of a read-only file took %v, want it to stop before any wait", path, elapsed)
+	if elapsed := time.Since(start); elapsed > busyWait/2 {
+		t.Errorf("WriteFile(%q) of a read-only file took %v, want it to stop before the busy wait of %v", path, elapsed, busyWait)
 	}
 
 	assertContent(t, path, "memory_limit = 128M\n")

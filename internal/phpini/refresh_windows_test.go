@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 // afterARenameThatFailed returns a service on which enabling gd left the
@@ -20,7 +21,7 @@ func afterARenameThatFailed(t *testing.T) (home.Home, *Service, func()) {
 
 	// PHP at startup opens php.ini without delete sharing, and Windows
 	// refuses to replace a file open that way.
-	release := holdOpen(t, iniPath(t, h, "8.4"))
+	release := platformtest.HoldOpen(t, iniPath(t, h, "8.4"))
 
 	_, err := s.SetExtensions(t.Context(), extensionRequest(ExtensionOn, "", "gd"))
 	if renameErr, ok := errors.AsType[*RenameError](err); !ok || len(renameErr.Versions) != 1 || renameErr.Versions[0] != "8.4" {

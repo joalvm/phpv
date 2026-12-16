@@ -1,8 +1,10 @@
 package platform
 
 import (
+	"errors"
 	"path/filepath"
 	"strconv"
+	"syscall"
 	"testing"
 
 	"golang.org/x/sys/windows"
@@ -48,5 +50,39 @@ func TestRunElevated_MissingProgramIsAnError(t *testing.T) {
 
 	if got, err := RunElevated(path, nil); err == nil {
 		t.Errorf("RunElevated(%q) = %d, nil, want an error", path, got)
+	}
+}
+
+func TestRunElevated_RefusesANulByteInThePathOrInAnArgumentAndRunsNothing(t *testing.T) {
+	t.Parallel()
+	skipUnlessElevated(t)
+
+	dir, err := SystemDir()
+	if err != nil {
+		t.Fatalf("SystemDir() error = %v", err)
+	}
+
+	cmd := filepath.Join(dir, "cmd.exe")
+
+	tests := []struct {
+		name string
+		path string
+		args []string
+	}{
+		{name: "path", path: cmd + nulSuffix, args: []string{"/d", "/c", "exit", "3"}},
+		{name: "argument", path: cmd, args: []string{"/d", "/c", "exit", "3" + nulSuffix}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// A call that cut the text at the NUL would run cmd.exe, which
+			// exits with 3.
+			got, err := RunElevated(tc.path, tc.args)
+			if !errors.Is(err, syscall.EINVAL) || got != 0 {
+				t.Errorf("RunElevated(%q, %q) = %d, %v, want 0 and an error that matches EINVAL", tc.path, tc.args, got, err)
+			}
+		})
 	}
 }

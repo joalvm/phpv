@@ -18,12 +18,12 @@ const testBase = "https://downloads.php.net/~windows/"
 // fixture as on downloads.php.net.
 const sum8513 = "4ae6c72bc0ca4f6b8f3e9b107874bae0135699f3aabe6c26a1f6103d040eea97"
 
-func readFixture(t *testing.T, name string) string {
-	t.Helper()
+func readFixture(tb testing.TB, name string) string {
+	tb.Helper()
 
 	data, err := os.ReadFile(filepath.Join("testdata", name))
 	if err != nil {
-		t.Fatalf("read the fixture %s: %v", name, err)
+		tb.Fatalf("read the fixture %s: %v", name, err)
 	}
 
 	return string(data)
@@ -442,4 +442,30 @@ func TestNoBuildError_NamesTheMinorVersion(t *testing.T) {
 	if got, want := err.Error(), "no build of PHP 8.9"; got != want {
 		t.Errorf("Error() = %q, want %q", got, want)
 	}
+}
+
+func FuzzParse(f *testing.F) {
+	const (
+		vs17 = "php-8.5.13-nts-Win32-vs17-x64.zip"
+		vs18 = "php-8.5.13-nts-Win32-vs18-x64.zip"
+		line = sum8513 + " *" + vs17 + "\n"
+	)
+
+	f.Add(readFixture(f, "releases.html"), readFixture(f, "archives.html"), readFixture(f, "sha256sum.txt"))
+	f.Add(vs17, vs17, line)
+	f.Add("", vs17, line)
+	f.Add(vs17+" "+vs18, "", "")
+	f.Add("php-8.5.13-nts-Win32-vs100-x64.zip php-8.5.13-nts-Win32-vs17-x64.zip", "", "")
+	f.Add(vs17, "", "\n\n"+sum8513+" *"+vs17+"\r\n\n")
+	f.Add(vs17, "", sum8513[1:]+" *"+vs17+"\n")
+	f.Add("php-99999999999999999999.0.0-nts-Win32-vs17-x64.zip", "", "")
+
+	f.Fuzz(func(t *testing.T, releases, archives, sums string) {
+		index, err := Parse(releases, archives, sums, testBase)
+		if err != nil {
+			return
+		}
+
+		assertWellFormedBuilds(t, index)
+	})
 }

@@ -2,7 +2,6 @@ package phpini
 
 import (
 	"encoding/json"
-	"os"
 	"strings"
 	"testing"
 
@@ -304,13 +303,8 @@ func TestIniCommands_APHPThatDoesNotRunNamesItsVersion(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
-	exe := versionFolder(t, h, "8.4") + string(os.PathSeparator) + "php.exe"
 
-	if err := os.Remove(exe); err != nil {
-		t.Fatal(err)
-	}
-
-	writeFile(t, exe, []byte("this is no program"))
+	breakPHP(t, h, "8.4")
 
 	want := commandRun{
 		stderr: "phpv: PHP 8.4 did not run to read its modules and settings. " +

@@ -1,8 +1,9 @@
 //go:build e2e && windows
 
-// The real end-to-end test of phpv setup turns two real PHP builds that phpv
-// installed into a PowerShell phpv installation, and migrates it. It runs in
-// e2e-real.yml with the others, and by itself with:
+// The real end-to-end tests of phpv setup turn two real PHP builds that phpv
+// installed into a PowerShell phpv installation, and migrate it, once with the
+// old script in a folder of its own and once with it in the phpv folder. They
+// run in e2e-real.yml with the others, and by themselves with:
 //
 //	go test -tags e2e -count=1 -run '^TestRealPHP_Setup' ./internal/app
 //
@@ -53,11 +54,40 @@ func readPHPState(t *testing.T, dir string) phpState {
 	return phpState{Modules: slices.Sorted(slices.Values(modules)), Settings: settings}
 }
 
+// leftScript is where the PowerShell phpv left its script, and what phpv setup
+// must then report of it.
+type leftScript struct {
+	// ps1 and cmd are the two files of the old script. phpv leaves both where
+	// they are.
+	ps1, cmd string
+	// oldScript is old_script of the document: the folder to delete, or nil
+	// when the script lives in the phpv folder and phpv names its files.
+	oldScript any
+	// oldFiles is old_files of the document: the two files, in the order of
+	// the spec, or an empty list when phpv names a folder instead.
+	oldFiles []any
+	// path is the user PATH that the migration must leave.
+	path string
+}
+
 // TestRealPHP_SetupMigratesAPowerShellPhpvInstallation does not call
-// t.Parallel: it installs two real PHP builds, so it shares the folder of
-// cached zips with the other real tests, and two of them cannot fill or
-// tidy it at once.
+// t.Parallel, and nor does the test below it: they install real PHP builds,
+// so they share the folder of cached zips with the other real tests, and two
+// of them cannot fill or tidy it at once.
 func TestRealPHP_SetupMigratesAPowerShellPhpvInstallation(t *testing.T) {
+	migrateRealInstallation(t, leaveScriptBesideThePhpvFolder)
+}
+
+func TestRealPHP_SetupMigratesAPowerShellPhpvInstalledInThePhpvFolder(t *testing.T) {
+	migrateRealInstallation(t, leaveScriptInThePhpvFolder)
+}
+
+// migrateRealInstallation installs two real PHP builds, turns the installation
+// into a PowerShell phpv with the old script that place leaves, and checks
+// phpv setup.
+func migrateRealInstallation(t *testing.T, place func(t *testing.T, root string) leftScript) {
+	t.Helper()
+
 	// An ASCII folder: PHP reads the absolute extension_dir of the php.ini
 	// of the PowerShell phpv through Windows' ANSI functions, so in a folder
 	// with letters beyond ASCII it would load no extension, and there would
@@ -87,17 +117,17 @@ func TestRealPHP_SetupMigratesAPowerShellPhpvInstallation(t *testing.T) {
 	installReal(t, phpv, root, "8.4", true)
 	installReal(t, phpv, root, "8.5", false)
 
-	script, command := leavePowerShellPhpv(t, root, versions)
-	key.Set("Path", strings.Join([]string{`C:\Windows`, command, `%PHPV_HOME%\composer`, `%USERPROFILE%\bin`}, ";"))
+	old := leavePowerShellPhpv(t, root, versions, place)
+	key.Set("Path", strings.Join([]string{`C:\Windows`, filepath.Dir(old.cmd), `%PHPV_HOME%\composer`, `%USERPROFILE%\bin`}, ";"))
 
 	before := readPHPStates(t, root, versions)
 	original := readPowerShellIni(t, root, versions)
 
 	document := runJSON(t, phpv, "setup")
-	assertRealMigration(t, document, root, script)
+	assertRealMigration(t, document, root, old)
 
-	if path, _ := key.Value("Path"); path != filepath.Join(root, "bin")+";"+filepath.Join(root, "current")+`;C:\Windows;%USERPROFILE%\bin` {
-		t.Errorf("the user PATH after phpv setup = %q, want the old command and the composer folder gone", path)
+	if path, _ := key.Value("Path"); path != old.path {
+		t.Errorf("the user PATH after phpv setup = %q, want %q", path, old.path)
 	}
 
 	for minor, state := range before {
@@ -124,10 +154,7 @@ func TestRealPHP_SetupMigratesAPowerShellPhpvInstallation(t *testing.T) {
 		}
 	}
 
-	assertThere(t,
-		filepath.Join(root, "composer", "composer.phar"), filepath.Join(script, "phpv.ps1"), filepath.Join(command, "phpv.cmd"),
-		filepath.Join(root, "config", "global.toml"),
-	)
+	assertThere(t, filepath.Join(root, "composer", "composer.phar"), old.ps1, old.cmd, filepath.Join(root, "config", "global.toml"))
 
 	again := runJSON(t, phpv, "setup")
 	if again["migration"] != nil || broadcasts.Load() != 1 {
@@ -138,9 +165,8 @@ func TestRealPHP_SetupMigratesAPowerShellPhpvInstallation(t *testing.T) {
 // leavePowerShellPhpv turns the installation of phpv in root into what the
 // PowerShell phpv leaves: the php.ini of each of versions written as the
 // spec's table says, no config folder, and the launchers of Composer beside
-// composer.phar. It returns the folder of the old script and the one of its
-// command.
-func leavePowerShellPhpv(t *testing.T, root string, versions []string) (script, command string) {
+// composer.phar, and the old script where place puts it.
+func leavePowerShellPhpv(t *testing.T, root string, versions []string, place func(t *testing.T, root string) leftScript) leftScript {
 	t.Helper()
 
 	for _, minor := range versions {
@@ -153,7 +179,44 @@ func leavePowerShellPhpv(t *testing.T, root string, versions []string) (script, 
 
 	writeOldLaunchers(t, root)
 
-	return writeOldScript(t, root)
+	return place(t, root)
+}
+
+// leaveScriptBesideThePhpvFolder puts the old script in a folder of its own,
+// which phpv names for the user to delete, and its command in the bin folder
+// of that one. The migration takes that bin folder off the PATH.
+func leaveScriptBesideThePhpvFolder(t *testing.T, root string) leftScript {
+	t.Helper()
+
+	script, command := writeOldScript(t, root)
+
+	return leftScript{
+		ps1:       filepath.Join(script, "phpv.ps1"),
+		cmd:       filepath.Join(command, "phpv.cmd"),
+		oldScript: script,
+		oldFiles:  []any{},
+		path:      filepath.Join(root, "bin") + ";" + filepath.Join(root, "current") + `;C:\Windows;%USERPROFILE%\bin`,
+	}
+}
+
+// leaveScriptInThePhpvFolder puts phpv.ps1 in the phpv folder and phpv.cmd in
+// its bin folder, as the PowerShell phpv was installed by default. phpv names
+// the two files, not the folder, and keeps bin on the PATH, where it already
+// was.
+func leaveScriptInThePhpvFolder(t *testing.T, root string) leftScript {
+	t.Helper()
+
+	bin := filepath.Join(root, "bin")
+	writeOldScriptAt(t, root, bin)
+
+	ps1, cmd := filepath.Join(root, "phpv.ps1"), filepath.Join(bin, "phpv.cmd")
+
+	return leftScript{
+		ps1:      ps1,
+		cmd:      cmd,
+		oldFiles: []any{ps1, cmd},
+		path:     filepath.Join(root, "current") + `;C:\Windows;` + bin + `;%USERPROFILE%\bin`,
+	}
 }
 
 // assertThere fails the test for each of paths that does not exist after
@@ -201,8 +264,8 @@ func readPHPStates(t *testing.T, root string, versions []string) map[string]phpS
 
 // assertRealMigration checks the migration of the document that phpv setup
 // printed: both versions written with a backup, the old launchers deleted
-// and the folder of the old script named.
-func assertRealMigration(t *testing.T, document map[string]any, root, script string) {
+// and the old script named as old says.
+func assertRealMigration(t *testing.T, document map[string]any, root string, old leftScript) {
 	t.Helper()
 
 	migration, _ := document["migration"].(map[string]any)
@@ -231,8 +294,12 @@ func assertRealMigration(t *testing.T, document map[string]any, root, script str
 		t.Errorf("phpv setup --json migration.deleted (-want +got):\n%s", diff)
 	}
 
-	if migration["old_script"] != script {
-		t.Errorf("phpv setup --json migration.old_script = %v, want %q", migration["old_script"], script)
+	if migration["old_script"] != old.oldScript {
+		t.Errorf("phpv setup --json migration.old_script = %v, want %v", migration["old_script"], old.oldScript)
+	}
+
+	if diff := cmp.Diff(old.oldFiles, migration["old_files"]); diff != "" {
+		t.Errorf("phpv setup --json migration.old_files (-want +got):\n%s", diff)
 	}
 
 	global, _ := migration["global"].([]any)

@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestSyncExtensions_RunningItAgainFinishesAPHPIniThatAFailedRenameLeft(t *testing.T) {
@@ -17,7 +19,7 @@ func TestSyncExtensions_RunningItAgainFinishesAPHPIniThatAFailedRenameLeft(t *te
 
 	// PHP at startup opens php.ini without delete sharing, and Windows
 	// refuses to replace a file open that way.
-	release := holdOpen(t, iniPath(t, h, "8.4"))
+	release := platformtest.HoldOpen(t, iniPath(t, h, "8.4"))
 
 	got, err := s.SyncExtensions(t.Context(), req)
 

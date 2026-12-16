@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -257,4 +259,33 @@ func TestExtensionName_ReadsAComposerNameAsTheNameOfItsDLL(t *testing.T) {
 			t.Errorf("ExtensionName(%q) = %q, want %q", name, got, want)
 		}
 	}
+}
+
+func FuzzProjectExtensions(f *testing.F) {
+	f.Add(`{"require": {"php": "^8.2", "ext-mbstring": "*", "laravel/framework": "^12.0"}, "require-dev": {"ext-xdebug": "*"}}`, ``)
+	f.Add(`{"require": {"ext-json": "*", "ext-redis": "*"}}`, `{"packages": [{"require": {"ext-json": "*", "ext-ctype": "*"}}], "platform": {"ext-redis": "*"}}`)
+	f.Add(`{}`, `{"packages": [{"name": "a/a", "require": {"php": ">=8.1", "ext-curl": "*"}}], "packages-dev": [{"require": {"ext-pcov": "*"}}], "platform": {"ext-gd": "*"}, "platform-dev": {"ext-intl": "*"}}`)
+	f.Add(`{"require": {"EXT-GD": "*", "ext-Zend OPcache": "*", "ext-zend-opcache": "*", "ext-": "*", "ext-a b": "*"}}`, `{"packages": null, "platform": []}`)
+	f.Add(`{"require": {"ext-ext-gd": "*", "ext-\u212a": "*", "ext-g\u00e9": "*"}}`, `[]`)
+	f.Add(`{"require": `, `not json`)
+	f.Add(`null`, `{"require": {"ext-gd": "*"}}`)
+
+	f.Fuzz(func(t *testing.T, manifest, lock string) {
+		dir := writeProject(t, map[string]string{"composer.json": manifest, "composer.lock": lock})
+
+		names, err := ProjectExtensions(dir)
+		if err != nil {
+			return
+		}
+
+		if !slices.IsSorted(names) || len(slices.Compact(slices.Clone(names))) != len(names) {
+			t.Errorf("ProjectExtensions(%q, %q) = %q, want the names sorted and without repeats", manifest, lock, names)
+		}
+
+		for _, name := range names {
+			if name == "" || name != strings.ToLower(name) || strings.HasPrefix(name, extensionPrefix) || !isName(name) {
+				t.Errorf("ProjectExtensions(%q, %q) holds %q, want a name in lowercase, with no %s at its start, of ASCII letters, digits, _, . and -", manifest, lock, name, extensionPrefix)
+			}
+		}
+	})
 }

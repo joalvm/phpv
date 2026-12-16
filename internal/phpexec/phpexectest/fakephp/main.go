@@ -161,7 +161,7 @@ func deliver(code int, out, errs *strings.Builder, stdout, stderr io.Writer) int
 // error, which exits PHP with 255.
 func answer(inv invocation, proc process, out, errs *strings.Builder) int {
 	cfg := configure(inv, proc, errs)
-	started := cfg.startup(proc.dir)
+	started := cfg.startup(proc)
 	report(started.messages, cfg, out, errs)
 
 	if name := cfg.disabledCall(inv.code); name != "" {

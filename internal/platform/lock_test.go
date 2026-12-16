@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -257,6 +258,11 @@ func assertBusy(t *testing.T, path string) {
 
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("LockFile(%q) error = %v, want one that matches context.DeadlineExceeded", path, err)
+	}
+
+	// The message is what the user reads: which lock, and why the wait ended.
+	if message := err.Error(); !strings.Contains(message, path) || !strings.Contains(message, context.DeadlineExceeded.Error()) {
+		t.Errorf("LockFile(%q) error message = %q, want it to name the lock and say that the deadline passed", path, message)
 	}
 }
 
