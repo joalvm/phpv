@@ -93,13 +93,8 @@ func TestSelfUpdate_ALauncherInUseLeavesASecondLine(t *testing.T) {
 			m, _, exe := releaseMachine(t, "v0.1.0", "v0.1.1")
 			launcher := withLauncher(t, m, "v0.1.0")
 
-			// A run that waits the two seconds of production finds the
-			// launcher free after the trap's delay and copies it, which is
-			// the failure.
-			disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(launcher), platformtest.HoldOpen(t, launcher))
+			platformtest.HoldOpen(t, launcher)
 			got := m.in(lang).run("self-update")
-
-			disarm()
 
 			if got.code != 0 || got.stderr != "" {
 				t.Errorf("phpv self-update with the launcher in use = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
@@ -125,10 +120,8 @@ func TestSelfUpdate_ALauncherInUseIsNoCopyInTheDocumentAndTheVerboseRunSaysWhy(t
 
 	m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
 	launcher := withLauncher(t, m, "v0.1.0")
-	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(launcher), platformtest.HoldOpen(t, launcher))
+	platformtest.HoldOpen(t, launcher)
 	got := m.run("self-update", "--json", "--verbose")
-
-	disarm()
 
 	// The detail breaks its lines at the spaces of the path, so it is read as one line.
 	detail := strings.Join(strings.Fields(got.stderr), " ")

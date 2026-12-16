@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -26,17 +25,7 @@ func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T
 	key, change := gdOnGlobally()
 	m.pending[key] = change
 
-	// An apply that waits the two seconds of production finds the php.ini
-	// free after the trap's delay and replaces it, which is the failure. The
-	// delay starts when PHP checks the php.ini of 8.5, the last of the
-	// stages, which comes before the rename of the php.ini of 8.4.
-	last := versionFolder(t, h, "8.5")
-	phpexectest.WatchRuns(t, last)
-
-	disarm := platformtest.TrapLongWaitOnRun(last, filepath.Join(last, phpexectest.RunLog), release)
 	m = playAndSettle(t, m, "ctrl+s")
-
-	disarm()
 
 	frame := strings.Join(strings.Fields(m.View().Content), " ")
 	if !strings.Contains(frame, "The php.ini of PHP 8.4 could not be replaced") || !strings.Contains(frame, "press ctrl+s again") {

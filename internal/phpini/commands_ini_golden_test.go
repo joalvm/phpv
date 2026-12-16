@@ -61,7 +61,7 @@ func TestIniSet_WithNoVersionInstalledTheFirstGlobalLayerAppears(t *testing.T) {
 	assertEnglish(t, func(t *testing.T) scene {
 		t.Helper()
 
-		h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
+		h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
 
 		return scene{service: New(h).WithClock(steppingClock()), names: map[string]string{h.Root(): "<home>"}}
 	}, "ini", "set", "memory_limit", "512M")

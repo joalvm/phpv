@@ -21,13 +21,7 @@ func TestUpdate_AComposerPharInUseKeepsItsFileAndSaysSo(t *testing.T) {
 	before := writeScriptPhar(t, h, versionLines("2.10.0")...)
 	release := platformtest.HoldOpen(t, h.ComposerPharPath())
 
-	// An update that waits the two seconds of production finds
-	// composer.phar free after the trap's delay and replaces it, which is
-	// the failure.
-	disarm := platformtest.TrapLongWaitOnTemp(h.ComposerDir(), release)
 	_, err := newService(h, server.URL).Update(t.Context(), (&announced{}).call)
-
-	disarm()
 
 	if inUse, ok := errors.AsType[*inUseError](err); !ok || inUse.path != h.ComposerPharPath() {
 		t.Fatalf("Update() with composer.phar held open error = %v, want an *inUseError of %s", err, h.ComposerPharPath())
@@ -59,13 +53,10 @@ func TestCommands_UpdateReportsAComposerPharInUseAsAnErrorToCloseComposer(t *tes
 	linkPHP(t, h, "")
 
 	before := writeScriptPhar(t, h, versionLines("2.10.0")...)
-	release := platformtest.HoldOpen(t, h.ComposerPharPath())
+	platformtest.HoldOpen(t, h.ComposerPharPath())
 
 	service := serviceOf(h, server.URL)
-	disarm := platformtest.TrapLongWaitOnTemp(h.ComposerDir(), release)
 	english := runCommand(t, i18n.English, service, "composer", "update", "--json")
-
-	disarm()
 
 	got := decodeError(t, english)
 

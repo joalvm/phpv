@@ -168,7 +168,7 @@ func TestIniList_English(t *testing.T) {
 			setup: func(t *testing.T) scene {
 				t.Helper()
 
-				h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
+				h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
 
 				return serviceScene(h, New(h).WithClock(frozenClock()))
 			},

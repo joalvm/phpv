@@ -248,7 +248,6 @@ func (m machine) deps(args []string) app.Deps {
 		VCRuntimeURLs:    []string{windows.url},
 		Download:         download.Options{Backoff: time.Millisecond, ProgressEvery: -time.Nanosecond},
 		LockWait:         m.lockWait,
-		BusyWait:         busyWait,
 		PHPWait:          m.phpWait,
 		Now:              steppingClock(),
 	}

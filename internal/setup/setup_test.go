@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/download"
@@ -16,10 +15,6 @@ func TestMain(m *testing.M) {
 	flag.Bool("update", false, "rewrite the golden files of the tests")
 	m.Run()
 }
-
-// testBusyWait is how long a test gives a file that another handle holds:
-// milliseconds, where production waits 2 seconds.
-const testBusyWait = 50 * time.Millisecond
 
 // fixture is a phpv folder of a test, with the binary of phpv that runs and
 // a count of the broadcasts that a run sends.
@@ -46,7 +41,7 @@ func newFixture(t *testing.T, userEnvKey string) fixture {
 func newFixtureAt(t *testing.T, root, userEnvKey string) fixture {
 	t.Helper()
 
-	h := home.New(root, home.Options{BusyWait: testBusyWait})
+	h := home.New(root, home.Options{})
 
 	exe := filepath.Join(t.TempDir(), "phpv.exe")
 	if err := os.WriteFile(exe, []byte("the phpv binary"), 0o700); err != nil {
@@ -55,7 +50,7 @@ func newFixtureAt(t *testing.T, root, userEnvKey string) fixture {
 
 	f := fixture{home: h, exe: exe, env: map[string]string{}, broadcasts: new(int)}
 	f.options = Options{
-		Composer:   composer.New(h, download.New(download.Options{BusyWait: testBusyWait}), ""),
+		Composer:   composer.New(h, download.New(download.Options{}), ""),
 		UserEnvKey: userEnvKey,
 		Broadcast: func() error {
 			*f.broadcasts++

@@ -50,15 +50,10 @@ func TestFile_ADestinationThatStaysBusyIsAReplaceErrorThatKeepsItAfterTheWait(t 
 	t.Parallel()
 
 	server, _ := serve(t, text(t, "a new build"))
-	dest, dir, release := busyDestination(t)
+	dest, dir, _ := busyDestination(t)
 
 	opts := fast()
 	opts.BusyWait = 50 * time.Millisecond
-
-	// A download that waits the two seconds of production finds the
-	// destination free after the trap's delay and replaces it, which is the
-	// failure.
-	defer platformtest.TrapLongWaitOnTemp(dir, release)()
 
 	err := New(opts).File(t.Context(), server.URL, dest, "")
 

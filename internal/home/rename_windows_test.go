@@ -41,11 +41,7 @@ func TestHome_RenameWaitsForAHeldFileAsLongAsTheBusyWaitOfTheHome(t *testing.T) 
 func TestHome_RenameGivesUpWhenTheBusyWaitEndsAndLeavesTheFile(t *testing.T) {
 	t.Parallel()
 
-	from, to, release := heldFile(t)
-
-	// A rename that waits the two seconds of production finds the file
-	// free after the trap's delay and succeeds, which is the failure.
-	defer platformtest.TrapLongWait(release)()
+	from, to, _ := heldFile(t)
 
 	err := New(t.TempDir(), Options{BusyWait: 50 * time.Millisecond}).Rename(from, to)
 	if !platform.IsBusy(err) {

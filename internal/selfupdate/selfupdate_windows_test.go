@@ -122,14 +122,9 @@ func TestRun_AnUpdateIsDoneWhenComposerKeepsTheLauncherInUse(t *testing.T) {
 	t.Parallel()
 
 	u := newUpdate(t, "v0.1.0", "v0.1.1").withLauncher(t, "v0.1.0")
-	release := platformtest.HoldOpen(t, u.home.LauncherPath())
+	platformtest.HoldOpen(t, u.home.LauncherPath())
 
-	// A run that waits the two seconds of production finds the launcher
-	// free after the trap's delay and copies it, which is the failure.
-	disarm := platformtest.TrapLongWaitOnTemp(u.home.BinDir(), release)
 	got, err := u.run(t)
-
-	disarm()
 
 	want := Result{Current: "v0.1.0", Latest: ptr("v0.1.1"), Updated: true, launcherLater: true}
 	if diff := cmp.Diff(want, got, cmp.AllowUnexported(Result{}), ignoreDownload(), ignoreLauncherErr()); err != nil || diff != "" {

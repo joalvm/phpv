@@ -75,6 +75,26 @@ func (e *InUseError) Unwrap() error {
 	return e.Err
 }
 
+// StagingInUseError reports a staging folder that Windows refused to rename
+// to the folder of its version, as while an antivirus checks the files that
+// phpv just extracted into it.
+type StagingInUseError struct {
+	// Version is the minor version, like 8.5.
+	Version string
+	// Err is the error of the refused rename.
+	Err error
+}
+
+// Error names the version.
+func (e *StagingInUseError) Error() string {
+	return fmt.Sprintf("the staging folder of %s is in use: %v", e.Version, e.Err)
+}
+
+// Unwrap returns the error of the refused rename.
+func (e *StagingInUseError) Unwrap() error {
+	return e.Err
+}
+
 // ReadOnlyError reports a file that phpv would replace and that is
 // read-only. Windows refuses to replace it as access denied, which is also
 // how it refuses a file that a program holds, so phpv checks the file first

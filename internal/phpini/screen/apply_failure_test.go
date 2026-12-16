@@ -341,7 +341,7 @@ func TestApply_AnotherPhpvHoldingTheLockStopsTheChange(t *testing.T) {
 
 	t.Cleanup(func() { _ = holder.Release() })
 
-	m.opts.Service = phpini.New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond, BusyWait: testBusyWait}))
+	m.opts.Service = phpini.New(home.New(h.Root(), home.Options{LockWait: 10 * time.Millisecond}))
 	m.opts.Errors = errorTable()
 
 	key, change := gdOnGlobally()

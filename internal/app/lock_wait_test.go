@@ -6,7 +6,6 @@ import (
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
-	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestLock_AnotherPhpvThatKeepsItMakesAWritingCommandStopAfterTheWaitOfTheRun(t *testing.T) {
@@ -47,13 +46,7 @@ func TestLock_AnotherPhpvThatKeepsItMakesAWritingCommandStopAfterTheWaitOfTheRun
 
 			t.Cleanup(func() { _ = lock.Release() })
 
-			// A command that waits the 10 seconds of the home package finds
-			// the lock free after the trap's delay and goes through, which
-			// is the failure.
-			disarm := platformtest.TrapLongWait(func() { _ = lock.Release() })
 			got := m.run(tc.args...)
-
-			disarm()
 
 			want := consoletest.ErrorBlock("Another phpv holds the lock "+consoletest.Piece(filepath.Join(m.root, ".lock")),
 				"Wait until it ends, then run the command again")

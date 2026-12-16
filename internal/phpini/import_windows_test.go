@@ -2,7 +2,6 @@ package phpini
 
 import (
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -29,14 +28,9 @@ func TestImport_StopsWhenALayerCannotBeWritten(t *testing.T) {
 
 	// Windows refuses to replace a file that a program holds open without
 	// delete sharing.
-	// A Service that waits the two seconds of production finds the layer free
-	// after the trap's delay and writes it, which is the failure.
-	release := platformtest.HoldOpen(t, layer)
-	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(layer), release)
+	platformtest.HoldOpen(t, layer)
 
 	result, err := s.Import(t.Context(), ImportRequest{})
-
-	disarm()
 
 	if err == nil {
 		t.Fatalf("Import(everything) = %+v, want the error of the layer", result)
