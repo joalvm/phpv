@@ -45,11 +45,18 @@
     {
       "id": "project_extensions",
       "status": "problem",
-      "message": "PHP 8.5 fails to load these extensions of the project: pdo_firebird",
-      "hint": "Run php --version in a terminal to see the lines of PHP that say why, then put that right or turn the extension off with phpv ext disable",
+      "message": "PHP 8.5 fails to load these extensions of the project: pdo_firebird. PHP says: Warning: PHP Startup: Unable to load dynamic library 'php_pdo_firebird.dll' (tried: ext/php_pdo_firebird.dll (The specified module could not be found), ext/php_php_pdo_firebird.dll.dll (The specified module could not be found)) in Unknown on line 0",
+      "hint": "Put right what PHP says, like a library that the DLL needs, or turn the extension off with phpv ext disable",
       "items": [
         "Warning: PHP Startup: Unable to load dynamic library 'php_pdo_firebird.dll' (tried: ext/php_pdo_firebird.dll (The specified module could not be found), ext/php_php_pdo_firebird.dll.dll (The specified module could not be found)) in Unknown on line 0"
       ]
+    },
+    {
+      "id": "home_access",
+      "status": "ok",
+      "message": "No other account can change what the phpv folder holds",
+      "hint": "",
+      "items": []
     }
   ],
   "problems": 1

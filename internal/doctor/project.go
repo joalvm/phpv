@@ -67,7 +67,9 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 	loaded := loadedExtensions(report)
 
 	if names, lines := notLoading(required, loaded, report.Problems); len(names) > 0 {
-		return problem(id, say("project_extensions_not_loading", minor, strings.Join(names, ", ")), say("project_extensions_not_loading_hint"), lines)
+		message := say("project_extensions_not_loading", minor, strings.Join(names, ", "), strings.Join(lines, "; "))
+
+		return problem(id, message, say("project_extensions_not_loading_hint"), lines)
 	}
 
 	versionDir, err := s.home.VersionPath(minor)

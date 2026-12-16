@@ -3,6 +3,7 @@ package doctor
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -27,7 +28,7 @@ func failedLoading(name string) string {
 func notLoadingProblem(extensions string, lines ...string) Result {
 	return Result{
 		ID: "project_extensions", Status: StatusProblem,
-		Message: Text{Key: "doctor.project_extensions_not_loading", Args: []any{"8.5", extensions}},
+		Message: Text{Key: "doctor.project_extensions_not_loading", Args: []any{"8.5", extensions, strings.Join(lines, "; ")}},
 		Hint:    Text{Key: "doctor.project_extensions_not_loading_hint"},
 		Items:   lines,
 	}
