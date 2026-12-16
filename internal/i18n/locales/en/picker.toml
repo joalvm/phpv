@@ -1,0 +1,10 @@
+# Texts of the box to choose in: the keys that work in every box. The hint
+# of enter and the hint of the extra key come from the command that opens
+# the box, because only it knows what they do.
+
+# Each hint is the name of a key and what it does, in the line below the
+# box. The names of the keys that are symbols or letters stay as they are.
+hint_move = "↑↓ move"
+hint_mark = "space mark"
+hint_all = "a all"
+hint_leave = "esc leave"

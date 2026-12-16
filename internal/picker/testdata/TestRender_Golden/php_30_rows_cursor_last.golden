@@ -1,0 +1,17 @@
+ ┌ Which PHP do you use in this project? ─────────────────────────────────────┐
+ │   ○ PHP 8.12    8.12.28                             installed              │
+ │   ○ PHP 8.11    8.11.29                             installed              │
+ │   ○ PHP 8.10    8.10.30                             installed              │
+ │   ○ PHP 8.9     8.9.31                              installed              │
+ │   ○ PHP 8.8     8.8.32                              installed              │
+ │   ○ PHP 8.7     8.7.33                              installed              │
+ │   ○ PHP 8.6     8.6.34                              installed              │
+ │   ○ PHP 8.5     8.5.35                              installed              │
+ │   ○ PHP 8.4     8.4.36                              installed              │
+ │   ○ PHP 8.3     8.3.37                              installed              │
+ │   ○ PHP 8.2     8.2.38                              installed              │
+ │ › ○ PHP 8.1     8.1.39     the lowest it asks for   will be installed      │
+ └──────────────────────────────────────────────────── 4 versions meet ^8.3 ──┘
+
+
+  ↑↓ move  enter use it  esc leave

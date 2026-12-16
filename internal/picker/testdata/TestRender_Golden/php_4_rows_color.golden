@@ -1,0 +1,9 @@
+ [36m┌[0m Which PHP do you use in this project? [36m─────────────────────────────────────┐[0m
+ [36m│[0m [36m›[0m ○ [1mPHP 8.4[0m     [1m8.4.10[0m                              [1minstalled[0m              [36m│[0m
+ [36m│[0m   [32m●[0m PHP 8.3     8.3.11     the one it sets          ACTIVE                 [36m│[0m
+ [36m│[0m   ○ PHP 8.2     8.2.12                              installed              [36m│[0m
+ [36m│[0m   ○ PHP 8.1     8.1.13     the lowest it asks for   will be installed      [36m│[0m
+ [36m└────────────────────────────────────────────────────[0m 4 versions meet ^8.3 [36m──┘[0m
+
+
+[2m  ↑↓ move  enter use it  esc leave[0m

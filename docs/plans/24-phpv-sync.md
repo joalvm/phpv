@@ -122,7 +122,7 @@ matches internal/composer/constraint_test.go /^func Fuzz/
 matches internal/app /TestRealPHP_.*Constraint/
 ```
 
-### [ ] Task 3: a box to choose in
+### [x] Task 3: a box to choose in
 
 **Goal:** any command can let the user choose one row or several, with the arrows, without leaving the flow of the terminal.
 
@@ -287,3 +287,7 @@ matches internal/app /TestRealPHP_Sync/
 ```
 
 ## Debts
+
+- `console.PaintAccent` paints the cyan of a box with its own sequence, because the branch of part 23 adds `ToneAccent`: once both are in `main`, `picker` paints with `Paint(ToneAccent, ...)` and `PaintAccent` goes away.
+- `picker` reads a reader that has `Fd()` as a terminal and never sees it end, so a command must check that stdin is a terminal before it opens a box.
+- A wide character (CJK, emoji) counts as one column in a cell, as in `console`, and a box that holds one can come out wider than the terminal.

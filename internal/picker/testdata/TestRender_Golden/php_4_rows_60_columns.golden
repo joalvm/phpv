@@ -1,0 +1,9 @@
+ ┌ Which PHP do you use in this project? ──────────────────┐
+ │ › ○ PHP 8.4     8.4.10                    installed     │
+ │   ● PHP 8.3     8.3.11     the one it s…  ACTIVE        │
+ │   ○ PHP 8.2     8.2.12                    installed     │
+ │   ○ PHP 8.1     8.1.13     the lowest i…  will be inst… │
+ └───────────────────────────────── 4 versions meet ^8.3 ──┘
+
+
+  ↑↓ move  enter use it  esc leave

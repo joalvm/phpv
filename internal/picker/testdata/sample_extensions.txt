@@ -1,0 +1,10 @@
+ ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
+ │     extension     asked for by                     global   on apply       │
+ │ › ■ gd            phpoffice/phpspreadsheet, +1     off      turns on       │
+ │   ■ intl          composer.json                    off      turns on       │
+ │   ● mbstring      laravel/framework, +6            on       active         │
+ │   ! redis         composer.json                    missing  is in PECL     │
+ └──────────────────────────────────────────────────────────────── 2 marked ──┘
+  gd: asked for by phpoffice/phpspreadsheet and intervention/image
+
+  ↑↓ move  space mark  a all  enter turn on 2  v change PHP  esc leave

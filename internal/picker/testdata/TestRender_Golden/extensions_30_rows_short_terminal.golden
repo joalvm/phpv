@@ -1,0 +1,10 @@
+ ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
+ │     extension     asked for by                     global   on apply       │
+ │ › ■ ext_01        composer.json                    off      turns on       │
+ │   ■ ext_02        composer.json                    off      turns on       │
+ │   ● ext_03        composer.json                    on       active         │
+ │   ■ ext_04        composer.json                    off      turns on       │
+ └─────────────────────────────────────────────────────────────── 22 marked ──┘
+  ext_01: asked for by composer.json
+
+  ↑↓ move  space mark  a all  enter turn on 22  v change PHP  esc leave
