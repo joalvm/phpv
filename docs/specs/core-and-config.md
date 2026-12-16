@@ -485,7 +485,7 @@ phpv installs the builds that the PHP project publishes for Windows, NTS and x64
 
 ### Checksums
 
-`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A line phpv cannot read stops the index, so a change of format never turns the check off. The index from `win-releases.json` gives the same SHA-256 in its `sha256` field.
+`releases/sha256sum.txt` has one line per file, `<64 hexadecimal digits> *<file name>`. A build is checked against its line, and a mismatch stops the install. A build of `releases/` without a line stops the install too, with code `checksum_source` and before any download: on 2026-12-15 each of its eight builds had one. A line phpv cannot read stops the index, so a change of format never turns the check off. The index from `win-releases.json` gives the same SHA-256 in its `sha256` field.
 
 A build of `archives/` has no line. Its checksum comes from its SPDX document, `archives/<zip>.spdx.json`: the package whose `packageFileName` is the zip's name, and its `SHA256` checksum. The builds of 8.2.33, 8.3.33, 8.4.24, 8.5.10, 8.6.0 and later carry one (checked on 2026-12-12). A missing document, a 404, leaves the build without a checksum, and its download depends on HTTPS from `downloads.php.net` only, as in the PowerShell phpv; a document phpv cannot read, or without a package of that name, stops the install. A build without a checksum never downloads from a source outside the PHP project.
 

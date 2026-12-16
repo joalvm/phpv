@@ -151,6 +151,29 @@ func TestCommands_InstallOfAnArchivedBuildWhoseSPDXHasNoSumDownloadsNothing(t *t
 	}
 }
 
+func TestCommands_InstallOfAReleaseWithoutAPublishedSumDownloadsNothing(t *testing.T) {
+	t.Parallel()
+
+	build := fakeBuild(t, "8.5.13", "", commonDLLs())
+	build.Unlisted = true
+	server := phpbuildtest.NewServer(t, build)
+	mirror := phpbuildtest.NewMirror(t, build)
+	h := newFolder(t, nil)
+
+	got := runCommand(t, i18n.English, fallbackService(h, server, mirror), "install", "8.5", "--json")
+
+	report := decodeError(t, got)
+	if sums := server.URL + "releases/sha256sum.txt"; got.code != 1 || report.Code != "checksum_source" || !strings.Contains(report.Message, sums) {
+		t.Errorf("phpv install 8.5 of a release without a sum = exit %d, %+v, want exit 1, checksum_source of %s", got.code, report, sums)
+	}
+
+	if asked := server.Asked(build.Path()); asked != 0 {
+		t.Errorf("phpv install 8.5 of a release without a sum asked for the zip %d times, want never", asked)
+	}
+
+	assertNothingLeft(t, h)
+}
+
 func TestCommands_UpdateGivesTheSourceOfEachVersion(t *testing.T) {
 	t.Parallel()
 

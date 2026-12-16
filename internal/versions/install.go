@@ -230,15 +230,15 @@ func (s *Service) stage(ctx context.Context, minor string, build phpbuild.Build,
 }
 
 // fill downloads build into the zip of staging and extracts it into its
-// folder. An archived build without a line in sha256sum.txt takes the sum
-// of its SPDX document first, and one that cannot be read is a
+// folder. A build that the index has no sum for gets it first, as
+// phpbuild.Checksum says, and a sum that phpv cannot read is a
 // *phpbuild.ChecksumSourceError, before any download. The zip comes from
 // the first source of the build that gives it whole, as Download sources
 // says. A download that fails everywhere is a *downloadError of the
 // build, which wraps a *download.SourcesError. A zip that unpacks to more
 // than the bound of the Service is a *buildTooLargeError.
 func (s *Service) fill(ctx context.Context, staging home.Staging, build phpbuild.Build, downloading announcer) error {
-	build, err := phpbuild.ArchivedChecksum(ctx, s.client, build)
+	build, err := phpbuild.Checksum(ctx, s.client, build)
 	if err != nil {
 		return err
 	}
