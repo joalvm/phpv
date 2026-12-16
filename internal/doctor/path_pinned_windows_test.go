@@ -144,6 +144,7 @@ func TestPHPInPath_DoesNotPinAFileThatIsNotThePHPOfAVersion(t *testing.T) {
 	}
 
 	writeFiles(t, batch, "php.bat")
+	aside := writeFiles(t, filepath.Join(f.home.VersionsDir(), ".prev-8.4-1"), "php.exe")
 
 	tests := []struct {
 		name    string
@@ -159,6 +160,11 @@ func TestPHPInPath_DoesNotPinAFileThatIsNotThePHPOfAVersion(t *testing.T) {
 			name:    "a_php_bat_in_the_folder_of_a_version",
 			path:    pathOf(batch),
 			wantKey: "doctor.php_in_path_none",
+		},
+		{
+			name:    "a_php_exe_in_a_folder_of_versions_that_is_no_version",
+			path:    pathOf(filepath.Dir(aside[0]), f.home.CurrentPath()),
+			wantKey: "doctor.php_in_path_other",
 		},
 	}
 
