@@ -80,7 +80,7 @@ func TestApplyChanges_WritesNoPHPIniWhenTheLayerCannotBeWritten(t *testing.T) {
 
 	// A Service that waits the two seconds of production finds the layer free
 	// after the trap's delay and writes it, which is the failure.
-	disarm := platformtest.TrapLongWait(release)
+	disarm := platformtest.TrapLongWaitOnTemp(filepath.Dir(h.GlobalLayerPath()), release)
 	_, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{})
 
 	disarm()
