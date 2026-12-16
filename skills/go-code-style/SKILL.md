@@ -99,7 +99,7 @@ func (h Home) LayerPath(minor string) (string, error) {
 ## User-facing text
 
 - Every text a user reads comes from the translation files through `i18n`. Its key is `<package>.<name>`, and its text sits in `internal/i18n/locales/<language>/<package>.toml` for every language of the list. Code holds keys, never sentences.
-- A text takes its values through `fmt` verbs, and is worded so that no number needs a plural form: "versions installed: 3". A comment above it in the English file tells the translator what its arguments hold, when the key does not.
+- A text takes its values through `fmt` verbs. One that counts something has two keys, `<name>_one` and `<name>_many`, as "Messages and languages" of `docs/specs/core-and-config.md` says. A comment above it in the English file tells the translator what its arguments hold, when the key does not.
 - `--json` keys, values and error codes are English and stable, whatever the language.
 - `--verbose` lines stay in English and do not go through the translation files.
 

@@ -21,6 +21,7 @@ it points to.
   the skills that say how code, tests and commits are written, and the checks a change passes.
 - [docs/specs/core-and-config.md](docs/specs/core-and-config.md) holds every design decision.
   A change that contradicts it starts as an issue.
+- [docs/specs/terminal.md](docs/specs/terminal.md) holds what phpv prints and asks.
 - [docs/plans/README.md](docs/plans/README.md) lists the parts of the first release and the one
   in progress.
 

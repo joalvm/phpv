@@ -19,9 +19,9 @@ An earlier version of phpv is a PowerShell script. It installs and switches PHP 
 
 - Do everything the PowerShell phpv does: install, update, switch, list and uninstall versions, and set up the `PATH`.
 - Manage `php.ini` in layers: one global layer for every version, and one layer per version.
-- Turn extensions on and off and change settings with commands, and with one terminal screen that shows every version side by side.
+- Do everything with commands, and with one terminal screen that also shows the extensions and settings of every version side by side.
 - Run Composer always with the right PHP, and keep Composer up to date.
-- Turn on the extensions a project's `composer.json` and `composer.lock` ask for.
+- Leave a project ready to run: the PHP and the extensions its `composer.json` and `composer.lock` ask for.
 - Ship as one binary, with messages in English and Spanish.
 
 ## Out of scope
@@ -38,7 +38,7 @@ Until sub-project 4, phpv runs only on Windows 10 and 11, 64-bit.
 
 ## Decisions
 
-All decisions were taken on 2026-12-09.
+All decisions were taken on 2026-12-09, unless one says otherwise.
 
 ### D1. phpv is its own public project
 
@@ -73,14 +73,15 @@ phpv keeps the configuration in small TOML files, one per layer, and writes `php
 - **Discarded:** the active version's layer by default. It recreates the drift this project exists to remove.
 - **Review when:** users often forget `--php` and change every version by mistake.
 
-### D5. The terminal UI is one configuration screen
+### D5. One full screen does everything
 
-`phpv config` shows a matrix: extensions or settings in rows, layers in columns. Versions and Composer have commands only. See [Terminal UI](#terminal-ui).
+Decided on 2026-12-15, in place of the decision of 2026-12-09. `phpv` alone opens a screen with five tabs: the project, the versions, the extensions, the settings and the diagnosis. Every action of the screen is also a command. See [The full screen](terminal.md#the-full-screen).
 
-- **Why:** the terminal UI exists to make `php.ini` simple to manage. Seeing every version side by side is the part that text output cannot do as well.
-- **Discarded:** a full panel with Versions and Composer tabs. Showing download progress inside the terminal UI is the costliest part to build and test, and those commands run once.
-- **Discarded:** no terminal UI. The matrix is the clearest way to compare versions.
-- **Review when:** users ask to install or switch versions from the screen.
+- **Why:** the owner asked for a terminal UI as the way to work with phpv, not as a helper for `php.ini`. A user who opens phpv sees what it can do, without learning its commands first.
+- **Why the commands stay:** scripts, CI and the users who prefer them. Both call the same use cases, so neither can do what the other cannot.
+- **Discarded:** the first decision, one screen for `php.ini` alone, with versions and Composer only in commands. It saved the progress of a download inside the screen, its costliest part, at the price of a screen that does a third of phpv.
+- **Discarded:** a screen in place of the commands. Nothing could then run phpv without a person.
+- **Review when:** a tab repeats another, or users ask for a screen that manages several projects.
 
 ### D6. phpv manages Composer and starts it with a native launcher
 
@@ -159,8 +160,8 @@ Decided on 2026-12-09. Every text a user reads lives in a TOML file under `inter
 - **Why:** adding a language is copying `locales/en` to a new folder, translating it, and adding its code to the list. No package changes. A translator works in one folder of plain text with comments, and a test names every file and key still missing.
 - **Discarded:** Go maps in each feature, `messages_en.go` and `messages_es.go`, the first form of the catalogs. Every new language needs a Go file in every package, and code that registers it.
 - **Discarded:** a folder of translation files inside each feature, like `internal/versions/locales/es.toml`. It keeps each text beside its feature, but a new language needs one file in every feature folder, about nine.
-- **Discarded:** a translation library, like go-i18n, or gettext files. They bring plural rules and their own formats, at the cost of a dependency and of rewriting every text. phpv words its texts so that no number needs a plural form.
-- **Review when:** a text needs a plural form that its wording cannot avoid, or a translation platform needs another format.
+- **Discarded:** a translation library, like go-i18n, or gettext files. They bring the plural rules of every language and their own formats, at the cost of a dependency and of rewriting every text. English and Spanish need two forms, which two keys give ([Messages and languages](#messages-and-languages)).
+- **Review when:** a language needs more than two plural forms, or a translation platform needs another format.
 
 ### D15. Fallback sources for downloads, with official checksums
 
@@ -171,6 +172,26 @@ Decided on 2026-12-13. When `downloads.php.net` fails, phpv reads the release in
 - **Discarded:** a direct `download.visualstudio.microsoft.com` link pinned in phpv for the runtime. It ages with every runtime, and Microsoft does not promise that it lasts. The Authenticode signature, not the host, decides whether an installer runs.
 - **Review when:** the PHP project publishes builds on a second host, or `php-builder-windows` stops publishing.
 
+### D16. The look of the Laravel and Composer consoles
+
+Decided on 2026-12-15. Every command prints blocks with a badge, leader lines with dots, and what to do next; a question with several answers is a box to move in with the arrows. [terminal.md](terminal.md) holds the rules and what each command prints.
+
+- **Why:** phpv's users know `artisan`, Laravel Prompts and Composer, and read them without effort. The first output of phpv was loose lines, with no difference between a fact, a step and a warning.
+- **Why the report goes whole to stdout,** warnings included: a report that is split between two streams loses its order in a file. A script reads `--json`, which keeps stdout for one document.
+- **Discarded:** a prompts library, like huh. Its lists have one text per row, and phpv needs a table inside the box, with rows that cannot change.
+- **Discarded:** icons and emoji. Consolas, the font of the classic console, lacks them.
+- **Review when:** users ask for another look, or for a terminal that the 16 colors do not serve.
+
+### D17. `phpv sync` is the command of a project
+
+Decided on 2026-12-15. `phpv sync` reads the project of the current folder, offers the PHP that it asks for, and turns on the extensions that the user chooses. It comes first in the help. `phpv ext sync`, its old name, keeps working and leaves the help. See [phpv sync](terminal.md#phpv-sync).
+
+- **Why:** a project needs its PHP as much as its extensions, and whoever opens one should not look for the command below `ext`.
+- **Why it changes the global version:** there is one active version ([D9](#d9-one-global-active-version-through-a-junction)). phpv says so beside the choice, and never changes it without a user who chooses, or `--yes`.
+- **Why the user can choose another PHP when the active one is enough:** `^8.3` admits 8.5, but a team that deploys on 8.3 wants to work on 8.3. phpv points at the lowest version that the project admits.
+- **Discarded:** columns for every installed version. What matters to a project is the PHP that runs it and the global layer.
+- **Review when:** sub-project 3 adds a version per project. `phpv sync` then sets that one.
+
 ## Architecture
 
 phpv is one Go binary, organized feature-first ([D11](#d11-feature-first-packages)): each capability owns one package with its use cases, its commands and its messages. Shared mechanics live in base packages below the features. The `go-architecture` skill holds the rules: what goes where, which package may import which, and how files split.
@@ -180,10 +201,11 @@ phpv/
 ├── cmd/phpv/main.go     builds the dependencies and runs app
 ├── internal/
 │   ├── app/             root command, global flags; opens the screen when there are no arguments
+│   ├── screen/          the full screen: one tab per feature, and what the tabs share
+│   ├── project/         feature: phpv sync, the PHP and the extensions of a project
 │   ├── versions/        feature: install, update, use, uninstall, list, current
-│   ├── phpini/          feature: layers, render, apply, import, ext and ini commands, ext sync
-│   │   └── screen/      the phpv config screen
-│   ├── composer/        feature: composer.phar, the launcher, install and update, a project's ext-*
+│   ├── phpini/          feature: layers, render, apply, import, ext and ini commands
+│   ├── composer/        feature: composer.phar, the launcher, install and update, what a project asks for
 │   ├── setup/           feature: user PATH, PHPV_HOME, launcher copy, migration
 │   ├── doctor/          feature: phpv doctor
 │   ├── selfupdate/      feature: phpv self-update
@@ -192,7 +214,8 @@ phpv/
 │   ├── download/        base: every HTTP download, with timeout, retries, proxy and SHA-256 check
 │   ├── phpexec/         base: runs php.exe: php -m, ini_get_all(), startup check, the launcher's PHP
 │   ├── platform/        base: junction, user PATH (registry), VC++ runtime, PE headers, UI language, editor
-│   ├── console/         base: text and --json output, questions, errors with hints, exit codes
+│   ├── console/         base: blocks, leader lines, tables, --json output, questions, errors with hints, exit codes
+│   ├── picker/          base: the box where a user chooses one or several rows
 │   ├── i18n/            base: language choice, message lookup, the translation files in locales/
 │   ├── installscript/   script: install.ps1, the install script of every release, and the tests that run it
 │   └── conventions/     tests only: repository rules no linter covers
@@ -228,7 +251,7 @@ When phpv or the install script creates the `PHPV_HOME` folder, it gives it an a
 | Tool | What it does here | Why it is simple | Part used |
 |---|---|---|---|
 | cobra, pflag | Commands, flags, help, shell completion. pflag's typed errors name a bad flag without reading English text. | The common Go CLI library. Writing completion for four shells by hand costs more. | Commands, flags, `completion`. |
-| Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The `phpv config` screen. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
+| Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The full screen, and the boxes of a question. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
 | go-toml v2 | Reads layer files and translation files. | Strict parser, no reflection tricks. | Decoding only. phpv edits layer files with its own line editor (see [Edits keep comments](#edits-keep-comments)). |
 | go-cmp | Compares structs in tests. | One function, `cmp.Diff`, with readable diffs. | `cmp.Diff`. |
 | golangci-lint | Format, lint, size limits, import direction (depguard). | One runner and one config file for every linter and formatter. | The linters and limits of the `go-code-style` and `go-architecture` skills. |
@@ -248,6 +271,14 @@ Versions follow [D12](#d12-always-the-latest-go-and-dependencies): every plan re
 
 ## Commands
 
+### The project
+
+```text
+phpv sync [--dry-run]           the PHP and the extensions that the project of the current folder asks for
+```
+
+[phpv sync](terminal.md#phpv-sync) has what it asks and prints, and [its section here](#phpv-sync) what it turns on.
+
 ### Versions
 
 ```text
@@ -255,7 +286,7 @@ phpv install <version>          install the latest patch of a minor version, lik
                                 offer the VC++ runtime and Composer when missing
 phpv update [version]           latest patch of one version, or of all of them; without a version, also Composer
 phpv use <version>              switch the active version
-phpv list [--remote]            installed versions, or published ones
+phpv list [--remote [--all]]    installed versions, or published ones
 phpv current                    the active patch, like 8.5.1
 phpv uninstall <version>        remove a version that is not active
 phpv setup                      put phpv and the active version in the user PATH
@@ -265,7 +296,7 @@ phpv self-update                update phpv itself; see Distribution
 
 Commands take a minor version, like `8.5`, never a patch.
 
-`phpv doctor` runs the checks below, in this order. It prints one line per check: its result, `ok`, `problem` or `skipped`, and what it found. A problem adds a line that says how to fix it.
+`phpv doctor` runs the checks below, in this order. Each one has a result, `ok`, `problem` or `skipped`, and what it found; a problem also says how to fix it. [phpv doctor](terminal.md#phpv-doctor) has how it prints them.
 
 - **Read only.** It changes nothing, takes no lock and downloads nothing. The launcher refresh that runs before other commands does not run before it, so a stale launcher shows in its report.
 - **Exit code.** It exits 1 when a check finds a problem, after the whole report and with no error line, and 0 otherwise.
@@ -280,7 +311,7 @@ Commands take a minor version, like `8.5`, never a patch.
 | VC++ runtime | `vc_runtime` | An installed version needs a newer runtime than the installed one, or none is installed. | Install the runtime from Microsoft's link. | No version is installed. |
 | The `php.ini` that PHP reads | `php_ini_read` | The active version, started as a shell starts it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files. | Another file: when it is a `php-cli.ini`, which PHP reads in place of any `php.ini` ([The configuration file](https://www.php.net/manual/en/configuration.file.php)), delete or rename that file; otherwise unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
 | Edited `php.ini` | `php_ini_edited` | The `php.ini` of an installed version was edited by hand. | `phpv ini import` keeps the edits in a layer; `--force` on the next change discards them. | No version is installed. |
-| The project's extensions | `project_extensions` | The `composer.json` or `composer.lock` of the working folder asks for an `ext-*` that the active version, started as a shell starts it, does not load. | For an extension that PHP tried to load and could not: PHP's own line, which holds the reason, like a library that the DLL needs; put that right, or turn the extension off with `phpv ext disable`. Otherwise `phpv ext sync` turns on the ones whose DLL the build has; the others need PECL. | The folder has neither file, or no version is active. A file that cannot be read is a problem even then. |
+| The project's extensions | `project_extensions` | The `composer.json` or `composer.lock` of the working folder asks for an `ext-*` that the active version, started as a shell starts it, does not load. | For an extension that PHP tried to load and could not: PHP's own line, which holds the reason, like a library that the DLL needs; put that right, or turn the extension off with `phpv ext disable`. Otherwise `phpv sync` turns on the ones whose DLL the build has; the others need PECL. | The folder has neither file, or no version is active. A file that cannot be read is a problem even then. |
 | The phpv folder | `home_access` | The access list of the `PHPV_HOME` folder lets an account other than the user, SYSTEM and Administrators change what the folder holds. | Run the two `icacls` commands of the report, which leave the folder as phpv creates it ([PHPV_HOME](#phpv_home)). | The folder does not exist. |
 
 Both `PATH` checks read the terminal's `PATH` as a shell does: each entry as it is written, so an entry that still holds `%VAR%` text finds nothing. When phpv's `current` or `bin` is in the `PATH` only through such an entry, the check names that entry. A path that reaches phpv's own `php.exe` or `composer.exe` under another spelling, like an 8.3 short name, counts as phpv's, and `current` under another spelling is still `current`. An `ok` names the program by the path that the `PATH` finds it at.
@@ -289,7 +320,7 @@ Both `PATH` checks read the terminal's `PATH` as a shell does: each entry as it 
 
 **One start of PHP.** `php_ini_read` and `project_extensions` read one start of the active version, never two. phpv starts it as a shell does, with no `-n` and no `-c` and the environment unchanged, and with the four `-d` flags of [Writing safely](#writing-safely), step 4, which make PHP print its startup lines, and an empty `disable_functions`, since a hardened `php.ini` may take away the functions that the report calls. None changes a file that PHP reads or a module that it loads. That start reports the `php.ini` that PHP loaded, the `.ini` files that it parsed besides it, the folders that it scans for them, and its modules.
 
-**An extension that does not load.** A startup line `Unable to load dynamic library '<library>'` or `Failed loading Zend extension '<library>'` names an extension when `<library>` is its name or the name of its DLL, `php_<name>.dll`, whatever the case. While the project asks for such an extension, `project_extensions` reports only those, each with PHP's line; the ones that are off and the ones without a DLL show on the run after. A build has the DLL of an extension when `phpv ext sync` would find it: a `php_<name>.dll` that exports what PHP looks for ([Rendering php.ini](#rendering-phpini)).
+**An extension that does not load.** A startup line `Unable to load dynamic library '<library>'` or `Failed loading Zend extension '<library>'` names an extension when `<library>` is its name or the name of its DLL, `php_<name>.dll`, whatever the case. While the project asks for such an extension, `project_extensions` reports only those, each with PHP's line; the ones that are off and the ones without a DLL show on the run after. A build has the DLL of an extension when `phpv sync` would find it: a `php_<name>.dll` that exports what PHP looks for ([Rendering php.ini](#rendering-phpini)).
 
 **The phpv folder.** `home_access` reads the access list of the `PHPV_HOME` folder itself, not of what it holds. An account counts when an allow entry of that list grants it a right that changes the folder or what it holds: `FILE_ADD_FILE`, `FILE_ADD_SUBDIRECTORY`, `FILE_DELETE_CHILD`, `DELETE`, `WRITE_DAC`, `WRITE_OWNER`, `GENERIC_WRITE` or `GENERIC_ALL` ([File access rights constants](https://learn.microsoft.com/en-us/windows/win32/fileio/file-access-rights-constants)). An inherited entry counts, and so does one that applies only to what the folder holds. Five accounts never count: the user, SYSTEM (`S-1-5-18`), Administrators (`S-1-5-32-544`), TrustedInstaller (`S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464`) and `CREATOR OWNER` (`S-1-3-0`), which stands for whoever creates a file there. A folder with no access list lets every account in: it is a problem, reported as Everyone (`S-1-1-0`). The report names each account as Windows names it, with its SID, like `Everyone (S-1-1-0)`, or by its SID alone when Windows has no name for it. Its fix is these two commands, one after the other:
 
@@ -307,7 +338,6 @@ phpv ext list                   every DLL in ext: on, off or missing, and the la
 phpv ext enable <ext...>        turn on
 phpv ext disable <ext...>       turn off (gd = false)
 phpv ext reset <ext...>         remove the key from the layer, so the layer below decides
-phpv ext sync [--dry-run]       turn on the ext-* of composer.json and composer.lock in the current folder
 ```
 
 ### Settings
@@ -322,7 +352,7 @@ phpv ini import                 move hand edits of php.ini into the layer
 phpv ini path                   paths of php.ini and of the layers
 ```
 
-`phpv ext list` and `phpv ini list` print the same matrix as the terminal UI, as text:
+`phpv ext list` and `phpv ini list` read the same matrix as the [full screen](#terminal-ui). [terminal.md](terminal.md#every-other-command) has how `phpv ext list` shortens it; its `--json` has every row:
 
 - **Columns.** The global layer, then each installed version, sorted as numbers. With `--php`, the global layer and that version only.
 - **Rows of `phpv ext list`.** Every extension that a DLL of an installed version holds or that a layer names. A cell shows what its layer says: `on`, `off`, or `·` when it inherits. A version cell reads `missing` when that version has no such DLL and its layer does not turn the extension off.
@@ -345,9 +375,9 @@ phpv composer update            download the latest stable composer.phar if newe
 
 - **Scope.** `ext` and `ini` change the global layer. `--php 8.4` changes the 8.4 layer instead. The flag is `--php`, not `--version`, because `phpv --version` prints phpv's own version.
 - **Target version.** `--php` must name an installed version: a value that is not a minor version is bad usage, exit code 2, and a version that is not installed stops with exit code 1. With `--php`, turning off an extension that the version lacks writes `false` and prints a notice, because it is harmless. Turning one on follows [Rendering php.ini](#rendering-phpini). Turning on an extension that no installed version has stops with exit code 1, so a typo never reaches a layer; with no version installed, the global layer takes any name.
-- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on `phpv update` and on every command that changes a layer, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. A question reads one line: Enter or a yes word of the language answers yes, and anything else, or the end of input, answers no. Without a terminal on stdin, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. Color shows only on a terminal: `--no-color` turns it off, as does a `NO_COLOR` environment variable that is not empty. `--verbose` shows the full error chain and PHP's output.
-- **Streams.** The result of a command goes to stdout. Questions, warnings, notices and the progress of a download ([Download sources](#download-sources)) go to stderr, so a script that reads stdout gets only the result. With `--json`, warnings and notices are fields of the result.
-- **No arguments.** `phpv` alone opens `phpv config` in an interactive terminal, and prints the help otherwise. An interactive terminal is a terminal on stdin and on stdout, without `--json`.
+- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on `phpv update` and on every command that changes a layer, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. [Questions](terminal.md#questions) has how phpv asks, and what it answers when no one can: without a terminal, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. Color shows only on a terminal: `--no-color` turns it off, as does a `NO_COLOR` environment variable that is not empty. `--verbose` shows the full error chain and PHP's output.
+- **Streams.** The report of a command goes to stdout, and the questions, the progress of a download ([Download sources](#download-sources)) and the error that ends a command go to stderr ([Streams](terminal.md#streams)). With `--json`, stdout has one document, and warnings and notices are fields of it.
+- **No arguments.** `phpv` alone opens the [full screen](terminal.md#the-full-screen) in an interactive terminal, and prints the help otherwise. An interactive terminal is a terminal on stdin and on stdout, without `--json`.
 - **Completion.** `phpv completion powershell|bash|zsh|fish`.
 - **Exit codes.** 0 success, 1 error, 2 bad usage, like a missing or extra argument, an unknown flag, or an unknown command. `phpv ext` alone prints its help, and `phpv ext enabel` is an unknown command.
 
@@ -376,7 +406,7 @@ What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps 
    When a step fails, phpv removes the staging folder and the zip: nothing is left.
 5. Rename the staging folder to `versions\<minor>`.
 6. When the version was installed already (step 3), check the [VC++ runtime](#the-vc-runtime) of its `php.exe`, and offer to install it when it is missing or old, so an offer refused earlier comes back. A refusal here only warns, as The VC++ runtime, step 8, says.
-7. When no version is active, make this one active, as `phpv use` does. When `current` is a real folder, warn as `phpv use` would, and leave the version installed but inactive.
+7. When no version is active, make this one active, as `phpv use` does. When another version is active and this run installed the version, ask whether to use it from now on: yes makes it active. When `current` is a real folder, warn as `phpv use` would, ask nothing, and leave the version installed but inactive.
 8. Offer Composer when `composer.phar` is missing ([Install and update](#install-and-update)).
 
 ### phpv update
@@ -418,10 +448,10 @@ The command ends with exit code 1 when any version kept its old patch or failed.
 
 ### phpv list and phpv current
 
-- `phpv list` prints the installed versions, sorted as numbers, each with its patch, and `*` marks the active one. With none installed, it says so and suggests `phpv install 8.5`.
-- `phpv list --remote` prints one line per published minor version, under a header line: the version, its latest patch, its support state and a note. The note marks the installed ones, and for an installed version with an older patch it names the `phpv update` that brings the new one; its column has no header.
+- `phpv list` gives the installed versions, each with its patch, and says which one is active. With none installed, it says so and suggests `phpv install 8.5`.
+- `phpv list --remote` gives the published minor versions, each with its latest patch and its support state. It says which ones are installed, and for an installed version with an older patch it names the `phpv update` that brings the new one. It prints the versions at end of life that are not installed only with `--all` ([Every other command](terminal.md#every-other-command)); `--json` always has them.
   - **Support state.** `supported`, `security fixes only` or `end of life`, as the PHP project gives it at `https://www.php.net/releases/branches.php`: a JSON list with one entry per branch, whose `branch` is the minor version, like `8.5`, and whose `state` is `stable`, `security` or `eol`. On 2026-12-14 it listed 25 branches: 8.4 to 8.6 `stable`, 8.2 and 8.3 `security`, and every older one `eol`. With `--json`, each version has `support`: `supported`, `security`, `eol` or `unknown`.
-  - **Unknown.** A branch that the document lacks, and a state that is none of those three, is `unknown` and prints an empty cell. When the document cannot be read, every version is `unknown`: the list prints after a warning that says so, and still exits 0. The document has no other source, because the list is whole without it.
+  - **Unknown.** A branch that the document lacks, and a state that is none of those three, is `unknown` and prints no support. When the document cannot be read, every version is `unknown`: the list prints after a warning that says so, and still exits 0. The document has no other source, because the list is whole without it.
 - `phpv current` prints the active patch, like `8.5.13`. With no active version, it stops with exit code 1 and suggests `phpv use`.
 
 ### Set-aside folders
@@ -468,12 +498,12 @@ A build downloads from the first source of this list that gives it whole, with i
 3. `https://github.com/shivammathur/php-builder-windows/releases/download/php<major>.<minor>/<zip>`, only with a checksum. It holds only the latest patch of each minor version.
 4. `https://dl.cloudsmith.io/public/shivammathur/php-builder-windows/raw/files/<zip>`, only with a checksum.
 
-phpv moves to the next source after a network error, a timeout or a 4xx or 5xx status, once the retries of that source are spent, and after a file whose SHA-256 does not match, which it deletes. Before each source it says which URL it downloads, and before the next one that the last one failed. When every source fails, the error names the last failure and the hint lists every URL tried. A download that starts on `https` never follows a redirect to `http`. `--json` gives the URL that served the build in `source`.
+phpv moves to the next source after a network error, a timeout or a 4xx or 5xx status, once the retries of that source are spent, and after a file whose SHA-256 does not match, which it deletes. When a source fails, it warns with its URL and the one it tries next. The URL of a source that works shows only with `--verbose`. When every source fails, the error names the last failure and the hint lists every URL tried. A download that starts on `https` never follows a redirect to `http`. `--json` gives the URL that served the build in `source`.
 
-**Progress.** While phpv downloads a file, like a build, the VC++ installer, `composer.phar` or its own zip, it shows how far the download is, in one line of stderr that it rewrites in place: the megabytes received and, when the server gives the size of the file, that size and the percentage. A megabyte is 1,048,576 bytes, written with one decimal, and the percentage is a whole number, rounded down, so 100 shows only when every byte arrived.
+**Progress.** While phpv downloads a file, like a build, the VC++ installer, `composer.phar` or its own zip, it shows how far the download is, in one line of stderr that it rewrites in place: the megabytes received and, when the server gives the size of the file, a bar, the percentage and that size. The percentage is a whole number, rounded down, so 100 shows only when every byte arrived. [Progress](terminal.md#progress) has how the line looks.
 
 - **When.** Only when stderr is a terminal and without `--json`. Otherwise phpv prints what it prints without it, so a log holds only whole lines.
-- **How.** The line changes ten times a second at most. It is written with a carriage return and spaces and no escape sequence, so it shows with `--no-color` too. It carries no URL, so it stays shorter than a terminal line.
+- **How.** The line changes ten times a second at most. It is written with a carriage return and spaces, and with no escape sequence but those of its colors, so it shows with `--no-color` too. It carries no URL, so it stays shorter than a terminal line.
 - **End.** phpv erases the line when the download ends or fails, and before any other line it prints.
 
 
@@ -566,7 +596,7 @@ zip = true
 memory_limit = "-1"
 ```
 
-Project-specific extensions, like a database driver, come from `phpv ext sync` in the project folder.
+Project-specific extensions, like a database driver, come from `phpv sync` in the project folder.
 
 ### Rendering php.ini
 
@@ -610,7 +640,7 @@ Every change to a layer follows the same steps. The layers are the source of tru
 2. Apply the change to the layer in memory. The layer file does not change yet.
 3. For each affected version, if the current `php.ini` hash does not match, someone edited it by hand. Stop, and name every such version. Suggest `phpv ini import`, or `--force` to overwrite. A version without a `php.ini` has no edit to lose. A layer file or a `php.ini` that the change would replace and that is read-only stops the command here too, as [Errors](#errors) says, before anything is written.
 4. For each affected version, render the new `php.ini` into a temporary file in the version folder, and run `php.exe -c <temporary file> -d display_startup_errors=1 -d display_errors=stderr -d error_reporting=-1 -d log_errors=0 -r "echo 1;"`.
-5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. PHP prints a path in the ANSI code page and a message of Windows in UTF-8, even in one line: phpv shows both as UTF-8. Nothing changes: not the layer, not any `php.ini`. `phpv ext sync` alone goes on without an extension that does not load ([`phpv ext sync`](#phpv-ext-sync), step 5). A deprecation passes, even one that names `PHP Startup`, like `Deprecated: PHP Startup: Directive 'report_memleaks' is deprecated`: PHP 8.5 still starts.
+5. If any output has a `PHP Startup` line, a warning or a syntax error, delete every temporary file, show the exact line and its version, and stop. PHP prints a path in the ANSI code page and a message of Windows in UTF-8, even in one line: phpv shows both as UTF-8. Nothing changes: not the layer, not any `php.ini`. `phpv ext sync` alone goes on without an extension that does not load ([`phpv ext sync`](#phpv-sync), step 5). A deprecation passes, even one that names `PHP Startup`, like `Deprecated: PHP Startup: Directive 'report_memleaks' is deprecated`: PHP 8.5 still starts.
 6. Otherwise, write the layer file, then rename each temporary file over its `php.ini`. Each write is one atomic step. A change of several layers, as `ctrl+s` in the terminal UI makes, writes them one after the other: if one cannot be written, the ones before it stay written, no `php.ini` changes, and the same change again finishes the job.
 7. If a rename fails, for example because a file is locked, phpv names the versions that kept their old `php.ini`. Running the same command again finishes the job: a command whose change leaves every layer as it was still regenerates each affected `php.ini` that differs from what the layers render, and each one that is missing. A `php.ini` that matches starts no PHP. One edited by hand, or without a phpv hash, is regenerated only with `--force`.
 
@@ -693,14 +723,16 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
 - **`phpv update`** without a version also updates Composer, as `phpv composer update` does, when `composer.phar` exists. A failure prints a warning and never changes the exit code.
 - `composer self-update` keeps working, because the phar is writable.
 
-### `phpv ext sync`
+### phpv sync
+
+What `phpv sync` turns on. [terminal.md](terminal.md#phpv-sync) has what it asks, how it chooses a PHP, and what it prints.
 
 1. Read the project in the current folder: the `ext-*` keys of `require` and `require-dev` in `composer.json`, and of `platform`, `platform-dev` and the `require` of each package in `packages` and `packages-dev` in `composer.lock`. One of the two files may be missing; with neither, stop with exit code 1. A file that is not valid JSON stops with exit code 1 and names the file. A name is the key without `ext-`, in lowercase; `zend-opcache` is `opcache`, the name of its DLL. A name with a character other than ASCII letters, digits, `_`, `.` and `-` names no extension: phpv skips it, so no text of a project reaches the terminal raw.
 2. The target versions are the `--php` version, or every installed version for the global layer. With no version installed, stop with exit code 1 and suggest `phpv install`.
 3. A name is built into a version when `php -n -m` of that version lists it, read as Composer names extensions: in lowercase, with spaces as `-`. A name built into every target version is dropped, like `json`, `ctype` or `tokenizer`.
-4. Every other name with a DLL in some target version is turned on, as `phpv ext enable` does: in the global layer, or in the `--php` version's layer, names already on included, so running `ext sync` again finishes a `php.ini` that a failed rename left. `--dry-run` prints what would change and writes nothing. It makes the checks of a real run that read files, the hand-edit check included, so it stops where the real run stops; it does not start PHP with a new `php.ini`.
-5. PHP checks the new `php.ini` of every target version before phpv writes, as [Writing safely](#writing-safely) says. A name that this run turns on and that a startup line of some target version says PHP could not load ([Versions](#versions), an extension that does not load) is left out, for every target version: phpv takes it out of the change and checks again, until PHP starts clean or a check names no such name. It then writes the rest, prints one line per name left out and version, with PHP's line, and ends with exit code 1, with no error line. Any other startup problem, like a name that was on before and does not load, stops the command with nothing written. With `--json`, the document lists them in `not_loaded`, each as `{"name": "pdo_firebird", "version": "8.5", "reason": "<PHP's line>"}`, sorted by name and then by version as numbers; the list is empty when every name loaded, and for a `--dry-run`, which starts no PHP.
-6. For each target version where a name is neither built in nor has a DLL, print "not in the build: needs PECL", with the version. Sub-project 2 installs those. They do not change the exit code.
+4. Every other name with a DLL in some target version is turned on, as `phpv ext enable` does, except the ones that the user left unmarked: in the global layer, or in the `--php` version's layer, names already on included, so running `phpv sync` again finishes a `php.ini` that a failed rename left. `--dry-run` prints what would change and writes nothing. It makes the checks of a real run that read files, the hand-edit check included, so it stops where the real run stops; it does not start PHP with a new `php.ini`.
+5. PHP checks the new `php.ini` of every target version before phpv writes, as [Writing safely](#writing-safely) says. A name that this run turns on and that a startup line of some target version says PHP could not load ([Versions](#versions), an extension that does not load) is left out, for every target version: phpv takes it out of the change and checks again, until PHP starts clean or a check names no such name. It then writes the rest, says which names it left out, with PHP's line for each version, and ends with exit code 1. Any other startup problem, like a name that was on before and does not load, stops the command with nothing written. With `--json`, the document lists them in `not_loaded`, each as `{"name": "pdo_firebird", "version": "8.5", "reason": "<PHP's line>"}`, sorted by name and then by version as numbers; the list is empty when every name loaded, and for a `--dry-run`, which starts no PHP.
+6. For each target version where a name is neither built in nor has a DLL, say that its DLL comes from PECL, with the version. Sub-project 2 installs those. They do not change the exit code.
 
 ### Another Composer in the PATH
 
@@ -708,7 +740,7 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
 
 ## Terminal UI
 
-`phpv config` has two tabs, Extensions and Settings.
+The [full screen](terminal.md#the-full-screen) has five tabs. This section owns two of them, Extensions and Settings, which `phpv config` opens. Where both documents speak of their look, like the header, the footer, the symbols or the colors, terminal.md decides; the drawings here show the matrix.
 
 ```text
 phpv config                                       active: 8.5
@@ -738,7 +770,7 @@ phpv config                                       active: 8.5
 - **Failed check.** The footer shows the exact `PHP Startup` line, or the error that stopped the change, in the user's language. Nothing is written, and the pending changes stay so the user can fix them. A `php.ini` edited by hand stops the change, and the footer names `phpv ini import` and `phpv config --force`; with `--force`, the screen overwrites it. Every other hint of the footer says what to do in the screen, then to press `ctrl+s` again, and names no command: where the command line names another phpv command, like `phpv ext reset gd --php 8.5`, the footer names the screen's way, like setting the cell to inherit. An error that phpv did not expect also shows its error chain, as `--verbose` prints it.
 - **Settings.** By default the tab lists only the directives some layer sets. `/` filters the rows of the tab by name, without case, as the user types; on Settings it also adds the directives whose name matches from the union of `ini_get_all()` of every installed version. `enter` keeps the filter and `esc` clears it. Editing a cell refuses a value with a line break or a double quote, and `extension_dir`, as `phpv ini set` does; a directive that no installed PHP knows is accepted with a notice in the footer. The `effective` column shows the active version's real value.
 - **Opening.** `phpv config` needs a terminal on stdin and on stdout, and no `--json`; otherwise it stops with exit code 1 and names `phpv ext list` and `phpv ini list`. phpv runs each installed version once to read `ini_get_all()`, an estimated 100 ms per version, behind a spinner. With no version installed, the screen shows the global column alone. An error while reading the layers ends the screen and prints as any error does.
-- **Colors.** The tones of the text matrices: on green, off red, inherit faint, missing yellow, the pending mark bold. `--no-color`, or a `NO_COLOR` that is not empty, turns color off; the marks stay.
+- **Colors.** On is good, off is bad, inherit is faint, missing is a warning, and the pending mark is strong, in the tones of [Color](terminal.md#color). `--no-color`, or a `NO_COLOR` that is not empty, turns color off; the marks stay.
 - **Size.** It fits 80 columns. With many versions, or a narrower terminal, the version columns scroll; rows scroll when they do not fit, and a resize redraws.
 - **Terminals.** Windows Terminal, and the classic console of Windows 10 and 11.
 - **One path for changes.** The screen never writes files. It builds the same edits as `phpv ext enable` or `phpv ini set`, and calls `phpini`.
@@ -749,9 +781,10 @@ phpv config                                       active: 8.5
 - **Arguments.** A text takes its values through `fmt` verbs, like `%s` or `%d`, and may reorder them with explicit indexes, like `%[2]s`.
 - **Languages.** A list in `internal/i18n` names the languages phpv speaks, by their two-letter ISO 639-1 code: `en` and `es` ([D8](#d8-two-languages)). English comes first: it is the fallback, and the reference that every other language is checked against.
 - **Adding a language.** Copy `locales/en` to `locales/<code>`, translate every text, and add the code to the list. No other code changes. `README.md` and `README.es.md` list the new code beside `PHPV_LANG`.
-- **A test** checks every language of the list against English: the same files, the same keys, and the same arguments in each text. It fails, too, on a folder whose language is not in the list, and on a value that is not a string.
+- **A test** checks every language of the list against English: the same files, the same keys, and the same arguments and commands in each text. It fails, too, on a folder whose language is not in the list, and on a value that is not a string.
 - **Gaps.** A text missing in a language falls back to English. A key missing in English prints the key itself, so a gap shows in a test and never stops a command.
-- **No plural forms.** Texts are worded so that no number needs a plural form, like "versions installed: 3".
+- **Plural forms.** A text that counts something has two keys, `<name>_one` for 1 and `<name>_many` for any other number, 0 included. Both languages of the list need no more. A language with other plural forms brings its own rule with it.
+- **Commands in a text.** What is between two backticks is a command that the user can type. phpv prints it in the color of a command and without the backticks ([Blocks](terminal.md#blocks)). The texts of the help have none.
 - **Language choice,** first match wins:
   1. `PHPV_LANG`, when its language is in the list. Any other value is ignored.
   2. The first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is not empty, in that order, as POSIX reads them. Git Bash sets `LANG`. Its language chooses itself when it is in the list; any other value chooses English.
@@ -764,7 +797,7 @@ phpv config                                       active: 8.5
 
 ## Errors
 
-- **Format.** One line to stderr, `phpv: <what happened>. <what to do>.`, with exit code 1, or 2 for bad usage, like an unknown flag. With `--json`, the error is `{"error": {"code": "...", "message": "...", "hint": "..."}}` on stdout, the stream of every other `--json` output, so a script reads one stream. `code` is stable and English, like `version_active`; `message` and `hint` follow the language, so scripts decide by `code`.
+- **Format.** One block to stderr, with what happened and what to do ([Errors](terminal.md#errors)), and exit code 1, or 2 for bad usage, like an unknown flag. With `--json`, the error is `{"error": {"code": "...", "message": "...", "hint": "..."}}` on stdout, the stream of every other `--json` output, so a script reads one stream. `code` is stable and English, like `version_active`; `message` and `hint` follow the language, so scripts decide by `code`.
 - **No partial state.** Versions, `php.ini`, `composer.phar` and `self-update` are written to a temporary path and renamed in one step. A `.tmp-*` or set-aside folder left by an interrupted run is removed on the next run. One exception: `phpv self-update` and the launcher copy write in `bin` without the lock, so a `.tmp-*` entry of `bin` that changed less than one minute ago may still be theirs, and stays for a later run. `--verbose` names each entry that a clean-up leaves, and why; the screen of `phpv config` shows no such line, which would land in what it draws.
 - **Busy files.** A rename that Windows refuses with access denied or a sharing violation, as an antivirus scanning a new `php.exe` causes, is tried again for up to 2 seconds before it fails, as Go's own tools do on Windows.
 - **Read-only files.** A layer file, a `php.ini` or a Composer launcher that phpv would replace and that is read-only, which on Windows is the read-only attribute, is no busy file: phpv does not wait for it. The command stops with code `file_read_only` and exit code 1, names the file, and says to clear its read-only attribute and to run the command again.
@@ -834,7 +867,7 @@ It ends by saying that terminals opened before it keep the old `PATH`.
 
 | Level | What it covers | Where it runs |
 |---|---|---|
-| Unit | `phpini` merge, render, line editor and import; `phpbuild` index parsing from HTML fixtures; `composer.json` and `composer.lock` parsing; the translation files; the terminal UI model with teatest. Table-driven tests and golden files. | Every OS. |
+| Unit | `phpini` merge, render, line editor and import; `phpbuild` index parsing from HTML fixtures; `composer.json` and `composer.lock` parsing; the translation files; the boxes and the screen with teatest. Table-driven tests and golden files. | Every OS. |
 | Platform | Junction creation and replacement; `PATH` changes. The registry key is injectable, so tests write under a test key, never under the real `HKCU\Environment`. | Windows. |
 | Fast end-to-end | The root command, run in-process by the tests of `internal/app`, against a temporary `PHPV_HOME`, a fake `php.exe` built in Go, which answers `-m`, `-r` and `-c` from fixtures, and an `httptest` server that serves the release index and zips. | Every OS; a case that needs Windows behavior, like a junction, sits in a `_windows_test.go` file. |
 | Real end-to-end | Downloads PHP 8.4 and 8.5 from downloads.php.net, with a cache, and runs install, use, ext, ini, composer, update and migration. | Windows, on `main` and every night. |
@@ -920,6 +953,7 @@ What phpv reads from outside has a fuzz test: the release index, a layer file, a
 - **Tool directive:** a `tool` line in `go.mod`, available since Go 1.24, that pins a Go program used during development. `go tool <name>` runs it at the pinned version.
 - **TOML:** a configuration file format of tables and `key = value` lines, made to be read and edited by people.
 - **TTY:** an interactive terminal. phpv opens its screen only when stdin and stdout are a TTY.
+- **SGR:** the escape sequences that set the color and the weight of text in a terminal, like `ESC[32m` for green.
 - **TUI (terminal user interface):** an interactive screen drawn with text inside the terminal.
 - **VC++ Redistributable:** Microsoft's runtime libraries that every PHP build for Windows needs. Without them, `php.exe` does not start.
 - **WinGet:** the Windows Package Manager, `winget`. Its community repository, `microsoft/winget-pkgs`, lists each package under an identifier, like `joalvm.phpv`.
@@ -943,7 +977,7 @@ These are pending until the first release:
 - [ ] After migrating from the PowerShell phpv, `php -m` and `ini_get_all()` of every version match the values before migration, and the old `phpv.cmd` is out of the `PATH`.
 - [ ] `composer` runs with the active PHP in cmd, PowerShell and Git Bash, even with another `php.exe` earlier in the `PATH`. Ctrl+C stops it with no batch question.
 - [ ] A Scoop upgrade of phpv refreshes `composer.exe` on the next `phpv` command.
-- [ ] `phpv ext sync` in a Laravel project turns on every `ext-*` of `composer.lock` that needs a DLL.
+- [ ] `phpv sync --yes` in a Laravel project turns on every `ext-*` of `composer.lock` that needs a DLL.
 - [ ] `phpv config` toggles cells, applies with `ctrl+s`, and writes nothing when a check fails.
 - [ ] Messages appear in Spanish with `PHPV_LANG=es` and in English with `PHPV_LANG=en`.
 - [ ] A copy of `locales/en` under a new language code, plus that code in the list of languages, makes phpv speak it, with no other change in the code.
