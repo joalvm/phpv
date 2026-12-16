@@ -1,6 +1,7 @@
 package picker
 
 import (
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,7 +18,12 @@ import (
 // keeps the sequences that it does not follow, so a test can say that none
 // of them moves the cursor.
 type emulator struct {
-	width   int
+	width int
+
+	// returns makes a line feed start at the first column, as a terminal that
+	// is not in raw mode does.
+	returns bool
+
 	rows    [][]rune
 	row     int
 	col     int
@@ -30,6 +36,16 @@ type emulator struct {
 // on the first one of the first row.
 func newEmulator(width int) *emulator {
 	return &emulator{width: width, rows: [][]rune{nil}}
+}
+
+// newBoxEmulator returns an emulator for the box of a test, whose keys come from
+// no terminal. Bubble Tea then writes for a terminal that is not in raw mode,
+// except on Windows.
+func newBoxEmulator(width int) *emulator {
+	e := newEmulator(width)
+	e.returns = runtime.GOOS != "windows"
+
+	return e
 }
 
 // write takes what a program wrote. A sequence that the end of data cut in
@@ -55,6 +71,10 @@ func (e *emulator) write(data []byte) {
 			e.col = 0
 		case '\n':
 			e.moveTo(e.row+1, e.col)
+
+			if e.returns {
+				e.col = 0
+			}
 		default:
 			e.put(r)
 		}

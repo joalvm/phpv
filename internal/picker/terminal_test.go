@@ -47,7 +47,7 @@ func startSession(t *testing.T, opts Options, choose choice, width, height int) 
 		program: teatest.NewTestModel(t, newModel(opts, choose),
 			teatest.WithInitialTermSize(width, height),
 			teatest.WithProgramOptions(tea.WithColorProfile(colors))),
-		term:    newEmulator(width),
+		term:    newBoxEmulator(width),
 		want:    resized(opts, choose, width, height),
 		printed: []string{"phpv sync", "", "The project asks for three extensions."},
 	}

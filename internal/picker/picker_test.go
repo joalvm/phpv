@@ -135,7 +135,7 @@ func (b *box) screen() *emulator {
 
 	b.end()
 
-	term := newEmulator(79)
+	term := newBoxEmulator(79)
 	term.write(b.out.bytes())
 
 	return term

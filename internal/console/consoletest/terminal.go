@@ -1,6 +1,7 @@
 package consoletest
 
 import (
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -23,7 +24,9 @@ type terminal struct {
 	// raw is true while a box runs, from the moment that it hides the
 	// cursor until it shows it again. A terminal in raw mode takes a line
 	// feed as a move down and nothing else, where one that is not takes it
-	// with a carriage return.
+	// with a carriage return. Only on Windows is it ever true: elsewhere Bubble
+	// Tea writes for a terminal that is not in raw mode when the keys come from
+	// no terminal, as those of a test do.
 	raw bool
 }
 
@@ -111,7 +114,7 @@ func (t *terminal) control(final byte, args string) {
 		t.rows[t.row] = t.rows[t.row][:min(t.col, len(t.rows[t.row]))]
 	case 'l', 'h':
 		if args == "?25" {
-			t.raw = final == 'l'
+			t.raw = final == 'l' && runtime.GOOS == "windows"
 		}
 	}
 }
