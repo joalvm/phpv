@@ -30,7 +30,7 @@ func TestGrid_AlignsEachColumnToItsWidestCell(t *testing.T) {
 	}
 }
 
-func TestGrid_CountsCodePointsNotBytes(t *testing.T) {
+func TestGrid_CountsTheColumnsOfATerminal(t *testing.T) {
 	t.Parallel()
 
 	rows := [][]Cell{
@@ -43,7 +43,7 @@ func TestGrid_CountsCodePointsNotBytes(t *testing.T) {
 	want := "path           note\n" +
 		`C:\Users\José  accent` + "\n" +
 		`C:\Users\Jose  ascii` + "\n" +
-		"日本語            wide"
+		"日本語         wide"
 
 	if got := gridOf(rows, false); got != want {
 		t.Errorf("Grid(rows with letters beyond ASCII) = %q, want %q", got, want)

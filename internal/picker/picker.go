@@ -87,7 +87,7 @@ type Options struct {
 	// Rows are the options. A box needs at least one.
 	Rows []Row
 
-	// Widths are the least width of each column, counted in code points.
+	// Widths are the least width of each column, in columns of the terminal.
 	// A column grows to its widest cell, and every column shrinks from the
 	// widest one when the box is narrower than they are together.
 	Widths []int

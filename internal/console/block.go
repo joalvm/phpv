@@ -193,7 +193,7 @@ func (c *Console) worded(s *stream, kind badgeKind, word string, text styledText
 		first += "  "
 	}
 
-	return c.emit(s, blockBadge, s.hanging(first, indent+len([]rune(word))+2, text))
+	return c.emit(s, blockBadge, s.hanging(first, indent+Width(word)+2, text))
 }
 
 // paintCodes returns text inside the sequence of codes when the stream shows

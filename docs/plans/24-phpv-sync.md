@@ -223,7 +223,7 @@ matches internal/project /[sS]creen\(\w+, "sync-ready"/
 
 **Delivery:**
 
-- **The box** of "Choosing extensions" in terminal.md, when there is someone to ask, as "Questions" says, and some row is pending. Its rows, their order, their marks, its columns and its lines below are the ones of that section.
+- **The box** of "Choosing extensions" in terminal.md, when there is someone to ask, as "Questions" says and `Interactive` of the console answers, and some row is pending. Its rows, their order, their marks, its columns and its lines below are the ones of that section.
 - **The answer** goes to `phpini.SyncExtensions` as the names that the project asks for without the ones left unmarked, so what `phpini` reports about PECL and about what PHP includes stays whole.
 - **`esc`** and no row marked end as that section says. `ctrl+c` ends with exit code 1, prints nothing more and writes nothing.
 - **The last block** counts the unmarked ones among what the project lacks.
@@ -299,7 +299,3 @@ matches internal/project /[sS]creen\(\w+, "sync-php-chosen"/
 ```
 
 ## Debts
-
-- `console.PaintAccent` paints the cyan of a box with its own sequence, because the branch of part 23 adds `ToneAccent`: once both are in `main`, `picker` paints with `Paint(ToneAccent, ...)` and `PaintAccent` goes away.
-- `picker` reads a reader that has `Fd()` as a terminal and never sees it end, so a command must check that stdin is a terminal before it opens a box.
-- A wide character (CJK, emoji) counts as one column in a cell, as in `console`, and a box that holds one can come out wider than the terminal.

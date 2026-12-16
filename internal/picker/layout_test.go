@@ -138,7 +138,10 @@ func TestFit_CutsWithAnEllipsis(t *testing.T) {
 		{text: "abc…", width: 4, want: "abc…"},
 		{text: "abc…d", width: 4, want: "abc…"},
 		{text: "…", width: 1, want: "…"},
-		{text: "日本語", width: 2, want: "日…"},
+		{text: "日本語", width: 6, want: "日本語"},
+		{text: "日本語", width: 5, want: "日本…"},
+		{text: "日本語", width: 4, want: "日…"},
+		{text: "日本語", width: 2, want: "…"},
 	}
 
 	for _, tc := range tests {

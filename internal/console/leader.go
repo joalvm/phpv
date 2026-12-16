@@ -2,7 +2,6 @@ package console
 
 import (
 	"strings"
-	"unicode/utf8"
 )
 
 // minDots is how few dots separate a label from what is on its right.
@@ -108,7 +107,7 @@ func (c *Console) leftSide(s *stream, l Leader) side {
 
 	return side{
 		text:  s.paintTone(l.Name.Tone, name) + between + s.paintTone(l.LabelTone, label),
-		width: utf8.RuneCountInString(name + between + label),
+		width: Width(name + between + label),
 	}
 }
 
@@ -122,7 +121,7 @@ func (c *Console) rightSide(s *stream, l Leader) side {
 	add := func(text, painted string) {
 		if text != "" {
 			parts = append(parts, painted)
-			width += utf8.RuneCountInString(text) + 1
+			width += Width(text) + 1
 		}
 	}
 

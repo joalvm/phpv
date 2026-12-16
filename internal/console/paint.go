@@ -11,17 +11,3 @@ func Paint(tone Tone, text string) string {
 
 	return sequence + text + sgrReset
 }
-
-// accentSequence starts the accent color, cyan, of the lines of a box and
-// of its cursor.
-const accentSequence = "\x1b[36m"
-
-// PaintAccent returns text in the accent color, as Paint does for a tone.
-// It stands in for a tone of its own until the console has one.
-func PaintAccent(text string) string {
-	if text == "" {
-		return text
-	}
-
-	return accentSequence + text + sgrReset
-}

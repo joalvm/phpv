@@ -2,7 +2,6 @@ package picker
 
 import (
 	"strings"
-	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -17,9 +16,13 @@ const (
 	// keeps room for one character of a cell.
 	minWidth = 12
 
-	// beside is how many columns the frame takes on each side of the cells
-	// of a row: " │ › ● " before them and " │" after.
-	beside = 9
+	// edges is how many columns the lines of the frame take in a row, with
+	// the spaces beside them: " │ " before the text and " │" after it.
+	edges = 5
+
+	// beside is how many columns a row gives to what is not its cells: the
+	// edges, and the cursor and the mark, "› ● ".
+	beside = edges + 4
 
 	// linesBelow is how many lines follow the frame: the detail of the row
 	// of the cursor, an empty one, and the keys.
@@ -32,14 +35,14 @@ func (m *model) View() tea.View {
 }
 
 // render returns what the box shows: the frame and the lines below it while
-// it runs, the faint frame of what was chosen when it ended with an answer,
+// it runs, the frame of what was chosen when it ended with an answer,
 // and nothing when the user left it, so the box goes away.
 func (m *model) render() string {
 	switch m.outcome {
 	case running:
 		return strings.Join(m.running(), "\n")
 	case finished:
-		return strings.Join(m.faint(), "\n") + "\n"
+		return strings.Join(m.answered(), "\n") + "\n"
 	case left, key, interrupted:
 	}
 
@@ -48,7 +51,7 @@ func (m *model) render() string {
 
 // running returns the lines of a box that waits for a key.
 func (m *model) running() []string {
-	ink := painter{color: m.opts.Color}
+	ink := painter{color: m.opts.Color, lines: console.ToneAccent}
 	grid := m.layout()
 	lines := []string{m.topLine(ink)}
 
@@ -64,28 +67,19 @@ func (m *model) running() []string {
 		ink.faint(m.indented(m.opts.Rows[m.cursor].Detail)), "", ink.faint(m.indented(m.keys())))
 }
 
-// faint returns the lines of a box that ended with a choice: the frame and
-// the chosen rows, with no color but the faint one.
-func (m *model) faint() []string {
-	plain := painter{}
-	grid := m.layout()
-	lines := []string{m.topLine(plain)}
-
-	if len(m.opts.Header) > 0 {
-		lines = append(lines, m.headerLine(plain, grid))
-	}
+// answered returns the lines of a box that ended with a choice: the question
+// and the first cell of each chosen row, between lines as dim as a rule.
+func (m *model) answered() []string {
+	ink := painter{color: m.opts.Color, lines: console.ToneRule}
+	grid := layout{widths: []int{m.frameWidth() - edges}}
+	lines := []string{m.topLine(ink)}
 
 	for _, i := range m.chosen() {
-		lines = append(lines, m.chosenLine(grid, i))
+		first := console.Cell{Text: m.opts.Rows[i].Cells[0].Text}
+		lines = append(lines, frame(ink, "", grid.line([]console.Cell{first}, ink.cell)))
 	}
 
-	lines = append(lines, m.bottomLine(plain))
-
-	for i, line := range lines {
-		lines[i] = painter{color: m.opts.Color}.faint(line)
-	}
-
-	return lines
+	return append(lines, " "+ink.line("└"+strings.Repeat("─", m.frameWidth()-3)+"┘"))
 }
 
 // around returns how many lines the box takes besides its rows.
@@ -117,13 +111,13 @@ func (m *model) layout() layout {
 func (m *model) topLine(ink painter) string {
 	width := m.frameWidth()
 	if m.opts.Question == "" {
-		return " " + ink.accent("┌"+strings.Repeat("─", width-3)+"┐")
+		return " " + ink.line("┌"+strings.Repeat("─", width-3)+"┐")
 	}
 
 	question := fit(m.opts.Question, width-6)
-	dashes := strings.Repeat("─", width-5-utf8.RuneCountInString(question))
+	dashes := strings.Repeat("─", width-5-console.Width(question))
 
-	return " " + ink.accent("┌") + " " + question + " " + ink.accent(dashes+"┐")
+	return " " + ink.line("┌") + " " + question + " " + ink.line(dashes+"┐")
 }
 
 // bottomLine returns the line that holds the text of the state.
@@ -136,17 +130,17 @@ func (m *model) bottomLine(ink painter) string {
 	}
 
 	if text == "" {
-		return " " + ink.accent("└"+strings.Repeat("─", width-3)+"┘")
+		return " " + ink.line("└"+strings.Repeat("─", width-3)+"┘")
 	}
 
-	dashes := strings.Repeat("─", width-7-utf8.RuneCountInString(text))
+	dashes := strings.Repeat("─", width-7-console.Width(text))
 
-	return " " + ink.accent("└"+dashes) + " " + text + " " + ink.accent("──┘")
+	return " " + ink.line("└"+dashes) + " " + text + " " + ink.line("──┘")
 }
 
 // headerLine returns the row of titles.
 func (m *model) headerLine(ink painter, grid layout) string {
-	return frame(ink, grid, "   ", m.opts.Header, ink.cell)
+	return frame(ink, "    ", grid.line(m.opts.Header, ink.cell))
 }
 
 // rowLine returns row i, with the cursor and the mark in front of its cells.
@@ -156,21 +150,13 @@ func (m *model) rowLine(ink painter, grid layout, i int) string {
 		cursor, paint = ink.accent("›"), ink.strong
 	}
 
-	return frame(ink, grid, cursor+" "+m.glyph(ink, i), m.opts.Rows[i].Cells, paint)
-}
-
-// chosenLine returns row i as the last drawing shows it: marked, with no
-// cursor.
-func (m *model) chosenLine(grid layout, i int) string {
-	plain := painter{}
-
-	return frame(plain, grid, "  "+m.chosenMark(), m.opts.Rows[i].Cells, plain.cell)
+	return frame(ink, cursor+" "+m.glyph(ink, i)+" ", grid.line(m.opts.Rows[i].Cells, paint))
 }
 
 // frame returns a line between the vertical lines of the box: what goes
-// before the cells, which is the cursor and the mark, and the cells in grid.
-func frame(ink painter, grid layout, lead string, cells []console.Cell, paint func(console.Cell) string) string {
-	return " " + ink.accent("│") + " " + lead + " " + grid.line(cells, paint) + " " + ink.accent("│")
+// before the cells, which is the cursor and the mark, and the cells.
+func frame(ink painter, lead, cells string) string {
+	return " " + ink.line("│") + " " + lead + cells + " " + ink.line("│")
 }
 
 // glyph returns the mark of row i.
@@ -191,15 +177,6 @@ func (m *model) glyph(ink painter, i int) string {
 	}
 
 	return "□"
-}
-
-// chosenMark returns the mark of a row in the last drawing.
-func (m *model) chosenMark() string {
-	if m.choice == choiceOne {
-		return "●"
-	}
-
-	return "■"
 }
 
 // indented returns text two columns from the left and cut to the box, or
@@ -237,6 +214,9 @@ func (m *model) keys() string {
 // it is when it is off.
 type painter struct {
 	color bool
+
+	// lines is the tone of the lines of the box.
+	lines console.Tone
 }
 
 // tone paints text in the tone of console.
@@ -248,13 +228,14 @@ func (i painter) tone(tone console.Tone, text string) string {
 	return console.Paint(tone, text)
 }
 
-// accent paints the lines of the box and its cursor.
-func (i painter) accent(text string) string {
-	if !i.color {
-		return text
-	}
+// line paints a piece of the lines of the box.
+func (i painter) line(text string) string {
+	return i.tone(i.lines, text)
+}
 
-	return console.PaintAccent(text)
+// accent paints the cursor.
+func (i painter) accent(text string) string {
+	return i.tone(console.ToneAccent, text)
 }
 
 // faint paints what is of no use to the choice, like the keys.

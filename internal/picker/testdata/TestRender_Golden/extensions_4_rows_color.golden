@@ -5,6 +5,6 @@
  [36m│[0m   [32m●[0m ext_03        composer.json                    on       active         [36m│[0m
  [36m│[0m   ■ ext_04        composer.json                    off      turns on       [36m│[0m
  [36m└────────────────────────────────────────────────────────────────[0m 3 marked [36m──┘[0m
-[2m  ext_01: asked for by composer.json[0m
+[90m  ext_01: asked for by composer.json[0m
 
-[2m  ↑↓ move  space mark  a all  enter turn on 3  v change PHP  esc leave[0m
+[90m  ↑↓ move  space mark  a all  enter turn on 3  v change PHP  esc leave[0m

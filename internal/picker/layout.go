@@ -2,7 +2,8 @@ package picker
 
 import (
 	"strings"
-	"unicode/utf8"
+
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/joalvm/phpv/internal/console"
 )
@@ -20,9 +21,9 @@ type layout struct {
 // newLayout returns the layout of rows and header in area columns. Each
 // column is as wide as its widest cell, or as minimums says when that is
 // wider, and the columns of the whole box share it, so scrolling moves
-// none. When the columns do not fit, the widest one shrinks, a character
-// at a time, and the last columns go away when they would not fit even at
-// one character each.
+// none. When the columns do not fit, the widest one shrinks, a column of
+// the terminal at a time, and the last columns go away when they would not
+// fit even at one each.
 func newLayout(header []console.Cell, rows []Row, minimums []int, area int) layout {
 	widths := naturalWidths(header, rows, minimums)
 	total := columnsWidth(widths)
@@ -53,7 +54,7 @@ func naturalWidths(header []console.Cell, rows []Row, minimums []int) []int {
 				widths = append(widths, 0)
 			}
 
-			widths[i] = max(widths[i], utf8.RuneCountInString(cell.Text))
+			widths[i] = max(widths[i], console.Width(cell.Text))
 		}
 	}
 
@@ -115,7 +116,7 @@ func (l layout) line(cells []console.Cell, paint func(console.Cell) string) stri
 		cell.Text = fit(cell.Text, width)
 
 		line.WriteString(paint(cell))
-		line.WriteString(strings.Repeat(" ", width-utf8.RuneCountInString(cell.Text)))
+		line.WriteString(strings.Repeat(" ", width-console.Width(cell.Text)))
 	}
 
 	line.WriteString(strings.Repeat(" ", l.pad))
@@ -123,17 +124,8 @@ func (l layout) line(cells []console.Cell, paint func(console.Cell) string) stri
 	return line.String()
 }
 
-// fit returns text cut to width characters, with … as the last one when it
-// had to cut.
+// fit returns text cut to width columns, with … as the last one when it had
+// to cut.
 func fit(text string, width int) string {
-	if width <= 0 {
-		return ""
-	}
-
-	runes := []rune(text)
-	if len(runes) <= width {
-		return text
-	}
-
-	return string(runes[:width-1]) + "…"
+	return ansi.Truncate(text, max(0, width), "…")
 }

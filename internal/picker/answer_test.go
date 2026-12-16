@@ -15,9 +15,8 @@ func TestRender_AfterChoosingSeveralTheBoxKeepsOnlyTheMarkedRows(t *testing.T) {
 
 	want := strings.Join([]string{
 		" ┌ Which extensions do I turn on? ────────────────────────────────────────────┐",
-		" │     extension     asked for by                     global   on apply       │",
-		" │   ■ gd            phpoffice/phpspreadsheet, +1     off      turns on       │",
-		" └──────────────────────────────────────────────────────────────── 1 marked ──┘",
+		" │ gd                                                                         │",
+		" └────────────────────────────────────────────────────────────────────────────┘",
 		"",
 	}, "\n")
 
@@ -34,25 +33,13 @@ func TestRender_AfterChoosingOneTheBoxKeepsTheChosenRow(t *testing.T) {
 
 	want := strings.Join([]string{
 		" ┌ Which PHP do you use in this project? ─────────────────────────────────────┐",
-		" │   ● PHP 8.5     8.5.13                              ACTIVE                 │",
-		" └──────────────────────────────────────────────────── 4 versions meet ^8.3 ──┘",
+		" │ PHP 8.5                                                                    │",
+		" └────────────────────────────────────────────────────────────────────────────┘",
 		"",
 	}, "\n")
 
 	if got := m.render(); got != want {
 		t.Errorf("the last drawing differs (-want +got):\n%s", cmp.Diff(want, got))
-	}
-}
-
-func TestRender_AfterChoosingTheBottomLineSaysWhatWasChosen(t *testing.T) {
-	t.Parallel()
-
-	m := resized(extensionsBox(t), choiceSeveral, 79, 24)
-	play(m, "enter")
-
-	lines := shown(m)
-	if got := lines[len(lines)-2]; !strings.HasSuffix(got, " 2 marked ──┘") {
-		t.Errorf("the bottom line of the last drawing is %q, want it to say 2 marked", got)
 	}
 }
 
@@ -86,7 +73,7 @@ func TestRender_AfterAnythingButChoosingTheBoxIsGone(t *testing.T) {
 	}
 }
 
-func TestRender_TheLastDrawingIsFaintWithColor(t *testing.T) {
+func TestRender_TheLastDrawingHasDimLinesAndPlainText(t *testing.T) {
 	t.Parallel()
 
 	opts := extensionsBox(t)
@@ -95,19 +82,16 @@ func TestRender_TheLastDrawingIsFaintWithColor(t *testing.T) {
 	m := resized(opts, choiceSeveral, 79, 24)
 	play(m, "enter")
 
-	lines := strings.Split(strings.TrimSuffix(m.render(), "\n"), "\n")
-	if len(lines) != 5 {
-		t.Fatalf("the last drawing has %d lines, want 5", len(lines))
-	}
+	want := strings.Join([]string{
+		" \x1b[2;90m┌\x1b[0m Which extensions do I turn on? \x1b[2;90m────────────────────────────────────────────┐\x1b[0m",
+		" \x1b[2;90m│\x1b[0m gd                                                                         \x1b[2;90m│\x1b[0m",
+		" \x1b[2;90m│\x1b[0m intl                                                                       \x1b[2;90m│\x1b[0m",
+		" \x1b[2;90m└────────────────────────────────────────────────────────────────────────────┘\x1b[0m",
+		"",
+	}, "\n")
 
-	for _, line := range lines {
-		if !strings.HasPrefix(line, "\x1b[2m ") || !strings.HasSuffix(line, "\x1b[0m") {
-			t.Errorf("the line %q of the last drawing is not all faint", line)
-		}
-
-		if inside := strings.TrimSuffix(strings.TrimPrefix(line, "\x1b[2m"), "\x1b[0m"); strings.Contains(inside, "\x1b") {
-			t.Errorf("the faint line %q holds another sequence", line)
-		}
+	if got := m.render(); got != want {
+		t.Errorf("the last drawing differs (-want +got):\n%s", cmp.Diff(want, got))
 	}
 }
 

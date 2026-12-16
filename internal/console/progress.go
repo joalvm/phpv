@@ -36,8 +36,7 @@ func (c *Console) Progress(name string, received, total int64) {
 
 	line := c.progressLine(received, total)
 
-	// A column is a character: the texts of phpv hold no wide character.
-	width := len(line.runes)
+	width := line.width()
 	_, _ = fmt.Fprint(c.opts.Stderr, opening+"\r"+line.paintOn(&c.stderr)+strings.Repeat(" ", max(0, c.progressWidth-width)))
 
 	c.progressWidth = width
