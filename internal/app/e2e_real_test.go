@@ -269,7 +269,7 @@ func TestRealPHP_AHandEditBlocksRegenerationUntilImportOrForce(t *testing.T) {
 
 	// The hand edit stops a change, and leaves the php.ini as it is.
 	got := phpv("ini", "set", "post_max_size", "20M")
-	if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, "someone edited the php.ini of PHP 8.5 by hand") ||
+	if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, "Someone edited the php.ini of PHP 8.5 by hand") ||
 		!strings.Contains(got.stderr, "phpv ini import") || readText(t, ini("8.5")) != edited {
 		t.Errorf("phpv ini set post_max_size 20M after a hand edit = %+v, want exit 1 and the php.ini as it was edited", got)
 	}
@@ -566,7 +566,7 @@ func installReal(t *testing.T, phpv func(args ...string) run, root, minor string
 
 	want := map[string]any{
 		"minor": minor, "patch": patch, "path": filepath.Join(root, "versions", minor), "source": got["source"],
-		"already_installed": false, "active": active, "notices": notices, "vc_runtime": got["vc_runtime"],
+		"already_installed": false, "active": active, "activated": active, "notices": notices, "vc_runtime": got["vc_runtime"],
 		"composer": map[string]any{"outcome": "refused", "version": ""},
 	}
 

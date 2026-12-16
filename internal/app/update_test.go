@@ -153,7 +153,7 @@ func TestUninstall_RemovesAVersionAndKeepsItsLayer(t *testing.T) {
 	}
 
 	assertOutput(t, uninstall, m.in("es").run(uninstall...),
-		failed(1, consoletest.ErrorBlock("PHP 8.4 no está instalada", "Instálala con phpv install 8.4")))
+		failed(1, consoletest.ErrorBlock("PHP 8.4 no está instalada", "Mira las instaladas con phpv list")))
 	assertOutput(t, []string{"uninstall", "8.5"}, m.run("uninstall", "8.5"),
 		failed(1, consoletest.ErrorBlock("PHP 8.5 is the active version", "Make another version active with phpv use, then run the command again")))
 	assertJSON(t, m, []string{"uninstall", "8.5"}, 1, errorJSON("version_active", "PHP 8.5 is the active version",
