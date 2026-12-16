@@ -95,7 +95,14 @@ func TestInspect_ComparesThePHPWithTheProject(t *testing.T) {
 			manifest: composerWith("acme/app", "", "gd"),
 			lock:     oldPackage,
 			patch:    "8.5.13",
-			want:     PHP{Version: "8.5.13", RefusedBy: refuses},
+			want:     PHP{Version: "8.5.13", Meets: pointer(false), RefusedBy: refuses, Why: WhyPackages},
+		},
+		{
+			name:     "a_constraint_that_phpv_cannot_read_and_a_package_that_refuses_it",
+			manifest: composerWith("acme/app", "this is no constraint"),
+			lock:     oldPackage,
+			patch:    "8.5.13",
+			want:     PHP{Requires: "this is no constraint", Version: "8.5.13", Meets: pointer(false), RefusedBy: refuses, Why: WhyPackages},
 		},
 		{
 			name:     "a_php_whose_patch_phpv_cannot_read",

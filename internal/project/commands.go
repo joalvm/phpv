@@ -131,6 +131,9 @@ type session struct {
 	dir    string
 	opts   options
 	report Report
+
+	// changed says that the run changed the PHP of the machine.
+	changed bool
 }
 
 // canChange reports whether the run may change the PHP of the machine: it was

@@ -101,13 +101,25 @@ func (c commands) extensionsDatum(extensions []Extension) ([]console.Piece, cons
 	case builtIn == total:
 		return []console.Piece{console.Plain(c.texts.Plural("project.all_built_in", total), console.Name(strconv.Itoa(total)))}, console.State{}
 	case on == total:
-		return []console.Piece{console.Plain("project.active_all", total, total)}, console.ActiveAll()
+		return []console.Piece{console.Plain("project.active_all", total, total)}, activeState(total)
 	default:
 		return []console.Piece{console.Plain("project.asks_built_in", console.Name(strconv.Itoa(total)), builtIn)}, console.State{}
 	}
 }
 
-// warnPHP prints why the PHP does not meet the project, when it does not.
+// activeState returns the state of the line where every one of total extensions
+// is on: the word of one, or of several.
+func activeState(total int) console.State {
+	if total == 1 {
+		return console.Active()
+	}
+
+	return console.ActiveAll()
+}
+
+// warnPHP prints why the PHP does not meet the project, when it does not. Of
+// the packages that refuse it, it names the first one with its constraint, and
+// counts the others.
 func (c commands) warnPHP(php PHP) error {
 	if php.Meets == nil || *php.Meets {
 		return nil
@@ -119,15 +131,20 @@ func (c commands) warnPHP(php PHP) error {
 	case WhyOlder:
 		return c.out.Warning("project.php_older", php.Minor)
 	case WhyPackages:
-		for _, refusal := range php.RefusedBy {
-			if err := c.out.Warning("project.php_package", refusal.Package, refusal.Requires, php.Minor); err != nil {
-				return err
-			}
-		}
-
-		return nil
+		return c.warnRefused(php)
 	case WhyNotAdmitted:
 	}
 
 	return c.out.Warning("project.php_not_admitted", php.Minor)
+}
+
+// warnRefused prints that a package refuses the PHP, and how many more do.
+func (c commands) warnRefused(php PHP) error {
+	first, more := php.RefusedBy[0], len(php.RefusedBy)-1
+
+	if err := c.out.Warning("project.php_package", first.Package, first.Requires, php.Minor); err != nil || more == 0 {
+		return err
+	}
+
+	return c.out.Aside(c.texts.Plural("project.php_package_more", more), more)
 }

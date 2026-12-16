@@ -177,29 +177,6 @@ func (m machine) sitOn(t *testing.T, l consoletest.Look, dir string, setUp func(
 	return u
 }
 
-// sitAt runs steps for a user at a terminal, for a run whose report is the one
-// given: its steps are those of phpv sync that print and ask, and no project
-// of a folder gives the report, as it does for sit.
-func sitAt(t *testing.T, l consoletest.Look, report Report, steps func(commands, *session) error) *user {
-	t.Helper()
-
-	keys := newKeyboard()
-	out := &lockedBuffer{}
-	opts := console.Options{Stdout: out, Stderr: out, Stdin: keys, StdinIsTerminal: true, StderrIsTerminal: true}
-
-	c, translator := newConsole(t, l, opts, nil)
-	u := &user{t: t, keys: keys, out: out, code: make(chan int, 1)}
-
-	t.Cleanup(func() { _ = keys.Close() })
-
-	go func() {
-		err := steps(commands{texts: translator, out: c}, &session{report: report})
-		u.code <- c.Report(err, errorTable())
-	}()
-
-	return u
-}
-
 // press presses the keys one after the other, each one when the command read
 // the one before.
 func (u *user) press(keys ...string) {

@@ -28,7 +28,7 @@ func (c commands) finishDryRun(report Report, result phpini.SyncResult, opts opt
 		if err := c.out.Info("project.nothing_changed"); err != nil {
 			return err
 		}
-	} else if err := c.out.Info("project.nothing_changed_turns_on", console.List(pending)); err != nil {
+	} else if err := c.out.Info("project.nothing_changed_turns_on", console.Names(pending)); err != nil {
 		return err
 	}
 

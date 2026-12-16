@@ -64,8 +64,10 @@ type Extension struct {
 	Name string
 
 	// RequiredBy holds composer.json when it asks for the extension, then
-	// the packages that ask for it, sorted by name, then composer.lock when
-	// its platform or a package whose name Composer does not allow asks.
+	// the packages that ask for it, the ones that composer.json requires
+	// before the ones that came with them, each sorted by name, then
+	// composer.lock when its platform or a package whose name Composer does
+	// not allow asks.
 	RequiredBy []string
 }
 

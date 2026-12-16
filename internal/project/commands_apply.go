@@ -41,7 +41,7 @@ func (c commands) apply(ctx context.Context, s *Service, report Report, opts opt
 		return c.finishDryRun(report, result, opts)
 	}
 
-	if err := c.printApplied(result); err != nil {
+	if err := c.printApplied(report, result); err != nil {
 		return err
 	}
 
@@ -142,8 +142,9 @@ func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncR
 // printApplied prints what the sync did: a leader line for each extension
 // that it turned on, and for each that PHP could not load, and one for each
 // php.ini that it regenerated, then a warning for each extension that a
-// version skipped, and for each that needs PECL.
-func (c commands) printApplied(result phpini.SyncResult) error {
+// version skipped, for each that the layer of the version turns off, and for
+// each that needs PECL.
+func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 	for _, left := range extensionLines(result) {
 		if err := c.out.Leader(left); err != nil {
 			return err
@@ -170,7 +171,31 @@ func (c commands) printApplied(result phpini.SyncResult) error {
 		}
 	}
 
+	if err := c.printOffInVersion(report); err != nil {
+		return err
+	}
+
 	return c.printNeedsPECL(result.NeedsPECL)
+}
+
+// printOffInVersion prints a warning for each extension of the project that
+// the layer of the version turns off, with the command that turns it on.
+func (c commands) printOffInVersion(report Report) error {
+	for _, extension := range report.Extensions {
+		if extension.State != OffInVersion {
+			continue
+		}
+
+		if err := c.out.Warning("project.off_in_version", extension.Name, report.PHP.Minor); err != nil {
+			return err
+		}
+
+		if err := c.out.Aside("project.off_in_version_how", extension.Name, report.PHP.Minor); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // extensionLines returns the leader line of each extension that the sync
@@ -218,7 +243,7 @@ func (c commands) printNeedsPECL(missing []phpini.NeedsPECL) error {
 			return err
 		}
 
-		if err := c.out.Aside("project.needs_pecl_where", console.List(pecl.Versions)); err != nil {
+		if err := c.out.Aside("project.needs_pecl_where", console.Names(pecl.Versions)); err != nil {
 			return err
 		}
 	}

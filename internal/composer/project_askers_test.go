@@ -11,8 +11,8 @@ func TestReadProject_NamesWhoAsksForEachExtension(t *testing.T) {
 
 	files := map[string]string{
 		"composer.json": `{
-			"require": {"ext-gd": "*", "ext-mbstring": "*"},
-			"require-dev": {"ext-xdebug": "*", "ext-gd": "*"}
+			"require": {"ext-gd": "*", "ext-mbstring": "*", "Zed/Last": "^1.0"},
+			"require-dev": {"ext-xdebug": "*", "ext-gd": "*", "dev/tool": "^2.0"}
 		}`,
 		"composer.lock": `{
 			"packages": [
@@ -37,7 +37,7 @@ func TestReadProject_NamesWhoAsksForEachExtension(t *testing.T) {
 
 	want := []Extension{
 		{Name: "curl", RequiredBy: []string{"zed/last"}},
-		{Name: "gd", RequiredBy: []string{"composer.json", "acme/first", "dev/tool", "zed/last", "composer.lock"}},
+		{Name: "gd", RequiredBy: []string{"composer.json", "dev/tool", "zed/last", "acme/first", "composer.lock"}},
 		{Name: "intl", RequiredBy: []string{"composer.lock"}},
 		{Name: "ldap", RequiredBy: []string{"composer.lock"}},
 		{Name: "mbstring", RequiredBy: []string{"composer.json", "acme/first"}},

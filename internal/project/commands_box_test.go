@@ -322,34 +322,3 @@ func TestSync_AsksNoOneWhereNoOneCanAnswer(t *testing.T) {
 		})
 	}
 }
-
-func TestAskersList_JoinsTheLastTwoWithTheWordOfTheLanguage(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		lang consoletest.Look
-		by   []string
-		want string
-	}{
-		{name: "english", lang: english(), by: []string{"phpoffice/phpspreadsheet", "intervention/image"}, want: "phpoffice/phpspreadsheet and intervention/image"},
-		{name: "spanish_before_i", lang: consoletest.Look{Lang: "es"}, by: []string{"phpoffice/phpspreadsheet", "intervention/image"}, want: "phpoffice/phpspreadsheet e intervention/image"},
-		{name: "spanish_before_hi", lang: consoletest.Look{Lang: "es"}, by: []string{"acme/a", "hi-folks/b"}, want: "acme/a e hi-folks/b"},
-		{name: "spanish_before_hie", lang: consoletest.Look{Lang: "es"}, by: []string{"acme/a", "hierro/b"}, want: "acme/a y hierro/b"},
-		{name: "spanish_before_another_sound", lang: consoletest.Look{Lang: "es"}, by: []string{"intervention/image", "laravel/framework"}, want: "intervention/image y laravel/framework"},
-		{name: "three_askers", lang: consoletest.Look{Lang: "es"}, by: []string{"composer.json", "acme/a", "illuminate/support"}, want: "tu composer.json, acme/a e illuminate/support"},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			_, translator := newConsole(t, tc.lang, console.Options{}, nil)
-			c := commands{texts: translator}
-
-			if got := c.askersList(tc.by, len(tc.by)); got != tc.want {
-				t.Errorf("askersList(%v) = %q, want %q", tc.by, got, tc.want)
-			}
-		})
-	}
-}

@@ -13,7 +13,7 @@
   PHP 8.5 arranca con el php.ini nuevo .................................. LISTO
 
   AVISO  redis no viene en las builds de PHP para Windows.
-         Su DLL se descarga de PECL y va en la carpeta ext de PHP 8.4, 8.5.
+         Su DLL se descarga de PECL y va en la carpeta ext de PHP 8.4 y 8.5.
 
   ERROR  PHP 8.4 no puede cargar gd.
 

@@ -16,7 +16,20 @@ const extensionPrefix = "ext-"
 type extensionRequest struct {
 	name string
 	by   string
+	rank askerRank
 }
+
+// askerRank orders the askers of an extension.
+type askerRank int
+
+// The ranks, in their order: composer.json, a package that it requires, a
+// package that came with another one, and composer.lock.
+const (
+	askerManifest askerRank = iota
+	askerDirect
+	askerIndirect
+	askerLock
+)
 
 // projectExtensions returns the extensions that the project asks for: the
 // ext-* keys of require and require-dev in manifest, of platform and
@@ -27,22 +40,48 @@ type extensionRequest struct {
 // what it names reaches the terminal.
 func projectExtensions(manifest, lock map[string]any, packages []lockPackage) []Extension {
 	requests := slices.Concat(
-		extensionRequests(section(manifest, "require"), manifestFile),
-		extensionRequests(section(manifest, "require-dev"), manifestFile),
-		extensionRequests(section(lock, "platform"), lockFile),
-		extensionRequests(section(lock, "platform-dev"), lockFile),
+		extensionRequests(section(manifest, "require"), manifestFile, askerManifest),
+		extensionRequests(section(manifest, "require-dev"), manifestFile, askerManifest),
+		extensionRequests(section(lock, "platform"), lockFile, askerLock),
+		extensionRequests(section(lock, "platform-dev"), lockFile, askerLock),
 	)
 
+	direct := directPackages(manifest)
+
 	for _, pkg := range packages {
-		requests = append(requests, extensionRequests(pkg.require, cmp.Or(pkg.name, lockFile))...)
+		rank := askerIndirect
+
+		switch {
+		case pkg.name == "":
+			rank = askerLock
+		case direct[pkg.name]:
+			rank = askerDirect
+		}
+
+		requests = append(requests, extensionRequests(pkg.require, cmp.Or(pkg.name, lockFile), rank)...)
 	}
 
 	return groupExtensions(requests)
 }
 
+// directPackages returns the names that require and require-dev of manifest
+// hold, in lowercase, as composer.lock writes the name of a package.
+func directPackages(manifest map[string]any) map[string]bool {
+	names := map[string]bool{}
+
+	for _, key := range []string{"require", "require-dev"} {
+		for name := range section(manifest, key) {
+			names[strings.ToLower(name)] = true
+		}
+	}
+
+	return names
+}
+
 // extensionRequests returns what the extensions among the keys of
-// requirements, which by asks for, are.
-func extensionRequests(requirements map[string]any, by string) []extensionRequest {
+// requirements, which by asks for, are. rank is the place of by among the
+// askers.
+func extensionRequests(requirements map[string]any, by string, rank askerRank) []extensionRequest {
 	var requests []extensionRequest
 
 	for key := range requirements {
@@ -53,7 +92,7 @@ func extensionRequests(requirements map[string]any, by string) []extensionReques
 		}
 
 		if name := key[len(extensionPrefix):]; isName(name) {
-			requests = append(requests, extensionRequest{name: phpexec.ExtensionName(name), by: by})
+			requests = append(requests, extensionRequest{name: phpexec.ExtensionName(name), by: by, rank: rank})
 		}
 	}
 
@@ -65,7 +104,7 @@ func extensionRequests(requirements map[string]any, by string) []extensionReques
 // says.
 func groupExtensions(requests []extensionRequest) []Extension {
 	slices.SortFunc(requests, func(a, b extensionRequest) int {
-		return cmp.Or(cmp.Compare(a.name, b.name), cmp.Compare(askerRank(a.by), askerRank(b.by)), cmp.Compare(a.by, b.by))
+		return cmp.Or(cmp.Compare(a.name, b.name), cmp.Compare(a.rank, b.rank), cmp.Compare(a.by, b.by))
 	})
 
 	var extensions []Extension
@@ -81,19 +120,6 @@ func groupExtensions(requests []extensionRequest) []Extension {
 	}
 
 	return extensions
-}
-
-// askerRank orders the askers of an extension: composer.json, then the
-// packages, then composer.lock.
-func askerRank(by string) int {
-	switch by {
-	case manifestFile:
-		return 0
-	case lockFile:
-		return 2
-	default:
-		return 1
-	}
 }
 
 // isName reports whether name holds only ASCII letters, digits, _, . and -,

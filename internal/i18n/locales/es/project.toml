@@ -36,6 +36,9 @@ active_all = "%d de %d"
 php_newer = "PHP %s es más nuevo de lo que admite el proyecto."
 php_older = "PHP %s es más antiguo de lo que pide el proyecto."
 php_package = "%s pide PHP %s, y PHP %s no lo cumple."
+# The line under php_package, with how many more packages refuse that PHP.
+php_package_more_one = "%d paquete más tampoco lo admite."
+php_package_more_many = "%d paquetes más tampoco lo admiten."
 php_not_admitted = "El proyecto no admite PHP %s."
 
 # The INFO that opens what phpv turns on, with how many extensions, and,
@@ -53,6 +56,8 @@ turning_on_chosen = "Activando en la configuración global."
 turning_on_chosen_version = "Activando solo en la configuración de PHP %s."
 # The INFO of a box that ended with nothing marked, or with esc.
 no_changes = "Sin cambios: no se activó ninguna extensión."
+# The same, in a run that changed the PHP before.
+none_turned_on = "No se activó ninguna extensión."
 
 # The line of a php.ini that phpv regenerated, as the leader that says that
 # PHP starts with it. With more than one version each names its own, with %s
@@ -64,9 +69,15 @@ starts_version = "PHP %s arranca con el php.ini nuevo"
 # extension, like opcache.
 skipped = "PHP %s omite %s, que la capa global activa: su compilación no trae php_%s.dll."
 
+# An extension that the configuration of one version turns off. The first %s is
+# the extension, like gd, and the second the minor version, like 8.5. In
+# off_in_version_how, the command is the one that turns it on.
+off_in_version = "%s está desactivada en la configuración de PHP %s."
+off_in_version_how = "Actívala con `phpv ext reset %s --php %s`."
+
 # An extension that PHP does not have a DLL for. %s is the extension, like
 # redis. In needs_pecl_where, %s is the minor versions of the PHP that lack its
-# DLL, like 8.5, or 8.4, 8.5.
+# DLL, like 8.5, or 8.4 and 8.5.
 needs_pecl = "%s no viene en las builds de PHP para Windows."
 needs_pecl_where = "Su DLL se descarga de PECL y va en la carpeta ext de PHP %s."
 
@@ -84,7 +95,7 @@ done_turned_on_one = "%d extensión activada. %s"
 done_turned_on_many = "%d extensiones activadas. %s"
 nothing_to_turn_on = "Nada que activar. %s"
 has_everything = "El proyecto tiene todo lo que pide."
-# %s is the extensions that the project lacks, like redis, intl.
+# %s is the extensions that the project lacks, like redis and intl.
 lacks_one = "Al proyecto solo le falta %s."
 lacks_many = "Al proyecto le faltan %s."
 
@@ -113,9 +124,9 @@ apply_pecl = "está en PECL"
 # The mark and the name of an extension, in the first column. The first %s is
 # the mark, which the screen draws, and the second the extension.
 row = "%s %s"
-# The INFO that ends a dry run. %s is what phpv would turn on, like gd, intl.
+# The INFO that ends a dry run. %s is what phpv would turn on, like gd and intl.
 nothing_changed = "No se cambió nada."
-nothing_changed_turns_on = "No se cambió nada. phpv sync activa %s."
+nothing_changed_turns_on = "No se cambió nada. `phpv sync` activa %s."
 
 # The box of extensions. box_question is its top line. In box_marked, %d is how
 # many rows the user marked, in its bottom line; in box_enter, how many Enter
@@ -136,10 +147,6 @@ detail_one = "%s: la pide %s"
 detail_many = "%s: la piden %s"
 detail_off = "%s: ejecuta phpv ext reset %s --php %s para seguir la capa global"
 asker_project = "tu composer.json"
-# The word that joins the last two who ask. and_before_i takes its place before
-# a name that starts with the sound of i, which Spanish writes with an e.
-list_and = "y"
-list_and_before_i = "e"
 
 # The key of the box of extensions that opens the box of PHP.
 box_change_php = "v cambia PHP"
@@ -188,7 +195,7 @@ php_active = "PHP %s activa."
 php_none_meets = "Ninguna versión de PHP cumple %s."
 php_none_meets_project = "Ninguna versión de PHP cumple lo que pide el proyecto."
 releases_unreadable = "phpv no pudo leer la lista de versiones de PHP que publica downloads.php.net, así que solo se ofrecen las instaladas."
-releases_unreadable_next = "Revisa tu conexión y ejecuta phpv sync otra vez"
+releases_unreadable_next = "Revisa tu conexión y ejecuta `phpv sync` otra vez"
 
 # The error of a project that no PHP version meets, with no PHP to go on with.
 # %s is the constraint of the project.

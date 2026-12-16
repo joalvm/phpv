@@ -32,6 +32,8 @@ func (c commands) settlePHP(ctx context.Context, sess *session, byItself bool) (
 		return false, err
 	}
 
+	sess.changed = true
+
 	return true, c.changePHP(ctx, sess, row)
 }
 

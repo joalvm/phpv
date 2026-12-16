@@ -12,4 +12,4 @@
   ■ intl        composer.json   off       turns on
   ! redis       composer.json   missing   is in PECL
 
-  INFO  Nothing changed. phpv sync turns on curl, gd, intl.
+  INFO  Nothing changed. phpv sync turns on curl, gd and intl.

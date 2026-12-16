@@ -1,76 +1,22 @@
 package project
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
-	"github.com/joalvm/phpv/internal/phpini"
 )
 
-// theReportOfTheBox is the project of the approved screens of the box of
-// extensions, compared with the PHP of patch, which is of the minor version
-// that its first two numbers say. The screens draw gd as asked for by
-// phpoffice/phpspreadsheet and then intervention/image, an order that
-// composer.ReadProject never gives, since it sorts the packages by name: no
-// folder makes this report, so these tests print the header and the box of
-// the report itself.
-func theReportOfTheBox(patch string) Report {
-	meets := true
-	on := func(name string, askers ...string) Extension {
-		return Extension{Name: name, State: Active, Layer: phpini.ExtensionOn, RequiredBy: askers}
-	}
-
-	return Report{
-		Project: "acme/tienda-api",
-		PHP:     PHP{Requires: "^8.3", Version: patch, Meets: &meets, Minor: patch[:3], RefusedBy: []Refusal{}},
-		Extensions: []Extension{
-			{Name: "gd", State: Pending, RequiredBy: []string{"phpoffice/phpspreadsheet", "intervention/image"}},
-			{Name: "intl", State: Pending, RequiredBy: []string{"composer.json"}},
-			on("fileinfo", "league/flysystem-local", "nesbot/carbon", "symfony/mime"),
-			on("mbstring", "laravel/framework", "a/a", "b/b", "c/c", "d/d", "e/e", "f/f"),
-			on("openssl", "laravel/framework", "g/g"),
-			on("sodium", "lcobucci/jwt"),
-			on("zip", "phpoffice/phpspreadsheet"),
-			{Name: "redis", State: Missing, RequiredBy: []string{"composer.json"}},
-		},
-	}
-}
-
-func TestSync_ShowsTheScreenOfTheBoxOfExtensionsThatOffersToChangePHP(t *testing.T) {
+func TestSync_ShowsTheScreensOfTheBoxOfExtensions(t *testing.T) {
 	t.Parallel()
 
-	user := sitAt(t, spanish(), theReportOfTheBox("8.5.13"), func(c commands, sess *session) error {
-		if err := c.printHeader(sess.report, ""); err != nil {
-			return err
-		}
-
-		_, _, err := c.choose(t.Context(), sess)
-
-		return err
-	})
+	m, dir := theMachineOfTheBoxes(t)
+	user := m.sit(t, spanish(), dir, "sync")
 
 	user.waitFor("esc salir")
 	consoletest.Screen(t, "sync", user.out.String())
 
-	user.press(keyEsc)
-	user.finish()
-}
-
-func TestSync_ShowsTheScreenOfTheBoxOfExtensionsWithOneUnmarked(t *testing.T) {
-	t.Parallel()
-
-	user := sitAt(t, spanish(), theReportOfTheBox("8.5.13"), func(c commands, sess *session) error {
-		if err := c.printHeader(sess.report, ""); err != nil {
-			return err
-		}
-
-		_, _, err := c.choose(t.Context(), sess)
-
-		return err
-	})
-
-	user.waitFor("enter activa 2")
 	user.press(keyDown, keySpace)
 	user.waitFor("enter activa 1")
 	consoletest.Screen(t, "sync-unmarked", user.out.String())
@@ -82,31 +28,32 @@ func TestSync_ShowsTheScreenOfTheBoxOfExtensionsWithOneUnmarked(t *testing.T) {
 func TestSync_ShowsTheScreenOfTheBoxOfExtensionsOfThePHPThatTheUserChose(t *testing.T) {
 	t.Parallel()
 
-	user := sitAt(t, spanish(), theReportOfTheBox("8.3.37"), func(c commands, sess *session) error {
-		if err := c.printHeader(sess.report, ""); err != nil {
-			return err
-		}
-
-		if err := c.out.Done(doneKeyOf(phpNotInstalled), sess.report.PHP.Version); err != nil {
-			return err
-		}
-
-		_, _, err := c.choose(t.Context(), sess)
-
-		return err
-	})
+	m, dir := theMachineOfTheBoxes(t)
+	user := m.sit(t, spanish(), dir, "sync")
 
 	user.waitFor("esc salir")
-	consoletest.Screen(t, "sync-php-chosen", user.out.String())
+	user.press("v")
+	user.waitFor("enter instala y usa PHP 8.3")
+	user.press(keyEnter)
+	user.waitFor("PHP 8.3.37 instalada y activa.")
+	user.waitFor("esc salir")
+
+	// The screen starts at the header of the new PHP, the last one.
+	shown := user.out.String()
+	header := strings.LastIndex(shown, "SYNC")
+	consoletest.Screen(t, "sync-php-chosen", shown[strings.LastIndex(shown[:header], "\n\n")+1:])
 
 	user.press(keyEsc)
-	user.finish()
+
+	if got := consoletest.Collapsed(consoletest.Shown(user.finish().stdout)); !strings.HasSuffix(strings.TrimSpace(got), "INFO No se activó ninguna extensión.") {
+		t.Errorf("leaving the box after a change of PHP ends with:\n%s\nwant it to say only that no extension was turned on", got)
+	}
 }
 
-// theMachineOfThePHPBox is the machine of the approved screens of the box of
-// PHP: 8.5 is active, 8.4 is installed, and downloads.php.net publishes 8.6
-// to 8.3, which PHP supports in full.
-func theMachineOfThePHPBox(t *testing.T) (machine, string) {
+// theMachineOfTheBoxes is the machine and the project of the approved screens of
+// the boxes: 8.5 is active, 8.4 is installed, and downloads.php.net publishes
+// 8.6 to 8.3, which PHP supports in full.
+func theMachineOfTheBoxes(t *testing.T) (machine, string) {
 	t.Helper()
 
 	dlls := []string{"gd", "intl", "fileinfo", "mbstring", "openssl", "sodium", "zip"}
@@ -119,9 +66,25 @@ func theMachineOfThePHPBox(t *testing.T) (machine, string) {
 	m, server := m.serve(t, publishedAll(t, dlls, "8.6.0", "8.5.13", "8.4.28", "8.3.37")...)
 	server.SetSupport(t, map[string]string{"8.6": "stable", "8.5": "stable", "8.4": "stable", "8.3": "stable"})
 
-	asked := append([]string{"redis", "ctype", "json", "tokenizer", "dom", "filter", "hash", "iconv", "session", "xml", "zlib"}, dlls...)
+	manifest := `{"name": "acme/tienda-api", "require": {"php": "^8.3", "ext-intl": "*", "ext-redis": "*",
+		"ext-ctype": "*", "ext-json": "*", "ext-tokenizer": "*", "ext-dom": "*", "ext-filter": "*", "ext-hash": "*",
+		"ext-iconv": "*", "ext-session": "*", "ext-xml": "*", "ext-zlib": "*",
+		"laravel/framework": "^12.0", "lcobucci/jwt": "^5.0", "league/flysystem-local": "^3.0", "phpoffice/phpspreadsheet": "^4.0"}}`
+	lock := `{"packages": [
+		{"name": "brick/math", "require": {"ext-mbstring": "*"}},
+		{"name": "doctrine/inflector", "require": {"ext-mbstring": "*"}},
+		{"name": "egulias/email-validator", "require": {"ext-mbstring": "*"}},
+		{"name": "intervention/image", "require": {"ext-gd": "*", "ext-mbstring": "*"}},
+		{"name": "laravel/framework", "require": {"ext-mbstring": "*", "ext-openssl": "*"}},
+		{"name": "lcobucci/jwt", "require": {"ext-sodium": "*"}},
+		{"name": "league/flysystem-local", "require": {"ext-fileinfo": "*"}},
+		{"name": "maennchen/zipstream-php", "require": {"ext-mbstring": "*"}},
+		{"name": "nesbot/carbon", "require": {"ext-fileinfo": "*"}},
+		{"name": "phpoffice/phpspreadsheet", "require": {"ext-gd": "*", "ext-zip": "*"}},
+		{"name": "symfony/mailer", "require": {"ext-openssl": "*"}},
+		{"name": "symfony/mime", "require": {"ext-fileinfo": "*", "ext-mbstring": "*"}}]}`
 
-	return m, projectIn(t, "app", composerWith("acme/tienda-api", "^8.3", asked...), "")
+	return m, projectIn(t, "app", manifest, lock)
 }
 
 // publishedAll returns the builds of the patches as downloads.php.net serves
@@ -140,7 +103,7 @@ func publishedAll(t *testing.T, dlls []string, patches ...string) []phpbuildtest
 func TestSync_ShowsTheScreenOfTheBoxOfPHPThatTheUserOpens(t *testing.T) {
 	t.Parallel()
 
-	m, dir := theMachineOfThePHPBox(t)
+	m, dir := theMachineOfTheBoxes(t)
 	user := m.sit(t, spanish(), dir, "sync")
 
 	user.waitFor("¿Qué extensiones activo?")

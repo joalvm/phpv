@@ -69,7 +69,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 	loaded := loadedExtensions(report)
 
 	if names, lines := notLoading(required, loaded, report.Problems); len(names) > 0 {
-		message := say("project_extensions_not_loading", minor, console.List(names), strings.Join(lines, "; "))
+		message := say("project_extensions_not_loading", minor, console.Names(names), strings.Join(lines, "; "))
 
 		return problem(id, message, say("project_extensions_not_loading_hint"), lines)
 	}
@@ -90,7 +90,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 	}
 
 	if len(off) > 0 {
-		return problem(id, say("project_extensions_off", minor, console.List(off)),
+		return problem(id, say("project_extensions_off", minor, console.Names(off)),
 			say("project_extensions_off_hint", strings.Join(off, " "), minor), off)
 	}
 
@@ -186,7 +186,7 @@ func loadedExtensions(report phpexec.Report) map[string]bool {
 // each with the way to fix it.
 func judgeExtensions(id, minor string, turnOn, needPECL []string) Result {
 	items := slices.Concat(turnOn, needPECL)
-	turnedOn, wanted := console.List(turnOn), console.List(needPECL)
+	turnedOn, wanted := console.Names(turnOn), console.Names(needPECL)
 
 	switch {
 	case len(items) == 0:

@@ -44,8 +44,9 @@ type PHP struct {
 	// its minor version when phpv cannot read the patch.
 	Version string `json:"version"`
 	// Meets says whether Version meets the project. It is nil, which prints
-	// as null, when the project says nothing about PHP, when phpv cannot
-	// read a constraint of the project, and when it cannot read the patch.
+	// as null, when phpv cannot read the patch, and when nothing refuses
+	// Version but the project says nothing about PHP, or phpv cannot read a
+	// constraint of its own.
 	Meets *bool `json:"meets"`
 	// RefusedBy are the packages whose constraint Version does not meet,
 	// never nil. A constraint of a package that phpv cannot read refuses
@@ -124,11 +125,11 @@ func judge(p composer.Project, r rules, minor string, patch *phpbuild.Version) P
 	php.Version = patch.String()
 	php.RefusedBy = r.refusing(*patch)
 
-	if len(p.PHP) == 0 || r.unreadable {
+	meets := r.admits(*patch) && len(php.RefusedBy) == 0
+	if meets && (len(p.PHP) == 0 || r.unreadable) {
 		return php
 	}
 
-	meets := r.admits(*patch) && len(php.RefusedBy) == 0
 	php.Meets = &meets
 
 	if !meets {

@@ -14,7 +14,7 @@
 
   WARNING  redis does not come in the PHP builds for Windows.
            Its DLL is downloaded from PECL and goes in the ext folder of PHP
-           8.4, 8.5.
+           8.4 and 8.5.
 
   ERROR  PHP 8.4 cannot load gd.
 

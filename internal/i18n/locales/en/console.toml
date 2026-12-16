@@ -122,6 +122,11 @@ yes_words = "y,yes"
 # asks the question again.
 no_words = "n,no"
 
+# The word before the last name of a list, as in gd, intl and redis. The second
+# one takes its place before a name that starts with the sound of i, which
+# Spanish writes with an e, as in gd e intl.
+and = "and"
+and_before_i = "and"
 # What ends a list of names when more of them do not fit, after a space.
 and_more = "and more"
 

@@ -86,6 +86,6 @@ func lacksText(names []string) console.Text {
 	case 1:
 		return console.Text{Key: "project.lacks_one", Args: []any{names[0]}}
 	default:
-		return console.Text{Key: "project.lacks_many", Args: []any{console.List(names)}}
+		return console.Text{Key: "project.lacks_many", Args: []any{console.Names(names)}}
 	}
 }

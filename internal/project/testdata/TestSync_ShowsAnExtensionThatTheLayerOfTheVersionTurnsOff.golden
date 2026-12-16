@@ -10,3 +10,14 @@
   ! curl        composer.json   on       off in 8.5
 
   INFO  Nothing changed.
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ........................ 1, and PHP already includes 0
+
+  WARNING  curl is off in the configuration of PHP 8.5.
+           Turn it on with phpv ext reset curl --php 8.5.
+
+  INFO  Nothing to turn on. The project only lacks curl.

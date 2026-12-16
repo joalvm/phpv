@@ -50,7 +50,7 @@ func (c commands) choose(ctx context.Context, sess *session) (chosen plan, proce
 
 		switch result.Answer {
 		case picker.Left:
-			return plan{}, false, c.out.Info("project.no_changes")
+			return plan{}, false, c.out.Info(leftKeyOf(sess))
 		case picker.Chosen:
 			return chosenPlan(sess.report, result), true, nil
 		case picker.Key:
@@ -66,6 +66,16 @@ func (c commands) choose(ctx context.Context, sess *session) (chosen plan, proce
 			left = &result
 		}
 	}
+}
+
+// leftKeyOf returns the key of the INFO of a run that ends with no extension
+// turned on: that nothing changed, unless the run changed the PHP before.
+func leftKeyOf(sess *session) string {
+	if sess.changed {
+		return "project.none_turned_on"
+	}
+
+	return "project.no_changes"
 }
 
 // asksExtensions reports whether the user chooses the extensions in a box:

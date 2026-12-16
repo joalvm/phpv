@@ -261,7 +261,7 @@ func TestRender_AnUnmarkedRowShowsItsOwnLastCell(t *testing.T) {
 	}
 }
 
-func TestRender_CutsTheLinesBelowTheBoxToTheWidth(t *testing.T) {
+func TestRender_CutsTheDetailToTheWidthAndWrapsTheKeys(t *testing.T) {
 	t.Parallel()
 
 	got := shown(resized(extensionsBox(t), choiceSeveral, 40, 24))
@@ -271,9 +271,9 @@ func TestRender_CutsTheLinesBelowTheBoxToTheWidth(t *testing.T) {
 		t.Errorf("the detail line in 40 columns is %q, want %q", got[7], wantDetail)
 	}
 
-	wantKeys := "  ↑↓ move  space mark  a all  enter tur…"
-	if got[9] != wantKeys {
-		t.Errorf("the keys line in 40 columns is %q, want %q", got[9], wantKeys)
+	wantKeys := []string{"  ↑↓ move  space mark  a all", "  enter turn on 2  v change PHP", "  esc leave"}
+	if diff := cmp.Diff(wantKeys, got[9:]); diff != "" {
+		t.Errorf("the lines of the keys in 40 columns (-want +got):\n%s", diff)
 	}
 }
 

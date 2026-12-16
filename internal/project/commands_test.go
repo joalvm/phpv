@@ -162,7 +162,8 @@ func TestSync_ShowsAnExtensionThatTheLayerOfTheVersionTurnsOff(t *testing.T) {
 		t.Fatalf("turn curl off in the layer of 8.5: %v", err)
 	}
 
-	consoletest.Golden(t, show(t, m, english(), composerWith("acme/shop-api", "^8.2", "curl"), "sync", "--dry-run"))
+	manifest := composerWith("acme/shop-api", "^8.2", "curl")
+	consoletest.Golden(t, show(t, m, english(), manifest, "sync", "--dry-run")+show(t, m, english(), manifest, "sync"))
 }
 
 func TestSync_WarnsWhyThePHPDoesNotMeetTheProject(t *testing.T) {
@@ -174,31 +175,28 @@ func TestSync_WarnsWhyThePHPDoesNotMeetTheProject(t *testing.T) {
 		name     string
 		manifest string
 		lock     string
-		want     []string
+		want     string
 	}{
 		{
 			name:     "a_php_newer_than_the_project_admits",
 			manifest: composerWith("acme/shop-api", ">=8.1 <8.5"),
-			want:     []string{"PHP 8.5 is newer than the project admits."},
+			want:     "PHP 8.5 is newer than the project admits.",
 		},
 		{
 			name:     "a_php_older_than_the_project_asks_for",
 			manifest: composerWith("acme/shop-api", "^8.6"),
-			want:     []string{"PHP 8.5 is older than the project asks for."},
+			want:     "PHP 8.5 is older than the project asks for.",
 		},
 		{
 			name:     "a_php_that_the_project_does_not_admit",
 			manifest: composerWith("acme/shop-api", "^7.4 || ^8.6"),
-			want:     []string{"The project does not admit PHP 8.5."},
+			want:     "The project does not admit PHP 8.5.",
 		},
 		{
 			name:     "a_php_that_only_a_package_refuses",
 			manifest: composerWith("acme/shop-api", "^8.3"),
 			lock:     oldPackage,
-			want: []string{
-				"acme/old asks for PHP <8.5, and PHP 8.5 does not meet it.",
-				"acme/older asks for PHP <8.4, and PHP 8.5 does not meet it.",
-			},
+			want:     "acme/old asks for PHP <8.5, and PHP 8.5 does not meet it. 1 more package does not admit it either.",
 		},
 	}
 
@@ -209,11 +207,9 @@ func TestSync_WarnsWhyThePHPDoesNotMeetTheProject(t *testing.T) {
 			m := newMachine(t, "8.5", laravelBuilds())
 			dir := projectIn(t, "shop", tc.manifest, tc.lock)
 
-			got := m.run(t, english(), dir, "sync").shown()
-			for _, want := range tc.want {
-				if !strings.Contains(got, consoletest.Warning(want)) {
-					t.Errorf("phpv sync printed %q, want it to hold the warning %q", got, want)
-				}
+			got := consoletest.Collapsed(m.run(t, english(), dir, "sync").shown())
+			if want := "WARNING " + tc.want; !strings.Contains(got, want) {
+				t.Errorf("phpv sync printed %q, want it to hold the warning %q", got, want)
 			}
 
 			if strings.Contains(got, "CUMPLE") || !strings.Contains(got, "DOES NOT MEET") {

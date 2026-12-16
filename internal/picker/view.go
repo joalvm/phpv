@@ -26,9 +26,9 @@ const (
 	// edges, and the cursor and the mark, "› ● ".
 	beside = edges + 4
 
-	// linesBelow is how many lines follow the frame: the detail of the row
-	// of the cursor, an empty one, and the keys.
-	linesBelow = 3
+	// linesBelow is how many lines follow the frame before the ones of the
+	// keys: the detail of the row of the cursor, and an empty one.
+	linesBelow = 2
 )
 
 // View implements tea.Model.
@@ -65,8 +65,13 @@ func (m *model) running() []string {
 		lines = append(lines, m.rowLine(ink, grid, i))
 	}
 
-	return append(lines, m.bottomLine(ink),
-		ink.faint(m.indented(m.opts.Rows[m.cursor].Detail)), "", m.keysLine(ink))
+	lines = append(lines, m.bottomLine(ink), ink.faint(m.indented(m.opts.Rows[m.cursor].Detail)), "")
+
+	for _, hints := range m.keysLines() {
+		lines = append(lines, m.keysLine(ink, hints))
+	}
+
+	return lines
 }
 
 // answered returns the lines of a box that ended with a choice: the question
@@ -86,7 +91,7 @@ func (m *model) answered() []string {
 
 // around returns how many lines the box takes besides its rows.
 func (m *model) around() int {
-	lines := 2 + linesBelow
+	lines := 2 + linesBelow + len(m.keysLines())
 	if len(m.opts.Header) > 0 {
 		lines++
 	}
@@ -219,18 +224,9 @@ func (m *model) indented(text string) string {
 	return "  " + fit(text, m.frameWidth()-2)
 }
 
-// keysLine returns the line that names the keys that work in this box: each
-// hint is a key, in strong tone, and what it does, faint. The hints of a box
-// that chooses one row are three columns apart, and those of one that chooses
-// several, two.
-func (m *model) keysLine(ink painter) string {
-	state := m.state()
+// hints returns the hints of the keys that work in this box.
+func (m *model) hints() []string {
 	words := m.opts.Translator
-	apart := "  "
-
-	if m.choice == choiceOne {
-		apart = "   "
-	}
 
 	hints := []string{words.Text("picker.hint_move")}
 	if m.choice == choiceSeveral {
@@ -238,40 +234,64 @@ func (m *model) keysLine(ink painter) string {
 	}
 
 	if m.opts.Enter != nil {
-		hints = append(hints, m.opts.Enter(state))
+		hints = append(hints, m.opts.Enter(m.state()))
 	}
 
 	if m.opts.ExtraKey != "" {
 		hints = append(hints, m.opts.ExtraHint)
 	}
 
-	hints = append(hints, cmp.Or(m.opts.Leave, words.Text("picker.hint_leave")))
+	return append(hints, cmp.Or(m.opts.Leave, words.Text("picker.hint_leave")))
+}
 
-	line := "  "
-	room := m.frameWidth() - console.Width(line)
-
-	for i, hint := range hints {
-		gap := apart
-		if i == 0 {
-			gap = ""
-		}
-
-		// The text is cut before it is painted, so no color is left open.
-		shown := fit(gap+hint, room)
-		piece := strings.TrimLeft(shown, " ")
-		name, what, _ := strings.Cut(piece, " ")
-
-		line += strings.TrimSuffix(shown, piece) + ink.tone(console.ToneStrong, name)
-		if what != "" {
-			line += " " + ink.faint(what)
-		}
-
-		if room -= console.Width(shown); shown != gap+hint {
-			break
-		}
+// apart returns the space between two hints: three columns in a box that
+// chooses one row, and two in one that chooses several, which has more.
+func (m *model) apart() string {
+	if m.choice == choiceOne {
+		return "   "
 	}
 
-	return line
+	return "  "
+}
+
+// keysLines returns the hints of the box, as many in each line as fit in it
+// whole. A hint that is wider than the line has one of its own.
+func (m *model) keysLines() [][]string {
+	var lines [][]string
+
+	used := 0
+
+	for _, hint := range m.hints() {
+		width := console.Width(hint)
+
+		if used += len(m.apart()) + width; len(lines) == 0 || used > m.frameWidth()-2 {
+			lines, used = append(lines, nil), width
+		}
+
+		lines[len(lines)-1] = append(lines[len(lines)-1], hint)
+	}
+
+	return lines
+}
+
+// keysLine returns a line of hints: each one is a key, in strong tone, and
+// what it does, faint.
+func (m *model) keysLine(ink painter, hints []string) string {
+	painted := make([]string, 0, len(hints))
+
+	for _, hint := range hints {
+		// The hint is cut before it is painted, so no color is left open.
+		name, what, _ := strings.Cut(fit(hint, m.frameWidth()-2), " ")
+
+		piece := ink.tone(console.ToneStrong, name)
+		if what != "" {
+			piece += " " + ink.faint(what)
+		}
+
+		painted = append(painted, piece)
+	}
+
+	return "  " + strings.Join(painted, m.apart())
 }
 
 // painter paints the parts of a box when color is on, and leaves the text as

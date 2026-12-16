@@ -1,10 +1,6 @@
 package project
 
-import (
-	"strings"
-
-	"github.com/joalvm/phpv/internal/console"
-)
+import "github.com/joalvm/phpv/internal/console"
 
 // detailColumns is how many columns the line below the box has: the box is
 // 79 columns wide, and the line starts two columns in.
@@ -48,39 +44,8 @@ func (c commands) askersList(by []string, shown int) string {
 	}
 
 	if shown < len(by) {
-		return strings.Join(names, ", ") + " " + c.texts.Text("console.and_more")
+		return console.List(names).String() + " " + c.texts.Text("console.and_more")
 	}
 
-	if len(names) == 1 {
-		return names[0]
-	}
-
-	last := names[len(names)-1]
-	and := c.texts.Text("project.list_and")
-
-	if soundsLikeI(last) {
-		and = c.texts.Text("project.list_and_before_i")
-	}
-
-	return strings.Join(names[:len(names)-1], ", ") + " " + and + " " + last
-}
-
-// soundsLikeI reports whether name starts with the sound of i, before which
-// Spanish writes e in place of y: an i, or an h and an i that is not the
-// start of a diphthong, as in hierro.
-func soundsLikeI(name string) bool {
-	letters := []rune(strings.ToLower(name))
-	if len(letters) == 0 {
-		return false
-	}
-
-	if letters[0] == 'i' {
-		return true
-	}
-
-	if letters[0] != 'h' || len(letters) < 2 || letters[1] != 'i' {
-		return false
-	}
-
-	return len(letters) == 2 || !strings.ContainsRune("aeiouáéíóú", letters[2])
+	return console.Names(names).In(c.texts)
 }

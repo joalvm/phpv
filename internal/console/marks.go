@@ -69,26 +69,6 @@ func verbOf(f fmt.State, verb rune) string {
 	return spec.String()
 }
 
-// List is a text argument of names, like extensions or paths, that the text
-// shows after its commas. A line may break after a comma, and never inside a
-// name.
-type List []string
-
-// String returns the names separated by commas, for a text that no line
-// wraps, like the one of a JSON document.
-func (l List) String() string { return strings.Join(l, ", ") }
-
-// joined returns the names separated by commas, each one protected as an
-// argument is.
-func (l List) joined() string {
-	names := make([]string, len(l))
-	for i, name := range l {
-		names[i] = protect(name)
-	}
-
-	return strings.Join(names, ", ")
-}
-
 // Toned is a text that an argument brings in, with a tone of its own inside
 // a text of another tone. It reaches the text protected, as any argument
 // does, so a line breaks around it and never inside it.
@@ -149,8 +129,9 @@ func restore(r rune) rune {
 
 // render returns the text of key, formatted with args. An argument that is a
 // Text is a text of phpv: it is rendered first, with its marks. A List is
-// names that the user or the machine gave, joined so that a line breaks
-// between them, and a Toned is a text with a tone of its own. Any other is
+// names that the user or the machine gave, with commas between them, and a Names
+// is the same, with the word for "and" before the last one: a line breaks
+// between two of them. A Toned is a text with a tone of its own. Any other is
 // what the user or the machine gave, and reaches the text protected.
 func (c *Console) render(key string, args []any) string {
 	wrapped := make([]any, len(args))
@@ -160,7 +141,9 @@ func (c *Console) render(key string, args []any) string {
 		case Text:
 			wrapped[i] = c.render(value.Key, value.Args)
 		case List:
-			wrapped[i] = value.joined()
+			wrapped[i] = List(protectedAll(value)).String()
+		case Names:
+			wrapped[i] = Names(protectedAll(value)).In(c.opts.Translator)
 		case Toned:
 			wrapped[i] = value.toned()
 		default:

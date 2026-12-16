@@ -14,7 +14,7 @@
 
   [1;38;5;16;43m WARNING [0m  redis does not come in the PHP builds for Windows.
              [90mIts DLL is downloaded from PECL and goes in the ext folder of PHP[0m
-             [90m8.4, 8.5.[0m
+             [90m8.4 and 8.5.[0m
 
   [1;97;41m ERROR [0m  PHP 8.4 cannot load gd.
 
