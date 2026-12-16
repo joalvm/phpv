@@ -1,0 +1,6 @@
+
+  INFO  Changing every version.
+
+  error_reporting ...................................... E_ALL & ~E_NOTICE DONE
+  php.ini of 8.4 .................................................. 100 ms DONE
+  php.ini of 8.5 .................................................. 100 ms DONE

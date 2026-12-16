@@ -8,108 +8,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
-	"github.com/joalvm/phpv/internal/home"
-	"github.com/joalvm/phpv/internal/i18n"
 )
-
-func TestIniCommands_PrintEachResultInTheUsersLanguage(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		lang i18n.Lang
-		args []string
-		want commandRun
-	}{
-		{
-			name: "set_in_the_global_layer", lang: "en", args: []string{"ini", "set", "memory_limit", "512M"},
-			want: ran("memory_limit: set to \"512M\" in the global layer\nphp.ini regenerated: 8.4, 8.5\n", ""),
-		},
-		{
-			name: "set_in_the_layer_of_a_version", lang: "en", args: []string{"ini", "set", "memory_limit", "1G", "--php", "8.5"},
-			want: ran("memory_limit: set to \"1G\" in the layer of PHP 8.5\nphp.ini regenerated: 8.5\n", ""),
-		},
-		{
-			name: "set_in_spanish", lang: "es", args: []string{"ini", "set", "memory_limit", "512M"},
-			want: ran("memory_limit: valor \"512M\" en la capa global\nphp.ini regenerado: 8.4, 8.5\n", ""),
-		},
-		{
-			name: "set_a_directive_no_php_knows", lang: "en", args: []string{"ini", "set", "nosuch.directive", "1"},
-			want: ran("nosuch.directive: set to \"1\" in the global layer\nphp.ini regenerated: 8.4, 8.5\n",
-				"No PHP that this change reaches knows nosuch.directive: phpv writes it all the same, "+
-					"as an extension that is not on yet may add it.\n"),
-		},
-		{
-			name: "set_a_directive_no_php_knows_in_spanish", lang: "es", args: []string{"ini", "set", "nosuch.directive", "1"},
-			want: ran("nosuch.directive: valor \"1\" en la capa global\nphp.ini regenerado: 8.4, 8.5\n",
-				"Ningún PHP al que llega este cambio conoce nosuch.directive: phpv la escribe de todos modos, "+
-					"porque una extensión que aún no está activa puede añadirla.\n"),
-		},
-		{
-			name: "unset_a_directive_the_layer_lacks_with_no_php_ini", lang: "en", args: []string{"ini", "unset", "memory_limit"},
-			want: ran("memory_limit: unchanged in the global layer\nphp.ini regenerated: 8.4, 8.5\n", ""),
-		},
-		{
-			name: "get_from_the_base", lang: "en", args: []string{"ini", "get", "memory_limit", "--php", "8.5"},
-			want: ran("memory_limit = 128M (set by the base php.ini of the build)\n", ""),
-		},
-		{
-			name: "get_an_empty_value", lang: "en", args: []string{"ini", "get", "error_log", "--php", "8.5"},
-			want: ran("error_log = \"\" (set by the base php.ini of the build)\n", ""),
-		},
-		{
-			name: "get_in_spanish", lang: "es", args: []string{"ini", "get", "memory_limit", "--php", "8.5"},
-			want: ran("memory_limit = 128M (fijada por la base php.ini de la compilación)\n", ""),
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			_, s := newTestService(t)
-
-			if diff := cmp.Diff(tc.want, runCommand(t, tc.lang, s, tc.args...), cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv %v (-want +got):\n%s", tc.args, diff)
-			}
-		})
-	}
-}
-
-func TestIniCommands_GetNamesTheLayerThatSetsTheValue(t *testing.T) {
-	t.Parallel()
-
-	_, s := newTestService(t)
-
-	for _, args := range [][]string{
-		{"ini", "set", "memory_limit", "512M"},
-		{"ini", "set", "post_max_size", "30M", "--php", "8.5"},
-		{"ini", "set", "nosuch.directive", "1"},
-	} {
-		if got := runCommand(t, "en", s, args...); got.code != 0 {
-			t.Fatalf("phpv %v = %+v, want exit 0", args, got)
-		}
-	}
-
-	tests := []struct {
-		args []string
-		want commandRun
-	}{
-		{[]string{"ini", "get", "memory_limit", "--php", "8.5"}, ran("memory_limit = 512M (set by the global layer)\n", "")},
-		{[]string{"ini", "get", "post_max_size", "--php", "8.5"}, ran("post_max_size = 30M (set by the layer of PHP 8.5)\n", "")},
-		{
-			[]string{"ini", "get", "nosuch.directive", "--php", "8.4"},
-			ran("nosuch.directive = 1 (set by the global layer)\n",
-				"PHP 8.4 does not know nosuch.directive, which a layer sets: PHP does not use it until an extension that adds it is on.\n"),
-		},
-	}
-
-	for _, tc := range tests {
-		if diff := cmp.Diff(tc.want, runCommand(t, "en", s, tc.args...), cmp.AllowUnexported(commandRun{})); diff != "" {
-			t.Errorf("phpv %v (-want +got):\n%s", tc.args, diff)
-		}
-	}
-}
 
 func TestIniCommands_PathPrintsEachPathWithItsName(t *testing.T) {
 	t.Parallel()
@@ -330,7 +229,8 @@ func TestIniCommands_AHandEditedPHPIniStopsThemUnlessForced(t *testing.T) {
 	}
 
 	forced := runCommand(t, "en", s, "ini", "set", "memory_limit", "512M", "--force")
-	if forced.code != 0 || !strings.Contains(forced.stdout, "php.ini regenerated: 8.4, 8.5") {
+	if text := consoletest.Collapsed(forced.stdout); forced.code != 0 || !strings.Contains(text, "php.ini of 8.4 0 ms DONE") ||
+		!strings.Contains(text, "php.ini of 8.5 0 ms DONE") {
 		t.Errorf("phpv ini set memory_limit 512M --force = %+v, want exit 0 and both versions regenerated", forced)
 	}
 }
@@ -367,17 +267,5 @@ func TestIniCommands_HelpListsTheCommandsAndTheirFlags(t *testing.T) {
 		if !strings.Contains(command.stdout, want) {
 			t.Errorf("phpv ini set --help = %q, want it to hold %q", command.stdout, want)
 		}
-	}
-}
-
-func TestIniCommands_WithNoVersionInstalledTheFirstGlobalLayerAppears(t *testing.T) {
-	t.Parallel()
-
-	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
-	s := New(h)
-
-	got := runCommand(t, "en", s, "ini", "set", "memory_limit", "512M")
-	if want := ran("memory_limit: set to \"512M\" in the global layer\n", ""); got != want {
-		t.Errorf("phpv ini set memory_limit 512M with no version installed = %+v, want %+v", got, want)
 	}
 }

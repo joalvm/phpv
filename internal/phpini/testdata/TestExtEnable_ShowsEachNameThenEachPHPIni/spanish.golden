@@ -1,0 +1,11 @@
+
+  INFO  Cambiando todas las versiones.
+
+  xdebug ............................................................. ACTIVADA
+  opcache ............................................................ ACTIVADA
+  gd ................................................................ YA ESTABA
+  php.ini de 8.4 ................................................. 100 ms LISTO
+  php.ini de 8.5 ................................................. 100 ms LISTO
+
+  AVISO  PHP 8.5 omite opcache, que la capa global activa: su compilación no
+         trae php_opcache.dll.

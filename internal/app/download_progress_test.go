@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
@@ -202,7 +203,7 @@ func TestInstall_ASourceThatFailsHalfWayStartsEachAttemptAtZeroAndLeavesTheWarni
 		t.Errorf("phpv install 8.5 with a cut first source = exit %d and %q, want exit 0 and %q at its start, with no carriage return left", code, lines, prefix)
 	}
 
-	read := collapsed(lines)
+	read := consoletest.Collapsed(lines)
 	for _, line := range []string{
 		"WARNING Could not download from " + official + ". Trying " + archive + ".",
 		"WARNING Could not download from " + archive + ". Trying " + copied + ".",
@@ -268,7 +269,7 @@ func TestComposerInstall_ShowsTheProgressOfItsDownload(t *testing.T) {
 	screen, code := m.onTerminal().together("composer", "install")
 
 	want := "<progress> Download composer.phar 0.0 MB in 100 ms DONE DONE Composer 2.11.4 installed."
-	if got := collapsed(withoutProgress(screen)); code != 0 || got != want || len(showings(t, screen)) != 1 {
+	if got := consoletest.Collapsed(withoutProgress(screen)); code != 0 || got != want || len(showings(t, screen)) != 1 {
 		t.Errorf("phpv composer install on a terminal = exit %d and %q, want exit 0 and %q, with one line of progress", code, got, want)
 	}
 }
@@ -281,7 +282,7 @@ func TestSelfUpdate_ShowsTheProgressOfItsDownload(t *testing.T) {
 	screen, code := m.onTerminal().together("self-update")
 
 	want := "<progress> Download phpv v0.1.1 0.0 MB in 100 ms DONE DONE phpv updated from v0.1.0 to v0.1.1."
-	if got := collapsed(withoutProgress(screen)); code != 0 || got != want || len(showings(t, screen)) != 1 {
+	if got := consoletest.Collapsed(withoutProgress(screen)); code != 0 || got != want || len(showings(t, screen)) != 1 {
 		t.Errorf("phpv self-update on a terminal = exit %d and %q, want exit 0 and %q, with one line of progress", code, got, want)
 	}
 }

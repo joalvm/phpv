@@ -32,6 +32,17 @@ type Layer struct {
 	Settings map[string]string
 }
 
+// setting returns the value that the layer gives directive, or nil when it
+// says nothing of it.
+func (l Layer) setting(directive string) *string {
+	value, present := l.Settings[directive]
+	if !present {
+		return nil
+	}
+
+	return &value
+}
+
 // The tables of a layer file.
 const (
 	extensionsTable = "extensions"

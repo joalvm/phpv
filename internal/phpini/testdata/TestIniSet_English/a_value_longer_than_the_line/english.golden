@@ -1,0 +1,6 @@
+
+  INFO  Changing every version.
+
+  error_log .. a.log → C:/Users/someone/AppData/Local/Temp/a-folder-with-a-long-name/and-another-one/php_errors.log DONE
+  php.ini of 8.4 .................................................. 100 ms DONE
+  php.ini of 8.5 .................................................. 100 ms DONE

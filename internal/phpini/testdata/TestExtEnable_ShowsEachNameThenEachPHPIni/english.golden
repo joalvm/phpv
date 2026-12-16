@@ -1,0 +1,11 @@
+
+  INFO  Changing every version.
+
+  xdebug ............................................................ TURNED ON
+  opcache ........................................................... TURNED ON
+  gd ............................................................... ALREADY SO
+  php.ini of 8.4 .................................................. 100 ms DONE
+  php.ini of 8.5 .................................................. 100 ms DONE
+
+  WARNING  PHP 8.5 skips opcache, which the global layer turns on: its build
+           has no php_opcache.dll.

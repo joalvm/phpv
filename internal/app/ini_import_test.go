@@ -61,17 +61,13 @@ func TestIniImport_PrintsItsTextsInSpanish(t *testing.T) {
 	m, _ := handEditedMachine(t)
 
 	backup := filepath.Join(m.version("8.4"), "php.ini.phpv-bak")
-	want := "movido a la capa de PHP 8.4: gd = true\n" +
-		"movido a la capa de PHP 8.4: zip = false\n" +
-		"movido a la capa de PHP 8.4: memory_limit = \"512M\"\n" +
-		"fuera de la capa de PHP 8.4: C:\\php\\ext\\php_y.dll, una extensión dada por su ruta, y una capa nombra las extensiones\n" +
-		"el php.ini anterior de PHP 8.4 se guardó como " + backup + "\n"
-
 	args := []string{"ini", "import"}
-	assertOutput(t, args, m.in("es").run(args...), printed(want))
+	assertShows(t, args, m.in("es").run(args...), 0,
+		"INFO Cambiando solo PHP 8.4.", "gd ACTIVADA", "zip DESACTIVADA", "memory_limit 512M LISTO",
+		"AVISO Fuera de la capa de PHP 8.4: C:\\php\\ext\\php_y.dll, una extensión dada por su ruta, y una capa nombra las extensiones.",
+		"El php.ini anterior se guardó como "+backup)
 
-	none := []string{"ini", "import"}
-	assertOutput(t, none, m.in("es").run(none...), printed("Ningún php.ini tiene ediciones a mano, así que no hay nada que importar\n"))
+	assertShows(t, args, m.in("es").run(args...), 0, "LISTO Ningún php.ini tiene ediciones a mano, así que no hay nada que importar.")
 }
 
 func TestIniImport_ANamedVersionThatNobodyEditedWritesNothing(t *testing.T) {
@@ -81,7 +77,7 @@ func TestIniImport_ANamedVersionThatNobodyEditedWritesNothing(t *testing.T) {
 	before := m.iniOf(t, "8.5")
 
 	args := []string{"ini", "import", "--php", "8.5"}
-	assertOutput(t, args, m.run(args...), printed("the php.ini of PHP 8.5 has no hand edits, so nothing was imported from it\n"))
+	assertShows(t, args, m.run(args...), 0, "INFO The php.ini of PHP 8.5 has no hand edits, so nothing was imported from it.")
 
 	if after := m.iniOf(t, "8.5"); after != before {
 		t.Errorf("the php.ini of 8.5 after phpv ini import --php 8.5 = %q, want it as it was: %q", after, before)
@@ -209,22 +205,26 @@ func TestIniImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name string
-		lang string
-		want string
+		name  string
+		lang  string
+		lines []string
 	}{
 		{
 			name: "english",
-			want: "moved into the layer of PHP 8.5: display_errors = \"Off\"\n" +
-				"left out of the layer of PHP 8.5: nothing, an extension whose DLL this version does not have\n" +
-				"left out of the layer of PHP 8.5: opcache, an extension whose DLL this version does not have\n",
+			lines: []string{
+				"display_errors Off DONE",
+				"WARNING Left out of the layer of PHP 8.5: nothing, an extension whose DLL this version does not have.",
+				"WARNING Left out of the layer of PHP 8.5: opcache, an extension whose DLL this version does not have.",
+			},
 		},
 		{
 			name: "spanish",
 			lang: "es",
-			want: "movido a la capa de PHP 8.5: display_errors = \"Off\"\n" +
-				"fuera de la capa de PHP 8.5: nothing, una extensión cuya DLL esta versión no tiene\n" +
-				"fuera de la capa de PHP 8.5: opcache, una extensión cuya DLL esta versión no tiene\n",
+			lines: []string{
+				"display_errors Off LISTO",
+				"AVISO Fuera de la capa de PHP 8.5: nothing, una extensión cuya DLL esta versión no tiene.",
+				"AVISO Fuera de la capa de PHP 8.5: opcache, una extensión cuya DLL esta versión no tiene.",
+			},
 		},
 	}
 
@@ -238,13 +238,10 @@ func TestIniImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 				m = m.in(tc.lang)
 			}
 
-			got := m.run("ini", "import")
+			args := []string{"ini", "import"}
 			backup := filepath.Join(m.version("8.5"), "php.ini.phpv-bak")
 
-			if got.code != 0 || got.stderr != "" || !strings.HasPrefix(got.stdout, tc.want) || !strings.Contains(got.stdout, backup) {
-				t.Errorf("phpv ini import = exit %d, stdout %q, stderr %q, want exit 0 and the lines %q, then the backup %s",
-					got.code, got.stdout, got.stderr, tc.want, backup)
-			}
+			assertShowsWithStderr(t, args, m.run(args...), run{}, append(tc.lines, backup)...)
 
 			if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "opcache") || strings.Contains(ini, "nothing") || !strings.Contains(ini, "\ndisplay_errors = Off\n") {
 				t.Errorf("the php.ini of 8.5 after phpv ini import = %q, want display_errors and no extension that has no DLL", ini)

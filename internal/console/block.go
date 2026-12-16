@@ -113,7 +113,9 @@ type Badge string
 
 // The topics of the commands.
 const (
-	BadgePHP Badge = "console.badge_php"
+	BadgePHP        Badge = "console.badge_php"
+	BadgeExtensions Badge = "console.badge_extensions"
+	BadgeSettings   Badge = "console.badge_settings"
 )
 
 // emit writes the lines of one block on s, after an empty line unless the

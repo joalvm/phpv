@@ -98,6 +98,42 @@ func Piece(text string) string {
 	return strings.ReplaceAll(text, " ", piece)
 }
 
+// Collapsed returns text as one line: each run of white space is one space,
+// and the dots that a leader line puts between its label and its datum are
+// left out. A test that checks one line of a command reads it so, whatever
+// the width at which the console broke it.
+func Collapsed(text string) string {
+	var words []string
+
+	for _, word := range strings.Fields(text) {
+		if strings.Trim(word, ".") != "" {
+			words = append(words, word)
+		}
+	}
+
+	return strings.Join(words, " ")
+}
+
+// Unpainted returns text without the sequences of color that the console
+// draws: what a terminal that shows no color would show. It differs from text
+// only when text holds color.
+func Unpainted(text string) string {
+	var out strings.Builder
+
+	for rest := text; rest != ""; {
+		before, after, found := strings.Cut(rest, "\x1b[")
+		out.WriteString(before)
+
+		if !found {
+			break
+		}
+
+		_, rest, _ = strings.Cut(after, "m")
+	}
+
+	return out.String()
+}
+
 // wrapped returns the text in lines that start with lead, the first, or
 // with as many spaces as lead has, the rest. Each line ends with a line break.
 func wrapped(lead, text string) string {

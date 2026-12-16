@@ -236,60 +236,6 @@ func TestCommandIniEdit_WithoutAWaitingEditorAndNobodyToAskIsNoEditor(t *testing
 	}
 }
 
-func TestCommandIniEdit_PrintsAnUnchangedCopyAsTheResult(t *testing.T) {
-	t.Parallel()
-
-	h, s := newTestService(t)
-	withGeneratedLayers(t, h, s, handLayer)
-
-	fake := platformtest.NewFakeEditor(t, platformtest.Keep)
-
-	for lang, want := range map[i18n.Lang]string{
-		"en": "The copy did not change, so nothing was written\n",
-		"es": "La copia no cambió, así que no se escribió nada\n",
-	} {
-		got := runCommand(t, lang, s.WithEditor(waitingEditor(fake)), "ini", "edit")
-		if got.code != 0 || got.stdout != want || got.stderr != "" {
-			t.Errorf("phpv ini edit (unchanged) in %s = %+v, want exit 0 and %q on stdout", lang, got, want)
-		}
-	}
-}
-
-func TestCommandIniEdit_PrintsTheVersionsAnUnchangedCopyRegenerated(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		lang   i18n.Lang
-		stdout string
-	}{
-		{
-			name: "english", lang: "en",
-			stdout: "The copy did not change, so the layer was not written\nphp.ini regenerated: 8.4\n",
-		},
-		{
-			name: "spanish", lang: "es",
-			stdout: "La copia no cambió, así que la capa no se escribió\nphp.ini regenerado: 8.4\n",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			h, s := afterAFailedRename(t, "8.4")
-			withoutPHP(t, h, "8.5")
-
-			fake := platformtest.NewFakeEditor(t, platformtest.Keep)
-
-			got := runCommand(t, tc.lang, s.WithEditor(waitingEditor(fake)), "ini", "edit")
-			if diff := cmp.Diff(ran(tc.stdout, ""), got, cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv ini edit (unchanged) in %s (-want +got):\n%s", tc.lang, diff)
-			}
-		})
-	}
-}
-
 func TestCommandIniEdit_PutsTheVersionsAnUnchangedCopyRegeneratedInItsDocument(t *testing.T) {
 	t.Parallel()
 

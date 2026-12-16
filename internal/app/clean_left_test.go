@@ -65,15 +65,13 @@ func TestExt_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 	copying := plantCopy(t, m)
 
 	quiet := []string{"ext", "enable", "gd"}
-	assertOutput(t, quiet, m.run(quiet...), printed("gd: on in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))
+	assertShows(t, quiet, m.run(quiet...), 0, "gd TURNED ON", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 	assertStays(t, copying)
 
 	loud := []string{"ext", "disable", "gd", "--verbose"}
 	got := m.run(loud...)
 
-	if got.code != 0 || got.stdout != "gd: off in the global layer\nphp.ini regenerated: 8.4, 8.5\n" {
-		t.Errorf("phpv %v = exit %d, stdout %q, want exit 0 and the same output as without the copy", loud, got.code, got.stdout)
-	}
+	assertShows(t, loud, got, 0, "gd TURNED OFF", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 
 	assertDetailNaming(t, loud, got.stderr, copying)
 	assertStays(t, copying)

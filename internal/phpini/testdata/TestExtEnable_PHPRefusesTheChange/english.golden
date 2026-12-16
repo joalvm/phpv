@@ -1,0 +1,8 @@
+--- stderr ---
+
+  ERROR  PHP 8.4 does not start with its new php.ini:
+         Warning: PHP Startup: broken on purpose in Unknown on line 0.
+
+  → Fix what PHP names in the global layer or in the layer of PHP 8.4, then run
+    the command again
+--- exit code 1 ---

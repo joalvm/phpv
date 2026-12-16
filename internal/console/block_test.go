@@ -260,3 +260,57 @@ func blockTextsInSpanish() fakeTranslator {
 
 	return texts
 }
+
+func TestBlocks_ARunOfSpacesKeepsItsWidthUnlessTheLineBreaksThere(t *testing.T) {
+	t.Parallel()
+
+	long := strings.Repeat("x", 72)
+
+	tests := []struct {
+		name string
+		text string
+		want string
+	}{
+		{name: "fits", text: "Change: one   On a screen: two", want: "\n  Change: one   On a screen: two\n"},
+		{name: "breaks_there", text: long + "   tail", want: "\n  " + long + "\n  tail\n"},
+		{name: "starts_with_spaces", text: "  one", want: "\n  one\n"},
+		{name: "ends_with_spaces", text: "one   ", want: "\n  one\n"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			texts := english()
+			texts["fake.spaced"] = tc.text
+
+			c, stdout, _ := blocksConsole(Options{Translator: texts})
+			if err := c.Detail("fake.spaced"); err != nil {
+				t.Fatalf("print the detail: %v", err)
+			}
+
+			if stdout.String() != tc.want {
+				t.Errorf("detail of %q = %q, want %q", tc.text, stdout.String(), tc.want)
+			}
+		})
+	}
+}
+
+func TestBlocks_AListBreaksAfterItsCommasAndNeverInsideAName(t *testing.T) {
+	t.Parallel()
+
+	texts := english()
+	texts["fake.list"] = "Off: %s"
+
+	c, stdout, _ := blocksConsole(Options{Translator: texts})
+
+	names := List{"alpha", "bravo charlie", "delta", "echo", strings.Repeat("f", 40), "golf"}
+	if err := c.Detail("fake.list", names); err != nil {
+		t.Fatalf("print the detail: %v", err)
+	}
+
+	want := "\n  Off: alpha, bravo charlie, delta, echo,\n  " + strings.Repeat("f", 40) + ", golf\n"
+	if stdout.String() != want {
+		t.Errorf("detail of a list = %q, want %q", stdout.String(), want)
+	}
+}

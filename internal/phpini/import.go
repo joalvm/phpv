@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"time"
 
 	"github.com/joalvm/phpv/internal/home"
 )
@@ -48,6 +49,9 @@ type ImportedVersion struct {
 	// was replaced, and for one with none that was regenerated because it
 	// differed from the layers or was missing.
 	Written bool `json:"written"`
+	// Took is how long PHP took to start cleanly with the new php.ini, when
+	// it was written. The document does not hold it.
+	Took time.Duration `json:"-"`
 }
 
 // importTarget is a version that Import takes, with its php.ini.
@@ -178,7 +182,7 @@ func (s *Service) regenerateUnedited(ctx context.Context, items []importItem, re
 			return ImportResult{}, err
 		}
 
-		result.Versions[i].Written = writtenIn(applied, minor)
+		result.Versions[i].Written, result.Versions[i].Took = writtenIn(applied, minor)
 
 		if err != nil {
 			return result, err
@@ -283,7 +287,15 @@ func (s *Service) diffTarget(target importTarget, global Layer, layerPath string
 		return iniDiff{}, err
 	}
 
-	return diffIni(readIni(target.text), readIni(render(base, merged)), dlls), nil
+	diff := diffIni(readIni(target.text), readIni(render(base, merged)), dlls)
+
+	for i, entry := range diff.imported {
+		if entry.Kind == KindSetting {
+			diff.imported[i].Old = version.setting(entry.Name)
+		}
+	}
+
+	return diff, nil
 }
 
 // importEditsOf returns the edits that put imported into a layer.
@@ -382,7 +394,7 @@ func importResult(items []importItem, applied ApplyResult) ImportResult {
 
 		if item.writes {
 			version.Backup = new(item.backup)
-			version.Written = writtenIn(applied, version.Version)
+			version.Written, version.Took = writtenIn(applied, version.Version)
 		}
 
 		result.Versions = append(result.Versions, version)
@@ -391,13 +403,14 @@ func importResult(items []importItem, applied ApplyResult) ImportResult {
 	return result
 }
 
-// writtenIn reports whether applied says the php.ini of minor was written.
-func writtenIn(applied ApplyResult, minor string) bool {
+// writtenIn reports whether applied says the php.ini of minor was written,
+// and how long PHP took to start cleanly with it.
+func writtenIn(applied ApplyResult, minor string) (bool, time.Duration) {
 	for _, version := range applied.Versions {
 		if version.Version == minor {
-			return version.Written
+			return version.Written, version.Took
 		}
 	}
 
-	return false
+	return false, 0
 }

@@ -3,20 +3,30 @@ package phpini
 // printEdit prints how an edit ended: what it changed, when it applied the
 // copy; when the copy did not change, that the layer was not written and
 // the versions that were regenerated all the same; and otherwise that
-// nothing was written.
+// nothing was written, as a block of its own.
 func (c commands) printEdit(result EditResult) error {
 	w := result.Writing
 
 	switch {
 	case result.Outcome == EditApplied:
-		return c.printWriting(w)
+		return c.printWritingOf(w)
 	case result.Outcome == EditUnchanged && len(w.Versions) > 0:
-		lines := append([]string{c.texts.Text("phpini.edit_unchanged_layer")}, c.writingLines(w)...)
+		if err := c.out.Info("phpini.edit_unchanged_layer"); err != nil {
+			return err
+		}
 
-		return c.printResult(lines, w)
+		if err := c.printChanges(w); err != nil {
+			return err
+		}
+
+		return c.out.Document(w)
 	}
 
-	return c.out.Print(c.texts.Text("phpini.edit_"+string(result.Outcome)), w)
+	if err := c.out.Done("phpini.edit_" + string(result.Outcome)); err != nil {
+		return err
+	}
+
+	return c.out.Document(w)
 }
 
 // consoleDialogue is the Dialogue of phpv ini edit: its questions go

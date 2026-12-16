@@ -1,0 +1,9 @@
+
+  INFO  Changing every version.
+
+  nosuch.directive ................................................. 1 → 2 DONE
+  php.ini of 8.4 .................................................. 100 ms DONE
+  php.ini of 8.5 .................................................. 100 ms DONE
+
+  WARNING  No PHP that this change reaches knows nosuch.directive: phpv writes
+           it all the same, as an extension that is not on yet may add it.

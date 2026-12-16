@@ -29,26 +29,47 @@ func (t styledText) paragraphs() []styledText {
 	return append(paragraphs, t.slice(from, len(t.runes)))
 }
 
-// words splits the text at its spaces. A space that an argument brought in
-// is no split.
+// words splits the text at its spaces. A run of spaces splits at its first
+// one, and the others stay at the start of the next word, so a text that
+// separates two parts with three spaces keeps them when both fit on a line.
 func (t styledText) words() []styledText {
 	var words []styledText
 
-	from := 0
+	i, extra := 0, 0
 
-	for i := 0; i <= len(t.runes); i++ {
-		if i < len(t.runes) && t.runes[i] != ' ' {
-			continue
+	for i < len(t.runes) && t.runes[i] == ' ' {
+		i++
+	}
+
+	for i < len(t.runes) {
+		from := i - extra
+
+		for i < len(t.runes) && t.runes[i] != ' ' {
+			i++
 		}
 
-		if i > from {
-			words = append(words, t.slice(from, i))
+		words = append(words, t.slice(from, i))
+
+		run := i
+
+		for i < len(t.runes) && t.runes[i] == ' ' {
+			i++
 		}
 
-		from = i + 1
+		extra = max(i-run-1, 0)
 	}
 
 	return words
+}
+
+// unindented returns the text without the spaces at its start.
+func (t styledText) unindented() styledText {
+	from := 0
+	for from < len(t.runes) && t.runes[from] == ' ' {
+		from++
+	}
+
+	return t.slice(from, len(t.runes))
 }
 
 // slice returns the characters from to to of the text.
@@ -66,12 +87,12 @@ func (t styledText) fill(room int) []styledText {
 	for _, word := range t.words() {
 		switch {
 		case len(line.runes) == 0:
-			line = line.joined(word)
+			line = line.joined(word.unindented())
 		case len(line.runes)+1+len(word.runes) <= room:
 			line = line.spaced(word)
 		default:
 			lines = append(lines, line)
-			line = styledText{base: t.base}.joined(word)
+			line = styledText{base: t.base}.joined(word.unindented())
 		}
 	}
 

@@ -236,7 +236,7 @@ func TestSettingMatrix_WithNoVersionInstalledHasTheDirectivesOfTheGlobalLayer(t 
 	t.Parallel()
 
 	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
-	s := New(h)
+	s := New(h).WithClock(frozenClock())
 
 	empty := matrixOfSettings(t, s, SettingMatrixRequest{})
 	if want := (SettingMatrix{Versions: []string{}, Settings: []SettingRow{}}); !cmp.Equal(want, empty) {

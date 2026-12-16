@@ -1,0 +1,10 @@
+
+  EXTENSIONS  1 with settings, 2 off everywhere
+
+  extension  global  8.4  8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  gd         on      ·    off
+
+  Off everywhere: opcache, xdebug
+  · follows the layer below
+  Change: phpv ext enable gd   On a screen: phpv config

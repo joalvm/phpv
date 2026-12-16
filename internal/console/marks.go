@@ -61,6 +61,22 @@ func verbOf(f fmt.State, verb rune) string {
 	return spec.String()
 }
 
+// List is a text argument of names, like extensions or paths, that the text
+// shows after its commas. A line may break after a comma, and never inside a
+// name.
+type List []string
+
+// joined returns the names separated by commas, each one protected as an
+// argument is.
+func (l List) joined() string {
+	names := make([]string, len(l))
+	for i, name := range l {
+		names[i] = protect(name)
+	}
+
+	return strings.Join(names, ", ")
+}
+
 // protect replaces the spaces and the backticks of text with the characters
 // that stand in for them. A character that stands in already is replaced
 // with the replacement character, so no argument can pass for the text of
@@ -93,15 +109,20 @@ func restore(r rune) rune {
 }
 
 // render returns the text of key, formatted with args. An argument that is a
-// Text is a text of phpv: it is rendered first, with its marks. Any other is
-// what the user or the machine gave, and reaches the text protected.
+// Text is a text of phpv: it is rendered first, with its marks. A List is
+// names that the user or the machine gave, joined so that a line breaks
+// between them. Any other is what the user or the machine gave, and reaches
+// the text protected.
 func (c *Console) render(key string, args []any) string {
 	wrapped := make([]any, len(args))
 
 	for i, arg := range args {
-		if nested, ok := arg.(Text); ok {
-			wrapped[i] = c.render(nested.Key, nested.Args)
-		} else {
+		switch value := arg.(type) {
+		case Text:
+			wrapped[i] = c.render(value.Key, value.Args)
+		case List:
+			wrapped[i] = value.joined()
+		default:
 			wrapped[i] = argument{value: arg}
 		}
 	}

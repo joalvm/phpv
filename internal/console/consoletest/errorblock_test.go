@@ -152,3 +152,32 @@ func TestWarningAndDone_PutTheirBadgeBeforeTheTextAndBreakItUnderTheText(t *test
 		})
 	}
 }
+
+func TestCollapsed_ReadsALeaderLineAsItsWordsWhateverTheWidth(t *testing.T) {
+	t.Parallel()
+
+	text := "\n  php.ini of 8.4 ........ 117 ms DONE\n  gd ....... TURNED ON\n  see\n  more...\n"
+
+	if diff := cmp.Diff("php.ini of 8.4 117 ms DONE gd TURNED ON see more...", consoletest.Collapsed(text)); diff != "" {
+		t.Errorf("Collapsed() (-want +got):\n%s", diff)
+	}
+}
+
+func TestUnpainted_TakesTheColorOutAndLeavesAPlainTextAsItIs(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string][2]string{
+		"painted": {"\x1b[1;32mDONE\x1b[0m done \x1b[90m...\x1b[0m", "DONE done ..."},
+		"plain":   {"DONE done ...\n", "DONE done ...\n"},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := consoletest.Unpainted(tc[0]); got != tc[1] {
+				t.Errorf("Unpainted(%q) = %q, want %q", tc[0], got, tc[1])
+			}
+		})
+	}
+}

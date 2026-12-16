@@ -308,27 +308,12 @@ func assertOutput(t *testing.T, args []string, got, want run) {
 	}
 }
 
-// collapsed returns text on one line, with every run of white space as one
-// space and the dots that a leader line puts between its label and its datum
-// taken out.
-func collapsed(text string) string {
-	var words []string
-
-	for _, word := range strings.Fields(text) {
-		if strings.Trim(word, ".") != "" {
-			words = append(words, word)
-		}
-	}
-
-	return strings.Join(words, " ")
-}
-
 // assertShows fails unless the run of phpv args exited with code and printed
 // on stdout every line of want in this order, read with collapsed.
 func assertShows(t *testing.T, args []string, got run, code int, want ...string) {
 	t.Helper()
 
-	rest := collapsed(got.stdout)
+	rest := consoletest.Collapsed(got.stdout)
 
 	for _, line := range want {
 		i := strings.Index(rest, line)

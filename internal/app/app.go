@@ -314,7 +314,7 @@ func phpiniService(deps Deps, out *console.Console) func() (*phpini.Service, err
 
 		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
-		return phpini.New(h).WithEditor(editor).WithPHPWait(deps.PHPWait), nil
+		return phpini.New(h).WithEditor(editor).WithPHPWait(deps.PHPWait).WithClock(deps.Now), nil
 	}
 }
 

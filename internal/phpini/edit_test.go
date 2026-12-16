@@ -130,7 +130,7 @@ func TestEdit_AppliesTheSavedCopyAsTheLayer(t *testing.T) {
 		Layer: "global",
 		Changed: []ChangedName{
 			changedExtension("gd", "inherit"),
-			changedSetting("memory_limit", new("512M")),
+			changedFrom("memory_limit", new("256M"), new("512M")),
 			changedSetting("post_max_size", new("20M")),
 		},
 		Unchanged: []string{},
@@ -215,7 +215,7 @@ func TestEdit_AVersionLayerChangesAndRegeneratesThatVersionAlone(t *testing.T) {
 		Changed: []ChangedName{
 			changedExtension("gd", "off"),
 			changedExtension("xdebug", "inherit"),
-			changedSetting("memory_limit", nil),
+			changedFrom("memory_limit", new("1G"), nil),
 		},
 		Unchanged: []string{},
 		Versions:  regenerated("8.4"),
@@ -253,7 +253,7 @@ func TestEdit_ALayerThatDoesNotExistStartsFromItsFirstText(t *testing.T) {
 	t.Parallel()
 
 	_, withVersions := newTestService(t)
-	empty := New(home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait}))
+	empty := New(home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})).WithClock(frozenClock())
 
 	tests := []struct {
 		name    string
@@ -388,7 +388,7 @@ func TestEdit_ALayerWithAByteOrderMarkAndCRLFKeepsBothWhenTheCopyIsApplied(t *te
 
 	got := editOK(t, s, waitingEditor(fake), "8.4", noUser())
 
-	if diff := cmp.Diff([]ChangedName{changedSetting("memory_limit", new("2G"))}, got.Writing.Changed); diff != "" {
+	if diff := cmp.Diff([]ChangedName{changedFrom("memory_limit", new("1G"), new("2G"))}, got.Writing.Changed); diff != "" {
 		t.Errorf("Edit(8.4) changed (-want +got):\n%s", diff)
 	}
 

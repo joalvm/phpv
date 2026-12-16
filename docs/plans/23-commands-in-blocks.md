@@ -288,7 +288,7 @@ absent internal/i18n/locales/en/versions.toml "install_download"
 absent internal/i18n/locales/en/composer.toml "Downloading %s."
 ```
 
-### [ ] Task 5: extensions, settings and setup
+### [x] Task 5: extensions, settings and setup
 
 **Goal:** a change of a layer says what changed, where, and that PHP starts with it.
 
@@ -423,3 +423,8 @@ matches internal/app/usage.go /SuggestionsFor/
 - The text of a topic badge, like `No version is installed` and `Published on downloads.php.net`, has no period, as the samples of terminal.md and of this plan show, while the skill `terminal-design` says the text of a badge ends with one.
 - A zip whose SHA-256 does not match ends `phpv install` with the error and no step line before it: the download checks the checksum while it saves the file, so the download fails as a whole and neither `Download the zip` nor `Check its SHA-256` is printed.
 - A URL longer than 79 columns, in a `Trying` line or in an error, cannot wrap at a space, so the line is wider than the screen.
+- A value, a path or a line of PHP wider than 79 columns, like a directive with a long value in `phpv ini set`, the path of a backup in `phpv ini import` or PHP's startup line under an `ERROR` of `phpv ext sync`, is one piece that cannot wrap, so its line is wider than the screen.
+- `phpv ext sync` prints no `DONE` when a name needs PECL or PHP could not load one, as the plan asks for `DONE` only when the project has every extension; a dry run always ends with `Dry run: nothing was written.`
+- `phpv ini get` has no topic badge: the plan shows two leader lines and nothing above them.
+- `phpv ext enable` and the like on a machine with no PHP installed print the name lines alone, with no `php.ini` line, as there is no `php.ini` to write.
+- The tests of `internal/phpini/screen` and the other tests outside `internal/console` that still hold an escape sequence in a string are left as they are.

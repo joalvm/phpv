@@ -39,13 +39,10 @@ func TestExtSync_TurnsOnWhatTheProjectRequiresAndSaysWhatNeedsPECL(t *testing.T)
 	m.writeProject(t, laravelLike())
 
 	sync := []string{"ext", "sync"}
-	assertOutput(t, sync, m.run(sync...), run{
-		stdout: "gd: on in the global layer\n" +
-			"intl: unchanged in the global layer\n" +
-			"php.ini regenerated: 8.4, 8.5\n" +
-			"built in, no DLL needed: ctype, json\n",
-		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
-	})
+	assertShowsWithStderr(t, sync, m.run(sync...), run{},
+		"INFO Turning on what the project requires in every version.", "gd TURNED ON", "intl ALREADY SO",
+		"php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE", "Built in, no DLL needed: ctype, json",
+		"WARNING redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet.")
 
 	for _, minor := range []string{"8.4", "8.5"} {
 		if ini := m.iniOf(t, minor); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
@@ -53,13 +50,9 @@ func TestExtSync_TurnsOnWhatTheProjectRequiresAndSaysWhatNeedsPECL(t *testing.T)
 		}
 	}
 
-	again := m.in("es").run(sync...)
-	assertOutput(t, sync, again, run{
-		stdout: "gd: sin cambios en la capa global\n" +
-			"intl: sin cambios en la capa global\n" +
-			"integradas, sin DLL: ctype, json\n",
-		stderr: "redis no está en la compilación de PHP 8.4, 8.5: necesita PECL, que phpv aún no instala\n",
-	})
+	assertShowsWithStderr(t, sync, m.in("es").run(sync...), run{},
+		"gd YA ESTABA", "intl YA ESTABA", "Integradas, sin DLL: ctype, json",
+		"AVISO redis no está en la compilación de PHP 8.4, 8.5: necesita PECL, que phpv aún no instala.")
 }
 
 func TestExtSync_WithPHPSyncsTheLayerOfThatVersion(t *testing.T) {
@@ -69,7 +62,8 @@ func TestExtSync_WithPHPSyncsTheLayerOfThatVersion(t *testing.T) {
 	m.writeProject(t, map[string]string{"composer.json": `{"require": {"ext-gd": "*", "ext-intl": "*"}}`})
 
 	sync := []string{"ext", "sync", "--php", "8.4"}
-	assertOutput(t, sync, m.run(sync...), printed("gd: on in the layer of PHP 8.4\nintl: on in the layer of PHP 8.4\nphp.ini regenerated: 8.4\n"))
+	assertShowsWithStderr(t, sync, m.run(sync...), run{},
+		"INFO Turning on what the project requires only in PHP 8.4.", "gd TURNED ON", "intl TURNED ON", "php.ini of 8.4", "DONE")
 
 	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.5 after phpv ext sync --php 8.4 = %q, want it as it was, with no gd", ini)
@@ -89,13 +83,9 @@ func TestExtSync_DryRunSaysWhatWouldChangeAndWritesNothing(t *testing.T) {
 	}
 
 	sync := []string{"ext", "sync", "--dry-run"}
-	assertOutput(t, sync, m.run(sync...), run{
-		stdout: "gd: on in the global layer\n" +
-			"intl: unchanged in the global layer\n" +
-			"built in, no DLL needed: ctype, json\n" +
-			"Dry run: nothing was written\n",
-		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
-	})
+	assertShowsWithStderr(t, sync, m.run(sync...), run{},
+		"gd TURNED ON", "intl ALREADY SO", "Built in, no DLL needed: ctype, json", "WARNING redis is not in the build of PHP 8.4, 8.5",
+		"DONE Dry run: nothing was written.")
 
 	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
 		t.Errorf("the php.ini files after phpv ext sync --dry-run = %q, want them as they were: %q", after, before)
@@ -129,13 +119,9 @@ func TestExtSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
 		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
 
 	forced := []string{"ext", "sync", "--dry-run", "--force"}
-	assertOutput(t, forced, m.run(forced...), run{
-		stdout: "gd: on in the global layer\n" +
-			"intl: unchanged in the global layer\n" +
-			"built in, no DLL needed: ctype, json\n" +
-			"Dry run: nothing was written\n",
-		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
-	})
+	assertShowsWithStderr(t, forced, m.run(forced...), run{},
+		"gd TURNED ON", "intl ALREADY SO", "Built in, no DLL needed: ctype, json", "WARNING redis is not in the build of PHP 8.4, 8.5",
+		"DONE Dry run: nothing was written.")
 
 	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
 		t.Errorf("the php.ini files after phpv ext sync --dry-run = %q, want them as they were: %q", after, before)
@@ -154,13 +140,12 @@ func TestExtSync_ARequirementWithNothingToTurnOnSaysSo(t *testing.T) {
 	m.writeProject(t, map[string]string{"composer.json": `{"require": {"ext-redis": "*"}}`})
 
 	sync := []string{"ext", "sync"}
-	assertOutput(t, sync, m.run(sync...), run{
-		stdout: "No extension to turn on\n",
-		stderr: "redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet\n",
-	})
+	assertShowsWithStderr(t, sync, m.run(sync...), run{},
+		"INFO Turning on what the project requires in every version.",
+		"WARNING redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv does not install yet.")
 
 	m.writeProject(t, map[string]string{"composer.json": `{"require": {"php": "^8.2"}}`})
-	assertOutput(t, sync, m.in("es").run(sync...), printed("El proyecto no pide ninguna extensión\n"))
+	assertShowsWithStderr(t, sync, m.in("es").run(sync...), run{}, "LISTO El proyecto no pide ninguna extensión.")
 }
 
 func TestExtSync_PrintsTheResultAsADocument(t *testing.T) {
@@ -221,11 +206,9 @@ func TestExtSync_LeavesOutWhatPHPCannotLoadAndFailsAfterTurningOnTheRest(t *test
 	m := syncMachineThatCannotLoadGD(t)
 
 	sync := []string{"ext", "sync"}
-	assertOutput(t, sync, m.run(sync...), run{
-		stdout: "intl: on in the global layer\nphp.ini regenerated: 8.4, 8.5\n",
-		stderr: "gd does not load in PHP 8.4, so phpv left it out: " + notLoadedLine() + "\n",
-		code:   1,
-	})
+	assertShowsWithStderr(t, sync, m.run(sync...), run{code: 1},
+		"intl TURNED ON", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE",
+		"ERROR gd does not load in PHP 8.4, so phpv left it out.", notLoadedLine())
 
 	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "php_gd.dll") || !strings.Contains(ini, "\nextension=php_intl.dll\n") {
 		t.Errorf("the php.ini of 8.5 after phpv ext sync = %q, want intl on and no gd", ini)
@@ -242,11 +225,8 @@ func TestExtSync_SaysWhatPHPCannotLoadInSpanish(t *testing.T) {
 	m := syncMachineThatCannotLoadGD(t)
 
 	sync := []string{"ext", "sync"}
-	assertOutput(t, sync, m.in("es").run(sync...), run{
-		stdout: "intl: activada en la capa global\nphp.ini regenerado: 8.4, 8.5\n",
-		stderr: "gd no carga en PHP 8.4, así que phpv la dejó fuera: " + notLoadedLine() + "\n",
-		code:   1,
-	})
+	assertShowsWithStderr(t, sync, m.in("es").run(sync...), run{code: 1},
+		"intl ACTIVADA", "php.ini de 8.4", "LISTO", "ERROR gd no carga en PHP 8.4, así que phpv la dejó fuera.", notLoadedLine())
 }
 
 func TestExtSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {

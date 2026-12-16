@@ -31,7 +31,22 @@ type commandRun struct {
 func runCommand(t *testing.T, lang i18n.Lang, s *Service, args ...string) commandRun {
 	t.Helper()
 
-	translator, err := i18n.New(lang)
+	return runLook(t, consoletest.Look{Lang: lang}, s, args...)
+}
+
+// runLook runs a command like runCommand, in the language and the color of l.
+func runLook(t *testing.T, l consoletest.Look, s *Service, args ...string) commandRun {
+	t.Helper()
+
+	return runIn(t, l, "", s, args...)
+}
+
+// runIn is runLook in the working folder dir, where phpv ext sync reads the
+// files of a Composer project.
+func runIn(t *testing.T, l consoletest.Look, dir string, s *Service, args ...string) commandRun {
+	t.Helper()
+
+	translator, err := i18n.New(l.Lang)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,16 +54,18 @@ func runCommand(t *testing.T, lang i18n.Lang, s *Service, args ...string) comman
 	var stdout, stderr bytes.Buffer
 
 	out := console.New(console.Options{
-		Stdout:     &stdout,
-		Stderr:     &stderr,
-		Stdin:      strings.NewReader(""),
-		Translator: translator,
-		JSON:       slices.Contains(args, "--json"),
+		Stdout:      &stdout,
+		Stderr:      &stderr,
+		Stdin:       strings.NewReader(""),
+		Translator:  translator,
+		JSON:        slices.Contains(args, "--json"),
+		Color:       l.Color,
+		StderrColor: l.Color,
 	})
 
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
-	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil }, func() (string, error) { return "", nil })...)
+	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil }, func() (string, error) { return dir, nil })...)
 	root.SetArgs(args)
 	root.SetOut(&stdout)
 	root.SetErr(&stderr)

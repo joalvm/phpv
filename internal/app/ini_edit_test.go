@@ -49,8 +49,8 @@ func TestIniEdit_ChangesTheLayerAndRegeneratesEveryVersion(t *testing.T) {
 	fake := platformtest.NewFakeEditor(t, savedLayer)
 
 	edit := []string{"ini", "edit"}
-	want := "gd: off in the global layer\nmemory_limit: set to \"512M\" in the global layer\nphp.ini regenerated: 8.4, 8.5\n"
-	assertOutput(t, edit, m.withEditor(fake).run(edit...), printed(want))
+	assertShows(t, edit, m.withEditor(fake).run(edit...), 0,
+		"INFO Changing every version.", "gd TURNED OFF", "memory_limit -1 → 512M DONE", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 
 	if layer := m.layerText(t, ""); layer != savedLayer {
 		t.Errorf("the global layer after phpv ini edit = %q, want the saved copy: %q", layer, savedLayer)
@@ -88,7 +88,7 @@ func TestIniEdit_OfOneVersionWritesItsLayerInSpanish(t *testing.T) {
 	fake := platformtest.NewFakeEditor(t, "[extensions]\n\n[settings]\npost_max_size = \"20M\"\n")
 
 	edit := []string{"ini", "edit", "--php", "8.5"}
-	assertOutput(t, edit, m.withEditor(fake).run(edit...), printed("post_max_size: valor \"20M\" en la capa de PHP 8.5\nphp.ini regenerado: 8.5\n"))
+	assertShows(t, edit, m.withEditor(fake).run(edit...), 0, "INFO Cambiando solo PHP 8.5.", "post_max_size", "20M LISTO", "php.ini de 8.5", "LISTO")
 
 	if layer := m.layerText(t, "8.5"); !strings.Contains(layer, "post_max_size") {
 		t.Errorf("the layer of 8.5 after phpv ini edit --php 8.5 = %q, want post_max_size", layer)
@@ -104,8 +104,8 @@ func TestIniEdit_ACopyLeftAsItWasWritesNothing(t *testing.T) {
 	edit := []string{"ini", "edit"}
 	ini := m.iniOf(t, "8.4")
 
-	assertOutput(t, edit, m.withEditor(fake).run(edit...), printed("The copy did not change, so nothing was written\n"))
-	assertOutput(t, edit, m.in("es").withEditor(fake).run(edit...), printed("La copia no cambió, así que no se escribió nada\n"))
+	assertShows(t, edit, m.withEditor(fake).run(edit...), 0, "DONE The copy did not change, so nothing was written.")
+	assertShows(t, edit, m.in("es").withEditor(fake).run(edit...), 0, "LISTO La copia no cambió, así que no se escribió nada.")
 
 	if after := m.iniOf(t, "8.4"); after != ini {
 		t.Errorf("the php.ini of 8.4 after a copy left as it was = %q, want it as it was: %q", after, ini)
@@ -134,18 +134,11 @@ func TestIniEdit_AnUnchangedCopyRegeneratesAPHPIniThatTheLayerLeftBehind(t *test
 	t.Parallel()
 
 	tests := []struct {
-		name string
-		lang string
-		want string
+		name, lang string
+		lines      []string
 	}{
-		{
-			name: "english", lang: "en",
-			want: "The copy did not change, so the layer was not written\nphp.ini regenerated: 8.4\n",
-		},
-		{
-			name: "spanish", lang: "es",
-			want: "La copia no cambió, así que la capa no se escribió\nphp.ini regenerado: 8.4\n",
-		},
+		{name: "english", lang: "en", lines: []string{"INFO The copy did not change, so the layer was not written.", "php.ini of 8.4", "ms DONE"}},
+		{name: "spanish", lang: "es", lines: []string{"INFO La copia no cambió, así que la capa no se escribió.", "php.ini de 8.4", "ms LISTO"}},
 	}
 
 	for _, tc := range tests {
@@ -156,7 +149,7 @@ func TestIniEdit_AnUnchangedCopyRegeneratesAPHPIniThatTheLayerLeftBehind(t *test
 			fake := platformtest.NewFakeEditor(t, platformtest.Keep)
 
 			edit := []string{"ini", "edit"}
-			assertOutput(t, edit, m.withEditor(fake).run(edit...), printed(tc.want))
+			assertShows(t, edit, m.withEditor(fake).run(edit...), 0, tc.lines...)
 
 			if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
 				t.Errorf("the php.ini of 8.4 after phpv ini edit left as it was = %q, want gd on", ini)
@@ -189,9 +182,7 @@ func TestIniEdit_ABrokenCopyAnsweredYesIsOpenedAgain(t *testing.T) {
 	got := m.withEditor(fake).run("ini", "edit")
 
 	wantErr := consoletest.Explained(brokenCopy(t, got.stderr)) + reopenQuestion()
-	if got.code != 0 || got.stderr != wantErr || !strings.HasPrefix(got.stdout, "gd: off in the global layer\n") {
-		t.Errorf("phpv ini edit with a broken copy answered yes = %+v, want exit 0, the problem and the question on stderr, and the change on stdout", got)
-	}
+	assertShowsWithStderr(t, []string{"ini", "edit"}, got, run{stderr: wantErr}, "INFO Changing every version.", "gd TURNED OFF")
 
 	if fake.Runs() != 2 || fake.Saw(t, 2) != brokenLayer {
 		t.Errorf("the editor ran %d times and saw %q the second time, want 2 runs and the same broken copy", fake.Runs(), fake.Saw(t, 2))
@@ -315,9 +306,7 @@ func TestIniEdit_AHandEditedPHPIniStopsTheCommandBeforeTheEditorOpensUnlessForce
 	}
 
 	forced := append(edit, "--force")
-	if got := m.withEditor(fake).run(forced...); got.code != 0 || !strings.Contains(got.stdout, "php.ini regenerated: 8.4, 8.5") {
-		t.Errorf("phpv ini edit --force = %+v, want the copy applied over the php.ini edited by hand", got)
-	}
+	assertShows(t, forced, m.withEditor(fake).run(forced...), 0, "gd TURNED OFF", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 }
 
 // TestIniEdit_EachErrorHasItsExitCodeAndText runs each command on a machine

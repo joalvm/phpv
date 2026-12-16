@@ -7,7 +7,6 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
-	"github.com/joalvm/phpv/internal/phpini"
 )
 
 // commands builds the cobra commands of the feature.
@@ -78,118 +77,7 @@ func (c commands) setup() *cobra.Command {
 				return err
 			}
 
-			return c.out.Print(strings.Join(c.lines(result), "\n"), result)
+			return c.print(result)
 		},
 	}
-}
-
-// lines returns what phpv setup tells the user, one line per step that has
-// something to say, and last, that open terminals keep the old PATH.
-func (c commands) lines(result Result) []string {
-	lines := []string{c.pathLine(result.Path)}
-
-	if result.PhpvHome.Saved {
-		lines = append(lines, c.texts.Text("setup.home_saved", result.PhpvHome.Value))
-	}
-
-	lines = append(lines, c.launcherLine(result.Launcher))
-	lines = append(lines, c.migrationLines(result)...)
-
-	for _, path := range result.OtherPHP {
-		lines = append(lines, c.texts.Text("setup.other_php", path))
-	}
-
-	return append(lines, c.texts.Text("setup.new_terminal"))
-}
-
-// pathLine says which folders went into the user PATH, or that it had them.
-func (c commands) pathLine(path PathResult) string {
-	if len(path.Added) == 0 {
-		return c.texts.Text("setup.path_unchanged")
-	}
-
-	return c.texts.Text("setup.path_added", strings.Join(path.Added, ", "))
-}
-
-// launcherLine says whether the run copied the launcher of Composer.
-func (c commands) launcherLine(launcher LauncherResult) string {
-	if launcher.Copied {
-		return c.texts.Text("setup.launcher_copied", launcher.Path)
-	}
-
-	return c.texts.Text("setup.launcher_unchanged", launcher.Path)
-}
-
-// migrationLines says what the migration of a PowerShell phpv installation
-// did, one line for each thing it changed: the versions whose php.ini moved
-// into layers, the names that went to the global layer, the entries that
-// left the user PATH, the old launchers it deleted, and last, the folder of
-// the old script. A run that migrated nothing has no line.
-func (c commands) migrationLines(result Result) []string {
-	migration := result.Migration
-	if migration == nil {
-		return nil
-	}
-
-	var lines []string
-
-	for _, version := range migration.Versions {
-		backup := ""
-		if version.Backup != nil {
-			backup = *version.Backup
-		}
-
-		lines = append(lines, c.texts.Text("setup.migrated_version", version.Version, backup))
-		lines = append(lines, c.leftOutLines(version)...)
-	}
-
-	if names := changedNames(migration.Global); names != "" {
-		lines = append(lines, c.texts.Text("setup.migrated_global", names))
-	}
-
-	if len(result.Path.Removed) > 0 {
-		lines = append(lines, c.texts.Text("setup.path_removed", strings.Join(result.Path.Removed, ", ")))
-	}
-
-	if len(migration.Deleted) > 0 {
-		lines = append(lines, c.texts.Text("setup.old_launchers_deleted", strings.Join(migration.Deleted, ", ")))
-	}
-
-	if migration.OldScript != nil {
-		lines = append(lines, c.texts.Text("setup.old_script", *migration.OldScript))
-	}
-
-	if len(migration.OldFiles) == 2 {
-		lines = append(lines, c.texts.Text("setup.old_files", migration.OldFiles[0], migration.OldFiles[1]))
-	}
-
-	return lines
-}
-
-// leftOutLines names each entry of the php.ini of a version that the
-// import left out of the layers, with its reason, as phpv ini import does.
-// extension_dir has no line: every PowerShell php.ini sets it, and phpv sets
-// it itself.
-func (c commands) leftOutLines(version phpini.ImportedVersion) []string {
-	var lines []string
-
-	for _, out := range version.LeftOut {
-		if out.Reason == phpini.LeftOutReserved {
-			continue
-		}
-
-		lines = append(lines, c.texts.Text("setup.left_out_"+string(out.Reason), version.Version, out.Name))
-	}
-
-	return lines
-}
-
-// changedNames returns the names of changes, separated by commas.
-func changedNames(changes []phpini.ChangedName) string {
-	names := make([]string, len(changes))
-	for i, change := range changes {
-		names[i] = change.Name
-	}
-
-	return strings.Join(names, ", ")
 }

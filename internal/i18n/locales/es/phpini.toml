@@ -64,40 +64,61 @@ ext_reset_long = "phpv ext reset gd quita gd de la capa, así que sigue la capa 
 ext_sync_short = "Activa las extensiones que pide un proyecto"
 ext_sync_long = "phpv ext sync lee composer.json y composer.lock de la carpeta actual, y activa toda ext-* que el proyecto pide y que PHP no trae integrada, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión. Una extensión que toda versión de destino trae integrada no necesita DLL, así que sync la deja fuera. Una extensión para la que una versión no tiene DLL necesita PECL, que phpv aún no instala: sync dice qué versiones no la tienen, y el código de salida sigue en 0. Una extensión cuyo DLL PHP no puede cargar, como uno que necesita otro DLL que falta, queda fuera de la capa y de todo php.ini: sync activa las demás, imprime lo que dice PHP en cada versión que no puede cargarla, y el código de salida es 1. Con --dry-run no se escribe nada y el resultado dice qué cambiaría. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba."
 
-# What a writing command says of the layer it changed.
-layer_global = "la capa global"
-# %s is the minor version, like 8.5.
-layer_version = "la capa de PHP %s"
+# The first block of a command that changes a layer: every version, for the
+# global layer, or only one. %s is the minor version, like 8.5.
+changing_every = "Cambiando todas las versiones."
+changing_only = "Cambiando solo PHP %s."
 
-# In each text, the first %s is the extension, like gd, or the directive,
-# like memory_limit, and the last the layer, as layer_global or
-# layer_version say it. changed_setting has the value in between.
-changed_on = "%s: activada en %s"
-changed_off = "%s: desactivada en %s"
-changed_inherit = "%s: vuelve a heredar en %s"
-changed_setting = "%s: valor \"%s\" en %s"
-unchanged = "%s: sin cambios en %s"
-# %s is each minor version whose php.ini was written, like 8.4, 8.5.
-regenerated = "php.ini regenerado: %s"
+# The label of the line of a php.ini that a command regenerated, with the
+# time PHP took to start with it. %s is the minor version, like 8.5.
+ini_label = "php.ini de %s"
 
-# Las líneas de phpv ext sync tras los cambios. sync_none es todo el
-# resultado cuando el proyecto no pide ninguna extensión, y sync_nothing
-# cuando pide alguna pero ninguna queda por activar. El %s de
-# sync_built_in son las extensiones, como ctype, json, que toda versión de
-# destino trae integradas.
-sync_none = "El proyecto no pide ninguna extensión"
-sync_built_in = "integradas, sin DLL: %s"
-sync_dry_run = "Simulacro: no se escribió nada"
-sync_nothing = "Ninguna extensión que activar"
+# The datum of a directive that changed: its old value, an arrow and the new
+# one.
+value_moved = "%s → %s"
 
-# The base of a directive that no layer sets, as the layer of a sentence like
-# "set by the global layer".
-layer_base = "la base php.ini de la compilación"
+# The words of phpv ext list. ext_list_title has how many extensions some
+# layer names and how many no layer names; ext_list_none takes its place when
+# no layer names any, with how many are off everywhere, and ext_list_empty
+# when there is no extension at all. The first two
+# lines below the table say what its marks mean, and ext_list_change says
+# the commands that change what it shows. Keep · and missing as they are:
+# they are the cells of the table.
+ext_list_title = "%d con ajustes, %d desactivadas en todas partes"
+ext_list_none = "Ninguna extensión tiene ajustes: %d desactivadas en todas partes"
+ext_list_empty = "No hay extensiones que listar"
+ext_list_off = "Desactivadas en todas partes: %s"
+ext_list_inherit = "· sigue la capa inferior"
+ext_list_missing = "falta: la versión no tiene su DLL"
+ext_list_change = "Cambiar: `phpv ext enable gd`   En una pantalla: `phpv config`"
 
-# The first %s is the directive, like memory_limit, the second its value
-# and the third the layer that sets it, as layer_global, layer_version or
-# layer_base say it.
-get_value = "%s = %s (fijada por %s)"
+# The topic of phpv ini list: how many directives it lists.
+ini_list_title_one = "%d directiva"
+ini_list_title_many = "%d directivas"
+
+# The words of phpv ext sync. The first two open it, with %s as the minor
+# version, like 8.5, in the second. sync_none and sync_complete are the whole
+# result when the project requires no extension and when it has every one of
+# them. The %s of sync_built_in is the extensions, like ctype, json, that
+# every target version builds in. sync_not_loaded has the extension and the
+# minor version whose PHP could not load it, and the line that PHP printed
+# comes below it.
+sync_changing_every = "Activando lo que pide el proyecto en todas las versiones."
+sync_changing_only = "Activando lo que pide el proyecto solo en PHP %s."
+sync_none = "El proyecto no pide ninguna extensión."
+sync_complete = "El proyecto tiene todas las extensiones que pide."
+sync_built_in = "Integradas, sin DLL: %s"
+sync_dry_run = "Simulacro: no se escribió nada."
+sync_not_loaded = "%s no carga en PHP %s, así que phpv la dejó fuera."
+
+# The base of a directive that no layer sets.
+get_layer_base = "el php.ini de la compilación"
+# Who sets the directive that phpv ini get prints, as the datum of its second
+# line. The label is get_set_by, and the file of the layer follows. %s is the
+# minor version, like 8.5.
+get_set_by = "Fijada por"
+get_layer_global = "todas las versiones"
+get_layer_version = "PHP %s"
 
 # Each path with its name. In path_version_layer and path_php_ini, the
 # first %s is the minor version, like 8.5, and the second the path.
@@ -113,11 +134,7 @@ notice_skipped = "PHP %s omite %s, que la capa global activa: su compilación no
 notice_dll_missing = "PHP %s no tiene php_%s.dll: su capa desactiva la extensión de todos modos."
 # El primer %s es la extensión, como redis, y el segundo las versiones
 # menores, como 8.4, 8.5, cuya compilación ni la trae integrada ni tiene su DLL.
-notice_needs_pecl = "%s no está en la compilación de PHP %s: necesita PECL, que phpv aún no instala"
-# El primer %s es la extensión, como redis, el segundo la versión menor,
-# como 8.4, cuyo PHP no pudo cargarla, y el tercero la línea que PHP
-# imprimió sobre ella.
-notice_not_loaded = "%s no carga en PHP %s, así que phpv la dejó fuera: %s"
+notice_needs_pecl = "%s no está en la compilación de PHP %s: necesita PECL, que phpv aún no instala."
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.
@@ -132,36 +149,33 @@ notice_directive_unknown = "Ningún PHP al que llega este cambio conoce %s: phpv
 # not to apply it.
 edit_apply = "¿Guardaste la copia en el editor? ¿La aplico?"
 edit_again = "¿Abro la copia de nuevo para corregirla?"
-edit_unchanged = "La copia no cambió, así que no se escribió nada"
-edit_declined = "La copia no se aplicó, así que no se escribió nada"
-# The first line of the result when the copy did not change but a php.ini
-# that the layers render differently was regenerated all the same; the next
-# line says which versions.
-edit_unchanged_layer = "La copia no cambió, así que la capa no se escribió"
+edit_unchanged = "La copia no cambió, así que no se escribió nada."
+edit_declined = "La copia no se aplicó, así que no se escribió nada."
+# The first block of the result when the copy did not change but a php.ini
+# that the layers render differently was regenerated all the same; the lines
+# below say which versions.
+edit_unchanged_layer = "La copia no cambió, así que la capa no se escribió."
 # What follows the hint of an error that stopped the edit. %s is the path of
 # the copy, which phpv keeps because it holds what the user wrote.
 edit_kept = "Lo que escribiste está en %s"
 
-# The result of phpv ini import. In each text, the first %s is the minor
-# version, like 8.5. imported has the entry as the layer holds it, like
-# gd = true. In the left_out texts, the second %s is the directive, the
-# extension or the path that stays out, and each says why. import_backup has
-# the path of the file that keeps the old php.ini. import_not_edited is the
-# line of a version named with --php whose php.ini nobody edited; the
-# regenerated text may follow it. import_none is the whole result when no
-# php.ini has hand edits.
-imported = "movido a la capa de PHP %s: %s"
-left_out_reserved = "fuera de la capa de PHP %s: %s, que phpv fija por su cuenta"
-left_out_removed = "fuera de la capa de PHP %s: %s, una directiva que la edición quitó, y ninguna capa puede quitarla"
-left_out_path = "fuera de la capa de PHP %s: %s, una extensión dada por su ruta, y una capa nombra las extensiones"
-left_out_section = "fuera de la capa de PHP %s: %s, en una sección [PATH] o [HOST], que una capa no puede tener"
-left_out_value = "fuera de la capa de PHP %s: %s, cuyo valor tiene comillas dobles, un salto de línea, un carácter que no es UTF-8 o ${, y ninguna capa puede tenerlo"
-left_out_quoted = "fuera de la capa de PHP %s: %s, cuyo valor PHP lee como otra cosa sin sus comillas, que es como lo escribe una capa"
-left_out_name = "fuera de la capa de PHP %s: %s, cuyo nombre tiene algo distinto de letras, dígitos, _, . y -"
-left_out_dll_missing = "fuera de la capa de PHP %s: %s, una extensión cuya DLL esta versión no tiene"
-import_backup = "el php.ini anterior de PHP %s se guardó como %s"
-import_not_edited = "el php.ini de PHP %s no tiene ediciones a mano, así que no se importó nada de él"
-import_none = "Ningún php.ini tiene ediciones a mano, así que no hay nada que importar"
+# The result of phpv ini import. In each left_out text, the first %s is the
+# minor version, like 8.5, and the second the directive, the extension or the
+# path that stays out; each says why, as a warning. import_backup has the
+# path of the file that keeps the old php.ini. import_not_edited is the first
+# block of a version whose php.ini nobody edited; its php.ini line may follow
+# it. import_none is the whole result when no php.ini has hand edits.
+left_out_reserved = "Fuera de la capa de PHP %s: %s, que phpv fija por su cuenta."
+left_out_removed = "Fuera de la capa de PHP %s: %s, una directiva que la edición quitó, y ninguna capa puede quitarla."
+left_out_path = "Fuera de la capa de PHP %s: %s, una extensión dada por su ruta, y una capa nombra las extensiones."
+left_out_section = "Fuera de la capa de PHP %s: %s, en una sección [PATH] o [HOST], que una capa no puede tener."
+left_out_value = "Fuera de la capa de PHP %s: %s, cuyo valor tiene comillas dobles, un salto de línea, un carácter que no es UTF-8 o ${, y ninguna capa puede tenerlo."
+left_out_quoted = "Fuera de la capa de PHP %s: %s, cuyo valor PHP lee como otra cosa sin sus comillas, que es como lo escribe una capa."
+left_out_name = "Fuera de la capa de PHP %s: %s, cuyo nombre tiene algo distinto de letras, dígitos, _, . y -."
+left_out_dll_missing = "Fuera de la capa de PHP %s: %s, una extensión cuya DLL esta versión no tiene."
+import_backup = "El php.ini anterior se guardó como %s"
+import_not_edited = "El php.ini de PHP %s no tiene ediciones a mano, así que no se importó nada de él."
+import_none = "Ningún php.ini tiene ediciones a mano, así que no hay nada que importar."
 
 # What a layer file breaks, as the end of layer_invalid. Each one reads
 # after a colon.
