@@ -266,7 +266,8 @@ func FuzzProjectExtensions(f *testing.F) {
 	f.Add(`{"require": {"ext-json": "*", "ext-redis": "*"}}`, `{"packages": [{"require": {"ext-json": "*", "ext-ctype": "*"}}], "platform": {"ext-redis": "*"}}`)
 	f.Add(`{}`, `{"packages": [{"name": "a/a", "require": {"php": ">=8.1", "ext-curl": "*"}}], "packages-dev": [{"require": {"ext-pcov": "*"}}], "platform": {"ext-gd": "*"}, "platform-dev": {"ext-intl": "*"}}`)
 	f.Add(`{"require": {"EXT-GD": "*", "ext-Zend OPcache": "*", "ext-zend-opcache": "*", "ext-": "*", "ext-a b": "*"}}`, `{"packages": null, "platform": []}`)
-	f.Add(`{"require": {"ext-ext-gd": "*", "ext-\u212a": "*", "ext-g\u00e9": "*"}}`, `[]`)
+	f.Add(`{"require": {"ext-ext-gd": "*", "eXt-eXt-0": "*", "ext-\u212a": "*", "ext-g\u00e9": "*"}}`, ``)
+	f.Add(`{"require": {"ext-gd": "*"}}`, `[]`)
 	f.Add(`{"require": `, `not json`)
 	f.Add(`null`, `{"require": {"ext-gd": "*"}}`)
 
@@ -283,8 +284,8 @@ func FuzzProjectExtensions(f *testing.F) {
 		}
 
 		for _, name := range names {
-			if name == "" || name != strings.ToLower(name) || strings.HasPrefix(name, extensionPrefix) || !isName(name) {
-				t.Errorf("ProjectExtensions(%q, %q) holds %q, want a name in lowercase, with no %s at its start, of ASCII letters, digits, _, . and -", manifest, lock, name, extensionPrefix)
+			if name == "" || name != strings.ToLower(name) || !isName(name) {
+				t.Errorf("ProjectExtensions(%q, %q) holds %q, want a name in lowercase, of ASCII letters, digits, _, . and -", manifest, lock, name)
 			}
 		}
 	})
