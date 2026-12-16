@@ -53,10 +53,11 @@ const (
 )
 
 // startup loads the Zend extensions, then the extensions, as
-// php_ini_register_extensions does, with phpDir as the folder of php.exe,
-// then raises the errors that a test forces with phpv_test.startup_error
-// and phpv_test.deprecated.
-func (c config) startup(phpDir string) started {
+// php_ini_register_extensions does, in the process proc, whose dir is the
+// folder of php.exe, then raises the errors that a test forces with
+// phpv_test.startup_error and phpv_test.deprecated.
+func (c config) startup(proc process) started {
+	phpDir := proc.dir
 	leftOut := readModules(phpDir, leftOutFile)
 
 	s := started{
@@ -67,7 +68,7 @@ func (c config) startup(phpDir string) started {
 	cannotLoad := readModules(phpDir, cannotLoadFile)
 
 	for _, name := range c.zendExtensions {
-		if paths, loads := find(phpDir, extDir, name, cannotLoad); !loads {
+		if paths, loads := find(proc, extDir, name, cannotLoad); !loads {
 			s.raise("Warning", fmt.Sprintf("Failed loading Zend extension '%s' (tried: %s)", name, paths))
 
 			continue
@@ -78,7 +79,7 @@ func (c config) startup(phpDir string) started {
 	}
 
 	for _, name := range c.extensions {
-		if paths, loads := find(phpDir, extDir, name, cannotLoad); !loads {
+		if paths, loads := find(proc, extDir, name, cannotLoad); !loads {
 			s.raise("Warning", fmt.Sprintf("PHP Startup: Unable to load dynamic library '%s' (tried: %s)", name, paths))
 
 			continue
@@ -103,32 +104,64 @@ func (s *started) raise(kind, text string) {
 	s.messages = append(s.messages, message{kind: kind, text: text})
 }
 
-// find loads the DLL of name from dir as php_load_extension does: the name
-// as a file, then php_<name>.dll. Windows looks for a DLL by relative path
-// in the folder of the program first, so a relative dir is read in phpDir,
-// the folder of php.exe; the fake looks nowhere else. The DLL loads when
-// one of the files exists and its module is not among cannotLoad. When it
-// does not, find returns the paths it tried, as PHP names them, each with
-// the message Windows gives PHP.
-func find(phpDir, dir, name string, cannotLoad []string) (string, bool) {
-	paths := []string{join(dir, name), join(dir, "php_"+name+".dll")}
-	tried := fmt.Sprintf("%s (%s), %s (%s)", paths[0], notFound, paths[1], notFound)
+// find loads the DLL of name from dir as php_load_extension does. The DLL
+// loads when one of the files that candidates names exists and its module
+// is not among cannotLoad. When it does not, find returns the paths PHP
+// tried, as PHP names them, each with the message Windows gives PHP.
+func find(proc process, dir, name string, cannotLoad []string) (string, bool) {
+	tried := fmt.Sprintf("%s (%s), %s (%s)", join(dir, name), notFound, join(dir, "php_"+name+".dll"), notFound)
 
 	if slices.Contains(cannotLoad, moduleName(name)) {
 		return tried, false
 	}
 
-	for _, path := range paths {
-		if !filepath.IsAbs(path) {
-			path = filepath.Join(phpDir, path)
-		}
-
+	for _, path := range candidates(proc, dir, name) {
 		if info, err := os.Stat(path); err == nil && !info.IsDir() {
 			return "", true
 		}
 	}
 
 	return tried, false
+}
+
+// candidates returns the files that PHP asks Windows for when it loads the
+// extension name from the extension_dir dir, in the order Windows looks.
+//
+// PHP asks for dir\name, and only when no file answers, for
+// dir\php_name.dll. Windows adds .dll to the name that PHP gives when the
+// file name has no dot, so extension=curl asks for ext\curl.dll, and
+// extension=curl.dll and extension=php_curl.dll ask for those names alone.
+// A dir that is not absolute is read in the folder of php.exe and then in
+// the current folder: the first name in each of them before the second name
+// in any. An absolute dir is the only folder there is.
+//
+// Windows also reads its system folders, between those two, and each folder
+// of PATH after them. The fake reads neither, so what a test sees never
+// depends on the system or on the PATH of the machine that runs it: a PATH
+// that holds a PHP, as the PATH of a user of phpv does, would load the DLLs
+// that a test leaves out on purpose.
+func candidates(proc process, dir, name string) []string {
+	first := join(dir, name)
+	if !strings.Contains(filepath.Base(first), ".") {
+		first += ".dll"
+	}
+
+	names := []string{first, join(dir, "php_"+name+".dll")}
+	if filepath.IsAbs(first) {
+		return names
+	}
+
+	var paths []string
+
+	for _, file := range names {
+		for _, folder := range []string{proc.dir, proc.cwd} {
+			if folder != "" {
+				paths = append(paths, filepath.Join(folder, file))
+			}
+		}
+	}
+
+	return paths
 }
 
 // join adds file to dir as PHP does: with a separator only when dir does

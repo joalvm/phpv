@@ -126,15 +126,15 @@ matches internal/versions/list_test.go /phpexectest\./
 matches internal/app/composer_launcher_test.go /phpexectest\.Refuse/
 ```
 
-### [ ] Task 3: the fake PHP finds a DLL where the real one does
+### [x] Task 3: the fake PHP finds a DLL where the real one does
 
 **Goal:** a fast test can plant a DLL in the current folder and see what the real PHP would load.
 
 **Delivery:**
 
 - `find` of `internal/phpexec/phpexectest/fakephp/startup.go` searches as question 1 found: the names in the order of the real PHP, with `.dll` added where Windows adds it, and a relative `extension_dir` looked up in the folders, and in the order, that the real PHP uses, the current folder included.
-- With an absolute `extension_dir`, which is what phpv writes, the fake finds what it finds today.
-- A fast test in `internal/app` mirrors `TestRealPHP_ADLLPlantedAsExtCurlInTheCurrentFolderIsNeverLoaded`: with a `php.ini` of phpv, a DLL planted as `ext\curl.dll` in the working folder is not loaded; with a hand-written `php.ini` whose `extension_dir` is relative, the fake loads it, as the real PHP does.
+- With an absolute `extension_dir` the fake looks in that folder alone, as the real PHP does. phpv writes the relative `ext` and the full names of the DLLs, like `php_curl.dll`.
+- A fast test in `internal/app` mirrors `TestRealPHP_ADLLPlantedAsExtCurlInTheCurrentFolderIsNeverLoaded`: with a `php.ini` of phpv (`extension_dir = "ext"`, `extension=php_curl.dll`), a DLL planted as `ext\curl.dll` in the working folder is not loaded; with a hand-written `php.ini` whose `extension_dir` is relative and that names `curl`, the fake loads it, as the real PHP does.
 
 **Tests:** in `internal/phpexec/phpexectest/fakephp/startup_test.go`: one case per step of the order; a name with and without `.dll`; an absolute folder; a missing DLL gives the startup line of today. And the fast test above.
 
@@ -240,4 +240,5 @@ matches .github/workflows/ci.yml /gated="phpbuild versions phpini composer setup
 - Task 6: no test double exists for the Windows calls of `internal/platform`, so the failure of `RunElevated`'s UAC prompt, of `Editor.Open`'s default editor, of the `Close*` calls of the signature check, of `GetFileVersionInfo`, of the token and DACL calls of the private folder and of the broadcast stays unreached; each line is listed in the report of the task.
 - Task 6: `throwawayUserEnv` of `internal/platform/user_env_windows_test.go` and `platformtest.NewUserEnvKey` create the same throwaway registry key twice over.
 - Task 6: the elevated-only tests of `internal/platform` (`RunElevated`, the symlink ones) count only in the coverage of the CI job `test-windows`, so a run on a machine without administrator rights reads a lower number.
+- Task 3: the fake reads the folder of `php.exe` and the current folder, but not the system folders or the folders of `PATH` that the real PHP reads after them, so that what a test sees never depends on the `PATH` of the machine that runs it, where a PHP of the user would load the DLLs that a test leaves out.
 - Task 1: the restore in `internal/versions/update.go` renames through the wait the run sets, but no test fails when it uses another one: the held-file case it would need runs against the real rename wait only.
