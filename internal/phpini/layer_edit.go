@@ -205,9 +205,9 @@ type span struct {
 	start, end int
 }
 
-// findKey finds table, and the line that sets key in it, in lines. The
-// lines before the first header, and those of other tables, are not the
-// table's.
+// findKey finds table, and the line that sets key in it, in lines: an
+// extension in any case. The lines before the first header, and those of
+// other tables, are not the table's.
 func findKey(lines []string, table, key string) keyPlace {
 	place := keyPlace{header: -1, last: -1, key: -1}
 	current := ""
@@ -232,7 +232,7 @@ func findKey(lines []string, table, key string) keyPlace {
 		}
 
 		place.last = i
-		if lineKey == key {
+		if lineKey == key || table == extensionsTable && strings.EqualFold(lineKey, key) {
 			place.key, place.value = i, value
 		}
 	}

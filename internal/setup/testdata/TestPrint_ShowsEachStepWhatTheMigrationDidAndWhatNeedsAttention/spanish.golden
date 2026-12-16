@@ -25,9 +25,10 @@
   AVISO  Fuera de la capa de PHP 8.4: memory_limit, en una sección [PATH] o
          [HOST], que una capa no puede tener.
 
-  AVISO  Fuera de la capa de PHP 8.4: sendmail_path, cuyo valor tiene comillas
-         dobles, un salto de línea, un carácter que no es UTF-8 o ${, y ninguna
-         capa puede tenerlo.
+  AVISO  Fuera de la capa de PHP 8.4: sendmail_path, cuyo valor ninguna capa
+         puede tener: lleva comillas dobles, un salto de línea, un carácter que
+         no es UTF-8 o ${, o mezcla un texto con un operador o una constante de
+         PHP.
 
   AVISO  Fuera de la capa de PHP 8.5: session.cookie_samesite, cuyo valor PHP
          lee como otra cosa sin sus comillas, que es como lo escribe una capa.

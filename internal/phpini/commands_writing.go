@@ -3,7 +3,6 @@ package phpini
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/joalvm/phpv/internal/console"
 )
@@ -34,27 +33,32 @@ func workOf(state ExtensionState) work {
 	return changing()
 }
 
-// printAfter runs a writing command and prints what it did, or returns the
-// error that stopped it, with nothing printed. A failed rename is the one
-// error that prints first: the php.ini that got its new text and the one that
-// did not are the report, and the error follows it.
+// printAfter runs a writing command and prints what it did.
 func (c commands) printAfter(ctx context.Context, w work, write func(context.Context) (Writing, error)) error {
 	writing, err := write(ctx)
 
-	switch {
-	case err == nil:
-		if printErr := c.printWriting(w, writing); printErr != nil {
-			return printErr
-		}
+	return c.report(err, writing, func() error { return c.printWriting(w, writing) })
+}
 
-		return c.out.Document(writing)
-	case renamed(err):
-		if printErr := c.printWriting(w, writing); printErr != nil {
-			return printErr
-		}
+// report prints what a writing command did with show, and then document, or
+// returns err, the error that stopped it, with nothing printed. A failed
+// rename is the one error that prints first: the php.ini that got its new
+// text and the one that did not are the report, and the error follows it,
+// with no document.
+func (c commands) report(err error, document any, show func() error) error {
+	if err != nil && !renamed(err) {
+		return err
 	}
 
-	return err
+	if showErr := show(); showErr != nil {
+		return showErr
+	}
+
+	if err != nil {
+		return err
+	}
+
+	return c.out.Document(document)
 }
 
 // renamed reports whether err is the failure of a rename, which leaves the
@@ -102,12 +106,7 @@ func (c commands) printChanges(w Writing, already console.State) error {
 	}
 
 	for _, version := range w.Versions {
-		line := c.iniNotWritten(version.Version)
-		if version.Written {
-			line = c.iniWritten(version.Version, version.Took)
-		}
-
-		if err := c.out.Leader(line); err != nil {
+		if err := c.out.Leader(c.iniLeader(version)); err != nil {
 			return err
 		}
 	}
@@ -176,20 +175,18 @@ func shownValue(value string) string {
 	return value
 }
 
-// iniWritten returns the leader line of the php.ini of a version that a
-// command regenerated: how long PHP took to start with it.
-func (c commands) iniWritten(version string, took time.Duration) console.Leader {
-	return console.Leader{
-		Label: console.Text{Key: "phpini.ini_label", Args: []any{version}},
-		Datum: []console.Piece{console.Faint("console.value", c.out.Elapsed(took))},
-		State: console.Done(),
-	}
-}
+// iniLeader returns the leader line of the php.ini of a version that a
+// command regenerated: how long PHP took to start with it, or, when its
+// rename failed, that it was not written.
+func (c commands) iniLeader(version RegeneratedVersion) console.Leader {
+	line := console.Leader{Label: console.Text{Key: "phpini.ini_label", Args: []any{version.Version}}, State: console.NotWritten()}
 
-// iniNotWritten returns the leader line of the php.ini of a version that a
-// command could not write, because its rename failed.
-func (c commands) iniNotWritten(version string) console.Leader {
-	return console.Leader{Label: console.Text{Key: "phpini.ini_label", Args: []any{version}}, State: console.NotWritten()}
+	if version.Written {
+		line.Datum = []console.Piece{console.Faint("console.value", c.out.Elapsed(version.Took))}
+		line.State = console.Done()
+	}
+
+	return line
 }
 
 // warnWriting prints a warning for each extension that a version skipped

@@ -3,10 +3,6 @@ package phpini
 import (
 	"bytes"
 	"context"
-	"errors"
-	"fmt"
-	"io/fs"
-	"os"
 )
 
 // refreshed returns writing with the versions that refresh regenerated,
@@ -71,13 +67,9 @@ func (s *Service) staleVersions(versions []build, force bool) ([]build, error) {
 // layers render now, or it is one that phpv did not generate and force
 // overwrites it. It runs no PHP.
 func (s *Service) differsFromLayers(b build, force bool) (bool, error) {
-	text, err := os.ReadFile(b.iniPath())
-	if errors.Is(err, fs.ErrNotExist) {
-		return true, nil
-	}
-
-	if err != nil {
-		return false, fmt.Errorf("read the php.ini of %s: %w", b.minor, err)
+	text, found, err := b.currentIni()
+	if err != nil || !found {
+		return err == nil, err
 	}
 
 	if Edited(text) {

@@ -362,6 +362,34 @@ func TestSyncExtensions_DryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T)
 	assertNothingWritten(t, h, before)
 }
 
+func TestSyncExtensions_DryRunStopsAtTheLayerOfAnotherVersionAsTheRealRunDoes(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]string{
+		"a_layer_that_is_not_toml":                 "[extensions\n",
+		"an_extension_whose_dll_the_version_lacks": "[extensions]\nimagick = true\n",
+	}
+
+	for name, layer := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			both := syncBuild{dlls: []string{"gd"}}
+			h, s := newSyncService(t, map[string]syncBuild{"8.4": both, "8.5": both})
+			putLayer(t, filepath.Join(h.ConfigDir(), "8.4.toml"), layer)
+			before := snapshot(t, h.Root())
+
+			_, dryErr := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}, DryRun: true})
+			assertNothingWritten(t, h, before)
+
+			_, realErr := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}})
+			if realErr == nil || dryErr == nil || dryErr.Error() != realErr.Error() {
+				t.Errorf("SyncExtensions(gd, dry run) error = %v, want the one of the real run: %v", dryErr, realErr)
+			}
+		})
+	}
+}
+
 func TestSyncExtensions_DryRunOfNamesAlreadyOnIgnoresAHandEditedPHPIniAsTheRealRunDoes(t *testing.T) {
 	t.Parallel()
 

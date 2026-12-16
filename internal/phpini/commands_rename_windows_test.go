@@ -6,19 +6,37 @@ import (
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
-func TestExtEnable_AVersionThatKeptItsPHPIniSaysNotWrittenBeforeTheError(t *testing.T) {
+func TestCommands_AVersionThatKeptItsPHPIniSaysNotWrittenBeforeTheError(t *testing.T) {
 	t.Parallel()
 
-	assertEnglish(t, func(t *testing.T) scene {
-		t.Helper()
+	tests := map[string][]string{
+		"ext_enable": {"ext", "enable", "gd"},
+		"ini_edit":   {"ini", "edit"},
+		"ini_import": {"ini", "import"},
+	}
 
-		h, s := newTestService(t)
-		applyOK(t, s, memoryLimit(), ApplyOptions{})
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-		// PHP at startup opens php.ini without delete sharing, and Windows
-		// refuses to replace a file open that way.
-		platformtest.HoldOpen(t, iniPath(t, h, "8.4"))
+			assertEnglish(t, func(t *testing.T) scene {
+				t.Helper()
 
-		return scene{service: s.WithClock(steppingClock()), names: map[string]string{h.Root(): "<home>"}}
-	}, "ext", "enable", "gd")
+				h, s := newTestService(t)
+				applyOK(t, s, memoryLimit(), ApplyOptions{})
+
+				if name == "ini_import" {
+					handEdit(t, h, "8.4", appendLines("display_errors = Off\n"))
+				}
+
+				// PHP at startup opens php.ini without delete sharing, and
+				// Windows refuses to replace a file open that way.
+				platformtest.HoldOpen(t, iniPath(t, h, "8.4"))
+
+				s = s.WithEditor(waitingEditor(platformtest.NewFakeEditor(t, gdCopy))).WithClock(steppingClock())
+
+				return scene{service: s, names: map[string]string{h.Root(): "<home>"}}
+			}, args...)
+		})
+	}
 }

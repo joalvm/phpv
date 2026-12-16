@@ -177,6 +177,7 @@ func TestReadLayer_RejectsWhatTheFormatForbids(t *testing.T) {
 		{name: "double_quote", text: "[settings]\nerror_log = \"a\\\"b\"\n", wantKey: "error_log", wantErr: ErrDoubleQuote},
 		{name: "double_quote_in_literal", text: "[settings]\nerror_log = 'a\"b'\n", wantKey: "error_log", wantErr: ErrDoubleQuote},
 		{name: "string_in_extensions", text: "[extensions]\ngd = \"on\"\n", wantKey: "gd", wantErr: ErrExtensionValue},
+		{name: "extension_twice", text: "[extensions]\nGD = true\ngd = false\n", wantKey: "gd", wantErr: ErrExtensionTwice},
 		{name: "integer_in_extensions", text: "[extensions]\ngd = 1\n", wantKey: "gd", wantErr: ErrExtensionValue},
 		{name: "date", text: "[settings]\ndate.timezone = 1979-05-27\n", wantKey: "date", wantErr: ErrNestedTable},
 		{name: "quoted_date", text: "[settings]\n\"date.timezone\" = 1979-05-27\n", wantKey: "date.timezone", wantErr: ErrSettingValue},

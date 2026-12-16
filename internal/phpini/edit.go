@@ -219,8 +219,7 @@ func (c editCopy) changed() bool {
 // withTempFolder runs work with a new folder in the system's temporary
 // folder. It stays outside the phpv folder, whose cleanup at each write
 // removes the entries that start with .tmp-. It removes the folder when
-// work returns, unless the result keeps the copy that it holds, and joins
-// the error of the removal to the one of work.
+// work returns, unless the result keeps the copy that it holds.
 func withTempFolder(work func(dir string) (EditResult, error)) (EditResult, error) {
 	dir, err := os.MkdirTemp("", "phpv-edit-")
 	if err != nil {
@@ -232,9 +231,10 @@ func withTempFolder(work func(dir string) (EditResult, error)) (EditResult, erro
 		return result, err
 	}
 
-	if removeErr := os.RemoveAll(dir); removeErr != nil {
-		return result, errors.Join(err, fmt.Errorf("remove %s: %w", dir, removeErr))
-	}
+	// The layer is written by now, so a folder that a program still holds, as
+	// one that the text editor started, fails nothing: it is left where
+	// Windows keeps what is temporary.
+	_ = os.RemoveAll(dir)
 
 	return result, err
 }

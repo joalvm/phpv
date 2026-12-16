@@ -1,10 +1,9 @@
 package phpini
 
 import (
+	"bytes"
 	"context"
 	"errors"
-	"fmt"
-	"io/fs"
 	"os"
 	"time"
 
@@ -57,7 +56,7 @@ type ImportedVersion struct {
 // importTarget is a version that Import takes, with its php.ini.
 type importTarget struct {
 	build build
-	// text is its php.ini.
+	// text is its php.ini, and nil when it has none.
 	text []byte
 	// edited reports whether the php.ini was edited by hand. A php.ini
 	// that phpv did not generate counts as edited, and a missing one does
@@ -65,19 +64,15 @@ type importTarget struct {
 	edited bool
 }
 
-// importItem is what Import does in one version, prepared in memory. A
-// version whose php.ini nobody edited has no diff, no layer and no write.
-type importItem struct {
+// versionImport is what Import or Migrate does in one version.
+type versionImport struct {
 	target importTarget
-	diff   iniDiff
-	// layer is the layer of the version with the imports made, and
-	// writes reports whether Import replaces the php.ini and writes the
-	// layer.
-	layer  editedLayer
-	writes bool
-	// backup is the file that keeps the old php.ini, once writeImports
-	// wrote it.
-	backup string
+	// diff is what its php.ini says beyond the layers. Migrate takes out of
+	// imported the entries that go to the global layer.
+	diff iniDiff
+	// backup is the file that keeps its php.ini, once writeBackups wrote
+	// it, or nil for a php.ini with no hand edits, which needs none.
+	backup *string
 }
 
 // Import moves the hand edits of a php.ini into the layer of its version,
@@ -114,103 +109,25 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 		return ImportResult{}, err
 	}
 
-	global, err := ReadLayer(s.home.GlobalLayerPath())
+	targets, err := s.importTargets(req.Version)
+	if err != nil || len(targets) == 0 {
+		return ImportResult{Versions: []ImportedVersion{}}, err
+	}
+
+	versions, err := s.diffTargets(targets)
 	if err != nil {
 		return ImportResult{}, err
 	}
 
-	items, err := s.prepareImports(req.Version, global)
-	if err != nil {
-		return ImportResult{}, err
+	// Force passes the hand edits that the import takes, and writeBackups
+	// stops at any other.
+	applied, err := s.applyThen(ctx, importChanges(versions), ApplyOptions{Force: true},
+		func() error { return writeBackups(s.home, versions) })
+	if failedWithoutWriting(err) {
+		return ImportResult{}, importFailure(err, targets...)
 	}
 
-	if err := checkImportsWritable(items); err != nil {
-		return ImportResult{}, err
-	}
-
-	staged, err := s.stageImports(ctx, items, global)
-	if err != nil {
-		return ImportResult{}, err
-	}
-
-	if err := writeImports(s.home, items); err != nil {
-		return ImportResult{}, errors.Join(err, removeStaged(staged))
-	}
-
-	applied, err := s.commit(staged)
-	result := importResult(items, applied)
-
-	if err != nil {
-		return result, err
-	}
-
-	return s.regenerateUnedited(ctx, items, result)
-}
-
-// checkImportsWritable returns the *home.ReadOnlyError of the first file
-// that items would replace and that is read-only, as checkReadOnly does:
-// the layers that change, then each php.ini that Import writes.
-func checkImportsWritable(items []importItem) error {
-	var (
-		layers   editedLayers
-		versions []build
-	)
-
-	for _, item := range items {
-		if item.writes {
-			layers = append(layers, item.layer)
-			versions = append(versions, item.target.build)
-		}
-	}
-
-	return checkReadOnly(layers.changedPaths(), versions)
-}
-
-// regenerateUnedited regenerates, from the layers, each of items whose
-// php.ini nobody edited, when it differs from them or is missing, and notes
-// in result whether it did. An error that wrote nothing returns no result.
-func (s *Service) regenerateUnedited(ctx context.Context, items []importItem, result ImportResult) (ImportResult, error) {
-	for i, item := range items {
-		if item.target.edited {
-			continue
-		}
-
-		minor := item.target.build.minor
-
-		applied, err := s.refresh(ctx, minor, false)
-		if failedWithoutWriting(err) {
-			return ImportResult{}, err
-		}
-
-		result.Versions[i].Written, result.Versions[i].Took = writtenIn(applied, minor)
-
-		if err != nil {
-			return result, err
-		}
-	}
-
-	return result, nil
-}
-
-// prepareImports prepares the import of each target of version.
-func (s *Service) prepareImports(version string, global Layer) ([]importItem, error) {
-	targets, err := s.importTargets(version)
-	if err != nil {
-		return nil, err
-	}
-
-	items := make([]importItem, 0, len(targets))
-
-	for _, target := range targets {
-		item, err := s.prepareImport(target, global)
-		if err != nil {
-			return nil, err
-		}
-
-		items = append(items, item)
-	}
-
-	return items, nil
+	return ImportResult{Versions: importedIn(versions, applied)}, err
 }
 
 // importTargets returns the versions that Import takes: version, which
@@ -225,12 +142,12 @@ func (s *Service) importTargets(version string) ([]importTarget, error) {
 	var targets []importTarget
 
 	for _, b := range builds {
-		text, err := os.ReadFile(b.iniPath())
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return nil, fmt.Errorf("read the php.ini of %s: %w", b.minor, err)
+		text, found, err := b.currentIni()
+		if err != nil {
+			return nil, err
 		}
 
-		target := importTarget{build: b, text: text, edited: err == nil && Edited(text)}
+		target := importTarget{build: b, text: text, edited: found && Edited(text)}
 
 		if version != "" || target.edited {
 			targets = append(targets, target)
@@ -240,39 +157,31 @@ func (s *Service) importTargets(version string) ([]importTarget, error) {
 	return targets, nil
 }
 
-// prepareImport reads the php.ini of target against the one that phpv renders
-// now from the layers, and makes the imports to the layer of its version
-// in memory. A php.ini that nobody edited has nothing to import, and its
-// layer stays as it is.
-func (s *Service) prepareImport(target importTarget, global Layer) (importItem, error) {
-	if !target.edited {
-		return importItem{target: target, diff: iniDiff{imported: []ChangedName{}, leftOut: []LeftOut{}}}, nil
+// diffTargets reads each of targets against the php.ini that phpv renders
+// now from the layers. A php.ini that nobody edited has nothing to import.
+func (s *Service) diffTargets(targets []importTarget) ([]versionImport, error) {
+	versions := make([]versionImport, 0, len(targets))
+
+	for _, target := range targets {
+		diff := iniDiff{imported: []ChangedName{}, leftOut: []LeftOut{}}
+
+		if target.edited {
+			var err error
+			if diff, err = s.diffTarget(target); err != nil {
+				return nil, err
+			}
+		}
+
+		versions = append(versions, versionImport{target: target, diff: diff})
 	}
 
-	minor := target.build.minor
-
-	layerPath, err := s.home.LayerPath(minor)
-	if err != nil {
-		return importItem{}, err
-	}
-
-	diff, err := s.diffTarget(target, global, layerPath)
-	if err != nil {
-		return importItem{}, err
-	}
-
-	layer, err := editLayer(layerPath, Change{Version: minor, Edits: importEditsOf(diff.imported)})
-	if err != nil {
-		return importItem{}, err
-	}
-
-	return importItem{target: target, diff: diff, layer: layer, writes: true}, nil
+	return versions, nil
 }
 
 // diffTarget returns what the php.ini of target says beyond the one that
-// phpv renders now from global and the layer of its version at layerPath.
-func (s *Service) diffTarget(target importTarget, global Layer, layerPath string) (iniDiff, error) {
-	version, err := ReadLayer(layerPath)
+// phpv renders now from the layers.
+func (s *Service) diffTarget(target importTarget) (iniDiff, error) {
+	global, version, err := s.readLayers(target.build.minor)
 	if err != nil {
 		return iniDiff{}, err
 	}
@@ -315,26 +224,15 @@ func importEditsOf(imported []ChangedName) []Edit {
 	return edits
 }
 
-// stageImports writes the new php.ini of each item that writes into a
-// temporary file of its folder, and checks that PHP starts cleanly with
-// it. On the first failure it removes every temporary file it wrote.
-func (s *Service) stageImports(ctx context.Context, items []importItem, global Layer) ([]stagedIni, error) {
-	var staged []stagedIni
+// importChanges returns the change of the layer of each of versions.
+func importChanges(versions []versionImport) []Change {
+	changes := make([]Change, 0, len(versions))
 
-	for _, item := range items {
-		if !item.writes {
-			continue
-		}
-
-		next, err := s.stageVersion(ctx, item.target.build, global, editedLayers{item.layer})
-		if err != nil {
-			return nil, errors.Join(importFailure(err, item.target), removeStaged(staged))
-		}
-
-		staged = append(staged, next)
+	for _, v := range versions {
+		changes = append(changes, Change{Version: v.target.build.minor, Edits: importEditsOf(v.diff.imported)})
 	}
 
-	return staged, nil
+	return changes
 }
 
 // importFailure returns err, a failure of a change that imports the php.ini
@@ -355,52 +253,92 @@ func importFailure(err error, targets ...importTarget) error {
 	return err
 }
 
-// writeImports backs up the old php.ini of each item that writes, and notes
-// the backup in the item, then writes the layers.
-func writeImports(h home.Home, items []importItem) error {
-	for i, item := range items {
-		if item.writes {
-			kept, err := keepIni(h, item.target.build, item.target.text)
-			if err != nil {
-				return err
-			}
-
-			items[i].backup = kept.path
-		}
+// writeBackups keeps the php.ini of each of versions that has hand edits in a
+// backup beside it, and notes the backup in the version. It stops with an
+// *EditedError at a php.ini that is not the one that the import read: what
+// someone wrote while PHP checked the new ones is in no layer. When it stops,
+// it removes the backups it wrote, so it leaves nothing behind.
+func writeBackups(h home.Home, versions []versionImport) error {
+	if err := checkUnchanged(versions); err != nil {
+		return err
 	}
 
-	for _, item := range items {
-		if item.writes {
-			if err := item.layer.write(h); err != nil {
-				return err
-			}
+	var written []string
+
+	for i, v := range versions {
+		if !v.target.edited {
+			continue
 		}
+
+		kept, err := keepIni(h, v.target.build, v.target.text)
+		if err != nil {
+			return errors.Join(err, removeFiles(written))
+		}
+
+		if kept.created {
+			written = append(written, kept.path)
+		}
+
+		versions[i].backup = &kept.path
 	}
 
 	return nil
 }
 
-// importResult tells what Import did in each of items, once commit gave
-// applied.
-func importResult(items []importItem, applied ApplyResult) ImportResult {
-	result := ImportResult{Versions: make([]ImportedVersion, 0, len(items))}
+// checkUnchanged returns an *EditedError that names each of versions whose
+// php.ini is no longer the text that the import read.
+func checkUnchanged(versions []versionImport) error {
+	var edited []EditedFile
 
-	for _, item := range items {
-		version := ImportedVersion{
-			Version:  item.target.build.minor,
-			Imported: item.diff.imported,
-			LeftOut:  item.diff.leftOut,
+	for _, v := range versions {
+		text, _, err := v.target.build.currentIni()
+		if err != nil {
+			return err
 		}
 
-		if item.writes {
-			version.Backup = new(item.backup)
-			version.Written, version.Took = writtenIn(applied, version.Version)
+		if !bytes.Equal(text, v.target.text) {
+			edited = append(edited, EditedFile{Version: v.target.build.minor, Path: v.target.build.iniPath()})
 		}
-
-		result.Versions = append(result.Versions, version)
 	}
 
-	return result
+	if len(edited) > 0 {
+		return &EditedError{Files: edited}
+	}
+
+	return nil
+}
+
+// removeFiles removes each of paths, and joins the errors.
+func removeFiles(paths []string) error {
+	var errs []error
+
+	for _, path := range paths {
+		errs = append(errs, os.Remove(path))
+	}
+
+	return errors.Join(errs...)
+}
+
+// importedIn tells what an import did in each of versions, once the writes
+// gave applied.
+func importedIn(versions []versionImport, applied ApplyResult) []ImportedVersion {
+	imported := make([]ImportedVersion, 0, len(versions))
+
+	for _, v := range versions {
+		minor := v.target.build.minor
+		written, took := writtenIn(applied, minor)
+
+		imported = append(imported, ImportedVersion{
+			Version:  minor,
+			Imported: v.diff.imported,
+			LeftOut:  v.diff.leftOut,
+			Backup:   v.backup,
+			Written:  written,
+			Took:     took,
+		})
+	}
+
+	return imported
 }
 
 // writtenIn reports whether applied says the php.ini of minor was written,

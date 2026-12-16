@@ -142,12 +142,7 @@ func (s *Service) builtIn(ctx context.Context, minor string) (map[string]bool, e
 		return nil, &phpini.PHPError{Version: minor, Err: err}
 	}
 
-	names := make(map[string]bool, len(modules))
-	for _, module := range modules {
-		names[phpexec.ExtensionName(module)] = true
-	}
-
-	return names, nil
+	return phpexec.ExtensionNames(modules), nil
 }
 
 // rowsOf returns the extensions that the table lists: the ones that the PHP

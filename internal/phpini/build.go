@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpexec"
 )
 
@@ -27,6 +28,20 @@ type build struct {
 // iniPath returns the path of the php.ini of b.
 func (b build) iniPath() string {
 	return filepath.Join(b.dir, "php.ini")
+}
+
+// currentIni returns the text of the php.ini of b, and whether it has one.
+func (b build) currentIni() ([]byte, bool, error) {
+	text, err := os.ReadFile(b.iniPath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, false, nil
+	}
+
+	if err != nil {
+		return nil, false, fmt.Errorf("read the php.ini of %s: %w", b.minor, err)
+	}
+
+	return text, true, nil
 }
 
 // extDir returns the ext folder of b, which holds its DLLs.
@@ -67,7 +82,7 @@ func (b build) mergeLayersOver(dlls map[string]extensionKind, global, version La
 // safely, steps 4 and 5). It returns the path of the file, which the caller
 // renames or removes; when the check fails, it removes the file itself.
 func (b build) stageIni(ctx context.Context, text []byte) (string, error) {
-	temp, err := writeTemp(b.dir, text)
+	temp, err := home.WriteTemp(b.iniPath(), text)
 	if err != nil {
 		return "", err
 	}
@@ -121,30 +136,4 @@ func (b build) checkStartup(ctx context.Context, ini string) error {
 	}
 
 	return nil
-}
-
-// writeTemp writes text into a new file of dir whose name starts with
-// .tmp-, synced to disk, so a rename over php.ini never leaves it empty
-// after a crash, and home.Clean removes the file when a run stops before
-// its rename. It returns the path of the file.
-func writeTemp(dir string, text []byte) (string, error) {
-	file, err := os.CreateTemp(dir, ".tmp-php.ini-*")
-	if err != nil {
-		return "", fmt.Errorf("create a temporary php.ini in %s: %w", dir, err)
-	}
-
-	if err := errors.Join(writeSynced(file, text), file.Close()); err != nil {
-		return "", fmt.Errorf("write %s: %w", file.Name(), errors.Join(err, os.Remove(file.Name())))
-	}
-
-	return file.Name(), nil
-}
-
-// writeSynced writes text to file and syncs it to disk.
-func writeSynced(file *os.File, text []byte) error {
-	if _, err := file.Write(text); err != nil {
-		return err
-	}
-
-	return file.Sync()
 }

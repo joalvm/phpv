@@ -11,28 +11,16 @@ func (c commands) printEdit(result EditResult) error {
 
 	switch {
 	case result.Outcome == EditApplied:
-		if err := c.printWriting(changing(), w); err != nil {
-			return err
-		}
-
-		return c.out.Document(w)
+		return c.printWriting(changing(), w)
 	case result.Outcome == EditUnchanged && len(w.Versions) > 0:
 		if err := c.out.Info("phpini.edit_unchanged_layer"); err != nil {
 			return err
 		}
 
-		if err := c.printChanges(w, console.AlreadySo()); err != nil {
-			return err
-		}
-
-		return c.out.Document(w)
+		return c.printChanges(w, console.AlreadySo())
 	}
 
-	if err := c.out.Done("phpini.edit_" + string(result.Outcome)); err != nil {
-		return err
-	}
-
-	return c.out.Document(w)
+	return c.out.Done("phpini.edit_" + string(result.Outcome))
 }
 
 // consoleDialogue is the Dialogue of phpv ini edit: its questions go

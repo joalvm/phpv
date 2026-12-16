@@ -27,6 +27,9 @@ var (
 	ErrName = errors.New("a name with something other than letters, digits, _, . and -")
 	// ErrExtensionValue is an extension value other than true or false.
 	ErrExtensionValue = errors.New("an extension value other than true or false")
+	// ErrExtensionTwice is an extension that the table names twice, like GD
+	// and gd.
+	ErrExtensionTwice = errors.New("an extension named twice, in another case")
 	// ErrSettingValue is a setting value that is not a string, a finite
 	// number or a boolean, like a date.
 	ErrSettingValue = errors.New("a setting value that is not a string, a number or a boolean")

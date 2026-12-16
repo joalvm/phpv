@@ -153,8 +153,8 @@ func TestHasExtensionDLL_FindsTheDLLThatPhpvSyncFinds(t *testing.T) {
 		{name: "folder", want: false},
 		{name: "redis", want: false},
 		{name: "libsasl", want: false},
-		// phpv sync lists php_<name>.dll in lowercase only.
-		{name: "curl", want: false},
+		// Windows finds php_curl.dll whatever the case of the file name.
+		{name: "curl", want: true},
 		{name: "", want: false},
 	}
 

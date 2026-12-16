@@ -20,6 +20,7 @@ func TestReadIni_ReadsDirectivesAsPHPDoes(t *testing.T) {
 			want: map[string]string{"memory_limit": "128M", "error_reporting": "E_ALL & ~E_NOTICE", "display_errors": "On"}},
 		{name: "spaces_around_both_sides", text: "  memory_limit   =    1G   \n", want: map[string]string{"memory_limit": "1G"}},
 		{name: "tabs_around_the_value", text: "memory_limit\t=\t1G\t\n", want: map[string]string{"memory_limit": "1G"}},
+		{name: "tabs_around_an_operator", text: "error_reporting = E_ALL\t& ~E_NOTICE\n", want: map[string]string{"error_reporting": "E_ALL & ~E_NOTICE"}},
 		{name: "an_empty_value", text: "error_log =\nopen_basedir = \"\"\n", want: map[string]string{"error_log": "", "open_basedir": ""}},
 		{name: "double_quotes_are_dropped", text: `error_log = "C:\php logs\err.log"` + "\n", want: map[string]string{"error_log": `C:\php logs\err.log`}},
 		{name: "double_quoted_escapes", text: `a = "say \"hi\""` + "\n" + `b = "a\\b"` + "\n" + `c = "cost \$5"` + "\n" + `d = "keep \n here"` + "\n",

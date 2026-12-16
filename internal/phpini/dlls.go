@@ -110,9 +110,10 @@ func readKind(path string) (extensionKind, bool, error) {
 }
 
 // extensionName returns the name of the extension that a file called
-// php_<name>.dll holds, and whether the file is called so.
+// php_<name>.dll holds, in lowercase, and whether the file is called so, in
+// any case, as Windows finds it.
 func extensionName(file string) (string, bool) {
-	name, ok := strings.CutPrefix(file, "php_")
+	name, ok := strings.CutPrefix(strings.ToLower(file), "php_")
 	if !ok {
 		return "", false
 	}

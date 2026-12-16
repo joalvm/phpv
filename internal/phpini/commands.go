@@ -191,6 +191,7 @@ func ruleText(err error) any {
 		{ErrArray, "array"},
 		{ErrName, "name"},
 		{ErrExtensionValue, "extension_value"},
+		{ErrExtensionTwice, "extension_twice"},
 		{ErrSettingValue, "setting_value"},
 		{ErrExtensionDir, "extension_dir"},
 		{ErrExtensionDirective, "extension_directive"},

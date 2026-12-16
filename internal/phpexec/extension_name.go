@@ -15,3 +15,14 @@ func ExtensionName(name string) string {
 
 	return name
 }
+
+// ExtensionNames returns the names of modules, as php -m lists them, each as
+// ExtensionName reads it.
+func ExtensionNames(modules []string) map[string]bool {
+	names := make(map[string]bool, len(modules))
+	for _, module := range modules {
+		names[ExtensionName(module)] = true
+	}
+
+	return names
+}

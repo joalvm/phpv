@@ -15,13 +15,12 @@ type iniFile struct {
 	// text that PHP gets: without the quotes it was written in.
 	directives map[string]string
 	// unfit says why no layer can hold the value of a directive as the file
-	// writes it, for the directives where the quotes are why: LeftOutValue
-	// for a value of several lines or parts, and LeftOutQuoted for a text
-	// that changesUnquoted tells.
+	// writes it: LeftOutValue for a value of several lines or parts, or one
+	// that PHP works out and phpv would write in quotes, and LeftOutQuoted
+	// for a text in quotes that changesUnquoted tells.
 	unfit map[string]LeftOutReason
 	// extensions holds the name of each extension that an extension= or
-	// zend_extension= line loads by name: gd for gd, php_gd.dll and
-	// gd.dll, in lowercase.
+	// zend_extension= line loads by name, as ExtensionOf reads it.
 	extensions map[string]bool
 	// paths are the values of the extension lines that name a path, as
 	// written, once each, in the order of the file.
@@ -76,13 +75,14 @@ type iniLine struct {
 
 // iniText is the value of an entry.
 type iniText struct {
-	// text is what PHP gets. A value in parts, which this line does not end
-	// or which goes on after its closing quote, where PHP joins them, is the
-	// text as written, with its quotes.
+	// text is what PHP gets, or the value as written when raw says so.
 	text string
-	// quoted reports whether text was written in quotes, and parts whether
-	// it is one of several parts.
-	quoted, parts bool
+	// quoted reports whether text was written in quotes.
+	quoted bool
+	// raw reports whether PHP gets something else than text: a value in
+	// quotes that this line does not end, or that goes on after its closing
+	// quote, where PHP joins the parts, or a bare one that PHP works out.
+	raw bool
 	// open is the quote that this line leaves open, so that the value goes
 	// on in the next lines, or 0.
 	open byte
@@ -214,33 +214,50 @@ func readIniLine(raw string) iniLine {
 // readIniValue reads the value that comes after the = of an entry. A value
 // in double quotes loses its quotes, and \", \\ and \$ become ", \ and $:
 // the reverse of iniString. A value in single quotes loses its quotes and
-// keeps everything else. A bare value stays as written, up to a ; that
-// starts a comment, without the spaces around it.
+// keeps everything else. A bare value goes up to a ; that starts a comment,
+// without the spaces around it, as bareValue reads it.
 func readIniValue(rest string) iniText {
 	rest = strings.TrimLeft(rest, " \t")
 
 	if rest == "" || rest[0] != '"' && rest[0] != '\'' {
 		bare, _, _ := strings.Cut(rest, ";")
 
-		return iniText{text: strings.TrimRight(bare, " \t")}
+		return bareValue(strings.TrimRight(bare, " \t"))
 	}
 
 	inside, after, closed := unquote(rest[1:], rest[0])
 	if !closed {
-		return iniText{text: rest, quoted: true, parts: true, open: rest[0]}
+		return iniText{text: rest, quoted: true, raw: true, open: rest[0]}
 	}
 
 	if after = strings.TrimLeft(after, " \t"); after != "" && after[0] != ';' {
-		return iniText{text: rest, quoted: true, parts: true}
+		return iniText{text: rest, quoted: true, raw: true}
 	}
 
 	return iniText{text: inside, quoted: true}
 }
 
-// unfit returns why the quotes of v keep it out of a layer, or "".
+// bareValue reads text, a value with no quotes around it. An expression
+// comes back with a space for each tab, which PHP reads as one, as a layer
+// holds it. Any other text that PHP works out is raw: one with an operator,
+// where phpv would write quotes, one with a single quote, where PHP ends
+// the value, and one with a constant between spaces, which PHP replaces
+// with its value. Checked with PHP 8.5.13 on 2026-12-16.
+func bareValue(text string) iniText {
+	if spaced := strings.ReplaceAll(text, "\t", " "); isExpression(spaced) {
+		return iniText{text: spaced}
+	}
+
+	worksOut := strings.ContainsAny(text, operators+"'") ||
+		slices.ContainsFunc(strings.Fields(text), startupConstant.MatchString)
+
+	return iniText{text: text, raw: worksOut}
+}
+
+// unfit returns why a layer cannot hold v as PHP gets it, or "".
 func (v iniText) unfit() LeftOutReason {
 	switch {
-	case v.parts:
+	case v.raw:
 		return LeftOutValue
 	case v.quoted && changesUnquoted(v.text):
 		return LeftOutQuoted

@@ -1,0 +1,16 @@
+
+  INFO  Changing only PHP 8.4.
+
+  display_errors ..................................................... Off DONE
+  php.ini of 8.4 .................................................. NOT WRITTEN
+
+  The old php.ini is saved as
+  <home>/versions/8.4/php.ini.phpv-bak
+--- stderr ---
+
+  ERROR  The php.ini of PHP 8.4 could not be replaced, so it keeps its old
+         content.
+
+  → The layer already holds the change. Close the programs that use that PHP,
+    then run the same command again to write the php.ini
+--- exit code 1 ---

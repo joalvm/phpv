@@ -101,6 +101,20 @@ func TestLayerEdit_KeepsCommentsAndOrder(t *testing.T) {
 			},
 		},
 		{
+			name:   "extension_in_another_case",
+			before: "capitals.toml",
+			edit: func(path string, text []byte) ([]byte, error) {
+				return setExtension(path, text, "gd", false)
+			},
+		},
+		{
+			name:   "remove_extension_in_another_case",
+			before: "capitals.toml",
+			edit: func(path string, text []byte) ([]byte, error) {
+				return removeExtension(path, text, "gd")
+			},
+		},
+		{
 			name:   "empty_file",
 			before: "empty.toml",
 			edit: func(path string, text []byte) ([]byte, error) {
