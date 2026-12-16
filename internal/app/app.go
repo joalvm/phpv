@@ -20,6 +20,7 @@ import (
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/project"
 	"github.com/joalvm/phpv/internal/selfupdate"
 	"github.com/joalvm/phpv/internal/setup"
 	"github.com/joalvm/phpv/internal/versions"
@@ -44,7 +45,7 @@ type Deps struct {
 	// binary; a test gives its own, since a test binary has none.
 	Version string
 
-	// Getwd returns the working folder, where phpv ext sync reads the
+	// Getwd returns the working folder, where phpv sync reads the
 	// files of a Composer project. cmd/phpv passes os.Getwd; a test, the
 	// folder of its project.
 	Getwd func() (string, error)
@@ -325,6 +326,23 @@ func phpiniService(deps Deps, out *console.Console) func() (*phpini.Service, err
 		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
 		return phpini.New(h).WithEditor(editor).WithPHPWait(deps.PHPWait).WithClock(deps.Now), nil
+	}
+}
+
+// projectService returns what builds the Service of phpv sync from deps when
+// it runs. It turns extensions on through the Service of phpini, which needs
+// no editor.
+func projectService(deps Deps, out *console.Console) func() (*project.Service, error) {
+	return func() (*project.Service, error) {
+		root, err := home.Resolve(deps.Getenv)
+		if err != nil {
+			return nil, err
+		}
+
+		h := home.New(root, home.Options{LockWait: deps.LockWait, BusyWait: deps.BusyWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
+		ini := phpini.New(h).WithPHPWait(deps.PHPWait).WithClock(deps.Now)
+
+		return project.New(h, ini).WithPHPWait(deps.PHPWait), nil
 	}
 }
 

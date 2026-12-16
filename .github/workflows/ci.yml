@@ -269,6 +269,7 @@ jobs:
             phpini:FuzzSetSetting \
             phpini:FuzzReadIni \
             composer:FuzzReadProject \
+            composer:FuzzParseConstraint \
             selfupdate:FuzzFindZip; do
             package="${target%%:*}"
             name="${target##*:}"

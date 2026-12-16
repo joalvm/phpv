@@ -1,0 +1,15 @@
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ........................ 6, and PHP already includes 2
+
+    extension   asked for by    global    on apply
+  ─────────────────────────────────────────────────────────────────────────────
+  ■ curl        composer.json   off       turns on
+  ■ gd          composer.json   off       turns on
+  ■ intl        composer.json   off       turns on
+  ! redis       composer.json   missing   is in PECL
+
+  INFO  Nothing changed. phpv sync turns on curl, gd, intl.

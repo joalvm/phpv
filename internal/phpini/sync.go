@@ -44,7 +44,7 @@ type NotLoadedExtension struct {
 }
 
 // SyncResult is what SyncExtensions did, and the --json document that
-// phpv ext sync prints: the Writing of turning the extensions on, which
+// phpv sync prints: the Writing of turning the extensions on, which
 // holds no version and no notice for a dry run, and what the rest of the
 // names came to. Every list is empty, never nil, so each prints as [].
 type SyncResult struct {

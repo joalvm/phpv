@@ -79,3 +79,38 @@ func TestNotLoaded_ReadsTheLibraryThatPHPCouldNotLoad(t *testing.T) {
 		})
 	}
 }
+
+func TestNotLoadedMessage_CutsTheLineAfterTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		line string
+		want string
+		ok   bool
+	}{
+		{
+			name: "a_dynamic_library",
+			line: "Warning: PHP Startup: Unable to load dynamic library 'php_pdo_firebird.dll' (tried: ext\\php_pdo_firebird.dll (The specified module could not be found)) in Unknown on line 0",
+			want: "Unable to load dynamic library 'php_pdo_firebird.dll'", ok: true,
+		},
+		{
+			name: "a_zend_extension",
+			line: "PHP Warning:  Failed loading Zend extension 'php_xdebug.dll' (tried: x) in Unknown on line 0",
+			want: "Failed loading Zend extension 'php_xdebug.dll'", ok: true,
+		},
+		{name: "a_line_that_names_no_library", line: "Deprecated: Directive 'track_errors' is deprecated in Unknown on line 0"},
+		{name: "the_words_with_no_library", line: "Warning: PHP Startup: Unable to load dynamic library '' (tried: x)"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := NotLoadedMessage(tc.line)
+			if got != tc.want || ok != tc.ok {
+				t.Errorf("NotLoadedMessage(%q) = %q, %v, want %q, %v", tc.line, got, ok, tc.want, tc.ok)
+			}
+		})
+	}
+}

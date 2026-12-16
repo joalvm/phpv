@@ -126,14 +126,25 @@ func (c *Console) rightSide(s *stream, l Leader) side {
 	}
 
 	for _, piece := range l.Datum {
-		text := c.leaderText(piece.Text)
-		add(text, s.paintTone(piece.Tone, text))
+		styled := c.leaderStyled(piece)
+		add(styled.String(), styled.paintOn(s))
 	}
 
 	state := c.leaderText(Text{Key: l.State.key()})
 	add(state, s.paintCodes(l.State.codes(), state))
 
 	return side{text: strings.Join(parts, " "), width: max(0, width)}
+}
+
+// leaderStyled returns the text of a piece in its tone, with the tone of each
+// Toned argument inside it: the datum "14, and PHP already includes 9" has
+// its number in strong text. Like the rest of a leader line, it wraps nowhere.
+func (c *Console) leaderStyled(piece Piece) styledText {
+	if piece.Text.Key == "" {
+		return styledText{base: piece.Tone}
+	}
+
+	return marked(c.render(piece.Text.Key, piece.Text.Args), piece.Tone)
 }
 
 // leaderText returns the text of a part of a leader line, which has no

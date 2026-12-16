@@ -34,13 +34,11 @@ func TestHelpGroups_ListEveryCommandOfPhpvOnceExceptTheOnesItLeavesOut(t *testin
 		}
 	}
 
-	// phpv sync has its line before the command exists: drop this exception
-	// when the command comes.
 	listed := slices.Clone(unlistedCommands())
 
 	for _, group := range helpGroups() {
 		for _, entry := range group.entries {
-			listed = append(listed, slices.DeleteFunc(slices.Clone(entry.names), func(name string) bool { return name == "sync" })...)
+			listed = append(listed, entry.names...)
 		}
 	}
 

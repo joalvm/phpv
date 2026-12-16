@@ -166,7 +166,7 @@ tested internal/picker/view.go
 no-match internal/picker /lipgloss|bubbles\/v2/
 ```
 
-### [ ] Task 4: `phpv sync` takes the place of `phpv ext sync`
+### [x] Task 4: `phpv sync` takes the place of `phpv ext sync`
 
 **Goal:** the user runs `phpv sync` and reads what the project asks for, what phpv turned on and what is still missing.
 

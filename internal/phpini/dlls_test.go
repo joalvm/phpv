@@ -116,7 +116,7 @@ func TestReadDLLs_FailsOnAMissingFolder(t *testing.T) {
 	}
 }
 
-func TestHasExtensionDLL_FindsTheDLLThatPhpvExtSyncFinds(t *testing.T) {
+func TestHasExtensionDLL_FindsTheDLLThatPhpvSyncFinds(t *testing.T) {
 	t.Parallel()
 
 	module := []string{"get_module"}
@@ -153,7 +153,7 @@ func TestHasExtensionDLL_FindsTheDLLThatPhpvExtSyncFinds(t *testing.T) {
 		{name: "folder", want: false},
 		{name: "redis", want: false},
 		{name: "libsasl", want: false},
-		// phpv ext sync lists php_<name>.dll in lowercase only.
+		// phpv sync lists php_<name>.dll in lowercase only.
 		{name: "curl", want: false},
 		{name: "", want: false},
 	}

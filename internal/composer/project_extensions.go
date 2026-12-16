@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	"github.com/joalvm/phpv/internal/phpexec"
 )
 
 // extensionPrefix starts the key of a requirement that is an extension.
@@ -51,7 +53,7 @@ func extensionRequests(requirements map[string]any, by string) []extensionReques
 		}
 
 		if name := key[len(extensionPrefix):]; isName(name) {
-			requests = append(requests, extensionRequest{name: ExtensionName(name), by: by})
+			requests = append(requests, extensionRequest{name: phpexec.ExtensionName(name), by: by})
 		}
 	}
 

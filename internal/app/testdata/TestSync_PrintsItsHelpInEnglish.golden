@@ -1,0 +1,32 @@
+
+  phpv sync reads composer.json and composer.lock in the current folder and
+  says which PHP the project asks for, which extensions, and which of them the
+  active PHP lacks. Then it turns on every extension that the build has a DLL
+  for and that no layer turns on, as phpv ext enable does: in the global layer,
+  or, with --php 8.5, in the layer of that version, after PHP starts clean with
+  each new php.ini. An extension that PHP builds in needs nothing. An extension
+  that a build has no DLL for needs PECL, which phpv does not install yet: sync
+  names it and the exit code stays 0. An extension whose DLL PHP cannot load,
+  like one that needs another DLL that is missing, is left out of the layer and
+  of every php.ini: sync turns on the rest, prints what PHP says, and the exit
+  code is 1. With --dry-run nothing is written, and the output says what would
+  change. phpv sync never changes the active PHP. A php.ini edited by hand
+  stops the change, unless --force overwrites it. With --json, the document
+  holds the project, the PHP, and each extension with its state, followed by
+  the result of the sync.
+
+  Usage
+    phpv sync [flags]
+
+  Flags
+        --dry-run     Write nothing: say what the command would change
+        --force       Overwrite a php.ini edited by hand
+        --php minor   Limit the command to this minor version, like 8.5
+
+  Global flags
+    -h, --help        Show the help of a command
+        --json        Print the result, or the error, as JSON on stdout
+        --no-color    Print without color, as does a NO_COLOR variable that is
+                      not empty
+        --verbose     Show the full chain of an error
+        --yes         Answer yes to every question

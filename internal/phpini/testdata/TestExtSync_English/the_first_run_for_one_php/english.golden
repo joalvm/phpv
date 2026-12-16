@@ -1,8 +1,0 @@
-
-  INFO  Turning on what the project requires only in PHP 8.4.
-
-  gd ................................................................ TURNED ON
-  intl .............................................................. TURNED ON
-  php.ini of 8.4 .................................................. 100 ms DONE
-
-  DONE  The project has every extension it asks for.

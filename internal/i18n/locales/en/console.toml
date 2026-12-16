@@ -28,6 +28,8 @@ badge_phpv = "PHPV"
 # docs/specs/terminal.md.
 # The PHP that a terminal runs, or an extension that is on.
 state_active = "ACTIVE"
+# Every extension that the project asks for is on.
+state_active_all = "ACTIVE"
 # A step ended.
 state_done = "DONE"
 # The layer gives way to the one below.

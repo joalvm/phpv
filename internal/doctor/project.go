@@ -20,8 +20,8 @@ import (
 // reads the names as Composer does. An extension that a php.ini turns on and
 // PHP fails to load comes with the line of PHP that says why. A missing
 // extension whose php_<name>.dll is in the ext folder of the active version
-// is one that phpv ext sync turns on, unless the layer of that version turns
-// it off, which phpv ext sync never changes, and every other needs PECL. It is
+// is one that phpv sync turns on, unless the layer of that version turns
+// it off, which phpv sync never changes, and every other needs PECL. It is
 // skipped when the folder has neither composer.json nor composer.lock, and
 // when no version is active. A PHP that does not start is a problem of its
 // own.
@@ -174,7 +174,7 @@ func sortMissing(required []string, loaded map[string]bool, extDir string) (turn
 func loadedExtensions(report phpexec.Report) map[string]bool {
 	loaded := make(map[string]bool, len(report.Modules))
 	for _, module := range report.Modules {
-		loaded[composer.ExtensionName(module)] = true
+		loaded[phpexec.ExtensionName(module)] = true
 	}
 
 	return loaded

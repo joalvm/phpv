@@ -17,6 +17,14 @@ const (
 	protectedTick  = '\ue001'
 )
 
+// A Toned argument shows between two marks of the private use area, which
+// show as nothing: the one that opens it is toneMark plus its tone, and the
+// one that closes it is endMark.
+const (
+	toneMark = '\ue100'
+	endMark  = '\ue0ff'
+)
+
 // commandMark is the character that opens and closes a command in a text of
 // the translation files.
 const commandMark = '`'
@@ -81,18 +89,45 @@ func (l List) joined() string {
 	return strings.Join(names, ", ")
 }
 
+// Toned is a text that an argument brings in, with a tone of its own inside
+// a text of another tone. It reaches the text protected, as any argument
+// does, so a line breaks around it and never inside it.
+type Toned struct {
+	Text string
+	Tone Tone
+}
+
+// Quote returns text in the color of the terminal, in a text of any tone: what
+// something outside phpv wrote, like a line that PHP printed, reads as it was
+// written.
+func Quote(text string) Toned { return Toned{Text: text, Tone: TonePlain} }
+
+// Name returns text in strong tone, for the name of what a command is about,
+// like the project of phpv sync.
+func Name(text string) Toned { return Toned{Text: text, Tone: ToneStrong} }
+
+// toned returns the text between its marks, protected as an argument is.
+func (t Toned) toned() string {
+	return string(toneMark+rune(t.Tone)) + protect(t.Text) + string(endMark)
+}
+
+// isToneMark reports whether r opens a Toned.
+func isToneMark(r rune) bool {
+	return r >= toneMark && r <= toneMark+rune(ToneRule)
+}
+
 // protect replaces the spaces and the backticks of text with the characters
-// that stand in for them. A character that stands in already is replaced
-// with the replacement character, so no argument can pass for the text of
-// phpv.
+// that stand in for them. A character that stands in already, or that marks
+// a tone, is replaced with the replacement character, so no argument can pass
+// for the text of phpv.
 func protect(text string) string {
 	return strings.Map(func(r rune) rune {
-		switch r {
-		case ' ':
+		switch {
+		case r == ' ':
 			return protectedSpace
-		case commandMark:
+		case r == commandMark:
 			return protectedTick
-		case protectedSpace, protectedTick:
+		case r == protectedSpace, r == protectedTick, r == endMark, isToneMark(r):
 			return unicode.ReplacementChar
 		}
 
@@ -115,8 +150,8 @@ func restore(r rune) rune {
 // render returns the text of key, formatted with args. An argument that is a
 // Text is a text of phpv: it is rendered first, with its marks. A List is
 // names that the user or the machine gave, joined so that a line breaks
-// between them. Any other is what the user or the machine gave, and reaches
-// the text protected.
+// between them, and a Toned is a text with a tone of its own. Any other is
+// what the user or the machine gave, and reaches the text protected.
 func (c *Console) render(key string, args []any) string {
 	wrapped := make([]any, len(args))
 
@@ -126,6 +161,8 @@ func (c *Console) render(key string, args []any) string {
 			wrapped[i] = c.render(value.Key, value.Args)
 		case List:
 			wrapped[i] = value.joined()
+		case Toned:
+			wrapped[i] = value.toned()
 		default:
 			wrapped[i] = argument{value: arg}
 		}
@@ -151,21 +188,37 @@ type styledText struct {
 }
 
 // marked reads a formatted text, in which what is between two backticks is
-// a command: it keeps the text without the backticks, the command in the
-// accent tone and the rest in base.
+// a command, and what is between the marks of a Toned has its tone: it keeps
+// the text without the marks, the command in the accent tone and the rest in
+// base.
 func marked(text string, base Tone) styledText {
 	t := styledText{base: base}
-	inCommand := false
+	inCommand, inToned := false, false
+
+	var spanTone Tone
 
 	for _, r := range text {
-		if r == commandMark {
+		switch {
+		case r == commandMark:
 			inCommand = !inCommand
+
+			continue
+		case isToneMark(r):
+			inToned, spanTone = true, Tone(r-toneMark)
+
+			continue
+		case r == endMark:
+			inToned = false
 
 			continue
 		}
 
 		tone := base
-		if inCommand {
+
+		switch {
+		case inToned:
+			tone = spanTone
+		case inCommand:
 			tone = ToneAccent
 		}
 

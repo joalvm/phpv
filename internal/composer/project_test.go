@@ -241,26 +241,6 @@ func TestReadProject_AFileThatCannotBeReadIsNeitherMissingNorInvalid(t *testing.
 	}
 }
 
-func TestExtensionName_ReadsAComposerNameAsTheNameOfItsDLL(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]string{
-		"gd":           "gd",
-		"GD":           "gd",
-		"zend-opcache": "opcache",
-		"Zend OPcache": "opcache",
-		"pdo_mysql":    "pdo_mysql",
-		"Core":         "core",
-		"Zend Foo":     "zend-foo",
-	}
-
-	for name, want := range tests {
-		if got := ExtensionName(name); got != want {
-			t.Errorf("ExtensionName(%q) = %q, want %q", name, got, want)
-		}
-	}
-}
-
 func FuzzReadProject(f *testing.F) {
 	f.Add(`{"require": {"php": "^8.2", "ext-mbstring": "*", "laravel/framework": "^12.0"}, "require-dev": {"ext-xdebug": "*"}}`, ``)
 	f.Add(`{"require": {"ext-json": "*", "ext-redis": "*"}}`, `{"packages": [{"require": {"ext-json": "*", "ext-ctype": "*"}}], "platform": {"ext-redis": "*"}}`)

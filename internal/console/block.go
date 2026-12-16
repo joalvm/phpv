@@ -20,6 +20,7 @@ type blockKind int
 const (
 	blockNone blockKind = iota
 	blockBadge
+	blockAside
 	blockLeader
 	blockDetail
 	blockNext
@@ -32,12 +33,14 @@ const (
 
 // joins reports whether a block of this kind goes on the block of prev with
 // no empty line between them. Leader lines in a row are one block, and so
-// are the detail lines and the next steps, and the leader lines that follow
-// the title of a section join it.
+// are the detail lines and the next steps, the leader lines that follow the
+// title of a section join it, and so do the lines that go on a badge.
 func (k blockKind) joins(prev blockKind) bool {
 	switch k {
 	case blockLeader:
 		return prev == blockLeader || prev == blockSection
+	case blockAside:
+		return prev == blockBadge || prev == blockAside
 	case blockDetail, blockNext:
 		return prev == k
 	case blockNone, blockBadge, blockSection, blockTable, blockListing, blockLegend, blockFinding:
@@ -59,6 +62,10 @@ type stream struct {
 	silent bool
 
 	last blockKind
+
+	// hang is the column where the text of the last badge starts, which the
+	// lines that go on the badge start at.
+	hang int
 }
 
 // badgeKind is the kind of a badge, which says its colors.
@@ -122,6 +129,7 @@ const (
 	BadgeExtensions Badge = "console.badge_extensions"
 	BadgeSettings   Badge = "console.badge_settings"
 	BadgeDoctor     Badge = "console.badge_doctor"
+	BadgeSync       Badge = "console.badge_sync"
 )
 
 // emit writes the lines of one block on s, after an empty line unless the
@@ -193,7 +201,16 @@ func (c *Console) worded(s *stream, kind badgeKind, word string, text styledText
 		first += "  "
 	}
 
-	return c.emit(s, blockBadge, s.hanging(first, indent+Width(word)+2, text))
+	hang := indent + Width(word) + 2
+	lines := s.hanging(first, hang, text)
+
+	if err := c.emit(s, blockBadge, lines); err != nil {
+		return err
+	}
+
+	s.hang = hang
+
+	return nil
 }
 
 // paintCodes returns text inside the sequence of codes when the stream shows
@@ -240,6 +257,20 @@ func (c *Console) Problem(key string, args ...any) error {
 // which takes args.
 func (c *Console) Tally(key string, args ...any) error {
 	return c.worded(&c.stdout, badgeError, c.text(key, args), styledText{})
+}
+
+// Aside prints a faint line that goes on the badge before it, under the first
+// letter of its text, like the second line of a WARNING. After anything else
+// it is a faint line at the indent of the blocks, as Detail prints it.
+func (c *Console) Aside(key string, args ...any) error {
+	s := &c.stdout
+	hang := indent
+
+	if s.last == blockBadge || s.last == blockAside {
+		hang = s.hang
+	}
+
+	return c.emit(s, blockAside, s.hanging(strings.Repeat(" ", hang), hang, marked(c.render(key, args), ToneFaint)))
 }
 
 // Detail prints a faint line of what the user may want to know.

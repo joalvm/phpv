@@ -92,3 +92,27 @@ func TestReadProject_AProjectWithNoNameOfItsOwnTakesTheNameOfTheFolder(t *testin
 		})
 	}
 }
+
+func TestProjectName_TheNameOfAFolderLosesTheCharactersThatATerminalMayNotShow(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		folder string
+		want   string
+	}{
+		"an escape sequence":    {folder: "app\x1b[31m", want: "app[31m"},
+		"a bidirectional mark":  {folder: "app\u202eexe", want: "appexe"},
+		"a control of the C1":   {folder: "app\u009b2J", want: "app2J"},
+		"letters of a language": {folder: "tienda-pequeña", want: "tienda-pequeña"},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := projectName(nil, filepath.Join("projects", tc.folder)); got != tc.want {
+				t.Errorf("projectName(nil, folder %q) = %q, want %q", tc.folder, got, tc.want)
+			}
+		})
+	}
+}

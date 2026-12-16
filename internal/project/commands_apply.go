@@ -1,0 +1,240 @@
+package project
+
+import (
+	"context"
+	"errors"
+	"maps"
+	"slices"
+
+	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/phpexec"
+	"github.com/joalvm/phpv/internal/phpini"
+)
+
+// document is the document of phpv sync --json: what the project asks for,
+// and then what the sync did, which is the document that phpv ext sync always
+// printed.
+type document struct {
+	Report
+	phpini.SyncResult
+}
+
+// apply turns on the extensions that the project asks for and prints what it
+// did, and ends the command as the result says.
+func (c commands) apply(ctx context.Context, s *Service, report Report, opts options) error {
+	request := phpini.SyncRequest{Version: opts.version, Names: allNames(report.Extensions), DryRun: true, Force: opts.force}
+
+	if !opts.dryRun {
+		if err := c.announce(ctx, s, request, opts.version); err != nil {
+			return err
+		}
+	}
+
+	request.DryRun = opts.dryRun
+
+	result, ran := s.ini.SyncExtensions(ctx, request)
+	if ran != nil && !renamed(ran) {
+		return ran
+	}
+
+	if opts.dryRun {
+		return c.finishDryRun(report, result, opts)
+	}
+
+	if err := c.printApplied(result); err != nil {
+		return err
+	}
+
+	if ran != nil {
+		return ran
+	}
+
+	return c.finish(s, report, result)
+}
+
+// finish prints the document and how the sync ends: the error of a name
+// that PHP could not load, or the last block.
+func (c commands) finish(s *Service, report Report, result phpini.SyncResult) error {
+	if err := c.out.Document(document{Report: report, SyncResult: result}); err != nil {
+		return err
+	}
+
+	if len(result.NotLoaded) > 0 {
+		return c.printNotLoaded(result.NotLoaded)
+	}
+
+	return c.printEnd(s, report, result)
+}
+
+// renamed reports whether err is the failure of a rename, which leaves the
+// result of the sync worth printing.
+func renamed(err error) bool {
+	_, ok := errors.AsType[*phpini.RenameError](err)
+
+	return ok
+}
+
+// allNames returns the names of the extensions, which phpini.SyncExtensions
+// sorts into those that PHP builds in and those that it turns on.
+func allNames(extensions []Extension) []string {
+	names := make([]string, 0, len(extensions))
+
+	for _, extension := range extensions {
+		names = append(names, extension.Name)
+	}
+
+	return names
+}
+
+// pendingNames returns the names of the extensions that no layer turns on
+// yet, and that the build has a DLL for.
+func pendingNames(extensions []Extension) []string {
+	var names []string
+
+	for _, extension := range extensions {
+		if extension.State == Pending {
+			names = append(names, extension.Name)
+		}
+	}
+
+	return names
+}
+
+// announce prints the INFO that opens the work when there is some: how many
+// extensions phpv turns on, which a dry run of request says, in the global
+// configuration, or in that of the version that --php names.
+func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncRequest, version string) error {
+	preview, err := s.ini.SyncExtensions(ctx, request)
+	if err != nil {
+		return err
+	}
+
+	count := 0
+
+	for _, changed := range preview.Changed {
+		if changed.Kind == phpini.KindExtension {
+			count++
+		}
+	}
+
+	if count == 0 {
+		return nil
+	}
+
+	if version == "" {
+		return c.out.Info(c.texts.Plural("project.turning_on", count), count)
+	}
+
+	return c.out.Info(c.texts.Plural("project.turning_on_version", count), count, version)
+}
+
+// printApplied prints what the sync did: a leader line for each extension
+// that it turned on, and for each that PHP could not load, and one for each
+// php.ini that it regenerated, then a warning for each extension that a
+// version skipped, and for each that needs PECL.
+func (c commands) printApplied(result phpini.SyncResult) error {
+	for _, left := range extensionLines(result) {
+		if err := c.out.Leader(left); err != nil {
+			return err
+		}
+	}
+
+	label := console.Text{Key: "project.starts"}
+
+	for _, version := range result.Versions {
+		if len(result.Versions) > 1 {
+			label = console.Text{Key: "project.starts_version", Args: []any{version.Version}}
+		}
+
+		if err := c.out.Leader(startsLine(version, label)); err != nil {
+			return err
+		}
+	}
+
+	for _, version := range result.Versions {
+		for _, name := range version.Skipped {
+			if err := c.out.Warning("project.skipped", version.Version, name, name); err != nil {
+				return err
+			}
+		}
+	}
+
+	return c.printNeedsPECL(result.NeedsPECL)
+}
+
+// extensionLines returns the leader line of each extension that the sync
+// turned on and each that PHP could not load, sorted by name.
+func extensionLines(result phpini.SyncResult) []console.Leader {
+	states := map[string]console.State{}
+
+	for _, changed := range result.Changed {
+		if changed.Kind == phpini.KindExtension {
+			states[changed.Name] = console.TurnedOn()
+		}
+	}
+
+	for _, left := range result.NotLoaded {
+		states[left.Name] = console.DoesNotLoad()
+	}
+
+	lines := make([]console.Leader, 0, len(states))
+
+	for _, name := range slices.Sorted(maps.Keys(states)) {
+		lines = append(lines, console.Leader{Label: console.Value(name), State: states[name]})
+	}
+
+	return lines
+}
+
+// startsLine returns the leader line of the php.ini of a version that the sync
+// regenerated, which label says: PHP starts with it, or the rename failed and
+// it did not.
+func startsLine(version phpini.RegeneratedVersion, label console.Text) console.Leader {
+	line := console.Leader{Label: label, State: console.Done()}
+
+	if !version.Written {
+		line.State = console.NotWritten()
+	}
+
+	return line
+}
+
+// printNeedsPECL prints a warning for each extension that some version has
+// no DLL for, with the folders that its DLL goes in.
+func (c commands) printNeedsPECL(missing []phpini.NeedsPECL) error {
+	for _, pecl := range missing {
+		if err := c.out.Warning("project.needs_pecl", pecl.Name); err != nil {
+			return err
+		}
+
+		if err := c.out.Aside("project.needs_pecl_where", console.List(pecl.Versions)); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// printNotLoaded prints an error for each extension that PHP could not load,
+// with what PHP said, and ends the command with console.ErrIncomplete: the
+// rest of the extensions stayed on.
+func (c commands) printNotLoaded(left []phpini.NotLoadedExtension) error {
+	for _, extension := range left {
+		if err := c.out.Problem("project.not_loaded", extension.Version, extension.Name); err != nil {
+			return err
+		}
+
+		// Reason is a line that phpexec.NotLoaded read, so it has a message.
+		message, _ := phpexec.NotLoadedMessage(extension.Reason)
+
+		if err := c.out.Detail("project.php_says", console.Quote(message)); err != nil {
+			return err
+		}
+
+		if err := c.out.Detail("project.not_loaded_why"); err != nil {
+			return err
+		}
+	}
+
+	return console.ErrIncomplete
+}

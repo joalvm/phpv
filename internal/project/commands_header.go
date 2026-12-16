@@ -1,0 +1,124 @@
+package project
+
+import (
+	"strconv"
+
+	"github.com/joalvm/phpv/internal/console"
+)
+
+// printHeader prints what the project asks for and what the PHP gives it: its
+// name, the PHP it asks for, the PHP it is compared with, and the
+// extensions. named is the minor version of --php, or "".
+func (c commands) printHeader(report Report, named string) error {
+	if err := c.out.Topic(console.BadgeSync, "console.value", console.Name(report.Project)); err != nil {
+		return err
+	}
+
+	datum, state := c.extensionsDatum(report.Extensions)
+
+	for _, line := range []console.Leader{
+		{Label: console.Text{Key: "project.header_php_asks"}, Datum: c.asksDatum(report.PHP)},
+		c.activeLine(report.PHP, named),
+		{Label: console.Text{Key: "project.header_extensions"}, Datum: datum, State: state},
+	} {
+		if err := c.out.Leader(line); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// asksDatum returns the datum of the line of the PHP that the project asks
+// for: its constraint, or that it does not say, and the version that it is
+// made for.
+func (c commands) asksDatum(php PHP) []console.Piece {
+	datum := []console.Piece{console.Faint("project.does_not_say")}
+	if php.Requires != "" {
+		datum = []console.Piece{{Text: console.Value(php.Requires), Tone: console.ToneStrong}}
+	}
+
+	if php.Platform != "" {
+		datum = append(datum, console.Faint("project.made_for", php.Platform))
+	}
+
+	return datum
+}
+
+// activeLine returns the line of the PHP that the project is compared with:
+// the active one, or the one that --php names, with its patch, and whether
+// it meets the project when phpv can tell.
+func (c commands) activeLine(php PHP, named string) console.Leader {
+	line := console.Leader{
+		Label: console.Text{Key: "project.header_php_active"},
+		Datum: []console.Piece{{Text: console.Value(php.Version)}},
+	}
+
+	if named != "" {
+		line.Label = console.Text{Key: "project.header_php_named", Args: []any{named}}
+	}
+
+	switch {
+	case php.Meets == nil:
+	case *php.Meets:
+		line.State = console.Meets()
+	default:
+		line.State = console.DoesNotMeet()
+	}
+
+	return line
+}
+
+// extensionsDatum returns the datum and the state of the line of the
+// extensions that the project asks for: how many, and how many of them PHP
+// builds in, or that every one is on.
+func (c commands) extensionsDatum(extensions []Extension) ([]console.Piece, console.State) {
+	total, builtIn, on := len(extensions), 0, 0
+
+	for _, extension := range extensions {
+		switch extension.State {
+		case BuiltIn:
+			builtIn++
+			on++
+		case Active:
+			on++
+		case Pending, OffInVersion, Missing:
+		}
+	}
+
+	switch {
+	case total == 0:
+		return []console.Piece{console.Faint("project.none")}, console.State{}
+	case builtIn == total:
+		return []console.Piece{console.Plain(c.texts.Plural("project.all_built_in", total), console.Name(strconv.Itoa(total)))}, console.State{}
+	case on == total:
+		return []console.Piece{console.Plain("project.active_all", total, total)}, console.ActiveAll()
+	default:
+		return []console.Piece{console.Plain("project.asks_built_in", console.Name(strconv.Itoa(total)), builtIn)}, console.State{}
+	}
+}
+
+// warnPHP prints why the PHP does not meet the project, when it does not.
+func (c commands) warnPHP(php PHP) error {
+	if php.Meets == nil || *php.Meets {
+		return nil
+	}
+
+	switch php.Why {
+	case WhyNewer:
+		return c.out.Warning("project.php_newer", php.Minor)
+	case WhyOlder:
+		return c.out.Warning("project.php_older", php.Minor)
+	case WhyPackages:
+		for _, refusal := range php.RefusedBy {
+			if err := c.out.Warning("project.php_package", refusal.Package, refusal.Requires, php.Minor); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	case WhyNotAdmitted:
+	}
+
+	return c.out.Warning("project.php_not_admitted", php.Minor)
+}

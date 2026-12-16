@@ -151,15 +151,17 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/phpini/screen
               desc: the screen imports phpini, never the other way round
             - pkg: github.com/joalvm/phpv/internal/versions
-              desc: phpini may import only composer among features
+              desc: phpini imports no other feature
             - pkg: github.com/joalvm/phpv/internal/setup
-              desc: phpini may import only composer among features
+              desc: phpini imports no other feature
             - pkg: github.com/joalvm/phpv/internal/doctor
-              desc: phpini may import only composer among features
+              desc: phpini imports no other feature
             - pkg: github.com/joalvm/phpv/internal/selfupdate
-              desc: phpini may import only composer among features
+              desc: phpini imports no other feature
             - pkg: github.com/joalvm/phpv/internal/project
-              desc: phpini may import only composer among features
+              desc: phpini imports no other feature
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: phpini imports no other feature
 
         screen-imports:
           files:

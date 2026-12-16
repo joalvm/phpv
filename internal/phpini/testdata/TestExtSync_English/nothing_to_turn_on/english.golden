@@ -1,5 +1,0 @@
-
-  INFO  Turning on what the project requires in every version.
-
-  WARNING  redis is not in the build of PHP 8.4, 8.5: it needs PECL, which phpv
-           does not install yet.

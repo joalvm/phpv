@@ -1,0 +1,12 @@
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ........................ 1, and PHP already includes 0
+
+    extension   asked for by    global   on apply
+  ─────────────────────────────────────────────────────────────────────────────
+  ! curl        composer.json   on       off in 8.5
+
+  INFO  Nothing changed.

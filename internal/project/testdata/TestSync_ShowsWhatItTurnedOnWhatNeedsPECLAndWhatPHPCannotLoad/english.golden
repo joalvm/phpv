@@ -1,0 +1,22 @@
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ........................ 6, and PHP already includes 2
+
+  INFO  Turning on 2 extensions in the global configuration.
+
+  gd ............................................................ DOES NOT LOAD
+  intl .............................................................. TURNED ON
+  PHP 8.4 starts with the new php.ini .................................... DONE
+  PHP 8.5 starts with the new php.ini .................................... DONE
+
+  WARNING  redis does not come in the PHP builds for Windows.
+           Its DLL is downloaded from PECL and goes in the ext folder of PHP
+           8.4, 8.5.
+
+  ERROR  PHP 8.4 cannot load gd.
+
+  PHP says: Unable to load dynamic library 'php_gd.dll'
+  A library that the DLL needs is usually missing. The others stayed on.

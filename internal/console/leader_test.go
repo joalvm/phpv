@@ -146,6 +146,25 @@ func TestLeader_PaintsTheDotsTheDatumAndTheState(t *testing.T) {
 	}
 }
 
+func TestLeader_ATonedArgumentOfTheDatumKeepsItsToneInTheTextAroundIt(t *testing.T) {
+	t.Parallel()
+
+	texts := english()
+	texts["fake.count"] = "%s, and PHP already includes 9"
+
+	l := Leader{Label: Value("Extensions"), Datum: []Piece{Plain("fake.count", Name("14 of 14"))}}
+
+	plain := leaderOutput(t, Options{Translator: texts}, l)
+	if want := "  Extensions " + strings.Repeat(".", 79-2-len("Extensions")-1-1-len("14 of 14, and PHP already includes 9")) + " 14 of 14, and PHP already includes 9"; plain != want {
+		t.Errorf("Leader() = %q, want %q", plain, want)
+	}
+
+	painted := leaderOutput(t, Options{Translator: texts, Color: true}, l)
+	if want := " \x1b[1m14 of 14\x1b[0m, and PHP already includes 9"; !strings.HasSuffix(painted, want) {
+		t.Errorf("Leader() with color = %q, want it to end with %q", painted, want)
+	}
+}
+
 func TestLeader_ANameGoesTwoColumnsBeforeItsLabel(t *testing.T) {
 	t.Parallel()
 

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/joalvm/phpv/internal/phpbuild"
 )
@@ -119,28 +120,21 @@ func (p Project) ExtensionNames() []string {
 	return names
 }
 
-// ExtensionName returns name, the name of an extension as Composer names
-// it, like the one that php -m prints or the key of a requirement without
-// its ext-, as the name of its DLL: in lowercase, with spaces as -, and
-// zend-opcache as opcache.
-func ExtensionName(name string) string {
-	name = strings.ReplaceAll(strings.ToLower(name), " ", "-")
-
-	if name == "zend-opcache" {
-		return "opcache"
-	}
-
-	return name
-}
-
 // projectName returns the name of composer.json when Composer allows it, and
-// the name of the folder otherwise.
+// the name of the folder otherwise, without the characters that the terminal
+// may not show: a folder may be named with any of them.
 func projectName(manifest map[string]any, dir string) string {
 	if name, ok := manifest["name"].(string); ok && packageName.MatchString(name) {
 		return name
 	}
 
-	return filepath.Base(dir)
+	return strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+
+		return -1
+	}, filepath.Base(dir))
 }
 
 // readProjectFile returns the JSON object in the file name of dir, and
