@@ -18,9 +18,10 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `cmd/phpv` | entry | `main`: builds the concrete dependencies and runs `app`. Nothing else. |
 | `app` | top | Root command, global flags, the dependency struct, opening the screen when there are no arguments. |
 | `versions` | feature | install, update, use, uninstall, list, current. |
-| `phpini` | feature | Layers, merge, render, hash, import, the apply path, `ext` and `ini` commands, `ext sync`. |
+| `phpini` | feature | Layers, merge, render, hash, import, the apply path, `ext` and `ini` commands. |
 | `phpini/screen` | feature UI | The `phpv config` Bubble Tea screen. |
-| `composer` | feature | `composer.phar`, the launcher, `composer install` and `update`, reading `ext-*` from a project. |
+| `composer` | feature | `composer.phar`, the launcher, `composer install` and `update`, reading what a project asks for and Composer's version constraints. |
+| `project` | feature | `phpv sync`: the PHP and the extensions that a project asks for against the ones it has, and the choice of both. |
 | `setup` | feature | `phpv setup`: user `PATH`, `PHPV_HOME`, launcher copy, migration from the PowerShell phpv. |
 | `doctor` | feature | `phpv doctor` checks. |
 | `selfupdate` | feature | `phpv self-update`. |
@@ -30,6 +31,7 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `phpexec` | base | Running a version's `php.exe`: `-m`, `ini_get_all()`, the startup check, and PHP with the console passed through, for the Composer launcher. |
 | `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime and its installer, PE headers, the user's UI language and editor. |
 | `console` | base | Text and `--json` output, questions, the error with its hint, exit codes. |
+| `picker` | base | The box in the terminal where the user chooses one row or several. |
 | `i18n` | base | Language choice, message lookup, and the translation files of every package, in `locales/<language>/<package>.toml`. |
 | `buildinfo` | base | phpv's own version, as the build stamped it, and the rule of a release. |
 | `installscript` | script | `install.ps1`, the install script of every release, and the Go tests that run it. phpv does not build it. |
@@ -47,7 +49,7 @@ Imports point down, never sideways at random, never up.
    | From | May import |
    |---|---|
    | `versions` | `phpini` (regenerate after install and update), `composer` (offer it on install, update it with `phpv update`) |
-   | `phpini` | `composer` (read a project's `ext-*` for `ext sync`) |
+   | `project` | `versions` (install, update or use the PHP of a project), `phpini` (turn its extensions on), `composer` (read it) |
    | `setup` | `composer`, `phpini` |
    | `doctor` | `versions`, `phpini`, `composer` |
    | `selfupdate` | `composer` (refresh the launcher) |
@@ -69,7 +71,7 @@ Some standard packages hand out a capability that must stay in one place, so it 
 
 Tests are exempt, and so are the test doubles of a `<package>test` subpackage: `phpexec/phpexectest` builds a fake `php.exe` with `os/exec`, and `phpbuild/phpbuildtest` serves downloads with `net/http/httptest`.
 
-Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in a screen subpackage, like `phpini/screen`.
+Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in a screen subpackage, like `phpini/screen`. `picker` uses Bubble Tea too, and takes its colors from `console`.
 
 depguard and forbidigo in `.golangci.yml` enforce these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
 
