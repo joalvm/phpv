@@ -58,7 +58,7 @@ No task adds a Go module.
 
 ## Tasks
 
-### [ ] Task 1: `composer` says everything a project asks for
+### [x] Task 1: `composer` says everything a project asks for
 
 **Goal:** phpv knows which PHP a project and its packages ask for, and who asks for each extension.
 

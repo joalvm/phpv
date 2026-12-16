@@ -31,7 +31,7 @@ func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Resu
 		return failed(id, fmt.Errorf("read the working folder: %w", err))
 	}
 
-	required, err := composer.ProjectExtensions(dir)
+	project, err := composer.ReadProject(dir)
 	if _, none := errors.AsType[*composer.ProjectMissingError](err); none {
 		return skip(id, say("no_project"))
 	}
@@ -49,7 +49,7 @@ func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Resu
 		return skip(id, say("no_active_version"))
 	}
 
-	return s.judgeProject(started, id, active, required)
+	return s.judgeProject(started, id, active, project.ExtensionNames())
 }
 
 // judgeProject compares the modules that the active version minor loads with

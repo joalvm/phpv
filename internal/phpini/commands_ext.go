@@ -205,10 +205,12 @@ func (c commands) runSync(cmd *cobra.Command, req SyncRequest) error {
 		return fmt.Errorf("read the working folder: %w", err)
 	}
 
-	names, err := composer.ProjectExtensions(dir)
+	project, err := composer.ReadProject(dir)
 	if err != nil {
 		return err
 	}
+
+	names := project.ExtensionNames()
 
 	s, err := c.service()
 	if err != nil {

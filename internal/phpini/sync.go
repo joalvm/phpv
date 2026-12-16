@@ -13,7 +13,7 @@ type SyncRequest struct {
 	// installed version.
 	Version string
 	// Names are the extensions that the project asks for, as
-	// composer.ProjectExtensions gives them. Their case does not matter.
+	// composer.Project.ExtensionNames gives them. Their case does not matter.
 	Names []string
 	// DryRun writes nothing, and puts in the result what the sync would
 	// change.

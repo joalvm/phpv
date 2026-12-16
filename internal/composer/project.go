@@ -7,52 +7,116 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
+	"regexp"
 	"strings"
+
+	"github.com/joalvm/phpv/internal/phpbuild"
 )
 
-// The files of a project that name the extensions it needs.
+// The files of a project that say what it asks for.
 const (
 	manifestFile = "composer.json"
 	lockFile     = "composer.lock"
 )
 
-// extensionPrefix starts the key of a requirement that is an extension.
-const extensionPrefix = "ext-"
+// packageName is the pattern that the schema of Composer gives to the name
+// of a project and of a package. Go's $ matches only at the end of the text,
+// where PHP's also matches before a last line break.
+var packageName = regexp.MustCompile(`^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$`)
 
-// ProjectExtensions returns the extensions that the project in dir needs:
-// the ext-* keys of require and require-dev in composer.json, and of
-// platform, platform-dev and the require of each package of packages and
-// packages-dev in composer.lock. One of the two files may be missing; with
-// neither it returns an error that names dir, and a file that is not valid
-// JSON, one that names the file. A name is the key without ext-, as
-// ExtensionName reads it, sorted and without repeats. The prefix is read
-// without case; php, lib-* and the names of packages are no extensions. A
-// key whose name holds a character other than ASCII letters, digits, _, .
-// and - is no extension either, and is skipped: a project is not trusted,
-// and what it names reaches the terminal.
-func ProjectExtensions(dir string) ([]string, error) {
+// Project is what the Composer project of a folder asks for. A project is
+// not trusted: a package name, an extension name or a constraint with a
+// character that the terminal may not show is left out.
+type Project struct {
+	// Name is the name in composer.json when Composer allows it, and the
+	// name of the folder otherwise.
+	Name string
+
+	// PHP holds the constraints of PHP of the project itself, as text: the
+	// one of php, then the one of php-64bit. It is empty when the project
+	// says nothing about PHP, and its first element is the one to show.
+	PHP []string
+
+	// Packages holds the constraints of PHP of the packages in composer.lock,
+	// sorted by the name of the package. A package whose name Composer does
+	// not allow has none.
+	Packages []PHPRequirement
+
+	// Platform is the version that config.platform.php makes Composer
+	// resolve for, and nil when composer.json sets none that is a version.
+	Platform *phpbuild.Version
+
+	// Extensions holds the extensions that the project asks for, sorted by
+	// name.
+	Extensions []Extension
+}
+
+// PHPRequirement is a constraint of PHP, as text, that a package asks for.
+type PHPRequirement struct {
+	Package    string
+	Constraint string
+}
+
+// Extension is an extension that a project asks for and who asks for it.
+type Extension struct {
+	// Name is the name of its DLL, as ExtensionName reads it.
+	Name string
+
+	// RequiredBy holds composer.json when it asks for the extension, then
+	// the packages that ask for it, sorted by name, then composer.lock when
+	// its platform or a package whose name Composer does not allow asks.
+	RequiredBy []string
+}
+
+// ReadProject returns what the project in dir asks for, from composer.json
+// and composer.lock. dir is the absolute path of the folder of the project,
+// whose last element names a project that has no name of its own. One of
+// the two files may be missing; with neither it returns a
+// *ProjectMissingError that names dir, and a file that is not valid JSON, an
+// error that names the file.
+func ReadProject(dir string) (Project, error) {
 	manifest, hasManifest, err := readProjectFile(dir, manifestFile)
 	if err != nil {
-		return nil, err
+		return Project{}, err
 	}
 
 	lock, hasLock, err := readProjectFile(dir, lockFile)
 	if err != nil {
-		return nil, err
+		return Project{}, err
 	}
 
 	if !hasManifest && !hasLock {
-		return nil, &ProjectMissingError{dir: dir}
+		return Project{}, &ProjectMissingError{dir: dir}
 	}
 
-	keys := slices.Concat(
-		requirementKeys(manifest, "require", "require-dev"),
-		requirementKeys(lock, "platform", "platform-dev"),
-		packageKeys(lock, "packages", "packages-dev"),
-	)
+	packages := lockPackages(lock)
 
-	return extensionNames(keys), nil
+	// The PHP of the project itself is in the require of composer.json, or,
+	// with no composer.json, in the platform of composer.lock.
+	required := section(lock, "platform")
+	if hasManifest {
+		required = section(manifest, "require")
+	}
+
+	return Project{
+		Name:       projectName(manifest, dir),
+		PHP:        phpConstraints(required),
+		Packages:   packagesPHP(packages),
+		Platform:   platformVersion(manifest),
+		Extensions: projectExtensions(manifest, lock, packages),
+	}, nil
+}
+
+// ExtensionNames returns the names of the extensions of p, sorted and
+// without repeats, and none, never nil, when it asks for none.
+func (p Project) ExtensionNames() []string {
+	names := make([]string, 0, len(p.Extensions))
+
+	for _, extension := range p.Extensions {
+		names = append(names, extension.Name)
+	}
+
+	return names
 }
 
 // ExtensionName returns name, the name of an extension as Composer names
@@ -67,6 +131,16 @@ func ExtensionName(name string) string {
 	}
 
 	return name
+}
+
+// projectName returns the name of composer.json when Composer allows it, and
+// the name of the folder otherwise.
+func projectName(manifest map[string]any, dir string) string {
+	if name, ok := manifest["name"].(string); ok && packageName.MatchString(name) {
+		return name
+	}
+
+	return filepath.Base(dir)
 }
 
 // readProjectFile returns the JSON object in the file name of dir, and
@@ -90,78 +164,11 @@ func readProjectFile(dir, name string) (map[string]any, bool, error) {
 	return document, true, nil
 }
 
-// requirementKeys returns the keys of each of sections in document, each
-// of which is an object of requirements. A section that is missing, null or
-// an empty array, as PHP writes an empty object, has none.
-func requirementKeys(document map[string]any, sections ...string) []string {
-	var keys []string
+// section returns the object that document holds under key. A section that
+// is missing, null, an empty array, as PHP writes an empty object, or any
+// other value, has none, and so is nil.
+func section(document map[string]any, key string) map[string]any {
+	object, _ := document[key].(map[string]any)
 
-	for _, section := range sections {
-		requirements, _ := document[section].(map[string]any)
-		for key := range requirements {
-			keys = append(keys, key)
-		}
-	}
-
-	return keys
-}
-
-// packageKeys returns the keys of the require of each package in each of
-// sections of document, which are arrays of packages.
-func packageKeys(document map[string]any, sections ...string) []string {
-	var keys []string
-
-	for _, section := range sections {
-		packages, _ := document[section].([]any)
-		for _, item := range packages {
-			pkg, _ := item.(map[string]any)
-			keys = append(keys, requirementKeys(pkg, "require")...)
-		}
-	}
-
-	return keys
-}
-
-// extensionNames returns the names of the extensions among keys, sorted
-// and without repeats, and none, never nil, when no key is one.
-func extensionNames(keys []string) []string {
-	names := []string{}
-
-	for _, key := range keys {
-		// The key is read as it is, not lowercased first: lowercasing turns
-		// the Kelvin sign into a k, and a key of other characters into a name.
-		if len(key) <= len(extensionPrefix) || !strings.EqualFold(key[:len(extensionPrefix)], extensionPrefix) {
-			continue
-		}
-
-		if name := key[len(extensionPrefix):]; isName(name) {
-			names = append(names, ExtensionName(name))
-		}
-	}
-
-	slices.Sort(names)
-
-	return slices.Compact(names)
-}
-
-// isName reports whether name holds only ASCII letters, digits, _, . and -,
-// the characters that the name of an extension may have.
-func isName(name string) bool {
-	for i := range len(name) {
-		if c := name[i]; !isAlphanumeric(c) && strings.IndexByte("_.-", c) < 0 {
-			return false
-		}
-	}
-
-	return true
-}
-
-// isAlphanumeric reports whether c is an ASCII letter or digit.
-func isAlphanumeric(c byte) bool {
-	switch {
-	case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
-		return true
-	default:
-		return false
-	}
+	return object
 }
