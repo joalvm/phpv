@@ -6,14 +6,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 
 	"github.com/joalvm/phpv/internal/home"
 )
-
-// backupName is the file beside a php.ini that keeps the php.ini that an
-// import replaced.
-const backupName = "php.ini.phpv-bak"
 
 // ImportRequest asks to move the hand edits of php.ini into layers.
 type ImportRequest struct {
@@ -76,6 +71,9 @@ type importItem struct {
 	// layer.
 	layer  editedLayer
 	writes bool
+	// backup is the file that keeps the old php.ini, once writeImports
+	// wrote it.
+	backup string
 }
 
 // Import moves the hand edits of a php.ini into the layer of its version,
@@ -327,14 +325,17 @@ func (s *Service) stageImports(ctx context.Context, items []importItem, global L
 	return staged, nil
 }
 
-// writeImports backs up the old php.ini of each item that writes, then
-// writes the layers.
+// writeImports backs up the old php.ini of each item that writes, and notes
+// the backup in the item, then writes the layers.
 func writeImports(h home.Home, items []importItem) error {
-	for _, item := range items {
+	for i, item := range items {
 		if item.writes {
-			if err := h.WriteFile(backupPath(item.target.build), item.target.text); err != nil {
+			kept, err := keepIni(h, item.target.build, item.target.text)
+			if err != nil {
 				return err
 			}
+
+			items[i].backup = kept.path
 		}
 	}
 
@@ -347,11 +348,6 @@ func writeImports(h home.Home, items []importItem) error {
 	}
 
 	return nil
-}
-
-// backupPath returns the file that keeps the old php.ini of b.
-func backupPath(b build) string {
-	return filepath.Join(b.dir, backupName)
 }
 
 // importResult tells what Import did in each of items, once commit gave
@@ -367,7 +363,7 @@ func importResult(items []importItem, applied ApplyResult) ImportResult {
 		}
 
 		if item.writes {
-			version.Backup = new(backupPath(item.target.build))
+			version.Backup = new(item.backup)
 			version.Written = writtenIn(applied, version.Version)
 		}
 

@@ -245,6 +245,10 @@ func TestMigrate_WritesNothingWhenABackupCannotBeWritten(t *testing.T) {
 	h, s := newTestService(t)
 	twoPowerShellVersions(t, h)
 
+	// The backup of 8.4 is there already, with the same text, so it is not
+	// one that the migration takes away when it stops.
+	writeFile(t, backupOf(t, h, "8.4"), readFile(t, iniPath(t, h, "8.4")))
+
 	// A folder where the backup of 8.5 goes: the backup cannot replace it.
 	if err := os.MkdirAll(filepath.Join(backupOf(t, h, "8.5"), "inside"), 0o750); err != nil {
 		t.Fatal(err)
