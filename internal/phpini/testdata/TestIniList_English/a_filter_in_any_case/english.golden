@@ -1,0 +1,6 @@
+
+  SETTINGS  1 directive
+
+  directive     global  8.4  8.5  effective 8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  memory_limit  512M    ·    ·    512M

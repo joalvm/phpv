@@ -13,6 +13,11 @@ var errNoActiveVersion = errors.New("no version is active")
 // update.
 var errNoVersions = errors.New("no version is installed")
 
+// errFlagNeedsRemote reports phpv list --all without --remote: --all widens
+// what --remote lists, and the list of installed versions has nothing to
+// widen.
+var errFlagNeedsRemote = errors.New("--all needs --remote")
+
 // activeVersionError reports a version that phpv uninstall cannot remove
 // because current points at it.
 type activeVersionError struct {

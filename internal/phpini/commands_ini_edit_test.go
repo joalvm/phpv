@@ -9,6 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -42,6 +43,12 @@ func newDialogue(t *testing.T, lang i18n.Lang, typed string, options console.Opt
 	return dialogueRun{dialogue: consoleDialogue{c}, stderr: stderr}
 }
 
+// terminals returns the options of a console whose stdin and stderr are
+// terminals, where a question reaches the user.
+func terminals() console.Options {
+	return console.Options{StdinIsTerminal: true, StderrIsTerminal: true}
+}
+
 func TestConsoleDialogue_AsksOnlyWhereAQuestionReachesTheUser(t *testing.T) {
 	t.Parallel()
 
@@ -50,10 +57,11 @@ func TestConsoleDialogue_AsksOnlyWhereAQuestionReachesTheUser(t *testing.T) {
 		options console.Options
 		want    bool
 	}{
-		{name: "terminal", options: console.Options{StdinIsTerminal: true}, want: true},
+		{name: "terminals", options: terminals(), want: true},
 		{name: "no_terminal", options: console.Options{}, want: false},
-		{name: "json", options: console.Options{StdinIsTerminal: true, JSON: true}, want: false},
-		{name: "yes", options: console.Options{StdinIsTerminal: true, Yes: true}, want: false},
+		{name: "stderr_a_file", options: console.Options{StdinIsTerminal: true}, want: false},
+		{name: "json", options: console.Options{StdinIsTerminal: true, StderrIsTerminal: true, JSON: true}, want: false},
+		{name: "yes", options: console.Options{StdinIsTerminal: true, StderrIsTerminal: true, Yes: true}, want: false},
 	}
 
 	for _, tc := range tests {
@@ -76,16 +84,16 @@ func TestConsoleDialogue_SavedAsksWhetherTheCopyIsSavedInTheLanguageOfTheUser(t 
 		answer bool
 		asked  string
 	}{
-		{lang: "en", typed: "\n", answer: true, asked: "Save the copy in the editor, then apply it? [Y/n] "},
-		{lang: "en", typed: "n\n", answer: false, asked: "Save the copy in the editor, then apply it? [Y/n] "},
-		{lang: "es", typed: "s\n", answer: true, asked: "¿Guardaste la copia en el editor? ¿La aplico? [S/n] "},
+		{lang: "en", typed: "\n", answer: true, asked: consoletest.Question("Save the copy in the editor, then apply it?", "[yes/no]")},
+		{lang: "en", typed: "n\n", answer: false, asked: consoletest.Question("Save the copy in the editor, then apply it?", "[yes/no]")},
+		{lang: "es", typed: "s\n", answer: true, asked: consoletest.Question("¿Guardaste la copia en el editor? ¿La aplico?", "[sí/no]")},
 	}
 
 	for _, tc := range tests {
 		t.Run(string(tc.lang)+"_"+strings.TrimSpace(tc.typed), func(t *testing.T) {
 			t.Parallel()
 
-			run := newDialogue(t, tc.lang, tc.typed, console.Options{StdinIsTerminal: true})
+			run := newDialogue(t, tc.lang, tc.typed, terminals())
 
 			got, err := run.dialogue.Saved()
 			if err != nil || got != tc.answer || run.stderr.String() != tc.asked {
@@ -99,13 +107,13 @@ func TestConsoleDialogue_AgainShowsTheProblemThenAsksToOpenTheCopyAgain(t *testi
 	t.Parallel()
 
 	problem := &LayerError{Path: "global.toml", Key: "memory_limit", Err: ErrArray}
-	options := console.Options{StdinIsTerminal: true}
+	options := terminals()
 
 	run := newDialogue(t, "en", "y\n", options)
 
 	got, err := run.dialogue.Again(problem)
 
-	want := "phpv: the layer global.toml cannot be used at \"memory_limit\": it is an array.\nOpen the copy again to fix it? [Y/n] "
+	want := consoletest.Explained(`The layer global.toml cannot be used at "memory_limit": it is an array`) + consoletest.Question("Open the copy again to fix it?", "[yes/no]")
 	if err != nil || !got || run.stderr.String() != want {
 		t.Errorf("Again() = %t, %v after %q, want true after %q", got, err, run.stderr.String(), want)
 	}
@@ -124,8 +132,9 @@ func TestConsoleDialogue_AgainSaysNothingWhereNoQuestionReachesTheUser(t *testin
 
 	for name, options := range map[string]console.Options{
 		"no_terminal": {},
-		"json":        {StdinIsTerminal: true, JSON: true},
-		"yes":         {StdinIsTerminal: true, Yes: true},
+		"stderr_file": {StdinIsTerminal: true},
+		"json":        {StdinIsTerminal: true, StderrIsTerminal: true, JSON: true},
+		"yes":         {StdinIsTerminal: true, StderrIsTerminal: true, Yes: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -208,8 +217,7 @@ func TestCommandIniEdit_ReportsAnEditorThatCannotRun(t *testing.T) {
 
 	got := runCommand(t, "en", s.WithEditor(missingEditor()), "ini", "edit")
 
-	want := "phpv: the text editor phpv-no-such-editor did not start or ended with an error. " +
-		"Check the EDITOR environment variable, or unset it to use Notepad.\n"
+	want := consoletest.ErrorBlock("The text editor phpv-no-such-editor did not start or ended with an error", "Check the EDITOR environment variable, or unset it to use Notepad")
 	if got.code != 1 || got.stderr != want {
 		t.Errorf("phpv ini edit with a missing editor = exit %d, stderr %q, want exit 1 and %q", got.code, got.stderr, want)
 	}
@@ -223,62 +231,8 @@ func TestCommandIniEdit_WithoutAWaitingEditorAndNobodyToAskIsNoEditor(t *testing
 
 	got := runCommand(t, "en", s.WithEditor(notepadEditor(fake)), "ini", "edit")
 
-	if got.code != 1 || !strings.Contains(got.stderr, "there is no text editor to open the layer in") || fake.Runs() != 0 {
+	if got.code != 1 || !strings.Contains(got.stderr, "There is no text editor to open the layer in.") || fake.Runs() != 0 {
 		t.Errorf("phpv ini edit = exit %d, stderr %q after %d runs, want exit 1, no_editor, and no run", got.code, got.stderr, fake.Runs())
-	}
-}
-
-func TestCommandIniEdit_PrintsAnUnchangedCopyAsTheResult(t *testing.T) {
-	t.Parallel()
-
-	h, s := newTestService(t)
-	withGeneratedLayers(t, h, s, handLayer)
-
-	fake := platformtest.NewFakeEditor(t, platformtest.Keep)
-
-	for lang, want := range map[i18n.Lang]string{
-		"en": "The copy did not change, so nothing was written\n",
-		"es": "La copia no cambió, así que no se escribió nada\n",
-	} {
-		got := runCommand(t, lang, s.WithEditor(waitingEditor(fake)), "ini", "edit")
-		if got.code != 0 || got.stdout != want || got.stderr != "" {
-			t.Errorf("phpv ini edit (unchanged) in %s = %+v, want exit 0 and %q on stdout", lang, got, want)
-		}
-	}
-}
-
-func TestCommandIniEdit_PrintsTheVersionsAnUnchangedCopyRegenerated(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		lang   i18n.Lang
-		stdout string
-	}{
-		{
-			name: "english", lang: "en",
-			stdout: "The copy did not change, so the layer was not written\nphp.ini regenerated: 8.4\n",
-		},
-		{
-			name: "spanish", lang: "es",
-			stdout: "La copia no cambió, así que la capa no se escribió\nphp.ini regenerado: 8.4\n",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			h, s := afterAFailedRename(t, "8.4")
-			withoutPHP(t, h, "8.5")
-
-			fake := platformtest.NewFakeEditor(t, platformtest.Keep)
-
-			got := runCommand(t, tc.lang, s.WithEditor(waitingEditor(fake)), "ini", "edit")
-			if diff := cmp.Diff(ran(tc.stdout, ""), got, cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv ini edit (unchanged) in %s (-want +got):\n%s", tc.lang, diff)
-			}
-		})
 	}
 }
 
@@ -317,7 +271,7 @@ func TestCommandIniEdit_ABrokenCopyIsALayerInvalidError(t *testing.T) {
 	}
 
 	kept := fake.Opened(t, 1)
-	if want := ". What you wrote is in " + kept + ".\n"; !strings.HasSuffix(got.stderr, want) {
+	if want := ". What you wrote is in " + kept; !strings.HasSuffix(strings.Join(strings.Fields(got.stderr), " "), want) {
 		t.Errorf("phpv ini edit with a broken copy = stderr %q, want it to end in %q", got.stderr, want)
 	}
 
@@ -339,9 +293,9 @@ func TestCommandIniEdit_ACopyThatTurnsOnAMissingDLLIsAnErrorThatPrintsNoResult(t
 
 	got := runCommand(t, "en", s.WithEditor(waitingEditor(fake)), "ini", "edit", "--php", "8.5")
 
-	wantError := "phpv: PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on. " +
-		"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer. " +
-		"What you wrote is in " + fake.Opened(t, 1) + ".\n"
+	wantError := consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on",
+		"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer. "+
+			"What you wrote is in "+fake.Opened(t, 1))
 	if got.code != 1 || got.stdout != "" || got.stderr != wantError {
 		t.Errorf("phpv ini edit --php 8.5 = exit %d, stdout %q, stderr %q, want exit 1, no result and stderr %q", got.code, got.stdout, got.stderr, wantError)
 	}

@@ -1,0 +1,6 @@
+--- stderr ---
+
+ [97;41m ERROR [0m The flag --all works only with --remote.
+
+  → Run [36mphpv list --remote --all[0m
+--- exit code 2 ---

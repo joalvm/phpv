@@ -2,6 +2,7 @@ package versions
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -12,9 +13,6 @@ import (
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
-
-// upToDate is what phpv update prints for the PHP of composerFolder.
-const upToDate = "PHP 8.5 is up to date: 8.5.13.\n"
 
 // updatingService returns what builds the Service of h, whose downloads.php.net
 // publishes the latest builds and whose getcomposer.org is site.
@@ -31,33 +29,33 @@ func TestCommands_UpdateUpdatesComposerWhenItIsThere(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name   string
-		setup  func(t *testing.T, h home.Home, site *composertest.Server)
-		stdout string
-		stderr func(site *composertest.Server) string
+		name  string
+		setup func(t *testing.T, h home.Home, site *composertest.Server)
+
+		// line is the sentence of the report that ends it, with the line of
+		// Composer in it when phpv says anything of Composer.
+		line func(site *composertest.Server) string
 	}{
-		{name: "absent", setup: func(*testing.T, home.Home, *composertest.Server) {}},
+		{name: "absent", setup: func(*testing.T, home.Home, *composertest.Server) {},
+			line: func(*composertest.Server) string { return "8.5.13 UP TO DATE DONE Everything is up to date." }},
 		{name: "up_to_date", setup: func(t *testing.T, h home.Home, _ *composertest.Server) {
 			t.Helper()
 			installedComposer(t, h, "2.11.4")
-		}, stdout: "Composer 2.11.4 is up to date.\n"},
+		}, line: func(*composertest.Server) string { return "2.11.4 UP TO DATE DONE Everything is up to date." }},
 		{name: "updated", setup: func(t *testing.T, h home.Home, _ *composertest.Server) {
 			t.Helper()
 			installedComposer(t, h, "2.10.1")
-		}, stdout: "Updated Composer from 2.10.1 to 2.11.4.\n",
-			stderr: func(site *composertest.Server) string { return composerDownloading(site, "2.11.4") }},
+		}, line: func(*composertest.Server) string { return "2.10.1 → 2.11.4 UPDATED DONE 1 update installed." }},
 		{name: "replaced", setup: func(t *testing.T, h home.Home, _ *composertest.Server) {
 			t.Helper()
 			writePhar(t, h, "a phar of a version that phpv cannot read")
-		}, stdout: "Replaced composer.phar, whose version phpv could not read, with Composer 2.11.4.\n",
-			stderr: func(site *composertest.Server) string { return composerDownloading(site, "2.11.4") }},
+		}, line: func(*composertest.Server) string { return "2.11.4 UPDATED DONE 1 update installed." }},
 		{name: "failed", setup: func(t *testing.T, h home.Home, site *composertest.Server) {
 			t.Helper()
 			installedComposer(t, h, "2.10.1")
 			site.Fail("/versions", composertest.ServerError)
-		}, stderr: func(site *composertest.Server) string {
-			return "phpv: could not download " + site.URL + "/versions.\n" +
-				"phpv left Composer as it was. Run phpv composer update to try again.\n"
+		}, line: func(site *composertest.Server) string {
+			return "8.5.13 UP TO DATE WARNING Could not download " + site.URL + "/versions. → Try again with phpv composer update"
 		}},
 	}
 
@@ -68,13 +66,9 @@ func TestCommands_UpdateUpdatesComposerWhenItIsThere(t *testing.T) {
 			h, site := composerFolder(t)
 			tc.setup(t, h, site)
 
-			want := commandRun{stdout: upToDate + tc.stdout}
-			if tc.stderr != nil {
-				want.stderr = tc.stderr(site)
-			}
-
-			if got := runCommand(t, i18n.English, updatingService(t, h, site), "update"); got != want {
-				t.Errorf("phpv update = %+v, want %+v", got, want)
+			got := runCommand(t, i18n.English, updatingService(t, h, site), "update")
+			if line := tc.line(site); got.code != 0 || got.stderr != "" || !strings.Contains(collapsed(got.stdout), line) {
+				t.Errorf("phpv update = %+v, want exit 0, nothing on stderr and %q on stdout", got, line)
 			}
 		})
 	}
@@ -87,8 +81,8 @@ func TestCommands_UpdateOfOneVersionLeavesComposerAlone(t *testing.T) {
 	installedComposer(t, h, "2.10.1")
 
 	got := runCommand(t, i18n.English, updatingService(t, h, site), "update", "8.5")
-	if want := (commandRun{stdout: upToDate}); got != want || len(site.Requests()) != 0 {
-		t.Errorf("phpv update 8.5 = %+v, %d requests to getcomposer.org, want %+v and none", got, len(site.Requests()), want)
+	if line := "8.5.13 UP TO DATE DONE Everything is up to date."; !strings.Contains(collapsed(got.stdout), line) || len(site.Requests()) != 0 {
+		t.Errorf("phpv update 8.5 = %+v, %d requests to getcomposer.org, want %q and none", got, len(site.Requests()), line)
 	}
 
 	if data, err := os.ReadFile(h.ComposerPharPath()); err != nil || string(data) != "stdout Composer version 2.10.1 2026-12-09 16:36:26\n" {
@@ -103,13 +97,8 @@ func TestCommands_UpdateSaysWhatItDidWithComposerInSpanish(t *testing.T) {
 	installedComposer(t, h, "2.10.1")
 
 	got := runCommand(t, "es", updatingService(t, h, site), "update")
-	want := commandRun{
-		stdout: "PHP 8.5 está al día: 8.5.13.\nComposer actualizado de 2.10.1 a 2.11.4.\n",
-		stderr: "Descargando " + site.URL + "/download/2.11.4/composer.phar.\n",
-	}
-
-	if got != want {
-		t.Errorf("phpv update in Spanish = %+v, want %+v", got, want)
+	if line := "2.10.1 → 2.11.4 ACTUALIZADA LISTO 1 actualización instalada."; got.code != 0 || !strings.Contains(collapsed(got.stdout), line) {
+		t.Errorf("phpv update in Spanish = %+v, want exit 0 and %q on stdout", got, line)
 	}
 }
 

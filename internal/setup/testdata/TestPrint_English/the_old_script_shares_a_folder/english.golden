@@ -1,0 +1,12 @@
+
+  INFO  Making this machine ready.
+
+  User PATH .............................................................. DONE
+  PHPV_HOME ....................................................... D:\php DONE
+  Composer launcher ...................................................... DONE
+
+  The old PowerShell phpv shares its folder with this phpv. phpv no longer uses
+  its script and its command, and you can delete only these two files:
+  D:\php\phpv.ps1 and D:\php\bin\phpv.cmd.
+
+  DONE  Open a new terminal to use phpv.

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -51,7 +52,7 @@ func TestIni_SetChangesTheLayerAndRegeneratesEveryVersion(t *testing.T) {
 	m := extMachine(t)
 
 	set := []string{"ini", "set", "memory_limit", "512M"}
-	assertOutput(t, set, m.run(set...), printed("memory_limit: set to \"512M\" in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))
+	assertShows(t, set, m.run(set...), 0, "INFO Changing every version.", "memory_limit -1 → 512M DONE", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 
 	if layer := m.layerText(t, ""); !strings.Contains(layer, "memory_limit = \"512M\"") {
 		t.Errorf("the global layer after phpv ini set memory_limit 512M = %q, want the directive", layer)
@@ -64,7 +65,7 @@ func TestIni_SetChangesTheLayerAndRegeneratesEveryVersion(t *testing.T) {
 	}
 
 	again := m.in("es").run(set...)
-	assertOutput(t, set, again, printed("memory_limit: sin cambios en la capa global\n"))
+	assertShows(t, set, again, 0, "INFO Cambiando todas las versiones.", "memory_limit YA ESTABA")
 }
 
 func TestIni_SetAndUnsetInTheLayerOfOneVersion(t *testing.T) {
@@ -73,7 +74,7 @@ func TestIni_SetAndUnsetInTheLayerOfOneVersion(t *testing.T) {
 	m := extMachine(t)
 
 	set := []string{"ini", "set", "memory_limit", "1G", "--php", "8.5"}
-	assertOutput(t, set, m.in("es").run(set...), printed("memory_limit: valor \"1G\" en la capa de PHP 8.5\nphp.ini regenerado: 8.5\n"))
+	assertShows(t, set, m.in("es").run(set...), 0, "INFO Cambiando solo PHP 8.5.", "memory_limit 1G LISTO", "php.ini de 8.5", "LISTO")
 
 	if ini := m.iniOf(t, "8.5"); !strings.Contains(ini, "\nmemory_limit = 1G\n") {
 		t.Errorf("the php.ini of 8.5 after the setting in its layer = %q, want memory_limit = 1G", ini)
@@ -84,13 +85,13 @@ func TestIni_SetAndUnsetInTheLayerOfOneVersion(t *testing.T) {
 	}
 
 	unset := []string{"ini", "unset", "memory_limit", "--php", "8.5"}
-	assertOutput(t, unset, m.run(unset...), printed("memory_limit: inherits again in the layer of PHP 8.5\nphp.ini regenerated: 8.5\n"))
+	assertShows(t, unset, m.run(unset...), 0, "INFO Changing only PHP 8.5.", "memory_limit 1G → · INHERITS", "php.ini of 8.5", "DONE")
 
 	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "memory_limit = 1G") {
 		t.Errorf("the php.ini of 8.5 after unset = %q, want the global value back", ini)
 	}
 
-	assertOutput(t, unset, m.run(unset...), printed("memory_limit: unchanged in the layer of PHP 8.5\n"))
+	assertShows(t, unset, m.run(unset...), 0, "INFO Changing only PHP 8.5.", "memory_limit ALREADY SO")
 }
 
 func TestIni_ASettingNoPHPKnowsIsWrittenWithANotice(t *testing.T) {
@@ -99,11 +100,8 @@ func TestIni_ASettingNoPHPKnowsIsWrittenWithANotice(t *testing.T) {
 	m := extMachine(t)
 
 	set := []string{"ini", "set", "nosuch.directive", "1"}
-	assertOutput(t, set, m.run(set...), run{
-		stdout: "nosuch.directive: set to \"1\" in the global layer\nphp.ini regenerated: 8.4, 8.5\n",
-		stderr: "No PHP that this change reaches knows nosuch.directive: phpv writes it all the same, " +
-			"as an extension that is not on yet may add it.\n",
-	})
+	assertShowsWithStderr(t, set, m.run(set...), run{}, "nosuch.directive 1 DONE", "WARNING No PHP that this change reaches knows nosuch.directive: phpv writes it all the same, "+
+		"as an extension that is not on yet may add it.")
 
 	if layer := m.layerText(t, ""); !strings.Contains(layer, "\"nosuch.directive\" = \"1\"") {
 		t.Errorf("the global layer after phpv ini set nosuch.directive 1 = %q, want the directive", layer)
@@ -123,29 +121,29 @@ func TestIni_GetNamesTheLayerThatSetsTheValue(t *testing.T) {
 	}
 
 	tests := []struct {
-		args []string
-		want run
+		args  []string
+		lines []string
 	}{
-		{[]string{"ini", "get", "post_max_size", "--php", "8.5"}, printed("post_max_size = 30M (set by the layer of PHP 8.5)\n")},
-		{[]string{"ini", "get", "memory_limit", "--php", "8.5"}, printed("memory_limit = -1 (set by the global layer)\n")},
-		{[]string{"ini", "get", "post_max_size", "--php", "8.4"}, printed("post_max_size = 8M (set by the base php.ini of the build)\n")},
+		{[]string{"ini", "get", "post_max_size", "--php", "8.5"}, []string{"post_max_size 30M", "Set by PHP 8.5"}},
+		{[]string{"ini", "get", "memory_limit", "--php", "8.5"}, []string{"memory_limit -1", "Set by every version"}},
+		{[]string{"ini", "get", "post_max_size", "--php", "8.4"}, []string{"post_max_size 8M", "Set by the php.ini of the build"}},
 		{
 			[]string{"ini", "get", "nosuch.directive", "--php", "8.4"},
-			run{
-				stdout: "nosuch.directive = 1 (set by the global layer)\n",
-				stderr: "PHP 8.4 does not know nosuch.directive, which a layer sets: PHP does not use it until an extension that adds it is on.\n",
+			[]string{
+				"nosuch.directive 1", "Set by every version",
+				"WARNING PHP 8.4 does not know nosuch.directive, which a layer sets: PHP does not use it until an extension that adds it is on.",
 			},
 		},
 	}
 
 	for _, tc := range tests {
-		assertOutput(t, tc.args, m.run(tc.args...), tc.want)
+		assertShows(t, tc.args, m.run(tc.args...), 0, tc.lines...)
 	}
 
 	m.activate(t, "8.4")
 
 	active := []string{"ini", "get", "post_max_size"}
-	assertOutput(t, active, m.in("es").run(active...), printed("post_max_size = 8M (fijada por la base php.ini de la compilación)\n"))
+	assertShows(t, active, m.in("es").run(active...), 0, "post_max_size 8M", "Fijada por el php.ini de la compilación")
 }
 
 func TestIni_PathPrintsTheFilesOfTheActiveOrTheAskedVersion(t *testing.T) {
@@ -226,65 +224,62 @@ func TestIni_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "set_without_a_value",
 			args: []string{"ini", "set", "memory_limit"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ini set\" must be 2. Run phpv ini set --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ini set\" must be 2", "Run phpv ini set --help")),
 		},
 		{
 			name: "path_with_an_argument",
 			args: []string{"ini", "path", "x"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ini path\" must be 0. Run phpv ini path --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ini path\" must be 0", "Run phpv ini path --help")),
 		},
 		{
 			name: "unknown_flag",
 			args: []string{"ini", "get", "memory_limit", "--nope"},
-			want: failed(2, "phpv: unknown flag \"--nope\". Run phpv ini get --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("Unknown flag \"--nope\"", "Run phpv ini get --help")),
 		},
 		{
 			name: "not_a_version",
 			args: []string{"ini", "get", "memory_limit", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "list_with_two_arguments",
 			args: []string{"ini", "list", "a", "b"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ini list\" must be at most 1. Run phpv ini list --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ini list\" must be at most 1", "Run phpv ini list --help")),
 		},
 		{
 			name: "list_of_a_version_that_is_not_a_version",
 			args: []string{"ini", "list", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "list_of_a_version_that_is_not_installed",
 			args: []string{"ini", "list", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
 			name: "invalid_name",
 			args: []string{"ini", "set", "memory limit", "1"},
-			want: failed(2, "phpv: \"memory limit\" is not a valid name. A name takes only letters, digits, _, . and -.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"memory limit\" is not a valid name", "A name takes only letters, digits, _, . and -")),
 		},
 		{
 			name: "a_value_with_a_double_quote",
 			args: []string{"ini", "set", "error_log", `a"b`},
-			want: failed(2, "phpv: the value of error_log cannot be used: a value cannot hold a double quote. "+
-				"Give the value on one line, without a double quote.\n"),
+			want: failed(2, consoletest.ErrorBlock("The value of error_log cannot be used: a value cannot hold a double quote", "Give the value on one line, without a double quote")),
 		},
 		{
 			name: "extension_dir",
 			args: []string{"ini", "set", "extension_dir", "x"},
-			want: failed(1, "phpv: extension_dir is set by phpv itself, so no layer can change it. "+
-				"Each version loads its extensions from the ext folder beside its php.exe.\n"),
+			want: failed(1, consoletest.ErrorBlock("extension_dir is set by phpv itself, so no layer can change it", "Each version loads its extensions from the ext folder beside its php.exe")),
 		},
 		{
 			name: "version_not_installed",
 			args: []string{"ini", "unset", "memory_limit", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
 			name: "directive_unknown",
 			args: []string{"ini", "get", "nosuch.directive", "--php", "8.5"},
-			want: failed(1, "phpv: no layer sets nosuch.directive and PHP 8.5 does not know it. "+
-				"Check the spelling, or turn on the extension that adds the directive.\n"),
+			want: failed(1, consoletest.ErrorBlock("No layer sets nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive")),
 		},
 	}
 
@@ -298,11 +293,10 @@ func TestIni_EachErrorHasItsExitCodeAndText(t *testing.T) {
 
 	noActive := []string{"ini", "get", "memory_limit"}
 	assertOutput(t, noActive, newMachine(t, nil).run(noActive...),
-		failed(1, "phpv: no PHP version is active. Choose one with phpv use, like phpv use 8.5, or name a version with --php.\n"))
+		failed(1, consoletest.ErrorBlock("No PHP version is active", "Choose one with phpv use, like phpv use 8.5, or name a version with --php")))
 
 	spanishArgs := []string{"ini", "set", "extension_dir", "x"}
-	assertOutput(t, spanishArgs, m.in("es").run(spanishArgs...), failed(1, "phpv: phpv fija extension_dir por su cuenta, "+
-		"así que ninguna capa puede cambiarla. Cada versión carga sus extensiones de la carpeta ext junto a su php.exe.\n"))
+	assertOutput(t, spanishArgs, m.in("es").run(spanishArgs...), failed(1, consoletest.ErrorBlock("phpv fija extension_dir por su cuenta, "+"así que ninguna capa puede cambiarla", "Cada versión carga sus extensiones de la carpeta ext junto a su php.exe")))
 }
 
 func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
@@ -314,8 +308,7 @@ func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
 	phpexectest.Refuse(t, m.version("8.5"), 1, "PHP Warning:  PHP Startup: Unable to load dynamic library 'php_gone.dll'")
 
 	set := []string{"ini", "set", "memory_limit", "512M"}
-	want := failed(1, "phpv: PHP 8.5 did not run to read its modules and settings. "+
-		"Run the php.exe of that version by hand to see what it prints, or install the version again.\n")
+	want := failed(1, consoletest.ErrorBlock("PHP 8.5 did not run to read its modules and settings", "Run the php.exe of that version by hand to see what it prints, or install the version again"))
 	assertOutput(t, set, m.run(set...), want)
 	assertJSON(t, m, set, 1, errorJSON("php_failed", "PHP 8.5 did not run to read its modules and settings",
 		"Run the php.exe of that version by hand to see what it prints, or install the version again"))
@@ -336,8 +329,7 @@ func TestIni_ASettingThatBreaksPHPsStartupChangesNothing(t *testing.T) {
 	ini := m.iniOf(t, "8.5")
 
 	got := m.run("ini", "set", "phpv_test.startup_error", "broken on purpose")
-	if got.code != 1 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: PHP 8.4 does not start with its new php.ini: ") ||
-		!strings.Contains(got.stderr, "PHP Startup: broken on purpose") {
+	if got.code != 1 || got.stdout != "" || got.stderr != startupFailed("8.4") {
 		t.Errorf("phpv ini set phpv_test.startup_error = %+v, want exit 1 and PHP's line", got)
 	}
 
@@ -360,11 +352,10 @@ func TestIni_AHandEditedPHPIniStopsTheCommandUntilForced(t *testing.T) {
 	}
 
 	set := []string{"ini", "set", "memory_limit", "512M"}
-	assertOutput(t, set, m.run(set...), failed(1, "phpv: someone edited the php.ini of PHP 8.4 by hand. "+
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
+	assertOutput(t, set, m.run(set...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
 
 	forced := append(set, "--force")
-	assertOutput(t, forced, m.run(forced...), printed("memory_limit: set to \"512M\" in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))
+	assertShows(t, forced, m.run(forced...), 0, "memory_limit -1 → 512M DONE", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 }
 
 func TestIni_ImportMovesTheHandEditsIntoTheLayerAndSavesTheOldPHPIni(t *testing.T) {
@@ -373,14 +364,11 @@ func TestIni_ImportMovesTheHandEditsIntoTheLayerAndSavesTheOldPHPIni(t *testing.
 	m, edited := handEditedMachine(t)
 
 	backup := filepath.Join(m.version("8.4"), "php.ini.phpv-bak")
-	want := "moved into the layer of PHP 8.4: gd = true\n" +
-		"moved into the layer of PHP 8.4: zip = false\n" +
-		"moved into the layer of PHP 8.4: memory_limit = \"512M\"\n" +
-		"left out of the layer of PHP 8.4: C:\\php\\ext\\php_y.dll, an extension given by its path, where a layer names extensions\n" +
-		"the old php.ini of PHP 8.4 is saved as " + backup + "\n"
-
 	args := []string{"ini", "import"}
-	assertOutput(t, args, m.run(args...), printed(want))
+	assertShows(t, args, m.run(args...), 0,
+		"INFO Changing only PHP 8.4.", "gd TURNED ON", "zip TURNED OFF", "memory_limit 512M DONE",
+		"WARNING Left out of the layer of PHP 8.4: C:\\php\\ext\\php_y.dll, an extension given by its path, where a layer names extensions.",
+		"The old php.ini is saved as "+backup)
 
 	if got, err := os.ReadFile(backup); err != nil || string(got) != edited {
 		t.Errorf("the php.ini.phpv-bak of 8.4 = %q, %v, want the php.ini as it was edited: %q", got, err, edited)
@@ -436,8 +424,8 @@ func TestIni_ListWithNoVersionInstalledPrintsTheHeaderAndAnEmptyDocument(t *test
 	m := newMachine(t, nil)
 
 	list := []string{"ini", "list"}
-	assertOutput(t, list, m.run(list...), printed("directive  global\n"))
-	assertOutput(t, list, m.in("es").run(list...), printed("directiva  global\n"))
+	assertShows(t, list, m.run(list...), 0, "SETTINGS 0 directives")
+	assertShows(t, list, m.in("es").run(list...), 0, "AJUSTES 0 directivas")
 	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "effective_version": nil, "settings": []any{}})
 }
 

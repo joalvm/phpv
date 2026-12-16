@@ -5,10 +5,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
@@ -45,7 +47,7 @@ func TestExt_APHPThatNeverEndsStopsTheCommandAndChangesNothing(t *testing.T) {
 	hint := "Turn off what holds PHP, like a debugger that starts with every request, then run the command again"
 
 	enable := []string{"ext", "enable", "gd"}
-	assertOutput(t, enable, m.run(enable...), failed(1, "phpv: "+message+". "+hint+".\n"))
+	assertOutput(t, enable, m.run(enable...), failed(1, consoletest.ErrorBlock(consoletest.Piece(hangingExe(m))+" did not end within 0.3 seconds", hint)))
 	assertJSON(t, m, enable, 1, errorJSON("php_timeout", message, hint))
 
 	if after := m.layerText(t, ""); after != layer {
@@ -71,8 +73,7 @@ func TestExt_APHPThatNeverEndsIsReportedInSpanishToo(t *testing.T) {
 
 	m := hangingMachine(t)
 
-	want := "phpv: " + hangingExe(m) + " no terminó en 0.3 segundos. " +
-		"Desactiva lo que retiene PHP, como un depurador que se inicia con cada solicitud, y vuelve a ejecutar el comando.\n"
+	want := consoletest.ErrorBlock(consoletest.Piece(hangingExe(m))+" no terminó en 0.3 segundos", "Desactiva lo que retiene PHP, como un depurador que se inicia con cada solicitud, y vuelve a ejecutar el comando")
 
 	enable := []string{"ext", "enable", "gd"}
 	assertOutput(t, enable, m.in("es").run(enable...), failed(1, want))
@@ -87,8 +88,7 @@ func TestComposerUpdate_APHPThatNeverEndsStopsTheCommandAfterTheWait(t *testing.
 	m.phpWait = 300 * time.Millisecond
 
 	update := []string{"composer", "update"}
-	assertOutput(t, update, m.run(update...), failed(1, "phpv: "+activeExe(t, m)+" did not end within 0.3 seconds. "+
-		"Turn off what holds PHP, like a debugger that starts with every request, then run the command again.\n"))
+	assertOutput(t, update, m.run(update...), failed(1, consoletest.ErrorBlock(consoletest.Piece(activeExe(t, m))+" did not end within 0.3 seconds", "Turn off what holds PHP, like a debugger that starts with every request, then run the command again")))
 }
 
 func TestUpdate_APHPThatNeverEndsLeavesComposerAsItWasAfterTheWait(t *testing.T) {
@@ -101,11 +101,13 @@ func TestUpdate_APHPThatNeverEndsLeavesComposerAsItWasAfterTheWait(t *testing.T)
 	writePharOf(t, m, scriptOf(versionPhar("2.10.1")...))
 
 	update := []string{"update"}
-	assertOutput(t, update, m.run(update...), run{
-		stdout: "PHP 8.5 is up to date: 8.5.13.\n",
-		stderr: "phpv: " + activeExe(t, m) + " did not end within 0.3 seconds.\n" +
-			"phpv left Composer as it was. Run phpv composer update to try again.\n",
-	})
+	got := m.run(update...)
+	assertShows(t, update, got, 0,
+		"PHP 8.5 8.5.13 UP TO DATE", "WARNING "+activeExe(t, m)+" did not end within 0.3 seconds.", "→ Try again with phpv composer update")
+
+	if got.stderr != "" || strings.Contains(got.stdout, "DONE") {
+		t.Errorf("phpv update with a PHP that never ends = %+v, want the warning on stdout, nothing on stderr and no DONE: nothing was installed", got)
+	}
 }
 
 // activeExe is the PHP of the active version of m that phpv starts for

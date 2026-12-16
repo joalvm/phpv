@@ -1,0 +1,7 @@
+
+  PHP  2 versions installed
+
+  8.5  8.5.13 ............................................. 3 extensions ACTIVE
+  8.4  8.4.28 ..................................................... 1 extension
+
+  Switch: phpv use 8.4   See the published ones: phpv list --remote

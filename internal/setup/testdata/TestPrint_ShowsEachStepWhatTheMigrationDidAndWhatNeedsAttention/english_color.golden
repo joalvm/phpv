@@ -1,0 +1,52 @@
+
+ [97;44m INFO [0m Making this machine ready.
+
+  User PATH [90m..............................................................[0m [1;32mDONE[0m
+  PHPV_HOME [90m.......................................................[0m D:\php [1;32mDONE[0m
+  Composer launcher [90m................................................[0m [1;90mALREADY SO[0m
+
+  [90mThe php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is[0m
+  [90msaved as D:\php\versions\8.4\php.ini.phpv-bak.[0m
+  [90mThe php.ini of PHP 8.5 now comes from the layers of phpv. The old php.ini is[0m
+  [90msaved as D:\php\versions\8.5\php.ini.phpv-bak.[0m
+  [90mMoved to the global layer, for every version: gd, memory_limit.[0m
+  [90mRemoved from the user PATH: C:\Users\ana\phpv\bin, %PHPV_HOME%\composer.[0m
+  [90mDeleted the old Composer launchers: D:\php\composer\composer.bat,[0m
+  [90mD:\php\composer\composer.[0m
+  [90mThe old PowerShell phpv is still in C:\Users\ana\phpv. phpv no longer uses[0m
+  [90mit, and you can delete that folder.[0m
+
+ [30;43m WARNING [0m Left out of the layer of PHP 8.4: auto_prepend_file, a directive
+           that the edit removed, which no layer can remove.
+
+ [30;43m WARNING [0m Left out of the layer of PHP 8.4: C:\php\ext\php_x.dll, an extension
+           given by its path, where a layer names extensions.
+
+ [30;43m WARNING [0m Left out of the layer of PHP 8.4: memory_limit, in a [PATH] or
+           [HOST] section, which a layer cannot hold.
+
+ [30;43m WARNING [0m Left out of the layer of PHP 8.4: sendmail_path, whose value has a
+           double quote, a line break, a character that is not UTF-8 or ${,
+           which no layer can hold.
+
+ [30;43m WARNING [0m Left out of the layer of PHP 8.5: session.cookie_samesite, whose
+           value PHP reads as something else without its quotes, as a layer
+           writes it.
+
+ [30;43m WARNING [0m Left out of the layer of PHP 8.5: my ext, whose name has something
+           other than letters, digits, _, . and -.
+
+ [30;43m WARNING [0m Left out of the layer of PHP 8.5: xdebug, an extension whose DLL
+           this version does not have.
+
+ [30;43m WARNING [0m C:\xampp\php\php.exe is another PHP, and it runs before the PHP of
+           phpv.
+
+  → See how to remove it with [36mphpv doctor[0m
+
+ [30;43m WARNING [0m C:\tools\php\php.exe is another PHP, and it runs before the PHP of
+           phpv.
+
+  → See how to remove it with [36mphpv doctor[0m
+
+ [30;42m DONE [0m Open a new terminal to use phpv.

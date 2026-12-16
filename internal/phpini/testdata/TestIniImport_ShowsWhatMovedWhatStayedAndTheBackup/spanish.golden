@@ -1,0 +1,12 @@
+
+  INFO  Cambiando solo PHP 8.4.
+
+  gd ................................................................. ACTIVADA
+  memory_limit ....................................................... 1G LISTO
+  php.ini de 8.4 ................................................. 100 ms LISTO
+
+  AVISO  Fuera de la capa de PHP 8.4: C:/php/ext/php_x.dll, una extensión dada
+         por su ruta, y una capa nombra las extensiones.
+
+  El php.ini anterior se guardó como
+  <home>/versions/8.4/php.ini.phpv-bak

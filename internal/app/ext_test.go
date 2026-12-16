@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -64,7 +65,7 @@ func TestExt_EnableTurnsAnExtensionOnInEveryVersion(t *testing.T) {
 	m := extMachine(t)
 
 	enable := []string{"ext", "enable", "gd"}
-	assertOutput(t, enable, m.run(enable...), printed("gd: on in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))
+	assertShows(t, enable, m.run(enable...), 0, "gd TURNED ON", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 
 	for _, minor := range []string{"8.4", "8.5"} {
 		if ini := m.iniOf(t, minor); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
@@ -72,8 +73,7 @@ func TestExt_EnableTurnsAnExtensionOnInEveryVersion(t *testing.T) {
 		}
 	}
 
-	again := m.in("es").run(enable...)
-	assertOutput(t, enable, again, printed("gd: sin cambios en la capa global\n"))
+	assertShows(t, enable, m.in("es").run(enable...), 0, "gd YA ESTABA")
 }
 
 func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
@@ -84,7 +84,7 @@ func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
 	m.succeed(t, "ext", "enable", "gd")
 
 	disable := []string{"ext", "disable", "gd", "--php", "8.5"}
-	assertOutput(t, disable, m.run(disable...), printed("gd: off in the layer of PHP 8.5\nphp.ini regenerated: 8.5\n"))
+	assertShows(t, disable, m.run(disable...), 0, "INFO Changing only PHP 8.5.", "gd TURNED OFF", "php.ini of 8.5", "DONE")
 
 	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.5 with gd off in its layer = %q, want no gd", ini)
@@ -95,23 +95,20 @@ func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
 	}
 
 	reset := []string{"ext", "reset", "gd", "--php", "8.5"}
-	assertOutput(t, reset, m.in("es").run(reset...), printed("gd: vuelve a heredar en la capa de PHP 8.5\nphp.ini regenerado: 8.5\n"))
+	assertShows(t, reset, m.in("es").run(reset...), 0, "INFO Cambiando solo PHP 8.5.", "gd HEREDA", "php.ini de 8.5", "LISTO")
 
 	if ini := m.iniOf(t, "8.5"); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
 		t.Errorf("the php.ini of 8.5 after gd inherits again = %q, want gd on", ini)
 	}
 }
 
-func TestExt_ASkippedExtensionGoesToStderrAndAZendOneLoadsAsZend(t *testing.T) {
+func TestExt_ASkippedExtensionIsAWarningAndAZendOneLoadsAsZend(t *testing.T) {
 	t.Parallel()
 
 	m := extMachine(t)
 
 	enable := []string{"ext", "enable", "opcache"}
-	assertOutput(t, enable, m.run(enable...), run{
-		stdout: "opcache: on in the global layer\nphp.ini regenerated: 8.4, 8.5\n",
-		stderr: "PHP 8.5 skips opcache, which the global layer turns on: its build has no php_opcache.dll.\n",
-	})
+	assertShowsWithStderr(t, enable, m.run(enable...), run{}, "opcache TURNED ON", "WARNING PHP 8.5 skips opcache, which the global layer turns on")
 
 	if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nzend_extension=php_opcache.dll\n") {
 		t.Errorf("the php.ini of 8.4 after phpv ext enable opcache = %q, want zend_extension=php_opcache.dll", ini)
@@ -157,7 +154,7 @@ func TestExt_WithNoVersionInstalledTheFirstGlobalLayerTakesTheChange(t *testing.
 	m := newMachine(t, nil)
 
 	enable := []string{"ext", "enable", "gd"}
-	assertOutput(t, enable, m.run(enable...), printed("gd: on in the global layer\n"))
+	assertShowsWithStderr(t, enable, m.run(enable...), run{}, "INFO Changing every version.", "gd TURNED ON")
 
 	layer, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml"))
 	if err != nil || !strings.Contains(string(layer), "curl = true") || !strings.Contains(string(layer), "gd = true") {
@@ -178,43 +175,42 @@ func TestExt_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "no_name",
 			args: []string{"ext", "enable"},
-			want: failed(2, "phpv: the number of arguments of \"phpv ext enable\" must be at least 1. Run phpv ext enable --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ext enable\" must be at least 1", "Run phpv ext enable --help")),
 		},
 		{
 			name: "unknown_flag",
 			args: []string{"ext", "enable", "gd", "--nope"},
-			want: failed(2, "phpv: unknown flag \"--nope\". Run phpv ext enable --help.\n"),
+			want: failed(2, consoletest.ErrorBlock("Unknown flag \"--nope\"", "Run phpv ext enable --help")),
 		},
 		{
 			name: "not_a_version",
 			args: []string{"ext", "enable", "gd", "--php", "8"},
-			want: failed(2, "phpv: \"8\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"8\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "empty_version",
 			args: []string{"ext", "enable", "gd", "--php="},
-			want: failed(2, "phpv: \"\" is not a minor version of PHP. Give a minor version, like 8.5.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"\" is not a minor version of PHP", "Give a minor version, like 8.5")),
 		},
 		{
 			name: "invalid_name",
 			args: []string{"ext", "enable", "g=d"},
-			want: failed(2, "phpv: \"g=d\" is not a valid name. A name takes only letters, digits, _, . and -.\n"),
+			want: failed(2, consoletest.ErrorBlock("\"g=d\" is not a valid name", "A name takes only letters, digits, _, . and -")),
 		},
 		{
 			name: "version_not_installed",
 			args: []string{"ext", "reset", "gd", "--php", "8.3"},
-			want: failed(1, "phpv: PHP 8.3 is not installed. Install it with phpv install 8.3.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
 			name: "unknown_extension",
 			args: []string{"ext", "enable", "nosuch"},
-			want: failed(1, "phpv: no installed version has php_nosuch.dll. See the extensions that each version has with phpv ext list.\n"),
+			want: failed(1, consoletest.ErrorBlock("No installed version has php_nosuch.dll", "See the extensions that each version has with phpv ext list")),
 		},
 		{
 			name: "dll_a_version_lacks",
 			args: []string{"ext", "enable", "opcache", "--php", "8.5"},
-			want: failed(1, "phpv: PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on. "+
-				"Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer.\n"),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run phpv ext reset opcache --php 8.5 to leave it out of that layer")),
 		},
 	}
 
@@ -228,7 +224,7 @@ func TestExt_EachErrorHasItsExitCodeAndText(t *testing.T) {
 
 	spanishArgs := []string{"ext", "enable", "g=d"}
 	assertOutput(t, spanishArgs, m.in("es").run(spanishArgs...),
-		failed(2, "phpv: \"g=d\" no es un nombre válido. Un nombre solo admite letras, dígitos, _, . y -.\n"))
+		failed(2, consoletest.ErrorBlock("\"g=d\" no es un nombre válido", "Un nombre solo admite letras, dígitos, _, . y -")))
 }
 
 func TestExt_AHandEditedPHPIniStopsTheCommandUntilForced(t *testing.T) {
@@ -242,13 +238,12 @@ func TestExt_AHandEditedPHPIniStopsTheCommandUntilForced(t *testing.T) {
 	}
 
 	enable := []string{"ext", "enable", "gd"}
-	assertOutput(t, enable, m.run(enable...), failed(1, "phpv: someone edited the php.ini of PHP 8.4 by hand. "+
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them.\n"))
-	assertJSON(t, m, enable, 1, errorJSON("php_ini_edited", "someone edited the php.ini of PHP 8.4 by hand",
+	assertOutput(t, enable, m.run(enable...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
+	assertJSON(t, m, enable, 1, errorJSON("php_ini_edited", "Someone edited the php.ini of PHP 8.4 by hand",
 		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
 
 	forced := []string{"ext", "enable", "gd", "--force"}
-	assertOutput(t, forced, m.run(forced...), printed("gd: on in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))
+	assertShows(t, forced, m.run(forced...), 0, "gd TURNED ON", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 }
 
 func TestExt_ALayerThatPHPRefusesChangesNothing(t *testing.T) {
@@ -264,8 +259,7 @@ func TestExt_ALayerThatPHPRefusesChangesNothing(t *testing.T) {
 	before := m.iniOf(t, "8.5")
 
 	got := m.run("ext", "enable", "gd")
-	if got.code != 1 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: PHP 8.4 does not start with its new php.ini: ") ||
-		!strings.Contains(got.stderr, "PHP Startup: broken on purpose") {
+	if got.code != 1 || got.stdout != "" || got.stderr != startupFailed("8.4") {
 		t.Errorf("phpv ext enable gd with a layer that breaks startup = %+v, want exit 1 and PHP's line", got)
 	}
 

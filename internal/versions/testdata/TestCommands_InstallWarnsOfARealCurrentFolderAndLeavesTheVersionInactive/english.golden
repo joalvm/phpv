@@ -1,0 +1,15 @@
+
+  INFO  Installing PHP 8.5.13 for Windows x64.
+
+  Download the zip ...................................... 2.7 MB in 100 ms DONE
+  Check its SHA-256 ...................................................... DONE
+  Visual C++ Redistributable ....................................... 14.44 DONE
+  Write and check php.ini ......................................... 100 ms DONE
+
+  WARNING  <current>
+           is a real folder, not the link that phpv switches, so PHP 8.5 stays
+           inactive.
+
+  → Move that folder out of the phpv folder, then run phpv use 8.5
+
+  DONE  PHP 8.5.13 installed.

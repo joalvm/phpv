@@ -1,0 +1,8 @@
+
+  PHP  3 versiones instaladas
+
+  8.5  8.5.13 ................................................... 0 extensiones
+  8.4  8.4.28 ................................................... 0 extensiones
+  8.3  8.3.30 ............................................ 3 extensiones ACTIVA
+
+  Cambia: phpv use 8.5   Mira las publicadas: phpv list --remote

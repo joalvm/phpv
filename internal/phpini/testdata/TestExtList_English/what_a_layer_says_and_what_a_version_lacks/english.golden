@@ -1,0 +1,13 @@
+
+  EXTENSIONS  3 with settings, 2 off everywhere
+
+  extension  global  8.4      8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  legacy     ·       missing  off
+  nothing    ·       missing  missing
+  opcache    ·       ·        off
+
+  Off everywhere: gd, xdebug
+  · follows the layer below
+  missing: the version has no DLL for it
+  Change: phpv ext enable gd   On a screen: phpv config

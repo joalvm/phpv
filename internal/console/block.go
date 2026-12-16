@@ -1,0 +1,282 @@
+package console
+
+import (
+	"fmt"
+	"io"
+	"strings"
+)
+
+// lineWidth is how many columns a printed line fills, its indent included,
+// and indent is how many columns come before the text of every block.
+const (
+	lineWidth = 79
+	indent    = 2
+)
+
+// blockKind is what a block is, which says whether the block that follows
+// it joins it or starts after an empty line.
+type blockKind int
+
+const (
+	blockNone blockKind = iota
+	blockBadge
+	blockLeader
+	blockDetail
+	blockNext
+	blockSection
+	blockTable
+)
+
+// joins reports whether a block of this kind goes on the block of prev with
+// no empty line between them. Leader lines in a row are one block, and so
+// are the detail lines and the next steps, and the leader lines that follow
+// the title of a section join it.
+func (k blockKind) joins(prev blockKind) bool {
+	switch k {
+	case blockLeader:
+		return prev == blockLeader || prev == blockSection
+	case blockDetail, blockNext:
+		return prev == k
+	case blockNone, blockBadge, blockSection, blockTable:
+		return false
+	}
+
+	return false
+}
+
+// stream is one of the two outputs of the console, with what it needs to
+// print blocks: whether it shows color, which blocks write nothing, and the
+// kind of the last block it printed.
+type stream struct {
+	w     io.Writer
+	color bool
+
+	// silent turns every block of the stream into no output, as --json does
+	// to stdout: the document is its only output.
+	silent bool
+
+	last blockKind
+}
+
+// badgeKind is the kind of a badge, which says its colors.
+type badgeKind int
+
+const (
+	badgeTopic badgeKind = iota
+	badgeInfo
+	badgeDone
+	badgeWarning
+	badgeError
+)
+
+// codes returns the SGR codes of the badge: black on cyan for the topic, and
+// white on blue, black on green, black on yellow and white on red for the
+// others. None is bold, since bold black may draw as bright black.
+func (k badgeKind) codes() string {
+	switch k {
+	case badgeInfo:
+		return "97;44"
+	case badgeDone:
+		return "30;42"
+	case badgeWarning:
+		return "30;43"
+	case badgeError:
+		return "97;41"
+	case badgeTopic:
+		return "30;46"
+	}
+
+	return ""
+}
+
+// wordKey returns the key of the word of the badge, or none for a topic,
+// whose word is given.
+func (k badgeKind) wordKey() string {
+	switch k {
+	case badgeInfo:
+		return "console.badge_info"
+	case badgeDone:
+		return "console.badge_done"
+	case badgeWarning:
+		return "console.badge_warning"
+	case badgeError:
+		return "console.badge_error"
+	case badgeTopic:
+		return ""
+	}
+
+	return ""
+}
+
+// Badge is the key of the word of a topic: what a command is about.
+type Badge string
+
+// The topics of the commands.
+const (
+	BadgePHP        Badge = "console.badge_php"
+	BadgeExtensions Badge = "console.badge_extensions"
+	BadgeSettings   Badge = "console.badge_settings"
+)
+
+// emit writes the lines of one block on s, after an empty line unless the
+// block joins the one before it.
+func (c *Console) emit(s *stream, kind blockKind, lines []string) error {
+	if s.silent {
+		return nil
+	}
+
+	c.ClearProgress()
+
+	var out strings.Builder
+
+	if !kind.joins(s.last) {
+		out.WriteByte('\n')
+	}
+
+	for _, line := range lines {
+		out.WriteString(line)
+		out.WriteByte('\n')
+	}
+
+	s.last = kind
+
+	if _, err := io.WriteString(s.w, out.String()); err != nil {
+		return fmt.Errorf("print a block: %w", err)
+	}
+
+	return nil
+}
+
+// hanging returns the lines of text, wrapped at the width of a line. The
+// first one starts with first, which shows hang columns, and each one after
+// it starts under the first letter of the text.
+func (s *stream) hanging(first string, hang int, text styledText) []string {
+	wrapped := text.wrap(lineWidth - hang)
+	lines := make([]string, len(wrapped))
+
+	for i, line := range wrapped {
+		prefix := strings.Repeat(" ", hang)
+		if i == 0 {
+			prefix = first
+		}
+
+		lines[i] = prefix + line.paintOn(s)
+	}
+
+	return lines
+}
+
+// badge prints a block that opens with a badge of kind, whose word is the
+// text of wordKey, and goes on with text.
+func (c *Console) badge(s *stream, kind badgeKind, wordKey string, text styledText) error {
+	word := c.opts.Translator.Text(wordKey)
+	first := " " + s.paintCodes(kind.codes(), " "+word+" ") + " "
+
+	return c.emit(s, blockBadge, s.hanging(first, len([]rune(word))+4, text))
+}
+
+// paintCodes returns text inside the sequence of codes when the stream shows
+// color.
+func (s *stream) paintCodes(codes, text string) string {
+	if !s.color {
+		return text
+	}
+
+	return sgr(codes) + text + sgrReset
+}
+
+// Topic prints the block that opens a command: a badge with its word, and
+// the text of key.
+func (c *Console) Topic(word Badge, key string, args ...any) error {
+	return c.badge(&c.stdout, badgeTopic, string(word), marked(c.render(key, args), TonePlain))
+}
+
+// Info prints a block that says what phpv is doing now.
+func (c *Console) Info(key string, args ...any) error {
+	return c.badge(&c.stdout, badgeInfo, badgeInfo.wordKey(), marked(c.render(key, args), TonePlain))
+}
+
+// Done prints a block that says that the command ended well.
+func (c *Console) Done(key string, args ...any) error {
+	return c.badge(&c.stdout, badgeDone, badgeDone.wordKey(), marked(c.render(key, args), TonePlain))
+}
+
+// Warning prints a block that says that the command ended and something
+// needs a look.
+func (c *Console) Warning(key string, args ...any) error {
+	return c.badge(&c.stdout, badgeWarning, badgeWarning.wordKey(), marked(c.render(key, args), TonePlain))
+}
+
+// Problem prints a block that says that something could not be done, in the
+// report of a command that goes on, like each version that phpv update could
+// not update. The error that ends a command is Report's.
+func (c *Console) Problem(key string, args ...any) error {
+	return c.badge(&c.stdout, badgeError, badgeError.wordKey(), marked(c.render(key, args), TonePlain))
+}
+
+// Detail prints a faint line of what the user may want to know.
+func (c *Console) Detail(key string, args ...any) error {
+	return c.detail(&c.stdout, marked(c.render(key, args), ToneFaint))
+}
+
+// detail prints text on s as a block of detail lines.
+func (c *Console) detail(s *stream, text styledText) error {
+	return c.emit(s, blockDetail, s.hanging(strings.Repeat(" ", indent), indent, text))
+}
+
+// Next prints a line that says what to do next, after an arrow.
+func (c *Console) Next(key string, args ...any) error {
+	return c.next(&c.stdout, marked(c.render(key, args), TonePlain))
+}
+
+// next prints text on s as a block of next steps.
+func (c *Console) next(s *stream, text styledText) error {
+	return c.emit(s, blockNext, s.hanging("  → ", indent+2, text))
+}
+
+// Section prints the title of a section, in strong text. The leader lines
+// that follow it are one block with it.
+func (c *Console) Section(key string, args ...any) error {
+	text := marked(c.render(key, args), ToneStrong)
+
+	return c.emit(&c.stdout, blockSection, c.stdout.hanging(strings.Repeat(" ", indent), indent, text))
+}
+
+// tableRuleWidth is how many columns the line below the header of a table
+// has: the width of a line, less its indent.
+const tableRuleWidth = lineWidth - indent
+
+// Table prints rows as a table. The first row is the header: its cells are
+// faint and a line of dashes goes below it. Columns are two spaces apart.
+func (c *Console) Table(rows [][]Cell) error {
+	if len(rows) == 0 {
+		return nil
+	}
+
+	faint := make([]Cell, len(rows[0]))
+	for i, cell := range rows[0] {
+		faint[i] = Cell{Text: cell.Text, Tone: ToneFaint}
+	}
+
+	grid := strings.Split(c.Grid(append([][]Cell{faint}, rows[1:]...)), "\n")
+	margin := strings.Repeat(" ", indent)
+	lines := []string{margin + grid[0], margin + c.stdout.paintTone(ToneFaint, strings.Repeat("─", tableRuleWidth))}
+
+	for _, line := range grid[1:] {
+		lines = append(lines, margin+line)
+	}
+
+	return c.emit(&c.stdout, blockTable, lines)
+}
+
+// Document prints the document of a command, the one output of a run with
+// --json, and nothing without it.
+func (c *Console) Document(value any) error {
+	if !c.opts.JSON {
+		return nil
+	}
+
+	c.ClearProgress()
+
+	return c.writeJSON(value)
+}

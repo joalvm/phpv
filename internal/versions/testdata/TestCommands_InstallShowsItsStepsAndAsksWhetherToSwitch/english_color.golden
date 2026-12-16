@@ -1,0 +1,24 @@
+
+ [97;44m INFO [0m Installing PHP 8.5.13 for Windows x64.
+
+  Download the zip [90m......................................[0m [90m2.7 MB in 100 ms[0m [1;32mDONE[0m
+  Check its SHA-256 [90m......................................................[0m [1;32mDONE[0m
+  Visual C++ Redistributable [90m.......................................[0m [90m14.44[0m [1;32mDONE[0m
+  Write and check php.ini [90m.........................................[0m [90m100 ms[0m [1;32mDONE[0m
+
+ [30;43m WARNING [0m PHP 8.5 skips intl, which the global layer turns on: its build has
+           no php_intl.dll.
+
+ [30;42m DONE [0m PHP 8.5.13 installed.
+
+ [30;43m WARNING [0m No php is in the PATH.
+
+  → Run [36mphpv setup[0m, then open a new terminal
+
+ [30;42m DONE [0m PHP 8.5.13 is the active version.
+
+  [90mFor every terminal, the IDE and Composer.[0m
+--- stderr ---
+
+  Use PHP 8.5 from now on? [[33myes[0m/no]
+  › 

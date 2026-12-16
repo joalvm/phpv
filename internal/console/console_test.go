@@ -141,6 +141,12 @@ func assertGolden(t *testing.T, got []byte) {
 	}
 }
 
+// errorBlock returns what an error prints on stderr: a block with its message
+// and its hint.
+func errorBlock(message, hint string) string {
+	return "\n  ERROR  " + message + ".\n\n  → " + hint + "\n"
+}
+
 // fakeTranslator gives the texts of one language from a map, so the tests
 // of console never depend on the translation files of phpv.
 type fakeTranslator map[string]string
@@ -155,41 +161,83 @@ func (f fakeTranslator) Text(key string, args ...any) string {
 // texts of a question.
 func english() fakeTranslator {
 	return fakeTranslator{
-		"fake.not_installed":       "PHP %s is not installed",
-		"fake.not_installed_hint":  "Run phpv install %s",
-		"fake.active":              "PHP %s is the active version",
-		"fake.active_hint":         "Switch to another version first",
-		"fake.unknown_flag":        "unknown flag %s",
-		"fake.usage_hint":          "Run %s --help",
-		"console.unexpected":       "something unexpected happened",
-		"console.unexpected_hint":  "Report it",
-		"console.wrong_arguments":  "the number of arguments of %q must be %d",
-		"console.few_arguments":    "the number of arguments of %q must be at least %d",
-		"console.many_arguments":   "the number of arguments of %q must be at most %d",
-		"console.unknown_command":  "unknown command %q in %q",
-		"console.usage_hint":       "Run %s",
-		"console.question_choices": "[Y/n]",
-		"console.yes_words":        "y,yes",
+		"fake.not_installed":          "PHP %s is not installed",
+		"fake.not_installed_hint":     "Run `phpv install %s`",
+		"fake.active":                 "PHP %s is the active version",
+		"fake.active_hint":            "Switch to another version first",
+		"fake.unknown_flag":           "unknown flag %s",
+		"fake.usage_hint":             "Run %s --help",
+		"console.unexpected":          "something unexpected happened",
+		"console.unexpected_hint":     "Report it",
+		"console.wrong_arguments":     "the number of arguments of %q must be %d",
+		"console.few_arguments":       "the number of arguments of %q must be at least %d",
+		"console.many_arguments":      "the number of arguments of %q must be at most %d",
+		"console.unknown_command":     "unknown command %q in %q",
+		"console.usage_hint":          "Run `%s`",
+		"fake.install_it":             "Install it now?",
+		"console.yes":                 "yes",
+		"console.no":                  "no",
+		"console.yes_words":           "y,yes",
+		"console.no_words":            "n,no",
+		"console.percentage":          "%d %%",
+		"console.progress_size":       "%s of %s",
+		"console.badge_php":           "PHP",
+		"console.badge_info":          "INFO",
+		"console.badge_done":          "DONE",
+		"console.badge_warning":       "WARNING",
+		"console.badge_error":         "ERROR",
+		"console.state_done":          "DONE",
+		"console.state_failed":        "FAILED",
+		"console.state_does_not_load": "DOES NOT LOAD",
+		"console.state_kept":          "KEPT",
+		"console.state_already_so":    "ALREADY SO",
+		"console.state_installed":     "INSTALLED",
+		"console.value":               "%s",
+		"console.decimal_mark":        ".",
+		"console.megabytes":           "%s MB",
+		"console.milliseconds":        "%d ms",
+		"console.seconds":             "%s s",
 	}
 }
 
 // spanish returns the texts of english in Spanish.
 func spanish() fakeTranslator {
 	return fakeTranslator{
-		"fake.not_installed":       "PHP %s no está instalado",
-		"fake.not_installed_hint":  "Ejecuta phpv install %s",
-		"fake.active":              "PHP %s es la versión activa",
-		"fake.active_hint":         "Cambia antes a otra versión",
-		"fake.unknown_flag":        "opción desconocida %s",
-		"fake.usage_hint":          "Ejecuta %s --help",
-		"console.unexpected":       "pasó algo inesperado",
-		"console.unexpected_hint":  "Repórtalo",
-		"console.wrong_arguments":  "el número de argumentos de %q debe ser %d",
-		"console.few_arguments":    "el número de argumentos de %q debe ser al menos %d",
-		"console.many_arguments":   "el número de argumentos de %q debe ser como máximo %d",
-		"console.unknown_command":  "comando desconocido %q en %q",
-		"console.usage_hint":       "Ejecuta %s",
-		"console.question_choices": "[S/n]",
-		"console.yes_words":        "s, si, sí",
+		"fake.not_installed":          "PHP %s no está instalado",
+		"fake.not_installed_hint":     "Ejecuta `phpv install %s`",
+		"fake.active":                 "PHP %s es la versión activa",
+		"fake.active_hint":            "Cambia antes a otra versión",
+		"fake.unknown_flag":           "opción desconocida %s",
+		"fake.usage_hint":             "Ejecuta %s --help",
+		"console.unexpected":          "pasó algo inesperado",
+		"console.unexpected_hint":     "Repórtalo",
+		"console.wrong_arguments":     "el número de argumentos de %q debe ser %d",
+		"console.few_arguments":       "el número de argumentos de %q debe ser al menos %d",
+		"console.many_arguments":      "el número de argumentos de %q debe ser como máximo %d",
+		"console.unknown_command":     "comando desconocido %q en %q",
+		"console.usage_hint":          "Ejecuta `%s`",
+		"fake.install_it":             "¿Instalarlo ahora?",
+		"console.yes":                 "sí",
+		"console.no":                  "no",
+		"console.yes_words":           "s, si, sí",
+		"console.no_words":            "n, no",
+		"console.percentage":          "%d %%",
+		"console.progress_size":       "%s de %s",
+		"console.badge_php":           "PHP",
+		"console.badge_info":          "INFO",
+		"console.badge_done":          "LISTO",
+		"console.badge_warning":       "AVISO",
+		"console.badge_error":         "ERROR",
+		"console.state_done":          "LISTO",
+		"console.state_failed":        "FALLÓ",
+		"console.state_does_not_load": "NO CARGA",
+		"console.state_kept":          "CONSERVADA",
+		"console.state_already_so":    "YA ESTABA",
+		"console.state_installed":     "INSTALADA",
+		"console.value":               "%s",
+		"console.decimal_mark":        ",",
+		"console.megabytes":           "%s MB",
+		"console.milliseconds":        "%d ms",
+		"console.seconds":             "%s s",
 	}
 }

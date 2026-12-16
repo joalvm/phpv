@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // openTerminal starts cmd.exe with its current folder at dir, as a user
@@ -46,12 +48,10 @@ func TestUpdate_KeepsAVersionThatATerminalHoldsAndEndsWithOne(t *testing.T) {
 	openTerminal(t, m.version("8.5"))
 
 	update := []string{"update"}
-	assertOutput(t, update, m.run(update...), run{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nPHP 8.5 keeps 8.5.12, because a terminal or a program works in " + m.version("8.5") +
-			". Close it, then run phpv update 8.5 again.\n",
-		stderr: "Downloading " + server.URL + builds[0].Path() + ".\nDownloading " + server.URL + builds[1].Path() + ".\n",
-		code:   1,
-	})
+	assertShows(t, update, m.run(update...), 1,
+		"PHP 8.5 8.5.12 KEPT", "PHP 8.4 8.4.15 → 8.4.16 UPDATED",
+		"WARNING PHP 8.5 keeps 8.5.12, because a terminal or a program works in "+m.version("8.5")+".",
+		"→ Close it, then run phpv update 8.5 again", "DONE 1 update installed.")
 
 	assertJSON(t, m, update, 1, map[string]any{
 		"versions": []any{
@@ -74,9 +74,8 @@ func TestUninstall_RefusesAVersionThatATerminalHolds(t *testing.T) {
 	openTerminal(t, m.version("8.4"))
 
 	uninstall := []string{"uninstall", "8.4"}
-	assertOutput(t, uninstall, m.run(uninstall...), failed(1, "phpv: PHP 8.4 is in use, so Windows does not let phpv move its folder. "+
-		"Close the terminals and programs open in "+m.version("8.4")+", then run the command again.\n"))
+	assertOutput(t, uninstall, m.run(uninstall...), failed(1, consoletest.ErrorBlock("PHP 8.4 is in use, so Windows does not let phpv move its folder", "Close the terminals and programs open in "+consoletest.Piece(m.version("8.4"))+", then run the command again")))
 	assertJSON(t, m, uninstall, 1, errorJSON("version_in_use", "PHP 8.4 is in use, so Windows does not let phpv move its folder",
 		"Close the terminals and programs open in "+m.version("8.4")+", then run the command again"))
-	assertOutput(t, []string{"list"}, m.run("list"), printed("  8.4  8.4.16\n* 8.5  8.5.13\n"))
+	assertPrintedGolden(t, m.run("list"))
 }

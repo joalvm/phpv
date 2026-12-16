@@ -12,7 +12,8 @@ import (
 // announcer is called before each URL that a build or an installer is
 // downloaded from, with the URL and the URL that failed before it, empty
 // for the first, and stops the download on its error. A command hands one
-// to install and update, because the Service never prints.
+// to install and update, as the source of its steps, because the Service
+// never prints.
 type announcer func(url, failed string) error
 
 // runtimeOffer offers to install the VC++ runtime that the php.exe of vc
@@ -27,9 +28,10 @@ type runtimeOffer func(ctx context.Context, vc vcRuntimeResult) (vcRuntimeResult
 // 4.4, says. When Windows lacks the runtime, it calls offer, and returns
 // the check after it. A runtime that still does not serve the build is for
 // the caller to act on, and the staging folder stays for the caller to
-// remove. When a step fails, it removes the staging folder and the zip.
-func (s *Service) stageServed(ctx context.Context, minor string, build phpbuild.Build, downloading announcer, offer runtimeOffer) (home.Staging, vcRuntimeResult, error) {
-	staging, err := s.stage(ctx, minor, build, downloading)
+// remove. When the runtime serves the build, it tells st so. When a step
+// fails, it removes the staging folder and the zip.
+func (s *Service) stageServed(ctx context.Context, minor string, build phpbuild.Build, st steps, offer runtimeOffer) (home.Staging, vcRuntimeResult, error) {
+	staging, err := s.stage(ctx, minor, build, st)
 	if err != nil {
 		return home.Staging{}, vcRuntimeResult{}, err
 	}
@@ -37,6 +39,10 @@ func (s *Service) stageServed(ctx context.Context, minor string, build phpbuild.
 	vc, err := s.vcRuntimeAt(minor, filepath.Join(staging.Dir(), "php.exe"))
 	if err == nil && !vc.Enough {
 		vc, err = offer(ctx, vc)
+	}
+
+	if err == nil && vc.Enough {
+		err = st.served(vc)
 	}
 
 	if err != nil {

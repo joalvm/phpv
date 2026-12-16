@@ -39,69 +39,6 @@ func (c commands) ini() *cobra.Command {
 	return cmd
 }
 
-// getSetting returns phpv ini get, which prints the value that PHP uses
-// for a directive and the layer that sets it.
-func (c commands) getSetting() *cobra.Command {
-	return &cobra.Command{
-		Use:   "get <directive>",
-		Short: c.texts.Text("phpini.ini_get_short"),
-		Long:  c.texts.Text("phpini.ini_get_long"),
-		Args: func(cmd *cobra.Command, args []string) error {
-			return console.ExactArguments(cmd.CommandPath(), 1, len(args))
-		},
-		RunE: func(cmd *cobra.Command, args []string) error {
-			version, err := target(cmd)
-			if err != nil {
-				return err
-			}
-
-			s, err := c.service()
-			if err != nil {
-				return err
-			}
-
-			setting, err := s.GetSetting(cmd.Context(), version, args[0])
-			if err != nil {
-				return err
-			}
-
-			return c.printSetting(setting)
-		},
-	}
-}
-
-// printSetting prints the value of setting and where it comes from, and,
-// for a directive that PHP does not know, a notice on stderr.
-func (c commands) printSetting(setting Setting) error {
-	value := setting.Value
-	if value == "" {
-		value = `""`
-	}
-
-	text := c.texts.Text("phpini.get_value", setting.Directive, value, c.settingLayerText(setting))
-	if err := c.out.Print(text, setting); err != nil {
-		return err
-	}
-
-	if setting.Known {
-		return nil
-	}
-
-	return c.out.Warn(c.texts.Text("phpini.notice_unknown_to_php", setting.Version, setting.Directive))
-}
-
-// settingLayerText says in a sentence the layer that sets setting.
-func (c commands) settingLayerText(setting Setting) string {
-	switch setting.Layer {
-	case SettingFromVersion:
-		return c.texts.Text("phpini.layer_version", setting.Version)
-	case SettingFromGlobal:
-		return c.texts.Text("phpini.layer_global")
-	}
-
-	return c.texts.Text("phpini.layer_base")
-}
-
 // directiveCommand returns phpv ini <name>, which changes one directive
 // of a layer with write. Its first argument is the directive and, when it
 // takes two, the second is the value.
@@ -227,7 +164,7 @@ func (c commands) listSettings() *cobra.Command {
 				return err
 			}
 
-			return c.out.Print(c.settingGrid(matrix), matrix)
+			return c.printSettings(matrix)
 		},
 	}
 

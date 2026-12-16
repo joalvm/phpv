@@ -1,0 +1,5 @@
+
+  EXTENSIONS  No extension has settings: 3 off everywhere
+
+  Off everywhere: gd, opcache, xdebug
+  Change: phpv ext enable gd   On a screen: phpv config

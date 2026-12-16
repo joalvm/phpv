@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -77,7 +78,7 @@ func (u threeOutdated) url(index int) string {
 func (u threeOutdated) failedDownload(index int) (message, hint string) {
 	archive := u.server.URL + "releases/archives/" + u.builds[index].File()
 
-	return "could not download " + archive, "phpv tried " + u.url(index) + ", " + archive + ". " + downloadFailedHint
+	return "Could not download " + archive, "phpv tried " + u.url(index) + ", " + archive + ". " + downloadFailedHint
 }
 
 // assertThreeOnDisk fails unless 8.3 and 8.5 have their latest patch,
@@ -130,46 +131,37 @@ func TestCommands_UpdateGoesOnPastAVersionWhoseDownloadFails(t *testing.T) {
 	assertThreeOnDisk(t, u)
 }
 
-func TestCommands_UpdatePrintsTheMessageAndTheHintOfAVersionThatFailed(t *testing.T) {
+func TestCommands_UpdatePrintsALineForEachVersionAndTheErrorOfOneThatFailed(t *testing.T) {
+	t.Parallel()
+
+	assertLooks(t, func(t *testing.T) scene {
+		t.Helper()
+
+		u := outdatedThree(t, "")
+		u.server.Fail(u.builds[1].Path(), phpbuildtest.ServerError)
+
+		t.Cleanup(func() { assertThreeOnDisk(t, u) })
+
+		return scene{service: u.service()}
+	}, "update")
+}
+
+func TestCommands_UpdateOfOneVersionWhoseDownloadFailsPrintsItsErrorOnStderr(t *testing.T) {
 	t.Parallel()
 
 	u := outdatedThree(t, "")
 	u.server.Fail(u.builds[1].Path(), phpbuildtest.ServerError)
 
 	message, hint := u.failedDownload(1)
-
-	got := runCommand(t, i18n.English, u.service(), "update")
-	wantStdout := "Updated PHP 8.3 from 8.3.20 to 8.3.21.\n" +
-		"PHP 8.4 keeps 8.4.15, because its update failed: " + message + ". " + hint + ".\n" +
-		"Updated PHP 8.5 from 8.5.12 to 8.5.13.\n" +
-		"Replaced composer.phar, whose version phpv could not read, with Composer 2.11.4.\n"
-
-	if got.code != 1 || got.stdout != wantStdout || strings.Contains(got.stderr, "phpv:") {
-		t.Errorf("phpv update with the build of 8.4 down = exit %d, stdout %q, stderr %q, want exit 1 and stdout %q", got.code, got.stdout, got.stderr, wantStdout)
-	}
+	tried := u.url(1) + ", " + u.server.URL + "releases/archives/" + u.builds[1].File()
 
 	one := runCommand(t, i18n.English, u.service(), "update", "8.4")
-	if want := "phpv: " + message + ". " + hint + ".\n"; one.code != 1 || !strings.HasSuffix(one.stderr, want) {
+	if want := consoletest.ErrorBlock(message, strings.Replace(hint, tried, consoletest.Piece(tried), 1)); one.code != 1 || !strings.HasSuffix(one.stderr, want) {
 		t.Errorf("phpv update 8.4 with its build down = exit %d, stderr %q, want exit 1 and the line %q", one.code, one.stderr, want)
 	}
 
-	assertThreeOnDisk(t, u)
-}
-
-func TestCommands_UpdateTellsAVersionThatFailedInSpanish(t *testing.T) {
-	t.Parallel()
-
-	u := outdatedThree(t, "")
-	u.server.Fail(u.builds[1].Path(), phpbuildtest.ServerError)
-
-	got := runCommand(t, "es", u.service(), "update")
-	archive := u.server.URL + "releases/archives/" + u.builds[1].File()
-	want := "PHP 8.4 se queda en 8.4.15, porque su actualización falló: no se pudo descargar " + archive +
-		". phpv probó " + u.url(1) + ", " + archive + ". Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo.\n"
-
-	if got.code != 1 || !strings.Contains(got.stdout, want) {
-		t.Errorf("phpv update in Spanish with the build of 8.4 down = exit %d, stdout %q, want exit 1 and the line %q", got.code, got.stdout, want)
-	}
+	assertPatch(t, u.home, "8.4", "8.4.15")
+	assertNothingLeft(t, u.home)
 }
 
 func TestCommands_UpdateWordsTheFailureOfAVersionAsUpdatingItAloneDoes(t *testing.T) {

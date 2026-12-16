@@ -178,6 +178,57 @@ func TestCheck_ReportsEachProblemWithItsPathAndKey(t *testing.T) {
 			},
 		},
 		{
+			name: "text_with_a_backtick_that_closes_nothing",
+			edit: func(fsys fstest.MapFS) {
+				fsys["es/app.toml"] = tomlFile("greeting = \"hola `%s\"\ncount = \"versiones instaladas: %d\"\n")
+			},
+			want: []problem{{path: "es/app.toml", key: "app.greeting", what: oddBackticks}},
+		},
+		{
+			name: "english_text_with_a_backtick_that_closes_nothing",
+			edit: func(fsys fstest.MapFS) {
+				fsys["en/app.toml"] = tomlFile("greeting = \"hello `%s\"\ncount = \"versions installed: %d\"\n")
+			},
+			want: []problem{{path: "en/app.toml", key: "app.greeting", what: oddBackticks}},
+		},
+		{
+			name: "text_that_marks_less_than_english",
+			edit: func(fsys fstest.MapFS) {
+				fsys["en/app.toml"] = tomlFile("greeting = \"run `phpv %s` or `phpv use`\"\ncount = \"versions installed: %d\"\n")
+				fsys["es/app.toml"] = tomlFile("greeting = \"ejecuta `phpv %s` o phpv use\"\ncount = \"versiones instaladas: %d\"\n")
+			},
+			want: []problem{{path: "es/app.toml", key: "app.greeting", what: otherCommands}},
+		},
+		{
+			name: "text_that_marks_more_than_english",
+			edit: func(fsys fstest.MapFS) {
+				fsys["es/app.toml"] = tomlFile("greeting = \"hola `%s`\"\ncount = \"versiones instaladas: %d\"\n")
+			},
+			want: []problem{{path: "es/app.toml", key: "app.greeting", what: otherCommands}},
+		},
+		{
+			name: "count_with_one_form_in_english",
+			edit: func(fsys fstest.MapFS) {
+				fsys["en/app.toml"] = tomlFile("greeting = \"hello %s\"\ncount = \"versions installed: %d\"\nvotes_one = \"%d vote\"\n")
+				fsys["es/app.toml"] = tomlFile("greeting = \"hola %s\"\ncount = \"versiones instaladas: %d\"\nvotes_one = \"%d voto\"\nvotes_many = \"%d votos\"\n")
+			},
+			want: []problem{
+				{path: "en/app.toml", key: "app.votes_one", what: lonelyForm},
+				{path: "es/app.toml", key: "app.votes_many", what: extraKey},
+			},
+		},
+		{
+			name: "count_with_its_many_form_alone",
+			edit: func(fsys fstest.MapFS) {
+				fsys["en/app.toml"] = tomlFile("greeting = \"hello %s\"\ncount = \"versions installed: %d\"\nvotes_many = \"%d votes\"\n")
+				fsys["es/app.toml"] = tomlFile("greeting = \"hola %s\"\ncount = \"versiones instaladas: %d\"\nvotes_many = \"%d votos\"\n")
+			},
+			want: []problem{
+				{path: "en/app.toml", key: "app.votes_many", what: lonelyForm},
+				{path: "es/app.toml", key: "app.votes_many", what: lonelyForm},
+			},
+		},
+		{
 			name: "what_is_not_a_translation_file",
 			edit: func(fsys fstest.MapFS) {
 				fsys["es/README.md"] = tomlFile("# Spanish\n")
@@ -224,6 +275,19 @@ func TestCheck_ReportsEachProblemWithItsPathAndKey(t *testing.T) {
 				t.Errorf("check(%v) (-want +got):\n%s", langs, diff)
 			}
 		})
+	}
+}
+
+func TestCheck_ACompleteCountAndATextWithCommandsReportNothing(t *testing.T) {
+	t.Parallel()
+
+	fsys := completePair()
+	fsys["en/app.toml"] = tomlFile("greeting = \"run `phpv %s`\"\ncount = \"versions installed: %d\"\nvotes_one = \"%d vote\"\nvotes_many = \"%d votes\"\n")
+	fsys["es/app.toml"] = tomlFile("greeting = \"ejecuta `phpv %s`\"\ncount = \"versiones instaladas: %d\"\nvotes_one = \"%d voto\"\nvotes_many = \"%d votos\"\n")
+
+	got, err := check(fsys, []Lang{English, "es"})
+	if err != nil || len(got) != 0 {
+		t.Errorf("check() = %+v, %v, want no problem", got, err)
 	}
 }
 

@@ -1,0 +1,10 @@
+
+  EXTENSIONES  1 con ajustes, 2 desactivadas en todas partes
+
+  extensión  global    8.4  8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  gd         activada  ·    desactivada
+
+  Desactivadas en todas partes: opcache, xdebug
+  · sigue la capa inferior
+  Cambiar: phpv ext enable gd   En una pantalla: phpv config

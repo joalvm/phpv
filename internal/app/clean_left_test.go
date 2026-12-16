@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // plantCopy writes into the bin folder of m the file that another phpv is
@@ -25,14 +27,24 @@ func plantCopy(t *testing.T, m machine) string {
 	return path
 }
 
-// assertOneLineNaming fails unless stderr is one line that starts like a
-// line of --verbose and names path.
-func assertOneLineNaming(t *testing.T, args []string, stderr, path string) {
+// assertDetailNaming fails unless stderr is the detail of --verbose, an empty
+// line and indented lines, that names path. The detail breaks its lines at the
+// spaces of the path, so it is read as one line.
+func assertDetailNaming(t *testing.T, args []string, stderr, path string) {
 	t.Helper()
 
-	line, found := strings.CutSuffix(stderr, "\n")
-	if !found || strings.Contains(line, "\n") || !strings.HasPrefix(line, "phpv: ") || !strings.Contains(line, path) {
-		t.Errorf("phpv %v stderr = %q, want one line that starts with %q and names %s", args, stderr, "phpv: ", path)
+	body, started := strings.CutPrefix(stderr, "\n  ")
+	text, ended := strings.CutSuffix(body, "\n")
+
+	// The first line is the one that "\n  " opened.
+	for _, line := range strings.Split(text, "\n")[1:] {
+		if !strings.HasPrefix(line, "  ") {
+			ended = false
+		}
+	}
+
+	if !started || !ended || !strings.Contains(strings.Join(strings.Fields(text), " "), path) {
+		t.Errorf("phpv %v stderr = %q, want an empty line and indented lines that name %s", args, stderr, path)
 	}
 }
 
@@ -53,17 +65,15 @@ func TestExt_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 	copying := plantCopy(t, m)
 
 	quiet := []string{"ext", "enable", "gd"}
-	assertOutput(t, quiet, m.run(quiet...), printed("gd: on in the global layer\nphp.ini regenerated: 8.4, 8.5\n"))
+	assertShows(t, quiet, m.run(quiet...), 0, "gd TURNED ON", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 	assertStays(t, copying)
 
 	loud := []string{"ext", "disable", "gd", "--verbose"}
 	got := m.run(loud...)
 
-	if got.code != 0 || got.stdout != "gd: off in the global layer\nphp.ini regenerated: 8.4, 8.5\n" {
-		t.Errorf("phpv %v = exit %d, stdout %q, want exit 0 and the same output as without the copy", loud, got.code, got.stdout)
-	}
+	assertShows(t, loud, got, 0, "gd TURNED OFF", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 
-	assertOneLineNaming(t, loud, got.stderr, copying)
+	assertDetailNaming(t, loud, got.stderr, copying)
 	assertStays(t, copying)
 }
 
@@ -76,40 +86,47 @@ func TestUse_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 	use := []string{"use", "8.5"}
 	quiet := m.run(use...)
 
-	if quiet.code != 0 || quiet.stderr != "No php is in the PATH. Run phpv setup, then open a new terminal.\n" {
-		t.Errorf("phpv %v = exit %d, stderr %q, want exit 0 and the warning of the PATH alone", use, quiet.code, quiet.stderr)
-	}
+	assertOutput(t, use, quiet, printed(
+		consoletest.Warning("No php is in the PATH.")+consoletest.Next("Run phpv setup, then open a new terminal")+
+			consoletest.Done("PHP 8.5.13 is the active version.")+consoletest.Detail("For every terminal, the IDE and Composer.")))
 
 	loud := m.run("use", "8.5", "--verbose")
-	if loud.code != 0 || loud.stdout != quiet.stdout || !strings.HasSuffix(loud.stderr, quiet.stderr) {
+	if loud.code != 0 || loud.stdout != quiet.stdout {
 		t.Errorf("phpv use 8.5 --verbose = %+v, want the output of phpv use 8.5, %+v, and a line more", loud, quiet)
 	}
 
-	assertOneLineNaming(t, []string{"use", "8.5", "--verbose"}, strings.TrimSuffix(loud.stderr, quiet.stderr), copying)
+	assertDetailNaming(t, []string{"use", "8.5", "--verbose"}, loud.stderr, copying)
 	assertStays(t, copying)
 }
 
 func TestComposerInstall_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testing.T) {
 	t.Parallel()
 
-	quiet, server := composerMachine(t)
+	quiet, _ := composerMachine(t)
 	copying := plantCopy(t, quiet)
-	file := server.URL + "/download/2.11.4/composer.phar"
 
 	install := []string{"composer", "install"}
-	assertOutput(t, install, quiet.run(install...),
-		run{stdout: "Installed Composer 2.11.4 in " + quiet.pharPath() + ".\n", stderr: "Downloading " + file + ".\n"})
+	got := quiet.run(install...)
+	assertShows(t, install, got, 0, "DONE Composer 2.11.4 installed.")
+
+	if got.stderr != "" {
+		t.Errorf("phpv composer install with a copy in bin printed %q on stderr, want nothing without --verbose", got.stderr)
+	}
+
 	assertStays(t, copying)
 
-	loud, _ := composerMachine(t)
+	loud, loudServer := composerMachine(t)
 	copying = plantCopy(t, loud)
 
 	verbose := []string{"composer", "install", "--verbose"}
-	got := loud.run(verbose...)
+	got = loud.run(verbose...)
 
-	if got.code != 0 || !strings.Contains(got.stderr, "phpv: ") || !strings.Contains(got.stderr, copying) {
-		t.Errorf("phpv %v = exit %d, stderr %q, want exit 0 and a line that names %s", verbose, got.code, got.stderr, copying)
+	if got.code != 0 {
+		t.Errorf("phpv %v = exit %d, want exit 0", verbose, got.code)
 	}
+
+	assertDetailNaming(t, verbose, got.stderr, copying)
+	assertDetailNaming(t, verbose, got.stderr, "downloading "+loudServer.URL+"/download/2.11.4/composer.phar")
 
 	assertStays(t, copying)
 }

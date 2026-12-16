@@ -1,0 +1,29 @@
+
+  INFO  Installing PHP 8.5.13 for Windows x64.
+
+  Download the zip ...................................... 2.7 MB in 100 ms DONE
+  Check its SHA-256 ...................................................... DONE
+
+  WARNING  PHP 8.5 needs the Visual C++ Redistributable 14.40 or newer, and
+           Windows has 14.38.
+
+  Visual C++ Redistributable .................................. 14.50 INSTALLED
+  Write and check php.ini ......................................... 100 ms DONE
+
+  WARNING  PHP 8.5 skips intl, which the global layer turns on: its build has
+           no php_intl.dll.
+
+  DONE  PHP 8.5.13 installed.
+
+  WARNING  No php is in the PATH.
+
+  → Run phpv setup, then open a new terminal
+
+  DONE  PHP 8.5.13 is the active version.
+
+  For every terminal, the IDE and Composer.
+--- stderr ---
+
+  Install the latest Visual C++ Redistributable from Microsoft now? Windows
+  asks for administrator rights. [yes/no]
+  › 

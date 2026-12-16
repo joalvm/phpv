@@ -10,60 +10,38 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
-func TestCommands_SetupTellsEachStepThatHadSomethingToDo(t *testing.T) {
+func TestCommands_SetupTellsEachStepThatHadSomethingToDoAndAnotherPHP(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name string
-		lang i18n.Lang
-		want string
-	}{
-		{
-			name: "english",
-			lang: i18n.English,
-			want: "Added to the user PATH: %[1]s\\bin, %[1]s\\current.\n" +
-				"Saved PHPV_HOME as %[1]s.\n" +
-				"Copied phpv as the Composer launcher: %[1]s\\bin\\composer.exe.\n" +
-				"%[2]s is another PHP, and it runs before the PHP of phpv. Run phpv doctor to see how to remove it.\n" +
-				"Terminals that were open before keep the old PATH. Open a new terminal to use phpv.\n",
-		},
-		{
-			name: "spanish",
-			lang: "es",
-			want: "Se agregó al PATH del usuario: %[1]s\\bin, %[1]s\\current.\n" +
-				"PHPV_HOME se guardó como %[1]s.\n" +
-				"Se copió phpv como lanzador de Composer: %[1]s\\bin\\composer.exe.\n" +
-				"%[2]s es otro PHP, y se ejecuta antes que el PHP de phpv. Ejecuta phpv doctor para ver cómo quitarlo.\n" +
-				"Las terminales que estaban abiertas antes siguen con el PATH anterior. Abre una terminal nueva para usar phpv.\n",
-		},
+	f := newFixture(t, platformtest.NewUserEnvKey(t).Subkey)
+	other := writeFiles(t, filepath.Join(t.TempDir(), "xampp"), "php.exe")
+	f.env["PATH"] = filepath.Dir(other[0])
+
+	got := runCommand(t, i18n.English, func() (*Service, error) { return f.service(), nil }, "setup")
+
+	text := consoletest.Collapsed(got.stdout)
+	for _, want := range []string{
+		"INFO Making this machine ready.",
+		"User PATH DONE",
+		"PHPV_HOME " + f.home.Root() + " DONE",
+		"Composer launcher DONE",
+		"WARNING " + other[0] + " is another PHP, and it runs before the PHP of phpv.",
+		"→ See how to remove it with phpv doctor",
+		"DONE Open a new terminal to use phpv.",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("phpv setup prints %q, want it to hold %q", text, want)
+		}
 	}
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			f := newFixture(t, platformtest.NewUserEnvKey(t).Subkey)
-			other := writeFiles(t, filepath.Join(t.TempDir(), "xampp"), "php.exe")
-			f.env["PATH"] = filepath.Dir(other[0])
-
-			got := runCommand(t, tc.lang, func() (*Service, error) { return f.service(), nil }, "setup")
-
-			want := commandRun{stdout: fill(tc.want, f.home.Root(), other[0])}
-			if diff := cmp.Diff(want, got, cmp.AllowUnexported(commandRun{})); diff != "" {
-				t.Errorf("phpv setup (-want +got):\n%s", diff)
-			}
-		})
+	if got.code != 0 || got.stderr != "" {
+		t.Errorf("phpv setup = %+v, want exit 0 and nothing on stderr", got)
 	}
-}
-
-// fill puts the phpv folder where text has %[1]s, and the path of the other
-// PHP where it has %[2]s.
-func fill(text, root, other string) string {
-	return strings.NewReplacer("%[1]s", root, "%[2]s", other).Replace(text)
 }
 
 func TestCommands_SetupSaysThatAnotherRunHadNothingToDo(t *testing.T) {
@@ -78,11 +56,9 @@ func TestCommands_SetupSaysThatAnotherRunHadNothingToDo(t *testing.T) {
 
 	got := runCommand(t, i18n.English, service, "setup")
 
-	want := commandRun{stdout: "The user PATH already has the phpv folders.\n" +
-		"The Composer launcher is up to date: " + f.home.LauncherPath() + ".\n" +
-		"Terminals that were open before keep the old PATH. Open a new terminal to use phpv.\n"}
-	if diff := cmp.Diff(want, got, cmp.AllowUnexported(commandRun{})); diff != "" {
-		t.Errorf("second phpv setup (-want +got):\n%s", diff)
+	want := "INFO Making this machine ready. User PATH ALREADY SO Composer launcher ALREADY SO DONE This machine is ready."
+	if text := consoletest.Collapsed(got.stdout); got.code != 0 || got.stderr != "" || text != want {
+		t.Errorf("second phpv setup = %+v, prints %q, want exit 0 and %q", got, text, want)
 	}
 }
 
@@ -124,14 +100,12 @@ func TestCommands_SetupNamesTheValueOfTheUserEnvironmentThatFailed(t *testing.T)
 		{
 			name: "english",
 			lang: i18n.English,
-			want: "phpv: could not read or write PHPV_HOME in the user environment. " +
-				"Check that no policy or program blocks the registry of your user, then run phpv setup again.\n",
+			want: consoletest.ErrorBlock("Could not read or write PHPV_HOME in the user environment", "Check that no policy or program blocks the registry of your user, then run phpv setup again"),
 		},
 		{
 			name: "spanish",
 			lang: "es",
-			want: "phpv: no se pudo leer o escribir PHPV_HOME en el entorno del usuario. " +
-				"Comprueba que ninguna política ni programa bloquee el registro de tu usuario y ejecuta phpv setup de nuevo.\n",
+			want: consoletest.ErrorBlock("No se pudo leer o escribir PHPV_HOME en el entorno del usuario", "Comprueba que ninguna política ni programa bloquee el registro de tu usuario y ejecuta phpv setup de nuevo"),
 		},
 	}
 
@@ -161,61 +135,33 @@ func TestCommands_SetupShowsAFailedBroadcastOnlyWithVerbose(t *testing.T) {
 	service := func() (*Service, error) { return f.service(), nil }
 
 	got := runCommand(t, i18n.English, service, "setup", "--verbose")
-	if want := "phpv: could not announce the change of the user environment: a window did not answer\n"; got.code != 0 || got.stderr != want {
+	if want := consoletest.Detail("could not announce the change of the user environment: a window did not answer"); got.code != 0 || got.stderr != want {
 		t.Errorf("phpv setup --verbose = exit %d, stderr %q, want exit 0 and %q", got.code, got.stderr, want)
 	}
 }
 
-func TestCommands_SetupTellsWhatItMigratedInEachLanguage(t *testing.T) {
+func TestCommands_SetupTellsWhatItMigrated(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name string
-		lang i18n.Lang
-		want string
-	}{
-		{
-			name: "english",
-			lang: i18n.English,
-			want: "The php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is saved as {root}\\versions\\8.4\\php.ini.phpv-bak.\n" +
-				"The php.ini of PHP 8.5 now comes from the layers of phpv. The old php.ini is saved as {root}\\versions\\8.5\\php.ini.phpv-bak.\n" +
-				"Moved to the global layer, for every version: gd, memory_limit.\n" +
-				"Removed from the user PATH: {command}, %PHPV_HOME%\\composer.\n" +
-				"Deleted the old Composer launchers: {root}\\composer\\composer.bat, {root}\\composer\\composer.\n" +
-				"The old PowerShell phpv is still in {script}. phpv no longer uses it, and you can delete that folder.\n",
-		},
-		{
-			name: "spanish",
-			lang: "es",
-			want: "El php.ini de PHP 8.4 ahora sale de las capas de phpv. El php.ini anterior se guardó como {root}\\versions\\8.4\\php.ini.phpv-bak.\n" +
-				"El php.ini de PHP 8.5 ahora sale de las capas de phpv. El php.ini anterior se guardó como {root}\\versions\\8.5\\php.ini.phpv-bak.\n" +
-				"Pasó a la capa global, para todas las versiones: gd, memory_limit.\n" +
-				"Se quitó del PATH del usuario: {command}, %PHPV_HOME%\\composer.\n" +
-				"Se borraron los lanzadores antiguos de Composer: {root}\\composer\\composer.bat, {root}\\composer\\composer.\n" +
-				"El phpv de PowerShell sigue en {script}. phpv ya no lo usa, y puedes borrar esa carpeta.\n",
-		},
+	m := newPowerShellMachine(t)
+
+	got := runCommand(t, i18n.English, func() (*Service, error) { return m.service(), nil }, "setup")
+	if got.code != 0 || got.stderr != "" {
+		t.Fatalf("phpv setup = %+v, want exit 0 and nothing on stderr", got)
 	}
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			m := newPowerShellMachine(t)
-
-			got := runCommand(t, tc.lang, func() (*Service, error) { return m.service(), nil }, "setup")
-
-			// The lines of the migration come after the three steps before it
-			// and before the closing line, which other tests check.
-			lines := strings.SplitAfter(got.stdout, "\n")
-			if got.code != 0 || got.stderr != "" || len(lines) < 10 {
-				t.Fatalf("phpv setup = %+v, want exit 0 and a line for each step", got)
-			}
-
-			want := strings.NewReplacer("{root}", m.home.Root(), "{command}", m.command, "{script}", m.script).Replace(tc.want)
-			if diff := cmp.Diff(want, strings.Join(lines[3:len(lines)-2], "")); diff != "" {
-				t.Errorf("the lines of the migration of phpv setup (-want +got):\n%s", diff)
-			}
-		})
+	text := consoletest.Collapsed(got.stdout)
+	for _, want := range []string{
+		"The php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is saved as " + filepath.Join(m.home.Root(), "versions", "8.4", "php.ini.phpv-bak") + ".",
+		"The php.ini of PHP 8.5 now comes from the layers of phpv.",
+		"Moved to the global layer, for every version: gd, memory_limit.",
+		"Removed from the user PATH: " + m.command + ", %PHPV_HOME%\\composer.",
+		"Deleted the old Composer launchers: " + filepath.Join(m.home.Root(), "composer", "composer.bat") + ", " + filepath.Join(m.home.Root(), "composer", "composer") + ".",
+		"The old PowerShell phpv is still in " + m.script + ". phpv no longer uses it, and you can delete that folder.",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("phpv setup prints %q, want it to hold %q", text, want)
+		}
 	}
 }
 

@@ -1,0 +1,5 @@
+
+  EXTENSIONS  No extension has settings: 2 off everywhere
+
+  Off everywhere: gd, intl
+  Change: phpv ext enable gd   On a screen: phpv config

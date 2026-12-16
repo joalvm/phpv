@@ -64,39 +64,61 @@ ext_reset_long = "phpv ext reset gd takes gd out of the layer, so it follows the
 ext_sync_short = "Turn on the extensions that a project requires"
 ext_sync_long = "phpv ext sync reads composer.json and composer.lock in the current folder, and turns on every ext-* that the project requires and that PHP does not build in, as phpv ext enable does: in the global layer, or, with --php 8.5, in the layer of that version. An extension that every target version builds in needs no DLL, so sync leaves it out. An extension that a version has no DLL for needs PECL, which phpv does not install yet: sync says which versions lack it, and the exit code stays 0. An extension whose DLL PHP cannot load, like one that needs another DLL that is missing, is left out of the layer and of every php.ini: sync turns on the rest, prints what PHP says for each version that cannot load it, and the exit code is 1. With --dry-run, nothing is written and the result says what would change. A php.ini edited by hand stops the change, unless --force overwrites it."
 
-# What a writing command says of the layer it changed.
-layer_global = "the global layer"
-# %s is the minor version, like 8.5.
-layer_version = "the layer of PHP %s"
+# The first block of a command that changes a layer: every version, for the
+# global layer, or only one. %s is the minor version, like 8.5.
+changing_every = "Changing every version."
+changing_only = "Changing only PHP %s."
 
-# In each text, the first %s is the extension, like gd, or the directive,
-# like memory_limit, and the last the layer, as layer_global or
-# layer_version say it. changed_setting has the value in between.
-changed_on = "%s: on in %s"
-changed_off = "%s: off in %s"
-changed_inherit = "%s: inherits again in %s"
-changed_setting = "%s: set to \"%s\" in %s"
-unchanged = "%s: unchanged in %s"
-# %s is each minor version whose php.ini was written, like 8.4, 8.5.
-regenerated = "php.ini regenerated: %s"
+# The label of the line of a php.ini that a command regenerated, with the
+# time PHP took to start with it. %s is the minor version, like 8.5.
+ini_label = "php.ini of %s"
 
-# The lines of phpv ext sync after the changes. sync_none is the whole
-# result when the project requires no extension, and sync_nothing when it
-# requires some but none is left to turn on. %s of sync_built_in is the
-# extensions, like ctype, json, that every target version builds in.
-sync_none = "The project requires no extension"
-sync_built_in = "built in, no DLL needed: %s"
-sync_dry_run = "Dry run: nothing was written"
-sync_nothing = "No extension to turn on"
+# The datum of a directive that changed: its old value, an arrow and the new
+# one.
+value_moved = "%s → %s"
 
-# The base of a directive that no layer sets, as the layer of a sentence like
-# "set by the global layer".
-layer_base = "the base php.ini of the build"
+# The words of phpv ext list. ext_list_title has how many extensions some
+# layer names and how many no layer names; ext_list_none takes its place when
+# no layer names any, with how many are off everywhere, and ext_list_empty
+# when there is no extension at all. The first two
+# lines below the table say what its marks mean, and ext_list_change says
+# the commands that change what it shows. Keep · and missing as they are:
+# they are the cells of the table.
+ext_list_title = "%d with settings, %d off everywhere"
+ext_list_none = "No extension has settings: %d off everywhere"
+ext_list_empty = "There is no extension to list"
+ext_list_off = "Off everywhere: %s"
+ext_list_inherit = "· follows the layer below"
+ext_list_missing = "missing: the version has no DLL for it"
+ext_list_change = "Change: `phpv ext enable gd`   On a screen: `phpv config`"
 
-# The first %s is the directive, like memory_limit, the second its value
-# and the third the layer that sets it, as layer_global, layer_version or
-# layer_base say it.
-get_value = "%s = %s (set by %s)"
+# The topic of phpv ini list: how many directives it lists.
+ini_list_title_one = "%d directive"
+ini_list_title_many = "%d directives"
+
+# The words of phpv ext sync. The first two open it, with %s as the minor
+# version, like 8.5, in the second. sync_none and sync_complete are the whole
+# result when the project requires no extension and when it has every one of
+# them. The %s of sync_built_in is the extensions, like ctype, json, that
+# every target version builds in. sync_not_loaded has the extension and the
+# minor version whose PHP could not load it, and the line that PHP printed
+# comes below it.
+sync_changing_every = "Turning on what the project requires in every version."
+sync_changing_only = "Turning on what the project requires only in PHP %s."
+sync_none = "The project requires no extension."
+sync_complete = "The project has every extension it asks for."
+sync_built_in = "Built in, no DLL needed: %s"
+sync_dry_run = "Dry run: nothing was written."
+sync_not_loaded = "%s does not load in PHP %s, so phpv left it out."
+
+# The base of a directive that no layer sets.
+get_layer_base = "the php.ini of the build"
+# Who sets the directive that phpv ini get prints, as the datum of its second
+# line. The label is get_set_by, and the file of the layer follows. %s is the
+# minor version, like 8.5.
+get_set_by = "Set by"
+get_layer_global = "every version"
+get_layer_version = "PHP %s"
 
 # Each path with its name. In path_version_layer and path_php_ini, the
 # first %s is the minor version, like 8.5, and the second the path.
@@ -112,11 +134,7 @@ notice_skipped = "PHP %s skips %s, which the global layer turns on: its build ha
 notice_dll_missing = "PHP %s has no php_%s.dll: its layer turns the extension off all the same."
 # The first %s is the extension, like redis, and the second the minor
 # versions, like 8.4, 8.5, whose build neither builds it in nor has its DLL.
-notice_needs_pecl = "%s is not in the build of PHP %s: it needs PECL, which phpv does not install yet"
-# The first %s is the extension, like redis, the second the minor version,
-# like 8.4, whose PHP could not load it, and the third the line that PHP
-# printed about it.
-notice_not_loaded = "%s does not load in PHP %s, so phpv left it out: %s"
+notice_needs_pecl = "%s is not in the build of PHP %s: it needs PECL, which phpv does not install yet."
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.
@@ -131,36 +149,33 @@ notice_directive_unknown = "No PHP that this change reaches knows %s: phpv write
 # not to apply it.
 edit_apply = "Save the copy in the editor, then apply it?"
 edit_again = "Open the copy again to fix it?"
-edit_unchanged = "The copy did not change, so nothing was written"
-edit_declined = "The copy was not applied, so nothing was written"
-# The first line of the result when the copy did not change but a php.ini
-# that the layers render differently was regenerated all the same; the next
-# line says which versions.
-edit_unchanged_layer = "The copy did not change, so the layer was not written"
+edit_unchanged = "The copy did not change, so nothing was written."
+edit_declined = "The copy was not applied, so nothing was written."
+# The first block of the result when the copy did not change but a php.ini
+# that the layers render differently was regenerated all the same; the lines
+# below say which versions.
+edit_unchanged_layer = "The copy did not change, so the layer was not written."
 # What follows the hint of an error that stopped the edit. %s is the path of
 # the copy, which phpv keeps because it holds what the user wrote.
 edit_kept = "What you wrote is in %s"
 
-# The result of phpv ini import. In each text, the first %s is the minor
-# version, like 8.5. imported has the entry as the layer holds it, like
-# gd = true. In the left_out texts, the second %s is the directive, the
-# extension or the path that stays out, and each says why. import_backup has
-# the path of the file that keeps the old php.ini. import_not_edited is the
-# line of a version named with --php whose php.ini nobody edited; the
-# regenerated text may follow it. import_none is the whole result when no
-# php.ini has hand edits.
-imported = "moved into the layer of PHP %s: %s"
-left_out_reserved = "left out of the layer of PHP %s: %s, which phpv sets itself"
-left_out_removed = "left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove"
-left_out_path = "left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions"
-left_out_section = "left out of the layer of PHP %s: %s, in a [PATH] or [HOST] section, which a layer cannot hold"
-left_out_value = "left out of the layer of PHP %s: %s, whose value has a double quote, a line break, a character that is not UTF-8 or ${, which no layer can hold"
-left_out_quoted = "left out of the layer of PHP %s: %s, whose value PHP reads as something else without its quotes, as a layer writes it"
-left_out_name = "left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -"
-left_out_dll_missing = "left out of the layer of PHP %s: %s, an extension whose DLL this version does not have"
-import_backup = "the old php.ini of PHP %s is saved as %s"
-import_not_edited = "the php.ini of PHP %s has no hand edits, so nothing was imported from it"
-import_none = "No php.ini has hand edits, so there is nothing to import"
+# The result of phpv ini import. In each left_out text, the first %s is the
+# minor version, like 8.5, and the second the directive, the extension or the
+# path that stays out; each says why, as a warning. import_backup has the
+# path of the file that keeps the old php.ini. import_not_edited is the first
+# block of a version whose php.ini nobody edited; its php.ini line may follow
+# it. import_none is the whole result when no php.ini has hand edits.
+left_out_reserved = "Left out of the layer of PHP %s: %s, which phpv sets itself."
+left_out_removed = "Left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove."
+left_out_path = "Left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions."
+left_out_section = "Left out of the layer of PHP %s: %s, in a [PATH] or [HOST] section, which a layer cannot hold."
+left_out_value = "Left out of the layer of PHP %s: %s, whose value has a double quote, a line break, a character that is not UTF-8 or ${, which no layer can hold."
+left_out_quoted = "Left out of the layer of PHP %s: %s, whose value PHP reads as something else without its quotes, as a layer writes it."
+left_out_name = "Left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -."
+left_out_dll_missing = "Left out of the layer of PHP %s: %s, an extension whose DLL this version does not have."
+import_backup = "The old php.ini is saved as %s"
+import_not_edited = "The php.ini of PHP %s has no hand edits, so nothing was imported from it."
+import_none = "No php.ini has hand edits, so there is nothing to import."
 
 # What a layer file breaks, as the end of layer_invalid. Each one reads
 # after a colon.
@@ -177,26 +192,29 @@ rule_line_break = "a value cannot hold a line break"
 rule_double_quote = "a value cannot hold a double quote"
 rule_unsafe_edit = "phpv cannot change this line without touching more than its key"
 
-# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
-# hint ends with a period.
+# phpv prints an error as a block: the message after the ERROR badge, with a
+# period that phpv adds, and the hint after an arrow. So no message and no
+# hint ends with a period. A message starts with a capital letter, unless it
+# starts with an argument or with a name like phpv. What is between two
+# backticks is a command that the user can type, so it prints in color.
 
 # %s is a minor version, like 8.5, in both texts.
 version_not_installed = "PHP %s is not installed"
-version_not_installed_hint = "Install it with phpv install %s"
+version_not_installed_hint = "Install it with `phpv install %s`"
 
 # %q is the name that the user typed.
 name_invalid = "%q is not a valid name"
 name_invalid_hint = "A name takes only letters, digits, _, . and -"
 
 # %s is the extension, like gd.
-extension_unknown = "no installed version has php_%s.dll"
-extension_unknown_hint = "See the extensions that each version has with phpv ext list"
+extension_unknown = "No installed version has php_%s.dll"
+extension_unknown_hint = "See the extensions that each version has with `phpv ext list`"
 
 # The first %s is the layer file, the second the key that breaks the rule
 # and the third the rule, as a rule_ text says it. Without a key, as when
 # the file is not TOML at all, layer_invalid_file has no second text.
-layer_invalid = "the layer %s cannot be used at %q: %s"
-layer_invalid_file = "the layer %s cannot be used: %s"
+layer_invalid = "The layer %s cannot be used at %q: %s"
+layer_invalid_file = "The layer %s cannot be used: %s"
 layer_invalid_hint = "Fix the layer, or move it away, then run the command again"
 
 # The first %s is the minor version, like 8.5, and the second the lines
@@ -209,19 +227,19 @@ php_startup_failed_import_hint = "Fix what PHP names in %s, which phpv imports, 
 # The message takes the minor version, like 8.5, and the extension, like
 # xdebug; the hint, the extension twice and the minor version.
 missing_dll = "PHP %s has no php_%s.dll, so its layer cannot turn that extension on"
-missing_dll_hint = "Choose a version that has php_%s.dll, or run phpv ext reset %s --php %s to leave it out of that layer"
+missing_dll_hint = "Choose a version that has php_%s.dll, or run `phpv ext reset %s --php %s` to leave it out of that layer"
 
 # %s is each minor version whose php.ini was edited, like 8.4, 8.5.
-php_ini_edited = "someone edited the php.ini of PHP %s by hand"
-php_ini_edited_hint = "Keep the edits with phpv ini import, or run the command again with --force to overwrite them"
+php_ini_edited = "Someone edited the php.ini of PHP %s by hand"
+php_ini_edited_hint = "Keep the edits with `phpv ini import`, or run the command again with --force to overwrite them"
 
 # %s is each minor version that kept its old php.ini, like 8.4, 8.5.
-php_ini_not_renamed = "the php.ini of PHP %s could not be replaced, so it keeps its old content"
+php_ini_not_renamed = "The php.ini of PHP %s could not be replaced, so it keeps its old content"
 php_ini_not_renamed_hint = "The layer already holds the change. Close the programs that use that PHP, then run the same command again to write the php.ini"
 
 # The first %s is the directive, like memory_limit, and the second the rule
 # the value breaks, as a rule_ text says it.
-value_invalid = "the value of %s cannot be used: %s"
+value_invalid = "The value of %s cannot be used: %s"
 value_invalid_hint = "Give the value on one line, without a double quote"
 
 # %s is the directive, like extension_dir.
@@ -230,26 +248,26 @@ extension_dir_reserved_hint = "Each version loads its extensions from the ext fo
 
 # %s is the directive as typed, like extension or zend_extension.
 extension_directive = "%s loads an extension, so it is no setting of a layer"
-extension_directive_hint = "Turn the extension on with phpv ext enable and its name, like phpv ext enable gd or phpv ext enable xdebug"
+extension_directive_hint = "Turn the extension on with `phpv ext enable` and its name, like `phpv ext enable gd` or `phpv ext enable xdebug`"
 
-no_active_version = "no PHP version is active"
-no_active_version_hint = "Choose one with phpv use, like phpv use 8.5, or name a version with --php"
+no_active_version = "No PHP version is active"
+no_active_version_hint = "Choose one with `phpv use`, like `phpv use 8.5`, or name a version with --php"
 
-no_versions = "no PHP version is installed"
-no_versions_hint = "Install one with phpv install, like phpv install 8.5"
+no_versions = "No PHP version is installed"
+no_versions_hint = "Install one with `phpv install`, like `phpv install 8.5`"
 
 # The first %s is the directive, like memory_limit, and the second the
 # minor version, like 8.5, whose PHP does not know it.
-directive_unknown = "no layer sets %s and PHP %s does not know it"
+directive_unknown = "No layer sets %s and PHP %s does not know it"
 directive_unknown_hint = "Check the spelling, or turn on the extension that adds the directive"
 
 # %s is the minor version, like 8.5.
 php_failed = "PHP %s did not run to read its modules and settings"
 php_failed_hint = "Run the php.exe of that version by hand to see what it prints, or install the version again"
 
-no_editor = "there is no text editor to open the layer in"
+no_editor = "There is no text editor to open the layer in"
 no_editor_hint = "Set EDITOR to a program that waits until you close the file, like code --wait. Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"
 
 # %s is the program of the text editor, as EDITOR names it.
-editor_failed = "the text editor %s did not start or ended with an error"
+editor_failed = "The text editor %s did not start or ended with an error"
 editor_failed_hint = "Check the EDITOR environment variable, or unset it to use Notepad"

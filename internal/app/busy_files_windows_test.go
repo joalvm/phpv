@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
@@ -29,10 +30,9 @@ func TestUse_AnotherPhpvCopyingTheLauncherDoesNotStopTheCommand(t *testing.T) {
 	platformtest.HoldOpen(t, copying)
 
 	use := []string{"use", "8.5"}
-	assertOutput(t, use, m.run(use...), run{
-		stdout: "Using PHP 8.5 (8.5.13).\n",
-		stderr: "No php is in the PATH. Run phpv setup, then open a new terminal.\n",
-	})
+	assertOutput(t, use, m.run(use...), printed(
+		consoletest.Warning("No php is in the PATH.")+consoletest.Next("Run phpv setup, then open a new terminal")+
+			consoletest.Done("PHP 8.5.13 is the active version.")+consoletest.Detail("For every terminal, the IDE and Composer.")))
 
 	if _, err := os.Stat(copying); err != nil {
 		t.Errorf("stat the copy of the launcher after phpv use 8.5: %v, want it kept for the phpv that writes it", err)

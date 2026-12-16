@@ -73,7 +73,7 @@ func TestCommands_AnArgumentIsABadUsage(t *testing.T) {
 	service := func() (*Service, error) { return nil, errors.New("must not build the service") }
 
 	got := runCommand(t, i18n.English, false, service, "doctor", "now")
-	if got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, "phpv: ") {
+	if got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, "\n  ERROR  ") {
 		t.Errorf("phpv doctor now = %+v, want exit 2, nothing on stdout and a message on stderr", got)
 	}
 }
@@ -207,7 +207,7 @@ func TestCommands_PaintsTheStatusWordsWithColor(t *testing.T) {
 	got := runCommand(t, i18n.English, true, service, "doctor")
 
 	// The padding of the longest word is part of the painted cell.
-	for _, word := range []string{"\x1b[31mproblem\x1b[0m  ", "\x1b[2mskipped\x1b[0m  "} {
+	for _, word := range []string{"\x1b[91mproblem\x1b[0m  ", "\x1b[90mskipped\x1b[0m  "} {
 		if !strings.Contains(got.stdout, word) {
 			t.Errorf("phpv doctor with color printed %q, want it to hold %q", got.stdout, word)
 		}

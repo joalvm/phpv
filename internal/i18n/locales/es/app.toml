@@ -11,24 +11,27 @@ flag_no_color = "Imprime sin color, igual que una variable NO_COLOR que no esté
 flag_verbose = "Muestra la cadena completa de un error"
 flag_yes = "Responde que sí a todas las preguntas"
 
-# phpv prints an error as "phpv: <message>. <hint>.", so no message and no
-# hint ends with a period.
-unknown_command = "comando desconocido %q"
-unknown_flag = "opción desconocida %q"
-flag_needs_value = "la opción %q necesita un valor"
+# phpv prints an error as a block: the message after the ERROR badge, with a
+# period that phpv adds, and the hint after an arrow. So no message and no
+# hint ends with a period. A message starts with a capital letter, unless it
+# starts with an argument or with a name like phpv. What is between two
+# backticks is a command that the user can type, so it prints in color.
+unknown_command = "Comando desconocido %q"
+unknown_flag = "Opción desconocida %q"
+flag_needs_value = "La opción %q necesita un valor"
 # The first %q is the value the user gave, and the second the flag, like
 # --json.
 invalid_flag_value = "%q no es un valor válido para %q"
-unknown_shell = "shell desconocida %q"
+unknown_shell = "Shell desconocida %q"
 
 # A command that works in the phpv folder, when no variable names it.
-no_home = "ni PHPV_HOME ni LOCALAPPDATA están definidas"
+no_home = "Ni PHPV_HOME ni LOCALAPPDATA están definidas"
 no_home_hint = "Define PHPV_HOME con la carpeta donde phpv guarda sus versiones de PHP"
 
 # phpv config needs a terminal to draw on and to read keys from. Its hint
 # names the commands that print the same tables.
 no_terminal = "phpv config necesita una terminal en su entrada y en su salida, y no --json"
-no_terminal_hint = "Ejecuta phpv ext list o phpv ini list para leer las mismas tablas"
+no_terminal_hint = "Ejecuta `phpv ext list` o `phpv ini list` para leer las mismas tablas"
 
 # A run of PHP that phpv started for itself did not end in time, like the
 # check of a new php.ini. The first %s is the path of php.exe, and %g the
@@ -84,10 +87,3 @@ more_help = "Ejecuta %s [command] --help para saber más de un comando"
 # The text that a double click on phpv.exe shows for five seconds, in a
 # console that would close at once. It names the commands that help.
 mousetrap = "phpv es una herramienta de línea de comandos, así que no tiene ventana propia.\n\nAbre una terminal y ejecuta phpv setup para preparar esta máquina, o phpv --help para ver todos los comandos."
-
-# La línea que muestra cuánto va de una descarga, reescrita en su sitio en
-# stderr. Los dos primeros %s son megabytes con un decimal y un punto, como
-# 12.4, en todos los idiomas, y %d es un porcentaje entero. El texto sin
-# tamaño es para un servidor que no da el tamaño del archivo.
-download_progress = "%s de %s MB (%d%%)"
-download_progress_unsized = "%s MB"

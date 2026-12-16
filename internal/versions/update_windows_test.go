@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
@@ -62,14 +63,12 @@ func TestCommands_UpdateUpdatesAVersionWhoseDLLAProgramLoadedAndTheNextCommandSt
 	platformtest.LoadDLL(t, filepath.Join(h.VersionsDir(), "8.4", "php8ts.dll"))
 
 	got := runCommand(t, i18n.English, installService(h, server), "update")
-	want := "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nUpdated PHP 8.5 from 8.5.12 to 8.5.13.\n"
-
-	if got.code != 0 || got.stdout != want || !strings.Contains(got.stderr, ".prev-8.4-") {
-		t.Errorf("phpv update while a program uses the php8ts.dll of 8.4 = %+v, want exit 0, %q and a note of its old folder", got, want)
+	if line := "DONE 2 updates installed."; got.code != 0 || !strings.Contains(collapsed(got.stdout), line) || !strings.Contains(got.stdout, ".prev-8.4-") {
+		t.Errorf("phpv update while a program uses the php8ts.dll of 8.4 = %+v, want exit 0, %q and a note of its old folder", got, line)
 	}
 
 	again := runCommand(t, i18n.English, installService(h, server), "uninstall", "8.4")
-	if again.code != 0 || again.stdout != "Removed PHP 8.4.\n" {
+	if again.code != 0 || again.stdout != consoletest.Done("PHP 8.4 removed.") {
 		t.Errorf("phpv uninstall 8.4 after that update = %+v, want 8.4 removed: the old folder is no error of it", again)
 	}
 }
@@ -81,11 +80,11 @@ func TestUpdate_PutsTheOldPatchBackWhenTheNewOneCannotTakeItsPlace(t *testing.T)
 
 	// A terminal opens in the staging folder while the build downloads, so
 	// the staging folder cannot be renamed into place.
-	_, err := s.update(t.Context(), updateOptions{minor: "8.5", downloading: func(string, string) error {
+	_, err := s.update(t.Context(), updateOptions{minor: "8.5", steps: hearing(func(string, string) error {
 		openTerminal(t, filepath.Join(h.VersionsDir(), ".tmp-8.5"))
 
 		return nil
-	}})
+	})})
 	if err == nil {
 		t.Fatal("update(8.5) whose staging folder a terminal holds = nil, want an error")
 	}
@@ -142,11 +141,9 @@ func TestCommands_UpdateEndsWithOneWhenAVersionKeepsItsPatch(t *testing.T) {
 	}
 
 	got = runCommand(t, i18n.English, installService(h, server), "update", "8.5")
-	want := "PHP 8.5 keeps 8.5.12, because a terminal or a program works in " + filepath.Join(h.VersionsDir(), "8.5") +
-		". Close it, then run phpv update 8.5 again.\n"
-
-	if got.code != 1 || got.stdout != want {
-		t.Errorf("phpv update 8.5 with 8.5 held = %+v, want exit 1 and %q", got, want)
+	line := "WARNING PHP 8.5 keeps 8.5.12, because a terminal or a program works in " + filepath.Join(h.VersionsDir(), "8.5") + "."
+	if got.code != 1 || !strings.Contains(collapsed(got.stdout), line) {
+		t.Errorf("phpv update 8.5 with 8.5 held = %+v, want exit 1 and %q", got, line)
 	}
 }
 
@@ -172,14 +169,31 @@ func TestCommands_UpdateReportsAVersionThatIsKeptAndOneThatFailed(t *testing.T) 
 		}
 	}
 
-	// The run above updated 8.5, so this one finds it up to date.
-	text := runCommand(t, i18n.English, u.service(), "update")
-	held := "PHP 8.3 keeps 8.3.20, because a terminal or a program works in " + filepath.Join(u.home.VersionsDir(), "8.3") +
-		". Close it, then run phpv update 8.3 again.\n"
-	message, hint := u.failedDownload(1)
-	failed := "PHP 8.4 keeps 8.4.15, because its update failed: " + message + ". " + hint + ".\n"
+	assertTextOfKeptAndFailed(t, u)
+}
 
-	if want := held + failed + "PHP 8.5 is up to date: 8.5.13.\n"; text.code != 1 || !strings.HasPrefix(text.stdout, want) {
-		t.Errorf("phpv update with 8.3 held and 8.4 failing = exit %d, stdout %q, want exit 1 and the lines %q", text.code, text.stdout, want)
+// assertTextOfKeptAndFailed fails unless phpv update on u, after a run that
+// updated 8.5, prints the version that a terminal holds, the one whose
+// download failed and 8.5 up to date, and ends with no DONE: nothing was
+// installed, and two versions are left.
+func assertTextOfKeptAndFailed(t *testing.T, u threeOutdated) {
+	t.Helper()
+
+	text := runCommand(t, i18n.English, u.service(), "update")
+	out := collapsed(text.stdout)
+	message, _ := u.failedDownload(1)
+
+	for _, line := range []string{
+		"WARNING PHP 8.3 keeps 8.3.20, because a terminal or a program works in " + filepath.Join(u.home.VersionsDir(), "8.3") + ".",
+		"ERROR " + message + ".",
+		"8.5.13 UP TO DATE",
+	} {
+		if !strings.Contains(out, line) {
+			t.Errorf("phpv update with 8.3 held and 8.4 failing printed %q, want %q", text.stdout, line)
+		}
+	}
+
+	if text.code != 1 || strings.Contains(text.stdout, "DONE") {
+		t.Errorf("phpv update with 8.3 held and 8.4 failing = exit %d, stdout %q, want exit 1 and no DONE", text.code, text.stdout)
 	}
 }

@@ -1,0 +1,26 @@
+
+ [30;46m PHP [0m 3 versions are installed.
+
+ [97;44m INFO [0m Installing PHP 8.5.14.
+
+  php-8.5.14-Win32-vs17-x64.zip [90m..................................[0m [90m32.7 MB[0m [1;32mDONE[0m
+  SHA-256 [90m..............................................................[0m [1;91mFAILED[0m
+
+  [1mTerminal[0m
+  gd [90m.......................................................................[0m on
+
+ [30;43m WARNING [0m PHP 8.4.28 was kept.
+
+ [97;41m ERROR [0m PHP 8.3.30 could not be updated.
+
+  [36mphpv use[0m[90m changes it for every terminal.[0m
+  [36mphpv use[0m[90m changes it for every terminal.[0m
+
+  → Use it with [36mphpv use 8.5[0m
+  → Use it with [36mphpv use 8.4[0m
+
+  [90mextension[0m  [90mall[0m  [90m8.5[0m
+  [90m─────────────────────────────────────────────────────────────────────────────[0m
+  gd         [32mon[0m   [90m·[0m
+
+ [30;42m DONE [0m PHP 8.5.14 is ready.

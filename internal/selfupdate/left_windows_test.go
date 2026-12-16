@@ -33,12 +33,12 @@ func TestCommands_AZipThatAnotherProgramHoldsDoesNotFailAnUpdateThatIsDone(t *te
 		t.Fatal("the update ended before the test could hold its zip")
 	}
 
-	if got.code != 0 || got.stdout != "phpv updated from v0.1.0 to v0.1.1\n" {
-		t.Errorf("phpv self-update with its zip held = exit %d, stdout %q, want exit 0 and the line of an update", got.code, got.stdout)
+	if line := "DONE phpv updated from v0.1.0 to v0.1.1."; got.code != 0 || !strings.HasSuffix(withoutDots(got.stdout), line) {
+		t.Errorf("phpv self-update with its zip held = exit %d, stdout %q, want exit 0 and %q", got.code, got.stdout, line)
 	}
 
-	if !strings.HasPrefix(got.stderr, "phpv: could not remove a temporary file of the update: ") || !strings.Contains(got.stderr, zip) {
-		t.Errorf("phpv self-update --verbose with its zip held: stderr %q, want a line that names %s", got.stderr, zip)
+	if !strings.HasPrefix(got.stderr, "\n  could not remove a temporary file of the update: ") || !strings.Contains(got.stderr, zip) {
+		t.Errorf("phpv self-update --verbose with its zip held: stderr %q, want a detail that names %s", got.stderr, zip)
 	}
 
 	assertEntries(t, filepath.Dir(u.exe), filepath.Base(zip), "phpv.exe", "phpv.exe.old")

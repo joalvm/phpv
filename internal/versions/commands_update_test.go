@@ -2,6 +2,7 @@ package versions
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -13,27 +14,16 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
-func TestCommands_UpdatePrintsALinePerVersion(t *testing.T) {
+func TestCommands_UpdatePrintsALinePerVersionNewestFirst(t *testing.T) {
 	t.Parallel()
 
-	builds := latestBuilds(t)
-	h, _, server := outdatedFolder(t, builds...)
-	service := installService(h, server)
+	assertEnglish(t, func(t *testing.T) scene {
+		t.Helper()
 
-	got := runCommand(t, i18n.English, service, "update")
-	want := commandRun{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nUpdated PHP 8.5 from 8.5.12 to 8.5.13.\n",
-		stderr: "Downloading " + server.URL + builds[0].Path() + ".\nDownloading " + server.URL + builds[1].Path() + ".\n",
-	}
+		h, _, server := outdatedFolder(t, latestBuilds(t)...)
 
-	if got != want {
-		t.Errorf("phpv update = %+v, want %+v", got, want)
-	}
-
-	got = runCommand(t, "es", service, "update")
-	if want := (commandRun{stdout: "PHP 8.4 está al día: 8.4.16.\nPHP 8.5 está al día: 8.5.13.\n"}); got != want {
-		t.Errorf("phpv update in Spanish of versions up to date = %+v, want %+v", got, want)
-	}
+		return scene{service: installService(h, server)}
+	}, "update")
 }
 
 func TestCommands_UpdateOfAPatchThatCannotBeReadNamesItsMinorVersionOnce(t *testing.T) {
@@ -43,8 +33,8 @@ func TestCommands_UpdateOfAPatchThatCannotBeReadNamesItsMinorVersionOnce(t *test
 	server := phpbuildtest.NewServer(t, latestBuilds(t)...)
 
 	got := runCommand(t, i18n.English, installService(h, server), "update", "8.5")
-	if got.code != 0 || got.stdout != "Updated PHP 8.5 to 8.5.13.\n" {
-		t.Errorf("phpv update 8.5 of a patch that cannot be read = %+v, want %q", got, "Updated PHP 8.5 to 8.5.13.\n")
+	if line := "8.5.13 UPDATED DONE 1 update installed."; got.code != 0 || strings.Count(got.stdout, "PHP 8.5") != 1 || !strings.Contains(collapsed(got.stdout), line) {
+		t.Errorf("phpv update 8.5 of a patch that cannot be read = %+v, want exit 0, PHP 8.5 named once and %q", got, line)
 	}
 }
 
@@ -80,15 +70,10 @@ func TestCommands_UpdateTellsWhatEachNewBuildSkips(t *testing.T) {
 	writeGlobalLayer(t, h, "[extensions]\ncurl = true\nintl = true\n")
 
 	got := runCommand(t, i18n.English, installService(h, server), "update")
-	want := commandRun{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nUpdated PHP 8.5 from 8.5.12 to 8.5.13.\n",
-		stderr: "Downloading " + server.URL + builds[0].Path() + ".\nDownloading " + server.URL + builds[1].Path() + ".\n" +
-			"PHP 8.4 skips intl, which the global layer turns on: its build has no php_intl.dll.\n" +
-			"PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.\n",
-	}
-
-	if got != want {
-		t.Errorf("phpv update with intl on = %+v, want %+v", got, want)
+	for _, minor := range []string{"8.4", "8.5"} {
+		if line := "WARNING PHP " + minor + " skips intl, which the global layer turns on: its build has no php_intl.dll."; !strings.Contains(collapsed(got.stdout), line) {
+			t.Errorf("phpv update with intl on printed %q, want the warning %q", got.stdout, line)
+		}
 	}
 
 	h, _, server = outdatedFolder(t, builds...)
@@ -143,28 +128,32 @@ func outdatedOnOldRuntime(t *testing.T, builds ...phpbuildtest.Build) oldRuntime
 func TestCommands_UpdateKeepsThePatchOfEveryVersionWhoseNewBuildNeedsARuntimeThatWindowsLacks(t *testing.T) {
 	t.Parallel()
 
+	assertEnglish(t, func(t *testing.T) scene {
+		t.Helper()
+
+		m := outdatedOnOldRuntime(t, latestBuilds(t)...)
+
+		t.Cleanup(func() {
+			if len(m.windows.runs) != 0 {
+				t.Errorf("phpv update answered no ran the installer %d times, want none", len(m.windows.runs))
+			}
+
+			assertPatch(t, m.home, "8.4", "8.4.15")
+			assertPatch(t, m.home, "8.5", "8.5.12")
+			assertNothingLeft(t, m.home)
+		})
+
+		return scene{service: serviceOf(m.home, m.opts), typed: typed("n\n")}
+	}, "update")
+}
+
+func TestCommands_UpdateAsJSONSaysWhyEveryVersionWasKept(t *testing.T) {
+	t.Parallel()
+
 	builds := latestBuilds(t)
 	m := outdatedOnOldRuntime(t, builds...)
-	service := serviceOf(m.home, m.opts)
 
-	got := runInTerminal(t, i18n.English, typed("n\n"), service, "update")
-	want := commandRun{
-		stdout: "PHP 8.4 keeps 8.4.15, because its new patch needs the Visual C++ Redistributable 14.50 or newer. " +
-			"Install it from " + m.url + ", then run phpv update 8.4 again.\n" +
-			"PHP 8.5 keeps 8.5.12, because its new patch needs the Visual C++ Redistributable 14.50 or newer. " +
-			"Install it from " + m.url + ", then run phpv update 8.5 again.\n",
-		stderr: "Downloading " + m.server.URL + builds[0].Path() + ".\n" +
-			"PHP 8.4 needs the Visual C++ Redistributable 14.50 or newer, and Windows has 14.44.\n" +
-			"Install the latest Visual C++ Redistributable from Microsoft now? Windows asks for administrator rights. [Y/n] " +
-			"Downloading " + m.server.URL + builds[1].Path() + ".\n",
-		code: 1,
-	}
-
-	if got != want {
-		t.Errorf("phpv update answered no = %+v, want %+v", got, want)
-	}
-
-	json := runInTerminal(t, i18n.English, typed("n\n"), service, "update", "--json")
+	got := runInTerminal(t, i18n.English, typed("n\n"), serviceOf(m.home, m.opts), "update", "--json")
 	versions := []any{
 		map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "kept", "reason": "vc_runtime_missing", "error": nil, "notices": []any{}, "aside_later": "",
 			"source": m.server.URL + builds[0].Path()},
@@ -173,18 +162,10 @@ func TestCommands_UpdateKeepsThePatchOfEveryVersionWhoseNewBuildNeedsARuntimeTha
 	}
 	vc := map[string]any{"needed": "14.50", "installed": "14.44", "enough": false, "outcome": "refused"}
 
-	document, _ := decodeJSON(t, json).(map[string]any)
-	if diff := cmp.Diff([]any{versions, vc}, []any{document["versions"], document["vc_runtime"]}); diff != "" || json.code != 1 {
-		t.Errorf("phpv update --json answered no = exit %d, (-want +got):\n%s", json.code, diff)
+	document, _ := decodeJSON(t, got).(map[string]any)
+	if diff := cmp.Diff([]any{versions, vc}, []any{document["versions"], document["vc_runtime"]}); diff != "" || got.code != 1 || got.stderr != "" {
+		t.Errorf("phpv update --json answered no = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)
 	}
-
-	if len(m.windows.runs) != 0 {
-		t.Errorf("phpv update answered no ran the installer %d times, want none", len(m.windows.runs))
-	}
-
-	assertPatch(t, m.home, "8.4", "8.4.15")
-	assertPatch(t, m.home, "8.5", "8.5.12")
-	assertNothingLeft(t, m.home)
 }
 
 func TestCommands_UpdateKeepsThePatchesInSpanishWithoutAnAnswer(t *testing.T) {
@@ -193,31 +174,26 @@ func TestCommands_UpdateKeepsThePatchesInSpanishWithoutAnAnswer(t *testing.T) {
 	m := outdatedOnOldRuntime(t, latestBuilds(t)...)
 
 	got := runCommand(t, "es", serviceOf(m.home, m.opts), "update", "8.5")
-	assertTranslated(t, []string{"update", "8.5"}, got.stdout, got.stderr)
+	assertTranslated(t, []string{"update", "8.5"}, got.stdout)
 
-	if got.code != 1 || got.stdout == "" {
-		t.Errorf("phpv update 8.5 in Spanish with no answer = %+v, want its line and exit code 1", got)
+	line := "AVISO PHP 8.5 se queda en 8.5.12, porque su nuevo parche necesita el Visual C++ Redistributable 14.50 o posterior."
+	if got.code != 1 || !strings.Contains(collapsed(got.stdout), line) {
+		t.Errorf("phpv update 8.5 in Spanish with no answer = %+v, want exit 1 and %q", got, line)
 	}
 }
 
 func TestCommands_UpdateAsksOnceAndInstallsTheRuntimeBeforeTheStagedPHPStarts(t *testing.T) {
 	t.Parallel()
 
-	builds := []phpbuildtest.Build{refusingBuild(t, "8.4.16"), fakeBuild(t, "8.5.13", "", commonDLLs())}
+	// The newest version updates first, so its build is the one that needs
+	// the runtime.
+	builds := []phpbuildtest.Build{fakeBuild(t, "8.4.16", "", commonDLLs()), refusingBuild(t, "8.5.13")}
 	m := outdatedOnOldRuntime(t, builds...)
-	m.windows.startAfterInstaller(t, m.home, "8.4")
+	m.windows.startAfterInstaller(t, m.home, "8.5")
 
 	got := runCommand(t, i18n.English, serviceOf(m.home, m.opts), "update", "--yes")
-	want := commandRun{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nUpdated PHP 8.5 from 8.5.12 to 8.5.13.\n",
-		stderr: "Downloading " + m.server.URL + builds[0].Path() + ".\n" +
-			"PHP 8.4 needs the Visual C++ Redistributable 14.50 or newer, and Windows has 14.44.\n" +
-			"Downloading " + m.url + ".\nInstalled the Visual C++ Redistributable.\n" +
-			"Downloading " + m.server.URL + builds[1].Path() + ".\n",
-	}
-
-	if got != want || len(m.windows.runs) != 1 {
-		t.Errorf("phpv update --yes = %+v, %d installer runs, want %+v and one", got, len(m.windows.runs), want)
+	if out := collapsed(got.stdout); got.code != 0 || len(m.windows.runs) != 1 || !strings.Contains(out, "14.50 INSTALLED") || !strings.Contains(out, "DONE 2 updates installed.") {
+		t.Errorf("phpv update --yes = %+v, %d installer runs, want exit 0, the runtime installed once and two updates", got, len(m.windows.runs))
 	}
 
 	assertPatch(t, m.home, "8.4", "8.4.16")
@@ -245,47 +221,20 @@ func TestCommands_UpdateOffersNothingForVersionsThatAreUpToDate(t *testing.T) {
 	opts.Sources = phpbuild.Sources{Downloads: server.URL}
 
 	got := runCommand(t, "es", serviceOf(h, opts), "update")
-	want := commandRun{stdout: "PHP 8.4 está al día: 8.4.16.\nPHP 8.5 está al día: 8.5.13.\n"}
-
-	if got != want || sent.Load() != 0 {
-		t.Errorf("phpv update in Spanish of versions up to date with an old runtime = %+v, %d installers sent, want %+v and none", got, sent.Load(), want)
+	if line := "8.4.16 AL DÍA LISTO Todo está al día."; got.code != 0 || got.stderr != "" || !strings.Contains(collapsed(got.stdout), line) || sent.Load() != 0 {
+		t.Errorf("phpv update in Spanish of versions up to date with an old runtime = %+v, %d installers sent, want %q and none", got, sent.Load(), line)
 	}
 }
 
 func TestCommands_UpdateOffersNothingWhenTheRuntimeServesTheNewBuilds(t *testing.T) {
 	t.Parallel()
 
-	builds := latestBuilds(t)
-	m := outdatedOnOldRuntime(t, builds...)
+	m := outdatedOnOldRuntime(t, latestBuilds(t)...)
 	m.windows.installed = platform.LinkerVersion{Major: 14, Minor: 50}
 
 	got := runCommand(t, i18n.English, serviceOf(m.home, m.opts), "update")
-	want := commandRun{
-		stdout: "Updated PHP 8.4 from 8.4.15 to 8.4.16.\nUpdated PHP 8.5 from 8.5.12 to 8.5.13.\n",
-		stderr: "Downloading " + m.server.URL + builds[0].Path() + ".\nDownloading " + m.server.URL + builds[1].Path() + ".\n",
-	}
-
-	if got != want || len(m.windows.runs) != 0 {
-		t.Errorf("phpv update with a runtime that serves the builds = %+v, %d installer runs, want %+v and none", got, len(m.windows.runs), want)
-	}
-}
-
-func TestCommands_UninstallSaysWhichVersionItRemoved(t *testing.T) {
-	t.Parallel()
-
-	for _, tc := range []struct {
-		lang i18n.Lang
-		args []string
-		want string
-	}{
-		{lang: i18n.English, args: []string{"uninstall", "8.4"}, want: "Removed PHP 8.4.\n"},
-		{lang: "es", args: []string{"uninstall", "8.4"}, want: "PHP 8.4 eliminada.\n"},
-		{lang: i18n.English, args: []string{"uninstall", "8.4", "--json"}, want: "{\n  \"minor\": \"8.4\",\n  \"removed\": true\n}\n"},
-	} {
-		h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
-		activate(t, h, "8.5")
-
-		assertRun(t, runCommand(t, tc.lang, serviceOf(h, Options{ProductVersion: readPatch}), tc.args...), tc.want)
+	if line := "DONE 2 updates installed."; got.code != 0 || got.stderr != "" || !strings.Contains(collapsed(got.stdout), line) || len(m.windows.runs) != 0 {
+		t.Errorf("phpv update with a runtime that serves the builds = %+v, %d installer runs, want %q and none", got, len(m.windows.runs), line)
 	}
 }
 

@@ -139,7 +139,7 @@ func TestReport_AnUnknownCommandOfAGroup(t *testing.T) {
 
 			got := runReport(t, Options{Translator: tc.texts}, err)
 
-			want := reportRun{stderr: "phpv: " + tc.message + ". " + tc.hint + ".\n", code: ExitUsage}
+			want := reportRun{stderr: errorBlock(tc.message, tc.hint), code: ExitUsage}
 			if diff := cmp.Diff(want, got, cmp.AllowUnexported(reportRun{})); diff != "" {
 				t.Errorf("Report(unknown command) (-want +got):\n%s", diff)
 			}
@@ -226,7 +226,7 @@ func TestReport_AWrongNumberOfArguments(t *testing.T) {
 
 			got := runReport(t, Options{Translator: tc.texts}, tc.err)
 
-			want := reportRun{stderr: "phpv: " + tc.message + ". " + tc.hint + ".\n", code: ExitUsage}
+			want := reportRun{stderr: errorBlock(tc.message, tc.hint), code: ExitUsage}
 			if diff := cmp.Diff(want, got, cmp.AllowUnexported(reportRun{})); diff != "" {
 				t.Errorf("Report(%s) (-want +got):\n%s", tc.name, diff)
 			}

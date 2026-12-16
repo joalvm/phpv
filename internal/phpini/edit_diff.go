@@ -31,7 +31,7 @@ func diffLayers(before, after Layer) []ChangedName {
 			continue
 		}
 
-		change := ChangedName{Kind: KindSetting, Name: name}
+		change := ChangedName{Kind: KindSetting, Name: name, Old: before.setting(name)}
 		if hasIt {
 			change.Value = &now
 		}

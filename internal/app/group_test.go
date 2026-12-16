@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 func TestGroups_ARefuseAWordThatIsNoCommandOfTheirs(t *testing.T) {
@@ -20,23 +22,23 @@ func TestGroups_ARefuseAWordThatIsNoCommandOfTheirs(t *testing.T) {
 	}{
 		{
 			name: "ext_in_english", args: []string{"ext", "enabel", "gd"},
-			message: `unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help",
+			message: `Unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help",
 		},
 		{
 			name: "ini_in_english", args: []string{"ini", "sett", "memory_limit", "1G"},
-			message: `unknown command "sett" in "phpv ini"`, hint: "Run phpv ini --help",
+			message: `Unknown command "sett" in "phpv ini"`, hint: "Run phpv ini --help",
 		},
 		{
 			name: "ext_in_spanish", env: spanish(), args: []string{"ext", "enabel"},
-			message: `comando desconocido "enabel" en "phpv ext"`, hint: "Ejecuta phpv ext --help",
+			message: `Comando desconocido "enabel" en "phpv ext"`, hint: "Ejecuta phpv ext --help",
 		},
 		{
 			name: "ini_in_spanish", env: spanish(), args: []string{"ini", "sett"},
-			message: `comando desconocido "sett" en "phpv ini"`, hint: "Ejecuta phpv ini --help",
+			message: `Comando desconocido "sett" en "phpv ini"`, hint: "Ejecuta phpv ini --help",
 		},
 		{
 			name: "after_a_flag", args: []string{"ext", "--php", "8.5", "enabel"},
-			message: `unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help",
+			message: `Unknown command "enabel" in "phpv ext"`, hint: "Run phpv ext --help",
 		},
 	}
 
@@ -46,7 +48,7 @@ func TestGroups_ARefuseAWordThatIsNoCommandOfTheirs(t *testing.T) {
 
 			got := runPhpv(t, tc.env, tc.args...)
 
-			want := run{stderr: "phpv: " + tc.message + ". " + tc.hint + ".\n", code: 2}
+			want := run{stderr: consoletest.ErrorBlock(tc.message, tc.hint), code: 2}
 			if got != want {
 				t.Errorf("phpv %s = exit %d, stdout %q, stderr %q, want exit 2, no stdout, stderr %q",
 					strings.Join(tc.args, " "), got.code, got.stdout, got.stderr, want.stderr)

@@ -1,0 +1,6 @@
+--- stderr ---
+
+  ERROR  La opción --all solo funciona con --remote.
+
+  → Ejecuta phpv list --remote --all
+--- exit code 2 ---

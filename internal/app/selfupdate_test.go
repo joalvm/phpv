@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/selfupdate/selfupdatetest"
 )
 
@@ -102,42 +103,79 @@ func withLauncher(t *testing.T, m machine, version string) string {
 	return launcher
 }
 
+// selfUpdateScenario is a machine where phpv self-update does something, and
+// the lines that it prints in each language, read with collapsed.
+type selfUpdateScenario struct {
+	machine func(t *testing.T) machine
+	english []string
+	spanish []string
+}
+
+// lines returns what phpv self-update prints in lang.
+func (sc selfUpdateScenario) lines(lang string) []string {
+	if lang == "es" {
+		return sc.spanish
+	}
+
+	return sc.english
+}
+
+// selfUpdateScenarios returns the scenarios of TestSelfUpdate_PrintsWhatItDid
+// by name.
+func selfUpdateScenarios() map[string]selfUpdateScenario {
+	return map[string]selfUpdateScenario{
+		"updated": {
+			machine: func(t *testing.T) machine {
+				t.Helper()
+
+				m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
+
+				return m
+			},
+			english: []string{"Download phpv v0.1.1", "DONE phpv updated from v0.1.0 to v0.1.1."},
+			spanish: []string{"Descargar phpv v0.1.1", "LISTO phpv se actualizó de v0.1.0 a v0.1.1."},
+		},
+		"updated_with_a_launcher": {
+			machine: func(t *testing.T) machine {
+				t.Helper()
+
+				m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
+				withLauncher(t, m, "v0.1.0")
+
+				return m
+			},
+			english: []string{"Download phpv v0.1.1", "DONE phpv updated from v0.1.0 to v0.1.1."},
+			spanish: []string{"Descargar phpv v0.1.1", "LISTO phpv se actualizó de v0.1.0 a v0.1.1."},
+		},
+		"newest": {
+			machine: func(t *testing.T) machine {
+				t.Helper()
+
+				m, _, _ := releaseMachine(t, "v0.1.1", "v0.1.1")
+
+				return m
+			},
+			english: []string{"DONE phpv v0.1.1 is the newest release."},
+			spanish: []string{"LISTO phpv v0.1.1 es la versión más reciente."},
+		},
+		"scoop": {
+			machine: func(t *testing.T) machine {
+				t.Helper()
+
+				m, _ := scoopMachine(t)
+
+				return m
+			},
+			english: []string{"INFO phpv was installed with Scoop.", "→ Update it with scoop update phpv"},
+			spanish: []string{"INFO phpv se instaló con Scoop.", "→ Actualízalo con scoop update phpv"},
+		},
+	}
+}
+
 func TestSelfUpdate_PrintsWhatItDid(t *testing.T) {
 	t.Parallel()
 
-	scenarios := map[string]func(t *testing.T) machine{
-		"updated": func(t *testing.T) machine {
-			t.Helper()
-
-			m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
-
-			return m
-		},
-		"updated_with_a_launcher": func(t *testing.T) machine {
-			t.Helper()
-
-			m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
-			withLauncher(t, m, "v0.1.0")
-
-			return m
-		},
-		"newest": func(t *testing.T) machine {
-			t.Helper()
-
-			m, _, _ := releaseMachine(t, "v0.1.1", "v0.1.1")
-
-			return m
-		},
-		"scoop": func(t *testing.T) machine {
-			t.Helper()
-
-			m, _ := scoopMachine(t)
-
-			return m
-		},
-	}
-
-	for name, scenario := range scenarios {
+	for name, scenario := range selfUpdateScenarios() {
 		for _, lang := range []string{"en", "es"} {
 			t.Run(name+"/"+lang, func(t *testing.T) {
 				t.Parallel()
@@ -145,18 +183,14 @@ func TestSelfUpdate_PrintsWhatItDid(t *testing.T) {
 				t.Run("text", func(t *testing.T) {
 					t.Parallel()
 
-					got := scenario(t).in(lang).run("self-update")
-					if got.code != 0 || got.stderr != "" {
-						t.Errorf("phpv self-update = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-					}
-
-					assertGolden(t, got.stdout)
+					got := scenario.machine(t).in(lang).run("self-update")
+					assertShowsWithStderr(t, []string{"self-update"}, got, run{}, scenario.lines(lang)...)
 				})
 
 				t.Run("json", func(t *testing.T) {
 					t.Parallel()
 
-					got := scenario(t).in(lang).run("self-update", "--json")
+					got := scenario.machine(t).in(lang).run("self-update", "--json")
 					if got.code != 0 || got.stderr != "" {
 						t.Errorf("phpv self-update --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 					}
@@ -173,7 +207,7 @@ func TestSelfUpdate_AnUpdateReplacesThePhpvThatRuns(t *testing.T) {
 
 	m, _, exe := releaseMachine(t, "v0.1.0", "v0.1.1")
 
-	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
+	assertShows(t, []string{"self-update"}, m.run("self-update"), 0, "DONE phpv updated from v0.1.0 to v0.1.1.")
 
 	for path, want := range map[string]string{exe: newPhpv(t), exe + ".old": oldPhpv} {
 		if got, err := os.ReadFile(path); err != nil || string(got) != want {
@@ -188,7 +222,7 @@ func TestSelfUpdate_AnUpdateCopiesTheNewPhpvAsTheLauncher(t *testing.T) {
 	m, _, _ := releaseMachine(t, "v0.1.0", "v0.1.1")
 	launcher := withLauncher(t, m, "v0.1.0")
 
-	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
+	assertShows(t, []string{"self-update"}, m.run("self-update"), 0, "DONE phpv updated from v0.1.0 to v0.1.1.")
 	assertLauncherState(t, m, newPhpv(t), "v0.1.1")
 
 	if _, err := os.Stat(launcher + ".old"); !os.IsNotExist(err) {
@@ -201,8 +235,7 @@ func TestSelfUpdate_AScoopInstallMakesNoRequest(t *testing.T) {
 
 	m, server := scoopMachine(t)
 
-	want := "phpv was installed with Scoop. Update it with: scoop update phpv\n"
-	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed(want))
+	assertShows(t, []string{"self-update"}, m.run("self-update"), 0, "INFO phpv was installed with Scoop.", "→ Update it with scoop update phpv")
 
 	if requests := server.Requests(); len(requests) != 0 {
 		t.Errorf("phpv self-update on a Scoop install made the server get %v, want no request", requests)
@@ -221,8 +254,8 @@ type failureCase struct {
 
 	// fail makes the server fail a file of the latest release.
 	fail    func(release selfupdatetest.Release, server *selfupdatetest.Server)
-	english string
-	spanish string
+	english consoletest.Template
+	spanish consoletest.Template
 }
 
 // failureCases returns the failures of phpv self-update that depend on the
@@ -238,35 +271,35 @@ func failureCases(t *testing.T) []failureCase {
 	return []failureCase{
 		{
 			name: "not_a_release", current: "",
-			english: "this phpv is (devel), which is not a release, so it cannot tell which release is newer. Install phpv with the install script or with Scoop, then run phpv self-update.",
-			spanish: "este phpv es (devel), que no es una versión publicada, así que no puede saber cuál es más reciente. Instala phpv con el script de instalación o con Scoop y luego ejecuta phpv self-update.",
+			english: consoletest.Template{Message: "This phpv is (devel), which is not a release, so it cannot tell which release is newer", Hint: "Install phpv with the install script or with Scoop, then run phpv self-update"},
+			spanish: consoletest.Template{Message: "Este phpv es (devel), que no es una versión publicada, así que no puede saber cuál es más reciente", Hint: "Instala phpv con el script de instalación o con Scoop y luego ejecuta phpv self-update"},
 		},
 		{
 			name: "no_release_build", current: "v0.1.0", zips: map[string][]byte{other: zip},
-			english: "the latest release of phpv has no phpv.exe for " + arch + ". Try again later, or report the release in the repository of phpv.",
-			spanish: "la última versión de phpv no tiene phpv.exe para " + arch + ". Inténtalo más tarde, o avisa de la versión en el repositorio de phpv.",
+			english: consoletest.Template{Message: "The latest release of phpv has no phpv.exe for " + arch, Hint: "Try again later, or report the release in the repository of phpv"},
+			spanish: consoletest.Template{Message: "La última versión de phpv no tiene phpv.exe para " + arch, Hint: "Inténtalo más tarde, o avisa de la versión en el repositorio de phpv"},
 		},
 		{
 			name: "no_phpv_exe_in_the_zip", current: "v0.1.0",
 			zips:    map[string][]byte{arch: selfupdatetest.Zip(t, map[string]string{"LICENSE": "license"})},
-			english: "the latest release of phpv has no phpv.exe for " + arch + ". Try again later, or report the release in the repository of phpv.",
-			spanish: "la última versión de phpv no tiene phpv.exe para " + arch + ". Inténtalo más tarde, o avisa de la versión en el repositorio de phpv.",
+			english: consoletest.Template{Message: "The latest release of phpv has no phpv.exe for " + arch, Hint: "Try again later, or report the release in the repository of phpv"},
+			spanish: consoletest.Template{Message: "La última versión de phpv no tiene phpv.exe para " + arch, Hint: "Inténtalo más tarde, o avisa de la versión en el repositorio de phpv"},
 		},
 		{
 			name: "checksums_download_fails", current: "v0.1.0",
 			fail: func(_ selfupdatetest.Release, server *selfupdatetest.Server) {
 				server.Fail(selfupdatetest.LatestChecksumsPath, selfupdatetest.ServerError)
 			},
-			english: "could not download %s/latest/download/checksums.txt. Check the internet connection, and the proxy in HTTPS_PROXY, then try again.",
-			spanish: "no se pudo descargar %s/latest/download/checksums.txt. Comprueba la conexión a internet y el proxy en HTTPS_PROXY y vuelve a intentarlo.",
+			english: consoletest.Template{Message: "Could not download %s/latest/download/checksums.txt", Hint: "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"},
+			spanish: consoletest.Template{Message: "No se pudo descargar %s/latest/download/checksums.txt", Hint: "Comprueba la conexión a internet y el proxy en HTTPS_PROXY y vuelve a intentarlo"},
 		},
 		{
 			name: "zip_does_not_match_its_checksum", current: "v0.1.0",
 			fail: func(release selfupdatetest.Release, server *selfupdatetest.Server) {
 				server.Fail(release.ZipPath(arch), selfupdatetest.WrongChecksum)
 			},
-			english: "%s/download/v0.1.1/phpv_0.1.1_windows_" + arch + ".zip does not match its SHA-256 checksum. Run the command again, and if it fails again, check that no proxy changes the downloads.",
-			spanish: "%s/download/v0.1.1/phpv_0.1.1_windows_" + arch + ".zip no coincide con su suma SHA-256. Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas.",
+			english: consoletest.Template{Message: "%s/download/v0.1.1/phpv_0.1.1_windows_" + arch + ".zip does not match its SHA-256 checksum", Hint: "Run the command again, and if it fails again, check that no proxy changes the downloads"},
+			spanish: consoletest.Template{Message: "%s/download/v0.1.1/phpv_0.1.1_windows_" + arch + ".zip no coincide con su suma SHA-256", Hint: "Vuelve a ejecutar el comando y, si falla de nuevo, comprueba que ningún proxy modifique las descargas"},
 		},
 	}
 }
@@ -302,8 +335,8 @@ func assertFails(t *testing.T, m machine, exe string, tc failureCase) {
 
 	args := []string{"self-update"}
 
-	assertOutput(t, args, m.run(args...), failed(1, "phpv: "+strings.ReplaceAll(tc.english, "%s", m.releasesURL)+"\n"))
-	assertOutput(t, args, m.in("es").run(args...), failed(1, "phpv: "+strings.ReplaceAll(tc.spanish, "%s", m.releasesURL)+"\n"))
+	assertOutput(t, args, m.run(args...), failed(1, tc.english.Fill(m.releasesURL)))
+	assertOutput(t, args, m.in("es").run(args...), failed(1, tc.spanish.Fill(m.releasesURL)))
 
 	got := m.run("self-update", "--json")
 	if got.code != 1 || got.stderr != "" {
@@ -335,15 +368,15 @@ func TestSelfUpdate_NeedsNoArgumentAndTellsBadUsageWithExitCode2(t *testing.T) {
 	}{
 		{
 			name: "an_argument", args: []string{"self-update", "v0.1.1"},
-			message: `the number of arguments of "phpv self-update" must be 0`, hint: "Run phpv self-update --help",
+			message: `The number of arguments of "phpv self-update" must be 0`, hint: "Run phpv self-update --help",
 		},
 		{
 			name: "an_argument_in_spanish", env: spanish(), args: []string{"self-update", "v0.1.1"},
-			message: `el número de argumentos de "phpv self-update" debe ser 0`, hint: "Ejecuta phpv self-update --help",
+			message: `El número de argumentos de "phpv self-update" debe ser 0`, hint: "Ejecuta phpv self-update --help",
 		},
 		{
 			name: "an_unknown_flag", args: []string{"self-update", "--frobnicate"},
-			message: `unknown flag "--frobnicate"`, hint: "Run phpv self-update --help",
+			message: `Unknown flag "--frobnicate"`, hint: "Run phpv self-update --help",
 		},
 	}
 
@@ -356,7 +389,7 @@ func TestSelfUpdate_NeedsNoArgumentAndTellsBadUsageWithExitCode2(t *testing.T) {
 				m = m.withEnv(name, value)
 			}
 
-			assertOutput(t, tc.args, m.run(tc.args...), failed(2, "phpv: "+tc.message+". "+tc.hint+".\n"))
+			assertOutput(t, tc.args, m.run(tc.args...), failed(2, consoletest.ErrorBlock(tc.message, tc.hint)))
 			assertJSON(t, m, tc.args, 2, errorJSON("usage", tc.message, tc.hint))
 
 			if requests := server.Requests(); len(requests) != 0 {
@@ -376,7 +409,7 @@ func TestSelfUpdate_APhpvFolderIsNoNeed(t *testing.T) {
 	m, _, exe := releaseMachine(t, "v0.1.0", "v0.1.1")
 	m = m.withEnv("PHPV_HOME", "")
 
-	assertOutput(t, []string{"self-update"}, m.run("self-update"), printed("phpv updated from v0.1.0 to v0.1.1\n"))
+	assertShows(t, []string{"self-update"}, m.run("self-update"), 0, "DONE phpv updated from v0.1.0 to v0.1.1.")
 
 	if got, err := os.ReadFile(exe); err != nil || string(got) != newPhpv(t) {
 		t.Errorf("phpv.exe holds %q, %v after the update, want %q", got, err, newPhpv(t))

@@ -4,37 +4,44 @@
 self_update_short = "Actualiza phpv a la versión más reciente"
 self_update_long = "phpv self-update lee la última versión de phpv, descarga el zip de esta máquina, lo comprueba contra las sumas de verificación de la versión y pone el phpv.exe que contiene en lugar del que se ejecuta. El phpv.exe anterior queda como phpv.exe.old hasta que el siguiente comando de phpv lo borre. También copia el phpv nuevo como lanzador de Composer, cuando el lanzador existe. Un phpv que instaló Scoop se deja a Scoop: ejecuta scoop update phpv. Un phpv que instaló WinGet se deja a WinGet: ejecuta winget upgrade --id joalvm.phpv."
 
+# The step of the download of the new phpv, a leader line that ends in DONE.
+# %s is the version it downloads, like v0.1.1.
+step_download = "Descargar phpv %s"
+# The size of the download, like 8.4 MB, then how long it took, like 1.2 s.
+step_download_datum = "%s en %s"
 # The first %s is the version of the phpv that ran the command, and the
 # second the version it was updated to, like v0.1.0 and v0.1.1.
-updated = "phpv se actualizó de %s a %s"
+updated = "phpv se actualizó de %s a %s."
 # %s is the version of the running phpv, like v0.1.1, which is the latest
 # release or newer.
-newest = "phpv %s es la versión más reciente"
-scoop = "phpv se instaló con Scoop. Actualízalo con: scoop update phpv"
+newest = "phpv %s es la versión más reciente."
+scoop = "phpv se instaló con Scoop."
+scoop_next = "Actualízalo con `scoop update phpv`"
+winget = "phpv se instaló con WinGet."
 # %s is the identifier of the WinGet package that installed phpv, like
 # joalvm.phpv.
-winget = "phpv se instaló con WinGet. Actualízalo con: winget upgrade --id %s"
+winget_next = "Actualízalo con `winget upgrade --id %s`"
 launcher_later = "Composer mantiene en uso el lanzador. El siguiente comando de phpv lo copia."
 
 # %s is the version of the running phpv, like (devel): a version that is
 # not a release.
-not_a_release = "este phpv es %s, que no es una versión publicada, así que no puede saber cuál es más reciente"
-not_a_release_hint = "Instala phpv con el script de instalación o con Scoop y luego ejecuta phpv self-update"
+not_a_release = "Este phpv es %s, que no es una versión publicada, así que no puede saber cuál es más reciente"
+not_a_release_hint = "Instala phpv con el script de instalación o con Scoop y luego ejecuta `phpv self-update`"
 
 # %s is the architecture of this machine, like amd64.
-no_release_build = "la última versión de phpv no tiene phpv.exe para %s"
+no_release_build = "La última versión de phpv no tiene phpv.exe para %s"
 no_release_build_hint = "Inténtalo más tarde, o avisa de la versión en el repositorio de phpv"
 
 # %s is the path of the phpv.exe.old that an earlier update left, and that a
 # phpv started before that update still runs from.
 phpv_in_use = "%s sigue en uso por un phpv que una actualización anterior dejó en ejecución"
-phpv_in_use_hint = "Cierra ese phpv y ejecuta phpv self-update de nuevo"
+phpv_in_use_hint = "Cierra ese phpv y ejecuta `phpv self-update` de nuevo"
 
 # %s is the folder of phpv.exe where phpv cannot create a file, like
 # C:\Program Files\phpv.
 folder_not_writable = "phpv no puede crear archivos en %s, la carpeta de phpv.exe, así que no puede actualizarse allí"
-folder_not_writable_hint = "Ejecuta phpv self-update desde una terminal que pueda escribir en esa carpeta, o instala phpv con el script de instalación, que lo pone en la carpeta de phpv"
+folder_not_writable_hint = "Ejecuta `phpv self-update` desde una terminal que pueda escribir en esa carpeta, o instala phpv con el script de instalación, que lo pone en la carpeta de phpv"
 
 # %s is the URL that phpv could not download.
-download_failed = "no se pudo descargar %s"
+download_failed = "No se pudo descargar %s"
 download_failed_hint = "Comprueba la conexión a internet y el proxy en HTTPS_PROXY y vuelve a intentarlo"

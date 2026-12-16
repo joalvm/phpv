@@ -12,7 +12,7 @@ func TestEnsureGlobalLayer_WritesTheFirstGlobalLayerOnce(t *testing.T) {
 	t.Parallel()
 
 	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait, BusyWait: testBusyWait})
-	s := New(h)
+	s := New(h).WithClock(frozenClock())
 
 	if wrote, err := s.EnsureGlobalLayer(); err != nil || !wrote {
 		t.Fatalf("EnsureGlobalLayer() = %v, %v, want true, nil", wrote, err)
