@@ -1,0 +1,47 @@
+> phpv   (4)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Diagnóstico
+                                            ═════════════
+  Terminal
+  PHP ............................................... phpv\current\php.exe BIEN
+  Composer ......................................... phpv\bin\composer.exe BIEN
+  Lanzador de Composer ................................... el de este phpv BIEN
+
+  Esta máquina
+  Visual C++ Redistributable ....................................... 14.50 BIEN
+  Carpeta de phpv .............................. nadie más puede cambiarla BIEN
+
+  php.ini
+  El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Cambios a mano ................................................. ninguno BIEN
+
+   LISTO   Nada que arreglar.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  r revisa otra vez  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f fffffffffff   f fffffff   f SSSSSSSSSSS
+                                            ccccccccccccc
+  SSSSSSSS
+      ...............................................                      GGGG
+           ......................................... fffffffffffffffffffff GGGG
+                       ................................... ff ff ffff ffff GGGG
+
+  SSSS SSSSSSS
+                             ....................................... fffff GGGG
+                  .............................. fffff fff fffff fffffffff GGGG
+
+  SSSSSSS
+                 .................................... ffffffffffffffffffff GGGG
+                 ................................................. fffffff GGGG
+
+  ddddddd
+
+  .............................................................................
+  S ffffff ffff fff  S fffff  S fffff

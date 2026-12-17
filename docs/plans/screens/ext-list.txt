@@ -1,0 +1,155 @@
+> phpv ext list
+
+   EXTENSIONES   65, 39 activas en PHP 8.5 y 34 en PHP 8.4
+
+  extensión       8.4           8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  bcmath          integrada     integrada
+  bz2             apagada       apagada
+  calendar        integrada     integrada
+  com_dotnet      apagada       apagada
+  core            integrada     integrada
+  ctype           integrada     integrada
+  curl            activa        activa
+  date            integrada     integrada
+  dba             apagada       apagada
+  dom             integrada     integrada
+  enchant         apagada       apagada
+  exif            apagada       apagada
+  ffi             apagada       apagada
+  fileinfo        activa        activa
+  filter          integrada     integrada
+  ftp             apagada       apagada
+  gd              apagada       activa
+  gettext         apagada       apagada
+  gmp             apagada       apagada
+  hash            integrada     integrada
+  iconv           integrada     integrada
+  intl            activa        activa
+  json            integrada     integrada
+  ldap            apagada       apagada
+  lexbor          no existe     integrada
+  libxml          integrada     integrada
+  mbstring        activa        activa
+  mysqli          apagada       apagada
+  mysqlnd         integrada     integrada
+  odbc            apagada       apagada
+  opcache         apagada       integrada
+  openssl         activa        activa
+  pcre            integrada     integrada
+  pdo             integrada     integrada
+  pdo_firebird    no carga      no carga
+  pdo_mysql       apagada       apagada
+  pdo_odbc        apagada       apagada
+  pdo_pgsql       apagada       apagada
+  pdo_sqlite      apagada       apagada
+  pgsql           apagada       apagada
+  phar            integrada     integrada
+  random          integrada     integrada
+  readline        integrada     integrada
+  reflection      integrada     integrada
+  session         integrada     integrada
+  shmop           apagada       apagada
+  simplexml       integrada     integrada
+  snmp            apagada       apagada
+  soap            apagada       apagada
+  sockets         apagada       apagada
+  sodium          activa        activa
+  spl             integrada     integrada
+  sqlite3         apagada       apagada
+  standard        integrada     integrada
+  sysvshm         apagada       apagada
+  tidy            apagada       apagada
+  tokenizer       integrada     integrada
+  uri             no existe     integrada
+  xdebug          falta         activa
+  xml             integrada     integrada
+  xmlreader       integrada     integrada
+  xmlwriter       integrada     integrada
+  xsl             apagada       apagada
+  zip             activa        activa
+  zlib            integrada     integrada
+
+   AVISO   PHP 8.4 y 8.5 no cargan pdo_firebird: le falta una DLL.
+
+  → Apágala con phpv ext disable pdo_firebird
+
+  Filtrar: phpv ext list pdo   Cambiar: phpv ext enable soap
+
+--- tones ---
+
+  ttttttttttttt
+
+  fffffffff       fff           fff
+  .............................................................................
+
+                  fffffff       fffffff
+
+                  fffffff       fffffff
+
+
+                  gggggg        gggggg
+
+                  fffffff       fffffff
+
+                  fffffff       fffffff
+                  fffffff       fffffff
+                  fffffff       fffffff
+                  gggggg        gggggg
+
+                  fffffff       fffffff
+                  fffffff       gggggg
+                  fffffff       fffffff
+                  fffffff       fffffff
+
+
+                  gggggg        gggggg
+
+                  fffffff       fffffff
+                  ff ffffff
+
+                  gggggg        gggggg
+                  fffffff       fffffff
+
+                  fffffff       fffffff
+                  fffffff
+                  gggggg        gggggg
+
+
+                  rr rrrrr      rr rrrrr
+                  fffffff       fffffff
+                  fffffff       fffffff
+                  fffffff       fffffff
+                  fffffff       fffffff
+                  fffffff       fffffff
+
+
+
+
+
+                  fffffff       fffffff
+
+                  fffffff       fffffff
+                  fffffff       fffffff
+                  fffffff       fffffff
+                  gggggg        gggggg
+
+                  fffffff       fffffff
+
+                  fffffff       fffffff
+                  fffffff       fffffff
+
+                  ff ffffff
+                  yyyyy         gggggg
+
+
+
+                  fffffff       fffffff
+                  gggggg        gggggg
+
+
+  wwwwwww
+
+  c             cccc ccc ccccccc cccccccccccc
+
+  ffffffff cccc ccc cccc ccc   ffffffff cccc ccc cccccc cccc
