@@ -1,0 +1,79 @@
+> phpv sync --check
+
+   SYNC   acme/tienda-api
+
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Composer ............................................................. 2.11.4
+  Extensiones que pide ........................................... 24, faltan 3
+
+  extensión       en PHP 8.5    la pide
+  ─────────────────────────────────────────────────────────────────────────────
+  gd              apagada       phpoffice/phpspreadsheet, +1
+  intl            apagada       composer.json
+  redis           falta         composer.json
+  fileinfo        activa        league/flysystem-local, +2
+  mbstring        activa        laravel/framework, +6
+  openssl         activa        laravel/framework, +1
+  sodium          activa        lcobucci/jwt
+  zip             activa        phpoffice/phpspreadsheet
+  ctype           integrada     laravel/framework, +3
+  dom             integrada     phpoffice/phpspreadsheet, +2
+  filter          integrada     laravel/framework, +1
+  hash            integrada     laravel/framework
+  iconv           integrada     phpoffice/phpspreadsheet
+  json            integrada     laravel/framework, +9
+  libxml          integrada     phpoffice/phpspreadsheet
+  pcre            integrada     laravel/framework, +4
+  pdo             integrada     laravel/framework, +1
+  session         integrada     laravel/framework
+  simplexml       integrada     phpoffice/phpspreadsheet
+  spl             integrada     laravel/framework, +2
+  tokenizer       integrada     laravel/framework, +1
+  xml             integrada     phpoffice/phpspreadsheet, +1
+  xmlreader       integrada     phpoffice/phpspreadsheet
+  xmlwriter       integrada     phpoffice/phpspreadsheet
+
+   ERROR   Al proyecto le faltan 3 extensiones: gd, intl y redis.
+
+  → Actívalas con phpv sync. redis viene de PECL.
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS
+
+               ........................................................... SSSS
+             ....................................................        GGGGGG
+           .............................................................
+                       ........................................... SS  yyyyyy y
+
+  fffffffff       ff fff fff    ff ffff
+  .............................................................................
+                  fffffff       fffffffffffffffffffffffff ff
+                  fffffff       fffffffffffff
+                  yyyyy         fffffffffffff
+                  gggggg        fffffffffffffffffffffff ff
+                  gggggg        ffffffffffffffffff ff
+                  gggggg        ffffffffffffffffff ff
+                  gggggg        ffffffffffff
+                  gggggg        ffffffffffffffffffffffff
+                                ffffffffffffffffff ff
+                                fffffffffffffffffffffffff ff
+                                ffffffffffffffffff ff
+                                fffffffffffffffff
+                                ffffffffffffffffffffffff
+                                ffffffffffffffffff ff
+                                ffffffffffffffffffffffff
+                                ffffffffffffffffff ff
+                                ffffffffffffffffff ff
+                                fffffffffffffffff
+                                ffffffffffffffffffffffff
+                                ffffffffffffffffff ff
+                                ffffffffffffffffff ff
+                                fffffffffffffffffffffffff ff
+                                ffffffffffffffffffffffff
+                                ffffffffffffffffffffffff
+
+  eeeeeee
+
+  c               cccc cccc
