@@ -1,0 +1,49 @@
+> phpv   (2, down, down, x)
+
+   PHPV   acme/tienda-api                                     PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+               ═══════════
+      versión    parche      soporte de PHP         estado
+    ○ 8.6        8.6.0       completo               se puede instalar
+    ● 8.5        8.5.13      completo               ACTIVA
+  › ● 8.4        8.4.28      completo               instalada
+    ○ 8.3        8.3.37      solo seguridad         se puede instalar
+    ○ 8.2        8.2.36      solo seguridad         se puede instalar
+        y 6 versiones más, ya sin soporte
+
+  Composer ............................................................. AL DÍA
+
+ ┌ PHP 8.4 ───────────────────────────────────────────────────────────────────┐
+ │ Instalada. Al activarla cambian todas las terminales, el IDE y Composer.   │
+ │ Carpeta  versions\8.4                                                      │
+ └────────────────────────────────────────────────────────────────────────────┘
+  ¿Eliminar PHP 8.4? Sus ajustes se conservan.   s sí   n no
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter activa  u actualiza  x elimina  tab siguiente  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS                                     fff ffffff SSSSSS
+
+  f ffffffff   f SSSSSSSSS   f fffffffffff   f fffffff   f fffffffffff
+               ccccccccccc
+      fffffff    ffffff      fffffff ff fff         ffffff
+    f                                               ff fffff ffffffff
+    g                                               GGGGGG
+  c g SSS                                           ccccccccc
+    f                        yyyy yyyyyyyyy         ff fffff ffffffff
+    f                        yyyy yyyyyyyyy         ff fffff ffffffff
+        f f fffffffff ffff ff fff fffffff
+
+           ............................................................. GG GGG
+
+ c         cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+ c                                                                            c
+ c fffffff                                                                    c
+ cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+                                                 S ff   S ff
+
+  .............................................................................
+  SSSSS ffffff  S fffffffff  S fffffff  SSS fffffffff  S fffff  S fffff

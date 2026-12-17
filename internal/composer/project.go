@@ -181,3 +181,16 @@ func section(document map[string]any, key string) map[string]any {
 
 	return object
 }
+
+// HasProject reports whether dir holds a composer.json or a composer.lock, the
+// files that make a folder a project, whatever they hold: a file that cannot be
+// read is a project whose error the user comes to see.
+func HasProject(dir string) bool {
+	for _, name := range []string{manifestFile, lockFile} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			return true
+		}
+	}
+
+	return false
+}

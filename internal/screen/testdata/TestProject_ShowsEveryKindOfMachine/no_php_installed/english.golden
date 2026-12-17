@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api                                           no active PHP
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+  ═════════
+  PHP it asks for ........................................................ ^8.3
+  Active PHP ............................................................. NONE
+
+ ┌ Which PHP do you use in this project? ─────────────────────────────────────┐
+ │   ○ PHP 8.6     8.6.0                               will be installed      │
+ │   ○ PHP 8.5     8.5.13                              will be installed      │
+ │   ○ PHP 8.4     8.4.28                              will be installed      │
+ │ › ○ PHP 8.3     8.3.37     the lowest it asks for   will be installed      │
+ └──────────────────────────────────────────────────── 4 versions meet ^8.3 ──┘
+  It changes the PHP of every terminal and the IDE, not only of this project.
+
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter install and use PHP 8.3  tab next  ? help  q quit

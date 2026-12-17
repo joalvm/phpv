@@ -2,7 +2,7 @@
 
 phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Parts 01 to 15 built the first release. Parts 16 to 22 pay what it left open: its follow-ups and the weak points a review of the product found. Parts 23 to 25 build what a user sees, as [terminal.md](../specs/terminal.md) designs it. Each part stands on the ones it needs, and none reaches into a later one.
 
-- **The part in progress** is the first one that is not `done`. Parts 16, 17 and 18 need none of each other, so they can be built at the same time.
+- **The part in progress** is the first one that is not `done`. Today every part is `done`.
 - **A plan is written when its part opens,** anchored against the code the earlier parts left. A part marked `no plan` waits for its plan; its line "Before its plan" names what the orchestrator settles first.
 - **A finished plan is deleted** when the part is reviewed and closed. Its entry stays here, marked `done`, saying what it delivered.
 - **How:** the `plan-writing` skill writes, reviews and closes a plan; the `plan-execution` skill builds it.
@@ -208,13 +208,12 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 23, whose blocks it prints.
 - **Status:** `done`
 
-### [ ] 25. The full screen
+### [x] 25. The full screen
 
 - **Delivers:** `phpv` alone opens [one screen](../specs/terminal.md#the-full-screen) with five tabs: the project, the versions, the extensions, the settings and the diagnosis. It installs, updates, switches and removes versions with their progress, and does in place what each command does. `phpv config` opens it on Extensions.
 - **For users:** everything phpv does, in one place, without learning its commands.
 - **Needs:** 24, whose project and choices it shows.
-- **Before its plan:** the skill `go-architecture` gets the package `screen`, which takes the place of `phpini/screen`.
-- **Status:** `no plan`
+- **Status:** `done`
 
 ## Without a plan
 
@@ -223,6 +222,6 @@ Work that needs no executor, or that waits for something outside the code:
 - [x] **Contributions.** CLA Assistant asks a contributor's pull request for the signature of `CLA.md` ([spec D13](../specs/core-and-config.md#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)). Issue forms for a bug and a proposal, a pull request template and the Code of Conduct, Contributor Covenant 3.0, say what a contribution needs.
 - [ ] **WinGet.** The owner's pull request `microsoft/winget-pkgs#505711` submits `joalvm.phpv` 0.2.0 from their own account, which signs the Microsoft CLA, as a portable zip package ([spec D10](../specs/core-and-config.md#d10-scoop-and-an-install-script-first-winget-next)). Once it is accepted, both READMEs give `winget install joalvm.phpv`, and the `winget` pipe of GoReleaser opens the pull request of each later release from a fork, with a classic token that has only `public_repo`.
 - [ ] **Official Scoop bucket.** When phpv meets the criteria of the Extras bucket, a package-request issue there replaces the release link in both READMEs.
-- [ ] **A recording of the full screen,** for both READMEs, once part 25 ships. The rest of the documentation is there: the other ways to manage PHP on Windows, shell completion, where the changes of each release are, and how to check a release.
-- [ ] **Website.** After parts 16 to 25, on the GitHub Pages of the repository. It needs its own design first.
+- [ ] **A recording of the full screen,** for both READMEs. The rest of the documentation is there: the other ways to manage PHP on Windows, shell completion, where the changes of each release are, and how to check a release.
+- [ ] **Website.** On the GitHub Pages of the repository. It needs its own design first.
 - [ ] **Code signing.** Open as [Q4 of the spec](../specs/core-and-config.md#open-questions): no part depends on it.

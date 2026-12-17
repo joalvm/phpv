@@ -95,19 +95,19 @@ func TestSettingMatrix_HasARowForEachLayerDirectiveAndEachOneAPHPKnows(t *testin
 	}{
 		{
 			name: "memory_limit",
-			want: SettingRow{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("512M"), Known: true},
+			want: SettingRow{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("512M"), Known: true, Order: 0},
 		},
 		{
 			name: "post_max_size",
-			want: SettingRow{Directive: "post_max_size", Layers: map[string]*string{"8.4": nil, "8.5": new("30M")}, Effective: new("30M"), Known: true},
+			want: SettingRow{Directive: "post_max_size", Layers: map[string]*string{"8.4": nil, "8.5": new("30M")}, Effective: new("30M"), Known: true, Order: 2},
 		},
 		{
 			name: "nosuch.directive",
-			want: SettingRow{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{"8.4": nil, "8.5": nil}},
+			want: SettingRow{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{"8.4": nil, "8.5": nil}, Order: 1},
 		},
 		{
 			name: "upload_max_filesize",
-			want: SettingRow{Directive: "upload_max_filesize", Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("2M"), Known: true},
+			want: SettingRow{Directive: "upload_max_filesize", Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("2M"), Known: true, Order: 3},
 		},
 	}
 
@@ -199,8 +199,8 @@ func TestSettingMatrix_PHPKeepsTheGlobalLayerAndThatVersionAlongWithItsEffective
 		Versions:         []string{"8.4"},
 		EffectiveVersion: new("8.4"),
 		Settings: []SettingRow{
-			{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil}, Effective: new("512M"), Known: true},
-			{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{"8.4": nil}},
+			{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil}, Effective: new("512M"), Known: true, Order: 0},
+			{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{"8.4": nil}, Order: 1},
 		},
 	}
 
@@ -248,8 +248,8 @@ func TestSettingMatrix_WithNoVersionInstalledHasTheDirectivesOfTheGlobalLayer(t 
 	want := SettingMatrix{
 		Versions: []string{},
 		Settings: []SettingRow{
-			{Directive: "memory_limit", Global: new("-1"), Layers: map[string]*string{}},
-			{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{}},
+			{Directive: "memory_limit", Global: new("-1"), Layers: map[string]*string{}, Order: 0},
+			{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{}, Order: 1},
 		},
 	}
 
@@ -357,5 +357,84 @@ func TestSettingMatrix_MarshalsToTheDocumentOfIniList(t *testing.T) {
 	none, err := json.Marshal(SettingMatrix{Versions: []string{}, Settings: []SettingRow{}})
 	if err != nil || string(none) != `{"versions":[],"effective_version":null,"settings":[]}` {
 		t.Errorf("json.Marshal(SettingMatrix with no version) = %s, %v, want effective_version null", none, err)
+	}
+}
+
+// orderOf returns the Order of each directive of the rows named names.
+func orderOf(t *testing.T, matrix SettingMatrix, names ...string) []int {
+	t.Helper()
+
+	places := make([]int, 0, len(names))
+	for _, name := range names {
+		places = append(places, settingRowOf(t, matrix, name).Order)
+	}
+
+	return places
+}
+
+func TestSettingMatrix_OrderIsThatOfTheFilesTheGlobalLayerFirstAndThenEachVersionOldestFirst(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	writeLayerFile(t, h, "", "[extensions]\ngd = true\n\n[settings]\nmemory_limit = \"-1\"\npost_max_size = \"64M\"\n")
+	writeLayerFile(t, h, "8.5", "[settings]\nmax_execution_time = \"120\"\n")
+	writeLayerFile(t, h, "8.4", "[settings]\nupload_max_filesize = \"64M\"\nmemory_limit = \"512M\"\n")
+
+	got := matrixOfSettings(t, s, SettingMatrixRequest{})
+
+	names := []string{"memory_limit", "post_max_size", "upload_max_filesize", "max_execution_time"}
+	if places, want := orderOf(t, got, names...), []int{0, 1, 2, 3}; !slices.Equal(places, want) {
+		t.Errorf("SettingMatrix(all) Order of %v = %v, want %v: the global layer first, then 8.4, then 8.5, and a directive in two layers where its first file puts it", names, places, want)
+	}
+
+	if names := directives(got); !slices.IsSorted(names) {
+		t.Errorf("SettingMatrix(all) rows = %v, want them sorted by name still, which phpv ini list prints", names)
+	}
+}
+
+func TestSettingMatrix_ADirectiveThatNoLayerFileListsHasTheSharedPlaceAfterTheOthers(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	writeLayerFile(t, h, "", "[settings]\nmemory_limit = \"-1\"\n")
+	writeLayerFile(t, h, "8.4", "[settings]\npost_max_size = \"64M\"\n")
+
+	got := matrixOfSettings(t, s, SettingMatrixRequest{})
+
+	names := []string{"memory_limit", "post_max_size", "upload_max_filesize", "error_log"}
+	if places, want := orderOf(t, got, names...), []int{0, 1, 2, 2}; !slices.Equal(places, want) {
+		t.Errorf("SettingMatrix(all) Order of %v = %v, want %v: the directives that PHP knows come after the ones the files list, all in one place", names, places, want)
+	}
+}
+
+func TestSettingMatrix_AKeyTheLineReaderMissesStillHasItsRowAfterTheOthers(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	writeLayerFile(t, h, "", "settings = { zeta = \"1\", alpha = \"2\" }\n")
+	writeLayerFile(t, h, "8.5", "[settings]\nmemory_limit = \"512M\"\n")
+
+	got := matrixOfSettings(t, s, SettingMatrixRequest{Changed: true})
+
+	if want := []string{"alpha", "memory_limit", "zeta"}; !slices.Equal(directives(got), want) {
+		t.Fatalf("SettingMatrix(changed) rows = %v, want %v: no row is lost", directives(got), want)
+	}
+
+	if places, want := orderOf(t, got, "memory_limit", "alpha", "zeta"), []int{0, 1, 1}; !slices.Equal(places, want) {
+		t.Errorf("SettingMatrix(changed) Order of memory_limit, alpha and zeta = %v, want %v: the keys of the inline table come after the ones the reader lists, by name", places, want)
+	}
+}
+
+func TestSettingMatrix_OrderReadsPastTheByteOrderMarkTheLineEndingsAndAnyHeaderOfAnotherTable(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	writeLayerFile(t, h, "", "\ufeff[settings]\n\"date.timezone\" = \"America/Lima\"\n\n[extensions]\nmemory_limit = true\n")
+	writeLayerFile(t, h, "8.5", "[extensions]\r\nxdebug = false\r\n\r\n[settings]\r\nmemory_limit = \"512M\"\r\n")
+
+	got := matrixOfSettings(t, s, SettingMatrixRequest{Changed: true})
+
+	if places, want := orderOf(t, got, "date.timezone", "memory_limit"), []int{0, 1}; !slices.Equal(places, want) {
+		t.Errorf("SettingMatrix(changed) Order of date.timezone and memory_limit = %v, want %v: a key of the table of extensions is no directive", places, want)
 	}
 }

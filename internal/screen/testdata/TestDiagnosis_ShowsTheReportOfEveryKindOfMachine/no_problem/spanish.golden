@@ -1,0 +1,40 @@
+  PHPV  acme/shop-api                                         PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+                                                         ═════════════
+  Terminal
+  PHP ............................................... phpv\current\php.exe BIEN
+  Composer ......................................... phpv\bin\composer.exe BIEN
+  Lanzador de Composer ................................... el de este phpv BIEN
+
+  Esta máquina
+  Visual C++ Redistributable ....................................... 14.50 BIEN
+  Carpeta de phpv .............................. nadie más puede cambiarla BIEN
+
+  php.ini
+  El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Cambios a mano ................................................. ninguno BIEN
+
+  Proyecto
+  Extensiones ............................... aquí no hay composer.json OMITIDO
+
+  LISTO  Todo está bien.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  r revisa otra vez  tab siguiente  ? ayuda  q salir

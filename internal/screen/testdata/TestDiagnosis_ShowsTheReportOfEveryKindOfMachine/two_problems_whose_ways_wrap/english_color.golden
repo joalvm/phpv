@@ -1,0 +1,40 @@
+  [1;97;48;5;24m PHPV [0m  [1macme/shop-api[0m                                       [90mactive PHP[0m [1m8.5.13[0m
+
+  [90m1[0m [90mProject[0m   [90m2[0m [90mVersions[0m   [90m3[0m [90mExtensions[0m   [90m4[0m [90mSettings[0m   [90m5[0m [1mDiagnosis[0m
+                                                       [36m═══════════[0m
+  [1mTerminal[0m
+  PHP [2;90m...............................................[0m [90manother PHP first[0m [1;91mPROBLEM[0m
+  Composer [2;90m...........................................[0m [90mphpv\bin\composer.exe[0m [1;32mOK[0m
+  Composer launcher [2;90m...................................[0m [90mthe one of this phpv[0m [1;32mOK[0m
+
+  [1mThis machine[0m
+  Visual C++ Redistributable [2;90m.........................................[0m [90m14.50[0m [1;32mOK[0m
+  phpv folder [2;90m....................................[0m [90mno one else can change it[0m [1;32mOK[0m
+
+  [1mphp.ini[0m
+  The one PHP reads [2;90m...................................[0m [90mversions\8.5\php.ini[0m [1;32mOK[0m
+  Hand edits [2;90m..........................................................[0m [90mnone[0m [1;32mOK[0m
+
+  [1mProject[0m
+  Extensions [2;90m.............................[0m [90mredis and xdebug are missing[0m [1;91mPROBLEM[0m
+
+  [36m→[0m Remove the folder of that PHP from the PATH, or uninstall that PHP; the
+    system PATH needs an administrator to change it.
+  [36m→[0m redis and xdebug come from PECL. Put the php_<name>.dll of each in the ext
+    folder of PHP 8.5, and turn them on in the tab Project.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [2;90m─────────────────────────────────────────────────────────────────────────────[0m
+  [1mr[0m [90mcheck again[0m  [1mtab[0m [90mnext[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m

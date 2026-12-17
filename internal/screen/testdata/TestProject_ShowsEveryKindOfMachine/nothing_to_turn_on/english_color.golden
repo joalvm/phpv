@@ -1,0 +1,24 @@
+  [1;97;48;5;24m PHPV [0m  [1macme/tienda-api[0m                                     [90mactive PHP[0m [1m8.5.13[0m
+
+  [90m1[0m [1mProject[0m   [90m2[0m [90mVersions[0m   [90m3[0m [90mExtensions[0m   [90m4[0m [90mSettings[0m   [90m5[0m [90mDiagnosis[0m
+  [36m═════════[0m
+  PHP it asks for [2;90m........................................................[0m [1m^8.3[0m
+  Active PHP [2;90m.....................................................[0m 8.5.13 [1;32mMEETS[0m
+  Extensions it asks for [2;90m......................[0m [1m18[0m, and PHP already includes 10
+
+ [36m┌[0m Project extensions [36m────────────────────────────────────────────────────────┐[0m
+ [36m│[0m     [90mextension[0m     [90masked for by[0m                     [90mglobal[0m   [90mon apply[0m       [36m│[0m
+ [36m│[0m [36m›[0m [32m●[0m [1mfileinfo[0m      [90mleague/flysystem-local, +2[0m       [32mon[0m       [90malready active[0m [36m│[0m
+ [36m│[0m   [32m●[0m gd            [90mphpoffice/phpspreadsheet, +1[0m     [32mon[0m       [90malready active[0m [36m│[0m
+ [36m│[0m   [32m●[0m intl          [90mcomposer.json[0m                    [32mon[0m       [90malready active[0m [36m│[0m
+ [36m│[0m   [32m●[0m mbstring      [90mlaravel/framework, +6[0m            [32mon[0m       [90malready active[0m [36m│[0m
+ [36m│[0m   [32m●[0m openssl       [90mlaravel/framework, +1[0m            [32mon[0m       [90malready active[0m [36m│[0m
+ [36m│[0m   [32m●[0m sodium        [90mlcobucci/jwt[0m                     [32mon[0m       [90malready active[0m [36m│[0m
+ [36m│[0m   [32m●[0m zip           [90mphpoffice/phpspreadsheet[0m         [32mon[0m       [90malready active[0m [36m│[0m
+ [36m│[0m   [33m![0m redis         [90mcomposer.json[0m                    [33mmissing[0m  [33mis in PECL[0m     [36m│[0m
+ [36m└────────────────────────────────────────────────────────────────[0m [90m0 marked[0m [36m──┘[0m
+
+
+
+  [2;90m─────────────────────────────────────────────────────────────────────────────[0m
+  [1mv[0m [90mchange PHP[0m  [1mtab[0m [90mnext[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m

@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api                                       active PHP 8.5.13
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+  ═════════
+  PHP it asks for ........................................................ ^8.6
+  Active PHP ............................................. 8.5.13 DOES NOT MEET
+  Extensions it asks for ........................ 2, and PHP already includes 0
+
+  WARNING  PHP 8.5 is older than the project asks for.
+
+ ┌ Project extensions ────────────────────────────────────────────────────────┐
+ │     extension     asked for by                     global   on apply       │
+ │ › ■ gd            composer.json                    off      turns on       │
+ │   ■ intl          composer.json                    off      turns on       │
+ └──────────────────────────────────────────────────────────────── 2 marked ──┘
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  space mark  enter turn on 2  v change PHP  tab next  ? help  q quit

@@ -29,7 +29,7 @@ func shown(m *model) []string {
 func TestRender_DrawsTheBoxOfPHPAsTerminalMdHasIt(t *testing.T) {
 	t.Parallel()
 
-	m := resized(phpBox(t), choiceOne, 79, 24)
+	m := resized(phpBox(t), choiceOne, 80, 24)
 
 	got := shown(m)
 	want := strings.Split(sample(t, "sample_php.txt"), "\n")
@@ -47,7 +47,7 @@ func TestRender_DrawsTheBoxOfPHPAsTerminalMdHasIt(t *testing.T) {
 func TestRender_DrawsTheBoxOfExtensionsAsTerminalMdHasIt(t *testing.T) {
 	t.Parallel()
 
-	m := resized(extensionsBox(t), choiceSeveral, 79, 24)
+	m := resized(extensionsBox(t), choiceSeveral, 80, 24)
 
 	want := sample(t, "sample_extensions.txt")
 	if diff := cmp.Diff(want, m.render()); diff != "" {
@@ -69,7 +69,7 @@ func TestRender_DrawsBeforeTheTerminalSaysItsSize(t *testing.T) {
 func TestRender_FollowsTheCursorAndTheMarks(t *testing.T) {
 	t.Parallel()
 
-	m := resized(extensionsBox(t), choiceSeveral, 79, 24)
+	m := resized(extensionsBox(t), choiceSeveral, 80, 24)
 	play(m, "space", "down", "down", "down")
 
 	got := shown(m)
@@ -184,7 +184,7 @@ func TestRender_ABoxWithNoTextsAroundItStillDraws(t *testing.T) {
 	opts.Bottom = nil
 	opts.Enter = nil
 
-	got := shown(resized(opts, choiceOne, 79, 24))
+	got := shown(resized(opts, choiceOne, 80, 24))
 
 	wantBottom := " └" + strings.Repeat("─", 76) + "┘"
 	if got[5] != wantBottom {
@@ -200,9 +200,9 @@ func TestRender_TheLineBelowTheBoxIsTheDetailOfTheRowOfTheCursor(t *testing.T) {
 	t.Parallel()
 
 	opts := extensionsBox(t)
-	opts.Rows[1].Detail = "intl: asked for by composer.json"
+	opts.Rows[1].Detail = func(int) string { return "intl: asked for by composer.json" }
 
-	m := resized(opts, choiceSeveral, 79, 24)
+	m := resized(opts, choiceSeveral, 80, 24)
 
 	tests := []struct {
 		keys []string
@@ -230,7 +230,7 @@ func TestRender_AnUnmarkedRowShowsItsOwnLastCell(t *testing.T) {
 	opts.Rows[0].Unmarked = console.Cell{Text: "stays as it is"}
 	opts.Rows[2].Unmarked = console.Cell{Text: "never shown: a row that is there is not free"}
 
-	m := resized(opts, choiceSeveral, 79, 24)
+	m := resized(opts, choiceSeveral, 80, 24)
 	marked := shown(m)
 
 	tests := []struct {
@@ -264,16 +264,16 @@ func TestRender_AnUnmarkedRowShowsItsOwnLastCell(t *testing.T) {
 func TestRender_CutsTheDetailToTheWidthAndWrapsTheKeys(t *testing.T) {
 	t.Parallel()
 
-	got := shown(resized(extensionsBox(t), choiceSeveral, 40, 24))
+	got := shown(resized(extensionsBox(t), choiceSeveral, 41, 24))
 
 	wantDetail := "  gd: asked for by phpoffice/phpspreads…"
 	if got[7] != wantDetail {
-		t.Errorf("the detail line in 40 columns is %q, want %q", got[7], wantDetail)
+		t.Errorf("the detail line in a terminal of 41 columns is %q, want %q", got[7], wantDetail)
 	}
 
 	wantKeys := []string{"  ↑↓ move  space mark  a all", "  enter turn on 2  v change PHP", "  esc leave"}
 	if diff := cmp.Diff(wantKeys, got[9:]); diff != "" {
-		t.Errorf("the lines of the keys in 40 columns (-want +got):\n%s", diff)
+		t.Errorf("the lines of the keys in a terminal of 41 columns (-want +got):\n%s", diff)
 	}
 }
 
@@ -284,16 +284,16 @@ func TestRender_CutsTheQuestionAndTheBottomTextToTheWidth(t *testing.T) {
 	opts.Question = "Which PHP do you use in this project, the one that every terminal gets?"
 	opts.Bottom = func(State) string { return "4 versions meet ^8.3 and nothing else on this earth" }
 
-	got := shown(resized(opts, choiceOne, 40, 24))
+	got := shown(resized(opts, choiceOne, 41, 24))
 
 	wantTop := " ┌ Which PHP do you use in this proj… ─┐"
 	if got[0] != wantTop {
-		t.Errorf("the top line in 40 columns is %q, want %q", got[0], wantTop)
+		t.Errorf("the top line in a terminal of 41 columns is %q, want %q", got[0], wantTop)
 	}
 
 	wantBottom := " └─ 4 versions meet ^8.3 and nothin… ──┘"
 	if got[5] != wantBottom {
-		t.Errorf("the bottom line in 40 columns is %q, want %q", got[5], wantBottom)
+		t.Errorf("the bottom line in a terminal of 41 columns is %q, want %q", got[5], wantBottom)
 	}
 }
 
@@ -314,13 +314,13 @@ func TestRender_TheFrameStaysWholeInAnyWidth(t *testing.T) {
 	}
 
 	for name, build := range boxes {
-		for width := 1; width <= 120; width++ {
+		for width := 1; width <= 200; width++ {
 			opts, choose := build(t)
 			opts.Rows[0].Cells[0].Text = "ñandú, ñandú, ñandú, ñandú, ñandú, ñandú, ñandú"
 
-			// A box is 79 columns wide, or the width of the terminal down
-			// to 12 columns.
-			assertWholeFrame(t, fmt.Sprintf("%s in %d columns", name, width), shown(resized(opts, choose, width, 24)), min(max(width, 12), 79))
+			// A box leaves the last column of the terminal free, down to 12
+			// columns.
+			assertWholeFrame(t, fmt.Sprintf("%s in %d columns", name, width), shown(resized(opts, choose, width, 24)), max(width-1, 12))
 		}
 	}
 }
@@ -366,7 +366,7 @@ func TestRender_CellsWithLettersOfTheLanguageAndEllipsis(t *testing.T) {
 		Translator: words(t, i18n.English),
 	}
 
-	got := shown(resized(opts, choiceOne, 20, 24))
+	got := shown(resized(opts, choiceOne, 21, 24))
 
 	want := []string{
 		" ┌ Q ──────────────┐",
@@ -378,7 +378,7 @@ func TestRender_CellsWithLettersOfTheLanguageAndEllipsis(t *testing.T) {
 	}
 
 	if diff := cmp.Diff(want, got[:6]); diff != "" {
-		t.Errorf("cells that are cut in 20 columns (-want +got):\n%s", diff)
+		t.Errorf("cells that are cut in a terminal of 21 columns (-want +got):\n%s", diff)
 	}
 }
 
@@ -393,15 +393,15 @@ func TestRender_RowsAndHeaderWithDifferentNumbersOfCellsShareTheColumns(t *testi
 		Translator: words(t, i18n.English),
 	}
 
-	got := shown(resized(opts, choiceOne, 40, 24))
+	got := shown(resized(opts, choiceOne, 32, 24))
 
 	want := []string{
-		" ┌ Q ──────────────────────────────────┐",
-		" │     one  two  three                 │",
-		" │ › ○ a                               │",
-		" │   ○ b    c    d      extra          │",
-		" │   ○                                 │",
-		" └─────────────────────────────────────┘",
+		" ┌ Q ─────────────────────────┐",
+		" │     one  two  three        │",
+		" │ › ○ a                      │",
+		" │   ○ b    c    d      extra │",
+		" │   ○                        │",
+		" └────────────────────────────┘",
 	}
 
 	if diff := cmp.Diff(want, got[:6]); diff != "" {
@@ -416,7 +416,7 @@ func TestRender_TheCursorIsAlwaysOnARowInSight(t *testing.T) {
 	opts.Rows = manyRows(30)
 	opts.Start = 0
 
-	m := resized(opts, choiceOne, 79, 24)
+	m := resized(opts, choiceOne, 80, 24)
 	play(m, repeat("down", 15)...)
 
 	rows := 0
@@ -447,7 +447,7 @@ func TestRender_TheBoxLeavesALineOfTheTerminalAboveIt(t *testing.T) {
 	opts.Rows = manyRows(30)
 
 	for height := 8; height <= 24; height++ {
-		got := len(shown(resized(opts, choiceSeveral, 79, height)))
+		got := len(shown(resized(opts, choiceSeveral, 80, height)))
 
 		want := min(height-1, 5+1+12)
 

@@ -79,3 +79,40 @@ func TestLeader_AStateThatIsNoneAddsNoWord(t *testing.T) {
 		t.Errorf("Leader() with no state = %q, want it to end in its dots", got)
 	}
 }
+
+func TestState_PaintWrapsTheWordInItsTone(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		state State
+		word  string
+		want  string
+	}{
+		{"good_is_bold", Active(), "ACTIVA", "\x1b[1;32mACTIVA\x1b[0m"},
+		{"accent_is_not_bold", Installed(), "instalada", "\x1b[36minstalada\x1b[0m"},
+		{"no_word_has_no_color", Active(), "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tt.state.Paint(tt.word); got != tt.want {
+				t.Errorf("Paint(%q) = %q, want %q", tt.word, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestState_KeyNamesTheWordInTheTranslationFiles(t *testing.T) {
+	t.Parallel()
+
+	if got, want := UpToDate().Key(), "console.state_up_to_date"; got != want {
+		t.Errorf("UpToDate().Key() = %q, want %q", got, want)
+	}
+
+	if got := (State{}).Key(); got != "" {
+		t.Errorf("the zero State has the key %q, want none", got)
+	}
+}

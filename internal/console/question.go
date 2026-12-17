@@ -18,7 +18,8 @@ const prompt = "›"
 // the arrow below it on stderr, and reads one line from stdin: Enter, or a yes
 // word of the language in any case, answers yes, and a no word answers no. Any
 // other text prints the line of the arrow again and reads another. The end of
-// the input answers no. Its error is a write or a read that failed.
+// the input answers no. Its error is a write or a read that failed. With an
+// Asker in the options, it prints and reads nothing: the Asker answers.
 func (c *Console) Ask(key string, args ...any) (bool, error) {
 	if c.opts.Yes {
 		return true, nil
@@ -28,11 +29,15 @@ func (c *Console) Ask(key string, args ...any) (bool, error) {
 		return false, nil
 	}
 
+	if c.opts.Asker != nil {
+		return c.opts.Asker(Text{Key: key, Args: args})
+	}
+
 	// Whatever follows the question starts after an empty line, on either
 	// stream: the user has read the question in between.
 	defer func() { c.stdout.last, c.stderr.last = blockNone, blockNone }()
 
-	if err := c.write("\n" + c.question(key, args)); err != nil {
+	if err := c.openBelow(c.question(key, args)); err != nil {
 		return false, fmt.Errorf("ask %q: %w", key, err)
 	}
 
@@ -84,11 +89,11 @@ func (c *Console) write(text string) error {
 // Interactive reports whether a question reaches the user: the run has no
 // --yes, which answers every question without asking, and no --json, and
 // stdin and stderr are terminals, since a question whose text goes to a file
-// is one that no one sees. A command whose answer only the user can give,
-// like "I saved the file", checks it before it goes on, since Ask answers
-// without asking when it is false.
+// is one that no one sees, unless an Asker answers it. A command whose answer
+// only the user can give, like "I saved the file", checks it before it goes
+// on, since Ask answers without asking when it is false.
 func (c *Console) Interactive() bool {
-	return !c.opts.Yes && !c.opts.JSON && c.opts.StdinIsTerminal && c.opts.StderrIsTerminal
+	return !c.opts.Yes && !c.opts.JSON && (c.opts.Asker != nil || c.opts.StdinIsTerminal && c.opts.StderrIsTerminal)
 }
 
 // Yes reports whether the run has --yes, which answers every question with

@@ -108,6 +108,23 @@ func newStore() store {
 	return store{files: map[string][]byte{}, failures: map[string]Failure{}, asked: map[string]int{}}
 }
 
+// closeWith closes server, which serves s, when the test ends, and lets go of
+// the bodies. Package testing keeps each test that ended, and what its cleanup
+// holds, until the last one of the package ends: the zips of all would add up to
+// gigabytes.
+func (s *store) closeWith(tb testing.TB, server *httptest.Server) {
+	tb.Helper()
+
+	tb.Cleanup(func() {
+		server.Close()
+
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		s.files = nil
+	})
+}
+
 // Asked returns how many requests path got, found or not. path is as for
 // Fail.
 func (s *store) Asked(path string) int {
@@ -158,7 +175,7 @@ func NewServer(tb testing.TB, builds ...Build) *Server {
 
 		s.serve(w, r, path)
 	}))
-	tb.Cleanup(server.Close)
+	s.closeWith(tb, server)
 
 	s.URL = server.URL + basePath
 
@@ -315,7 +332,7 @@ func zipOf(tb testing.TB, build Build) []byte {
 	archive := zip.NewWriter(&data)
 
 	for _, name := range slices.Sorted(maps.Keys(build.Files)) {
-		file, err := archive.Create(name)
+		file, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: methodOf(build.Files[name])})
 		if err != nil {
 			tb.Fatalf("add %s to the zip of %s: %v", name, build.File(), err)
 		}
@@ -330,6 +347,20 @@ func zipOf(tb testing.TB, build Build) []byte {
 	}
 
 	return data.Bytes()
+}
+
+// methodOf returns how the zip holds data: deflated, as the real ones hold every
+// file, or as it is when data is a whole program, like the fake PHP. Each test
+// that installs makes its zip, and deflating a program again and again was most
+// of what the tests of a package did.
+func methodOf(data []byte) uint16 {
+	const program = 1 << 20
+
+	if len(data) >= program {
+		return zip.Store
+	}
+
+	return zip.Deflate
 }
 
 func sumOf(data []byte) string {
@@ -426,7 +457,7 @@ func NewMirror(tb testing.TB, builds ...Build) *Mirror {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		m.serve(w, r, strings.TrimPrefix(r.URL.Path, "/"))
 	}))
-	tb.Cleanup(server.Close)
+	m.closeWith(tb, server)
 
 	m.PerMinorURL = server.URL + "/per-minor/"
 	m.FlatURL = server.URL + "/flat/"

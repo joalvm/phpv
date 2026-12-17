@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api         active PHP 8.5.13
+
+  1   2   3 Extensions   4   5
+          ════════════
+    extension       all   8.4        8.5
+  › curl            on    ·          ·
+    fileinfo        on    ·          ·
+    gd              on    off        ·
+    intl            on    ·          ·
+    mbstring        on    ·          ·
+    pdo_mysql       ·     ·          ·
+    pdo_pgsql       ·     missing    ·
+    soap            ·     ·          on
+    xdebug          ·     missing    on
+    zip             on    ·          ·
+
+ ┌ curl ────────────────────────────────────────┐
+ │ laravel/framework and more ask for it.       │
+ └──────────────────────────────────────────────┘
+
+
+  ───────────────────────────────────────────────
+  space change  ctrl+s save  / search  tab next
+  ? help  q quit

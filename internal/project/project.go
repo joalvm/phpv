@@ -68,6 +68,9 @@ type Report struct {
 	// version is the version that the request named, whose layer a sync of
 	// the project writes, or empty for the global one.
 	version string
+	// placed is the order of the names in the table, when it is not the one of
+	// its states: see Placed.
+	placed []string
 }
 
 // SyncRequest returns the sync that turns on the extensions of r that are
@@ -85,6 +88,18 @@ func (r Report) SyncRequest(unmarked []string) phpini.SyncRequest {
 	}
 
 	return request
+}
+
+// NeedsAnotherPHP reports whether the PHP that the report compares the project
+// with does not meet it, or there is none: the user has to choose another.
+func (r Report) NeedsAnotherPHP() bool {
+	return r.PHP.Minor == "" || r.PHP.refused()
+}
+
+// Pending returns how many extensions the project asks for that no layer turns
+// on yet, and that the build has a DLL for: what Enter turns on.
+func (r Report) Pending() int {
+	return len(pendingNames(r.Extensions))
 }
 
 // Inspect reads the project in req.Dir and compares it with the PHP that

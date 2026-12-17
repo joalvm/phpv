@@ -55,6 +55,7 @@ The change is done when every screen of what you touched is equal to the output,
 ## Who draws
 
 - **`internal/console` draws what a command prints.** A command says what each line is, and `console` decides columns, dots, tones and streams. When it lacks something that a screen or the spec has, add it there, with its golden file, for every command.
+- **Everything follows the terminal.** No line, column or box has a width of its own: `console.LineWidth` says how many columns a line fills, asked again at each block and at each resize, and "The width" of the spec says who takes the room that is left. The 79 columns of a drawing are those of a terminal of 80, not a limit.
 - **The boxes and the full screen** are drawn by the packages that the skill `go-architecture` names, with the same tones, symbols and states. A key does the same thing in all of them, as "A box" and "The full screen" of the spec say.
 - **The document of `--json` is an API,** apart from the look: a change of the look leaves it byte by byte as it was, and a new datum is a new field.
 
@@ -70,7 +71,7 @@ What the owner approves enters `docs/specs/screens` and the spec first, and then
 
 - **Equal to the approved screen,** text and tones, with a test for each one that you print. Only the numbers and the times of a run may differ.
 - **Golden files** of the output, as the skill `go-testing` shares them out: when it goes well, when a part fails, and when there is nothing to do, in English and without color; and the fullest scene of the command in Spanish, and with color. Read each golden beside the closest screen, column by column.
-- **Seen in a terminal.** Build phpv and run the command with `PHPV_HOME` in a throwaway folder, in a window of 80 columns. Tests do not see an ugly screen: you do.
+- **Seen in a terminal.** Build phpv and run the command with `PHPV_HOME` in a throwaway folder, in windows of 80, 50 and 160 columns, and change the size while a box or the full screen is open. Tests do not see an ugly screen: you do.
 - **Read without color,** with `NO_COLOR=1`: every line still says everything, because a word goes with each tone.
 - **Read by a program.** With stdout in a file or a pipe, it has whole lines, no escape sequence, and no question that waits. With `--json`, only the document.
 - **Shown in the pull request:** the output before and after, in a text block.

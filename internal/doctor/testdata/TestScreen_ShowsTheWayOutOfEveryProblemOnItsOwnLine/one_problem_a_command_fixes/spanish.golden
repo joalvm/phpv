@@ -1,0 +1,18 @@
+
+  Terminal
+  PHP ............................................ otro PHP va primero PROBLEMA
+  Composer ......................................... phpv\bin\composer.exe BIEN
+  Lanzador de Composer ................................... el de este phpv BIEN
+
+  Esta máquina
+  Visual C++ Redistributable ....................................... 14.50 BIEN
+  Carpeta de phpv .............................. nadie más puede cambiarla BIEN
+
+  php.ini
+  El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Cambios a mano ................................................. ninguno BIEN
+
+  Proyecto
+  Extensiones ............................... aquí no hay composer.json OMITIDO
+
+  → Quita C:\xampp\php del PATH del sistema, o desinstala XAMPP.

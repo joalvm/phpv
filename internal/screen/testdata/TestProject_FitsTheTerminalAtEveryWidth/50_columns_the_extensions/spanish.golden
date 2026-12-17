@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api         PHP activo 8.5.13
+
+  1 Proyecto   2   3   4   5
+  ══════════
+  PHP que pide ............................. ^8.3
+  PHP activo ...................... 8.5.13 CUMPLE
+  Extensiones que pide .. 18, y PHP ya integra 10
+
+ ┌ Extensiones del proyecto ────────────────────┐
+ │     extensión  la pide     global  al aplic… │
+ │ › ■ gd         phpoffice…  off     se activa │
+ │   ■ intl       composer.…  off     se activa │
+ │   ● fileinfo   league/fl…  on      ya activa │
+ │   ● mbstring   laravel/f…  on      ya activa │
+ │   ● openssl    laravel/f…  on      ya activa │
+ │   ● sodium     lcobucci/…  on      ya activa │
+ │   ● zip        phpoffice…  on      ya activa │
+ │   ! redis      composer.…  falta   está en … │
+ └──────────────────────────────── 2 marcadas ──┘
+
+
+  ───────────────────────────────────────────────
+  espacio marca  enter activa 2  v cambia PHP
+  tab siguiente  ? ayuda  q salir

@@ -1,0 +1,30 @@
+  PHPV  acme/tienda-api                                       PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+               ═══════════
+  Teclas
+
+  ↑ ↓             moverse entre filas
+  pgup pgdown     subir o bajar una página
+  home end        ir a la primera o a la última fila
+  enter           activar una versión, o instalarla si falta, o instalar o
+                  actualizar Composer
+  u               actualizar todas las versiones y Composer
+  x               eliminar una versión, después de preguntar
+  o               mostrar u ocultar las versiones que PHP ya no soporta
+  tab shift+tab   ir a la pestaña siguiente, o volver a la anterior
+  1-5             ir a una pestaña por su número
+  ?               mostrar u ocultar esta lista
+  q               salir; con cambios pendientes, pregunta primero
+  ctrl+c          salir ya y descartar los cambios pendientes
+
+
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  ? cierra  q salir

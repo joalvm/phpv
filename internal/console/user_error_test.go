@@ -131,3 +131,39 @@ func TestNotedError_ReportsItsNoteAfterTheHintOfTheErrorItIsAbout(t *testing.T) 
 		})
 	}
 }
+
+func TestHintedError_ReportsItsHintInPlaceOfTheOneOfTheError(t *testing.T) {
+	t.Parallel()
+
+	texts := english()
+	texts["fake.press"] = "Press %s again"
+
+	hint := Text{Key: "fake.press", Args: []any{"ctrl+s"}}
+
+	tests := []struct {
+		name string
+		err  error
+		want reportRun
+	}{
+		{
+			name: "an_error_of_the_table_through_wrapping",
+			err:  fmt.Errorf("apply: %w", &HintedError{Err: errNotInstalled, Hint: hint}),
+			want: reportRun{stderr: errorBlock("PHP 8.4 is not installed", "Press ctrl+s again"), code: ExitError},
+		},
+		{
+			name: "an_unexpected_error",
+			err:  &HintedError{Err: errors.New("disk on fire"), Hint: hint},
+			want: reportRun{stderr: errorBlock("something unexpected happened", "Press ctrl+s again"), code: ExitError},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := runReport(t, Options{Translator: texts}, tc.err); got != tc.want {
+				t.Errorf("Report(%v) = %+v, want %+v", tc.err, got, tc.want)
+			}
+		})
+	}
+}

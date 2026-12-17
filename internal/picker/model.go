@@ -2,6 +2,8 @@ package picker
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/joalvm/phpv/internal/console"
 )
 
 // choice is what the user does in a box: take one row, or mark several.
@@ -48,13 +50,24 @@ type model struct {
 	width  int
 	height int
 
+	// limit is how many rows a screen gave the box, which then shows as many
+	// as that and no more, or 0 when the box sizes itself by the terminal.
+	limit int
+
+	// standing is the cell that shows in the last place of a row in place of
+	// the ones that the row has, for a row that a screen is working on.
+	standing map[int]console.Cell
+
 	outcome outcome
+
+	// trail is what the box is drawn on.
+	trail *trail
 }
 
 // newModel returns the model of a box that opens with the cursor on the row
 // that opts names, and with the rows marked that opts says.
 func newModel(opts Options, kind choice) *model {
-	m := &model{opts: opts, choice: kind, marked: make([]bool, len(opts.Rows))}
+	m := &model{opts: opts, choice: kind, marked: make([]bool, len(opts.Rows)), trail: &trail{out: opts.Stdout}}
 
 	for i, row := range opts.Rows {
 		m.marked[i] = kind == choiceSeveral && row.Mark == MarkFree && row.Marked
@@ -198,11 +211,16 @@ func (m *model) state() State {
 
 // visible returns how many rows the box shows: all it has, up to 12, and
 // fewer when the terminal is too short for them, the lines around them and
-// one line of what is above the box, which never takes the whole terminal. It
+// one line of what is above the box, which never takes the whole terminal. A
+// screen that gave the box its rows decides instead, with no limit of 12. It
 // shows one row at least.
 func (m *model) visible() int {
 	fits := maxRows
-	if m.height > 0 {
+
+	switch {
+	case m.limit > 0:
+		fits = m.limit
+	case m.height > 0:
 		fits = min(maxRows, m.height-m.around()-1)
 	}
 

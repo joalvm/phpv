@@ -1,0 +1,53 @@
+> phpv   (5)
+
+   PHPV   acme/tienda-api                                     PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+                                                         ═════════════
+  Terminal
+  PHP ............................................... phpv\current\php.exe BIEN
+  Composer ......................................... phpv\bin\composer.exe BIEN
+  Lanzador de Composer ................................... el de este phpv BIEN
+
+  Esta máquina
+  Visual C++ Redistributable ....................................... 14.50 BIEN
+  Carpeta de phpv .............................. nadie más puede cambiarla BIEN
+
+  php.ini
+  El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Cambios a mano ................................................. ninguno BIEN
+
+  Proyecto
+  Extensiones ................................ faltan gd, intl y redis PROBLEMA
+
+  → Actívalas en la pestaña Proyecto. redis viene de PECL.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  r revisa otra vez  tab siguiente  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS                                     fff ffffff SSSSSS
+
+  f ffffffff   f fffffffff   f fffffffffff   f fffffff   f SSSSSSSSSSS
+                                                         ccccccccccccc
+  SSSSSSSS
+      ............................................... ffffffffffffffffffff GGGG
+           ......................................... fffffffffffffffffffff GGGG
+                       ................................... ff ff ffff ffff GGGG
+
+  SSSS SSSSSSS
+                             ....................................... fffff GGGG
+                  .............................. fffff fff fffff fffffffff GGGG
+
+  SSSSSSS
+                 .................................... ffffffffffffffffffff GGGG
+                 ................................................. fffffff GGGG
+
+  SSSSSSSS
+              ................................ ffffff fff ffff f fffff RRRRRRRR
+
+  c
+
+  .............................................................................
+  S ffffff ffff fff  SSS fffffffff  S fffff  S fffff

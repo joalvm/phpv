@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api         active PHP 8.5.13
+
+  1 Project   2   3   4   5
+  ═════════
+  PHP it asks for .......................... ^8.3
+  Active PHP ....................... 8.5.13 MEETS
+  Extensions it asks for .. 18, and PHP already
+  includes 10
+
+ ┌ Project extensions ──────────────────────────┐
+ │     extension  asked fo…  global   on apply  │
+ │ › ■ gd         phpoffic…  off      turns on  │
+ │   ■ intl       composer…  off      turns on  │
+ │   ● fileinfo   league/f…  on       already … │
+ │   ● mbstring   laravel/…  on       already … │
+ │   ● openssl    laravel/…  on       already … │
+ │   ● sodium     lcobucci…  on       already … │
+ │   ● zip        phpoffic…  on       already … │
+ │   ! redis      composer…  missing  is in PE… │
+ └────────────────────────────────── 2 marked ──┘
+
+  ───────────────────────────────────────────────
+  space mark  enter turn on 2  v change PHP
+  tab next  ? help  q quit

@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"slices"
@@ -10,7 +11,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/console/consoletest"
+	"github.com/joalvm/phpv/internal/i18n"
 )
 
 // folderOf returns the phpv folder of the machine that the reports of these
@@ -50,9 +53,18 @@ func brokenReport() Report {
 		withDatum(say("vc_runtime_old_datum", "14.38"))
 	report.Checks[4] = failed("php_ini_read", errors.New("the registry is unreadable"))
 	report.Checks[5] = problem("php_ini_edited", say("php_ini_edited", "8.4, 8.5"), say("php_ini_edited_hint"), nil).withDatum(value("8.4, 8.5"))
-	report.Checks[6] = problem("project_extensions", say("project_extensions_both", "8.5", "gd, intl", "redis"), say("project_extensions_both_hint"), nil)
+	report.Checks[6] = judgeExtensions("project_extensions", "8.5", []string{"gd", "intl"}, []string{"redis"})
 	report.Checks[7] = problem("home_access", say("home_access_open", folderOf, "Everyone (S-1-1-0)"), say("home_access_open_hint", folderOf, folderOf, "S-1-5-21-1"), nil).
 		withSteps(say("home_access_open_reset", folderOf), say("home_access_open_inherit", folderOf, "S-1-5-21-1"))
+
+	return report
+}
+
+// peclReport is soundReport with a project that asks for two extensions that
+// have no DLL.
+func peclReport() Report {
+	report := soundReport()
+	report.Checks[6] = judgeExtensions("project_extensions", "8.5", nil, []string{"redis", "xdebug"})
 
 	return report
 }
@@ -194,4 +206,132 @@ func everyLineOfFixedTexts() []Result {
 	}
 
 	return results
+}
+
+// shownOnScreen returns what the tab of diagnosis shows of report in look l.
+func shownOnScreen(t *testing.T, l consoletest.Look, report Report) string {
+	t.Helper()
+
+	c, stdout, _ := commandsIn(t, l)
+	if err := Screen(c.out, c.texts, c.errors, report); err != nil {
+		t.Fatalf("Screen(%+v) error = %v", report, err)
+	}
+
+	return stdout.String()
+}
+
+// blocksOf returns the blocks that out prints, which an empty line separates.
+func blocksOf(out string) []string {
+	return strings.Split(strings.Trim(out, "\n"), "\n\n")
+}
+
+func TestScreen_ShowsTheWayOutOfEveryProblemOnItsOwnLine(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]Report{
+		"every_problem":                  brokenReport(),
+		"extensions_that_have_no_dll":    peclReport(),
+		"one_problem_a_command_fixes":    otherPHPReport(),
+		"no_problem_and_a_skipped_check": skippedReport(),
+	}
+
+	for name, report := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			consoletest.EachLook(t, consoletest.Looks(), func(t *testing.T, l consoletest.Look) string {
+				t.Helper()
+
+				return shownOnScreen(t, l, report)
+			})
+		})
+	}
+}
+
+func TestScreen_PrintsTheSectionsAndTheLastBlockOfPhpvDoctorLineForLine(t *testing.T) {
+	t.Parallel()
+
+	reports := map[string]Report{"every_problem": brokenReport(), "one_problem": otherPHPReport(), "no_problem": soundReport(), "skipped": skippedReport()}
+
+	for name, report := range reports {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, l := range consoletest.Looks() {
+				assertSameBlocks(t, l, report)
+			}
+		})
+	}
+}
+
+// assertSameBlocks fails when phpv doctor and the screen do not print the
+// same sections of report in look l, and, for a report with no problem, the
+// same last block.
+func assertSameBlocks(t *testing.T, l consoletest.Look, report Report) {
+	t.Helper()
+
+	c, stdout, _ := commandsIn(t, l)
+	if err := c.screen(report); err != nil {
+		t.Fatalf("screen() error = %v", err)
+	}
+
+	command, onScreen := blocksOf(stdout.String()), blocksOf(shownOnScreen(t, l, report))
+	count := len(sections())
+
+	// The command opens with its topic, which the screen leaves out.
+	if diff := cmp.Diff(command[1:1+count], onScreen[:count]); diff != "" {
+		t.Errorf("the sections of the screen and of phpv doctor in %s (-command +screen):\n%s", l.Name, diff)
+	}
+
+	if report.Problems() == 0 && command[len(command)-1] != onScreen[len(onScreen)-1] {
+		t.Errorf("the last block with no problem in %s: the screen has %q, phpv doctor %q", l.Name, onScreen[len(onScreen)-1], command[len(command)-1])
+	}
+}
+
+func TestLeader_NamesTheExtensionsThatPHPDoesNotLoadOrCountsThemWhenTheLineHasNoRoom(t *testing.T) {
+	t.Parallel()
+
+	names := []string{"redis", "gd", "intl"}
+
+	tests := []struct {
+		name    string
+		names   []string
+		columns int
+		en      string
+		es      string
+	}{
+		{name: "one", names: names[:1], columns: 80, en: "redis is missing PROBLEM", es: "falta redis PROBLEMA"},
+		{name: "in_the_order_of_their_names", names: names, columns: 80, en: "gd, intl and redis are missing PROBLEM", es: "faltan gd, intl y redis PROBLEMA"},
+		{name: "in_a_narrow_terminal", names: names, columns: 44, en: "3 missing PROBLEM", es: "faltan 3 PROBLEMA"},
+		{name: "too_many_for_80_columns", names: slices.Repeat(names, 4), columns: 80, en: "12 missing PROBLEM", es: "faltan 12 PROBLEMA"},
+		{
+			name: "that_a_wide_terminal_holds", names: slices.Repeat(names, 4), columns: 120,
+			en: "gd, gd, gd, gd, intl, intl, intl, intl, redis, redis, redis and redis are missing PROBLEM",
+			es: "faltan gd, gd, gd, gd, intl, intl, intl, intl, redis, redis, redis y redis PROBLEMA",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for lang, want := range map[i18n.Lang]string{i18n.English: tc.en, "es": tc.es} {
+				c, _, _ := commandsIn(t, consoletest.Look{Lang: lang})
+
+				var stdout bytes.Buffer
+
+				c.out = console.New(console.Options{Stdout: &stdout, Translator: c.texts, Width: func() int { return tc.columns }})
+
+				result := Result{ID: "project_extensions", Status: StatusProblem}.naming(tc.names)
+				if err := c.out.Leader(c.leader(result)); err != nil {
+					t.Fatal(err)
+				}
+
+				line := strings.Trim(stdout.String(), "\n")
+				if !strings.HasSuffix(line, ". "+want) || console.Width(line) != tc.columns-1 {
+					t.Errorf("the line in a terminal of %d columns in %s = %q, want %d columns that end in %q", tc.columns, lang, line, tc.columns-1, want)
+				}
+			}
+		})
+	}
 }

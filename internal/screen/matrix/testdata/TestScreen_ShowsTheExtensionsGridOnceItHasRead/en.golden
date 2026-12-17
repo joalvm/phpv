@@ -1,0 +1,4 @@
+    extension           all         8.4         8.5
+  › gd                  ·           ·           ·
+    opcache             ·           ·           missing
+    xdebug              ·           ·           ·

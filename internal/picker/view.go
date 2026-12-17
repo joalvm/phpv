@@ -11,9 +11,6 @@ import (
 )
 
 const (
-	// maxWidth is how wide a box is, and the width of the lines of a block.
-	maxWidth = 79
-
 	// minWidth is the width below which a box does not get narrower: it
 	// keeps room for one character of a cell.
 	minWidth = 12
@@ -33,7 +30,10 @@ const (
 
 // View implements tea.Model.
 func (m *model) View() tea.View {
-	return tea.NewView(m.render())
+	shown := m.render()
+	m.trail.draws(strings.Split(shown, "\n"))
+
+	return tea.NewView(shown)
 }
 
 // render returns what the box shows: the frame and the lines below it while
@@ -54,8 +54,20 @@ func (m *model) render() string {
 // running returns the lines of a box that waits for a key.
 func (m *model) running() []string {
 	ink := painter{color: m.opts.Color, lines: console.ToneAccent}
+	lines := append(m.frameLines(ink), ink.faint(m.detailLine()), "")
+
+	for _, hints := range m.keysLines() {
+		lines = append(lines, m.keysLine(ink, hints))
+	}
+
+	return lines
+}
+
+// frameLines returns the frame of the box: its top, the titles of the columns,
+// the rows in sight and its bottom.
+func (m *model) frameLines(ink painter) []string {
 	grid := m.layout()
-	lines := []string{m.topLine(ink)}
+	lines := []string{topLine(ink, m.frameWidth(), m.opts.Question)}
 
 	if len(m.opts.Header) > 0 {
 		lines = append(lines, m.headerLine(ink, grid))
@@ -65,28 +77,22 @@ func (m *model) running() []string {
 		lines = append(lines, m.rowLine(ink, grid, i))
 	}
 
-	lines = append(lines, m.bottomLine(ink), ink.faint(m.indented(m.opts.Rows[m.cursor].Detail)), "")
-
-	for _, hints := range m.keysLines() {
-		lines = append(lines, m.keysLine(ink, hints))
-	}
-
-	return lines
+	return append(lines, bottomLine(ink, m.frameWidth(), m.bottomText()))
 }
 
 // answered returns the lines of a box that ended with a choice: the question
 // and the first cell of each chosen row, between lines as dim as a rule.
 func (m *model) answered() []string {
 	ink := painter{color: m.opts.Color, lines: console.ToneRule}
-	grid := layout{widths: []int{m.frameWidth() - edges}}
-	lines := []string{m.topLine(ink)}
+	grid := Layout{widths: []int{m.frameWidth() - edges}}
+	lines := []string{topLine(ink, m.frameWidth(), m.opts.Question)}
 
 	for _, i := range m.chosen() {
 		first := console.Cell{Text: m.opts.Rows[i].Cells[0].Text}
-		lines = append(lines, frame(ink, "", grid.line([]console.Cell{first}, ink.cell)))
+		lines = append(lines, frame(ink, "", grid.Line([]console.Cell{first}, ink.cell)))
 	}
 
-	return append(lines, " "+ink.line("└"+strings.Repeat("─", m.frameWidth()-3)+"┘"))
+	return append(lines, bottomLine(ink, m.frameWidth(), ""))
 }
 
 // around returns how many lines the box takes besides its rows.
@@ -99,65 +105,30 @@ func (m *model) around() int {
 	return lines
 }
 
-// frameWidth returns how wide the lines of the box are: 79 columns, or the
-// width of the terminal when that is narrower.
+// frameWidth returns how wide the lines of the box are, which are those of a
+// line that a command prints in the terminal as it is now.
 func (m *model) frameWidth() int {
-	if m.width <= 0 {
-		return maxWidth
-	}
-
-	return min(max(m.width, minWidth), maxWidth)
+	return max(console.LineWidth(m.width), minWidth)
 }
 
 // layout returns where the columns of the box go.
-func (m *model) layout() layout {
-	return newLayout(m.opts.Header, m.opts.Rows, m.opts.Widths, m.frameWidth()-beside)
-}
-
-// topLine returns the line that holds the question.
-func (m *model) topLine(ink painter) string {
-	width := m.frameWidth()
-	if m.opts.Question == "" {
-		return " " + ink.line("┌"+strings.Repeat("─", width-3)+"┐")
-	}
-
-	question := fit(m.opts.Question, width-6)
-	dashes := strings.Repeat("─", width-5-console.Width(question))
-
-	return " " + ink.line("┌") + " " + question + " " + ink.line(dashes+"┐")
-}
-
-// bottomLine returns the line that holds the text of the state.
-func (m *model) bottomLine(ink painter) string {
-	width := m.frameWidth()
-
-	var text string
-	if m.opts.Bottom != nil {
-		text = fit(m.opts.Bottom(m.state()), width-8)
-	}
-
-	if text == "" {
-		return " " + ink.line("└"+strings.Repeat("─", width-3)+"┘")
-	}
-
-	dashes := strings.Repeat("─", width-7-console.Width(text))
-
-	return " " + ink.line("└"+dashes) + " " + ink.faint(text) + " " + ink.line("──┘")
+func (m *model) layout() Layout {
+	return NewLayout(m.opts.Header, m.opts.Rows, m.opts.Widths, m.frameWidth()-beside)
 }
 
 // headerLine returns the row of titles.
-func (m *model) headerLine(ink painter, grid layout) string {
-	return frame(ink, "    ", grid.line(m.opts.Header, ink.cell))
+func (m *model) headerLine(ink painter, grid Layout) string {
+	return frame(ink, "    ", grid.Line(m.opts.Header, ink.cell))
 }
 
 // rowLine returns row i, with the cursor and the mark in front of its cells.
-func (m *model) rowLine(ink painter, grid layout, i int) string {
+func (m *model) rowLine(ink painter, grid Layout, i int) string {
 	cursor, cells := " ", m.cells(i)
 	if i == m.cursor {
 		cursor, cells = ink.accent("›"), strongFirst(cells)
 	}
 
-	return frame(ink, cursor+" "+m.glyph(ink, i)+" ", grid.line(cells, ink.cell))
+	return frame(ink, cursor+" "+m.glyph(ink, i)+" ", grid.Line(cells, ink.cell))
 }
 
 // strongFirst returns cells with the first one in bold, when it has no tone of
@@ -174,16 +145,25 @@ func strongFirst(cells []console.Cell) []console.Cell {
 }
 
 // cells returns the cells of row i as they show now: the row with its last
-// cell changed to the one for a row that is not marked, while the user has
-// not marked it.
+// cell changed to the one that a screen set for a row it works on, or to the
+// one for a row that is not marked, while the user has not marked it.
 func (m *model) cells(i int) []console.Cell {
 	row := m.opts.Rows[i]
-	if row.Unmarked.Text == "" || m.marked[i] || row.Mark != MarkFree || len(row.Cells) == 0 {
+	if len(row.Cells) == 0 {
+		return row.Cells
+	}
+
+	last, found := m.standing[i]
+	if !found && row.Unmarked.Text != "" && !m.marked[i] && row.Mark == MarkFree {
+		last, found = row.Unmarked, true
+	}
+
+	if !found {
 		return row.Cells
 	}
 
 	cells := slices.Clone(row.Cells)
-	cells[len(cells)-1] = row.Unmarked
+	cells[len(cells)-1] = last
 
 	return cells
 }
@@ -214,14 +194,17 @@ func (m *model) glyph(ink painter, i int) string {
 	return ink.faint("□")
 }
 
-// indented returns text two columns from the left and cut to the box, or
-// nothing for an empty text.
-func (m *model) indented(text string) string {
-	if text == "" {
+// detailLine returns the line below the box for the row of the cursor, two
+// columns from the left and cut to the box, or nothing when the row has none.
+func (m *model) detailLine() string {
+	detail := m.opts.Rows[m.cursor].Detail
+	if detail == nil {
 		return ""
 	}
 
-	return "  " + fit(text, m.frameWidth()-2)
+	room := m.frameWidth() - 2
+
+	return "  " + fit(detail(room), room)
 }
 
 // hints returns the hints of the keys that work in this box.
@@ -330,4 +313,13 @@ func (i painter) faint(text string) string {
 // cell paints a cell in its own tone.
 func (i painter) cell(cell console.Cell) string {
 	return i.tone(cell.Tone, cell.Text)
+}
+
+// bottomText returns the text that the bottom line of the box holds.
+func (m *model) bottomText() string {
+	if m.opts.Bottom == nil {
+		return ""
+	}
+
+	return m.opts.Bottom(m.state())
 }

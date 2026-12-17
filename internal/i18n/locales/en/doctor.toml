@@ -37,6 +37,22 @@ all_fine = "Everything is fine."
 # the check, as its line shows it.
 check_failed_title = "Could not run the check: %s"
 
+# What the full screen says to do about a problem that one of its tabs fixes.
+# The ways of one problem follow each other on one line. A way that counts has
+# one text for one extension and one for many. %s of the first two is the name
+# of a tab, and of the last two, the first %s is a version of PHP and the
+# second is a tab.
+way_turn_on_one = "Turn it on in the tab %s."
+way_turn_on_many = "Turn them on in the tab %s."
+way_pecl_one = "%s comes from PECL."
+way_pecl_many = "%s come from PECL."
+way_dll_one = "Put its php_<name>.dll in the ext folder of PHP %s, and turn it on in the tab %s."
+way_dll_many = "Put the php_<name>.dll of each in the ext folder of PHP %s, and turn them on in the tab %s."
+
+# The way out, on the full screen, of a check that stopped on an error that
+# phpv did not expect.
+way_unexpected = "Run `phpv doctor --verbose`, and report what it prints as an issue of phpv on GitHub."
+
 # The reasons for a skipped check.
 no_active_version = "No PHP version is active"
 no_launcher = "The Composer launcher is not installed"
@@ -260,21 +276,22 @@ php_ini_edited_title = "A php.ini was edited by hand"
 php_ini_edited_found = "It is the one of these versions: %s"
 
 project_extensions_ok_datum = "all loaded"
+# The datum of a project that PHP does not load everything of: the names that
+# it does not load, or their count when the names do not fit.
+project_extensions_names_one = "%s is missing"
+project_extensions_names_many = "%s are missing"
+project_extensions_count_one = "%d missing"
+project_extensions_count_many = "%d missing"
 project_extensions_missing_title = "PHP does not load what the project asks for"
 project_extensions_missing_found = "PHP %s does not load these extensions: %s"
-project_extensions_missing_datum = "not loaded"
 project_extensions_off_title = "A layer turns off what the project asks for"
 project_extensions_off_found = "The layer of PHP %s turns off these extensions: %s"
-project_extensions_off_datum = "turned off"
 project_extensions_not_loading_title = "PHP fails to load an extension of the project"
 project_extensions_not_loading_found = "PHP %s cannot load %s, and says: %s"
-project_extensions_not_loading_datum = "does not load"
 project_extensions_pecl_title = "The project asks for extensions that have no DLL"
 project_extensions_pecl_found = "PHP %s has no DLL for these extensions: %s"
-project_extensions_pecl_datum = "needs PECL"
 project_extensions_both_title = "The project asks for extensions that PHP lacks"
 project_extensions_both_found = "PHP %s does not load %s, and has no DLL for %s"
-project_extensions_both_datum = "not loaded, needs PECL"
 
 home_access_ok_datum = "no one else can change it"
 home_access_open_title = "Other accounts can change the phpv folder"

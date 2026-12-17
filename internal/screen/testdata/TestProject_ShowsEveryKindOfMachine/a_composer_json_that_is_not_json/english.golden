@@ -1,0 +1,24 @@
+  PHPV                                                        active PHP 8.5.13
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+  ═════════
+  ERROR  composer.json is not valid JSON.
+
+  → Fix the file, or run composer validate to see what is wrong with it
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  tab next  ? help  q quit

@@ -1,0 +1,31 @@
+
+  Terminal
+  PHP ............................................ otro PHP va primero PROBLEMA
+  Composer ........................................ no está en el PATH PROBLEMA
+  Lanzador de Composer ................................ desactualizado PROBLEMA
+
+  Esta máquina
+  Visual C++ Redistributable ...................... 14.38, muy antiguo PROBLEMA
+  Carpeta de phpv ............................. otros pueden cambiarla PROBLEMA
+
+  php.ini
+  El que lee PHP ................................ no se pudo comprobar PROBLEMA
+  Cambios a mano ............................................ 8.4, 8.5 PROBLEMA
+
+  Proyecto
+  Extensiones ................................ faltan gd, intl y redis PROBLEMA
+
+  → Quita C:\xampp\php del PATH del sistema, o desinstala XAMPP.
+  → Ejecuta phpv setup y abre una terminal nueva.
+  → Ejecuta phpv setup, con Composer cerrado.
+  → Instala el último Visual C++ Redistributable desde
+    https://aka.ms/vs/17/release/vc_redist.x64.exe.
+  → Ejecuta icacls "C:\Users\ana\AppData\Local\phpv" /reset. Luego ejecuta
+    icacls "C:\Users\ana\AppData\Local\phpv" /inheritance:r /grant:r "*S-1-5-21-1:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+    para dejar la carpeta como la crea phpv.
+  → Algo salió mal y phpv no lo esperaba. Ejecuta phpv doctor --verbose y
+    reporta lo que muestre como un issue de phpv en GitHub.
+  → Ejecuta phpv ini import para conservar los cambios en una capa; el
+    siguiente cambio que reescriba un php.ini necesita --force, que los
+    descarta.
+  → Actívalas en la pestaña Proyecto. redis viene de PECL.

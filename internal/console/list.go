@@ -14,11 +14,10 @@ func (c *Console) Listing(key string, names []string) error {
 	shown := len(names)
 	text := label.spaced(marked(List(protectedAll(names)).String(), TonePlain))
 
-	for len(text.wrap(lineWidth-indent)) > listingLines && shown > 1 {
+	for len(text.wrap(max(c.stdout.width()-indent, 1))) > listingLines && shown > 1 {
 		shown--
 
-		rest := List(protectedAll(names[:shown])).String() + " " + c.opts.Translator.Text("console.and_more")
-		text = label.spaced(marked(rest, TonePlain))
+		text = label.spaced(marked(Names(protectedAll(names)).FirstIn(c.opts.Translator, shown), TonePlain))
 	}
 
 	return c.emit(&c.stdout, blockListing, c.stdout.hanging(strings.Repeat(" ", indent), indent, text))

@@ -168,3 +168,32 @@ func rowsOf(extensions []Extension) []Extension {
 
 	return rows
 }
+
+// rows returns the rows of the table of r. They are in the order of rowsOf,
+// unless r was placed: then the extensions that were in the table keep the
+// places they had in it, and any other one goes after them.
+func (r Report) rows() []Extension {
+	rows := rowsOf(r.Extensions)
+
+	place := func(name string) int {
+		if i := slices.Index(r.placed, name); i >= 0 {
+			return i
+		}
+
+		return len(r.placed)
+	}
+
+	slices.SortStableFunc(rows, func(a, b Extension) int { return cmp.Compare(place(a.Name), place(b.Name)) })
+
+	return rows
+}
+
+// Placed returns r with its table in the order of left, which holds where the
+// user left a table over an earlier reading of the project: an extension that
+// a change turned on stays where it was and does not jump to the place that its
+// new state has, under the cursor of the user.
+func (r Report) Placed(left Left) Report {
+	r.placed = left.Order
+
+	return r
+}

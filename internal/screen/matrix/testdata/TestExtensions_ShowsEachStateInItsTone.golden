@@ -1,0 +1,5 @@
+    <ESC>[90mextension<ESC>[0m           <ESC>[90mall<ESC>[0m         <ESC>[90m8.4<ESC>[0m         <ESC>[90m8.5<ESC>[0m
+    curl                <ESC>[91moff<ESC>[0m <ESC>[33m*<ESC>[0m       <ESC>[90m·<ESC>[0m           <ESC>[90m·<ESC>[0m
+    gd                  <ESC>[32mon<ESC>[0m          <ESC>[91moff<ESC>[0m         <ESC>[90m·<ESC>[0m
+    <ESC>[1mpcov<ESC>[0m                <ESC>[90m·<ESC>[0m         <ESC>[36m›<ESC>[0m <ESC>[91moff<ESC>[0m <ESC>[33m*<ESC>[0m       <ESC>[90m·<ESC>[0m
+    xdebug              <ESC>[90m·<ESC>[0m           <ESC>[90m·<ESC>[0m           <ESC>[90m·<ESC>[0m

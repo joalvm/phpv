@@ -70,7 +70,11 @@ func (c commands) finish(sess *session, result phpini.SyncResult) error {
 	}
 
 	if len(result.NotLoaded) > 0 {
-		return c.printNotLoaded(result.NotLoaded)
+		if err := c.printNotLoaded(result.NotLoaded); err != nil {
+			return err
+		}
+
+		return console.ErrIncomplete
 	}
 
 	return c.printEnd(sess.s, sess.report, result)
@@ -154,6 +158,21 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 		}
 	}
 
+	if err := c.printSkipped(result); err != nil {
+		return err
+	}
+
+	if err := c.printOffInVersion(report); err != nil {
+		return err
+	}
+
+	return c.printNeedsPECL(result.NeedsPECL)
+}
+
+// printSkipped prints a warning for each extension that a version skips, since
+// its build has no DLL for it, though the layer that the sync wrote turns it
+// on.
+func (c commands) printSkipped(result phpini.SyncResult) error {
 	for _, version := range result.Versions {
 		for _, name := range version.Skipped {
 			if err := c.out.Warning("project.skipped", version.Version, name, name); err != nil {
@@ -162,11 +181,7 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 		}
 	}
 
-	if err := c.printOffInVersion(report); err != nil {
-		return err
-	}
-
-	return c.printNeedsPECL(result.NeedsPECL)
+	return nil
 }
 
 // printOffInVersion prints a warning for each extension of the project that
@@ -248,8 +263,7 @@ func (c commands) printNeedsPECL(missing []phpini.NeedsPECL) error {
 }
 
 // printNotLoaded prints an error for each extension that PHP could not load,
-// with what PHP said, and ends the command with console.ErrIncomplete: the
-// rest of the extensions stayed on.
+// with what PHP said. The rest of the extensions stayed on.
 func (c commands) printNotLoaded(left []phpini.NotLoadedExtension) error {
 	for _, extension := range left {
 		if err := c.out.Problem("project.not_loaded", extension.Version, extension.Name); err != nil {
@@ -268,5 +282,5 @@ func (c commands) printNotLoaded(left []phpini.NotLoadedExtension) error {
 		}
 	}
 
-	return console.ErrIncomplete
+	return nil
 }

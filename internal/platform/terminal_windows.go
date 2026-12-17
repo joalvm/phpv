@@ -14,3 +14,15 @@ func IsTerminal(f *os.File) bool {
 
 	return windows.GetConsoleMode(windows.Handle(f.Fd()), &mode) == nil
 }
+
+// TerminalWidth returns how many columns the window of the console f shows, or
+// 0 when f is no console that shows text.
+func TerminalWidth(f *os.File) int {
+	var info windows.ConsoleScreenBufferInfo
+
+	if err := windows.GetConsoleScreenBufferInfo(windows.Handle(f.Fd()), &info); err != nil {
+		return 0
+	}
+
+	return int(info.Window.Right-info.Window.Left) + 1
+}

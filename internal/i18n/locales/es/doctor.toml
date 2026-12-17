@@ -37,6 +37,22 @@ all_fine = "Todo está bien."
 # the check, as its line shows it.
 check_failed_title = "No se pudo ejecutar la comprobación: %s"
 
+# What the full screen says to do about a problem that one of its tabs fixes.
+# The ways of one problem follow each other on one line. A way that counts has
+# one text for one extension and one for many. %s of the first two is the name
+# of a tab, and of the last two, the first %s is a version of PHP and the
+# second is a tab.
+way_turn_on_one = "Actívala en la pestaña %s."
+way_turn_on_many = "Actívalas en la pestaña %s."
+way_pecl_one = "%s viene de PECL."
+way_pecl_many = "%s vienen de PECL."
+way_dll_one = "Pon su php_<nombre>.dll en la carpeta ext de PHP %s y actívala en la pestaña %s."
+way_dll_many = "Pon el php_<nombre>.dll de cada una en la carpeta ext de PHP %s y actívalas en la pestaña %s."
+
+# The way out, on the full screen, of a check that stopped on an error that
+# phpv did not expect.
+way_unexpected = "Ejecuta `phpv doctor --verbose` y reporta lo que muestre como un issue de phpv en GitHub."
+
 # The reasons for a skipped check.
 no_active_version = "Ninguna versión de PHP está activa"
 no_launcher = "El lanzador de Composer no está instalado"
@@ -260,21 +276,22 @@ php_ini_edited_title = "Se editó un php.ini a mano"
 php_ini_edited_found = "Es el de estas versiones: %s"
 
 project_extensions_ok_datum = "todas cargadas"
+# The datum of a project that PHP does not load everything of: the names that
+# it does not load, or their count when the names do not fit.
+project_extensions_names_one = "falta %s"
+project_extensions_names_many = "faltan %s"
+project_extensions_count_one = "falta %d"
+project_extensions_count_many = "faltan %d"
 project_extensions_missing_title = "PHP no carga lo que pide el proyecto"
 project_extensions_missing_found = "PHP %s no carga estas extensiones: %s"
-project_extensions_missing_datum = "sin cargar"
 project_extensions_off_title = "Una capa desactiva lo que pide el proyecto"
 project_extensions_off_found = "La capa de PHP %s desactiva estas extensiones: %s"
-project_extensions_off_datum = "desactivadas"
 project_extensions_not_loading_title = "PHP no logra cargar una extensión del proyecto"
 project_extensions_not_loading_found = "PHP %s no puede cargar %s, y dice: %s"
-project_extensions_not_loading_datum = "no cargan"
 project_extensions_pecl_title = "El proyecto pide extensiones que no tienen DLL"
 project_extensions_pecl_found = "PHP %s no tiene DLL para estas extensiones: %s"
-project_extensions_pecl_datum = "requieren PECL"
 project_extensions_both_title = "El proyecto pide extensiones que PHP no tiene"
 project_extensions_both_found = "PHP %s no carga %s, y no tiene DLL para %s"
-project_extensions_both_datum = "sin cargar, requieren PECL"
 
 home_access_ok_datum = "nadie más puede cambiarla"
 home_access_open_title = "Otras cuentas pueden cambiar la carpeta de phpv"

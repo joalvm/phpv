@@ -1,0 +1,39 @@
+> phpv   (4)
+
+   PHPV   acme/tienda-api                                     PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+                                             ═════════
+    ajuste                 todas           8.4         8.5        vale en 8.5
+  › memory_limit           -1              ·           512M       512M
+    max_execution_time     120             ·           ·          120
+    post_max_size          64M             ·           ·          64M
+    upload_max_filesize    64M             ·           ·          64M
+    date.timezone          America/Lima    ·           ·          America/Lima
+
+ ┌ memory_limit ──────────────────────────────────────────────────────────────┐
+ │ Memoria máxima de un script. -1 es sin límite.                             │
+ └────────────────────────────────────────────────────────────────────────────┘
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter edita  ctrl+s guarda  / busca  tab siguiente  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS                                     fff ffffff SSSSSS
+
+  f ffffffff   f fffffffff   f fffffffffff   f SSSSSSS   f fffffffffff
+                                             ccccccccc
+    ffffff                 fffff           fff         fff        ffff ff fff
+  c SSSSSSSSSSSS                           f                      SSSS
+                                           f           f          SSS
+                                           f           f          SSS
+                                           f           f          SSS
+                                           f           f          SSSSSSSSSSSS
+
+ c              ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+ c                                                                            c
+ cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+  .............................................................................
+  SSSSS fffff  SSSSSS ffffff  S fffff  SSS fffffffff  S fffff  S fffff

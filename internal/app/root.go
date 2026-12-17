@@ -40,7 +40,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 			}
 
 			if screenAvailable(deps) {
-				return openScreen(cmd.Context(), translator, deps, false)
+				return openScreen(cmd.Context(), translator, deps, startingTab(deps), false)
 			}
 
 			return cmd.Help()

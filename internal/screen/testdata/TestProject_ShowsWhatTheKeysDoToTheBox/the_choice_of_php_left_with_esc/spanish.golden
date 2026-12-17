@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api                                       PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+  ══════════
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Extensiones que pide ................................ 18, y PHP ya integra 10
+
+ ┌ Extensiones del proyecto ──────────────────────────────────────────────────┐
+ │     extensión     la pide                          global   al aplicar     │
+ │ › □ gd            phpoffice/phpspreadsheet, +1     off      queda igual    │
+ │   ■ intl          composer.json                    off      se activa      │
+ │   ● fileinfo      league/flysystem-local, +2       on       ya activa      │
+ │   ● mbstring      laravel/framework, +6            on       ya activa      │
+ │   ● openssl       laravel/framework, +1            on       ya activa      │
+ │   ● sodium        lcobucci/jwt                     on       ya activa      │
+ │   ● zip           phpoffice/phpspreadsheet         on       ya activa      │
+ │   ! redis         composer.json                    falta    está en PECL   │
+ └─────────────────────────────────────────────────────────────── 1 marcada ──┘
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio marca  enter activa 1  v cambia PHP  tab siguiente  ? ayuda  q salir
