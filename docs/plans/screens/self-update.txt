@@ -1,0 +1,11 @@
+> phpv self-update
+
+  Descargar phpv v0.4.0 ................................. 8,4 MB en 1,2 s LISTO
+
+   LISTO   phpv se actualizó de v0.3.0 a v0.4.0.
+
+--- tones ---
+
+                        .................................                 GGGGG
+
+  ddddddd

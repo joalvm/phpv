@@ -1,0 +1,59 @@
+> phpv sync
+
+   SYNC   acme/tienda-api
+
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Composer ............................................................. 2.11.4
+  Extensiones que pide ........................................... 24, faltan 3
+
+  1 Extensiones   2 Ajustes
+  ═════════════
+  / buscar                                                       65 extensiones
+      extensión       en PHP 8.5    la pide
+    Las pide el proyecto
+  › ■ gd              se activa     phpoffice/phpspreadsheet, +1
+    ■ intl            se activa     composer.json
+    ! redis           falta         composer.json
+    ■ fileinfo        activa        league/flysystem-local, +2
+    ■ mbstring        activa        laravel/framework, +6
+    ■ openssl         activa        laravel/framework, +1
+    ■ sodium          activa        lcobucci/jwt
+    ■ zip             activa        phpoffice/phpspreadsheet
+    ● ctype           integrada     laravel/framework, +3
+    ● dom             integrada     phpoffice/phpspreadsheet, +2
+
+  gd: la piden phpoffice/phpspreadsheet e intervention/image.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio marca  ctrl+s guarda 2  v cambia PHP  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS
+
+               ........................................................... SSSS
+             ....................................................        GGGGGG
+           .............................................................
+                       ........................................... SS  yyyyyy y
+
+  f SSSSSSSSSSS   f fffffff
+  ccccccccccccc
+  f ffffff                                                       ff fffffffffff
+      fffffffff       ff fff fff    ff ffff
+    SSS SSSS SS SSSSSSSS
+  c c SS              gg gggggg     fffffffffffffffffffffffff ff
+    c                 gg gggggg     fffffffffffff
+    y                 yyyyy         fffffffffffff
+    c                 gggggg        fffffffffffffffffffffff ff
+    c                 gggggg        ffffffffffffffffff ff
+    c                 gggggg        ffffffffffffffffff ff
+    c                 gggggg        ffffffffffff
+    c                 gggggg        ffffffffffffffffffffffff
+    g                               ffffffffffffffffff ff
+    g                               fffffffffffffffffffffffff ff
+
+  fff ff fffff ffffffffffffffffffffffff f fffffffffffffffffff
+
+  .............................................................................
+  SSSSSSS fffff  SSSSSS ffffff f  S ffffff fff  S fffff  S fffff
