@@ -151,6 +151,34 @@ func TestPHP_SettingsReadAHardenedIniAndOneInTheANSICodePage(t *testing.T) {
 	}
 }
 
+// TestPHP_SettingsOfTheCLIAreThoseOfTheIni reads the settings that PHP's CLI
+// gives itself over any php.ini: a web script runs with those of the php.ini,
+// and they are the ones that the user wrote.
+func TestPHP_SettingsOfTheCLIAreThoseOfTheIni(t *testing.T) {
+	t.Parallel()
+
+	ini := writeIni(t, "max_execution_time = 120", "max_input_time = 60", "output_buffering = 4096", "html_errors = On")
+
+	got, err := New(phpexectest.Build(t)).Settings(t.Context(), ini)
+	if err != nil {
+		t.Fatalf("Settings with %s: %v", ini, err)
+	}
+
+	want := map[string]string{
+		"max_execution_time": "120",
+		"max_input_time":     "60",
+		"output_buffering":   "4096",
+		"html_errors":        "1",
+		"implicit_flush":     "1", // The php.ini says nothing of it, so it is the one of the CLI.
+	}
+
+	for name, value := range want {
+		if got[name] != value {
+			t.Errorf("Settings with %s: %s = %q, want %q", ini, name, got[name], value)
+		}
+	}
+}
+
 func TestPHP_SettingsWithNoIniDisableNothing(t *testing.T) {
 	t.Parallel()
 

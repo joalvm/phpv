@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -26,9 +27,9 @@ type config struct {
 	loaded  string
 	scanned []string
 
-	// disabled is the disable_functions of those files, which a -d entry does
-	// not change: what parse_ini_file reads of them.
-	disabled string
+	// file is what those files say, which a -d entry does not change: what
+	// parse_ini_file reads of them.
+	file map[string]string
 }
 
 // configure reads what PHP reads for inv, in PHP's order, so a later value
@@ -43,7 +44,7 @@ func configure(inv invocation, proc process, errs *strings.Builder) config {
 		cfg.readScanDir(proc.scanDir, errs)
 	}
 
-	cfg.disabled = cfg.value("disable_functions")
+	cfg.file = maps.Clone(cfg.directives)
 	cfg.read(overrideText(inv.overrides), "Unknown", errs)
 
 	return cfg
@@ -87,6 +88,20 @@ func (c *config) readScanDir(scanDir string, errs *strings.Builder) {
 			}
 		}
 	}
+}
+
+// named returns the directives of the php.ini that code names between single
+// quotes.
+func (c config) named(code string) map[string]any {
+	directives := map[string]any{}
+
+	for name, value := range c.file {
+		if strings.Contains(code, "'"+name+"'") {
+			directives[name] = value
+		}
+	}
+
+	return directives
 }
 
 // readFile reads the ini file at path, and reports whether PHP could read

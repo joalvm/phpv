@@ -25,11 +25,11 @@ import (
 // settingsCall is the call in the code of -r that asks for the settings.
 const settingsCall = "ini_get_all(null, false)"
 
-// disabledCode is the part of that code that asks for the disable_functions
-// of the php.ini, and substituteFlag the flag that keeps json_encode going
-// past a byte that is no UTF-8.
+// fileCode is the part of that code that asks for what the php.ini says, and
+// substituteFlag the flag that keeps json_encode going past a byte that is no
+// UTF-8.
 const (
-	disabledCode   = "@parse_ini_file($ini)['disable_functions']"
+	fileCode       = "@parse_ini_file($ini)"
 	substituteFlag = "JSON_INVALID_UTF8_SUBSTITUTE"
 )
 
@@ -293,8 +293,10 @@ func sortedWithoutCase(names []string) []string {
 // printSettings prints the JSON of ini_get_all(null, false): every setting
 // PHP knows, with the value it read or its default, those of the modules
 // it loaded included. A directive PHP does not know is not a setting,
-// whatever the ini says. A value that is no UTF-8 makes json_encode fail, and
-// PHP prints nothing, unless code has substituteFlag.
+// whatever the ini says. Those of the CLI have its own value, unless code has
+// fileCode and names them: then they have the one of the php.ini, if it has
+// it. A value that is no UTF-8 makes json_encode fail, and PHP prints nothing,
+// unless code has substituteFlag.
 func printSettings(out *strings.Builder, code string, cfg config, started started) {
 	settings := defaultSettings()
 
@@ -312,8 +314,10 @@ func printSettings(out *strings.Builder, code string, cfg config, started starte
 		}
 	}
 
-	if cfg.loaded != "" && strings.Contains(code, disabledCode) {
-		settings["disable_functions"] = cfg.disabled
+	maps.Copy(settings, cliSettings())
+
+	if cfg.loaded != "" && strings.Contains(code, fileCode) {
+		maps.Copy(settings, cfg.named(code))
 	}
 
 	data, err := json.Marshal(settings)
