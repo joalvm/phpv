@@ -362,6 +362,32 @@ func TestSyncExtensions_DryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T)
 	assertNothingWritten(t, h, before)
 }
 
+func TestSyncExtensions_LeavesAsItIsWhatTheRequestLeaves(t *testing.T) {
+	t.Parallel()
+
+	both := syncBuild{dlls: []string{"gd", "intl", "zip"}}
+	h, s := newSyncService(t, map[string]syncBuild{"8.4": both, "8.5": both})
+	putLayer(t, h.GlobalLayerPath(), "[extensions]\nzip = true\n")
+
+	req := SyncRequest{Names: []string{"gd", "intl", "redis", "zip"}, Leave: []string{"intl", "redis", "zip"}}
+
+	want := nothingToSync("")
+	want.Changed, want.Unchanged = []ChangedName{changedExtension("gd", "on")}, []string{"zip"}
+	want.NeedsPECL = []NeedsPECL{{Name: "redis", Versions: []string{"8.4", "8.5"}}}
+	want.Versions = regenerated("8.4", "8.5")
+
+	if diff := cmp.Diff(want, syncOK(t, s, req)); diff != "" {
+		t.Errorf("SyncExtensions(%+v) (-want +got):\n%s", req, diff)
+	}
+
+	// A run that turns on nothing still finishes what the layers say.
+	putLayer(t, h.GlobalLayerPath(), "[extensions]\nzip = true\n")
+
+	if got := syncOK(t, s, SyncRequest{Names: []string{"gd"}, Leave: []string{"gd"}}); !cmp.Equal(got.Versions, want.Versions) || len(got.Changed) > 0 {
+		t.Errorf("SyncExtensions(gd, left as it is) = %+v, want both php.ini regenerated and nothing changed", got)
+	}
+}
+
 func TestSyncExtensions_DryRunStopsAtTheLayerOfAnotherVersionAsTheRealRunDoes(t *testing.T) {
 	t.Parallel()
 

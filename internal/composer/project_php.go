@@ -14,7 +14,13 @@ type lockPackage struct {
 	// name is its name when Composer allows it, and empty otherwise.
 	name string
 
-	require map[string]any
+	require  map[string]any
+	conflict map[string]any
+
+	// provide and replace hold what the package stands for, like the ext-ctype
+	// of a polyfill.
+	provide map[string]any
+	replace map[string]any
 }
 
 // lockPackages returns the packages of lock, those of packages first and
@@ -29,7 +35,7 @@ func lockPackages(lock map[string]any) []lockPackage {
 		for _, item := range items {
 			document, _ := item.(map[string]any)
 
-			pkg := lockPackage{require: section(document, "require")}
+			pkg := packageOf(document)
 			if name, _ := document["name"].(string); packageName.MatchString(name) {
 				pkg.name = name
 			}
@@ -41,8 +47,20 @@ func lockPackages(lock map[string]any) []lockPackage {
 	return packages
 }
 
-// packagesPHP returns the constraints of PHP of the packages with a name
-// that Composer allows, sorted by the name of the package.
+// packageOf returns what document, a package of composer.lock or a
+// composer.json, says of a package, without its name.
+func packageOf(document map[string]any) lockPackage {
+	return lockPackage{
+		require:  section(document, "require"),
+		conflict: section(document, "conflict"),
+		provide:  section(document, "provide"),
+		replace:  section(document, "replace"),
+	}
+}
+
+// packagesPHP returns the constraints of PHP of the packages with a name,
+// sorted by the name of the package: for each, what it asks for, and then what
+// it conflicts with.
 func packagesPHP(packages []lockPackage) []PHPRequirement {
 	var requirements []PHPRequirement
 
@@ -53,6 +71,10 @@ func packagesPHP(packages []lockPackage) []PHPRequirement {
 
 		for _, constraint := range phpConstraints(pkg.require) {
 			requirements = append(requirements, PHPRequirement{Package: pkg.name, Constraint: constraint})
+		}
+
+		for _, constraint := range phpConstraints(pkg.conflict) {
+			requirements = append(requirements, PHPRequirement{Package: pkg.name, Constraint: constraint, Conflict: true})
 		}
 	}
 

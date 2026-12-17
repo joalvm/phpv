@@ -48,13 +48,15 @@ type Extension struct {
 	// composer.lock, in that order.
 	RequiredBy []string `json:"required_by"`
 
-	// Layer is what the layer that the run writes, the global one or the
-	// one of the version that was named, says of it.
+	// Layer is what the column of the layer says of it: the global one, or
+	// the one of the version that was named.
 	Layer phpini.ExtensionState `json:"-"`
 }
 
 // extensions returns what the PHP of minor says of each extension that p
-// asks for, sorted by name, and none, never nil, when it asks for none.
+// asks for, sorted by name, and none, never nil, when it asks for none. One
+// that the build has no DLL for is left out when Composer accepts the project
+// without it: it lacks nothing.
 // decide says where an extension that the build has a DLL for stands, by the
 // layer that the run writes: stateOf for the global one, stateInLayer for the
 // layer of minor.
@@ -69,6 +71,30 @@ func (s *Service) extensions(ctx context.Context, p composer.Project, minor stri
 		return nil, err
 	}
 
+	rows, err := s.rows(minor)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, asked := range p.Extensions {
+		extension := Extension{Name: asked.Name, State: Missing, RequiredBy: asked.RequiredBy}
+
+		if builtIn[asked.Name] {
+			extension.State = BuiltIn
+		} else if row, found := rows[asked.Name]; found && row.Effective[minor] != phpini.EffectiveMissing {
+			extension.State, extension.Layer = decide(row, minor)
+		}
+
+		if extension.State != Missing || !asked.Provided {
+			extensions = append(extensions, extension)
+		}
+	}
+
+	return extensions, nil
+}
+
+// rows returns the row of each extension of the matrix of minor, by its name.
+func (s *Service) rows(minor string) (map[string]phpini.ExtensionRow, error) {
 	matrix, err := s.ini.ExtensionMatrix(minor)
 	if err != nil {
 		return nil, err
@@ -79,22 +105,7 @@ func (s *Service) extensions(ctx context.Context, p composer.Project, minor stri
 		rows[row.Name] = row
 	}
 
-	for _, asked := range p.Extensions {
-		extension := Extension{Name: asked.Name, RequiredBy: asked.RequiredBy}
-
-		switch row, found := rows[asked.Name]; {
-		case builtIn[asked.Name]:
-			extension.State = BuiltIn
-		case !found || row.Effective[minor] == phpini.EffectiveMissing:
-			extension.State = Missing
-		default:
-			extension.State, extension.Layer = decide(row, minor)
-		}
-
-		extensions = append(extensions, extension)
-	}
-
-	return extensions, nil
+	return rows, nil
 }
 
 // stater returns the state of an extension that the build of minor has a DLL
@@ -102,16 +113,16 @@ func (s *Service) extensions(ctx context.Context, p composer.Project, minor stri
 type stater func(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState)
 
 // stateInLayer returns the state of an extension that the build of minor has
-// a DLL for, in a run for the version that was named: the run writes the layer
-// of that version, so only that layer can turn the extension on. It returns
-// what that layer says of it too.
+// a DLL for, in a run for the version that was named. The run writes the layer
+// of that version, which wins over the global one, so an extension that is
+// off is one that the run turns on, whichever layer says so. Its column says
+// what the version gets from its layers.
 func stateInLayer(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState) {
-	layer := row.Layers[minor]
-	if layer == phpini.ExtensionOn {
-		return Active, layer
+	if row.Effective[minor] == phpini.EffectiveOn {
+		return Active, phpini.ExtensionOn
 	}
 
-	return Pending, layer
+	return Pending, row.Layers[minor]
 }
 
 // stateOf returns the state of an extension that the build of minor has a

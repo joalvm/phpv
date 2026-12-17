@@ -78,6 +78,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		if m.outcome == running {
 			m.press(msg.String())
+			// A mark changes the text of the keys, and with it how many lines
+			// they leave to the rows.
+			m.scroll()
 		}
 	case interruptMsg:
 		if m.outcome == running {
@@ -126,7 +129,6 @@ func (m *model) extra(name string) {
 // last row.
 func (m *model) move(step int) {
 	m.cursor = max(0, min(m.cursor+step, len(m.opts.Rows)-1))
-	m.scroll()
 }
 
 // mark flips the row of the cursor, when the box takes several and the row

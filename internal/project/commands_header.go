@@ -142,7 +142,12 @@ func (c commands) warnPHP(php PHP) error {
 func (c commands) warnRefused(php PHP) error {
 	first, more := php.RefusedBy[0], len(php.RefusedBy)-1
 
-	if err := c.out.Warning("project.php_package", first.Package, first.Requires, php.Minor); err != nil || more == 0 {
+	key, constraint := "project.php_package", first.Requires
+	if first.Conflicts != "" {
+		key, constraint = "project.php_package_conflicts", first.Conflicts
+	}
+
+	if err := c.out.Warning(key, first.Package, constraint, php.Minor); err != nil || more == 0 {
 		return err
 	}
 

@@ -12,11 +12,11 @@
   PHP 8.4 starts with the new php.ini .................................... DONE
   PHP 8.5 starts with the new php.ini .................................... DONE
 
-  WARNING  PHP 8.5 skips intl, which the global layer turns on: its build has
+  WARNING  PHP 8.4 skips intl, which the global layer turns on: its build has
            no php_intl.dll.
 
   WARNING  intl does not come in the PHP builds for Windows.
            Its DLL is downloaded from PECL and goes in the ext folder of PHP
-           8.5.
+           8.4.
 
-  DONE  2 extensions turned on. The project only lacks intl.
+  DONE  2 extensions turned on. The project has everything it asks for.

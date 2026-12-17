@@ -61,7 +61,45 @@ func projectExtensions(manifest, lock map[string]any, packages []lockPackage) []
 		requests = append(requests, extensionRequests(pkg.require, cmp.Or(pkg.name, lockFile), rank)...)
 	}
 
-	return groupExtensions(requests)
+	extensions := groupExtensions(requests)
+	provided := providedExtensions(manifest, packages)
+
+	for i, extension := range extensions {
+		extensions[i].Provided = provided[extension.Name]
+	}
+
+	return extensions
+}
+
+// providedExtensions returns the names of the extensions that Composer takes
+// as there without asking PHP: the ones that config.platform of manifest sets
+// to a version, and the ones that manifest or one of packages provides or
+// replaces.
+func providedExtensions(manifest map[string]any, packages []lockPackage) map[string]bool {
+	provided := map[string]bool{}
+
+	for key, value := range section(section(manifest, "config"), "platform") {
+		// false hides the extension from Composer, in place of setting it.
+		if _, isVersion := value.(string); !isVersion {
+			continue
+		}
+
+		if name, ok := extensionOf(key); ok {
+			provided[name] = true
+		}
+	}
+
+	for _, pkg := range append(packages, packageOf(manifest)) {
+		for _, links := range []map[string]any{pkg.provide, pkg.replace} {
+			for key := range links {
+				if name, ok := extensionOf(key); ok {
+					provided[name] = true
+				}
+			}
+		}
+	}
+
+	return provided
 }
 
 // directPackages returns the names that require and require-dev of manifest
@@ -85,18 +123,29 @@ func extensionRequests(requirements map[string]any, by string, rank askerRank) [
 	var requests []extensionRequest
 
 	for key := range requirements {
-		// The key is read as it is, not lowercased first: lowercasing turns
-		// the Kelvin sign into a k, and a key of other characters into a name.
-		if len(key) <= len(extensionPrefix) || !strings.EqualFold(key[:len(extensionPrefix)], extensionPrefix) {
-			continue
-		}
-
-		if name := key[len(extensionPrefix):]; isName(name) {
-			requests = append(requests, extensionRequest{name: phpexec.ExtensionName(name), by: by, rank: rank})
+		if name, ok := extensionOf(key); ok {
+			requests = append(requests, extensionRequest{name: name, by: by, rank: rank})
 		}
 	}
 
 	return requests
+}
+
+// extensionOf returns the name of the extension that key, the key of a
+// requirement, names, and false when it names none.
+func extensionOf(key string) (string, bool) {
+	// The key is read as it is, not lowercased first: lowercasing turns the
+	// Kelvin sign into a k, and a key of other characters into a name.
+	if len(key) <= len(extensionPrefix) || !strings.EqualFold(key[:len(extensionPrefix)], extensionPrefix) {
+		return "", false
+	}
+
+	name := key[len(extensionPrefix):]
+	if !isName(name) {
+		return "", false
+	}
+
+	return phpexec.ExtensionName(name), true
 }
 
 // groupExtensions returns one Extension per name among requests, sorted by

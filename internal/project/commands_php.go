@@ -53,28 +53,34 @@ func (c commands) offerPHP(ctx context.Context, sess *session, byItself bool) (p
 		return phpChoice{}, false, err
 	}
 
-	php := sess.report.PHP
+	offered := len(choice.rows) > 0
 
 	switch {
-	case len(choice.rows) > 0:
-		return choice, true, c.warnUnread(unread)
-	case unread != nil && php.Minor == "":
-		return choice, false, unread
 	case unread != nil:
-		return choice, false, c.warnUnread(unread)
+		return choice, offered, c.warnUnread(sess, choice, unread)
+	case !offered:
+		return choice, false, c.warnNoneMeets(sess.report.PHP)
 	default:
-		return choice, false, c.warnNoneMeets(php)
+		return choice, true, nil
 	}
 }
 
 // warnUnread says that the list of the published versions could not be read,
-// when it could not, and that only the installed ones are offered.
-func (c commands) warnUnread(unread error) error {
-	if unread == nil {
-		return nil
+// as unread tells, and what that leaves in choice: the installed ones, or none.
+// With none, and no PHP to go on with, unread ends the run.
+func (c commands) warnUnread(sess *session, choice phpChoice, unread error) error {
+	sess.unread = true
+	warning := "project.releases_unreadable"
+
+	if len(choice.rows) == 0 {
+		if sess.report.PHP.Minor == "" {
+			return unread
+		}
+
+		warning = "project.releases_unreadable_none"
 	}
 
-	if err := c.out.Warning("project.releases_unreadable"); err != nil {
+	if err := c.out.Warning(warning); err != nil {
 		return err
 	}
 

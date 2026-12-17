@@ -15,6 +15,28 @@ func withRequire(body string) map[string]string {
 	return map[string]string{"composer.json": `{"require": {` + body + `}}`}
 }
 
+func TestReadProject_ThePHPThatAPackageOrTheProjectConflictsWith(t *testing.T) {
+	t.Parallel()
+
+	project, err := ReadProject(writeProject(t, map[string]string{
+		"composer.json": `{"name": "acme/shop-api", "conflict": {"php": ">=9", "acme/other": "*"}}`,
+		"composer.lock": `{"packages": [{"name": "acme/old", "require": {"php": ">=8.1"}, "conflict": {"php": ">=8.5"}}]}`,
+	}))
+	if err != nil {
+		t.Fatalf("ReadProject() error = %v, want none", err)
+	}
+
+	want := []PHPRequirement{
+		{Package: "acme/old", Constraint: ">=8.1"},
+		{Package: "acme/old", Constraint: ">=8.5", Conflict: true},
+		{Package: "acme/shop-api", Constraint: ">=9", Conflict: true},
+	}
+
+	if diff := cmp.Diff(want, project.Packages); diff != "" {
+		t.Errorf("ReadProject().Packages (-want +got):\n%s", diff)
+	}
+}
+
 func TestReadProject_TheConstraintsOfPHPOfTheProjectItself(t *testing.T) {
 	t.Parallel()
 

@@ -65,6 +65,26 @@ type Report struct {
 	// rules is what the project asks of the version of PHP, for the
 	// questions that come after the comparison.
 	rules rules
+	// version is the version that the request named, whose layer a sync of
+	// the project writes, or empty for the global one.
+	version string
+}
+
+// SyncRequest returns the sync that turns on the extensions of r that are
+// pending, except the ones of unmarked, and leaves every other one as it is:
+// what the table of the project says, and nothing else.
+func (r Report) SyncRequest(unmarked []string) phpini.SyncRequest {
+	request := phpini.SyncRequest{Version: r.version}
+
+	for _, extension := range r.Extensions {
+		request.Names = append(request.Names, extension.Name)
+
+		if extension.State != Pending || slices.Contains(unmarked, extension.Name) {
+			request.Leave = append(request.Leave, extension.Name)
+		}
+	}
+
+	return request
 }
 
 // Inspect reads the project in req.Dir and compares it with the PHP that
@@ -108,7 +128,13 @@ func (s *Service) Inspect(ctx context.Context, req Request) (Report, error) {
 
 	r := readRules(project)
 
-	return Report{Project: project.Name, PHP: judge(project, r, minor, patch), Extensions: extensions, rules: r}, nil
+	return Report{
+		Project:    project.Name,
+		PHP:        judge(project, r, minor, patch),
+		Extensions: extensions,
+		rules:      r,
+		version:    req.Version,
+	}, nil
 }
 
 // version returns the minor version to compare with: want when it is not

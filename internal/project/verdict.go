@@ -27,8 +27,12 @@ const (
 type Refusal struct {
 	// Package is the name of the package, like acme/old.
 	Package string `json:"package"`
-	// Requires is the constraint of PHP that the package asks for.
+	// Requires is the constraint of PHP that the package asks for, or empty
+	// when it refuses the PHP by what it conflicts with.
 	Requires string `json:"requires"`
+	// Conflicts is the constraint of PHP that the package conflicts with, or
+	// empty when it refuses the PHP by what it asks for.
+	Conflicts string `json:"conflicts"`
 }
 
 // PHP is the PHP that a project asks for and the one that it is compared
@@ -48,9 +52,9 @@ type PHP struct {
 	// Version but the project says nothing about PHP, or phpv cannot read a
 	// constraint of its own.
 	Meets *bool `json:"meets"`
-	// RefusedBy are the packages whose constraint Version does not meet,
-	// never nil. A constraint of a package that phpv cannot read refuses
-	// nothing.
+	// RefusedBy are the packages that ask for another PHP or conflict with
+	// Version, never nil. A constraint of a package that phpv cannot read
+	// refuses nothing.
 	RefusedBy []Refusal `json:"refused_by"`
 
 	// Minor is the minor version that the project is compared with.
@@ -63,10 +67,16 @@ type PHP struct {
 // refused reports whether the PHP does not meet the project.
 func (p PHP) refused() bool { return p.Meets != nil && !*p.Meets }
 
-// packageRule is a constraint of PHP that a package of the project asks for.
+// packageRule is a constraint of PHP of a package of the project, as the
+// refusal of a PHP that breaks it.
 type packageRule struct {
 	Refusal
 	constraint composer.Constraint
+}
+
+// refuses reports whether the package refuses v.
+func (p packageRule) refuses(v phpbuild.Version) bool {
+	return p.constraint.Allows(v) == (p.Conflicts != "")
 }
 
 // rules is what a project asks of the version of PHP.
@@ -98,10 +108,12 @@ func readRules(p composer.Project) rules {
 
 	for _, pkg := range p.Packages {
 		if constraint, err := composer.ParseConstraint(pkg.Constraint); err == nil {
-			r.packages = append(r.packages, packageRule{
-				Refusal:    Refusal{Package: pkg.Package, Requires: pkg.Constraint},
-				constraint: constraint,
-			})
+			refusal := Refusal{Package: pkg.Package, Requires: pkg.Constraint}
+			if pkg.Conflict {
+				refusal = Refusal{Package: pkg.Package, Conflicts: pkg.Constraint}
+			}
+
+			r.packages = append(r.packages, packageRule{Refusal: refusal, constraint: constraint})
 		}
 	}
 
@@ -153,12 +165,12 @@ func (r rules) admits(v phpbuild.Version) bool {
 	return true
 }
 
-// refusing returns the packages whose constraint v does not meet, never nil.
+// refusing returns the packages that refuse v, never nil.
 func (r rules) refusing(v phpbuild.Version) []Refusal {
 	refusals := []Refusal{}
 
 	for _, pkg := range r.packages {
-		if !pkg.constraint.Allows(v) {
+		if pkg.refuses(v) {
 			refusals = append(refusals, pkg.Refusal)
 		}
 	}

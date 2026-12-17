@@ -148,6 +148,19 @@ func TestProjectExtensions_NamesTheMissingOnesThatPhpvSyncTurnsOnAndThosePECLHas
 	}
 }
 
+func TestProjectExtensions_IsOkWithoutADLLThatComposerTakesAsThere(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	projectFake(t, f, nil)
+	writeProject(t, f, "composer.json", `{"require": {"ext-pcntl": "*"}, "config": {"platform": {"ext-pcntl": "8.0"}}}`)
+
+	want := Result{ID: "project_extensions", Status: StatusOK, Message: Text{Key: "doctor.project_extensions_ok", Args: []any{"8.5"}}}
+	if diff := cmp.Diff(want, projectCheck(t, f), ignoringTheScreen()); diff != "" {
+		t.Errorf("project_extensions of a project that sets ext-pcntl in config.platform (-want +got):\n%s", diff)
+	}
+}
+
 func TestProjectExtensions_ABuildWhereOpcacheIsADLLNamesPhpvSync(t *testing.T) {
 	t.Parallel()
 

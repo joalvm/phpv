@@ -73,7 +73,8 @@ type RegeneratedVersion struct {
 
 // Notice is something a writing command tells the user next to its result.
 type Notice struct {
-	// Code is NoticeDLLMissing or NoticeDirectiveUnknown.
+	// Code is NoticeDLLMissing or NoticeDirectiveUnknown, or a code of the
+	// command that prints the notice in its own document.
 	Code string `json:"code"`
 	// Name is the extension or directive the notice is about.
 	Name string `json:"name"`

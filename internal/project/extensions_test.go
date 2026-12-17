@@ -66,7 +66,7 @@ func TestInspect_ReadsTheLayerOfThePHPThatIsNamedAndItsOwnBuild(t *testing.T) {
 		{
 			version: "8.4",
 			want: []Extension{
-				{Name: "gd", State: Pending, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionInherit},
+				{Name: "gd", State: Active, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionOn},
 				{Name: "intl", State: Pending, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionInherit},
 			},
 		},

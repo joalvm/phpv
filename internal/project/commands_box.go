@@ -11,9 +11,8 @@ import (
 
 // plan is what a run turns on, and how its INFO says it.
 type plan struct {
-	// names are the extensions that the run hands to the sync: everyone that
-	// the project asks for, except the ones that the user left unmarked.
-	names []string
+	// unmarked are the pending extensions that the user left out.
+	unmarked []string
 
 	// asked says that the user chose them in the box, which already counted
 	// them in its bottom line.
@@ -30,7 +29,7 @@ func boxWidths() []int {
 // choose says which extensions a run turns on. Where someone can be asked and
 // some extension is pending, the user chooses them in the box, and with
 // nothing marked, or with esc, the run ends there with an INFO and proceed is
-// false. Anywhere else, every extension that the project asks for goes on.
+// false. Anywhere else, every pending extension goes on.
 // The key of the box that changes the PHP opens the box of PHP, and the box of
 // extensions comes back after it: as the user left it when the PHP stayed, and
 // for the new PHP when it changed. ctrl+c ends the run with
@@ -40,7 +39,7 @@ func (c commands) choose(ctx context.Context, sess *session) (chosen plan, proce
 
 	for {
 		if !c.asksExtensions(sess) {
-			return plan{names: allNames(sess.report.Extensions)}, true, nil
+			return plan{}, true, nil
 		}
 
 		result, asked := c.askExtensions(ctx, sess, left)
@@ -105,18 +104,15 @@ func (c commands) askExtensions(ctx context.Context, sess *session, left *picker
 }
 
 // chosenPlan returns what the run turns on after the user chose in the box:
-// everything that the project asks for, except the pending extensions that
-// the user left unmarked.
+// the extensions that the user left marked.
 func chosenPlan(report Report, result picker.Result) plan {
 	rows := rowsOf(report.Extensions)
 
-	left := slices.DeleteFunc(pendingNames(report.Extensions), func(name string) bool {
+	unmarked := slices.DeleteFunc(pendingNames(report.Extensions), func(name string) bool {
 		return slices.ContainsFunc(result.Rows, func(i int) bool { return rows[i].Name == name })
 	})
 
-	names := slices.DeleteFunc(allNames(report.Extensions), func(name string) bool { return slices.Contains(left, name) })
-
-	return plan{names: names, asked: true}
+	return plan{unmarked: unmarked, asked: true}
 }
 
 // boxOptions returns the box of extensions of the project, over the rows of the

@@ -22,17 +22,25 @@ func (c commands) finishDryRun(report Report, result phpini.SyncResult, opts opt
 		return err
 	}
 
-	pending := pendingNames(report.Extensions)
-
-	if len(pending) == 0 {
-		if err := c.out.Info("project.nothing_changed"); err != nil {
-			return err
-		}
-	} else if err := c.out.Info("project.nothing_changed_turns_on", console.Names(pending)); err != nil {
+	if err := c.printNothingChanged(console.Names(turnedOn(result)), opts.version); err != nil {
 		return err
 	}
 
 	return c.out.Document(document{Report: report, SyncResult: result})
+}
+
+// printNothingChanged prints the INFO of a dry run, with the extensions that
+// the same run would turn on. named is the version of --php, which the command
+// that the text names needs too.
+func (c commands) printNothingChanged(names console.Names, named string) error {
+	switch {
+	case len(names) == 0:
+		return c.out.Info("project.nothing_changed")
+	case named == "":
+		return c.out.Info("project.nothing_changed_turns_on", names)
+	default:
+		return c.out.Info("project.nothing_changed_turns_on_version", named, names)
+	}
 }
 
 // printTable prints the extensions that PHP does not build in, in the order

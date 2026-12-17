@@ -239,7 +239,7 @@ phpv reads `composer.json` and `composer.lock` as [the project's extensions](cor
 
 - **Its name,** the `name` of `composer.json`. Without one, or with one that is not `vendor/package` in the characters that [Composer](https://getcomposer.org/doc/04-schema.md#name) allows, phpv shows the name of the folder.
 - **The PHP it asks for,** the `php` of `require`, or that of `platform` in `composer.lock` when there is no `composer.json`.
-- **The PHP that its packages ask for,** the `php` of the `require` of every package in `packages` and `packages-dev`. `composer install` refuses a PHP that one of them refuses.
+- **The PHP that its packages ask for,** the `php` of the `require` of every package in `packages` and `packages-dev`. `composer install` refuses a PHP that one of them refuses. It refuses one that a package conflicts with too, the `php` of its `conflict`, and so does the `conflict` of `composer.json`, which phpv counts under the name of the project.
 - **The PHP it is made for,** `config.platform.php` of `composer.json`, the version that Composer resolves for in place of the real one ([platform](https://getcomposer.org/doc/06-config.md#platform)). It is a version of one to three numbers, where a missing one is 0. phpv skips any other value, like `false`.
 - **Who asks for each extension:** `composer.json` first, and then the packages that name it in their `require`: those that `composer.json` itself requires, which the user knows, and then the ones that came with them, each group sorted by name. An extension that only `platform` or `platform-dev` names, or a package whose name Composer does not allow, is asked for by `composer.lock`, which goes last.
 
@@ -303,7 +303,7 @@ The note says `the one composer.json sets` on the minor version of `config.platf
 **Below the box,** `It changes the PHP of every terminal and the IDE, not only of this project.` The line of the keys says what Enter does on the row of the cursor, `enter use PHP 8.4`, `enter install and use PHP 8.3`, `enter update and use PHP 8.3` or `enter go on with PHP 8.5`, and what `esc` does: `esc back` in a box that opened with `v`, `esc go on with PHP 8.5` in one that opened by itself, and `esc leave` with no PHP active.
 
 - **`esc`** goes on with the PHP that was active. With none active, it ends the command with exit code 1 and changes nothing.
-- **The published versions** come from the release index, which phpv reads only when the box opens. When it cannot be read, the box has the installed versions and a line that says why there are no others.
+- **The published versions** come from the release index, which phpv reads only when the box opens. When it cannot be read, the box has the installed versions and a warning says why there are no others. With no installed version that meets the project either, the warning says that, and phpv goes on with the active PHP. With `--json`, `notices` has the code `releases_unreadable`.
 - **No version meets the project:** phpv warns, names the constraint, and goes on with the active PHP. With none active, it stops with code `no_php_for_project` and exit code 1.
 - **After the change,** phpv prints the `INFO` and the steps of `phpv install` or `phpv update`, reads the project again, and prints the header for the new PHP, `DONE` with what it did, `PHP 8.3.37 installed and active.`, `PHP 8.3.37 updated and active.` or `PHP 8.3.37 active.`, and the box of extensions. The offer of Composer of `phpv install` is not made here.
 
@@ -337,7 +337,7 @@ The rows are the extensions that the project asks for and that are not built int
 | Off in the version | The global layer turns it on, or would, and the layer of the version turns it off | `!` | `off in 8.5` |
 | Missing | The build has no DLL of it | `!` | `is in PECL` |
 
-- **`global`** says what the global layer holds: `on`, `off` when it says nothing or turns it off, and `missing` for an extension without a DLL. With `--php`, the column is named for the version and says what its layer gives.
+- **`global`** says what the global layer holds: `on`, `off` when it says nothing or turns it off, and `missing` for an extension without a DLL. With `--php`, the column is named for the version and says what the version gets from its layers.
 - **Asked for by** shows the first one, and how many more.
 - **The line below the box** names everyone who asks for the extension of the cursor, as far as they fit, and `your composer.json` for the one of the project. For one that is off in the version, it names `phpv ext reset <name> --php <version>`.
 - **The box opens** only when some row is pending. Every pending row starts marked.
@@ -348,7 +348,7 @@ Without a user to ask, phpv turns on every pending extension, as `phpv ext sync`
 
 ### Applying
 
-phpv writes as [the project's extensions](core-and-config.md#phpv-sync) says: in the global layer, or in that of the `--php` version, after PHP started clean with each new `php.ini`. It takes the marked names and the ones that are on already, so a run also finishes a `php.ini` that a failed rename left.
+phpv writes as [the project's extensions](core-and-config.md#phpv-sync) says: in the global layer, or in that of the `--php` version, after PHP started clean with each new `php.ini`. It turns on the marked names and no other, and finishes a `php.ini` that a failed rename left.
 
 ```text
   INFO  Turning on in the global configuration.
@@ -366,11 +366,11 @@ phpv writes as [the project's extensions](core-and-config.md#phpv-sync) says: in
 - **The `INFO`** says how many only when no box asked: `Turning on 3 extensions in the global configuration.`
 - **The second line of a `WARNING`,** when it has one, is faint and starts below its text.
 - **A name that PHP could not load** has the state `DOES NOT LOAD`, and a block with the badge `ERROR` says which PHP cannot load it. Two faint lines follow: what PHP said, and that a library that the DLL needs is usually missing and the others stay on. No `DONE` comes after it, and the command ends with exit code 1.
-- **An extension that the layer of the version turns off** has a `WARNING` too, `gd is off in the configuration of PHP 8.5.`, and a `→` with the command that turns it on, `phpv ext reset gd --php 8.5`.
+- **An extension that the layer of the version turns off** has a `WARNING` too, `gd is off in the configuration of PHP 8.5.`, and a `→` with the command that turns it on: `phpv ext reset gd --php 8.5`, or `phpv ext enable gd --php 8.5` when the global layer does not turn it on.
 - **PHP starts with the new php.ini** is one line per version whose `php.ini` changed. With more than one, each says its version: `PHP 8.4 starts with the new php.ini`.
 - **The last block** says what the project still lacks, the unmarked ones included, or that it has everything it asks for, which is only every extension when PHP does not meet it. It is an `INFO` when nothing was turned on and the project lacks something: `Nothing to turn on. The project only lacks redis.`
 - **Nothing to turn on:** no box and no `INFO`. The last block says that the project has everything it asks for, or what it lacks. When `config.platform.php` names another minor version, which meets the project, a faint line names the command that changes to it: `phpv use 8.3`, or `phpv install 8.3`.
-- **`--dry-run`** asks nothing and writes nothing. It prints the header, the warning about PHP, the table of extensions without its box, with every pending one marked, and an `INFO` that says `Nothing changed. phpv sync turns on gd and intl.`, or only `Nothing changed.` when none is pending.
+- **`--dry-run`** asks nothing and writes nothing. It prints the header, the warning about PHP, the table of extensions without its box, with every pending one marked, and an `INFO` that says `Nothing changed. phpv sync turns on gd and intl.`, or only `Nothing changed.` when none is pending. With `--php`, the command that it names has it too.
 
 ### `--json`
 
@@ -381,7 +381,7 @@ The document of `phpv ext sync` keeps every field, after three new ones:
   "project": "acme/shop-api",
   "php": {
     "requires": "^8.3", "platform": "", "version": "8.5.13", "meets": true,
-    "refused_by": [{"package": "acme/old", "requires": "<8.5"}]
+    "refused_by": [{"package": "acme/old", "requires": "<8.5", "conflicts": ""}]
   },
   "extensions": [
     {"name": "gd", "state": "pending", "required_by": ["composer.json", "phpoffice/phpspreadsheet"]}
@@ -389,7 +389,7 @@ The document of `phpv ext sync` keeps every field, after three new ones:
 }
 ```
 
-- `meets` is `null` when phpv cannot read the patch of PHP, and when no package refuses that PHP but the project says nothing about it, or phpv cannot read its constraint. `refused_by` is empty when no package refuses that PHP.
+- `meets` is `null` when phpv cannot read the patch of PHP, and when no package refuses that PHP but the project says nothing about it, or phpv cannot read its constraint. `refused_by` is empty when no package refuses that PHP. Each entry has the constraint that the package asks for in `requires`, or the one that it conflicts with in `conflicts`, and the other one empty.
 - `state` is the state before the run: `built_in`, `pending`, `active`, `off_in_version` or `missing`.
 - `requires` and `platform` are empty when the project does not say. `version` is what the header shows of the active PHP, or of the `--php` version.
 - With `--json` no box opens. `--yes` still takes a PHP that meets the project, and the document says the version that the run ended with.

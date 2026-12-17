@@ -15,6 +15,9 @@ type SyncRequest struct {
 	// Names are the extensions that the project asks for, as
 	// composer.Project.ExtensionNames gives them. Their case does not matter.
 	Names []string
+	// Leave are the ones of Names that the run does not turn on. One that the
+	// layer turns on already stays on, and is in Unchanged.
+	Leave []string
 	// DryRun writes nothing, and puts in the result what the sync would
 	// change.
 	DryRun bool
@@ -67,9 +70,10 @@ type SyncResult struct {
 
 // SyncExtensions turns on, in the layer of req.Version or in the global
 // layer, the extensions of req.Names that PHP does not build in and that
-// some target version has a DLL for, as SetExtensions does: in one change
-// under one lock, names the layer already turns on included, so running it
-// again finishes a php.ini that a failed rename left. A name is built into
+// some target version has a DLL for, except the ones of req.Leave, as
+// SetExtensions does: in one change under one lock, names the layer already
+// turns on included. A run with a name that has a DLL finishes a php.ini that
+// a failed rename left, also when it turns on nothing. A name is built into
 // a version when php -n -m of that version lists it, as Composer names
 // extensions (ExtensionName). The names that every target version builds in
 // are left out, and each name that some target version neither builds in
@@ -98,7 +102,7 @@ func (s *Service) SyncExtensions(ctx context.Context, req SyncRequest) (SyncResu
 
 // syncExtensions is SyncExtensions with the lock held.
 func (s *Service) syncExtensions(ctx context.Context, req SyncRequest) (SyncResult, error) {
-	_, targets, err := s.target(req.Version)
+	path, targets, err := s.target(req.Version)
 	if err != nil {
 		return SyncResult{}, err
 	}
@@ -112,7 +116,7 @@ func (s *Service) syncExtensions(ctx context.Context, req SyncRequest) (SyncResu
 		return SyncResult{}, err
 	}
 
-	writing, notLoaded, err := s.syncWriting(ctx, req, plan.enable)
+	writing, notLoaded, err := s.syncWriting(ctx, req, path, plan.enable)
 
 	return SyncResult{
 		Writing:   writing,
@@ -135,42 +139,47 @@ func syncNames(raw []string) []string {
 	return slices.Compact(names)
 }
 
-// syncWriting turns on the extensions enable in the layer of req.Version,
-// or only says what that would change for a dry run, and returns the names
-// that PHP could not load, which it left out. No name to turn on changes
-// nothing and regenerates nothing.
-func (s *Service) syncWriting(ctx context.Context, req SyncRequest, enable []string) (Writing, []NotLoadedExtension, error) {
-	if len(enable) == 0 {
+// syncWriting turns on the extensions withDLL, except the ones of req.Leave,
+// in the layer of req.Version, whose file is at path, or only says what that
+// would change for a dry run, and returns the names that PHP could not load,
+// which it left out. With no name in withDLL it changes nothing and
+// regenerates nothing.
+func (s *Service) syncWriting(ctx context.Context, req SyncRequest, path string, withDLL []string) (Writing, []NotLoadedExtension, error) {
+	if len(withDLL) == 0 {
 		return newWriting(req.Version), []NotLoadedExtension{}, nil
-	}
-
-	turnOn := ExtensionRequest{Version: req.Version, Names: enable, State: ExtensionOn, Force: req.Force}
-
-	if req.DryRun {
-		writing, err := s.wouldEnable(turnOn)
-
-		return writing, []NotLoadedExtension{}, err
-	}
-
-	return s.enableWhatLoads(ctx, turnOn, enable)
-}
-
-// wouldEnable returns the Writing that setExtensions would return for req,
-// without a version and without writing a thing. It stops where setExtensions
-// stops before it starts a PHP: at a layer that cannot be read, at an
-// extension that a version layer turns on and the version lacks, at a php.ini
-// that someone edited by hand, unless req.Force, and at a read-only file.
-func (s *Service) wouldEnable(req ExtensionRequest) (Writing, error) {
-	path, _, err := s.target(req.Version)
-	if err != nil {
-		return Writing{}, err
 	}
 
 	layer, err := ReadLayer(path)
 	if err != nil {
-		return Writing{}, err
+		return Writing{}, []NotLoadedExtension{}, err
 	}
 
+	names := slices.DeleteFunc(withDLL, func(name string) bool {
+		return slices.Contains(req.Leave, name) && !saysState(layer, name, ExtensionOn)
+	})
+	turnOn := ExtensionRequest{Version: req.Version, Names: names, State: ExtensionOn, Force: req.Force}
+
+	switch {
+	case req.DryRun:
+		writing, err := s.wouldEnable(layer, turnOn)
+
+		return writing, []NotLoadedExtension{}, err
+	case len(names) == 0:
+		writing, err := s.setExtensions(ctx, turnOn, names)
+
+		return writing, []NotLoadedExtension{}, err
+	default:
+		return s.enableWhatLoads(ctx, turnOn, names)
+	}
+}
+
+// wouldEnable returns the Writing that setExtensions would return for req,
+// whose layer is layer, without a version and without writing a thing. It
+// stops where setExtensions stops before it starts a PHP: at a layer of
+// another version that cannot be read, at an extension that a version layer
+// turns on and the version lacks, at a php.ini that someone edited by hand,
+// unless req.Force, and at a read-only file.
+func (s *Service) wouldEnable(layer Layer, req ExtensionRequest) (Writing, error) {
 	writing, edits := diffExtensions(layer, req, req.Names)
 
 	if err := s.checkChanges([]Change{{Version: req.Version, Edits: edits}}, ApplyOptions{Force: req.Force}); err != nil {
