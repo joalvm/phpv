@@ -1,0 +1,21 @@
+> phpv ini import
+
+   INFO   Buscando ediciones a mano en cada php.ini.
+
+  PHP 8.4 ........................................ sin ediciones a mano OMITIDO
+  PHP 8.5 ............................. memory_limit, upload_max_filesize LISTO
+
+   LISTO   2 directivas pasaron a tus ajustes de PHP 8.5.
+
+  El php.ini anterior se guardó como versions\8.5\php.ini.phpv-bak
+
+--- tones ---
+
+  iiiiii
+
+          ........................................ fff fffffffff f ffff fffffff
+          .............................                                   GGGGG
+
+  ddddddd
+
+  ff fffffff ffffffff ff ffffff ffff fffffffffffffffffffffffffffff

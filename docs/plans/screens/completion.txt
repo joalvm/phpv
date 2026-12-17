@@ -1,0 +1,39 @@
+> phpv completion --help
+
+  Imprime el script que autocompleta los comandos y las opciones de phpv en
+  PowerShell, bash, zsh o fish.
+
+  PowerShell, en tu perfil:
+    phpv completion powershell | Out-String | Invoke-Expression
+
+  bash, en ~/.bashrc:
+    source <(phpv completion bash)
+
+  zsh, en ~/.zshrc, después de compinit:
+    source <(phpv completion zsh)
+
+  fish, en ~/.config/fish/config.fish:
+    phpv completion fish | source
+
+  Uso
+    phpv completion powershell|bash|zsh|fish
+
+--- tones ---
+
+
+
+
+
+    cccc cccccccccc cccccccccc c cccccccccc c ccccccccccccccccc
+
+
+    cccccc cccccc cccccccccc ccccc
+
+
+    cccccc cccccc cccccccccc cccc
+
+
+    cccc cccccccccc cccc c cccccc
+
+  SSS
+

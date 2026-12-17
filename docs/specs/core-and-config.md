@@ -73,12 +73,13 @@ phpv keeps the configuration in small TOML files, one per layer, and writes `php
 - **Discarded:** the active version's layer by default. It recreates the drift this project exists to remove.
 - **Review when:** users often forget `--php` and change every version by mistake.
 
-### D5. One full screen does everything
+### D5. One full screen manages PHP, in any folder
 
-Decided on 2026-12-15, in place of the decision of 2026-12-09. `phpv` alone opens a screen with five tabs: the project, the versions, the extensions, the settings and the diagnosis. Every action of the screen is also a command. See [The full screen](terminal.md#the-full-screen).
+Decided on 2026-12-17, in place of the decision of 2026-12-15. `phpv` alone opens a screen with four tabs: the versions, the extensions, the settings and the diagnosis. It shows the same in any folder: it never reads the project of the folder, and it always opens on the versions. Every action of the screen is also a command. See [The full screen](terminal.md#the-full-screen).
 
-- **Why:** the owner asked for a terminal UI as the way to work with phpv, not as a helper for `php.ini`. A user who opens phpv sees what it can do, without learning its commands first.
+- **Why:** the owner manages the whole of PHP from any terminal. A screen that changed with the folder tied that work to a project. A project has one door, `phpv sync` ([D17](#d17-phpv-sync-is-the-only-command-that-reads-a-project)).
 - **Why the commands stay:** scripts, CI and the users who prefer them. Both call the same use cases, so neither can do what the other cannot.
+- **Discarded:** the decision of 2026-12-15: a Project tab, the name of the project in the header, and `phpv config`, a second door to the same screen that opened on Extensions.
 - **Discarded:** the first decision, one screen for `php.ini` alone, with versions and Composer only in commands. It saved the progress of a download inside the screen, its costliest part, at the price of a screen that does a third of phpv.
 - **Discarded:** a screen in place of the commands. Nothing could then run phpv without a person.
 - **Review when:** a tab repeats another, or users ask for a screen that manages several projects.
@@ -89,6 +90,7 @@ phpv installs its own `composer.phar` and starts it through `composer.exe`, a co
 
 - **Discarded:** using the Composer the user already has. That Composer calls `php` from the `PATH`, which is the bug this decision fixes.
 - **Discarded:** a `composer.bat` launcher. Ctrl+C asks "Terminate batch job (Y/N)?", and arguments with `^`, `%` or `!` break.
+- **How it arrives and stays current:** `phpv install` offers it with a version of PHP, `phpv install composer` installs it later, and `phpv update` brings it to its latest version. Decided on 2026-12-17: `phpv composer install` and `phpv composer update` leave, because each one repeated one of those.
 - **Review when:** a user needs a Composer version that phpv does not install.
 
 ### D7. Apache-2.0
@@ -182,15 +184,45 @@ Decided on 2026-12-15. Every command prints blocks with a badge, leader lines wi
 - **Discarded:** icons and emoji. Consolas, the font of the classic console, lacks them.
 - **Review when:** users ask for another look, or for a terminal that the 16 colors do not serve.
 
-### D17. `phpv sync` is the command of a project
+### D17. `phpv sync` is the only command that reads a project
 
-Decided on 2026-12-15. `phpv sync` reads the project of the current folder, offers the PHP that it asks for, and turns on the extensions that the user chooses. It comes first in the help. `phpv ext sync`, its old name, keeps working and leaves the help. See [phpv sync](terminal.md#phpv-sync).
+Decided on 2026-12-17, in place of the decision of 2026-12-15. `phpv sync` opens a window of its own for the project of the current folder: what it asks of PHP and Composer, a choice of any version of PHP, and the whole lists of extensions and settings of the active PHP, with the extensions the project asks for first. What it saves applies to the active PHP. `phpv sync --check` changes nothing, prints the report and exits 1 when the project lacks something. Every other command, and `phpv` alone, does the same in any folder. See [phpv sync](terminal.md#phpv-sync).
 
-- **Why:** a project needs its PHP as much as its extensions, and whoever opens one should not look for the command below `ext`.
+- **Why one door:** phpv manages PHP, and a project only asks things of it. Commands that changed with the folder hid that, and surprised whoever ran them inside a project.
+- **Why any version can be chosen:** the choice is the user's. phpv marks the versions the project admits, points at the lowest one, and says that `composer install` refuses the others, but never blocks one.
 - **Why it changes the global version:** there is one active version ([D9](#d9-one-global-active-version-through-a-junction)). phpv says so beside the choice, and never changes it without a user who chooses, or `--yes`.
-- **Why the user can choose another PHP when the active one is enough:** `^8.3` admits 8.5, but a team that deploys on 8.3 wants to work on 8.3. phpv points at the lowest version that the project admits.
-- **Discarded:** columns for every installed version. What matters to a project is the PHP that runs it and the global layer.
+- **Why what it saves applies to the active PHP:** phpv keeps no settings per project, and the active PHP is the one that runs the project.
+- **Why `--check` exits 1:** CI needs a failing exit when the project lacks something. `--dry-run` exited 0 and printed a run that did not happen.
+- **Discarded:** `phpv ext sync`, its old name, and `--php`, which read as choosing the PHP when it chose a layer.
+- **Discarded:** a Project tab in the full screen ([D5](#d5-one-full-screen-manages-php-in-any-folder)).
 - **Review when:** sub-project 3 adds a version per project. `phpv sync` then sets that one.
+
+### D18. phpv shows what PHP loads, not its layers
+
+Decided on 2026-12-17. The state of an extension in a version, and the value of a directive, come from that version's PHP. The states are active, off, built in, missing, does not load, and does not exist. The layers stay the way phpv writes `php.ini` ([D3](#d3-phpini-is-generated-from-toml-layers)): what phpv prints speaks of every version, of one version, and of PHP's own value, never of a layer, the base, or an inherited value.
+
+- **Why:** a report built from the layers counted 8 active extensions where `php -m` gave 35 to 39, showed OPcache, built into PHP 8.5, as missing, and said that a directive of an extension that was off did not exist.
+- **Why the layers leave the screen:** whoever wants gd thinks of versions, not of files.
+- **Discarded:** the matrix of the layers, with `·` for a value that a layer inherits. Reading it meant learning the layers first.
+- **Review when:** starting the PHP of every version makes a listing or the screen slow.
+
+### D19. Every list is whole, and can be searched
+
+Decided on 2026-12-17. A list of phpv, of versions, extensions or directives, on the full screen and in `phpv sync`, shows every item and marks the active or changed ones. It scrolls with the arrows and with the mouse wheel, and the lists of extensions and directives have a search bar always in sight. A key does one thing everywhere: space marks, enter edits or runs the action of its row, delete removes the user's value, ctrl+s saves, and ←→ change the scope.
+
+- **Why:** the owner wants to look by eye or to filter, as each moment asks. A list cut to what phpv found relevant hid the rest behind a search by name.
+- **Discarded:** lists of only the changed items or the project's, with the rest reachable by name.
+- **Discarded:** `phpv list --remote --all`. The list of published versions is whole.
+- **Discarded:** a key with one meaning in one tab and another in the next, like space that marked in one tab and cycled three states in another.
+- **Review when:** users ask for a list cut to what changed.
+
+### D20. Sections and descriptions from the PHP manual
+
+Decided on 2026-12-17. phpv carries the section and a one-line description of every directive and every extension, in English and Spanish, taken from the PHP manual. The manual is under the Creative Commons Attribution 3.0 license, and `NOTICE` credits it.
+
+- **Why:** a whole list of about 250 directives is usable only with sections, and with a line that says what each one does.
+- **Discarded:** descriptions written by hand. They age with each release of PHP.
+- **Review when:** the license or the sources of the manual change.
 
 ## Architecture
 
@@ -270,6 +302,8 @@ golangci-lint, govulncheck, deadcode and actionlint run as Go tools: `go.mod` li
 Versions follow [D12](#d12-always-the-latest-go-and-dependencies): every plan reads the latest stable version of each module when it adds it. Checked on 2026-12-09: Go go1.27.5, released 2026-12-04 ([go.dev/VERSION](https://go.dev/VERSION?m=text)); Bubble Tea v2.3.0, module `charm.land/bubbletea/v2` ([pkg.go.dev](https://pkg.go.dev/charm.land/bubbletea/v2)); cobra v1.10.2; golangci-lint v2.16.0. The sources for each are in [docs/research/go-architecture-and-style.md](../research/go-architecture-and-style.md).
 
 ## Commands
+
+The decisions of 2026-12-17, [D5](#d5-one-full-screen-manages-php-in-any-folder) and [D17](#d17-phpv-sync-is-the-only-command-that-reads-a-project) to [D20](#d20-sections-and-descriptions-from-the-php-manual), change this section part by part. The [index of plans](../plans/README.md) names what each part changes, and the approved drawings of what they print wait in [docs/plans/screens](../plans/screens) until their part builds them.
 
 ### The project
 

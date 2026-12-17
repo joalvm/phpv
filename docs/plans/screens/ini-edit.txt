@@ -1,0 +1,25 @@
+> phpv ini edit
+
+   INFO   Abriendo una copia de tus ajustes en el Bloc de notas.
+
+  ¿Guardaste la copia en el editor? ¿La aplico? [sí/no]
+  › sí
+
+  Comprobar la copia .................................................... LISTO
+  php.ini de 8.4 ................................................. 117 ms LISTO
+  php.ini de 8.5 .................................................. 95 ms LISTO
+
+   LISTO   Tus ajustes se aplicaron a 2 versiones.
+
+--- tones ---
+
+  iiiiii
+
+
+  c
+
+                     .................................................... GGGGG
+                 .................................................        GGGGG
+                 ..................................................       GGGGG
+
+  ddddddd

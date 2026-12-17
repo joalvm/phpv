@@ -1,11 +1,12 @@
 # Plans
 
-phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Parts 01 to 15 built the first release. Parts 16 to 22 pay what it left open: its follow-ups and the weak points a review of the product found. Parts 23 to 25 build what a user sees, as [terminal.md](../specs/terminal.md) designs it. Each part stands on the ones it needs, and none reaches into a later one.
+phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Parts 01 to 15 built the first release. Parts 16 to 22 pay what it left open: its follow-ups and the weak points a review of the product found. Parts 23 to 25 build what a user sees, as [terminal.md](../specs/terminal.md) designs it. Parts 26 to 30 rebuild it after the redesign of 2026-12-17: PHP managed from any folder, the project only in `phpv sync`, what PHP loads in place of the layers, and lists that are whole and can be searched ([D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder) and [D17 to D20](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project)). Each part stands on the ones it needs, and none reaches into a later one.
 
-- **The part in progress** is the first one that is not `done`. Today every part is `done`.
+- **The part in progress** is the first one that is not `done`.
 - **A plan is written when its part opens,** anchored against the code the earlier parts left. A part marked `no plan` waits for its plan; its line "Before its plan" names what the orchestrator settles first.
 - **A finished plan is deleted** when the part is reviewed and closed. Its entry stays here, marked `done`, saying what it delivered.
 - **How:** the `plan-writing` skill writes, reviews and closes a plan; the `plan-execution` skill builds it.
+- **Drawings that wait.** The screens that the owner approved for a part that is not built yet are in [screens](screens), in the format of [the approved screens](../specs/screens). The orchestrator moves each one to `docs/specs/screens` in the branch of the part that builds it, before the executor starts.
 
 ## Parts
 
@@ -214,6 +215,51 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **For users:** everything phpv does, in one place, without learning its commands.
 - **Needs:** 24, whose project and choices it shows.
 - **Status:** `done`
+
+### [ ] 26. What PHP really loads
+
+- **Delivers:** the state of each extension in each installed version, read from that version's PHP ([D18](../specs/core-and-config.md#d18-phpv-shows-what-php-loads-not-its-layers)): active, off, built in, missing, does not load, or does not exist. `phpv ext list [text]` prints one table of every extension, with its state in each version, and keeps the ones whose name holds the text. `phpv list` counts the extensions that each version's PHP loads. `phpv ext reset` leaves.
+- **Drawings:** `ext-list` and `list`, in [screens](screens). `ext-enable` stays as approved.
+- **For users:** what phpv says about an extension is what PHP does with it.
+- **Needs:** 25.
+- **Before its plan:** how a built-in extension, one of a DLL, a missing one and one that does not exist tell apart, in the output of `php -m` and `php -n -m` of real builds of PHP 8.4 and 8.5. The `--json` of `phpv ext list` without the matrix of layers.
+- **Status:** `no plan`
+
+### [ ] 27. Settings by their name
+
+- **Delivers:** the catalog of [D20](../specs/core-and-config.md#d20-sections-and-descriptions-from-the-php-manual): the section and the description of every directive and extension, in English and Spanish, from the PHP manual, credited in `NOTICE`. `phpv ini list [text]` shows the value of each directive in each version, marked where the user set it. `phpv ini get` names who sets a value as PHP reports it. `phpv ini unset`, `ini path`, `ini edit` and `ini import` print as their drawings say, with no word about layers.
+- **Drawings:** `ini-list`, `ini-path`, `ini-edit` and `ini-import`, in [screens](screens). `ini-get` and `ini-set` stay as approved.
+- **For users:** every directive has a name a person reads, a section and a line that says what it does.
+- **Needs:** 26, which reads each version's PHP.
+- **Before its plan:** the sources of the manual in both languages, the text of its license, how many directives and extensions have a Spanish description, and how the catalog is generated and embedded.
+- **Status:** `no plan`
+
+### [ ] 28. One way to do each thing
+
+- **Delivers:** `phpv config`, `phpv ext sync`, `phpv composer install` and `phpv composer update` leave, and `phpv install composer` installs Composer. `phpv list --remote` lists every published version with the end of its support, and `--all` leaves. The help opens with `phpv` alone and names every command. `phpv doctor` checks PHP, Composer and the machine, in any folder. `phpv setup`, `phpv self-update`, `phpv current` and `phpv completion` print as their drawings say.
+- **Drawings:** `help`, `list-remote`, `current`, `doctor`, `setup`, `self-update` and `completion`, in [screens](screens).
+- **For users:** each task has one command, and the help names them all.
+- **Needs:** 25. It can be built beside 26.
+- **Before its plan:** the source of the dates when each version's support ends. What the `--json` of `phpv doctor` loses with the project's check, which `phpv sync --check` takes over in part 30.
+- **Status:** `no plan`
+
+### [ ] 29. The full screen, for PHP anywhere
+
+- **Delivers:** the screen of [D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder) and [D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched): a header without a project, four tabs, and one list, with a search bar, the mouse wheel and a scope, that Versions, Extensions and Settings share. Versions lists every version with the end of its support, Extensions and Settings list everything with the description of the catalog, and Diagnosis follows `phpv doctor`.
+- **Drawings:** `screen-versions`, `screen-extensions`, `screen-settings` and `screen-diagnosis`, in [screens](screens).
+- **For users:** all of PHP, in one screen, the same in any folder.
+- **Needs:** 26, 27 and 28.
+- **Before its plan:** the mouse wheel in Bubble Tea on Windows Terminal and on the classic console. The states of the tabs that the screen has today, like a version that installs or a change that waits, redrawn with the new header for the owner's approval.
+- **Status:** `no plan`
+
+### [ ] 30. phpv sync, a window for a project
+
+- **Delivers:** the window of [D17](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project): what the project asks of PHP and Composer, the tabs Extensions and Settings with the list of part 29, the choice of any version of PHP, saving to the active PHP, `--check` with exit code 1, and the report when no terminal answers. `--dry-run` and `--php` leave.
+- **Drawings:** `sync`, `sync-settings`, `sync-choose-php` and `sync-check`, in [screens](screens).
+- **For users:** a project shows everything it needs from PHP in one window, and CI fails when something is missing.
+- **Needs:** 29.
+- **Before its plan:** the states of `phpv sync` that the window keeps, like what it applied or an extension that does not load, redrawn for the owner's approval.
+- **Status:** `no plan`
 
 ## Without a plan
 

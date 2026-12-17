@@ -1,0 +1,19 @@
+> phpv setup
+
+   INFO   Preparando esta máquina.
+
+  PATH del usuario ...................... bin y current de phpv al frente LISTO
+  PHPV_HOME ............................. C:\Users\ana\AppData\Local\phpv LISTO
+  Lanzador de Composer .................................................. LISTO
+
+   LISTO   Abre una terminal nueva para usar phpv.
+
+--- tones ---
+
+  iiiiii
+
+                   ......................                                 GGGGG
+            .............................                                 GGGGG
+                       .................................................. GGGGG
+
+  ddddddd

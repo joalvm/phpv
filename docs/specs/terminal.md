@@ -29,7 +29,7 @@ phpv v0.2.0 does the right thing and shows it badly:
 
 ## Decisions
 
-The decisions are D5, D16 and D17 of [core-and-config.md](core-and-config.md#decisions): the full screen, the look of the Laravel and Composer consoles, and `phpv sync` as a command of its own.
+The decisions are D5, D16, D17, D18 and D19 of [core-and-config.md](core-and-config.md#decisions): the full screen for PHP in any folder, the look of the Laravel and Composer consoles, `phpv sync` as the only command that reads a project, what PHP loads in place of its layers, and lists that are whole and can be searched.
 
 ## The look
 
@@ -226,6 +226,8 @@ A box lets the user choose with the arrows. It has the question in its top line,
 A box is drawn in place, below what is already printed. It never takes the whole terminal.
 
 ## phpv sync
+
+**Redesigned on 2026-12-17.** The owner approved a window of its own for `phpv sync` ([D17](core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project)). Its drawings wait in [docs/plans/screens](../plans/screens): `sync`, `sync-settings`, `sync-choose-php` and `sync-check`. This section describes what phpv does today, until the part that builds the window rewrites it.
 
 `phpv sync` leaves the project of the current folder ready to run: the PHP it asks for and the extensions it needs.
 
@@ -457,6 +459,8 @@ The order of the checks in `--json`, and all it holds, stays: its messages and i
 - The launcher of Composer prints its own errors the same way.
 
 ## The full screen
+
+**Redesigned on 2026-12-17.** The owner approved a screen of four tabs that never reads the folder ([D5](core-and-config.md#d5-one-full-screen-manages-php-in-any-folder)), with whole lists that can be searched ([D19](core-and-config.md#d19-every-list-is-whole-and-can-be-searched)). Its drawings wait in [docs/plans/screens](../plans/screens), from `screen-versions` to `screen-diagnosis`. This section describes what phpv does today, until the part that builds that screen rewrites it.
 
 `phpv` with no arguments opens one screen that takes the whole terminal, and gives it back as it was when the user leaves. It does everything the commands do, through the same use cases.
 

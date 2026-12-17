@@ -1,0 +1,63 @@
+> phpv   (2)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Diagnóstico
+                ═════════════
+  Alcance   ● Todas las versiones   ○ 8.4   ○ 8.5
+  / buscar                                                       65 extensiones
+      extensión       en todas      nota
+    ● bcmath          integrada
+    □ bz2             apagada
+    ● calendar        integrada
+    □ com_dotnet      apagada
+    ● core            integrada
+    ● ctype           integrada
+    ■ curl            activa
+    ● date            integrada
+    □ dba             apagada
+    ● dom             integrada
+    □ enchant         apagada
+    □ exif            apagada
+    □ ffi             apagada
+    ■ fileinfo        activa
+    ● filter          integrada
+    □ ftp             apagada
+  › ■ gd              activa        apagada en PHP 8.4
+
+  gd: crea y edita imágenes PNG, JPEG, GIF y WebP.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio marca  ←→ alcance  ctrl+s guarda  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f SSSSSSSSSSS   f fffffff   f fffffffffff
+                ccccccccccccc
+  fffffff   c SSSSS SSS SSSSSSSSS   f fff   f fff
+  f ffffff                                                       ff fffffffffff
+      fffffffff       ff fffff      ffff
+    g
+    f                 fffffff
+    g
+    f                 fffffff
+    g
+    g
+    c                 gggggg
+    g
+    f                 fffffff
+    g
+    f                 fffffff
+    f                 fffffff
+    f                 fffffff
+    c                 gggggg
+    g
+    f                 fffffff
+  c c SS              gggggg        fffffff ff fff fff
+
+  fff ffff f fffff ffffffff ffff fffff fff f fffff
+
+  .............................................................................
+  SSSSSSS fffff  SS fffffff  SSSSSS ffffff  S fffff  S fffff

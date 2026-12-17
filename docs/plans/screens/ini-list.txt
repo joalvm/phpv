@@ -1,0 +1,33 @@
+> phpv ini list memory
+
+   AJUSTES   6 de 251 directivas tienen «memory»
+
+  directiva                           8.4         8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  max_memory_limit                    no existe   -1
+  memory_limit                        ■ -1        ■ 512M
+  mysqlnd.collect_memory_statistics   1           1
+  opcache.memory_consumption          128         128
+  opcache.preferred_memory_model      ""          ""
+  opcache.protect_memory              0           0
+
+  ■ lo fijaste tú
+
+  Cambiar: phpv ini set memory_limit 256M
+
+--- tones ---
+
+  ttttttttt
+
+  fffffffff                           fff         fff
+  .............................................................................
+                                      ff ffffff
+                                      c SS        c SSSS
+
+
+                                      ff          ff
+
+
+  c ff fffffff ff
+
+  ffffffff cccc ccc ccc cccccccccccc cccc

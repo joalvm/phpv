@@ -1,0 +1,15 @@
+> phpv ini path
+
+   AJUSTES   En C:\Users\ana\AppData\Local\phpv
+
+  Tus ajustes de todas las versiones ....................... config\global.toml
+  Tus ajustes de PHP 8.5 ...................................... config\8.5.toml
+  php.ini que lee PHP 8.5 ................................ versions\8.5\php.ini
+
+--- tones ---
+
+  ttttttttt
+
+                                     .......................
+                         ......................................
+                          ................................
