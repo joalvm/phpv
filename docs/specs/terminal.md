@@ -343,7 +343,7 @@ The rows are the extensions that the project asks for and that are not built int
 
 - **`global`** says what the global layer holds: `on`, `off` when it says nothing or turns it off, and `missing` for an extension without a DLL. With `--php`, the column is named for the version and says what the version gets from its layers.
 - **Asked for by** shows the first one, and how many more.
-- **The line below the box** names everyone who asks for the extension of the cursor, as far as they fit, and `your composer.json` for the one of the project. For one that is off in the version, it names `phpv ext reset <name> --php <version>`.
+- **The line below the box** names everyone who asks for the extension of the cursor, as far as they fit, and `your composer.json` for the one of the project. For one that is off in the version, it names `phpv ext enable <name> --php <version>`.
 - **The box opens** only when some row is pending. Every pending row starts marked.
 - **Enter** turns on the marked ones. With none marked, it ends as `esc` does.
 - **`esc`** ends the command with exit code 0 and an `INFO` that says `No changes: no extension was turned on.`, or only `No extension was turned on.` when the run changed the PHP.
@@ -370,7 +370,7 @@ phpv writes as [the project's extensions](core-and-config.md#phpv-sync) says: in
 - **The `INFO`** says how many only when no box asked: `Turning on 3 extensions in the global configuration.`
 - **The second line of a `WARNING`,** when it has one, is faint and starts below its text.
 - **A name that PHP could not load** has the state `DOES NOT LOAD`, and a block with the badge `ERROR` says which PHP cannot load it. Two faint lines follow: what PHP said, and that a library that the DLL needs is usually missing and the others stay on. No `DONE` comes after it, and the command ends with exit code 1.
-- **An extension that the layer of the version turns off** has a `WARNING` too, `gd is off in the configuration of PHP 8.5.`, and a `→` with the command that turns it on: `phpv ext reset gd --php 8.5`, or `phpv ext enable gd --php 8.5` when the global layer does not turn it on.
+- **An extension that the layer of the version turns off** has a `WARNING` too, `gd is off in the configuration of PHP 8.5.`, and a `→` with the command that turns it on: `phpv ext enable gd --php 8.5`.
 - **PHP starts with the new php.ini** is one line per version whose `php.ini` changed. With more than one, each says its version: `PHP 8.4 starts with the new php.ini`.
 - **The last block** says what the project still lacks, the unmarked ones included, or that it has everything it asks for, which is only every extension when PHP does not meet it. It is an `INFO` when nothing was turned on and the project lacks something: `Nothing to turn on. The project only lacks redis.`
 - **Nothing to turn on:** no box and no `INFO`. The last block says that the project has everything it asks for, or what it lacks. When `config.platform.php` names another minor version, which meets the project, a faint line names the command that changes to it: `phpv use 8.3`, or `phpv install 8.3`.
@@ -404,7 +404,7 @@ These are the blocks that each command prints. What it does is in [core-and-conf
 
 | Command | Prints |
 |---|---|
-| `phpv list` | Topic `PHP` and how many are installed. One leader line per version, newest first: the minor version and its patch, (how many active extensions), `ACTIVE`. A faint line with `phpv use` for another installed version, when there is one, and `phpv list --remote`. |
+| `phpv list` | Topic `PHP` and how many are installed. One leader line per version, newest first: the minor version and its patch, (how many extensions its PHP loads), `ACTIVE`. A faint line with `phpv use` for another installed version, when there is one, and `phpv list --remote`. |
 | `phpv list --remote` | Topic `PHP` and the host of the index. One leader line per published version, newest first: the minor version and its latest patch, its support, and `ACTIVE`, `INSTALLED`, or `8.4.10 INSTALLED` for an older patch, which adds a line with `phpv update 8.4`. The newest version without support always has its line. The older ones that are not installed become one faint line below it, which says how many, from which to which, and names `--all`. |
 | `phpv list --remote --all` | The same, with every version on its line. `--all` without `--remote` is bad usage. |
 | `phpv install` | `INFO` with the patch. Steps: the zip (its size and time), its SHA-256, which is `FAILED` when the zip came whole with another one, the VC++ runtime (its version), `php.ini` (time). `DONE` with the patch. Then, when another version is active, the question whether to use this one from now on, and `DONE` with the version that is active in every terminal. Then the offer of Composer. |
@@ -412,8 +412,8 @@ These are the blocks that each command prints. What it does is in [core-and-conf
 | `phpv update` | `INFO`. One line per version, oldest first, which is the order it updates them in: `8.5.13 → 8.5.14 UPDATED`, `(8.4.28) UP TO DATE`, `(8.4.28) KEPT` or `(8.4.28) FAILED`, and one for Composer, whose version shows when it changed. After them, a `WARNING` for each version kept and an `ERROR` for each one that failed, with its `→`. `DONE` with how many updates it installed, or that everything is up to date. |
 | `phpv uninstall` | `DONE`, and a faint line with the layer file that stays. |
 | `phpv composer install`, `phpv composer update` | One step for the download, and `DONE` with the version. |
-| `phpv ext list` | Topic `EXTENSIONS` and how many have settings and how many are not turned on. The table of the extensions that some layer names: `all`, then each version, with `on`, `off`, `·` or `missing`. The list of the names of the others. The meaning of `·`, and of `missing` when the table has it. A faint line with `phpv ext enable` and `phpv config`. |
-| `phpv ext enable`, `disable`, `reset` | `INFO` with what it does and where: every version, or only one. One line per name: `TURNED ON`, `TURNED OFF`, `INHERITS`, `(ALREADY ACTIVE)` or `(ALREADY SO)`. One line per `php.ini`, with its time. |
+| `phpv ext list [text]` | Topic `EXTENSIONS`: how many rows, and how many each version loads, newest first; with a text, how many rows hold it, of how many, and the text. The table: one row per extension, one column per version, oldest first, with its [state](core-and-config.md#extensions) in lower case and its tone. A `WARNING` for each extension that does not load in some version, with its `→`. A faint line with `phpv ext list pdo` and `phpv ext enable soap`. |
+| `phpv ext enable`, `disable` | `INFO` with what it does and where: every version, or only one. One line per name: `TURNED ON`, `TURNED OFF`, `(ALREADY ACTIVE)` or `(ALREADY SO)`. One line per `php.ini`, with its time. |
 | `phpv ini set`, `unset` | The same, with the old value, `→` and the new one, and `DONE`. |
 | `phpv ini get` | Two leader lines: the directive with its value, and who sets it, with the file of its layer from the phpv folder, like `config\8.5.toml`. |
 | `phpv ini list` | Topic `SETTINGS`, and the table it prints today. |

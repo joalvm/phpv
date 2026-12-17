@@ -219,11 +219,11 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 ### [ ] 26. What PHP really loads
 
 - **Delivers:** the state of each extension in each installed version, read from that version's PHP ([D18](../specs/core-and-config.md#d18-phpv-shows-what-php-loads-not-its-layers)): active, off, built in, missing, does not load, or does not exist. `phpv ext list [text]` prints one table of every extension, with its state in each version, and keeps the ones whose name holds the text. `phpv list` counts the extensions that each version's PHP loads. `phpv ext reset` leaves.
-- **Drawings:** `ext-list` and `list`, in [screens](screens). `ext-enable` stays as approved.
+- **Drawings:** `ext-list` and `list`, in [docs/specs/screens](../specs/screens). `ext-enable` stays as approved.
 - **For users:** what phpv says about an extension is what PHP does with it.
+- **Plan:** [26-what-php-loads.md](26-what-php-loads.md)
 - **Needs:** 25.
-- **Before its plan:** how a built-in extension, one of a DLL, a missing one and one that does not exist tell apart, in the output of `php -m` and `php -n -m` of real builds of PHP 8.4 and 8.5. The `--json` of `phpv ext list` without the matrix of layers.
-- **Status:** `no plan`
+- **Status:** `planned`
 
 ### [ ] 27. Settings by their name
 
