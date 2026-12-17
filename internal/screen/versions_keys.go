@@ -120,7 +120,7 @@ func (m Model) pressInVersions(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	case key.Matches(msg, v.keys.update):
 		return m.updateAll()
 	case key.Matches(msg, v.keys.remove):
-		return m.askRemove()
+		return m.checkRemove()
 	}
 
 	return m, nil

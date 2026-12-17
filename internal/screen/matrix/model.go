@@ -72,8 +72,11 @@ type Model struct {
 	face Face
 
 	// loaded is true once the layers have been read, and the matrices
-	// hold what was read.
+	// hold what was read. Until then, err is why the last read failed, and
+	// due is true when the matrix has to read again.
 	loaded     bool
+	err        error
+	due        bool
 	extensions phpini.ExtensionMatrix
 	settings   phpini.SettingMatrix
 
@@ -91,8 +94,9 @@ type Model struct {
 	edit editor
 
 	// applying is true from ctrl+s until the layers are read again, and
-	// the spinner turns meanwhile.
-	applying bool
+	// the spinner turns meanwhile. written is true from the moment that the
+	// pending changes are in the layers, so none of them waits any more.
+	applying, written bool
 
 	// notice is what the last update has to tell the screen, which Update
 	// sends as a message and clears.
@@ -125,11 +129,34 @@ func (m Model) Init() tea.Cmd {
 	return tea.Batch(m.spinner.Tick, m.load(false))
 }
 
-// Show returns the matrix on the tab face.
+// Show returns the matrix on the tab face. One whose layers could not be read
+// is due for another read, which Start begins: the user may have just fixed
+// what stopped it.
 func (m Model) Show(face Face) Model {
 	m.face = face
 
+	if m.err != nil {
+		m.err, m.due = nil, true
+	}
+
 	return m.fit()
+}
+
+// Start begins the read that the matrix is due for, if it is.
+func (m Model) Start() (Model, tea.Cmd) {
+	if !m.due {
+		return m, nil
+	}
+
+	m.due = false
+
+	return m, m.Init()
+}
+
+// Err returns why the layers could not be read, or nil when they were or a
+// read runs.
+func (m Model) Err() error {
+	return m.err
 }
 
 // Resize returns the matrix drawn in a room of width by height cells: the
@@ -146,13 +173,18 @@ func (m Model) Typing() bool {
 	return m.edit.open || m.position().search.typing
 }
 
-// Busy reports whether the changes are being applied.
+// Busy reports whether the changes are being applied, or the layers read
+// again after it.
 func (m Model) Busy() bool {
 	return m.applying
 }
 
 // Pending returns how many cells hold a change that no apply has written.
 func (m Model) Pending() int {
+	if m.written {
+		return 0
+	}
+
 	return len(m.pending)
 }
 

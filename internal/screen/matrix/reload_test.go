@@ -107,3 +107,50 @@ func TestReload_ClosesTheCellOfAVersionThatIsGone(t *testing.T) {
 		}
 	}
 }
+
+func TestReload_TheCursorStaysOnItsExtensionAndItsVersion(t *testing.T) {
+	t.Parallel()
+
+	m := play(t, screenOf(t, english(t), twoVersions(), 80, 14), "down", "right")
+	if got, want := m.places()[Extensions], (place{row: "gd", layer: "8.4"}); got != want {
+		t.Fatalf("the cursor is on %+v, want %+v", got, want)
+	}
+
+	// 8.3 is installed, with a DLL that no other version has.
+	more := twoVersions()
+	more.Versions = append([]string{"8.3"}, more.Versions...)
+	more.Extensions = append([]phpini.ExtensionRow{extRow("amqp", phpini.ExtensionInherit, nil)}, more.Extensions...)
+
+	next, _ := m.Update(loadedMsg{extensions: more, settings: phpini.SettingMatrix{Versions: more.Versions}, keep: true})
+	if got, want := next.places()[Extensions], (place{row: "gd", layer: "8.4"}); got != want {
+		t.Errorf("after 8.3 is installed the cursor is on %+v, want %+v", got, want)
+	}
+}
+
+func TestReload_DropsTheChangesThatTheLayersAlreadyHave(t *testing.T) {
+	t.Parallel()
+
+	setting := func(directive, value string) pendingCell {
+		return pendingCell{value: &value}
+	}
+
+	m := screenOf(t, english(t), twoVersions(), 80, 14)
+
+	// The global layer has gd on already, and memory_limit in 1G.
+	m.pending[cellKey{face: Extensions, layer: "global", name: "gd"}] = pendingCell{state: phpini.ExtensionOn}
+	m.pending[cellKey{face: Extensions, layer: "8.4", name: "gd"}] = pendingCell{state: phpini.ExtensionOn}
+	m.pending[cellKey{face: Settings, layer: "global", name: "memory_limit"}] = setting("memory_limit", "1G")
+	m.pending[cellKey{face: Settings, layer: "8.5", name: "memory_limit"}] = setting("memory_limit", "2G")
+
+	limit := "1G"
+	settings := phpini.SettingMatrix{
+		Versions: []string{"8.4", "8.5"},
+		Settings: []phpini.SettingRow{{Directive: "memory_limit", Global: &limit}},
+	}
+
+	next, _ := m.Update(loadedMsg{extensions: twoVersions(), settings: settings, keep: true})
+
+	if diff := cmp.Diff([]string{"8.4", "8.5"}, layersOf(next)); diff != "" {
+		t.Errorf("layers with changes after the read (-want +got):\n%s", diff)
+	}
+}

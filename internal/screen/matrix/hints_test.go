@@ -145,7 +145,7 @@ func TestHints_EveryErrorOfAnApplyShowsItsHintInBothLanguages(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, notes := afterResult(t, test.lang, applyMsg{err: test.err})
+			_, notes := afterResult(t, test.lang, AppliedMsg{Err: test.err})
 
 			frame := said(t, test.lang, notes)
 			for _, want := range test.words {

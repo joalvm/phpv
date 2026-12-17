@@ -50,5 +50,7 @@ func TestVersions_AsksBeforeItRemovesAVersion(t *testing.T) {
 	m := newMachine(t, spanish, approvedScene())
 	m.options.Color = true
 
-	consoletest.Screen(t, "screen-versions-remove", pressed(t, versionsOpen(t, m, 80, 22), "down", "down", "x").View().Content)
+	asked := pressed(t, versionsOpen(t, m, 80, 22), "down", "down", "x")
+
+	consoletest.Screen(t, "screen-versions-remove", onWindows(asked.View().Content))
 }

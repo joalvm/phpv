@@ -52,7 +52,8 @@ func (t Tab) face() (matrix.Face, bool) {
 	return 0, false
 }
 
-// show returns the screen on tab t.
+// show returns the screen on tab t. One that could not read what it shows reads
+// again: the user may have just fixed what stopped it.
 func (m Model) show(t Tab) Model {
 	m.tab = t
 
@@ -60,7 +61,19 @@ func (m Model) show(t Tab) Model {
 		m.matrix = m.matrix.Show(face)
 	}
 
+	m.versions.stale = m.versions.stale || (t == Versions && m.versions.err != nil)
+	m.project.stale = m.project.stale || (t == Project && m.project.err != nil)
+
 	return m
+}
+
+// startMatrix starts the read that the matrix is due for, if it is.
+func (m Model) startMatrix() (Model, tea.Cmd) {
+	var cmd tea.Cmd
+
+	m.matrix, cmd = m.matrix.Start()
+
+	return m, cmd
 }
 
 // body returns the lines of the current tab.
@@ -157,12 +170,6 @@ func (m Model) typing() bool {
 	}
 
 	return false
-}
-
-// busy reports whether the screen works on something that no key interrupts
-// but ctrl+c.
-func (m Model) busy() bool {
-	return m.matrix.Busy()
 }
 
 // pending returns how many changes wait for ctrl+s, in every tab.

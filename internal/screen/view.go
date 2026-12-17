@@ -218,13 +218,13 @@ func (m Model) footerLines(width int) []string {
 }
 
 // footerHints returns the keys of the footer: the ones of the tab, and the ones
-// of the screen, which are no use while a tab takes every key or the screen
-// works, when only ctrl+c is left.
+// of the screen, which are no use while a tab takes every key, when only ctrl+c
+// is left.
 func (m Model) footerHints() []matrix.Hint {
 	switch {
 	case m.help:
 		return []matrix.Hint{{Key: "?", Word: m.text("screen.word_close")}, {Key: "q", Word: m.text("screen.word_quit")}}
-	case m.typing() || m.busy():
+	case m.typing():
 		return append(m.hints(), matrix.Hint{Key: "ctrl+c", Word: m.text("screen.word_quit")})
 	}
 

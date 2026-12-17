@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -198,31 +199,34 @@ func TestApply_CtrlSAppliesThePendingChangesOfBothTabsInOneStep(t *testing.T) {
 	}
 }
 
-func TestApply_NoKeyDoesAnythingWhileTheChangesAreApplied(t *testing.T) {
+func TestApply_WhileTheChangesAreAppliedOnlyTheKeysThatMoveDoAnything(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t, i18n.English)
 
-	next, cmd := pressed(t, f.on(t, Extensions), "space").step(press("ctrl+s"))
-
-	m := next
-	if !m.busy() {
+	m, cmd := pressed(t, f.on(t, Extensions), "space").step(press("ctrl+s"))
+	if !m.working() {
 		t.Fatal("ctrl+s did not start to apply")
 	}
 
-	for _, name := range []string{"tab", "5", "?", "q", "space"} {
-		after, again := m.step(press(name))
-		if quits(again) || after.tab != Extensions || after.help {
-			t.Errorf("%s while applying did something", name)
-		}
+	if after, _ := m.step(press("5")); after.tab != Diagnosis {
+		t.Error("5 while applying did not open Diagnosis")
+	}
+
+	if after, _ := m.step(press("?")); !after.help {
+		t.Error("? while applying did not list the keys")
+	}
+
+	if after, _ := m.step(press("space")); after.pending() != 1 {
+		t.Errorf("pending after space while applying = %d, want the 1 that is being applied", after.pending())
 	}
 
 	if _, again := m.step(press("ctrl+c")); !quits(again) {
 		t.Error("ctrl+c did not quit while applying")
 	}
 
-	if done := settled(t, m, cmd); done.busy() || done.pending() != 0 {
-		t.Errorf("the apply did not end: busy = %v, pending = %d", done.busy(), done.pending())
+	if done := settled(t, m, cmd); done.working() || done.pending() != 0 {
+		t.Errorf("the apply did not end: working = %v, pending = %d", done.working(), done.pending())
 	}
 }
 
@@ -242,5 +246,63 @@ func TestUpdate_AnInterruptQuits(t *testing.T) {
 
 	if _, cmd := newFixture(t, i18n.English).on(t, Extensions).step(tea.InterruptMsg{}); !quits(cmd) {
 		t.Error("an interrupt did not quit")
+	}
+}
+
+func TestApply_QAsksAndStopsItBeforeAnythingIsWritten(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, spanish, approvedScene())
+
+	// The changes wait for the lock, which another phpv holds.
+	lock, err := m.home.Lock(t.Context())
+	if err != nil {
+		t.Fatalf("take the lock: %v", err)
+	}
+
+	defer func() { _ = lock.Release() }()
+
+	d := driven(t, pressed(t, m.opened(t, 80, 24), "space"), nil)
+
+	d.press("ctrl+s")
+	d.until(func(m Model) bool { return m.work.job != nil })
+
+	d.press("q")
+	mustSay(t, d.m, "¿Salir y cancelar")
+
+	d.press("s")
+	d.until(func(m Model) bool { return !m.working() && asking(m) })
+
+	mustSay(t, d.m, "1 cambio sin guardar")
+}
+
+func TestQuit_WaitsForTheLayersThatAnApplyWroteToBeRead(t *testing.T) {
+	t.Parallel()
+
+	m, cmd := pressed(t, newFixture(t, i18n.English).on(t, Extensions), "space").step(press("ctrl+s"))
+
+	left, quit := m.step(press("q"))
+	if quits(quit) || !left.leaving {
+		t.Fatalf("q before the apply began: quits = %v and leaving = %v, want it to wait", quits(quit), left.leaving)
+	}
+
+	if done := settled(t, left, cmd); done.leaving || done.pending() != 0 {
+		t.Errorf("after the apply leaving = %v and pending = %d, want the screen gone with nothing lost", done.leaving, done.pending())
+	}
+}
+
+func TestQuit_AChangeThatWasStoppedLeavesTheScreenOnceItsEndIsHeard(t *testing.T) {
+	t.Parallel()
+
+	m := newFixture(t, i18n.English).on(t, Extensions)
+	m.work.job = newJob(t.Context(), 80)
+
+	stopped, cmd := m.step(stoppedMsg{})
+	if quits(cmd) || asking(stopped) {
+		t.Fatalf("before the end of the change is heard: quits = %v and asking = %v, want the screen to wait", quits(cmd), asking(stopped))
+	}
+
+	if _, cmd := stopped.step(finishedMsg{job: m.work.job, err: context.Canceled}); !quits(cmd) {
+		t.Error("the screen did not quit at the end of the change that the user stopped")
 	}
 }

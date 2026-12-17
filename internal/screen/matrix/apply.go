@@ -2,6 +2,7 @@ package matrix
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"slices"
 	"strings"
@@ -20,7 +21,7 @@ import (
 func (m Model) changes() []phpini.Change {
 	var changes []phpini.Change
 
-	for _, layer := range append([]string{globalLayer}, m.extensions.Versions...) {
+	for _, layer := range m.layers() {
 		if edits := m.editsOf(layer); len(edits) > 0 {
 			version := layer
 			if layer == globalLayer {
@@ -77,51 +78,50 @@ func editOf(key cellKey, change pendingCell) phpini.Edit {
 	return phpini.RemoveExtension{Name: key.name}
 }
 
-// startApply applies every pending change of both tabs in one step, which
-// runs as a command behind the spinner. Until it ends, no key does anything.
+// startApply asks the screen to apply every pending change of both tabs in one
+// step. Until it ends, behind the spinner, only the keys that move do anything.
 func (m Model) startApply() (Model, tea.Cmd) {
 	m.applying = true
+	changes := m.changes()
 
-	return m, tea.Batch(m.spinner.Tick, m.applyCmd(m.changes()))
-}
+	run := func(ctx context.Context) AppliedMsg {
+		result, err := m.opts.Service.ApplyChanges(ctx, changes, phpini.ApplyOptions{Force: m.opts.Force})
 
-// applyCmd returns the command that calls ApplyChanges with changes, and
-// force from the options.
-func (m Model) applyCmd(changes []phpini.Change) tea.Cmd {
-	return func() tea.Msg {
-		result, err := m.opts.Service.ApplyChanges(m.ctx, changes, phpini.ApplyOptions{Force: m.opts.Force})
-
-		return applyMsg{result: result, err: err}
+		return AppliedMsg{Result: result, Err: err, wrote: len(changes) > 0}
 	}
+
+	return m, tea.Batch(m.spinner.Tick, func() tea.Msg { return ApplyMsg{Run: run} })
 }
 
 // applied takes what the apply returned. A success, and a failed rename,
 // which comes after the layers were written, read the layers again; the
 // pending changes clear when that read ends. Any other error stops the
-// apply with nothing written, and the pending changes stay. The pending
-// changes are still held when a success arrives, so they tell whether the
-// apply wrote any layer. Either that wrote a layer or a php.ini, and a failed
-// rename, which comes after the layers, leaves the matrix marked as changed.
-func (m Model) applied(msg applyMsg) (Model, tea.Cmd) {
-	if msg.err == nil {
-		wroteLayers := len(m.pending) > 0
-		m = m.success(msg.result, wroteLayers)
-		m.changed = wroteLayers || len(msg.result.Versions) > 0
+// apply with nothing written, and the pending changes stay, with nothing to
+// tell when the user was who stopped it. An apply that wrote a layer or a
+// php.ini, and a failed rename, leave the matrix marked as changed.
+func (m Model) applied(msg AppliedMsg) (Model, tea.Cmd) {
+	_, renamed := errors.AsType[*phpini.RenameError](msg.Err)
 
-		return m.fit(), m.load(false)
-	}
-
-	m = m.failure(msg.err)
-
-	if _, renamed := errors.AsType[*phpini.RenameError](msg.err); renamed {
+	switch {
+	case msg.Err == nil:
+		m = m.success(msg.Result, msg.wrote)
+		m.changed = msg.wrote || len(msg.Result.Versions) > 0
+	case renamed:
+		m = m.failure(msg.Err)
 		m.changed = true
+	default:
+		m.applying = false
 
-		return m.fit(), m.load(false)
+		if !errors.Is(msg.Err, context.Canceled) {
+			m = m.failure(msg.Err)
+		}
+
+		return m.fit(), nil
 	}
 
-	m.applying = false
+	m.written = true
 
-	return m.fit(), nil
+	return m.fit(), m.load(false)
 }
 
 // success returns the matrix with the notice of an apply that ended: the

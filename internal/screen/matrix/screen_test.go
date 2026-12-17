@@ -84,6 +84,8 @@ func (h host) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		h.failed = msg.Err
 
 		return h, tea.Quit
+	case ApplyMsg:
+		return h, func() tea.Msg { return msg.Run(context.Background()) }
 	}
 
 	var cmd tea.Cmd

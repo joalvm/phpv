@@ -80,7 +80,7 @@ func said(t *testing.T, lang i18n.Lang, notes []NoticeMsg) string {
 
 // afterResult returns the model of a screen in lang, with one pending
 // change, once the apply ends with msg, and the notice that it sent.
-func afterResult(t *testing.T, lang i18n.Lang, msg applyMsg) (Model, []NoticeMsg) {
+func afterResult(t *testing.T, lang i18n.Lang, msg AppliedMsg) (Model, []NoticeMsg) {
 	t.Helper()
 
 	m := screenOf(t, Options{Translator: translator(t, lang)}, twoVersions(), 80, 14)
@@ -115,7 +115,7 @@ func TestApply_AFailedCheckSendsPHPsStartupLineWithTheHintOfTheScreen(t *testing
 		t.Run(string(test.lang), func(t *testing.T) {
 			t.Parallel()
 
-			got, notes := afterResult(t, test.lang, applyMsg{err: err})
+			got, notes := afterResult(t, test.lang, AppliedMsg{Err: err})
 			if got.applying || len(got.pending) != 1 {
 				t.Errorf("after a failed check applying = %v and %d changes are pending, want false and the one", got.applying, len(got.pending))
 			}
@@ -152,7 +152,7 @@ func TestApply_APlainErrorKeepsThePendingChangesAndAFailedRenameDropsThem(t *tes
 			m.pending[key] = change
 			m.applying = true
 
-			got, cmd := m.update(applyMsg{err: test.err})
+			got, cmd := m.update(AppliedMsg{Err: test.err})
 
 			if len(got.pending) != 1 || (cmd != nil) != test.wantReads || got.applying != test.wantReads {
 				t.Errorf("after %v: %d changes pending, a read asked = %v, applying = %v; want 1, %v and %v: the changes clear once the read ends",
@@ -170,7 +170,7 @@ func TestApply_APlainErrorKeepsThePendingChangesAndAFailedRenameDropsThem(t *tes
 func TestApply_AnErrorThatNoTableMapsReadsAsTheUnexpectedOneAndAsksForItsChain(t *testing.T) {
 	t.Parallel()
 
-	_, notes := afterResult(t, i18n.English, applyMsg{err: errors.New("boom")})
+	_, notes := afterResult(t, i18n.English, AppliedMsg{Err: errors.New("boom")})
 
 	want := "ERROR Something went wrong"
 	if got := said(t, i18n.English, notes); !strings.HasPrefix(got, want) || !strings.Contains(got, "Press ctrl+s to try again") {
@@ -210,7 +210,7 @@ func TestApply_NamesWhatItRegeneratedOrThatItRegeneratedNothing(t *testing.T) {
 
 			m.applying = true
 
-			got, cmd := m.update(applyMsg{result: test.result})
+			got, cmd := m.update(AppliedMsg{Result: test.result, wrote: test.pending})
 			if got.notice == nil {
 				t.Fatal("an apply that ended sent no notice")
 			}

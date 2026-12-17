@@ -59,6 +59,8 @@ func settle(t *testing.T, m Model, cmd tea.Cmd) (Model, []NoticeMsg) {
 		return m, nil
 	case NoticeMsg:
 		return m, []NoticeMsg{msg}
+	case ApplyMsg:
+		return settle(t, m, func() tea.Msg { return msg.Run(t.Context()) })
 	default:
 		next, again := m.Update(msg)
 		settled, notes := settle(t, next, again)
@@ -301,12 +303,22 @@ func TestApply_ShowsTheSpinnerBesideItsTextWhileItRuns(t *testing.T) {
 	}
 }
 
-func TestApply_TheKeysWaitWhileItRuns(t *testing.T) {
+func TestApply_TheKeysThatMoveWorkWhileItRuns(t *testing.T) {
 	t.Parallel()
 
 	running, _ := runningApply(t)
 
-	got := play(t, running, "esc", "space", "enter", "delete", "ctrl+s", "/", "x", "left", "down")
+	if moved := play(t, running, "down", "right"); moved.position().row != 1 || moved.position().col != 1 {
+		t.Errorf("down and right while applying left the cursor on row %d and column %d, want 1 and 1", moved.position().row, moved.position().col)
+	}
+}
+
+func TestApply_TheKeysThatChangeWaitWhileItRuns(t *testing.T) {
+	t.Parallel()
+
+	running, _ := runningApply(t)
+
+	got := play(t, running, "esc", "space", "enter", "delete", "ctrl+s", "/", "x")
 	if !got.Busy() || got.face != Extensions || !got.applying || len(got.pending) != 1 || got.position().search.typing || got.position().row != 0 || got.position().col != 0 {
 		t.Errorf("keys while applying: busy = %v, tab = %v, pending = %d, typing = %v, row = %d, column = %d; want nothing changed",
 			got.Busy(), got.face, len(got.pending), got.position().search.typing, got.position().row, got.position().col)
@@ -415,14 +427,14 @@ func TestApply_TellsTheScreenWhenItWroteALayerOrAPHPIniAndOnlyThen(t *testing.T)
 	tests := []struct {
 		name    string
 		pending bool
-		msg     applyMsg
+		msg     AppliedMsg
 		want    bool
 	}{
-		{name: "changes_that_were_written", pending: true, msg: applyMsg{}, want: true},
-		{name: "a_php_ini_that_was_missing", msg: applyMsg{result: regenerated}, want: true},
-		{name: "nothing_to_write", msg: applyMsg{}, want: false},
-		{name: "a_rename_that_failed_after_the_layers_were_written", pending: true, msg: applyMsg{err: &phpini.RenameError{Versions: []string{"8.4"}, Err: os.ErrPermission}}, want: true},
-		{name: "an_error_that_wrote_nothing", pending: true, msg: applyMsg{err: os.ErrPermission}, want: false},
+		{name: "changes_that_were_written", pending: true, msg: AppliedMsg{wrote: true}, want: true},
+		{name: "a_php_ini_that_was_missing", msg: AppliedMsg{Result: regenerated}, want: true},
+		{name: "nothing_to_write", msg: AppliedMsg{}, want: false},
+		{name: "a_rename_that_failed_after_the_layers_were_written", pending: true, msg: AppliedMsg{Err: &phpini.RenameError{Versions: []string{"8.4"}, Err: os.ErrPermission}}, want: true},
+		{name: "an_error_that_wrote_nothing", pending: true, msg: AppliedMsg{Err: os.ErrPermission}, want: false},
 	}
 
 	for _, tc := range tests {

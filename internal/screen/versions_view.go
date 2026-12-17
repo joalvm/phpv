@@ -18,15 +18,18 @@ const boxRows = 4
 const composerRow = "composer"
 
 // versionsBody returns the rows of the tab: the spinner while the first read
-// runs, and the table, Composer and the box under them otherwise. The table
-// scrolls when its rows do not fit, and the box goes before they do.
+// runs, its error when it failed, and the table, Composer and the box under them
+// otherwise. The table scrolls when its rows do not fit, and the box goes before
+// they do.
 func (m Model) versionsBody() []string {
 	v := m.versions
-	if v.waiting() {
-		return []string{indentation + v.spinner.View() + " " + m.text("screen.loading_versions")}
-	}
 
-	if !v.loaded {
+	switch {
+	case v.waiting():
+		return []string{indentation + v.spinner.View() + " " + m.text("screen.loading_versions")}
+	case v.err != nil:
+		return m.problemLines(v.err)
+	case !v.loaded:
 		return nil
 	}
 

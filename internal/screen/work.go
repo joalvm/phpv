@@ -115,11 +115,10 @@ type finishedMsg struct {
 	output string
 }
 
-// stoppedMsg tells the screen that the change that it stopped has ended, and
-// left nothing half done.
-type stoppedMsg struct {
-	job *job
-}
+// stoppedMsg tells the screen that the change that the user stopped by quitting
+// has ended, and left nothing half done. Its finishedMsg comes too, before or
+// after this one.
+type stoppedMsg struct{}
 
 // newJob returns a job under ctx, in a terminal of columns columns.
 func newJob(ctx context.Context, columns int) *job {
@@ -233,7 +232,7 @@ func (j *job) stopping() tea.Cmd {
 	return func() tea.Msg {
 		j.stop()
 
-		return stoppedMsg{job: j}
+		return stoppedMsg{}
 	}
 }
 
@@ -250,6 +249,10 @@ type work struct {
 	// has not shown yet, or nil.
 	asked *askMsg
 
+	// after returns what the matrix gets when its change ends with an error, or
+	// with none. It is nil for any other change, whose end the screen tells.
+	after func(err error) tea.Msg
+
 	// progress is how far the download of the change is: with one row that
 	// changes the row shows the bar, and with more it shows the spinner.
 	progress download.Progress
@@ -257,9 +260,10 @@ type work struct {
 	spinner spinner.Model
 }
 
-// working reports whether a change runs.
+// working reports whether a change runs, which the one of the matrix does until
+// the layers are read again.
 func (m Model) working() bool {
-	return m.work.job != nil
+	return m.work.job != nil || m.matrix.Busy()
 }
 
 // start runs change in the background, and shows rows as changing. The console
@@ -287,6 +291,25 @@ func (m Model) start(rows []string, change func(ctx context.Context, out *consol
 	return m, tea.Batch(run, j.listen(), m.work.spinner.Tick)
 }
 
+// apply applies the changes of the matrix as the change that runs.
+func (m Model) apply(msg matrix.ApplyMsg) (Model, tea.Cmd) {
+	var applied matrix.AppliedMsg
+
+	m, cmd := m.start(nil, func(ctx context.Context, _ *console.Console) error {
+		applied = msg.Run(ctx)
+
+		return applied.Err
+	})
+
+	m.work.after = func(err error) tea.Msg {
+		applied.Err = err
+
+		return applied
+	}
+
+	return m, cmd
+}
+
 // heard takes what the running change tells the screen, and listens for the
 // next thing.
 func (m Model) heard(msg tea.Msg) (Model, tea.Cmd) {
@@ -312,38 +335,29 @@ func (m Model) heard(msg tea.Msg) (Model, tea.Cmd) {
 	return m, nil
 }
 
-// relay shows the question of the change that runs, once no other question is
-// open: an answer never reaches a question that the user did not read.
-func (m Model) relay() Model {
-	asked := m.work.asked
-	if asked == nil || (m.notice != nil && m.notice.question != nil) {
-		return m
-	}
-
-	m.work.asked = nil
-
-	return m.ask(asked.text, answering(asked.reply, true), answering(asked.reply, false))
-}
-
 // finished takes the end of the change: its last block is the message, or its
 // error when it failed, and every tab that shows what the change touches has to
-// read again. A change that was stopped says nothing.
+// read again. A change that was stopped says nothing, and the matrix tells the
+// end of its own.
 func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 	if msg.job != m.work.job {
 		return m, nil
 	}
 
-	m, read := m.ended()
-	m.notice = m.resultOf(msg)
+	after := m.work.after
 
-	return m, read
-}
-
-// ended forgets the change that ran, and makes every tab that shows what it
-// may have touched read again.
-func (m Model) ended() (Model, tea.Cmd) {
-	m.opts.Feed.detach(m.work.job)
+	msg.job.cancel()
+	m.opts.Feed.detach(msg.job)
 	m.work = work{}
+
+	if after != nil {
+		return m.forward(after(msg.err))
+	}
+
+	if result := m.resultOf(msg); result != nil {
+		m = m.tell(result)
+	}
+
 	m.diagnosis = m.diagnosis.abandon()
 	m.versions = m.versions.abandon()
 	m.project = m.project.abandon()
@@ -393,7 +407,7 @@ func afterSteps(output string) []string {
 
 // tickWork turns the spinner of the change that runs.
 func (m Model) tickWork(msg spinner.TickMsg) (Model, tea.Cmd) {
-	if !m.working() {
+	if m.work.job == nil {
 		return m, nil
 	}
 
@@ -406,7 +420,7 @@ func (m Model) tickWork(msg spinner.TickMsg) (Model, tea.Cmd) {
 
 // stopWork stops the change that runs, if one does, and waits until it has.
 func (m Model) stopWork() {
-	if m.working() {
+	if m.work.job != nil {
 		m.work.job.stop()
 	}
 }
@@ -426,18 +440,4 @@ func (w work) resize(columns int) {
 	if w.job != nil {
 		w.job.columns.Store(int64(columns))
 	}
-}
-
-// stopped takes the end of a change that the user stopped by quitting, whether
-// its end was heard before or not, and quits. That still asks about the changes
-// that wait for ctrl+s, and a user who stays sees what the machine has now.
-func (m Model) stopped(msg stoppedMsg) (Model, tea.Cmd) {
-	var read tea.Cmd
-	if msg.job == m.work.job {
-		m, read = m.ended()
-	}
-
-	next, quit := m.quit()
-
-	return next, tea.Batch(read, quit)
 }

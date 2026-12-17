@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/phpini/phpinitest"
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // installedOf returns the minor versions that the phpv folder of m holds, and
@@ -129,7 +131,7 @@ func TestVersions_XOnTheActiveVersionSaysWhyItStays(t *testing.T) {
 	t.Parallel()
 
 	m := newMachine(t, spanish, approvedScene())
-	after := changed(t, m, []string{"down", "x"})
+	after := pressed(t, versionsOpen(t, m, 80, 24), "down", "x")
 
 	installed, active := installedOf(t, m)
 	if !slices.Contains(installed, "8.5") || active != "8.5" {
@@ -308,12 +310,30 @@ func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *tes
 
 	d := driven(t, pressed(t, waiting, "2", "down", "down"), nil)
 	d.press("x")
+	d.until(asking)
 	d.press("s")
-	d.finish()
 
-	if got := d.m.pending(); got != 2 {
-		t.Errorf("pending changes after 8.4 was removed = %d, want the 2 of the global layer and 8.5", got)
-	}
+	// The 2 that stay are the ones of the global layer and of 8.5.
+	d.until(func(m Model) bool { return d.worked && refreshed(m) && m.pending() == 2 })
 
 	mustSay(t, pressed(t, d.m, "3"), "todas              8.5", "2 cambios sin guardar")
+}
+
+func TestVersions_XAsksTheMachineAndNotAListThatAnotherTerminalLeftBehind(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, spanish, approvedScene())
+	open := versionsOpen(t, m, 80, 24)
+
+	// The list says that 8.5 is the active version.
+	if err := platform.SetJunction(m.home.CurrentPath(), phpinitest.VersionFolder(t, m.home, "8.4")); err != nil {
+		t.Fatalf("make 8.4 the active version: %v", err)
+	}
+
+	asked := pressed(t, open, "down", "x")
+	if !asking(asked) || asked.working() {
+		t.Errorf("x on a version that is not active any more: asking = %v, working = %v, want the question:\n%s", asking(asked), asked.working(), on(asked))
+	}
+
+	mustSay(t, pressed(t, open, "down", "down", "x"), "ERROR", "PHP 8.4 es la versión activa.")
 }

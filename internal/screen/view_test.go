@@ -22,7 +22,7 @@ func TestView_EachTabHasTheFrame(t *testing.T) {
 			f := newFixture(t, i18n.English)
 			f.options.Open = tab
 
-			consoletest.Golden(t, f.opened(t, 80, 24).View().Content)
+			consoletest.Golden(t, onWindows(f.opened(t, 80, 24).View().Content))
 		})
 	}
 }

@@ -106,3 +106,38 @@ func TestNotice_AQuestionOfANarrowTerminalGoesOnUnderItsFirstWord(t *testing.T) 
 		t.Errorf("the question in 40 columns (-want +got):\n%s", diff)
 	}
 }
+
+func TestNotice_AMessageWaitsForTheAnswerOfTheQuestionThatIsOpen(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t, i18n.English)
+
+	asked := updated(pressed(t, f.on(t, Extensions), "space", "q"), matrix.NoticeMsg{Kind: matrix.Done, Text: console.Text{Key: "screen.nothing_changed"}})
+	if got := text(asked); !strings.Contains(got, "Quit and drop 1 change") || strings.Contains(got, "DONE") {
+		t.Fatalf("a message took the place of the question:\n%s", got)
+	}
+
+	if got := text(pressed(t, asked, "n")); !strings.Contains(got, "DONE") {
+		t.Errorf("the message is not on the screen after the answer:\n%s", got)
+	}
+}
+
+func TestNotice_TheQuestionOfAChangeComesBeforeAMessage(t *testing.T) {
+	t.Parallel()
+
+	m := newFixture(t, i18n.English).on(t, Extensions)
+	m.work.job = newJob(t.Context(), 80)
+
+	reply := make(chan bool, 1)
+	said := updated(m, matrix.NoticeMsg{Kind: matrix.Done, Text: console.Text{Key: "screen.nothing_changed"}})
+	asked := updated(said, askMsg{job: m.work.job, text: console.Text{Key: "screen.quit_working"}, reply: reply})
+
+	if !asked.asking() {
+		t.Fatalf("the question of the change is not on the screen:\n%s", text(asked))
+	}
+
+	answered := pressed(t, asked, "y")
+	if got := text(answered); !<-reply || !strings.Contains(got, "DONE") {
+		t.Errorf("after a yes the message is not back:\n%s", got)
+	}
+}

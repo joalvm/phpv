@@ -29,19 +29,20 @@ type Status struct {
 // folder left alone, since it changes nothing. It runs the active PHP once, as
 // Update does. A getcomposer.org that cannot be read leaves Latest empty and is
 // no error, so the screen shows what it knows. A PHP that outlives its wait and
-// a context that ends are errors.
+// a context that ends are errors, and the status says then that Composer is there.
 func (s *Service) Status(ctx context.Context) (Status, error) {
 	there, err := s.Present()
 	if err != nil || !there {
 		return Status{}, err
 	}
 
+	status := Status{Installed: true}
+
 	installed, err := s.installed(ctx)
 	if err != nil {
-		return Status{}, err
+		return status, err
 	}
 
-	status := Status{Installed: true}
 	if installed.known() {
 		status.Version = installed.String()
 	}

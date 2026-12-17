@@ -49,11 +49,12 @@ func (m Model) Note(room int) Note {
 
 // PendingText says how many changes wait for ctrl+s, and is empty when none do.
 func (m Model) PendingText() string {
-	if len(m.pending) == 0 {
+	count := m.Pending()
+	if count == 0 {
 		return ""
 	}
 
-	return m.text(m.opts.Translator.Plural("screen.pending", len(m.pending)), len(m.pending))
+	return m.text(m.opts.Translator.Plural("screen.pending", count), count)
 }
 
 // extensionNote says who asks for the extension name in the project, and what

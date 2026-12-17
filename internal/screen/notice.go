@@ -44,6 +44,58 @@ func (m Model) ask(text console.Text, yes, no tea.Cmd) Model {
 	return m
 }
 
+// asking reports whether a question waits for its answer.
+func (m Model) asking() bool {
+	return m.notice != nil && m.notice.question != nil
+}
+
+// tell returns the screen with the message said above its footer, in the place
+// of the message that was there. It never takes the place of a question, whose
+// answer may be what a change waits for: the message then shows after it.
+func (m Model) tell(said *notice) Model {
+	if m.asking() {
+		return m.later(said)
+	}
+
+	m.notice = said
+
+	return m
+}
+
+// later returns the screen with the message said waiting until nothing else is
+// above the footer.
+func (m Model) later(said *notice) Model {
+	m.held = append(slices.Clone(m.held), said)
+
+	return m
+}
+
+// relay shows what waits for its turn above the footer, once no question is
+// open: first the question of the change that runs, so an answer never reaches a
+// question that the user did not read, and then, when the place is empty, the
+// first message that waits.
+func (m Model) relay() Model {
+	if m.asking() {
+		return m
+	}
+
+	if asked := m.work.asked; asked != nil {
+		if m.notice != nil {
+			m = m.later(m.notice)
+		}
+
+		m.work.asked = nil
+
+		return m.ask(asked.text, answering(asked.reply, true), answering(asked.reply, false))
+	}
+
+	if m.notice == nil && len(m.held) > 0 {
+		m.notice, m.held = m.held[0], m.held[1:]
+	}
+
+	return m
+}
+
 // answer takes the key of a question: a yes does what the question holds, a
 // no or esc drops the question, and any other key does nothing.
 func (m Model) answer(msg tea.KeyPressMsg) (Model, tea.Cmd) {
@@ -119,6 +171,14 @@ func (m Model) questionLines(q *question, width int) []string {
 	}
 
 	return lines
+}
+
+// problemLines returns what a tab that could not read shows in place of what it
+// has: the error, with its hint.
+func (m Model) problemLines(err error) []string {
+	width := m.frameWidth()
+
+	return m.fitted(withoutBlankTop(m.messageLines(matrix.NoticeMsg{Err: err}, width)), width)
 }
 
 // messageLines returns the block that a command prints for msg: its badge

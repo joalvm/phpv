@@ -8,9 +8,9 @@ import (
 
 // Update applies a message: a key, a paste, a tick of the spinner, or the
 // result of reading the layers or of applying the changes. What the user
-// must be told comes back as a NoticeMsg in the command, and an error of the
-// first read as a FailedMsg. An apply that wrote something comes back as a
-// ChangedMsg.
+// must be told comes back as a NoticeMsg in the command, and an error that
+// leaves the matrix with no layers as a FailedMsg. An apply that wrote
+// something comes back as a ChangedMsg.
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	next, cmd := m.update(msg)
 
@@ -35,7 +35,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.tick(msg)
 	case loadedMsg:
 		return m.read(msg)
-	case applyMsg:
+	case AppliedMsg:
 		return m.applied(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg)
@@ -49,7 +49,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 // tick turns the spinner, while the layers are being read or the changes
 // applied.
 func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
-	if m.loaded && !m.applying {
+	if m.err != nil || (m.loaded && !m.applying) {
 		return m, nil
 	}
 
@@ -60,42 +60,46 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 	return m, cmd
 }
 
-// read takes the layers that were read. On opening, an error ends the
-// screen. After an apply, which wrote every pending change, the pending
-// changes clear, and an error is a notice that ends nothing. After a reload
-// that keeps them, the ones of a version that is gone drop, and an apply that
-// began meanwhile goes on.
+// read takes the layers that were read. An error is a notice, or what the tabs
+// show when the matrix has no layers yet. After an apply, which wrote every
+// pending change, the pending changes clear. After a reload that keeps them,
+// the ones that have nothing to change any more drop, and an apply that began
+// meanwhile goes on. The cursor stays on its row and on its version.
 func (m Model) read(msg loadedMsg) (Model, tea.Cmd) {
-	if msg.err != nil && !m.loaded {
-		return m, func() tea.Msg { return FailedMsg{Err: msg.err} }
-	}
-
 	if !msg.keep {
-		m.applying = false
+		m.applying, m.written = false, false
 
 		clear(m.pending)
 	}
 
-	if msg.err != nil {
+	switch {
+	case msg.err != nil && !m.loaded:
+		m.err = msg.err
+
+		return m, func() tea.Msg { return FailedMsg{Err: msg.err} }
+	case msg.err != nil:
 		return m.failure(msg.err).fit(), nil
 	}
 
-	if msg.keep {
-		m = m.dropRemoved(msg.extensions.Versions)
-	}
+	places := m.places()
 
-	m.loaded = true
+	m.loaded, m.err = true, nil
 	m.extensions = msg.extensions
 	m.settings = inOrder(msg.settings)
 
-	return m.fit(), nil
+	if msg.keep {
+		m = m.dropRemoved().dropSaved()
+	}
+
+	return m.returned(places).fit(), nil
 }
 
 // press applies a key. While the user edits a cell or types a filter, every
-// key belongs to that, and while the changes apply, no key does anything.
+// key belongs to that. While the changes apply, only the keys that move do
+// anything, and none does without layers.
 func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
-	case m.applying:
+	case m.err != nil, m.applying && !m.Moves(msg):
 		return m, nil
 	case m.edit.open:
 		return m.edited(msg).fit(), nil

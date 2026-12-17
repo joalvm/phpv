@@ -256,10 +256,7 @@ func buildPHPFolders(t *testing.T, h home.Home, s scene) {
 			t.Fatalf("create the folder of %s: %v", minor, err)
 		}
 
-		if err := os.Link(fake, filepath.Join(dir, "php.exe")); err != nil {
-			t.Fatalf("link the fake PHP as the php.exe of %s: %v", minor, err)
-		}
-
+		linkPHP(t, fake, dir)
 		writeText(t, filepath.Join(dir, productVersionFile), patch)
 		writeText(t, filepath.Join(dir, "php.ini-development"), "[PHP]\n\nengine = On\n")
 
@@ -315,7 +312,9 @@ func writeComposer(t *testing.T, h home.Home, version string) {
 func publish(t *testing.T, s scene) *phpbuildtest.Server {
 	t.Helper()
 
-	program, err := os.ReadFile(phpexectest.Build(t))
+	fake := phpexectest.Build(t)
+
+	program, err := os.ReadFile(fake)
 	if err != nil {
 		t.Fatalf("read the fake PHP: %v", err)
 	}
@@ -326,7 +325,10 @@ func publish(t *testing.T, s scene) *phpbuildtest.Server {
 	for _, one := range s.published {
 		files := map[string][]byte{productVersionFile: []byte(one.patch)}
 		if one.zip {
-			files = installable(program, one.patch, dllsOf(s, "gd"))
+			files = installable(one.patch, dllsOf(s, "gd"))
+			for _, name := range executablesOf(fake) {
+				files[name] = program
+			}
 		}
 
 		builds = append(builds, phpbuildtest.Build{Version: one.patch, Compiler: "vs17", Files: files})
@@ -339,11 +341,28 @@ func publish(t *testing.T, s scene) *phpbuildtest.Server {
 	return server
 }
 
-// installable returns the files of a zip that installs: the fake PHP, which
+// linkPHP makes fake, the fake PHP, the PHP of the build in dir.
+func linkPHP(t *testing.T, fake, dir string) {
+	t.Helper()
+
+	for _, name := range executablesOf(fake) {
+		if err := os.Link(fake, filepath.Join(dir, name)); err != nil {
+			t.Fatalf("link the fake PHP as %s in %s: %v", name, dir, err)
+		}
+	}
+}
+
+// executablesOf returns the names that a build has fake, the fake PHP, under:
+// php.exe, which every build has, and the one that phpv runs Composer with, which
+// is another one only where the tests run outside Windows.
+func executablesOf(fake string) []string {
+	return slices.Compact([]string{"php.exe", filepath.Base(fake)})
+}
+
+// installable returns the files of a zip that installs, but for its PHP: what
 // says that its patch is patch, and the DLL of each of dlls.
-func installable(program []byte, patch string, dlls []string) map[string][]byte {
+func installable(patch string, dlls []string) map[string][]byte {
 	files := map[string][]byte{
-		"php.exe":             program,
 		"php.ini-development": []byte("[PHP]\n\nengine = On\n"),
 		productVersionFile:    []byte(patch),
 	}

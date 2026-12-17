@@ -42,6 +42,10 @@ func (m Model) matrixRoom(room int) int {
 // in its last line. A body too low for the box shows that count in a line of its
 // own, under the rows.
 func (m Model) matrixBody() []string {
+	if err := m.matrix.Err(); err != nil {
+		return m.problemLines(err)
+	}
+
 	lines := m.matrix.Body()
 	count := m.matrix.PendingText()
 

@@ -55,7 +55,7 @@ func looksOf(t *testing.T, s scene, width, height int, keys []string) {
 		m := newMachine(t, look.Lang, s)
 		m.options.Color = look.Color
 
-		return pressed(t, versionsOpen(t, m, width, height), keys...).View().Content
+		return onWindows(pressed(t, versionsOpen(t, m, width, height), keys...).View().Content)
 	})
 }
 

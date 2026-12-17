@@ -7,8 +7,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/screen/matrix"
 	"github.com/joalvm/phpv/internal/versions"
 )
+
+// removableMsg is whether the version minor can be removed now: err says why
+// when it cannot.
+type removableMsg struct {
+	minor string
+	err   error
+}
 
 // removeMsg tells the screen that the user said yes to removing the version
 // minor.
@@ -93,22 +101,34 @@ func (m Model) updating() []string {
 	return installed
 }
 
-// askRemove asks before it removes the version of the cursor. The active
-// version is not asked about: its removal is refused with a message that says
-// why, which the screen shows as the command does.
-func (m Model) askRemove() (Model, tea.Cmd) {
+// checkRemove asks the machine whether the version of the cursor can be removed,
+// and not the list, which another terminal may have left behind: the active
+// version cannot.
+func (m Model) checkRemove() (Model, tea.Cmd) {
 	version, onVersion := m.versions.current()
 	if !onVersion || !version.Installed {
 		return m, nil
 	}
 
-	if version.Active {
-		return m.remove(version.Minor)
+	return m, func() tea.Msg {
+		return removableMsg{minor: version.Minor, err: m.opts.Versions.CheckRemovable(version.Minor)}
+	}
+}
+
+// askRemove asks before it removes the version of msg, or says why it cannot be
+// removed, as the command does. It asks nothing when another question or a
+// change came first.
+func (m Model) askRemove(msg removableMsg) Model {
+	switch {
+	case msg.err != nil:
+		return m.tell(&notice{say: matrix.NoticeMsg{Err: msg.err}})
+	case m.asking() || m.working():
+		return m
 	}
 
-	remove := func() tea.Msg { return removeMsg{minor: version.Minor} }
+	remove := func() tea.Msg { return removeMsg{minor: msg.minor} }
 
-	return m.ask(console.Text{Key: "screen.versions_remove_question", Args: []any{version.Minor}}, remove, nil), nil
+	return m.ask(console.Text{Key: "screen.versions_remove_question", Args: []any{msg.minor}}, remove, nil)
 }
 
 // remove starts the removal of the version minor, as phpv uninstall does,

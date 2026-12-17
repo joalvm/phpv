@@ -334,8 +334,8 @@ func TestDiagnosis_NoKeyOfTheTabReachesTheMatrix(t *testing.T) {
 	f := newFixture(t, i18n.English)
 
 	m := pressed(t, f.on(t, Extensions), "space", "5", "space", "ctrl+s", "down", "enter")
-	if got := m.pending(); got != 1 || m.busy() {
-		t.Errorf("after space, 5, space, ctrl+s, down and enter: pending = %d, busy = %v, want 1 and false", got, m.busy())
+	if got := m.pending(); got != 1 || m.working() {
+		t.Errorf("after space, 5, space, ctrl+s, down and enter: pending = %d, busy = %v, want 1 and false", got, m.working())
 	}
 }
 

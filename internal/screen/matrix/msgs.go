@@ -1,15 +1,26 @@
 package matrix
 
 import (
+	"context"
+
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpini"
 )
 
-// applyMsg is what the apply returns: the versions whose php.ini it
+// ApplyMsg asks the screen to apply the changes that wait, as the one change
+// that runs: Run applies them, and the screen gives the matrix what it returns.
+type ApplyMsg struct {
+	Run func(ctx context.Context) AppliedMsg
+}
+
+// AppliedMsg is what an apply returns: the versions whose php.ini it
 // regenerated, or the error that stopped it. A failed rename returns both.
-type applyMsg struct {
-	result phpini.ApplyResult
-	err    error
+type AppliedMsg struct {
+	Result phpini.ApplyResult
+	Err    error
+
+	// wrote is true when the apply had changes to write in the layers.
+	wrote bool
 }
 
 // loadedMsg is what the read of the layers returns: both matrices, with
@@ -51,8 +62,8 @@ type NoticeMsg struct {
 // out of date from then on.
 type ChangedMsg struct{}
 
-// FailedMsg is what the matrix tells the screen when the first read of the
-// layers fails: the screen ends, and its command prints the error.
+// FailedMsg is what the matrix tells the screen when the layers could not be
+// read and it has none to show. Err returns the same error until the next read.
 type FailedMsg struct {
 	Err error
 }

@@ -43,9 +43,10 @@ type versionsTab struct {
 	cancel context.CancelFunc
 
 	// overview is what the last read found, and loaded is true once there is
-	// one.
+	// one. Until then, err is why the last read failed.
 	overview versions.Overview
 	loaded   bool
+	err      error
 
 	// cursor is the row of the cursor among the rows that show, and Composer
 	// after them. top is the first item, row or line of the hidden ones, that
@@ -147,7 +148,7 @@ func (m Model) startVersions() (Model, tea.Cmd) {
 
 	v.read++
 	v.started, v.reading, v.stale = true, true, false
-	v.cancel = cancel
+	v.cancel, v.err = cancel, nil
 	m.versions = v
 
 	return m, tea.Batch(v.spinner.Tick, m.readVersions(ctx, v.read))
@@ -163,9 +164,8 @@ func (m Model) readVersions(ctx context.Context, read int) tea.Cmd {
 }
 
 // overviewed takes what a read found, unless the read was left behind. The
-// cursor stays on its version, whatever the new list is. When the published
-// versions could not be read, the notice says why, unless a message is still on
-// the screen.
+// cursor stays on its version, whatever the new list is. When something could
+// not be read, a message says why, or the tab itself when it has no list yet.
 func (m Model) overviewed(msg overviewMsg) Model {
 	v := m.versions
 	if !v.reading || msg.read != v.read {
@@ -175,22 +175,29 @@ func (m Model) overviewed(msg overviewMsg) Model {
 	v.cancel()
 	v.cancel, v.reading = nil, false
 
-	if msg.err != nil {
+	switch {
+	case msg.err == nil:
+		m.versions = v.took(msg.overview)
+
+		return m.explained(msg.overview.Unread)
+	case v.loaded:
 		m.versions = v
 
 		return m.explained(msg.err)
 	}
 
-	m.versions = v.took(msg.overview)
+	v.err = msg.err
+	m.versions = v
 
-	return m.explained(msg.overview.Unread)
+	return m
 }
 
-// explained puts err in the notice, unless there is none, the read was
-// canceled, or a message is still on the screen.
+// explained tells err, once the message that is on the screen goes away: it may
+// be the result of the change that made the tab read. A read that was canceled
+// tells nothing.
 func (m Model) explained(err error) Model {
-	if err != nil && !errors.Is(err, context.Canceled) && m.notice == nil {
-		m.notice = &notice{say: matrix.NoticeMsg{Err: err}}
+	if err != nil && !errors.Is(err, context.Canceled) {
+		m = m.later(&notice{say: matrix.NoticeMsg{Err: err}})
 	}
 
 	return m

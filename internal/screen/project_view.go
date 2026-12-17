@@ -8,7 +8,6 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/picker"
 	"github.com/joalvm/phpv/internal/project"
-	"github.com/joalvm/phpv/internal/screen/matrix"
 )
 
 const (
@@ -58,7 +57,7 @@ func (m Model) spinning(key string) string {
 
 // runs reports whether the change that runs is one that this tab started.
 func (m Model) runs() bool {
-	return m.working() && m.work.job == m.project.job
+	return m.work.job != nil && m.work.job == m.project.job
 }
 
 // extensionLines returns the box of the extensions, with the spinner in the place
@@ -115,13 +114,11 @@ func (m Model) choiceLines() []string {
 // folder is none, naming the two files that make one, or the error of the read
 // with its hint.
 func (m Model) projectProblem(err error) []string {
-	width := m.frameWidth()
-
 	if _, none := errors.AsType[*composer.ProjectMissingError](err); none {
-		return m.fitted([]string{indentation + m.text("screen.project_none")}, width)
+		return m.fitted([]string{indentation + m.text("screen.project_none")}, m.frameWidth())
 	}
 
-	return m.fitted(withoutBlankTop(m.messageLines(matrix.NoticeMsg{Err: err}, width)), width)
+	return m.problemLines(err)
 }
 
 // withoutBlankTop returns lines without the empty line that a block of a command

@@ -113,7 +113,7 @@ func TestConfig_ABrokenLayerEndsTheScreenAndPrintsAsExtListDoes(t *testing.T) {
 		t.Fatalf("phpv ext list with a broken layer = %+v, want exit 1 and its error", want)
 	}
 
-	for _, args := range [][]string{{"config"}, {"config", "--force"}, nil} {
+	for _, args := range [][]string{{"config"}, {"config", "--force"}} {
 		got := m.runOn(both(), args...)
 		if got.code != want.code || got.stderr != want.stderr {
 			t.Errorf("phpv %v on two terminals = exit %d, stderr %q, want exit %d and stderr %q", args, got.code, got.stderr, want.code, want.stderr)

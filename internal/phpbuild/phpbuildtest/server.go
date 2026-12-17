@@ -108,6 +108,23 @@ func newStore() store {
 	return store{files: map[string][]byte{}, failures: map[string]Failure{}, asked: map[string]int{}}
 }
 
+// closeWith closes server, which serves s, when the test ends, and lets go of
+// the bodies. Package testing keeps each test that ended, and what its cleanup
+// holds, until the last one of the package ends: the zips of all would add up to
+// gigabytes.
+func (s *store) closeWith(tb testing.TB, server *httptest.Server) {
+	tb.Helper()
+
+	tb.Cleanup(func() {
+		server.Close()
+
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		s.files = nil
+	})
+}
+
 // Asked returns how many requests path got, found or not. path is as for
 // Fail.
 func (s *store) Asked(path string) int {
@@ -158,7 +175,7 @@ func NewServer(tb testing.TB, builds ...Build) *Server {
 
 		s.serve(w, r, path)
 	}))
-	tb.Cleanup(server.Close)
+	s.closeWith(tb, server)
 
 	s.URL = server.URL + basePath
 
@@ -426,7 +443,7 @@ func NewMirror(tb testing.TB, builds ...Build) *Mirror {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		m.serve(w, r, strings.TrimPrefix(r.URL.Path, "/"))
 	}))
-	tb.Cleanup(server.Close)
+	m.closeWith(tb, server)
 
 	m.PerMinorURL = server.URL + "/per-minor/"
 	m.FlatURL = server.URL + "/flat/"

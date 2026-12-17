@@ -126,8 +126,14 @@ type Model struct {
 	// header is what the header says, once it has been read.
 	header headerMsg
 
-	// notice is the message or the question above the footer, if any.
+	// notice is the message or the question above the footer, if any, and held
+	// are the messages that wait until it goes away.
 	notice *notice
+	held   []*notice
+
+	// leaving is true when the user said to quit and the screen waits for the
+	// change that runs to end.
+	leaving bool
 
 	// err is the error that ended the screen, which Run returns.
 	err error
@@ -166,9 +172,9 @@ func (m Model) Init() tea.Cmd {
 }
 
 // Run opens the screen on opts.Stdout and returns when the user quits, or
-// when ctx ends. An error while reading the layers ends the screen and is
-// what Run returns. A read of the doctor that still runs then is ended too,
-// and a change that runs is stopped and waited for.
+// when ctx ends. On a screen that opens on Extensions or Settings, an error while
+// reading the layers ends it and is what Run returns. A read of the doctor that
+// still runs then is ended too, and a change that runs is stopped and waited for.
 func Run(ctx context.Context, opts Options) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

@@ -4,6 +4,7 @@ import (
 	"flag"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -28,14 +29,49 @@ const (
 // phpv of the machine: the helper that TestConsole_ChildProcess is, with the
 // folders and the servers of the machine in its arguments, and the throwaway key
 // that stands for the user environment, so the diagnosis never reads the real one.
-func consoleChild(t *testing.T, m machine, composerURL, userEnvKey string) *exec.Cmd {
+// The race detector writes what it finds in races, for racesOf to read.
+func consoleChild(t *testing.T, m machine, composerURL, userEnvKey, races string) *exec.Cmd {
 	t.Helper()
 
 	child := exec.Command(os.Args[0], "-test.run=^TestConsole_ChildProcess$", "--", consoleArg, m.root, m.project, m.downloadsURL, composerURL, userEnvKey)
-	child.Env = append(os.Environ(), "GOCOVERDIR="+t.TempDir())
+	child.Env = append(os.Environ(), "GOCOVERDIR="+t.TempDir(), "GORACE=exitcode=0 log_path='"+filepath.Join(races, "race")+"'")
 	child.Dir = m.project
 
 	return child
+}
+
+// knownRace is the function that writes in a race of the library that reads the
+// keys of a Windows console: it gives the bytes of the keys to another goroutine
+// and uses their buffer again while that one copies them. Its version of
+// 2026-12-16 still has it.
+const knownRace = "ultraviolet.(*TerminalReader).serializeWin32InputRecords"
+
+// racesOf returns the reports that the race detector left in the folder dir, but
+// for the ones of knownRace. There is none when the tests run without it.
+func racesOf(t *testing.T, dir string) []string {
+	t.Helper()
+
+	files, err := filepath.Glob(filepath.Join(dir, "race.*"))
+	if err != nil {
+		t.Fatalf("look for the reports of the race detector: %v", err)
+	}
+
+	var races []string
+
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatalf("read a report of the race detector: %v", err)
+		}
+
+		for _, report := range strings.Split(string(data), "WARNING: DATA RACE")[1:] {
+			if !strings.Contains(report, knownRace) {
+				races = append(races, report)
+			}
+		}
+	}
+
+	return races
 }
 
 func TestConsole_TheScreenGoesThroughItsFiveTabsAndLeavesWithQ(t *testing.T) {
@@ -46,7 +82,8 @@ func TestConsole_TheScreenGoesThroughItsFiveTabsAndLeavesWithQ(t *testing.T) {
 
 	// phpv alone, in a folder that is no project, opens on Versions.
 	userEnv := platformtest.NewUserEnvKey(t)
-	console := platformtest.StartInConsole(t, consoleChild(t, m, composerServer.URL, userEnv.Subkey), 80, 24)
+	races := t.TempDir()
+	console := platformtest.StartInConsole(t, consoleChild(t, m, composerServer.URL, userEnv.Subkey, races), 80, 24)
 	console.WaitFor("installed")
 
 	console.Type("1")
@@ -61,8 +98,8 @@ func TestConsole_TheScreenGoesThroughItsFiveTabsAndLeavesWithQ(t *testing.T) {
 	console.Type("\x13")
 	console.WaitFor("Applied.")
 
-	// The screen takes no key while it reads the layers again, and shows what the
-	// global layer does with gd once it has.
+	// The box shows what the global layer does with gd once the layers are read
+	// again.
 	console.WaitFor("configuration.")
 
 	console.Type("4")
@@ -75,6 +112,10 @@ func TestConsole_TheScreenGoesThroughItsFiveTabsAndLeavesWithQ(t *testing.T) {
 
 	if got := console.ExitCode(); got != 0 {
 		t.Errorf("phpv in a console ended with exit code %d after q, want 0", got)
+	}
+
+	for _, race := range racesOf(t, races) {
+		t.Errorf("phpv in a console has a data race:\n%s", race)
 	}
 
 	written := console.Written()

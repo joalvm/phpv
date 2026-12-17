@@ -217,6 +217,12 @@ func shown(m Model) []string {
 	return lines
 }
 
+// onWindows returns content with the folder of a version as Windows writes it,
+// which is how the drawings have it, so they hold where the tests run elsewhere.
+func onWindows(content string) string {
+	return strings.ReplaceAll(content, "versions/", `versions\`)
+}
+
 // testWait bounds every wait of a program test. A wait runs out only when the
 // screen never shows what the test expects, which fails the test.
 const testWait = 10 * time.Second
@@ -265,6 +271,7 @@ func TestProgram_AFirstReadThatFailsEndsTheScreenWithItsError(t *testing.T) {
 		Service:    service,
 		Versions:   newVersions(t, h),
 		Translator: translator(t, i18n.English),
+		Open:       Extensions,
 	}
 
 	tm := teatest.NewTestModel(t, New(t.Context(), opts), teatest.WithInitialTermSize(80, 24))

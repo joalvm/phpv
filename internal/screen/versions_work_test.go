@@ -229,16 +229,8 @@ func TestVersions_ANoAfterTheStopReadsTheMachineAgain(t *testing.T) {
 	// The install holds the lock, so the layer changes as an editor changes it.
 	writeLayer(t, m.home.GlobalLayerPath(), "[extensions]\nxdebug = true\n")
 
-	// The stop reaches the screen before the end of the install does.
-	d.press("q")
-
-	next, stop := d.m.step(press("s"))
-	d.m = next
-	d.give(stop())
-
-	if d.m.working() || !asking(d.m) {
-		t.Fatalf("working = %v and asking = %v after the stop, want the question about what waits", d.m.working(), asking(d.m))
-	}
+	d.press("q", "s")
+	d.until(func(m Model) bool { return !m.working() && asking(m) })
 
 	mustSay(t, d.m, "cambio sin guardar?")
 
@@ -322,9 +314,24 @@ func TestVersions_AWriteThatFailsSaysItWithTheHintOfTheCommandAndLeavesTheRowsAs
 	// write. The table of the screen has no row for that error, as the one of a
 	// full disk, which the table of the app maps, is not in the tests of a
 	// package that cannot import it.
+	d := driven(t, versionsOpen(t, m, 80, 24), nil)
 	writeText(t, m.versionsHome.ComposerDir(), "not a folder")
 
-	after := changed(t, m, []string{"end", "enter"})
+	d.press("end", "enter")
 
-	mustSay(t, after, "Algo salió mal", "Inténtalo de nuevo con phpv composer install", "› Composer", "no instalado")
+	mustSay(t, d.finish(), "Algo salió mal", "Inténtalo de nuevo con phpv composer install", "› Composer", "no instalado")
+}
+
+func TestVersions_AChangeThatEndsLetsGoOfItsContext(t *testing.T) {
+	t.Parallel()
+
+	d := driven(t, versionsOpen(t, newMachine(t, spanish, approvedScene()), 80, 24), nil)
+	d.press("down", "down", "enter")
+
+	ended := d.m.work.job
+	d.finish()
+
+	if ended.ctx.Err() == nil {
+		t.Error("the context of the change that ended is still alive")
+	}
 }

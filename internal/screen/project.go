@@ -248,9 +248,9 @@ func (m Model) offered(msg offerMsg) Model {
 	switch {
 	case errors.Is(msg.err, context.Canceled):
 	case msg.err != nil:
-		m.notice = &notice{say: matrix.NoticeMsg{Err: msg.err}}
+		m = m.tell(&notice{say: matrix.NoticeMsg{Err: msg.err}})
 	case len(msg.printed) > 0:
-		m.notice = &notice{printed: msg.printed}
+		m = m.tell(&notice{printed: msg.printed})
 	}
 
 	if msg.offered {

@@ -1,6 +1,10 @@
 package matrix
 
-import tea "charm.land/bubbletea/v2"
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+)
 
 // position is where the cursor stands in a tab, and which part of the grid
 // the tab shows: the first row drawn, and the first version column drawn.
@@ -32,6 +36,53 @@ func (m Model) navigate(msg tea.KeyPressMsg) Model {
 	m.positions[m.face] = pos
 
 	return m.fit()
+}
+
+// place is what the cursor of a tab is on: the name of its row, and the version
+// of its column, which is the name of the global layer in the first one.
+type place struct {
+	row, layer string
+}
+
+// places returns what the cursor of each tab is on, which is nothing in a tab
+// with no row.
+func (m Model) places() [2]place {
+	var places [2]place
+
+	for i, pos := range m.positions {
+		data := m.data(Face(i))
+		if len(data.visible) == 0 {
+			continue
+		}
+
+		places[i] = place{row: data.row(pos.row).name, layer: globalLayer}
+		if pos.col > 0 {
+			places[i].layer = data.versions[pos.col-1]
+		}
+	}
+
+	return places
+}
+
+// returned puts the cursor of each tab back on its place, wherever the layers
+// that were just read have it. One whose row or version is gone stays where it
+// was in the grid.
+func (m Model) returned(places [2]place) Model {
+	for i, at := range places {
+		data := m.data(Face(i))
+
+		for row := range data.visible {
+			if data.row(row).name == at.row {
+				m.positions[i].row = row
+			}
+		}
+
+		if col := slices.Index(data.versions, at.layer); col >= 0 {
+			m.positions[i].col = col + 1
+		}
+	}
+
+	return m
 }
 
 // moveRow returns the row that the key name leads to from row, among count

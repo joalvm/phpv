@@ -18,9 +18,12 @@ type Hint struct {
 // Body returns the lines of the matrix: the spinner while the layers are
 // being read, and then the grid, with the filter under it, or the spinner of
 // the apply. How many changes wait is no line of it: PendingText says it, and
-// the screen shows it as it can.
+// the screen shows it as it can, as it does with Err, which leaves no line here.
 func (m Model) Body() []string {
-	if !m.loaded {
+	switch {
+	case m.err != nil:
+		return nil
+	case !m.loaded:
 		return []string{strings.Repeat(" ", margin) + m.spinner.View() + " " + m.text("screen.loading")}
 	}
 
@@ -65,10 +68,10 @@ func (m Model) tail() []string {
 
 // Hints returns the keys of the footer that work now: the ones of the tab,
 // or the ones of the cell or the filter that the user types in, and none
-// while the changes apply.
+// while the changes apply or without layers.
 func (m Model) Hints() []Hint {
 	switch {
-	case m.applying:
+	case m.applying, m.err != nil:
 		return nil
 	case m.edit.open:
 		return m.hints("enter", "screen.word_keep", "esc", "screen.word_drop")

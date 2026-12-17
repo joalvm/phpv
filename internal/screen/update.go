@@ -17,14 +17,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // step is Update with the model that it returns left as the model of the
-// screen.
+// screen. The screen that waited for a change to end to quit does it here.
 func (m Model) step(msg tea.Msg) (Model, tea.Cmd) {
 	next, cmd := m.update(msg)
+	next, left := next.leave()
 	next, read := next.relay().startRead()
 	next, versionsRead := next.startVersions()
 	next, projectRead := next.startProject()
+	next, matrixRead := next.startMatrix()
 
-	return next.fit(), tea.Batch(cmd, read, versionsRead, projectRead)
+	return next.fit(), tea.Batch(cmd, left, read, versionsRead, projectRead, matrixRead)
 }
 
 func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
@@ -44,9 +46,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.projected(msg)
 	case offerMsg:
 		return m.offered(msg), nil
-	case matrix.NoticeMsg, matrix.FailedMsg, matrix.ChangedMsg:
+	case matrix.NoticeMsg, matrix.FailedMsg, matrix.ChangedMsg, matrix.ApplyMsg:
 		return m.fromMatrix(msg)
-	case progressMsg, askMsg, finishedMsg, stoppedMsg, removeMsg:
+	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg:
 		return m.changing(msg)
 	case spinner.TickMsg:
 		return m.tick(msg)
@@ -55,14 +57,21 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	return m.forward(msg)
 }
 
-// fromMatrix takes what the matrix tells the screen: a notice to show, the
-// failure that ends the screen, or that it wrote a layer, which leaves the
-// readings of Diagnosis and Project behind.
+// fromMatrix takes what the matrix tells the screen: a notice to show, changes
+// to apply, that it wrote a layer, which leaves the readings of Diagnosis and
+// Project behind, or that it could not read the layers. That ends a screen that
+// opened on them; any other shows it in their tabs, and the rest works.
 func (m Model) fromMatrix(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case matrix.NoticeMsg:
-		m.notice = &notice{say: msg}
+		return m.tell(&notice{say: msg}), nil
+	case matrix.ApplyMsg:
+		return m.apply(msg)
 	case matrix.FailedMsg:
+		if _, opened := m.opts.Open.face(); !opened {
+			return m, nil
+		}
+
 		m.err = msg.Err
 
 		return m, tea.Quit
@@ -100,7 +109,9 @@ func (m Model) changing(msg tea.Msg) (Model, tea.Cmd) {
 	case finishedMsg:
 		return m.finished(msg)
 	case stoppedMsg:
-		return m.stopped(msg)
+		m.leaving = true
+	case removableMsg:
+		return m.askRemove(msg), nil
 	case removeMsg:
 		return m.remove(msg.minor)
 	}
@@ -132,21 +143,18 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 // press applies a key. ctrl+c quits at once. A question takes its answers and
 // nothing else. A message goes away with the key that follows it, and that key
 // does its work. While the user types in a search or in a cell, every other
-// key belongs to the text, and while the screen works, no other key does
-// anything.
+// key belongs to the text.
 func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.quitNow):
 		return m, tea.Quit
-	case m.notice != nil && m.notice.question != nil:
+	case m.asking():
 		return m.answer(msg)
 	}
 
 	m.notice = nil
 
 	switch {
-	case m.busy():
-		return m, nil
 	case m.typing():
 		return m.forward(msg)
 	case m.help:
@@ -190,10 +198,16 @@ func (m Model) command(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	return m.pressInTab(msg)
 }
 
-// quit quits when nothing waits for ctrl+s, and asks first otherwise.
+// quit quits when no change runs and nothing waits for ctrl+s, and asks first
+// otherwise. While the matrix reads the layers that a change wrote, it waits.
 func (m Model) quit() (Model, tea.Cmd) {
-	if m.working() {
+	switch {
+	case m.work.job != nil:
 		return m.ask(console.Text{Key: "screen.quit_working"}, m.work.job.stopping(), nil), nil
+	case m.working():
+		m.leaving = true
+
+		return m, nil
 	}
 
 	count := m.pending()
@@ -202,4 +216,17 @@ func (m Model) quit() (Model, tea.Cmd) {
 	}
 
 	return m.ask(console.Text{Key: m.opts.Translator.Plural("screen.quit_pending", count), Args: []any{count}}, tea.Quit, nil), nil
+}
+
+// leave quits the screen that waited for the change that ran, once it has ended.
+// That still asks about the changes that wait for ctrl+s, and a user who stays
+// sees what the machine has now.
+func (m Model) leave() (Model, tea.Cmd) {
+	if !m.leaving || m.working() {
+		return m, nil
+	}
+
+	m.leaving = false
+
+	return m.quit()
 }
