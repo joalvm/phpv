@@ -9,8 +9,8 @@ type State struct {
 	tone Tone
 }
 
-// key returns the key of the word of the state.
-func (s State) key() string {
+// Key returns the key, in the translation files, of the word of the state.
+func (s State) Key() string {
 	if s.name == "" {
 		return ""
 	}
@@ -98,3 +98,14 @@ func AlreadySo() State { return State{name: "already_so", tone: ToneFaint} }
 
 // Skipped is a check that does not apply here.
 func Skipped() State { return State{name: "skipped", tone: ToneFaint} }
+
+// Paint returns word, the text of the state in the user's language, in the
+// tone of the state, for a table whose cells are not leader lines. The caller
+// decides whether color is on.
+func (s State) Paint(word string) string {
+	if word == "" {
+		return word
+	}
+
+	return sgr(s.codes()) + word + sgrReset
+}

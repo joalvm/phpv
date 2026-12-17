@@ -32,6 +32,8 @@ func main() {
 		StdinIsTerminal:    platform.IsTerminal(os.Stdin),
 		StderrIsTerminal:   platform.IsTerminal(os.Stderr),
 		StdoutIsTerminal:   platform.IsTerminal(os.Stdout),
+		StdoutWidth:        func() int { return platform.TerminalWidth(os.Stdout) },
+		StderrWidth:        func() int { return platform.TerminalWidth(os.Stderr) },
 		StdoutColor:        platform.EnableColor(os.Stdout),
 		StderrColor:        platform.EnableColor(os.Stderr),
 		Getenv:             os.Getenv,

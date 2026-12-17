@@ -83,6 +83,10 @@ Elige Herd o Laragon cuando quieras algo que también sirva tus sitios. Pueden c
 - **`phpv sync`, y el proyecto corre.** Lee `composer.json` y `composer.lock`, dice si tu PHP los cumple y muestra cada extensión que piden y quién la pide. Eliges con las flechas: phpv instala o activa el PHP, y activa las extensiones.
 - **Leído como lo lee Composer.** Las restricciones de versión, `config.platform.php` y lo que exigen tus paquetes cuentan igual que en `composer install`.
 
+**Todo en una pantalla**
+
+- **Corre `phpv`.** Tu proyecto, tus versiones, las extensiones y los ajustes de cada una lado a lado, y el diagnóstico, en cinco pestañas que se manejan con las flechas. Lo que haces cada día con comandos, aquí lo haces con una tecla.
+
 **Versiones**
 
 - **Solo compilaciones oficiales.** Las NTS x64 que el proyecto PHP publica en [downloads.php.net](https://downloads.php.net/~windows/releases/), comprobadas contra su SHA-256 antes de tocar tu disco. Si ese host cae, phpv lee el índice de www.php.net y toma el mismo zip de la siguiente fuente, un espejo incluido, siempre comprobado contra el SHA-256 oficial.
@@ -95,7 +99,6 @@ Elige Herd o Laragon cuando quieras algo que también sirva tus sitios. Pueden c
 - **Capas, no ediciones.** Una capa global para todas las versiones y una por versión para las excepciones, en TOML simple que conserva tus comentarios.
 - **Escrituras seguras.** phpv comprueba que PHP arranque con el `php.ini` nuevo antes de guardarlo, y nunca pisa un `php.ini` que editaste a mano salvo que se lo pidas.
 - **Extensiones con un comando.** `phpv ext enable gd intl`, `phpv ext disable xdebug --php 8.4`.
-- **Una pantalla de configuración.** `phpv config` muestra cada extensión y cada ajuste de todas las versiones, lado a lado, y los cambia con una tecla.
 
 **Composer y diagnóstico**
 
@@ -214,23 +217,29 @@ phpv ini import                                 pasa a una capa lo editado a man
 phpv ini path                                   dónde están las capas y el php.ini
 ```
 
-### La pantalla de configuración
+### La pantalla completa
 
-Corre `phpv config`, o solo `phpv`:
+Corre `phpv`, sin nada más:
 
 ```text
- [Extensiones]  Ajustes                           / buscar
+   PHPV   acme/tienda-api                                     PHP activo 8.5.13
 
- extensión     global      8.4           8.5
- curl          activada    ·             ·
- gd            activada    desactivada   ·
- pcov          ·           falta         activada
- xdebug        ·           falta         falta
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+               ═══════════
+      versión    parche      soporte de PHP         estado
+  › ○ 8.6        8.6.0       completo               se puede instalar
+    ● 8.5        8.5.13      completo               ACTIVA
+    ● 8.4        8.4.28      completo               instalada
+    ○ 8.3        8.3.37      solo seguridad         se puede instalar
 
- space: activar / desactivar / heredar   tab: ajustes   ?: ayuda   q: salir
+  Composer ............................................................. AL DÍA
+
+  enter instala  u actualiza  x elimina  tab siguiente  ? ayuda  q salir
 ```
 
-`·` quiere decir que la celda sigue a la capa de abajo. Nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada. Para sobrescribir un `php.ini` que alguien editó a mano, abre la pantalla con `phpv config --force`.
+`tab` pasa a la pestaña siguiente, los números van a una, y `?` muestra todas las teclas. Abre en Proyecto dentro de la carpeta de un proyecto, y en Versiones en cualquier otra.
+
+`phpv config` abre la misma pantalla en Extensiones. Ahí, `·` quiere decir que la celda sigue a la capa de abajo, y nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada. Para sobrescribir un `php.ini` que alguien editó a mano, ábrela con `phpv config --force`.
 
 ### Composer
 

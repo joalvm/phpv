@@ -1,0 +1,30 @@
+  PHPV  acme/tienda-api         PHP activo 8.5.13
+
+  1   2 Versiones   3   4   5
+      ═══════════
+      versión  parche  soporte de …  estado      
+    ○ 8.6      8.6.0   completo      se puede in…
+    ● 8.5      8.5.13  completo      ACTIVA      
+    ● 8.4      8.4.27  completo      instalada, …
+    ○ 8.3      8.3.37  solo seguri…  se puede in…
+    ○ 8.2      8.2.36  solo seguri…  se puede in…
+    ● 8.1      8.1.34  ninguno       instalada   
+        y 5 versiones más, ya sin soporte
+
+› Composer .... 2.10.1, 2.11.4 ya salió INSTALADA
+
+ ┌ Composer ────────────────────────────────────┐
+ │ Corre con el PHP activo en cada terminal.    │
+ │ 2.11.4 ya salió, y enter la instala.         │
+ └──────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+  ───────────────────────────────────────────────
+  enter actualiza  u actualiza  x elimina
+  tab siguiente  ? ayuda  q salir

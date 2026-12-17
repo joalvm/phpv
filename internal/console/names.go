@@ -30,6 +30,16 @@ func (n Names) In(t translator) string {
 	return List(n[:len(n)-1]).String() + " " + and + " " + last
 }
 
+// FirstIn returns the first shown of the names, with commas between them, and that
+// there are more of them, or the sentence of In when those are all.
+func (n Names) FirstIn(t translator, shown int) string {
+	if shown >= len(n) {
+		return n.In(t)
+	}
+
+	return List(n[:shown]).String() + " " + t.Text("console.and_more")
+}
+
 // String returns the names with a comma between them, for a text of no
 // language.
 func (n Names) String() string { return List(n).String() }

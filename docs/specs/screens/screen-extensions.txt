@@ -1,0 +1,49 @@
+> phpv   (3)
+
+   PHPV   acme/tienda-api                                     PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+                             ═════════════
+    extensión           todas       8.4         8.5
+  › curl                on          ·           ·
+    fileinfo            on          ·           ·
+    gd                  on          off         ·
+    intl                on          ·           ·
+    mbstring            on          ·           ·
+    pdo_mysql           ·           ·           ·
+    pdo_pgsql           ·           ·           ·
+    soap                ·           ·           ·
+    xdebug              ·           falta       on
+    zip                 on          ·           ·
+
+ ┌ curl ──────────────────────────────────────────────────────────────────────┐
+ │ La piden laravel/framework y guzzlehttp/guzzle.                            │
+ └────────────────────────────────────────────────────────────────────────────┘
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio cambia  ctrl+s guarda  / busca  tab siguiente  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS                                     fff ffffff SSSSSS
+
+  f ffffffff   f fffffffff   f SSSSSSSSSSS   f fffffff   f fffffffffff
+                             ccccccccccccc
+    fffffffff           fffff       fff         fff
+  c SSSS                gg          f           f
+                        gg          f           f
+                        gg          rrr         f
+                        gg          f           f
+                        gg          f           f
+                        f           f           f
+                        f           f           f
+                        f           f           f
+                        f           yyyyy       gg
+                        gg          f           f
+
+ c      ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+ c                                                                            c
+ cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+  .............................................................................
+  SSSSSSS ffffff  SSSSSS ffffff  S fffff  SSS fffffffff  S fffff  S fffff

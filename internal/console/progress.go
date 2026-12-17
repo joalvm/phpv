@@ -5,8 +5,10 @@ import (
 	"strings"
 )
 
-// progressCells is how many cells the bar of a download has.
-const progressCells = 52
+// besideBar is how many columns the line of progress keeps for what is not its
+// bar: the indent, the percentage and the longest size, " 100%  999.9 / 999.9 MB"
+// with the spaces around it. The bar takes the rest of the line.
+const besideBar = 27
 
 // eraseProgress goes up from the bar to the empty line above the block of
 // progress, and erases from there to the end of the screen.
@@ -52,15 +54,13 @@ func (c *Console) progressLine(received, total int64) styledText {
 		return margin.joined(literal(c.Megabytes(received), ToneFaint))
 	}
 
-	// The percentage rounds down, so 100 shows only when every byte arrived.
-	percent := int(min(100, received*100/total))
-	full := progressCells * percent / 100
+	bar, percent := Bar(max(c.stderr.width()-besideBar, 0), received, total)
 	texts := c.opts.Translator
 	size := texts.Text("console.progress_size", c.decimal(float64(received)/bytesInMegabyte), c.Megabytes(total))
 
 	return margin.
-		joined(literal(strings.Repeat("█", full), ToneAccent)).
-		joined(literal(strings.Repeat("░", progressCells-full), ToneRule)).
+		joined(literal(bar[0].Text, bar[0].Tone)).
+		joined(literal(bar[1].Text, bar[1].Tone)).
 		joined(literal("  "+texts.Text("console.percentage", percent)+"  ", TonePlain)).
 		joined(literal(size, ToneFaint))
 }
@@ -80,4 +80,30 @@ func (c *Console) ClearProgress() {
 	_, _ = fmt.Fprint(c.opts.Stderr, erase)
 
 	c.progressWidth = 0
+}
+
+// Bar returns the two cells of a bar of width columns that shows how far
+// received is of total: the full ones in the accent tone, then the empty ones
+// as dim as a rule, and the percentage, rounded down, so 100 shows only when
+// every byte arrived. A cell is full from half of it, and the last one only
+// when every byte arrived, so a bar never looks done before it is. A total
+// that is not positive has nothing to measure: the bar is empty and the
+// percentage 0. The line of progress of a download and the row of a version
+// being installed in the full screen draw the same bar.
+func Bar(width int, received, total int64) (bar []Cell, percent int) {
+	width = max(width, 0)
+
+	if total > 0 {
+		percent = int(min(100, max(received, 0)*100/total))
+	}
+
+	full := (width*percent + 50) / 100
+	if percent < 100 {
+		full = min(full, max(width-1, 0))
+	}
+
+	return []Cell{
+		{Text: strings.Repeat("█", full), Tone: ToneAccent},
+		{Text: strings.Repeat("░", width-full), Tone: ToneRule},
+	}, percent
 }

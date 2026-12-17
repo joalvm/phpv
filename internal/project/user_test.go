@@ -151,7 +151,10 @@ type user struct {
 func (m machine) sit(t *testing.T, l consoletest.Look, dir string, args ...string) *user {
 	t.Helper()
 
-	return m.sitOn(t, l, dir, func(opts *console.Options) { opts.StdinIsTerminal, opts.StderrIsTerminal = true, true }, args...)
+	return m.sitOn(t, l, dir, func(opts *console.Options) {
+		opts.StdinIsTerminal, opts.StderrIsTerminal = true, true
+		opts.Width = func() int { return 80 }
+	}, args...)
 }
 
 // sitOn is sit for a console that setUp changes, like one whose stdin is no

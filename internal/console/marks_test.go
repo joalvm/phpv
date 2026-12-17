@@ -133,7 +133,7 @@ func TestWrap_APathWithSpacesStaysInOnePiece(t *testing.T) {
 func TestWrap_ALineThatEndsAtTheLastColumnStaysWhole(t *testing.T) {
 	t.Parallel()
 
-	room := lineWidth - len("  INFO  ")
+	room := fileWidth - len("  INFO  ")
 
 	tests := []struct {
 		name  string
@@ -153,8 +153,8 @@ func TestWrap_ALineThatEndsAtTheLastColumnStaysWhole(t *testing.T) {
 				t.Errorf("Info(text of %d columns) printed %d lines, want %d: %q", utf8.RuneCountInString(got[0]), len(got), tc.lines, got)
 			}
 
-			if tc.lines == 1 && utf8.RuneCountInString(got[0]) != lineWidth {
-				t.Errorf("the line is %d columns wide, want %d", utf8.RuneCountInString(got[0]), lineWidth)
+			if tc.lines == 1 && utf8.RuneCountInString(got[0]) != fileWidth {
+				t.Errorf("the line is %d columns wide, want %d", utf8.RuneCountInString(got[0]), fileWidth)
 			}
 		})
 	}

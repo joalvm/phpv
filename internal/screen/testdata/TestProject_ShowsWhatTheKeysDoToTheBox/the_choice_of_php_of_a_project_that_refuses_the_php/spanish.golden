@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api                                       PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+  ══════════
+  PHP que pide ........................................................... ^8.6
+  PHP activo ................................................. 8.5.13 NO CUMPLE
+  Extensiones que pide .................................. 2, y PHP ya integra 0
+
+  AVISO  PHP 8.5 es más antiguo de lo que pide el proyecto.
+
+ ┌ Extensiones del proyecto ──────────────────────────────────────────────────┐
+ │     extensión     la pide                          global   al aplicar     │
+ │ › ■ gd            composer.json                    off      se activa      │
+ │   ■ intl          composer.json                    off      se activa      │
+ └────────────────────────────────────────────────────────────── 2 marcadas ──┘
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio marca  enter activa 2  v cambia PHP  tab siguiente  ? ayuda  q salir

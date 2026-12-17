@@ -34,6 +34,19 @@ func (c *Console) Finding(f Finding) error {
 	return c.emit(s, blockFinding, lines)
 }
 
+// Way prints what to do about a problem as one line after an arrow: each of
+// steps ends with a period, as the steps of a Finding do, and they follow one
+// another on the same line. The line wraps under its first letter, like any
+// block of next steps.
+func (c *Console) Way(steps ...Text) error {
+	sentences := make([]string, len(steps))
+	for i, step := range steps {
+		sentences[i] = c.sentence(step)
+	}
+
+	return c.next(&c.stdout, marked(strings.Join(sentences, " "), TonePlain))
+}
+
 // sentence renders text and ends it with a period when it has none.
 func (c *Console) sentence(text Text) string {
 	sentence := c.render(text.Key, text.Args)

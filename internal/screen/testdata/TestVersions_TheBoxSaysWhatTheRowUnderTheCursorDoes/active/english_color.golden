@@ -1,0 +1,30 @@
+  [1;97;48;5;24m PHPV [0m  [1macme/tienda-api[0m                                     [90mactive PHP[0m [1m8.5.13[0m
+
+  [90m1[0m [90mProject[0m   [90m2[0m [1mVersions[0m   [90m3[0m [90mExtensions[0m   [90m4[0m [90mSettings[0m   [90m5[0m [90mDiagnosis[0m
+              [36m══════════[0m
+      [90mversion[0m    [90mpatch[0m       [90mPHP support[0m            [90mstate[0m                      
+    [90m○[0m 8.6        8.6.0       full                   [90mcan be installed[0m           
+  [36m›[0m [32m●[0m [1m8.5[0m        8.5.13      full                   [1;32mACTIVE[0m                     
+    [32m●[0m 8.4        8.4.28      full                   [36minstalled[0m                  
+    [90m○[0m 8.3        8.3.37      [33msecurity only[0m          [90mcan be installed[0m           
+    [90m○[0m 8.2        8.2.36      [33msecurity only[0m          [90mcan be installed[0m           
+        [90mand 6 more versions, no longer supported[0m
+
+  Composer [2;90m.........................................................[0m [1;32mUP TO DATE[0m
+
+ [36m┌[0m PHP 8.5 [36m───────────────────────────────────────────────────────────────────┐[0m
+ [36m│[0m Every terminal, the IDE and Composer run it.                               [36m│[0m
+ [36m│[0m [90mFolder[0m  versions\8.5                                                       [36m│[0m
+ [36m└────────────────────────────────────────────────────────────────────────────┘[0m
+
+
+
+
+
+
+
+
+
+
+  [2;90m─────────────────────────────────────────────────────────────────────────────[0m
+  [1mu[0m [90mupdate[0m  [1mx[0m [90mremove[0m  [1mtab[0m [90mnext[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m

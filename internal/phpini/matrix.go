@@ -203,6 +203,11 @@ type SettingRow struct {
 	// Known is true when the PHP of at least one column version knows the
 	// directive. It is left out of the document of phpv ini list.
 	Known bool `json:"-"`
+	// Order is the place of the directive in the files of the layers: the
+	// ones of the global layer first, then what each column version adds. The
+	// directives that no file lists share the place after the last. The rows
+	// are sorted by name, and the document of phpv ini list does not hold it.
+	Order int `json:"-"`
 }
 
 // SettingMatrixRequest says which matrix of settings to read.
@@ -217,11 +222,13 @@ type SettingMatrixRequest struct {
 	Text string
 }
 
-// settingColumn is one version of the matrix of settings: its layer and
-// the settings that its PHP knows.
+// settingColumn is one version of the matrix of settings: its layer, the
+// directives that the file of the layer lists in order, and the settings that
+// its PHP knows.
 type settingColumn struct {
 	minor string
 	layer Layer
+	keys  []string
 	php   map[string]string
 }
 
@@ -235,7 +242,7 @@ func (s *Service) SettingMatrix(ctx context.Context, req SettingMatrixRequest) (
 		return SettingMatrix{}, err
 	}
 
-	global, err := ReadLayer(s.home.GlobalLayerPath())
+	global, globalKeys, err := readOrderedLayer(s.home.GlobalLayerPath())
 	if err != nil {
 		return SettingMatrix{}, err
 	}
@@ -263,7 +270,9 @@ func (s *Service) SettingMatrix(ctx context.Context, req SettingMatrixRequest) (
 		effective = &columns[index]
 	}
 
-	matrix := SettingMatrix{Versions: minors, Settings: settingRows(req, global, columns, effective)}
+	order := settingOrder(globalKeys, columns)
+
+	matrix := SettingMatrix{Versions: minors, Settings: settingRows(req, global, columns, effective, order)}
 	if effective != nil {
 		matrix.EffectiveVersion = &effective.minor
 	}
@@ -278,14 +287,14 @@ func (s *Service) readSettingColumn(ctx context.Context, b build) (settingColumn
 		return settingColumn{}, err
 	}
 
-	layer, err := ReadLayer(path)
+	layer, keys, err := readOrderedLayer(path)
 	if err != nil {
 		return settingColumn{}, err
 	}
 
 	php, err := b.settings(ctx)
 
-	return settingColumn{minor: b.minor, layer: layer, php: php}, err
+	return settingColumn{minor: b.minor, layer: layer, keys: keys, php: php}, err
 }
 
 // effectiveIndex returns the position in columns of the version that gives
@@ -302,11 +311,11 @@ func (s *Service) effectiveIndex(version string, columns []settingColumn) (int, 
 
 // settingRows returns a row for each directive that req keeps, sorted by
 // name.
-func settingRows(req SettingMatrixRequest, global Layer, columns []settingColumn, effective *settingColumn) []SettingRow {
+func settingRows(req SettingMatrixRequest, global Layer, columns []settingColumn, effective *settingColumn, order map[string]int) []SettingRow {
 	rows := []SettingRow{}
 
 	for _, name := range settingNames(req, global, columns) {
-		row := SettingRow{Directive: name, Global: valueOf(global.Settings, name), Layers: map[string]*string{}}
+		row := SettingRow{Directive: name, Global: valueOf(global.Settings, name), Layers: map[string]*string{}, Order: placeOf(order, name)}
 
 		for _, col := range columns {
 			row.Layers[col.minor] = valueOf(col.layer.Settings, name)

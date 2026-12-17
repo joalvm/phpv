@@ -71,7 +71,7 @@ func (c *Console) Report(err error, table Table) int {
 	}
 
 	if c.opts.Verbose {
-		_ = c.detail(&c.stderr, literal("error chain: "+err.Error(), ToneFaint))
+		_ = c.chain(&c.stderr, err)
 	}
 
 	if user.BadUsage {
@@ -159,10 +159,24 @@ func (c *Console) WarningOf(err error, table Table) error {
 	return c.errorMessage(&c.stdout, badgeWarning, userError(err, table))
 }
 
+// Unexpected reports whether err is one that neither its chain nor a row of
+// table words for the user.
+func Unexpected(err error, table Table) bool {
+	return userError(err, table).Code == CodeUnexpected
+}
+
 // userError returns err as the user reads it: the user error in its chain,
 // the one of the first row of table that matches, or the unexpected one. A
-// note goes after the hint of the error that it is about.
+// note goes after the hint of the error that it is about, and a hint of its
+// own replaces it.
 func userError(err error, table Table) *UserError {
+	if hinted, ok := errors.AsType[*HintedError](err); ok {
+		user := *userError(hinted.Err, table)
+		user.HintKey, user.HintArgs = hinted.Hint.Key, hinted.Hint.Args
+
+		return &user
+	}
+
 	if noted, ok := errors.AsType[*NotedError](err); ok {
 		user := *userError(noted.Err, table)
 		user.HintArgs = []any{Text{Key: user.HintKey, Args: user.HintArgs}, noted.Note}

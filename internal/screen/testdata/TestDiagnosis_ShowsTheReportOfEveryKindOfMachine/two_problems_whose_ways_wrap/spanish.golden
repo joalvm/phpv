@@ -1,0 +1,40 @@
+  PHPV  acme/shop-api                                         PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+                                                         ═════════════
+  Terminal
+  PHP ............................................ otro PHP va primero PROBLEMA
+  Composer ......................................... phpv\bin\composer.exe BIEN
+  Lanzador de Composer ................................... el de este phpv BIEN
+
+  Esta máquina
+  Visual C++ Redistributable ....................................... 14.50 BIEN
+  Carpeta de phpv .............................. nadie más puede cambiarla BIEN
+
+  php.ini
+  El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Cambios a mano ................................................. ninguno BIEN
+
+  Proyecto
+  Extensiones .................................. faltan redis y xdebug PROBLEMA
+
+  → Quita la carpeta de ese PHP del PATH, o desinstala ese PHP; cambiar el PATH
+    del sistema requiere un administrador.
+  → redis and xdebug vienen de PECL. Pon el php_<nombre>.dll de cada una en la
+    carpeta ext de PHP 8.5 y actívalas en la pestaña Proyecto.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  r revisa otra vez  tab siguiente  ? ayuda  q salir

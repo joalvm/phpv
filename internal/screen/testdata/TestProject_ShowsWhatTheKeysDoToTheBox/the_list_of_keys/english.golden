@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api                                       active PHP 8.5.13
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+  ═════════
+  Keys
+
+  ↑ ↓             move between rows
+  pgup pgdown     move a page up or down
+  home end        go to the first or the last row
+  space           mark or unmark an extension to turn it on
+  a               mark every extension that can be turned on, or unmark them
+                  all
+  enter           turn on the marked extensions, or install and use the PHP of
+                  the choice
+  v               choose the PHP that this project works with
+  esc             go back from the choice of PHP to the extensions
+  tab shift+tab   go to the next tab, or back to the previous one
+  1-5             go to a tab by its number
+  ?               show or hide this list
+  q               quit; with pending changes, it asks first
+  ctrl+c          quit at once and drop the pending changes
+
+  ─────────────────────────────────────────────────────────────────────────────
+  ? close  q quit

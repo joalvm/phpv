@@ -1,5 +1,11 @@
 package doctor
 
+import (
+	"slices"
+
+	"github.com/joalvm/phpv/internal/console"
+)
+
 // Status is what a check found.
 type Status string
 
@@ -21,6 +27,13 @@ type Text struct {
 	// Key is the key of the text, like doctor.php_in_path_ok.
 	Key  string
 	Args []any
+
+	// Counted makes the text one that counts Count things, as a terminal
+	// words it: with Key as the name of the count, the text of Key_one for
+	// one and the text of Key_many for any other number. A language that
+	// counts in another way brings its own rule to the translator.
+	Counted bool
+	Count   int
 }
 
 // Result is what one check found.
@@ -60,6 +73,16 @@ type Result struct {
 	// Steps say what to do, one for each line of a terminal, when Hint alone
 	// does not fit there.
 	Steps []Text
+
+	// Short is the datum that a terminal shows when its line has no room for
+	// Datum: the same thing, counted. It is empty when Datum always fits.
+	Short Text
+
+	// Ways say what to do about a problem on the screen where the tabs of
+	// phpv fix it, in place of Steps and Hint, which name a command. They
+	// follow one another on one line, a sentence each. They are empty for a
+	// problem that a command fixes there too.
+	Ways []Text
 }
 
 // Report is what phpv doctor found: the result of every check, in order.
@@ -83,6 +106,11 @@ func (r Report) Problems() int {
 // say returns the text doctor.<name> with its arguments.
 func say(name string, args ...any) Text {
 	return Text{Key: "doctor." + name, Args: args}
+}
+
+// counted returns the text doctor.<name> that counts n, with its arguments.
+func counted(name string, n int, args ...any) Text {
+	return Text{Key: "doctor." + name, Args: args, Counted: true, Count: n}
 }
 
 // pass returns the result of a check that found nothing wrong. Its datum is
@@ -119,6 +147,26 @@ func failed(id string, err error) Result {
 // withDatum returns r with datum in place of its own.
 func (r Result) withDatum(datum Text) Result {
 	r.Datum = datum
+
+	return r
+}
+
+// naming returns r with the datum that names the extensions of names, sorted,
+// like gd, intl and redis are missing, and the count that takes its place when
+// the names do not fit the column of the datum.
+func (r Result) naming(names []string) Result {
+	sorted := console.Names(slices.Sorted(slices.Values(names)))
+
+	r.Datum = counted("project_extensions_names", len(names), sorted)
+	r.Short = counted("project_extensions_count", len(names), len(names))
+
+	return r
+}
+
+// withWays returns r with the ways that the screen shows in place of its
+// steps and its hint.
+func (r Result) withWays(ways ...Text) Result {
+	r.Ways = ways
 
 	return r
 }

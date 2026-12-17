@@ -1,6 +1,8 @@
 package console
 
 import (
+	"bytes"
+	"errors"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -58,8 +60,8 @@ func TestLeader_FillsTheLineToItsWidth(t *testing.T) {
 				t.Errorf("Leader(%+v) =\n%q\nwant\n%q", tc.l, got, tc.want)
 			}
 
-			if n := utf8.RuneCountInString(got); n != lineWidth {
-				t.Errorf("Leader(%+v) is %d columns wide, want %d", tc.l, n, lineWidth)
+			if n := utf8.RuneCountInString(got); n != fileWidth {
+				t.Errorf("Leader(%+v) is %d columns wide, want %d", tc.l, n, fileWidth)
 			}
 		})
 	}
@@ -68,7 +70,7 @@ func TestLeader_FillsTheLineToItsWidth(t *testing.T) {
 func TestLeader_KeepsTwoDotsAndNeverCutsAText(t *testing.T) {
 	t.Parallel()
 
-	room := lineWidth - indent
+	room := fileWidth - indent
 	label := strings.Repeat("a", room-len(" .. DONE")-len(" 98 ms"))
 
 	tests := []struct {
@@ -76,8 +78,8 @@ func TestLeader_KeepsTwoDotsAndNeverCutsAText(t *testing.T) {
 		label string
 		want  int
 	}{
-		{name: "two_dots_of_room", label: label, want: lineWidth},
-		{name: "one_dot_of_room", label: label + "a", want: lineWidth + 1},
+		{name: "two_dots_of_room", label: label, want: fileWidth},
+		{name: "one_dot_of_room", label: label + "a", want: fileWidth + 1},
 		{name: "longer_than_the_line", label: strings.Repeat("b", 100), want: indent + 100 + len(" .. 98 ms DONE")},
 	}
 
@@ -92,7 +94,7 @@ func TestLeader_KeepsTwoDotsAndNeverCutsAText(t *testing.T) {
 				t.Errorf("Leader() is %d columns wide, want %d: %q", n, tc.want, got)
 			}
 
-			if want := "  " + tc.label + " .. 98 ms DONE"; tc.want != lineWidth && got != want {
+			if want := "  " + tc.label + " .. 98 ms DONE"; tc.want != fileWidth && got != want {
 				t.Errorf("Leader() = %q, want the whole texts with two dots, %q", got, want)
 			}
 		})
@@ -106,8 +108,8 @@ func TestLeader_AccentedLettersTakeOneColumnEach(t *testing.T) {
 	accented := leaderOutput(t, Options{Translator: spanish()}, Leader{Label: Value("extensión ñandú"), State: Done()})
 
 	for _, line := range []string{plain, accented} {
-		if n := utf8.RuneCountInString(line); n != lineWidth {
-			t.Errorf("Leader() = %q is %d columns wide, want %d", line, n, lineWidth)
+		if n := utf8.RuneCountInString(line); n != fileWidth {
+			t.Errorf("Leader() = %q is %d columns wide, want %d", line, n, fileWidth)
 		}
 	}
 }
@@ -186,8 +188,8 @@ func TestLeader_ANameGoesTwoColumnsBeforeItsLabel(t *testing.T) {
 			l := Leader{Name: Piece{Text: Value("8.5"), Tone: ToneStrong}, Label: tc.label, LabelTone: tc.tone, State: Active()}
 
 			got := leaderOutput(t, Options{Translator: english(), Color: true}, l)
-			if !strings.HasPrefix(got, tc.start) || utf8.RuneCountInString(stripSequences(got)) != lineWidth {
-				t.Errorf("Leader() = %q, want %d columns that start with %q", got, lineWidth, tc.start)
+			if !strings.HasPrefix(got, tc.start) || utf8.RuneCountInString(stripSequences(got)) != fileWidth {
+				t.Errorf("Leader() = %q, want %d columns that start with %q", got, fileWidth, tc.start)
 			}
 		})
 	}
@@ -214,5 +216,94 @@ func TestLeader_DoesNotPaintWithColorOff(t *testing.T) {
 
 	if got := leaderOutput(t, Options{Translator: english()}, l); strings.Contains(got, "\x1b") {
 		t.Errorf("Leader() with color off = %q, want no escape byte", got)
+	}
+}
+
+func TestOptions_TheBarOfADownloadFillsTheTerminal(t *testing.T) {
+	t.Parallel()
+
+	var (
+		out     bytes.Buffer
+		columns int
+	)
+
+	c := New(Options{Stdout: &out, Stderr: &out, StderrIsTerminal: true, Translator: english(), StderrWidth: func() int { return columns }})
+
+	for _, columns = range []int{40, 80, 160} {
+		out.Reset()
+		c.ClearProgress()
+		c.Progress("php.zip", 99<<20, 100<<20)
+
+		if got := Width(out.String()[strings.LastIndexByte(out.String(), '\r')+1:]); got > columns-1 || got < columns-6 {
+			t.Errorf("the line of progress has %d columns in a terminal of %d: %q", got, columns, out.String())
+		}
+	}
+}
+
+func TestOptions_EveryLineFollowsTheWidthOfTheTerminal(t *testing.T) {
+	t.Parallel()
+
+	texts := english()
+	texts["fake.long"] = strings.Repeat("A sentence that is longer than one of the lines of a terminal. ", 5)
+
+	var (
+		out     bytes.Buffer
+		columns int
+	)
+
+	// One console prints in a window that changes size.
+	c := New(Options{Stdout: &out, Translator: texts, Width: func() int { return columns }})
+
+	for _, columns = range []int{41, 140, 80} {
+		out.Reset()
+
+		if err := errors.Join(
+			c.Leader(Leader{Label: Value("PHP"), State: Done()}),
+			c.Done("fake.long"),
+			c.Table([][]Cell{{{Text: "a"}, {Text: "b"}}, {{Text: "1"}, {Text: "2"}}}),
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		widest := 0
+		for line := range strings.SplitSeq(out.String(), "\n") {
+			widest = max(widest, Width(line))
+		}
+
+		if widest != columns-1 {
+			t.Errorf("the widest line in a terminal of %d columns has %d, want all but the last:\n%s", columns, widest, out.String())
+		}
+	}
+}
+
+func TestIsLeader_TellsALeaderLineFromAnyOtherLine(t *testing.T) {
+	t.Parallel()
+
+	for _, color := range []bool{false, true} {
+		line := leaderOutput(t, Options{Color: color, Width: func() int { return 60 }}, Leader{Label: Value("PHP 8.4"), State: Done()})
+
+		if !IsLeader(line) {
+			t.Errorf("IsLeader(%q) = false, want true (color %v)", line, color)
+		}
+	}
+
+	tests := []struct {
+		name string
+		line string
+	}{
+		{"a_message", "  DONE  PHP 8.4 is installed."},
+		{"a_text_that_ends_with_dots", "  INFO  Looking for new patches..."},
+		{"an_empty_line", ""},
+		{"a_single_dot", "  one . only"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if IsLeader(tt.line) {
+				t.Errorf("IsLeader(%q) = true, want false", tt.line)
+			}
+		})
 	}
 }

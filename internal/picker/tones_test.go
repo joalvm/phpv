@@ -21,7 +21,7 @@ func TestRender_WithoutColorThereIsNoEscapeSequence(t *testing.T) {
 		opts.Rows[0].Cells[0].Tone = console.ToneGood
 		opts.Header[0].Tone = console.ToneFaint
 
-		m := resized(opts, choose, 79, 24)
+		m := resized(opts, choose, 80, 24)
 
 		if strings.Contains(m.render(), "\x1b") {
 			t.Errorf("choice %d: the box holds an escape byte with color off:\n%q", choose, m.render())
@@ -38,7 +38,7 @@ func TestRender_WithoutColorThereIsNoEscapeSequence(t *testing.T) {
 func TestRender_WithColorThereAreTheSameCharacters(t *testing.T) {
 	t.Parallel()
 
-	for _, width := range []int{79, 60, 30} {
+	for _, width := range []int{80, 60, 30} {
 		plain := extensionsBox(t)
 		plain.Rows[0].Cells[3].Tone = console.ToneGood
 		plain.Rows[3].Cells[3].Tone = console.ToneWarning
@@ -67,7 +67,7 @@ func TestRender_PaintsEachPartInItsTone(t *testing.T) {
 	opts.Rows[1].Cells[3].Tone = console.ToneGood
 	opts.Header[0].Tone = console.ToneFaint
 
-	got := shown(resized(opts, choiceSeveral, 79, 24))
+	got := shown(resized(opts, choiceSeveral, 80, 24))
 
 	tests := []struct {
 		name string

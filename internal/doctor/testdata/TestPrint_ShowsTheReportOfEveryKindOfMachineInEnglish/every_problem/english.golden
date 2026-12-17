@@ -15,7 +15,7 @@
   Hand edits ................................................. 8.4, 8.5 PROBLEM
 
   Project
-  Extensions ................................... not loaded, needs PECL PROBLEM
+  Extensions ........................... gd, intl and redis are missing PROBLEM
 
   8 PROBLEMS
 
@@ -56,6 +56,6 @@
     rewrites a php.ini needs --force, which discards them.
 
   The project asks for extensions that PHP lacks
-  PHP 8.5 does not load gd, intl, and has no DLL for redis.
+  PHP 8.5 does not load gd and intl, and has no DLL for redis.
   → Run phpv sync to turn on the first ones; the others need PECL, which phpv
     does not install yet.

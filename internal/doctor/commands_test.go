@@ -109,6 +109,32 @@ func TestCommands_ExitsZeroWhenEveryCheckIsSkipped(t *testing.T) {
 	}
 }
 
+func TestPrint_VerboseShowsTheCauseOfACheckThatCouldNotRun(t *testing.T) {
+	t.Parallel()
+
+	translator, err := i18n.New(i18n.English)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const cause = "  error chain: the registry is unreadable\n"
+
+	for _, verbose := range []bool{false, true} {
+		var stdout, stderr bytes.Buffer
+
+		out := console.New(console.Options{Stdout: &stdout, Stderr: &stderr, Translator: translator, Verbose: verbose})
+		c := commands{texts: translator, out: out, errors: notAJunctionTable()}
+
+		if err := c.print(brokenReport()); !errors.Is(err, console.ErrIncomplete) {
+			t.Fatalf("print() error = %v, want %v", err, console.ErrIncomplete)
+		}
+
+		if got := strings.Contains(stderr.String(), cause); got != verbose {
+			t.Errorf("phpv doctor with --verbose %t printed %q on stderr, want %q there: %t", verbose, stderr.String(), cause, verbose)
+		}
+	}
+}
+
 func TestCommands_ACheckThatCannotRunIsAProblemWithItsOwnMessageAndExitsOne(t *testing.T) {
 	t.Parallel()
 

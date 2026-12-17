@@ -1,0 +1,24 @@
+  PHPV  acme/shop-api                                         active PHP 8.5.13
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+                                                       ═══════════
+  Terminal
+  PHP ................................................. phpv\current\php.exe OK
+  Composer ........................................... phpv\bin\composer.exe OK
+  Composer launcher ................................... the one of this phpv OK
+
+  This machine
+  Visual C++ Redistributable ......................................... 14.50 OK
+  phpv folder .................................... no one else can change it OK
+
+  php.ini
+  The one PHP reads ................................... versions\8.5\php.ini OK
+  Hand edits .......................................................... none OK
+
+  Project
+  Extensions .................................... no composer.json here SKIPPED
+
+  DONE  Everything is fine.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  r check again  tab next  ? help  q quit

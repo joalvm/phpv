@@ -1,0 +1,146 @@
+package matrix
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"slices"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/phpini"
+)
+
+// changes returns the pending cells as one phpini.Change for each layer
+// that a cell touches: the global layer first, then each version in the
+// order of the columns. A change holds the edits that phpv ext enable,
+// ext disable, ext reset, ini set and ini unset make, those of Extensions
+// first, and each tab in the order of the names.
+func (m Model) changes() []phpini.Change {
+	var changes []phpini.Change
+
+	for _, layer := range m.layers() {
+		if edits := m.editsOf(layer); len(edits) > 0 {
+			version := layer
+			if layer == globalLayer {
+				version = ""
+			}
+
+			changes = append(changes, phpini.Change{Version: version, Edits: edits})
+		}
+	}
+
+	return changes
+}
+
+// editsOf returns the edits of the pending cells of layer.
+func (m Model) editsOf(layer string) []phpini.Edit {
+	var keys []cellKey
+
+	for key := range m.pending {
+		if key.layer == layer {
+			keys = append(keys, key)
+		}
+	}
+
+	slices.SortFunc(keys, func(a, b cellKey) int {
+		return cmp.Or(cmp.Compare(a.face, b.face), strings.Compare(a.name, b.name))
+	})
+
+	edits := make([]phpini.Edit, 0, len(keys))
+	for _, key := range keys {
+		edits = append(edits, editOf(key, m.pending[key]))
+	}
+
+	return edits
+}
+
+// editOf returns the edit that gives the cell key what change says.
+func editOf(key cellKey, change pendingCell) phpini.Edit {
+	if key.face == Settings {
+		if change.value == nil {
+			return phpini.RemoveSetting{Directive: key.name}
+		}
+
+		return phpini.SetSetting{Directive: key.name, Value: *change.value}
+	}
+
+	switch change.state {
+	case phpini.ExtensionOn:
+		return phpini.SetExtension{Name: key.name, On: true}
+	case phpini.ExtensionOff:
+		return phpini.SetExtension{Name: key.name, On: false}
+	case phpini.ExtensionInherit:
+	}
+
+	return phpini.RemoveExtension{Name: key.name}
+}
+
+// startApply asks the screen to apply every pending change of both tabs in one
+// step. Until it ends, behind the spinner, only the keys that move do anything.
+func (m Model) startApply() (Model, tea.Cmd) {
+	m.applying = true
+	changes := m.changes()
+
+	run := func(ctx context.Context) AppliedMsg {
+		result, err := m.opts.Service.ApplyChanges(ctx, changes, phpini.ApplyOptions{Force: m.opts.Force})
+
+		return AppliedMsg{Result: result, Err: err, wrote: len(changes) > 0}
+	}
+
+	return m, tea.Batch(m.spinner.Tick, func() tea.Msg { return ApplyMsg{Run: run} })
+}
+
+// applied takes what the apply returned. A success, and a failed rename,
+// which comes after the layers were written, read the layers again; the
+// pending changes clear when that read ends. Any other error stops the
+// apply with nothing written, and the pending changes stay, with nothing to
+// tell when the user was who stopped it. An apply that wrote a layer or a
+// php.ini, and a failed rename, leave the matrix marked as changed.
+func (m Model) applied(msg AppliedMsg) (Model, tea.Cmd) {
+	_, renamed := errors.AsType[*phpini.RenameError](msg.Err)
+
+	switch {
+	case msg.Err == nil:
+		m = m.success(msg.Result, msg.wrote)
+		m.changed = msg.wrote || len(msg.Result.Versions) > 0
+	case renamed:
+		m = m.failure(msg.Err)
+		m.changed = true
+	default:
+		m.applying = false
+
+		if !errors.Is(msg.Err, context.Canceled) {
+			m = m.failure(msg.Err)
+		}
+
+		return m.fit(), nil
+	}
+
+	m.written = true
+
+	return m.fit(), m.load(false)
+}
+
+// success returns the matrix with the notice of an apply that ended: the
+// versions whose php.ini it regenerated. When it regenerated none, it says
+// what it did and no more: an apply of pending changes wrote the layers, and
+// one of none looked for a php.ini that was missing or behind the layers, and
+// left every other as it was, a hand-edited one included.
+func (m Model) success(result phpini.ApplyResult, wroteLayers bool) Model {
+	switch {
+	case len(result.Versions) == 0 && wroteLayers:
+		return m.say(Done, "screen.applied_to_layers")
+	case len(result.Versions) == 0:
+		return m.say(Done, "screen.nothing_changed")
+	}
+
+	minors := make(console.List, 0, len(result.Versions))
+	for _, version := range result.Versions {
+		minors = append(minors, version.Version)
+	}
+
+	return m.say(Done, "screen.applied", minors)
+}

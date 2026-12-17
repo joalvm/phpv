@@ -17,9 +17,12 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 )
 
-// defaultHeight is how many rows a writer that is no terminal has. A
+// defaultWidth and defaultHeight are the size of a writer that is no terminal. A
 // terminal says its own size, and the writer of a test does not.
-const defaultHeight = 24
+const (
+	defaultWidth  = 80
+	defaultHeight = 24
+)
 
 // ErrInterrupted is the error of a box that the user left with ctrl+c, or
 // that the end of its context or of its input closed. The box is gone and
@@ -56,9 +59,10 @@ type Row struct {
 	// Cells are the columns of the row, each with its tone.
 	Cells []console.Cell
 
-	// Detail is the faint line below the box while the cursor is on the
-	// row.
-	Detail string
+	// Detail returns the faint line below the box while the cursor is on the
+	// row, for a line of as many columns. A longer one is cut. Nil is no
+	// line.
+	Detail func(columns int) string
 
 	// Mark says whether the row can be marked.
 	Mark Mark
@@ -186,9 +190,10 @@ func run(ctx context.Context, m *model) (Result, error) {
 	interrupt := func() { go program.Send(interruptMsg{}) }
 	program = tea.NewProgram(m,
 		tea.WithInput(untilItEnds(m.opts.Stdin, interrupt)),
-		tea.WithOutput(m.opts.Stdout),
+		tea.WithOutput(m.trail.writer()),
 		tea.WithColorProfile(m.opts.profile()),
-		tea.WithWindowSize(maxWidth, defaultHeight),
+		tea.WithWindowSize(defaultWidth, defaultHeight),
+		tea.WithFilter(m.reflow),
 	)
 
 	defer context.AfterFunc(ctx, interrupt)()

@@ -28,6 +28,13 @@ type Options struct {
 	// Yes answers yes to every question, without asking.
 	Yes bool
 
+	// Asker, when it is not nil, answers every question that the user would
+	// answer, in place of the line that Ask prints and reads: the full screen
+	// has no line to read, and asks in its own way. It gets the question, and
+	// its answer or its error is that of Ask. A question that Yes answers, or
+	// that JSON leaves unasked, does not reach it.
+	Asker func(Text) (bool, error)
+
 	// Translator gives the texts of blocks, errors and questions in the
 	// user's language.
 	Translator translator
@@ -41,6 +48,13 @@ type Options struct {
 	// stdout. Without them, the output holds no escape byte.
 	Color       bool
 	StderrColor bool
+
+	// Width returns how many columns the terminal of Stdout has, and
+	// StderrWidth the one of Stderr, or 0 when the stream is no terminal, as
+	// nil does. Each block asks again, so it follows a window that changes
+	// size.
+	Width       func() int
+	StderrWidth func() int
 
 	// Verbose adds the full error chain, in English, as one more line on
 	// stderr.
@@ -69,8 +83,8 @@ type Console struct {
 func New(opts Options) *Console {
 	return &Console{
 		opts:   opts,
-		stdout: stream{w: opts.Stdout, color: opts.Color, silent: opts.JSON},
-		stderr: stream{w: opts.Stderr, color: opts.StderrColor},
+		stdout: stream{w: opts.Stdout, color: opts.Color, terminal: opts.Width, silent: opts.JSON},
+		stderr: stream{w: opts.Stderr, color: opts.StderrColor, terminal: opts.StderrWidth},
 	}
 }
 

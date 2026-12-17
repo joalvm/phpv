@@ -68,6 +68,13 @@ type Deps struct {
 	// cmd/phpv reads it with platform.IsTerminal; a test sets it.
 	StderrIsTerminal bool
 
+	// StdoutWidth returns how many columns the terminal of Stdout has now, and
+	// StderrWidth the one of Stderr, or 0 when the stream is no terminal, as
+	// nil does. cmd/phpv reads them with platform.TerminalWidth; a test sets
+	// them.
+	StdoutWidth func() int
+	StderrWidth func() int
+
 	// StdoutColor reports that Stdout shows color, which a run still
 	// turns off for --json, --no-color and a NO_COLOR with a value.
 	// cmd/phpv reads it with platform.EnableColor; a test sets it.
@@ -390,6 +397,8 @@ func newConsole(deps Deps, flags globalFlags, translator *i18n.Translator) *cons
 		Color:            showColor(deps, flags),
 		StderrColor:      showStderrColor(deps, flags),
 		Verbose:          flags.verbose,
+		Width:            deps.StdoutWidth,
+		StderrWidth:      deps.StderrWidth,
 	})
 }
 

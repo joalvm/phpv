@@ -1,13 +1,14 @@
 
-  Abre una pantalla con dos pestañas, Extensiones y Ajustes, que muestra la
-  capa global y la capa de cada versión instalada una junto a otra, como las
-  imprimen phpv ext list y phpv ini list. Muévete con las flechas, cambia una
-  celda y pulsa ctrl+s para aplicar todos los cambios de una vez: cada versión
-  afectada se comprueba una sola vez y no se escribe nada salvo que pasen todas
-  las comprobaciones. Pulsa ? para ver todas las teclas.
+  Abre la pantalla completa en su pestaña Extensiones. Extensiones y Ajustes
+  muestran la capa global y la capa de cada versión instalada una junto a otra,
+  como las imprimen phpv ext list y phpv ini list: muévete con las flechas,
+  cambia una celda y pulsa ctrl+s para aplicar todos los cambios de una vez.
+  Cada versión afectada se comprueba una sola vez y no se escribe nada salvo
+  que pasen todas las comprobaciones. Pulsa ? para ver todas las teclas.
 
-  phpv a secas abre esta pantalla en una terminal. Necesita una terminal en su
-  entrada y en su salida, y no --json.
+  phpv a secas abre la misma pantalla, en Proyecto dentro de una carpeta que
+  tiene composer.json o composer.lock, y en Versiones en cualquier otra.
+  Necesita una terminal en su entrada y en su salida, y no --json.
 
   Uso
     phpv config [flags]

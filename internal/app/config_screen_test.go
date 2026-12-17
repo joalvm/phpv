@@ -18,7 +18,7 @@ func changeOneCell(t *testing.T, m machine, args ...string) *session {
 	s := m.openScreen(t, false, args...)
 	s.waitFor("curl")
 	s.press("space")
-	s.waitFor("pending changes: 1")
+	s.waitFor("1 change not saved")
 
 	return s
 }
@@ -85,7 +85,7 @@ func TestConfig_WithoutForceCtrlSKeepsTheEditsAndShowsTheEditedHintOfTheScreen(t
 	// The message is the one that the error table of app gives, and the
 	// hint is the one of the screen, which names the two ways out.
 	s.waitFor("Someone edited the php.ini of PHP 8.4 by hand")
-	s.waitFor("Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them.")
+	s.waitFor("Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them")
 
 	got := s.quit()
 	if got.code != 0 || got.stderr != "" {
@@ -170,7 +170,7 @@ func TestConfig_PaintsOnlyWhenStdoutShowsColorAndNothingTurnsItOff(t *testing.T)
 			}
 
 			s := m.openScreen(t, test.color, test.args...)
-			s.waitFor("global")
+			s.waitFor("extension")
 
 			// With nothing pending, an apply says so, in green.
 			s.press("ctrl+s")

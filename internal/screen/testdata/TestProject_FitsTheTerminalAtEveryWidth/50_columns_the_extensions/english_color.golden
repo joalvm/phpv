@@ -1,0 +1,24 @@
+  [1;97;48;5;24m PHPV [0m  [1macme/tienda-api[0m       [90mactive PHP[0m [1m8.5.13[0m
+
+  [90m1[0m [1mProject[0m   [90m2[0m   [90m3[0m   [90m4[0m   [90m5[0m
+  [36m═════════[0m
+  PHP it asks for [2;90m..........................[0m [1m^8.3[0m
+  Active PHP [2;90m.......................[0m 8.5.13 [1;32mMEETS[0m
+  Extensions it asks for [2;90m..[0m [1m18[0m, and PHP already
+  includes 10
+
+ [36m┌[0m Project extensions [36m──────────────────────────┐[0m
+ [36m│[0m     [90mextension[0m  [90masked fo…[0m  [90mglobal[0m   [90mon apply[0m  [36m│[0m
+ [36m│[0m [36m›[0m [36m■[0m [1mgd[0m         [90mphpoffic…[0m  [91moff[0m      [32mturns on[0m  [36m│[0m
+ [36m│[0m   [36m■[0m intl       [90mcomposer…[0m  [91moff[0m      [32mturns on[0m  [36m│[0m
+ [36m│[0m   [32m●[0m fileinfo   [90mleague/f…[0m  [32mon[0m       [90malready …[0m [36m│[0m
+ [36m│[0m   [32m●[0m mbstring   [90mlaravel/…[0m  [32mon[0m       [90malready …[0m [36m│[0m
+ [36m│[0m   [32m●[0m openssl    [90mlaravel/…[0m  [32mon[0m       [90malready …[0m [36m│[0m
+ [36m│[0m   [32m●[0m sodium     [90mlcobucci…[0m  [32mon[0m       [90malready …[0m [36m│[0m
+ [36m│[0m   [32m●[0m zip        [90mphpoffic…[0m  [32mon[0m       [90malready …[0m [36m│[0m
+ [36m│[0m   [33m![0m redis      [90mcomposer…[0m  [33mmissing[0m  [33mis in PE…[0m [36m│[0m
+ [36m└──────────────────────────────────[0m [90m2 marked[0m [36m──┘[0m
+
+  [2;90m───────────────────────────────────────────────[0m
+  [1mspace[0m [90mmark[0m  [1menter[0m [90mturn on 2[0m  [1mv[0m [90mchange PHP[0m
+  [1mtab[0m [90mnext[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m

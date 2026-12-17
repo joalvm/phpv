@@ -83,6 +83,10 @@ Pick Herd or Laragon when you want something that serves your sites too. They ca
 - **`phpv sync`, and the project runs.** It reads `composer.json` and `composer.lock`, says whether your PHP meets them, and shows every extension they ask for and who asks. Choose with the arrows: phpv installs or activates the PHP, and turns the extensions on.
 - **Read as Composer reads it.** Version constraints, `config.platform.php` and what your packages require count as they do for `composer install`.
 
+**Everything in one screen**
+
+- **Run `phpv`.** Your project, your versions, the extensions and settings of each one side by side, and the diagnosis, in five tabs that work with the arrows. What you do every day with commands, you do here with a key.
+
 **Versions**
 
 - **Official builds only.** The NTS x64 builds that the PHP project publishes on [downloads.php.net](https://downloads.php.net/~windows/releases/), checked against their SHA-256 before they touch your disk. When that host is down, phpv reads the index from www.php.net and takes the same zip from the next source, a mirror included, still checked against the official SHA-256.
@@ -95,7 +99,6 @@ Pick Herd or Laragon when you want something that serves your sites too. They ca
 - **Layers, not edits.** A global layer for every version and a layer per version for the exceptions, in plain TOML that keeps your comments.
 - **Safe writes.** phpv checks that PHP starts with the new `php.ini` before it saves it, and never overwrites a `php.ini` you edited by hand unless you say so.
 - **Extensions in one command.** `phpv ext enable gd intl`, `phpv ext disable xdebug --php 8.4`.
-- **A config screen.** `phpv config` shows every extension and setting across every version, side by side, and changes them with a keystroke.
 
 **Composer and diagnostics**
 
@@ -214,23 +217,29 @@ phpv ini import                                 move hand edits of php.ini into 
 phpv ini path                                   where the layers and php.ini are
 ```
 
-### The config screen
+### The full screen
 
-Run `phpv config`, or just `phpv`:
+Run `phpv` with nothing after it:
 
 ```text
- [Extensions]  Settings                           / search
+   PHPV   acme/shop-api                                       active PHP 8.5.13
 
- extension     global   8.4      8.5
- curl          on       ·        ·
- gd            on       off      ·
- pcov          ·        missing  on
- xdebug        ·        missing  missing
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+              ══════════
+      version    patch       PHP support            state
+  › ○ 8.6        8.6.0       full                   can be installed
+    ● 8.5        8.5.13      full                   ACTIVE
+    ● 8.4        8.4.28      full                   installed
+    ○ 8.3        8.3.37      security only          can be installed
 
- space: on / off / inherit   tab: settings   ?: help   q: quit
+  Composer ......................................................... UP TO DATE
+
+  enter install  u update  x remove  tab next  ? help  q quit
 ```
 
-`·` means the cell follows the layer below. Nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing. To overwrite a `php.ini` that someone edited by hand, open the screen with `phpv config --force`.
+`tab` goes to the next tab, the numbers go to one, and `?` shows every key. It opens on Project in the folder of a project, and on Versions anywhere else.
+
+`phpv config` opens the same screen on Extensions. There, `·` means that the cell follows the layer below, and nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing. To overwrite a `php.ini` that someone edited by hand, open it with `phpv config --force`.
 
 ### Composer
 

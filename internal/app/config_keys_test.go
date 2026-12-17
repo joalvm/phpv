@@ -125,6 +125,8 @@ func (m machine) openScreen(t *testing.T, color bool, args ...string) *session {
 			StdoutIsTerminal: true,
 			StdoutColor:      color,
 			Getenv:           func(name string) string { return env[name] },
+			ProductVersion:   readPatch,
+			Getwd:            func() (string, error) { return m.project, nil },
 			LockWait:         lockWait,
 		})
 	}()

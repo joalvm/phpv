@@ -1,0 +1,24 @@
+  PHPV  acme/shop-api                                         active PHP 8.5.13
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+                           ════════════
+    extension           all         8.4         8.5
+  › gd                  on *        ·           ·
+    opcache             ·           ·           missing
+    xdebug              ·           ·           ·
+
+ ┌ gd ────────────────────────────────────────────────────────────────────────┐
+ │ The project does not ask for it.                                           │
+ └────────────────────────────────────────────────────── 1 change not saved ──┘
+
+
+
+
+
+
+
+
+  Quit and drop 1 change that is not saved?   y yes   n no
+
+  ─────────────────────────────────────────────────────────────────────────────
+  space change  ctrl+s save  / search  tab next  ? help  q quit

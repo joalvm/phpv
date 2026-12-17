@@ -41,7 +41,7 @@ func (s *Service) uninstall(ctx context.Context, minor string) (result uninstall
 
 	defer func() { err = errors.Join(err, lock.Release()) }()
 
-	if err := s.checkRemovable(minor); err != nil {
+	if err := s.CheckRemovable(minor); err != nil {
 		return uninstallResult{}, err
 	}
 
@@ -90,9 +90,9 @@ func isFile(path string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-// checkRemovable returns an error unless minor is installed and is not
+// CheckRemovable returns an error unless minor is installed and is not
 // the active version, as phpv uninstall, step 1, says.
-func (s *Service) checkRemovable(minor string) error {
+func (s *Service) CheckRemovable(minor string) error {
 	installed, err := s.isInstalled(minor)
 	if err != nil {
 		return err

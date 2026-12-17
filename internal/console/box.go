@@ -25,20 +25,59 @@ type Terminal struct {
 // Box asks only where Interactive is true: the command checks it first, since
 // a box that no one sees is one that no one can answer.
 func (c *Console) Box(draw func(Terminal) (kept bool, err error)) error {
-	if c.stderr.last != blockGap {
-		if err := c.write("\n"); err != nil {
-			return err
-		}
+	if err := c.openBelow(""); err != nil {
+		return err
 	}
 
 	kept, err := draw(Terminal{In: c.opts.Stdin, Out: c.opts.Stderr, Color: c.opts.StderrColor})
 
-	next := blockGap
-	if kept && err == nil {
-		next = blockNone
+	c.stdout.last, c.stderr.last = blockNone, blockNone
+
+	if !kept || err != nil {
+		c.leaveGap()
 	}
 
-	c.stdout.last, c.stderr.last = next, next
-
 	return err
+}
+
+// openBelow writes text on stderr below an empty line, or below the one that
+// a box that went away left.
+func (c *Console) openBelow(text string) error {
+	if c.stderr.last != blockGap {
+		text = "\n" + text
+	}
+
+	c.takeGap(&c.stderr)
+
+	return c.write(text)
+}
+
+// leaveGap notes the empty line that a box that went away left above it, for
+// the first block on the screen, whatever its stream.
+func (c *Console) leaveGap() {
+	c.stderr.last = blockGap
+
+	if c.oneScreen() {
+		c.stdout.last = blockGap
+	}
+}
+
+// takeGap notes that s prints below the empty line that a box left, if there
+// is one, so the block that follows needs its own.
+func (c *Console) takeGap(s *stream) {
+	if s == &c.stdout && !c.oneScreen() {
+		return
+	}
+
+	for _, stream := range []*stream{&c.stdout, &c.stderr} {
+		if stream.last == blockGap {
+			stream.last = blockNone
+		}
+	}
+}
+
+// oneScreen reports whether stdout shows on the terminal, where the boxes of
+// stderr are, and not in a file or in another program.
+func (c *Console) oneScreen() bool {
+	return c.stdout.terminal != nil && c.stdout.terminal() > 0
 }

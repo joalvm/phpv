@@ -1,0 +1,5 @@
+    extension           all         8.4         8.5
+    curl                off *       ·           ·
+    gd                  on          off         ·
+    pcov                ·         › off *       ·
+    xdebug              ·           ·           ·

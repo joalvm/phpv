@@ -14,6 +14,14 @@ func (c commands) printHeader(report Report, named string) error {
 		return err
 	}
 
+	return c.printLeaders(report, named)
+}
+
+// printLeaders prints the lines of the header that follow its name: the PHP
+// that the project asks for, the PHP that it is compared with, and the
+// extensions. A screen that has the name of the project elsewhere prints only
+// these.
+func (c commands) printLeaders(report Report, named string) error {
 	lines := []console.Leader{
 		{Label: console.Text{Key: "project.header_php_asks"}, Datum: c.asksDatum(report.PHP)},
 		c.activeLine(report.PHP, named),

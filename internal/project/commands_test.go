@@ -364,3 +364,26 @@ func TestSync_NothingThatTheProjectWritesAsAnEscapeSequenceReachesTheOutput(t *t
 		t.Errorf("phpv sync printed %q, want the name of the folder, app, as the project", got)
 	}
 }
+
+func TestAskerNames_SaysTheProjectAsItsOwnAndKeepsEveryPackageName(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		by   []string
+		want []string
+	}{
+		{name: "the_project_and_a_package", by: []string{"composer.json", "laravel/framework"}, want: []string{"your composer.json", "laravel/framework"}},
+		{name: "nobody", by: nil, want: []string{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if diff := cmp.Diff(tt.want, AskerNames("your composer.json", tt.by)); diff != "" {
+				t.Errorf("AskerNames(%v) (-want +got):\n%s", tt.by, diff)
+			}
+		})
+	}
+}

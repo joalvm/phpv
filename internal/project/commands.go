@@ -150,7 +150,7 @@ func (c commands) canChange(opts options) bool {
 // opensByItself reports whether the box of PHP opens by itself: the PHP that
 // the project is compared with does not meet it, or there is none.
 func (s *session) opensByItself() bool {
-	return s.opts.version == "" && (s.report.PHP.Minor == "" || s.report.PHP.refused())
+	return s.opts.version == "" && s.report.NeedsAnotherPHP()
 }
 
 // run reads the project in the working folder, says what it asks for, changes

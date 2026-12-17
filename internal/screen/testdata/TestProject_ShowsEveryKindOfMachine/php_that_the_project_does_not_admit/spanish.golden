@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api                                       PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+  ══════════
+  PHP que pide ........................................................... ^8.6
+  PHP activo ................................................. 8.5.13 NO CUMPLE
+  Extensiones que pide .................................. 2, y PHP ya integra 0
+
+  AVISO  PHP 8.5 es más antiguo de lo que pide el proyecto.
+
+ ┌ ¿Con qué PHP trabajas en este proyecto? ───────────────────────────────────┐
+ │ › ○ PHP 8.6     8.6.0      la mínima que pide       se instala             │
+ └─────────────────────────────────────────────────── 1 versión cumple ^8.6 ──┘
+  Cambia el PHP de todas las terminales y el IDE, no solo el de este proyecto.
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter instala y usa PHP 8.6  esc sigue con PHP 8.5  tab siguiente  ? ayuda
+  q salir

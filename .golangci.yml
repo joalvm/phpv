@@ -121,6 +121,8 @@ linters:
               desc: a base package never imports a feature
             - pkg: github.com/joalvm/phpv/internal/project
               desc: a base package never imports a feature
+            - pkg: github.com/joalvm/phpv/internal/screen
+              desc: a base package never imports a screen
 
         versions-imports:
           files:
@@ -130,7 +132,7 @@ linters:
           deny:
             - pkg: github.com/joalvm/phpv/internal/app
               desc: no package imports app
-            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+            - pkg: github.com/joalvm/phpv/internal/screen
               desc: versions may import only phpini and composer among features
             - pkg: github.com/joalvm/phpv/internal/setup
               desc: versions may import only phpini and composer among features
@@ -148,7 +150,7 @@ linters:
           deny:
             - pkg: github.com/joalvm/phpv/internal/app
               desc: no package imports app
-            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+            - pkg: github.com/joalvm/phpv/internal/screen
               desc: the screen imports phpini, never the other way round
             - pkg: github.com/joalvm/phpv/internal/versions
               desc: phpini imports no other feature
@@ -165,23 +167,37 @@ linters:
 
         screen-imports:
           files:
-            - "**/internal/phpini/screen/**"
+            - "**/internal/screen/*.go"
             - "!$test"
           deny:
             - pkg: github.com/joalvm/phpv/internal/app
               desc: no package imports app
-            - pkg: github.com/joalvm/phpv/internal/versions
-              desc: the screen imports phpini and base packages only
-            - pkg: github.com/joalvm/phpv/internal/composer
-              desc: the screen imports phpini and base packages only
             - pkg: github.com/joalvm/phpv/internal/setup
-              desc: the screen imports phpini and base packages only
-            - pkg: github.com/joalvm/phpv/internal/doctor
-              desc: the screen imports phpini and base packages only
+              desc: the screen imports versions, phpini, composer, project, doctor, its matrix and base packages only
             - pkg: github.com/joalvm/phpv/internal/selfupdate
-              desc: the screen imports phpini and base packages only
+              desc: the screen imports versions, phpini, composer, project, doctor, its matrix and base packages only
+
+        matrix-imports:
+          files:
+            - "**/internal/screen/matrix/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/screen
+              desc: the matrix is a part of the screen and never imports it
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: the matrix imports phpini and base packages only
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: the matrix imports phpini and base packages only
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: the matrix imports phpini and base packages only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: the matrix imports phpini and base packages only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: the matrix imports phpini and base packages only
             - pkg: github.com/joalvm/phpv/internal/project
-              desc: the screen imports phpini and base packages only
+              desc: the matrix imports phpini and base packages only
 
         composer-imports:
           files:
@@ -203,6 +219,8 @@ linters:
               desc: composer imports no other feature
             - pkg: github.com/joalvm/phpv/internal/project
               desc: composer imports no other feature
+            - pkg: github.com/joalvm/phpv/internal/screen
+              desc: composer imports no other feature
 
         project-imports:
           files:
@@ -212,7 +230,7 @@ linters:
           deny:
             - pkg: github.com/joalvm/phpv/internal/app
               desc: no package imports app
-            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+            - pkg: github.com/joalvm/phpv/internal/screen
               desc: project may import only versions, phpini and composer among features
             - pkg: github.com/joalvm/phpv/internal/setup
               desc: project may import only versions, phpini and composer among features
@@ -229,7 +247,7 @@ linters:
           deny:
             - pkg: github.com/joalvm/phpv/internal/app
               desc: no package imports app
-            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+            - pkg: github.com/joalvm/phpv/internal/screen
               desc: setup may import only composer and phpini among features
             - pkg: github.com/joalvm/phpv/internal/versions
               desc: setup may import only composer and phpini among features
@@ -248,7 +266,7 @@ linters:
           deny:
             - pkg: github.com/joalvm/phpv/internal/app
               desc: no package imports app
-            - pkg: github.com/joalvm/phpv/internal/phpini/screen
+            - pkg: github.com/joalvm/phpv/internal/screen
               desc: doctor may import only versions, phpini and composer among features
             - pkg: github.com/joalvm/phpv/internal/setup
               desc: doctor may import only versions, phpini and composer among features
@@ -274,6 +292,8 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/doctor
               desc: selfupdate may import only composer among features
             - pkg: github.com/joalvm/phpv/internal/project
+              desc: selfupdate may import only composer among features
+            - pkg: github.com/joalvm/phpv/internal/screen
               desc: selfupdate may import only composer among features
 
         process-only-in-phpexec-and-platform:
@@ -327,21 +347,21 @@ linters:
             - $all
             - "!$test"
             - "!**/internal/*/*test/**"
-            - "!**/internal/*/screen/**"
+            - "!**/internal/screen/**"
             - "!**/internal/picker/**"
           deny:
             - pkg: charm.land/bubbletea
-              desc: Bubble Tea lives in picker and in a screen subpackage, like phpini/screen
+              desc: Bubble Tea lives in picker and in the screen
             - pkg: charm.land/bubbles
-              desc: Bubbles lives in a screen subpackage, like phpini/screen
+              desc: Bubbles lives in the screen
             - pkg: charm.land/lipgloss
-              desc: Lip Gloss lives in a screen subpackage, like phpini/screen
+              desc: Lip Gloss lives in the screen
             - pkg: github.com/charmbracelet/bubbletea
-              desc: Bubble Tea lives in a screen subpackage, like phpini/screen
+              desc: Bubble Tea lives in the screen
             - pkg: github.com/charmbracelet/bubbles
-              desc: Bubbles lives in a screen subpackage, like phpini/screen
+              desc: Bubbles lives in the screen
             - pkg: github.com/charmbracelet/lipgloss
-              desc: Lip Gloss lives in a screen subpackage, like phpini/screen
+              desc: Lip Gloss lives in the screen
 
         picker-draws-with-console:
           files:

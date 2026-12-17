@@ -1,0 +1,30 @@
+
+  [1mTerminal[0m
+  PHP [2;90m...............................................[0m [90manother PHP first[0m [1;91mPROBLEM[0m
+  Composer [2;90m............................................[0m [90mnot in the PATH[0m [1;91mPROBLEM[0m
+  Composer launcher [2;90m.......................................[0m [90mout of date[0m [1;91mPROBLEM[0m
+
+  [1mThis machine[0m
+  Visual C++ Redistributable [2;90m...........................[0m [90m14.38, too old[0m [1;91mPROBLEM[0m
+  phpv folder [2;90m....................................[0m [90mothers can change it[0m [1;91mPROBLEM[0m
+
+  [1mphp.ini[0m
+  The one PHP reads [2;90m...................................[0m [90mcould not check[0m [1;91mPROBLEM[0m
+  Hand edits [2;90m.................................................[0m [90m8.4, 8.5[0m [1;91mPROBLEM[0m
+
+  [1mProject[0m
+  Extensions [2;90m...........................[0m [90mgd, intl and redis are missing[0m [1;91mPROBLEM[0m
+
+  [36m→[0m Remove C:\xampp\php from the system PATH, or uninstall XAMPP.
+  [36m→[0m Run phpv setup, then open a new terminal.
+  [36m→[0m Run phpv setup, with Composer closed.
+  [36m→[0m Install the latest Visual C++ Redistributable from
+    https://aka.ms/vs/17/release/vc_redist.x64.exe.
+  [36m→[0m Run [36micacls "C:\Users\ana\AppData\Local\phpv" /reset[0m. Then run
+    [36micacls "C:\Users\ana\AppData\Local\phpv" /inheritance:r /grant:r "*S-1-5-21-1:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"[0m
+    to leave the folder as phpv creates it.
+  [36m→[0m Something went wrong that phpv did not expect. Run [36mphpv doctor --verbose[0m,
+    and report what it prints as an issue of phpv on GitHub.
+  [36m→[0m Run phpv ini import to keep the edits in a layer; the next change that
+    rewrites a php.ini needs --force, which discards them.
+  [36m→[0m Turn them on in the tab Project. redis comes from PECL.

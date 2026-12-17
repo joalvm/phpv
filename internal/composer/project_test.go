@@ -272,3 +272,32 @@ func FuzzReadProject(f *testing.F) {
 		}
 	})
 }
+
+func TestHasProject_IsTrueForAFolderWithEitherFileWhateverTheyHold(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  bool
+	}{
+		{name: "manifest", files: map[string]string{"composer.json": `{}`}, want: true},
+		{name: "lock", files: map[string]string{"composer.lock": `{}`}, want: true},
+		{name: "a_manifest_that_is_not_json", files: map[string]string{"composer.json": `{`}, want: true},
+		{name: "neither", files: map[string]string{"package.json": `{}`}, want: false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := HasProject(writeProject(t, test.files)); got != test.want {
+				t.Errorf("HasProject() = %v, want %v", got, test.want)
+			}
+		})
+	}
+
+	if HasProject(filepath.Join(t.TempDir(), "gone")) {
+		t.Error("HasProject() of a folder that is not there = true, want false")
+	}
+}

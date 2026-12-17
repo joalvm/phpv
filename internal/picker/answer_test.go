@@ -10,7 +10,7 @@ import (
 func TestRender_AfterChoosingSeveralTheBoxKeepsOnlyTheMarkedRows(t *testing.T) {
 	t.Parallel()
 
-	m := resized(extensionsBox(t), choiceSeveral, 79, 24)
+	m := resized(extensionsBox(t), choiceSeveral, 80, 24)
 	play(m, "down", "space", "enter")
 
 	want := strings.Join([]string{
@@ -28,7 +28,7 @@ func TestRender_AfterChoosingSeveralTheBoxKeepsOnlyTheMarkedRows(t *testing.T) {
 func TestRender_AfterChoosingOneTheBoxKeepsTheChosenRow(t *testing.T) {
 	t.Parallel()
 
-	m := resized(phpBox(t), choiceOne, 79, 24)
+	m := resized(phpBox(t), choiceOne, 80, 24)
 	play(m, "up", "up", "enter")
 
 	want := strings.Join([]string{
@@ -63,7 +63,7 @@ func TestRender_AfterAnythingButChoosingTheBoxIsGone(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			m := resized(extensionsBox(t), tc.choose, 79, 24)
+			m := resized(extensionsBox(t), tc.choose, 80, 24)
 			play(m, tc.keys...)
 
 			if got := m.render(); got != "" {
@@ -79,7 +79,7 @@ func TestRender_TheLastDrawingHasDimLinesAndPlainText(t *testing.T) {
 	opts := extensionsBox(t)
 	opts.Color = true
 
-	m := resized(opts, choiceSeveral, 79, 24)
+	m := resized(opts, choiceSeveral, 80, 24)
 	play(m, "enter")
 
 	want := strings.Join([]string{
@@ -98,7 +98,7 @@ func TestRender_TheLastDrawingHasDimLinesAndPlainText(t *testing.T) {
 func TestView_StaysInTheLineOfTheTerminal(t *testing.T) {
 	t.Parallel()
 
-	m := resized(extensionsBox(t), choiceSeveral, 79, 24)
+	m := resized(extensionsBox(t), choiceSeveral, 80, 24)
 
 	view := m.View()
 	if view.AltScreen {

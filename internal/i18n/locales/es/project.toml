@@ -107,6 +107,11 @@ has_every_extension = "El proyecto tiene todas las extensiones que pide."
 lacks_one = "Al proyecto solo le falta %s."
 lacks_many = "Al proyecto le faltan %s."
 
+# The full screen has its own end for a sync: DONE with what it turned on, and
+# where. %s is the extensions, like gd and intl.
+applied_one = "%s: activa en la configuración global."
+applied_many = "%s: activas en la configuración global."
+
 # The faint line that names the command that changes the PHP to the one that
 # the project is made for. %s is its minor version, like 8.3.
 change_use = "Cambia el PHP con `phpv use %s`"
@@ -139,11 +144,13 @@ nothing_changed = "No se cambió nada."
 nothing_changed_turns_on = "No se cambió nada. `phpv sync` activa %s."
 nothing_changed_turns_on_version = "No se cambió nada. `phpv sync --php %s` activa %s."
 
-# The box of extensions. box_question is its top line. In box_marked, %d is how
-# many rows the user marked, in its bottom line; in box_enter, how many Enter
-# turns on, in the hint of the keys. apply_stays is what a pending row says
-# once the user unmarked it, in place of apply_turns_on.
+# The box of extensions. box_question is its top line, and box_title the one of
+# the full screen. In box_marked, %d is how many rows the user marked, in its
+# bottom line; in box_enter, how many Enter turns on, in the hint of the keys.
+# apply_stays is what a pending row says once the user unmarked it, in place of
+# apply_turns_on.
 box_question = "¿Qué extensiones activo?"
+box_title = "Extensiones del proyecto"
 box_marked_one = "%d marcada"
 box_marked_many = "%d marcadas"
 box_enter = "enter activa %d"

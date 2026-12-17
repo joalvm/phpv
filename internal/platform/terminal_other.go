@@ -16,3 +16,7 @@ func IsTerminal(f *os.File) bool {
 
 	return info.Mode()&os.ModeCharDevice != 0
 }
+
+// TerminalWidth returns 0, which is no terminal to ask: the columns of one are
+// read when other systems are supported.
+func TerminalWidth(*os.File) int { return 0 }

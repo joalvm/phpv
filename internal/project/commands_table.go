@@ -47,7 +47,7 @@ func (c commands) printNothingChanged(names console.Names, named string) error {
 // of the table, with their state. named is the minor version of --php, which
 // names the column of the layer; without it the column is the global one.
 func (c commands) printTable(report Report, named string) error {
-	rows := rowsOf(report.Extensions)
+	rows := report.rows()
 	if len(rows) == 0 {
 		return nil
 	}

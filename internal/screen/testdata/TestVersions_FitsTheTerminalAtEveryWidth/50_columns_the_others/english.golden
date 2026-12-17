@@ -1,0 +1,30 @@
+  PHPV  acme/tienda-api         active PHP 8.5.13
+
+  1   2 Versions   3   4   5
+      ══════════
+      version  patch   PHP support   state       
+  › ○ 8.6      8.6.0   full          can be inst…
+    ● 8.5      8.5.13  full          ACTIVE      
+    ● 8.4      8.4.27  full          installed, …
+    ○ 8.3      8.3.37  security on…  can be inst…
+    ○ 8.2      8.2.36  security on…  can be inst…
+    ● 8.1      8.1.34  none          installed   
+    ○ 8.0      8.0.30  none          can be inst…
+    ○ 7.4      7.4.33  none          can be inst…
+    ○ 7.3      7.3.33  none          can be inst…
+    ○ 7.2      7.2.34  none          can be inst…
+    ○ 7.1      7.1.33  none          can be inst…
+
+  Composer ...... 2.10.1, 2.11.4 is out INSTALLED
+
+ ┌ PHP 8.6 ─────────────────────────────────────┐
+ │ It is downloaded from php.net and checked b… │
+ │ Your global php.ini is ready for it.         │
+ └──────────────────────────────────────────────┘
+
+
+
+
+  ───────────────────────────────────────────────
+  enter install  u update  x remove  tab next
+  ? help  q quit

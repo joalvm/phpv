@@ -1,0 +1,30 @@
+  PHPV  acme/tienda-api                                           no active PHP
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+              ══════════
+      version    patch       PHP support            state                      
+    ○ 8.6        8.6.0       full                   can be installed           
+    ○ 8.5        8.5.13      full                   can be installed           
+    ○ 8.4        8.4.28      full                   can be installed           
+    ○ 8.3        8.3.37      security only          can be installed           
+    ○ 8.2        8.2.36      security only          can be installed           
+        and 6 more versions, no longer supported
+
+› Composer ...................................................... not installed
+
+ ┌ Composer ──────────────────────────────────────────────────────────────────┐
+ │ It is downloaded from getcomposer.org and checked before it is installed.  │
+ │ File  composer.phar                                                        │
+ └────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter install  u update  x remove  tab next  ? help  q quit
