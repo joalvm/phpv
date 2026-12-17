@@ -356,7 +356,7 @@ phpv ini path                   paths of php.ini and of the layers
 
 - **Columns.** The global layer, then each installed version, sorted as numbers. With `--php`, the global layer and that version only.
 - **Rows of `phpv ext list`.** Every extension that a DLL of an installed version holds or that a layer names. A cell shows what its layer says: `on`, `off`, or `·` when it inherits. A version cell reads `missing` when that version has no such DLL and its layer does not turn the extension off.
-- **Rows of `phpv ini list`.** Every directive that a layer sets and, without `--changed`, every directive that some installed version knows. `[text]` keeps the directives whose name contains it, in any case. A cell shows the value its layer gives, or `·`. A last column, `effective <version>`, shows the value PHP uses in the active version, or in the `--php` version.
+- **Rows of `phpv ini list`.** Every directive that a layer sets and, without `--changed`, every directive that some installed version knows. `[text]` keeps the directives whose name contains it, in any case. A cell shows the value its layer gives, or `·`. A last column, `effective <version>`, shows the value PHP uses in the active version, or in the `--php` version. PHP in a terminal gives itself some settings over any `php.ini`: `max_execution_time`, `max_input_time`, `output_buffering`, `implicit_flush`, `html_errors` and, up to PHP 8.4, `register_argc_argv`. phpv shows those as the `php.ini` has them, which is how a web script runs, here, in `phpv ini get` and in the full screen.
 
 The other reading commands:
 

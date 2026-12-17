@@ -19,8 +19,7 @@ func builtinZendModules() []string {
 
 // defaultSettings returns settings of ini_get_all(null, false) with the
 // values that PHP 8.5.13 NTS x64 gives them under -n, nil for null. It
-// leaves out the settings that the CLI sets after reading php.ini, like
-// max_execution_time, which no ini changes.
+// leaves out those of cliSettings.
 func defaultSettings() map[string]any {
 	return map[string]any{
 		"allow_url_fopen":        "1",
@@ -45,6 +44,20 @@ func defaultSettings() map[string]any {
 		"short_open_tag":         "1",
 		"upload_max_filesize":    "2M",
 		"zend.assertions":        "1",
+	}
+}
+
+// cliSettings returns the settings that the CLI gives itself after it reads
+// the php.ini (sapi/cli/php_cli.c), so ini_get_all(null, false) reports these
+// values whatever the php.ini says. Up to PHP 8.4, register_argc_argv is one
+// more.
+func cliSettings() map[string]any {
+	return map[string]any{
+		"html_errors":        "0",
+		"implicit_flush":     "1",
+		"max_execution_time": "0",
+		"max_input_time":     "-1",
+		"output_buffering":   "0",
 	}
 }
 
