@@ -313,8 +313,9 @@ func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *tes
 	d.until(asking)
 	d.press("s")
 
-	// The 2 that stay are the ones of the global layer and of 8.5.
-	d.until(func(m Model) bool { return d.worked && refreshed(m) && m.pending() == 2 })
+	if got := d.finish().pending(); got != 2 {
+		t.Errorf("pending changes after 8.4 was removed = %d, want the 2 of the global layer and 8.5", got)
+	}
 
 	mustSay(t, pressed(t, d.m, "3"), "todas              8.5", "2 cambios sin guardar")
 }

@@ -56,10 +56,12 @@ func TestProject_ShowsWhatTheMarkedExtensionsTurnedOn(t *testing.T) {
 	consoletest.Screen(t, "screen-project-applied", d.afterProject().View().Content)
 }
 
-// afterProject waits until a change has run and ended and the tab Project has
-// read the project again.
+// afterProject waits until a change has run and ended and everything that shows
+// what it touched, the tab Project among them, has read again.
 func (d *driver) afterProject() Model {
 	d.t.Helper()
 
-	return d.until(func(m Model) bool { return d.worked && idle(m) && !m.project.reading && !m.project.stale })
+	return d.until(func(m Model) bool {
+		return d.worked && idle(m) && !m.project.reading && !m.project.stale && d.running.Load() == 0
+	})
 }

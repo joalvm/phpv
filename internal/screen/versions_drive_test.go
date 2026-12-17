@@ -2,6 +2,7 @@ package screen
 
 import (
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -22,6 +23,10 @@ type driver struct {
 	m    Model
 	msgs chan tea.Msg
 
+	// running counts the commands that have not returned yet, or whose result
+	// the screen has not got.
+	running atomic.Int64
+
 	// worked tells that a change has run since the driver began, and quit that
 	// the screen asked the program to end.
 	worked, quit bool
@@ -37,24 +42,47 @@ func driven(t *testing.T, m Model, cmd tea.Cmd) *driver {
 	return d
 }
 
-// run starts cmd and the commands of the batch that it returns, and drops the
-// ticks of the spinners, which the test does not wait for.
+// run starts cmd and the commands of the batch that it returns, at once: a test
+// may wait for what they do before it takes their results.
 func (d *driver) run(cmd tea.Cmd) {
 	if cmd == nil {
 		return
 	}
 
+	d.running.Add(1)
+
 	go func() {
-		switch msg := cmd().(type) {
-		case nil, spinner.TickMsg:
-		case tea.BatchMsg:
-			for _, inner := range msg {
+		msg := cmd()
+
+		if batch, ok := msg.(tea.BatchMsg); ok {
+			for _, inner := range batch {
 				d.run(inner)
 			}
-		default:
-			d.msgs <- msg
+
+			msg = nil
 		}
+
+		d.msgs <- msg
 	}()
+}
+
+// take gives the screen what a command returned, but for the ticks of the
+// spinners, which the test does not wait for.
+func (d *driver) take(msg tea.Msg) {
+	d.running.Add(-1)
+
+	switch msg.(type) {
+	case nil, spinner.TickMsg:
+		return
+	case tea.QuitMsg:
+		d.quit = true
+	}
+
+	next, cmd := d.m.step(msg)
+	d.m = next
+	d.worked = d.worked || next.working()
+
+	d.run(cmd)
 }
 
 // press gives the screen the keys, one after the other, with what each starts.
@@ -80,15 +108,7 @@ func (d *driver) until(done func(Model) bool) Model {
 	for !done(d.m) {
 		select {
 		case msg := <-d.msgs:
-			if _, ends := msg.(tea.QuitMsg); ends {
-				d.quit = true
-			}
-
-			next, cmd := d.m.step(msg)
-			d.m = next
-			d.worked = d.worked || next.working()
-
-			d.run(cmd)
+			d.take(msg)
 		case <-deadline:
 			d.t.Fatalf("the screen did not get where the test waits for it:\n%s\nerror: %v", d.m.View().Content, d.m.noticeError())
 		}
@@ -129,10 +149,11 @@ func on(m Model) string {
 	return strings.Join(shown(m), "\n")
 }
 
-// finish waits until a change has run and ended and the tab has read again
-// what it touched.
+// finish waits until a change has run and ended and everything that shows what
+// it touched has read again: the tabs, and the header, which has no state of its
+// own to ask for.
 func (d *driver) finish() Model {
 	d.t.Helper()
 
-	return d.until(func(m Model) bool { return d.worked && refreshed(m) })
+	return d.until(func(m Model) bool { return d.worked && refreshed(m) && d.running.Load() == 0 })
 }

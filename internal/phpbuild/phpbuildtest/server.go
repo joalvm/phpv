@@ -332,7 +332,7 @@ func zipOf(tb testing.TB, build Build) []byte {
 	archive := zip.NewWriter(&data)
 
 	for _, name := range slices.Sorted(maps.Keys(build.Files)) {
-		file, err := archive.Create(name)
+		file, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: methodOf(build.Files[name])})
 		if err != nil {
 			tb.Fatalf("add %s to the zip of %s: %v", name, build.File(), err)
 		}
@@ -347,6 +347,20 @@ func zipOf(tb testing.TB, build Build) []byte {
 	}
 
 	return data.Bytes()
+}
+
+// methodOf returns how the zip holds data: deflated, as the real ones hold every
+// file, or as it is when data is a whole program, like the fake PHP. Each test
+// that installs makes its zip, and deflating a program again and again was most
+// of what the tests of a package did.
+func methodOf(data []byte) uint16 {
+	const program = 1 << 20
+
+	if len(data) >= program {
+		return zip.Store
+	}
+
+	return zip.Deflate
 }
 
 func sumOf(data []byte) string {
