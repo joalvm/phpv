@@ -1,7 +1,6 @@
 package project
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -26,7 +25,7 @@ func (s *Service) Change(report Report) (Change, bool, error) {
 		return Change{}, false, nil
 	}
 
-	minor := fmt.Sprintf("%d.%d", platform.Major, platform.Minor)
+	minor := minorOf(*platform)
 	if minor == report.PHP.Minor || !report.rules.hasMinor(platform.Major, platform.Minor) {
 		return Change{}, false, nil
 	}

@@ -11,6 +11,10 @@ import (
 	"github.com/joalvm/phpv/internal/phpini"
 )
 
+// noticeReleasesUnreadable is the code of the notice of a run that chose a PHP
+// among the installed ones alone, since it could not read the published ones.
+const noticeReleasesUnreadable = "releases_unreadable"
+
 // document is the document of phpv sync --json: what the project asks for,
 // and then what the sync did, which is the document that phpv ext sync always
 // printed.
@@ -21,18 +25,20 @@ type document struct {
 
 // apply turns on the extensions of chosen and prints what it did, and ends
 // the command as the result says.
-func (c commands) apply(ctx context.Context, s *Service, report Report, opts options, chosen plan) error {
-	request := phpini.SyncRequest{Version: opts.version, Names: chosen.names, DryRun: true, Force: opts.force}
+func (c commands) apply(ctx context.Context, sess *session, chosen plan) error {
+	report, opts := sess.report, sess.opts
+	request := report.SyncRequest(chosen.unmarked)
+	request.DryRun, request.Force = true, opts.force
 
 	if !opts.dryRun {
-		if err := c.announce(ctx, s, request, chosen); err != nil {
+		if err := c.announce(ctx, sess.s, request, chosen); err != nil {
 			return err
 		}
 	}
 
 	request.DryRun = opts.dryRun
 
-	result, ran := s.ini.SyncExtensions(ctx, request)
+	result, ran := sess.s.ini.SyncExtensions(ctx, request)
 	if ran != nil && !renamed(ran) {
 		return ran
 	}
@@ -49,13 +55,17 @@ func (c commands) apply(ctx context.Context, s *Service, report Report, opts opt
 		return ran
 	}
 
-	return c.finish(s, report, result)
+	return c.finish(sess, result)
 }
 
 // finish prints the document and how the sync ends: the error of a name
 // that PHP could not load, or the last block.
-func (c commands) finish(s *Service, report Report, result phpini.SyncResult) error {
-	if err := c.out.Document(document{Report: report, SyncResult: result}); err != nil {
+func (c commands) finish(sess *session, result phpini.SyncResult) error {
+	if sess.unread {
+		result.Notices = append(result.Notices, phpini.Notice{Code: noticeReleasesUnreadable})
+	}
+
+	if err := c.out.Document(document{Report: sess.report, SyncResult: result}); err != nil {
 		return err
 	}
 
@@ -63,7 +73,7 @@ func (c commands) finish(s *Service, report Report, result phpini.SyncResult) er
 		return c.printNotLoaded(result.NotLoaded)
 	}
 
-	return c.printEnd(s, report, result)
+	return c.printEnd(sess.s, sess.report, result)
 }
 
 // renamed reports whether err is the failure of a rename, which leaves the
@@ -72,18 +82,6 @@ func renamed(err error) bool {
 	_, ok := errors.AsType[*phpini.RenameError](err)
 
 	return ok
-}
-
-// allNames returns the names of the extensions, which phpini.SyncExtensions
-// sorts into those that PHP builds in and those that it turns on.
-func allNames(extensions []Extension) []string {
-	names := make([]string, 0, len(extensions))
-
-	for _, extension := range extensions {
-		names = append(names, extension.Name)
-	}
-
-	return names
 }
 
 // pendingNames returns the names of the extensions that no layer turns on
@@ -120,14 +118,7 @@ func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncR
 		return err
 	}
 
-	count := 0
-
-	for _, changed := range preview.Changed {
-		if changed.Kind == phpini.KindExtension {
-			count++
-		}
-	}
-
+	count := len(turnedOn(preview))
 	if count == 0 {
 		return nil
 	}
@@ -190,7 +181,14 @@ func (c commands) printOffInVersion(report Report) error {
 			return err
 		}
 
-		if err := c.out.Next("project.off_in_version_next", extension.Name, report.PHP.Minor); err != nil {
+		// Without its line, the version follows the global layer, which may
+		// not turn the extension on.
+		next := "project.off_in_version_next"
+		if extension.Layer != phpini.ExtensionOn {
+			next = "project.off_in_version_enable"
+		}
+
+		if err := c.out.Next(next, extension.Name, report.PHP.Minor); err != nil {
 			return err
 		}
 	}
@@ -203,10 +201,8 @@ func (c commands) printOffInVersion(report Report) error {
 func extensionLines(result phpini.SyncResult) []console.Leader {
 	states := map[string]console.State{}
 
-	for _, changed := range result.Changed {
-		if changed.Kind == phpini.KindExtension {
-			states[changed.Name] = console.TurnedOn()
-		}
+	for _, name := range turnedOn(result) {
+		states[name] = console.TurnedOn()
 	}
 
 	for _, left := range result.NotLoaded {

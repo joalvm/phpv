@@ -73,7 +73,7 @@ state_skipped = "OMITIDO"
 # a label or a datum. It must stay as it is in every language.
 value = "%s"
 
-# The decimal mark of the numbers that phpv writes, like 12,4 MB.
+# The decimal mark of the numbers that phpv writes, like 12.4 MB.
 decimal_mark = ","
 # %s is a size in megabytes with one decimal, 1 MB being 1048576 bytes.
 megabytes = "%s MB"
