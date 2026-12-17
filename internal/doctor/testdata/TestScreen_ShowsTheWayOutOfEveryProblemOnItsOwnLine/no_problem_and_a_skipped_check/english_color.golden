@@ -1,0 +1,18 @@
+
+  [1mTerminal[0m
+  PHP [2;90m...................................................[0m [90mno active PHP[0m [90mSKIPPED[0m
+  Composer [2;90m................................................[0m [90mno launcher[0m [90mSKIPPED[0m
+  Composer launcher [2;90m.................................[0m [90mdevelopment build[0m [90mSKIPPED[0m
+
+  [1mThis machine[0m
+  Visual C++ Redistributable [2;90m.........................[0m [90mno PHP installed[0m [90mSKIPPED[0m
+  phpv folder [2;90m..........................................[0m [90mno phpv folder[0m [90mSKIPPED[0m
+
+  [1mphp.ini[0m
+  The one PHP reads [2;90m.....................................[0m [90mno active PHP[0m [90mSKIPPED[0m
+  Hand edits [2;90m.........................................[0m [90mno PHP installed[0m [90mSKIPPED[0m
+
+  [1mProject[0m
+  Extensions [2;90m....................................[0m [90mno composer.json here[0m [90mSKIPPED[0m
+
+  [1;38;5;16;42m DONE [0m  Everything is fine.

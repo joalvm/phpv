@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api         PHP activo 8.5.13
+
+  1 Proyecto   2   3   4   5
+  ══════════
+  Teclas
+
+  ↑ ↓             moverse entre filas
+  pgup pgdown     subir o bajar una página
+  home end        ir a la primera o a la última
+                  fila
+  espacio         marcar o desmarcar una
+                  extensión para activarla
+  a               marcar todas las extensiones
+                  que se pueden activar, o
+                  desmarcarlas todas
+  enter           activar las extensiones
+                  marcadas, o instalar y usar el
+                  PHP de la elección
+  v               elegir el PHP con el que
+                  trabaja este proyecto
+  esc             volver de la elección de PHP a
+
+  ───────────────────────────────────────────────
+  ? cierra  q salir

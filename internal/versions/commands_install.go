@@ -14,51 +14,58 @@ func (c commands) install() *cobra.Command {
 		Long:  c.texts.Text("versions.install_long"),
 		Args:  oneVersion,
 		RunE: c.run(func(ctx context.Context, s *Service, args []string) error {
-			result, err := s.install(ctx, args[0], installSteps{c: c}, c.proposeVCRuntime(s))
+			result, err := c.installVersion(ctx, s, args[0])
 			if err != nil {
 				return err
 			}
 
-			return c.installed(ctx, s, result)
+			result.Composer, err = c.offerComposer(ctx, s)
+			if err != nil {
+				return err
+			}
+
+			return c.out.Document(result)
 		}),
 	}
 }
 
+// installVersion installs minor as phpv install does, up to the question
+// whether to use it from now on: the steps, the warnings and DONE. What
+// follows is the offer of Composer, which the command makes and the full
+// screen does not, since Composer has its own row there.
+func (c commands) installVersion(ctx context.Context, s *Service, minor string) (installResult, error) {
+	result, err := s.install(ctx, minor, installSteps{c: c}, c.proposeVCRuntime(s))
+	if err != nil {
+		return installResult{}, err
+	}
+
+	return c.installed(ctx, s, result)
+}
+
 // installed prints what comes after the steps of phpv install: the warnings
 // of the install, then DONE, then the question whether to use the version
-// from now on, when another one is active, then the offer of Composer. A
-// version installed already has no staged build to hold the VC++ runtime
-// offer, so it gets the offer after the install, and an offer refused before
-// comes back.
-func (c commands) installed(ctx context.Context, s *Service, result installResult) error {
+// from now on, when another one is active. A version installed already has no
+// staged build to hold the VC++ runtime offer, so it gets the offer after the
+// install, and an offer refused before comes back.
+func (c commands) installed(ctx context.Context, s *Service, result installResult) (installResult, error) {
 	var err error
 
 	if result.AlreadyInstalled {
 		result.VCRuntime, err = c.offerVCRuntime(ctx, s, result.Minor)
 		if err != nil {
-			return err
+			return installResult{}, err
 		}
 	}
 
 	if err := c.warnInstalled(result); err != nil {
-		return err
+		return installResult{}, err
 	}
 
 	if err := c.installDone(result); err != nil {
-		return err
+		return installResult{}, err
 	}
 
-	result, err = c.activate(ctx, s, result)
-	if err != nil {
-		return err
-	}
-
-	result.Composer, err = c.offerComposer(ctx, s)
-	if err != nil {
-		return err
-	}
-
-	return c.out.Document(result)
+	return c.activate(ctx, s, result)
 }
 
 // installDone says that the version is installed, or that it was, with the

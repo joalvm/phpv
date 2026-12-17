@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api                                       active PHP 8.5.13
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+  ═════════
+  PHP it asks for ........................................................ ^8.6
+  Active PHP ............................................. 8.5.13 DOES NOT MEET
+  Extensions it asks for ........................ 2, and PHP already includes 0
+
+  WARNING  PHP 8.5 is older than the project asks for.
+
+ ┌ Which PHP do you use in this project? ─────────────────────────────────────┐
+ │ › ○ PHP 8.6     8.6.0      the lowest it asks for   will be installed      │
+ └──────────────────────────────────────────────────── 1 version meets ^8.6 ──┘
+  It changes the PHP of every terminal and the IDE, not only of this project.
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter install and use PHP 8.6  esc go on with PHP 8.5  tab next  ? help
+  q quit

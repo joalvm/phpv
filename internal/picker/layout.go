@@ -11,23 +11,28 @@ import (
 // columnGap separates two columns of a box.
 const columnGap = "  "
 
-// layout is how the cells of a box sit in the room that the frame leaves
-// them: the width of each column, and the spaces left after the last one.
-type layout struct {
+// Layout is how the cells of a table sit in the room that the frame leaves
+// them: the width of each column.
+type Layout struct {
 	widths []int
-	pad    int
 }
 
-// newLayout returns the layout of rows and header in area columns. Each
+// NewLayout returns the layout of rows and header in area columns. Each
 // column is as wide as its widest cell, or as minimums says when that is
 // wider, and the columns of the whole box share it, so scrolling moves
 // none. When the columns do not fit, what a minimum adds to a column goes
 // first, the widest of those columns a character at a time. Then the widest
 // column shrinks, a character at a time, and the last columns go away when
-// they would not fit even at one each.
-func newLayout(header []console.Cell, rows []Row, minimums []int, area int) layout {
+// they would not fit even at one each. When room is left, every column takes an
+// equal part of it, so the table fills the box in a terminal of any width.
+func NewLayout(header []console.Cell, rows []Row, minimums []int, area int) Layout {
 	cells := naturalWidths(header, rows, nil)
 	widths := naturalWidths(header, rows, minimums)
+
+	if len(widths) == 0 {
+		return Layout{widths: []int{area}}
+	}
+
 	total := columnsWidth(widths)
 
 	for total > area {
@@ -40,7 +45,17 @@ func newLayout(header []console.Cell, rows []Row, minimums []int, area int) layo
 		total = columnsWidth(widths)
 	}
 
-	return layout{widths: widths, pad: max(0, area-total)}
+	spread(widths, area-total)
+
+	return Layout{widths: widths}
+}
+
+// spread gives room columns to widths, the same to each one, and the ones that
+// are left over to the first columns.
+func spread(widths []int, room int) {
+	for i := range max(room, 0) {
+		widths[i%len(widths)]++
+	}
 }
 
 // shrink takes one character from the widest column that a minimum made wider
@@ -141,10 +156,20 @@ func widestAbove(widths, floors []int) int {
 	return widest
 }
 
-// line returns the cells of one row laid out in l, each painted as paint
-// says, and then the spaces that fill the room. A row with fewer cells than
+// Width returns how many columns column i has, or 0 when the layout has none
+// of that number.
+func (l Layout) Width(i int) int {
+	if i < 0 || i >= len(l.widths) {
+		return 0
+	}
+
+	return l.widths[i]
+}
+
+// Line returns the cells of one row laid out in l, each painted as paint
+// says, and the spaces that fill its column. A row with fewer cells than
 // the box has columns leaves the rest empty.
-func (l layout) line(cells []console.Cell, paint func(console.Cell) string) string {
+func (l Layout) Line(cells []console.Cell, paint func(console.Cell) string) string {
 	var line strings.Builder
 
 	for i, width := range l.widths {
@@ -162,8 +187,6 @@ func (l layout) line(cells []console.Cell, paint func(console.Cell) string) stri
 		line.WriteString(paint(cell))
 		line.WriteString(strings.Repeat(" ", width-console.Width(cell.Text)))
 	}
-
-	line.WriteString(strings.Repeat(" ", l.pad))
 
 	return line.String()
 }

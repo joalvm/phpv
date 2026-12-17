@@ -2,6 +2,8 @@ package console
 
 import (
 	"strings"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 // minDots is how few dots separate a label from what is on its right.
@@ -65,20 +67,33 @@ func (c *Console) Leader(l Leader) error {
 	return c.emit(&c.stdout, blockLeader, []string{c.leaderLine(&c.stdout, l)})
 }
 
-// leaderLine lays the leader line out in lineWidth columns: the indent, the
+// LeaderFits reports whether l has room for its dots in a line of stdout, as
+// wide as the terminal is now, so a command can take a shorter datum when it
+// has not.
+func (c *Console) LeaderFits(l Leader) bool {
+	return c.leaderRoom(&c.stdout, c.leftSide(&c.stdout, l), c.rightSide(&c.stdout, l)) >= minDots
+}
+
+// leaderRoom returns how many dots the line of s has room for between left and
+// right, which is negative when the texts alone are wider.
+func (c *Console) leaderRoom(s *stream, left, right side) int {
+	room := s.width() - indent - left.width - 1
+
+	if right.width > 0 {
+		room -= right.width + 1
+	}
+
+	return room
+}
+
+// leaderLine lays the leader line out in the width of s: the indent, the
 // label, a space, the dots, a space and what is on the right. Two dots stay
 // when the texts leave no room for more, so the line grows past the width,
 // and no text is ever cut.
 func (c *Console) leaderLine(s *stream, l Leader) string {
 	left := c.leftSide(s, l)
 	right := c.rightSide(s, l)
-	room := lineWidth - indent - left.width - 1
-
-	if right.width > 0 {
-		room -= right.width + 1
-	}
-
-	dots := strings.Repeat(".", max(minDots, room))
+	dots := strings.Repeat(".", max(minDots, c.leaderRoom(s, left, right)))
 
 	line := strings.Repeat(" ", indent) + left.text + " " + s.paintTone(ToneRule, dots)
 	if right.width > 0 {
@@ -130,7 +145,7 @@ func (c *Console) rightSide(s *stream, l Leader) side {
 		add(styled.String(), styled.paintOn(s))
 	}
 
-	state := c.leaderText(Text{Key: l.State.key()})
+	state := c.leaderText(Text{Key: l.State.Key()})
 	add(state, s.paintCodes(l.State.codes(), state))
 
 	return side{text: strings.Join(parts, " "), width: max(0, width)}
@@ -155,4 +170,18 @@ func (c *Console) leaderText(t Text) string {
 	}
 
 	return c.text(t.Key, t.Args)
+}
+
+// IsLeader reports whether line is a leader line, as Leader prints it, with
+// color or without: a word made of dots, as many as minDots at least, which
+// no other line of a console has. The full screen tells the lines of the
+// steps of a change from the ones of its result by it.
+func IsLeader(line string) bool {
+	for _, word := range strings.Fields(ansi.Strip(line)) {
+		if len(word) >= minDots && strings.Trim(word, ".") == "" {
+			return true
+		}
+	}
+
+	return false
 }

@@ -181,7 +181,7 @@ func TestProgram_RedrawsTheBoxInPlaceBelowWhatWasPrinted(t *testing.T) {
 			opts := extensionsBox(t)
 			opts.Color = tc.color
 
-			s := startSession(t, opts, choiceSeveral, 79, 24)
+			s := startSession(t, opts, choiceSeveral, 80, 24)
 
 			if !s.term.hidden {
 				t.Error("the cursor shows while the box waits for a key")
@@ -227,7 +227,7 @@ func TestProgram_TheLastDrawingStaysAndTheCursorEndsBelowIt(t *testing.T) {
 			t.Parallel()
 
 			opts, choose := tc.build(t)
-			s := startSession(t, opts, choose, 79, 24)
+			s := startSession(t, opts, choose, 80, 24)
 
 			s.send(tc.before...)
 			s.program.Send(press("enter"))
@@ -248,7 +248,7 @@ func TestProgram_TheBoxGoesAwayAndTheCursorReturnsToItsFirstLine(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			t.Parallel()
 
-			s := startSession(t, extensionsBox(t), choiceSeveral, 79, 24)
+			s := startSession(t, extensionsBox(t), choiceSeveral, 80, 24)
 
 			s.send("down", "space")
 			s.program.Send(press(key))
@@ -267,13 +267,13 @@ func TestProgram_FollowsTheHeightOfTheTerminal(t *testing.T) {
 	opts.Rows = manyRows(30)
 	opts.Start = 0
 
-	s := startSession(t, opts, choiceOne, 79, 24)
+	s := startSession(t, opts, choiceOne, 80, 24)
 
 	s.send(repeat("down", 14)...)
-	s.resize(79, 14)
-	s.resize(79, 30)
+	s.resize(80, 14)
+	s.resize(80, 30)
 	s.send(repeat("up", 5)...)
-	s.resize(79, 9)
+	s.resize(80, 9)
 	s.send("enter")
 	s.finish()
 }
@@ -291,13 +291,13 @@ func TestProgram_FitsANarrowTerminal(t *testing.T) {
 func TestProgram_FollowsTheWidthOfTheTerminal(t *testing.T) {
 	t.Parallel()
 
-	s := startSession(t, extensionsBox(t), choiceSeveral, 79, 24)
+	s := startSession(t, extensionsBox(t), choiceSeveral, 80, 24)
 
 	s.send("down")
 	s.resize(40, 24)
 	s.send("space")
 	s.resize(20, 24)
-	s.resize(79, 24)
+	s.resize(140, 24)
 	s.send("enter")
 	s.finish()
 }

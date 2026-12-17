@@ -140,3 +140,86 @@ func (ch Changer) Use(ctx context.Context, minor string) error {
 
 	return ch.c.warnPath(result)
 }
+
+// with builds the Service and runs work with it.
+func (ch Changer) with(work func(s *Service) error) error {
+	s, err := ch.c.service()
+	if err != nil {
+		return err
+	}
+
+	return work(s)
+}
+
+// Add installs minor as phpv install does, and prints what it prints: the
+// steps, the warnings, DONE and the question whether to use the version from
+// now on, with its answer. It does not offer Composer: the full screen has a
+// row for it.
+func (ch Changer) Add(ctx context.Context, minor string) error {
+	return ch.with(func(s *Service) error {
+		_, err := ch.c.installVersion(ctx, s, minor)
+
+		return err
+	})
+}
+
+// Activate makes minor, an installed version, the active one, as phpv use
+// does, and prints what it prints.
+func (ch Changer) Activate(ctx context.Context, minor string) error {
+	return ch.with(func(s *Service) error {
+		result, err := s.use(ctx, minor)
+		if err != nil {
+			return err
+		}
+
+		return ch.c.used(result)
+	})
+}
+
+// UpdateAll updates every installed version and Composer, as phpv update
+// does, and prints what it prints. A version that keeps its patch, or whose
+// update failed, ends with console.ErrIncomplete after its warning.
+func (ch Changer) UpdateAll(ctx context.Context) error {
+	return ch.with(func(s *Service) error {
+		return ch.c.updateVersions(ctx, s, updateOptions{steps: updateSteps{c: ch.c}, offerRuntime: ch.c.proposeVCRuntime(s)})
+	})
+}
+
+// Remove removes minor, as phpv uninstall does, and prints what it prints.
+func (ch Changer) Remove(ctx context.Context, minor string) error {
+	return ch.with(func(s *Service) error {
+		result, err := s.uninstall(ctx, minor)
+		if err != nil {
+			return err
+		}
+
+		return ch.c.uninstalled(result)
+	})
+}
+
+// Composer installs composer.phar when it is missing, as phpv install does
+// when the user accepts its offer, and updates it otherwise, as phpv update
+// does. It prints what they print, with DONE at the end.
+func (ch Changer) Composer(ctx context.Context) error {
+	return ch.with(func(s *Service) error {
+		present, err := s.composer.Present()
+		if err != nil {
+			return ch.c.warnComposerFailed(err, "install")
+		}
+
+		if !present {
+			_, err = ch.c.installComposer(ctx, s)
+
+			return err
+		}
+
+		var result updateResult
+
+		result.Composer, err = ch.c.updateComposer(ctx, s, "")
+		if err != nil {
+			return err
+		}
+
+		return ch.c.updated(result)
+	})
+}

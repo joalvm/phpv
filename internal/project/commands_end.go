@@ -12,24 +12,32 @@ import (
 // project lacks, or DONE that it lacks nothing. With nothing turned on, a
 // faint line names the command that changes the PHP.
 func (c commands) printEnd(s *Service, report Report, result phpini.SyncResult) error {
-	turned := turnedOn(result)
-	names := lacks(report, slices.Concat(turned, result.Unchanged))
-	sentence := lacksText(report, names)
+	if turned := turnedOn(result); len(turned) > 0 {
+		sentence := lacksText(report, lacks(report, slices.Concat(turned, result.Unchanged)))
 
-	switch {
-	case len(turned) > 0:
 		return c.out.Done(c.texts.Plural("project.done_turned_on", len(turned)), len(turned), sentence)
-	case len(names) > 0:
-		if err := c.out.Info("project.nothing_to_turn_on", sentence); err != nil {
-			return err
-		}
-	default:
-		if err := c.out.Done(sentence.Key); err != nil {
-			return err
-		}
+	}
+
+	if err := c.printNothingTurnedOn(report, result); err != nil {
+		return err
 	}
 
 	return c.printChange(s, report)
+}
+
+// printNothingTurnedOn prints the end of a sync that turned nothing on: INFO
+// with what the project lacks, or DONE that it lacks nothing. Another phpv
+// may have turned on what the report said was pending, which result.Unchanged
+// names.
+func (c commands) printNothingTurnedOn(report Report, result phpini.SyncResult) error {
+	names := lacks(report, slices.Concat(turnedOn(result), result.Unchanged))
+	sentence := lacksText(report, names)
+
+	if len(names) > 0 {
+		return c.out.Info("project.nothing_to_turn_on", sentence)
+	}
+
+	return c.out.Done(sentence.Key)
 }
 
 // turnedOn returns the names of the extensions that the sync turned on.
@@ -67,7 +75,7 @@ func (c commands) printChange(s *Service, report Report) error {
 func lacks(report Report, on []string) []string {
 	var names []string
 
-	for _, extension := range rowsOf(report.Extensions) {
+	for _, extension := range report.rows() {
 		if extension.State == Pending && slices.Contains(on, extension.Name) || extension.State == Active {
 			continue
 		}

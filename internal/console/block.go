@@ -6,12 +6,8 @@ import (
 	"strings"
 )
 
-// lineWidth is how many columns a printed line fills, its indent included,
-// and indent is how many columns come before the text of every block.
-const (
-	lineWidth = 79
-	indent    = 2
-)
+// indent is how many columns come before the text of every block.
+const indent = 2
 
 // blockKind is what a block is, which says whether the block that follows
 // it joins it or starts after an empty line.
@@ -32,7 +28,8 @@ const (
 
 	// blockGap is not a block: it is the empty line that a box needed above
 	// it and that is still there once the box went away, so the block that
-	// follows needs none of its own.
+	// follows needs none of its own. Only a stream that shows on the screen
+	// of the box has it, and the first block on either stream takes it.
 	blockGap
 )
 
@@ -62,6 +59,9 @@ type stream struct {
 	w     io.Writer
 	color bool
 
+	// terminal is Options.Width or Options.StderrWidth.
+	terminal func() int
+
 	// silent turns every block of the stream into no output, as --json does
 	// to stdout: the document is its only output.
 	silent bool
@@ -71,6 +71,15 @@ type stream struct {
 	// hang is the column where the text of the last badge starts, which the
 	// lines that go on the badge start at.
 	hang int
+}
+
+// width returns how many columns a line fills now, its indent included.
+func (s *stream) width() int {
+	if s.terminal == nil {
+		return LineWidth(0)
+	}
+
+	return LineWidth(s.terminal())
 }
 
 // badgeKind is the kind of a badge, which says its colors.
@@ -157,6 +166,7 @@ func (c *Console) emit(s *stream, kind blockKind, lines []string) error {
 		out.WriteByte('\n')
 	}
 
+	c.takeGap(s)
 	s.last = kind
 
 	if _, err := io.WriteString(s.w, out.String()); err != nil {
@@ -170,7 +180,7 @@ func (c *Console) emit(s *stream, kind blockKind, lines []string) error {
 // first one starts with first, which shows hang columns, and each one after
 // it starts under the first letter of the text.
 func (s *stream) hanging(first string, hang int, text styledText) []string {
-	wrapped := text.wrap(lineWidth - hang)
+	wrapped := text.wrap(max(s.width()-hang, 1))
 	lines := make([]string, len(wrapped))
 
 	for i, line := range wrapped {
@@ -320,10 +330,6 @@ func (c *Console) Section(key string, args ...any) error {
 	return c.emit(&c.stdout, blockSection, c.stdout.hanging(strings.Repeat(" ", indent), indent, text))
 }
 
-// tableRuleWidth is how many columns the line below the header of a table
-// has: the width of a line, less its indent.
-const tableRuleWidth = lineWidth - indent
-
 // Table prints rows as a table. The first row is the header: its cells are
 // faint and a line of dashes goes below it. Columns are three spaces apart, and
 // no column is so narrow that the next one touches it.
@@ -339,7 +345,7 @@ func (c *Console) Table(rows [][]Cell) error {
 
 	grid := c.tableLines(append([][]Cell{faint}, rows[1:]...))
 	margin := strings.Repeat(" ", indent)
-	lines := []string{margin + grid[0], margin + c.stdout.paintTone(ToneRule, strings.Repeat("─", tableRuleWidth))}
+	lines := []string{margin + grid[0], margin + c.stdout.paintTone(ToneRule, strings.Repeat("─", max(c.stdout.width()-indent, 0)))}
 
 	for _, line := range grid[1:] {
 		lines = append(lines, margin+line)

@@ -1,0 +1,16 @@
+  PHPV  acme/tienda-api                                       active PHP 8.5.13
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+                                          ══════════
+    setting             all         8.4         8.5         applies in 8.5
+  › memory_limit        -11 *       ·           ·           -1
+    post_max_size       64M         ·           ·           64M
+    precision           ·           10          ·           14
+    max_input_vars      ·           ·           2000        2000
+  1 change not saved
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter edit  ctrl+s save  / search  tab next  ? help  q quit

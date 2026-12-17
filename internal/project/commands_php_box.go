@@ -43,7 +43,7 @@ func (c commands) phpRow(row phpRow) picker.Row {
 			c.noteCell(row.note),
 			c.stateCell(row.state),
 		},
-		Detail: c.texts.Text("project.php_box_detail"),
+		Detail: func(int) string { return c.texts.Text("project.php_box_detail") },
 	}
 
 	if row.state == phpActive {

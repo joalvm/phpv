@@ -17,7 +17,9 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/phpini/screen"
+	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/screen"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // screenWait bounds each wait of the real screen tests: a read or an
@@ -47,7 +49,7 @@ func TestRealPHP_TheScreenAppliesAGridChangeWithCtrlS(t *testing.T) {
 	waitRealOutput(t, tm, func(out []byte) bool {
 		at := bytes.Index(out, []byte("php.ini regenerated: "))
 
-		return at >= 0 && bytes.Contains(out[at:], []byte("q: quit"))
+		return at >= 0 && bytes.Contains(out[at:], []byte("q quit"))
 	})
 
 	tm.Type("q")
@@ -80,14 +82,14 @@ func TestRealPHP_TheScreenWritesNothingWhenPHPRefusesTheChange(t *testing.T) {
 	tm.Send(tea.KeyPressMsg{Code: tea.KeyEnter})
 	tm.Send(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
 
-	// The footer shows the line of PHP until the next key, which is the one
+	// The notice shows the line of PHP until the next key, which is the one
 	// that quits, so the output is what holds it.
 	waitRealOutput(t, tm, func(out []byte) bool {
 		return bytes.Contains(out, []byte("PHP Startup")) && bytes.Contains(out, []byte("Invalid date.timezone value 'Foo/Bar'"))
 	})
 	tm.Send(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 
-	if final := tm.FinalModel(t, teatest.WithFinalTimeout(screenWait)).View().Content; !strings.Contains(final, "pending changes: 1") {
+	if final := tm.FinalModel(t, teatest.WithFinalTimeout(screenWait)).View().Content; !strings.Contains(final, "1 change not saved") {
 		t.Errorf("the screen after PHP refused date.timezone = Foo/Bar does not keep the change pending:\n%s", final)
 	}
 
@@ -107,10 +109,14 @@ func startRealScreen(t *testing.T, root string) *teatest.TestModel {
 		t.Fatalf("i18n.New(English) error = %v", err)
 	}
 
+	h := home.New(root, home.Options{})
+
 	model := screen.New(t.Context(), screen.Options{
-		Service:    phpini.New(home.New(root, home.Options{})),
+		Service:    phpini.New(h),
+		Versions:   versions.New(h, versions.Options{ProductVersion: platform.ReadProductVersion}),
 		Translator: texts,
 		Errors:     phpini.ErrorTable(),
+		Open:       screen.Extensions,
 	})
 
 	tm := teatest.NewTestModel(t, model, teatest.WithInitialTermSize(200, 30))

@@ -106,7 +106,7 @@ func (c commands) askExtensions(ctx context.Context, sess *session, left *picker
 // chosenPlan returns what the run turns on after the user chose in the box:
 // the extensions that the user left marked.
 func chosenPlan(report Report, result picker.Result) plan {
-	rows := rowsOf(report.Extensions)
+	rows := report.rows()
 
 	unmarked := slices.DeleteFunc(pendingNames(report.Extensions), func(name string) bool {
 		return slices.ContainsFunc(result.Rows, func(i int) bool { return rows[i].Name == name })
@@ -127,7 +127,7 @@ func (c commands) boxOptions(sess *session, left *picker.Result, terminal consol
 		header = append(header, console.Cell{Text: title, Tone: console.ToneFaint})
 	}
 
-	rows := rowsOf(sess.report.Extensions)
+	rows := sess.report.rows()
 	boxRows := make([]picker.Row, 0, len(rows))
 
 	for _, row := range rows {
@@ -172,7 +172,7 @@ func (c commands) boxOptions(sess *session, left *picker.Result, terminal consol
 func (c commands) boxRow(row Extension, minor string) picker.Row {
 	boxRow := picker.Row{
 		Cells:  append([]console.Cell{{Text: row.Name}}, c.rowCells(row, minor)...),
-		Detail: c.detail(row, minor),
+		Detail: func(columns int) string { return c.detail(row, minor, columns) },
 	}
 
 	switch row.State {

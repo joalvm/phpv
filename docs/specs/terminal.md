@@ -51,7 +51,7 @@ A file of `screens/` has the command after `>`, an empty line, the screen in Spa
 - **A command, a case or a text that has no screen** takes the blocks, the words and the tones of the screen that is closest to it.
 - **Only the owner changes a screen.** A file of `screens/` changes when they approve a new drawing, before the code that prints it. Nobody fixes a screen to make a test pass.
 
-A screen enters the repository with the code that prints it: those of the full screen come with it.
+A screen enters the repository with the code that prints it.
 
 ### Blocks
 
@@ -73,7 +73,9 @@ The word of a badge is a text of the translation files, like any other.
 
 **The text after a badge** ends with a period, and the one after a topic, which is a title, does not.
 
-A **leader line** holds one fact: what on the left, its datum and the word of its state on the right, and dots between them, 79 columns in all:
+**The width** is the one of the terminal, whatever it is: a line fills every column but the last, since a terminal may wrap what is written there. phpv asks for it again at each block, so it follows a window that changes size. Dots, rules, boxes and the bar of a download take more or fewer columns, and sentences wrap where the line ends. Nothing has a width of its own. An output that goes to a file or to another program has no terminal to follow, and takes the 79 columns of one of 80, which are those of the drawings of this file.
+
+A **leader line** holds one fact: what on the left, its datum and the word of its state on the right, and dots between them, up to the end of the line:
 
 ```text
   php.ini of 8.5 ................................................... 98 ms DONE
@@ -84,10 +86,10 @@ A **leader line** holds one fact: what on the left, its datum and the word of it
 - A value that changed shows the old one, a faint `→`, and the new one in strong.
 - A minor version that opens a line, like `8.5`, stands two spaces before its patch. The active one is in strong.
 - A faint line that sums up what the block leaves out follows its last line, with no empty line between them.
-- A line whose texts leave no room for two dots keeps two dots and grows past 79 columns.
+- A line whose texts leave no room for two dots keeps two dots and grows past the line.
 - A block of steps prints each line when its step ends.
 
-A **sentence** wraps between words at 79 columns, and its next lines start under its first letter. What phpv quotes in it, like a path or a line of PHP, and a command that it names stay in one piece, however long: phpv never cuts a printed text, and half a command, pasted in a terminal, would run as another one. A list of names may break after a comma.
+A **sentence** wraps between words, and its next lines start under its first letter. What phpv quotes in it, like a path or a line of PHP, and a command that it names stay in one piece, however long: phpv never cuts a printed text, and half a command, pasted in a terminal, would run as another one. A list of names may break after a comma.
 
 A list of names that a sentence says has commas, and the word for "and" before the last one: `gd, intl and redis`. In Spanish, `e` takes the place of `y` before a name that starts with the sound of `i`: `gd e intl`. A list after a colon, like the versions that PHP publishes, has only commas.
 
@@ -217,7 +219,7 @@ A box lets the user choose with the arrows. It has the question in its top line,
 - **Choose one.** `↑` and `↓` move, Enter takes the row of the cursor, and `esc` leaves with nothing chosen.
 - **Choose several.** The same, and space marks the row, `a` marks every row or none, and Enter takes the marked ones. A row that cannot change has `●` or `!` in place of its mark, and space does nothing on it.
 - **Below the box,** one faint line about the row of the cursor, and the keys, which take more lines in a terminal where they do not fit in one.
-- **Size.** It is 79 columns wide, and narrower in a narrower terminal, where its cells are cut with `…`. It shows at most 12 rows, and scrolls.
+- **Size.** It is as wide as a line, and follows the terminal while it is open. The room that its cells leave goes to its columns in equal parts, and where they do not fit they are cut with `…`, the widest first. It shows at most 12 rows, and scrolls.
 - **After the answer,** the box keeps its question and the names of what was chosen, one per line, with its lines in the tone of a rule and without marks, columns, count or keys. After `esc` it goes away.
 - **`ctrl+c`** ends the command with exit code 1 and changes nothing more.
 
@@ -431,7 +433,7 @@ Topic `DOCTOR`. One leader line per check, below the title of its section, with 
 | php.ini | `php_ini_read` the one PHP reads, `php_ini_edited` hand edits |
 | Project | `project_extensions` extensions |
 
-The datum says in a few words what the check found, like `phpv\current\php.exe` or `another PHP first`. For a skipped check it says why. It takes 30 columns at most, a path aside.
+The datum says in a few words what the check found, like `phpv\current\php.exe` or `another PHP first`. For a skipped check it says why. Its words take 30 columns at most, a path aside. The names of the extensions take what the line has, and their count takes their place when they do not fit: `11 missing`.
 
 After the sections, `DONE` says that everything is fine, or a badge in the colors of `ERROR` has the number of problems, and each problem follows as a finding. A PHP or a Composer that comes first in the `PATH` is named with the program that brought it, XAMPP, Laragon or WampServer, when its folder has that name. `home_access` has one step for each of its two commands.
 
@@ -450,7 +452,7 @@ The order of the checks in `--json`, and all it holds, stays: its messages and i
 ```
 
 - **`phpv install` of a version that nobody publishes** names the ones to choose from, newest first, and counts the ones without support: `Published: 8.6, 8.5, 8.4, 8.3, 8.2 and another 6 without support`.
-- An error that ends a command is one block on stderr: the message after the badge, and the hint after `→`. `--verbose` adds the chain of the error, in English, in a faint line.
+- An error that ends a command is one block on stderr: the message after the badge, and the hint after `→`. `--verbose` adds the chain of the error, in English, in a faint line, and so it does for a check of `phpv doctor` that could not run.
 - A command that phpv does not have, and that is one or two letters away from one it has, gets that one as its hint: `Did you mean phpv install?`
 - The launcher of Composer prints its own errors the same way.
 
@@ -467,41 +469,66 @@ The order of the checks in `--json`, and all it holds, stays: its messages and i
 
 - **Opening.** It needs a terminal on stdin and on stdout, and no `--json`; `phpv` alone prints the help otherwise. `phpv` opens it on Project when the current folder has a `composer.json` or a `composer.lock`, and on Versions otherwise. `phpv config` opens it on Extensions, and stops without a terminal as it does today.
 - **The header** has the name of the project, when there is one, and the active PHP.
-- **Tabs.** `tab` and `shift+tab` go around, and `1` to `5` go to one. A tab reads what it shows the first time it opens, behind a spinner, and again after a change that touches it.
-- **The footer** has the keys of the tab, and `?` shows all of them. `q` leaves, and `ctrl+c` leaves at once.
-- **Messages.** The result of an action shows above the footer, with its badge, until the next key. An error shows its hint too. A question of yes or no shows there as well, and takes only `y` and `n`, or the letters of the language, and `esc` for no.
-- **One change at a time.** While phpv installs, updates or writes, its row shows the bar or the spinner, the user can look at the other tabs, and the keys that change something wait. `q` then asks first: leaving stops the work, which leaves nothing half done, as a command that the user stops.
-- **Size.** It fits 80 columns and 24 rows. Rows scroll when they do not fit, and a resize redraws. A narrower terminal cuts cells with `…`, and the columns of versions scroll.
+- **Tabs.** `tab` and `shift+tab` go around, and `1` to `5` go to one. A tab reads what it shows the first time it opens, behind a spinner, and again, when it shows, after a change that touches it. While it reads again it keeps what it had.
+- **Typing.** While the user types in a search or in a cell, every key but `ctrl+c` belongs to the text, the numbers, `q` and `?` included.
+- **The footer** has the keys of the tab, and `?` shows all of them. `q` leaves, and `ctrl+c` leaves at once. With changes that wait for `ctrl+s`, `q` asks first, and a yes drops them.
+- **Messages.** The result of an action shows above the footer until the next key, which does its work too. It is the last block that its command prints, with its badge, but in Project, which has its own. An error shows its message and the hint of its command; only Extensions and Settings have [hints of their own](core-and-config.md#terminal-ui), since a user who leaves the screen to follow one would lose their changes. A question of yes or no shows there as well, with its two keys after it, `y yes` and `n no`, or the letters of the language, and takes only those and `esc` for no. One at a time: what a change asks waits until the question that is open has its answer.
+- **One change at a time.** While phpv installs, updates or writes, its row shows the bar with its percentage in the place of the state, or the spinner when there is nothing to measure, the user can look at the other tabs, and the keys that change something do nothing. `q` then asks first: leaving stops the work, which leaves nothing half done, as a command that the user stops.
+- **Size.** It takes the whole terminal, and a resize lays it out again: its lines, its boxes and its columns take what there is, and the columns of Extensions and Settings share in equal parts what a terminal has over 80 columns. From 80 columns and 24 rows on, nothing is cut but a value longer than the room of its column. Rows scroll when they do not fit. A narrower terminal cuts cells with `…`, the widest first, and the columns of versions scroll. In a lower one, the box below the rows goes first, and then the rows.
 - **Writing.** The screen writes no file itself. It calls the use cases of each feature.
 
 ### Project
 
-The header lines and the table of extensions of [`phpv sync`](#phpv-sync), without its box around a question: space marks, `a` marks all, Enter turns on the marked ones, and `v` opens the choice of PHP in the place of the table. Without a project in the current folder, the tab says so and how to open one.
+The header lines of [`phpv sync`](#phpv-sync) and its box of extensions, which here has the title `Project extensions`: space marks, `a` marks all, Enter turns on the marked ones, and `v` opens the choice of PHP in the place of the box, once the published versions are read, a wait that `esc` ends. The keys are in the footer, and those that have nothing to act on leave it. After Enter, the message names what was turned on, `gd and intl: active in the global configuration.`, and the box says what is still missing. An active PHP that the project does not admit shows its reason above the box, and the choice of PHP opens by itself the first time, as `phpv sync` does. Without a project in the current folder, the tab says so, and names the two files that make one. A file that cannot be read shows its error in the place of the box.
 
 ### Versions
 
-One row per version, newest first: the installed ones and the published ones that PHP still supports, with the patch, the support and the state. The others are one line with their number, and `o` shows them. The last row is Composer.
+One row per version, newest first: the installed ones and the published ones that PHP still supports, with the patch, the support and the state. The others are one line with their number, and `o` shows them. The last row is Composer, as a leader line.
+
+| State | Tone | When |
+|---|---|---|
+| `ACTIVE` | Good | Every terminal runs it |
+| `installed` | Accent | It is installed |
+| `ACTIVE, 8.5.14 is out`, `installed, 8.4.29 is out` | Its own, and Warning after the comma | Its installed patch is not the latest |
+| `can be installed` | Faint | It is not installed |
+
+- **The mark** is `●` on an installed version and `○` on any other one. The support is `full`, `security only` or `none`, and the last two are in the warning tone.
+- **Composer** has the state `UP TO DATE`, or `INSTALLED` after `2.10.1, 2.11.4 is out`, or after its version alone when its latest release cannot be read. Without it, the line says `not installed` and has no state. With the cursor on it, `›` goes in the first column of the line.
 
 | Key | On a version | On Composer |
 |---|---|---|
-| Enter | Activates it, or installs it | Installs it, or updates it |
+| Enter | Activates it, or installs it and then asks whether to use it from now on | Installs it, or updates it |
 | `u` | Updates every version and Composer, as `phpv update` does | The same |
 | `x` | Removes it, after a question. The active version cannot be removed, and the message says so. | Nothing |
 
-Below the rows, a box says what the row of the cursor is and what Enter would change. When the published versions cannot be read, the tab has the installed ones and says why.
+What a command asks, like installing the VC++ runtime, the screen asks too, but for the offer of Composer, which has its row. A version that is removed takes with it the changes of its column that wait for `ctrl+s`; the others stay.
+
+Below the rows, a box with the name of the row of the cursor has two lines: what the row is or what Enter changes, and what is worth knowing.
+
+| Row | First line | Second line |
+|---|---|---|
+| Not installed | `It is downloaded from php.net and checked before it is installed.` | `Your global php.ini is ready for it.`, or `PHP no longer supports it: its security problems stay.` |
+| Installed | `Installed. Making it active changes every terminal, the IDE and Composer.` | `Folder  versions\8.4`, or `8.4.29 is out, and u installs it.` |
+| Active | `Every terminal, the IDE and Composer run it.` | The same |
+| Composer | `It runs with the active PHP in every terminal.`, or `It is downloaded from getcomposer.org and checked before it is installed.` | `File  composer.phar`, or `2.11.4 is out, and enter installs it.` |
+
+When the published versions cannot be read, the tab has the installed ones and says why.
 
 ### Extensions and Settings
 
-The two tabs that `phpv config` has today, with the rules of [Terminal UI](core-and-config.md#terminal-ui): the matrix, its keys, the search, and the changes that wait for `ctrl+s`. Below the rows, a box says where the row of the cursor is on, who asks for it in the current project, and how many changes are not saved.
+The two tabs that `phpv config` has today, with the rules of [Terminal UI](core-and-config.md#terminal-ui): the matrix, its keys, the search, and the changes that wait for `ctrl+s`. Below the rows, a box with the name of the row of the cursor has one line about it, and the changes that are not saved in its last line, `1 change not saved`. A value that the user types goes on over the cells at its right, and one longer than the line shows the part around the caret, with `…` where it goes on.
+
+- **An extension:** who asks for it in the current project, `laravel/framework and guzzlehttp/guzzle ask for it.`, or `The project does not ask for it.`, and nothing without a project. It names the packages that fit in its line, `phpoffice/phpspreadsheet and more ask for it.`, and the text takes another line only when one package is too much for one. Then what the versions do in another way than the global layer: `PHP 8.4 has it off.`, `PHP 8.5 has it on.`, `PHP 8.4 has no DLL of it.` With nothing of both to say, `On in the global configuration.` or `No layer turns it on.`
+- **A setting:** what the directive does, `Most memory that a script can take. -1 is no limit.`, for those that the first global layer sets. For any other one, where its value comes from, `The global configuration sets it.` or `PHP 8.5 sets it.`
 
 ### Diagnosis
 
-The sections and the problems of [`phpv doctor`](#phpv-doctor). It runs when the tab opens, and `r` runs it again.
+The sections of [`phpv doctor`](#phpv-doctor), without its opening line and without the count and the blocks of its problems. Below them, each problem is one `→` with its way out: the command that solves it, or the tab that does, `→ Turn them on in the tab Project. redis comes from PECL.` With no problem, the last block of `phpv doctor` goes there. It runs when the tab opens, and `r` runs it again: the tab then shows the spinner and not what it had, which the user may have just fixed. When rows are out of sight, the footer starts with `↑↓ move`. The tab fixes nothing.
 
 ## Testing
 
 - **The approved screens** are compared with the output, as [Approved screens](#approved-screens) says.
-- **Golden files** hold the printed output of each command in English, with color and without it, and the boxes and the tabs at 80 columns. One more set in Spanish covers the widest texts.
+- **Golden files** hold the printed output of each command in English, with color and without it, and the boxes and the tabs at 80 columns. Tests print the same in narrower and wider terminals, and in one that changes size. One more set in Spanish covers the widest texts.
 - **A test reads the table of [Symbols](#symbols),** and then every text of the translation files and every string of the code: a symbol that is not in the table fails. Another one lays out the leader lines of every language in their 79 columns.
 - **The constraints** have a table of cases with the result that Composer gives, read from its parser, and a fuzz test.
 - **The boxes and the screen** are driven with teatest, by keys.

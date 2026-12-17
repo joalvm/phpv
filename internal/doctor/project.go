@@ -72,7 +72,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 	if names, lines := notLoading(project.ExtensionNames(), loaded, report.Problems); len(names) > 0 {
 		message := say("project_extensions_not_loading", minor, console.Names(names), strings.Join(lines, "; "))
 
-		return problem(id, message, say("project_extensions_not_loading_hint"), lines)
+		return problem(id, message, say("project_extensions_not_loading_hint"), lines).naming(names)
 	}
 
 	versionDir, err := s.home.VersionPath(minor)
@@ -92,7 +92,7 @@ func (s *Service) judgeProject(started func() (phpexec.Report, error), id, minor
 
 	if len(off) > 0 {
 		return problem(id, say("project_extensions_off", minor, console.Names(off)),
-			say("project_extensions_off_hint", strings.Join(off, " "), minor), off)
+			say("project_extensions_off_hint", strings.Join(off, " "), minor), off).naming(off)
 	}
 
 	return judgeExtensions(id, minor, turnOn, needPECL)
@@ -174,19 +174,24 @@ func sortMissing(required []composer.Extension, loaded map[string]bool, extDir s
 // judgeExtensions words what the check found: turnOn are the extensions that
 // the active version minor does not load and has a DLL for, and needPECL
 // those it does not load and has no DLL for. A problem names both groups,
-// each with the way to fix it.
+// each with the way to fix it, and the screen of tabs names the tab that
+// turns them on.
 func judgeExtensions(id, minor string, turnOn, needPECL []string) Result {
 	items := slices.Concat(turnOn, needPECL)
 	turnedOn, wanted := console.Names(turnOn), console.Names(needPECL)
+	project := console.Text{Key: "screen.tab_project"}
 
 	switch {
 	case len(items) == 0:
 		return pass(id, say("project_extensions_ok", minor))
 	case len(needPECL) == 0:
-		return problem(id, say("project_extensions_missing", minor, turnedOn), say("project_extensions_sync_hint"), items)
+		return problem(id, say("project_extensions_missing", minor, turnedOn), say("project_extensions_sync_hint"), items).
+			naming(items).withWays(counted("way_turn_on", len(turnOn), project))
 	case len(turnOn) == 0:
-		return problem(id, say("project_extensions_pecl", minor, wanted), say("project_extensions_pecl_hint"), items)
+		return problem(id, say("project_extensions_pecl", minor, wanted), say("project_extensions_pecl_hint"), items).
+			naming(items).withWays(counted("way_pecl", len(needPECL), wanted), counted("way_dll", len(needPECL), minor, project))
 	default:
-		return problem(id, say("project_extensions_both", minor, turnedOn, wanted), say("project_extensions_both_hint"), items)
+		return problem(id, say("project_extensions_both", minor, turnedOn, wanted), say("project_extensions_both_hint"), items).
+			naming(items).withWays(counted("way_turn_on", len(turnOn), project), counted("way_pecl", len(needPECL), wanted))
 	}
 }

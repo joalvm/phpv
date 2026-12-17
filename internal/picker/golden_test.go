@@ -85,7 +85,7 @@ func extensionsGoldenBox(t *testing.T, rows int) (Options, choice) {
 	for i := range rows {
 		row := Row{
 			Cells:  cells(fmt.Sprintf("ext_%02d", i+1), "composer.json", "off", "turns on"),
-			Detail: fmt.Sprintf("ext_%02d: asked for by composer.json", i+1),
+			Detail: func(int) string { return fmt.Sprintf("ext_%02d: asked for by composer.json", i+1) },
 			Marked: true,
 		}
 
@@ -113,26 +113,27 @@ func goldens() []golden {
 		for _, rows := range []int{1, 4, 12, 30} {
 			cases = append(cases, golden{
 				name: fmt.Sprintf("%s_%d_rows_cursor_first", name, rows), build: build,
-				rows: rows, width: 79, height: 40,
+				rows: rows, width: 80, height: 40,
 			})
 		}
 
 		cases = append(cases,
 			golden{
-				name: name + "_30_rows_cursor_last", build: build, rows: 30, width: 79, height: 40,
+				name: name + "_30_rows_cursor_last", build: build, rows: 30, width: 80, height: 40,
 				keys: repeat("down", 29),
 			},
 			golden{
-				name: name + "_30_rows_cursor_scrolls", build: build, rows: 30, width: 79, height: 40,
+				name: name + "_30_rows_cursor_scrolls", build: build, rows: 30, width: 80, height: 40,
 				keys: repeat("down", 15),
 			},
-			golden{name: name + "_30_rows_short_terminal", build: build, rows: 30, width: 79, height: 10},
+			golden{name: name + "_30_rows_short_terminal", build: build, rows: 30, width: 80, height: 10},
+			golden{name: name + "_4_rows_160_columns", build: build, rows: 4, width: 160, height: 24},
 			golden{name: name + "_4_rows_60_columns", build: build, rows: 4, width: 60, height: 24},
 			golden{name: name + "_4_rows_30_columns", build: build, rows: 4, width: 30, height: 24},
-			golden{name: name + "_4_rows_color", build: build, rows: 4, width: 79, height: 24, color: true},
+			golden{name: name + "_4_rows_color", build: build, rows: 4, width: 80, height: 24, color: true},
 			golden{name: name + "_4_rows_30_columns_color", build: build, rows: 4, width: 30, height: 24, color: true},
 			golden{
-				name: name + "_30_rows_cursor_scrolls_color", build: build, rows: 30, width: 79, height: 40, color: true,
+				name: name + "_30_rows_cursor_scrolls_color", build: build, rows: 30, width: 80, height: 40, color: true,
 				keys: repeat("down", 15),
 			},
 		)
@@ -171,7 +172,7 @@ func TestRender_GoldenWithAndWithoutAHeader(t *testing.T) {
 				opts.Header = nil
 			}
 
-			assertGolden(t, resized(opts, choose, 79, 24).render())
+			assertGolden(t, resized(opts, choose, 80, 24).render())
 		})
 	}
 
@@ -181,6 +182,6 @@ func TestRender_GoldenWithAndWithoutAHeader(t *testing.T) {
 		opts, choose := phpGoldenBox(t, 4)
 		opts.Header = cells("version", "patch", "note", "when you press enter")
 
-		assertGolden(t, resized(opts, choose, 79, 24).render())
+		assertGolden(t, resized(opts, choose, 80, 24).render())
 	})
 }

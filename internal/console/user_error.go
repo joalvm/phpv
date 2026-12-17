@@ -62,6 +62,24 @@ func (e *NotedError) Unwrap() error {
 	return e.Err
 }
 
+// HintedError is an error with a hint of its own, for a place that cannot
+// follow the hint of the command line, like a screen that has no command to
+// run again. The error reads as Err does, with Hint in place of its hint.
+type HintedError struct {
+	Err  error
+	Hint Text
+}
+
+// Error returns the text of the error that the hint is about.
+func (e *HintedError) Error() string {
+	return e.Err.Error()
+}
+
+// Unwrap returns the error that the hint is about.
+func (e *HintedError) Unwrap() error {
+	return e.Err
+}
+
 // Row turns the errors it matches into a user error, and reports whether
 // it matched.
 type Row func(err error) (*UserError, bool)

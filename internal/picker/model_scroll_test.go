@@ -40,7 +40,7 @@ func TestModel_RowsInSight(t *testing.T) {
 			}
 
 			m := newModel(opts, choiceOne)
-			m.Update(tea.WindowSizeMsg{Width: 79, Height: tc.height})
+			m.Update(tea.WindowSizeMsg{Width: 80, Height: tc.height})
 
 			if got := m.visible(); got != tc.want {
 				t.Errorf("%d rows in a terminal %d lines high show %d rows, want %d", tc.rows, tc.height, got, tc.want)
@@ -80,7 +80,7 @@ func TestModel_TheCursorStaysInSight(t *testing.T) {
 	opts.Start = 0
 
 	m := newModel(opts, choiceOne)
-	m.Update(tea.WindowSizeMsg{Width: 79, Height: 24})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 
 	inSight := func(step string) {
 		t.Helper()
@@ -99,7 +99,7 @@ func TestModel_TheCursorStaysInSight(t *testing.T) {
 		t.Errorf("at the last of 30 rows the box starts at row %d, want 18", m.first)
 	}
 
-	m.Update(tea.WindowSizeMsg{Width: 79, Height: 10})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
 	inSight("a terminal that gets shorter")
 
 	if m.visible() != 4 || m.first != 26 {
@@ -115,7 +115,7 @@ func TestModel_TheCursorStaysInSight(t *testing.T) {
 		t.Errorf("at the first row the box starts at row %d, want 0", m.first)
 	}
 
-	m.Update(tea.WindowSizeMsg{Width: 79, Height: 40})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 40})
 	play(m, "down", "down")
 	inSight("a terminal that gets taller")
 }
@@ -128,8 +128,8 @@ func TestModel_ATallerTerminalShowsMoreRowsFromTheTop(t *testing.T) {
 	opts.Start = 25
 
 	m := newModel(opts, choiceOne)
-	m.Update(tea.WindowSizeMsg{Width: 79, Height: 9})
-	m.Update(tea.WindowSizeMsg{Width: 79, Height: 50})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 9})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 50})
 
 	if m.first+m.visible() > 30 || m.cursor < m.first || m.cursor >= m.first+m.visible() {
 		t.Errorf("rows %d to %d shown with the cursor on %d of 30", m.first, m.first+m.visible()-1, m.cursor)

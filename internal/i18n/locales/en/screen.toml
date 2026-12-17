@@ -1,40 +1,51 @@
-# Texts of the phpv config screen: a full-window screen with two tabs,
-# Extensions and Settings, that shows every layer side by side. The words
-# of the cells, like on and off, are those of phpini.toml.
+# Texts of the full screen of phpv: the frame that every tab shares, and the
+# matrix of extensions and settings behind two of its tabs. The words of the
+# cells, like on and off, are those of phpini.toml.
 
-# The name of the screen, at the top left.
-title = "phpv config"
-# The active PHP version, at the top right. %s is its minor version, like
-# 8.5. active_none is shown when no version is active.
-active = "active: %s"
-active_none = "no active version"
+# The active PHP, at the top right: the text, and the version after it.
+# active_none is shown when no version is active.
+active = "active PHP"
+active_none = "no active PHP"
 
-# The names of the tabs, and the key that opens the search, at the right of
-# them.
+# The names of the tabs. A number before each one opens it.
+tab_project = "Project"
+tab_versions = "Versions"
 tab_extensions = "Extensions"
 tab_settings = "Settings"
-search_hint = "/ search"
+tab_diagnosis = "Diagnosis"
 
 # The heads of the columns. The first column of a tab names its rows, and
 # the last of Settings shows the value that one PHP uses. %s of
 # column_effective is that version, like 8.5.
 column_extension = "extension"
-column_directive = "directive"
-column_global = "global"
-column_effective = "effective %s"
+column_directive = "setting"
+column_global = "all"
+column_effective = "applies in %s"
 
 # Shown beside the spinner while the screen reads the layers and runs each
 # installed PHP.
 loading = "Reading the layers and the PHP of each version"
 
-# The basic keys of each tab, in the line under the grid. Keep the key names,
-# like space and tab, as they are: they are the names on the keyboard.
-footer_extensions = "space: on / off / inherit   tab: settings   ?: help   q: quit"
-footer_settings = "enter: edit   delete: inherit   tab: extensions   ?: help   q: quit"
-# The keys of an edit and of a search, in the line under the grid while one
-# is open.
-footer_edit = "enter: keep   esc: drop   ctrl+c: quit"
-footer_search = "enter: keep   esc: clear   ctrl+c: quit"
+# Shown beside the spinner of the Diagnosis tab while it checks the machine.
+checking = "Checking this machine"
+
+# The words of the footer, each after the name of its key. The name of the
+# space key is the one on the keyboard in the language of the user. word_next,
+# word_close, word_help and word_quit belong to every tab.
+name_space = "space"
+word_change = "change"
+word_edit = "edit"
+word_save = "save"
+word_search = "search"
+word_keep = "keep"
+word_drop = "drop"
+word_clear = "clear"
+word_check = "check again"
+word_move = "move"
+word_next = "next"
+word_close = "close"
+word_help = "help"
+word_quit = "quit"
 
 # The list that ? opens: its title, then what each key does. The key
 # names are drawn by the screen, to the left of each text.
@@ -42,26 +53,29 @@ help_title = "Keys"
 key_rows = "move between rows"
 key_pages = "move a page up or down"
 key_ends = "go to the first or the last row"
+key_check = "check this machine again"
 key_columns = "move between columns"
-key_tab = "switch between Extensions and Settings"
 key_space = "cycle an extension: on, off, inherit"
 key_enter = "edit a setting in place"
 key_delete = "make a setting inherit"
 key_search = "search by name"
 key_apply = "apply every pending change"
 key_esc = "close a search or an edit, or else drop every pending change"
+key_tabs = "go to the next tab, or back to the previous one"
+key_numbers = "go to a tab by its number"
 key_help = "show or hide this list"
-key_quit = "quit; with pending changes, press it again to drop them"
+key_quit = "quit; with pending changes, it asks first"
 key_quit_now = "quit at once and drop the pending changes"
 
-# Asked in the line under the grid when q is pressed with changes that are
-# not applied. %d is how many.
-quit_pending = "pending changes: %d. Press q again to drop them and quit"
+# Asked above the footer when q is pressed with changes that are not applied.
+# %d is how many.
+quit_pending_one = "Quit and drop %d change that is not saved?"
+quit_pending_many = "Quit and drop %d changes that are not saved?"
 
 # Shown beside the spinner while ctrl+s applies the pending changes.
 applying = "Applying the changes"
 
-# What ctrl+s tells in the line under the grid when it ends. %s is the
+# What ctrl+s tells in a message above the footer when it ends. %s is the
 # versions whose php.ini it regenerated, like 8.4, 8.5. applied_to_layers is
 # said when pending changes were written to the layers and no php.ini was
 # regenerated, as no PHP is installed. nothing_changed is said when nothing
@@ -80,7 +94,7 @@ nothing_changed = "Nothing regenerated: no php.ini is missing or behind the laye
 # takes the minor version, and hint_missing_dll the extension, the minor
 # version and the word that a cell shows when its version has no DLL, which
 # is cell_missing of phpini.toml. hint_retry is the hint of every other
-# error, which error_chain follows.
+# error, which the screen follows with the error chain.
 hint_edited = "Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them"
 hint_not_renamed = "The layer already holds the change. Close the programs that use that PHP, then press ctrl+s again to write the php.ini"
 hint_locked = "Wait until it ends, then press ctrl+s again"
@@ -93,17 +107,141 @@ hint_php_timeout = "Turn off what holds PHP, like a debugger that starts with ev
 hint_read_only = "Clear the read-only attribute of that file, then press ctrl+s again"
 hint_write_failed = "Check that the disk has free space, that you may write in that folder and that no other program holds that file, then press ctrl+s again"
 hint_retry = "Press ctrl+s to try again, and if it fails again, report what the error chain says as an issue of phpv on GitHub"
-# %s is the error chain that --verbose prints, which is in English.
-error_chain = "Error chain: %s"
 
-# Added to the line under the grid while changes are not applied. %d is how
-# many. Keep the key names.
-pending = "pending changes: %d   ctrl+s: apply   esc: drop"
+# Under the grid while changes are not applied. %d is how many.
+pending_one = "%d change not saved"
+pending_many = "%d changes not saved"
 
-# Why a value of the Settings tab is refused, in the line under the grid,
+# Why a value of the Settings tab is refused, in a message above the footer,
 # and the notice of a value that is kept. They are those of phpv ini set.
 edit_line_break = "A value cannot hold a line break."
 edit_double_quote = "A value cannot hold a double quote."
 edit_extension_dir = "phpv sets extension_dir itself, so no layer can change it."
 # %s is the directive, like pcov.enabled.
 notice_directive_unknown = "No installed PHP knows %s. The value is kept all the same: an extension that is not on yet may add it."
+
+# Shown beside the spinner while the Versions tab reads the versions, which
+# are installed and published, and Composer.
+loading_versions = "Reading the versions and Composer"
+
+# The heads of the columns of the Versions tab.
+versions_column_version = "version"
+versions_column_patch = "patch"
+versions_column_support = "PHP support"
+versions_column_state = "state"
+
+# How far PHP supports a version, in its column of support.
+versions_support_full = "full"
+versions_support_security = "security only"
+versions_support_none = "none"
+
+# The state of a version that is not the active one: it is on this machine,
+# or it can be installed. The state of the active one is ACTIVE, the word of
+# every command. versions_out follows a state after a comma when a newer patch
+# is published: %s is that patch, like 8.5.14.
+versions_state_installed = "installed"
+versions_state_available = "can be installed"
+versions_out = "%s is out"
+
+# The line of the versions that the tab does not show, which are those that
+# PHP no longer supports and that are not installed. %d is how many.
+versions_ended_one = "and %d more version, no longer supported"
+versions_ended_many = "and %d more versions, no longer supported"
+
+# The line of Composer: its name, and what it says when it is not installed.
+versions_composer = "Composer"
+versions_composer_missing = "not installed"
+
+# The title of the box under the rows. %s is the minor version, like 8.5.
+versions_box_title = "PHP %s"
+
+# The two lines of the box under a version that is not installed. The second
+# one is versions_box_ended when PHP no longer supports the version.
+versions_box_download = "It is downloaded from php.net and checked before it is installed."
+versions_box_ready = "Your global php.ini is ready for it."
+versions_box_ended = "PHP no longer supports it: its security problems stay."
+
+# The first line of the box under a version that is installed, and under the
+# active one. The second line of both is versions_box_update when a newer patch
+# is published, and the folder otherwise: its label, then the folder.
+versions_box_installed = "Installed. Making it active changes every terminal, the IDE and Composer."
+versions_box_active = "Every terminal, the IDE and Composer run it."
+versions_box_update = "%s is out, and u installs it."
+versions_box_folder = "Folder"
+
+# The lines of the box under Composer. versions_box_composer_update takes the
+# newest version as %s. The second line is the file, with its label, when
+# Composer has no update.
+versions_box_composer_runs = "It runs with the active PHP in every terminal."
+versions_box_composer_download = "It is downloaded from getcomposer.org and checked before it is installed."
+versions_box_composer_update = "%s is out, and enter installs it."
+versions_box_file = "File"
+
+# The question before a version is removed. %s is the minor version.
+versions_remove_question = "Remove PHP %s? Its settings are kept."
+
+# Asked above the footer when q is pressed while a change runs: leaving stops
+# it, and leaves nothing half done.
+quit_working = "Quit and cancel the change that runs?"
+
+# The words of the footer of the Versions tab, each after the name of its key.
+word_install = "install"
+word_activate = "activate"
+word_update = "update"
+word_remove = "remove"
+
+# What each key of the Versions tab does, in the list that ? opens.
+key_versions_enter = "activate a version, or install it when it is missing, or install or update Composer"
+key_versions_update = "update every version and Composer"
+key_versions_remove = "remove a version, after asking"
+key_versions_ended = "show or hide the versions that PHP no longer supports"
+
+# Shown beside the spinner while the Project tab reads the project and the
+# PHP that it is compared with, and while it reads the published versions of
+# PHP to offer the choice of one.
+loading_project = "Reading the project and its PHP"
+loading_releases = "Reading the published versions of PHP"
+
+# What the Project tab says when the current folder has no composer.json and
+# no composer.lock, which are the two files that make a project.
+project_none = "This folder is not a project: it has no composer.json and no composer.lock."
+
+# The word of the footer of the Project tab after the name of the space key.
+# The rest of its footer is said by the box of the project.
+word_mark = "mark"
+
+# What each key of the Project tab does, in the list that ? opens.
+key_project_mark = "mark or unmark an extension to turn it on"
+key_project_all = "mark every extension that can be turned on, or unmark them all"
+key_project_enter = "turn on the marked extensions, or install and use the PHP of the choice"
+key_project_php = "choose the PHP that this project works with"
+key_project_back = "go back from the choice of PHP to the extensions"
+
+# The line of the box below the rows of Extensions, about the row of the cursor.
+# %s of note_asked is who asks for the extension in the project, like
+# laravel/framework and guzzlehttp/guzzle, and note_asker_project is the project
+# itself there, always the first one. %s of the others is the versions
+# that it says, like 8.4 and 8.5. They say it only of the layers that are saved.
+# note_on_global and note_nowhere are what it says when there is no project and no
+# version does it in another way than the global layer.
+note_asker_project = "Your composer.json"
+note_asked_one = "%s asks for it."
+note_asked_many = "%s ask for it."
+note_not_asked = "The project does not ask for it."
+note_off_one = "PHP %s has it off."
+note_off_many = "PHP %s have it off."
+note_on_one = "PHP %s has it on."
+note_on_many = "PHP %s have it on."
+note_no_dll_one = "PHP %s has no DLL of it."
+note_no_dll_many = "PHP %s have no DLL of it."
+note_on_global = "On in the global configuration."
+note_nowhere = "No layer turns it on."
+
+# The line of the box below the rows of Settings. note_memory_limit says what
+# that directive does, which the first global layer sets. For any other one the
+# line says where its value comes from: %s is the versions whose layer sets it.
+note_memory_limit = "Most memory that a script can take. -1 is no limit."
+note_sets_global = "The global configuration sets it."
+note_sets_one = "PHP %s sets it."
+note_sets_many = "PHP %s set it."
+note_sets_none = "No layer sets it."

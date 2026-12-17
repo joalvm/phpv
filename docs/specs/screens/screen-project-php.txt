@@ -1,0 +1,41 @@
+> phpv   (v)
+
+   PHPV   acme/tienda-api                                     PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+  ══════════
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Extensiones que pide ................................ 24, y PHP ya integra 16
+
+ ┌ ¿Con qué PHP trabajas en este proyecto? ───────────────────────────────────┐
+ │   ○ PHP 8.6     8.6.0                               se instala             │
+ │   ● PHP 8.5     8.5.13                              ACTIVA                 │
+ │   ○ PHP 8.4     8.4.28                              instalada              │
+ │ › ○ PHP 8.3     8.3.37     la mínima que pide       se instala             │
+ └──────────────────────────────────────────────── 4 versiones cumplen ^8.3 ──┘
+  Cambia el PHP de todas las terminales y el IDE, no solo el de este proyecto.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter instala y usa PHP 8.3  esc vuelve  tab siguiente  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS                                     fff ffffff SSSSSS
+
+  f SSSSSSSS   f fffffffff   f fffffffffff   f fffffff   f fffffffffff
+  cccccccccc
+               ........................................................... SSSS
+             ....................................................        GGGGGG
+                       ................................ SS
+
+ c                                         cccccccccccccccccccccccccccccccccccc
+ c   f                                                 ff fffffff             c
+ c   g                                                 GGGGGG                 c
+ c   f                                                 ccccccccc              c
+ c c f SSS SSS                yy yyyyyy yyy yyyy       ff fffffff             c
+ ccccccccccccccccccccccccccccccccccccccccccccccccc f fffffffff fffffff ffff ccc
+  ffffff ff fff ff fffff fff ffffffffff f ff ffff ff ffff ff ff ffff fffffffff
+
+  .............................................................................
+  SSSSS fffffff f fff fff fff  SSS ffffff  SSS fffffffff  S fffff  S fffff

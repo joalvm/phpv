@@ -5,7 +5,7 @@ description: Feature-first layout of phpv's Go code, with the package map, which
 
 # Go architecture
 
-phpv is organized **feature-first**: each user-facing capability owns one package with everything it needs, its use cases, its commands, its messages and, for configuration, its screen. Shared mechanics live in **base packages** below the features. `internal/app` sits on top and `cmd/phpv/main.go` wires everything.
+phpv is organized **feature-first**: each user-facing capability owns one package with everything it needs, its use cases, its commands and its messages. One more feature, `screen`, shows them all in the terminal. Shared mechanics live in **base packages** below the features. `internal/app` sits on top and `cmd/phpv/main.go` wires everything.
 
 A reader finds code by asking "which feature is this?", then "which use case?". The package answers the first question, the file name the second.
 
@@ -19,12 +19,13 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `app` | top | Root command, global flags, the dependency struct, opening the screen when there are no arguments. |
 | `versions` | feature | install, update, use, uninstall, list, current. |
 | `phpini` | feature | Layers, merge, render, hash, import, the apply path, `ext` and `ini` commands. |
-| `phpini/screen` | feature UI | The `phpv config` Bubble Tea screen. |
 | `composer` | feature | `composer.phar`, the launcher, `composer install` and `update`, reading what a project asks for and Composer's version constraints. |
 | `project` | feature | `phpv sync`: the PHP and the extensions that a project asks for against the ones it has, and the choice of both. |
 | `setup` | feature | `phpv setup`: user `PATH`, `PHPV_HOME`, launcher copy, migration from the PowerShell phpv. |
 | `doctor` | feature | `phpv doctor` checks. |
 | `selfupdate` | feature | `phpv self-update`. |
+| `screen` | feature UI | The full screen of `phpv` and `phpv config`: its frame, what its tabs share, and the tabs Project, Versions and Diagnosis. |
+| `screen/matrix` | feature UI | The tabs Extensions and Settings: the layers side by side, and the changes that wait to be applied. |
 | `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
 | `phpbuild` | base | The downloads.php.net index, the build of each patch, its checksum. |
 | `download` | base | Every HTTP download: timeout, retries with backoff, proxy, SHA-256 check, write to a temporary file. |
@@ -54,8 +55,8 @@ Imports point down, never sideways at random, never up.
    | `doctor` | `versions`, `phpini`, `composer` |
    | `selfupdate` | `composer` (refresh the launcher) |
 
-3. **`phpini/screen`** imports `phpini` and base packages.
-4. **`app`** imports every feature, `phpini/screen` and base packages. No package imports `app`.
+3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer`, `project` and `doctor`, `screen/matrix` and base packages. `screen/matrix` imports `phpini` and base packages. No feature imports either.
+4. **`app`** imports every feature, `screen` and base packages. No package imports `app`.
 
 ### Capabilities with one home
 
@@ -71,7 +72,7 @@ Some standard packages hand out a capability that must stay in one place, so it 
 
 Tests are exempt, and so are the test doubles of a `<package>test` subpackage: `phpexec/phpexectest` builds a fake `php.exe` with `os/exec`, and `phpbuild/phpbuildtest` serves downloads with `net/http/httptest`.
 
-Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in a screen subpackage, like `phpini/screen`. `picker` uses Bubble Tea too, and takes its colors from `console`.
+Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in `screen` and `screen/matrix`. `picker` uses Bubble Tea too, and takes its colors from `console`.
 
 depguard and forbidigo in `.golangci.yml` enforce these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
 
@@ -97,7 +98,7 @@ internal/versions/
 - **`commands.go`** turns flags into use-case calls and prints through `console`. It is the only file of a feature that imports cobra. When it outgrows the file limit, split it per command group: `commands_ext.go`, `commands_ini.go`.
 - **`errors.go`** holds the package's error contract: its sentinels and error types.
 - **Texts** live in `internal/i18n/locales/<language>/<package>.toml`, one file per package and language, like `locales/es/versions.toml`. The feature's code holds only their keys, `<package>.<name>`, and `app` builds the translator once and hands it down (spec D14).
-- **A screen** is a subpackage of its feature, like `phpini/screen`, split by concern: `model.go` (state, `New`, `Init`), `update.go`, `view.go`, `keys.go`, `styles.go`, `msgs.go`, and one file per tab as a child model (`extensions.go`, `settings.go`). Every I/O runs as a `tea.Cmd` that calls the feature.
+- **A screen package** splits by concern: `model.go` (state, `New`, `Init`), `update.go`, `view.go`, `keys.go`, `styles.go`, `msgs.go`, and one file per tab as a child model, like `screen/versions.go`. Every I/O runs as a `tea.Cmd` that calls the feature. What a command prints too, like the report of the doctor, the feature draws for both.
 
 ## Inside a base package
 

@@ -294,7 +294,7 @@ Layer-first packages (handlers, models, storage) stutter and must import each ot
 
 *Proposals by the author of this file, not sourced facts. Each one says which finding it rests on.*
 
-*Outcome: the spec's D11 took the feature-first direction with other names and placements. `phpconfig` became `phpini`, `store` became `home`, `release` became `phpbuild`, and `phpinfo` became `phpexec`. There are no `cli` or `tui` packages: each feature holds its own commands, and the screen is `phpini/screen`. The `go-architecture` skill holds the result.*
+*Outcome: the spec's D11 took the feature-first direction with other names and placements. `phpconfig` became `phpini`, `store` became `home`, `release` became `phpbuild`, and `phpinfo` became `phpexec`. There are no `cli` or `tui` packages: each feature holds its own commands, and the full screen is `screen`. The `go-architecture` skill holds the result.*
 
 ### 7.1 Package tree: features on top of shared base packages
 

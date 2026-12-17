@@ -23,33 +23,40 @@ func (c commands) update() *cobra.Command {
 				opts.minor = args[0]
 			}
 
-			result, err := s.update(ctx, opts)
-			if err != nil {
-				return err
-			}
-
-			result.Composer, err = c.updateComposer(ctx, s, opts.minor)
-			if err != nil {
-				return err
-			}
-
-			c.wordFailures(result)
-
-			if err := c.updated(result); err != nil {
-				return err
-			}
-
-			if result.incomplete() {
-				return console.ErrIncomplete
-			}
-
-			return nil
+			return c.updateVersions(ctx, s, opts)
 		}),
 	}
 
 	console.AddSwitch(cmd.Flags(), &force, "force", "", c.texts.Text("versions.flag_force"))
 
 	return cmd
+}
+
+// updateVersions is phpv update: it updates what opts says, then Composer when
+// opts names no version, and prints the report. A version that keeps its patch,
+// or whose update failed, ends with console.ErrIncomplete after its warning.
+func (c commands) updateVersions(ctx context.Context, s *Service, opts updateOptions) error {
+	result, err := s.update(ctx, opts)
+	if err != nil {
+		return err
+	}
+
+	result.Composer, err = c.updateComposer(ctx, s, opts.minor)
+	if err != nil {
+		return err
+	}
+
+	c.wordFailures(result)
+
+	if err := c.updated(result); err != nil {
+		return err
+	}
+
+	if result.incomplete() {
+		return console.ErrIncomplete
+	}
+
+	return nil
 }
 
 // optionalVersion accepts no argument, or one minor version like 8.5.

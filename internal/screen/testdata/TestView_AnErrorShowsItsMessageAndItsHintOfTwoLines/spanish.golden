@@ -1,0 +1,24 @@
+  PHPV  acme/shop-api                                         PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+                             ═════════════
+    extensión           todas       8.4         8.5
+  › gd                  ·           ·           ·
+    opcache             ·           ·           falta
+    xdebug              ·           ·           ·
+
+ ┌ gd ────────────────────────────────────────────────────────────────────────┐
+ │ El proyecto no la pide.                                                    │
+ └────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+  ERROR  Alguien editó a mano el php.ini de PHP 8.5.
+
+  → Conserva las ediciones con phpv ini import, o abre la pantalla otra vez con
+    phpv config --force para sobrescribirlas
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio cambia  ctrl+s guarda  / busca  tab siguiente  ? ayuda  q salir

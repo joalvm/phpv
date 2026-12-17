@@ -22,16 +22,12 @@ import (
 // same, whatever the types of their arguments.
 func ignoringTheScreen() cmp.Option {
 	return cmp.Options{
-		cmpopts.IgnoreFields(Result{}, "Datum", "Title", "Found", "Steps"),
+		cmpopts.IgnoreFields(Result{}, "Datum", "Title", "Found", "Steps", "Short", "Ways"),
 		cmp.Comparer(func(a, b Text) bool {
 			return a.Key == b.Key && fmt.Sprintf("%v", a.Args) == fmt.Sprintf("%v", b.Args)
 		}),
 	}
 }
-
-// datumWidth is the most that a datum may take, in columns: the screen holds
-// the longest label, the longest datum and the longest state in 79 columns.
-const datumWidth = 30
 
 func TestWithin_TellsAPathInsideTheFolderFromOneOutsideIt(t *testing.T) {
 	t.Parallel()
@@ -165,9 +161,12 @@ func problemStems() []string {
 }
 
 // datumStems are the messages whose line has a datum of its own: the problems
-// but one, and the results that carry no value of the machine.
+// but those that name a value of the machine or the extensions of the project,
+// and the results that carry no value of the machine.
 func datumStems() []string {
-	withDatum := slices.DeleteFunc(problemStems(), func(stem string) bool { return stem == "php_ini_edited" })
+	withDatum := slices.DeleteFunc(problemStems(), func(stem string) bool {
+		return stem == "php_ini_edited" || strings.HasPrefix(stem, "project_extensions_")
+	})
 
 	return append(withDatum,
 		"launcher_ok", "php_ini_edited_ok", "project_extensions_ok", "home_access_ok",
@@ -198,6 +197,10 @@ func TestDoctorTexts_EveryProblemHasATitleAndWhatItFoundAndEveryLineADatum(t *te
 		})
 	}
 }
+
+// datumWidth is the most that the words of a datum take, in columns, so the
+// longest line of the report fits a terminal of 80.
+const datumWidth = 30
 
 func TestDoctorTexts_ADatumFitsItsColumnAndATitleHasNoPeriod(t *testing.T) {
 	t.Parallel()

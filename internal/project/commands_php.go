@@ -146,6 +146,26 @@ func (c commands) pickPHP(ctx context.Context, sess *session, choice phpChoice, 
 // of phpv do, and reads the project again for the new PHP: its header, what was
 // done, and the extensions that the new PHP has.
 func (c commands) changePHP(ctx context.Context, sess *session, row phpRow) error {
+	if err := c.switchPHP(ctx, sess, row); err != nil {
+		return err
+	}
+
+	if err := c.printHeader(sess.report, ""); err != nil {
+		return err
+	}
+
+	return c.printChanged(sess.report, row)
+}
+
+// printChanged says what the change of PHP did: that the version of row is
+// installed or updated, and active.
+func (c commands) printChanged(report Report, row phpRow) error {
+	return c.out.Done(doneKeyOf(row.state), report.PHP.Version)
+}
+
+// switchPHP installs, updates and activates the version of row, and reads the
+// project again for it into sess.
+func (c commands) switchPHP(ctx context.Context, sess *session, row phpRow) error {
 	var err error
 
 	switch row.state {
@@ -165,15 +185,8 @@ func (c commands) changePHP(ctx context.Context, sess *session, row phpRow) erro
 	}
 
 	sess.report, err = sess.s.Inspect(ctx, Request{Dir: sess.dir})
-	if err != nil {
-		return err
-	}
 
-	if err := c.printHeader(sess.report, ""); err != nil {
-		return err
-	}
-
-	return c.out.Done(doneKeyOf(row.state), sess.report.PHP.Version)
+	return err
 }
 
 // doneKeyOf returns the key of the text that says what a change did, for the

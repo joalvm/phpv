@@ -22,8 +22,8 @@ func TestLeader_EndsAtTheLastColumnAfterAPathWithIdeographs(t *testing.T) {
 	t.Parallel()
 
 	line := leaderOutput(t, Options{}, Leader{Label: Value("phpv"), Datum: []Piece{Plain("console.value", `C:\Users\王伟\phpv`)}})
-	if got := Width(line); got != lineWidth {
-		t.Errorf("Leader() takes %d columns, want %d: %q", got, lineWidth, line)
+	if got := Width(line); got != fileWidth {
+		t.Errorf("Leader() takes %d columns, want %d: %q", got, fileWidth, line)
 	}
 }
 

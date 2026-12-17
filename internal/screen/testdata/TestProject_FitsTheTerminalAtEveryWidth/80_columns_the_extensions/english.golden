@@ -1,0 +1,24 @@
+  PHPV  acme/tienda-api                                       active PHP 8.5.13
+
+  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
+  ═════════
+  PHP it asks for ........................................................ ^8.3
+  Active PHP ..................................................... 8.5.13 MEETS
+  Extensions it asks for ...................... 18, and PHP already includes 10
+
+ ┌ Project extensions ────────────────────────────────────────────────────────┐
+ │     extension     asked for by                     global   on apply       │
+ │ › ■ gd            phpoffice/phpspreadsheet, +1     off      turns on       │
+ │   ■ intl          composer.json                    off      turns on       │
+ │   ● fileinfo      league/flysystem-local, +2       on       already active │
+ │   ● mbstring      laravel/framework, +6            on       already active │
+ │   ● openssl       laravel/framework, +1            on       already active │
+ │   ● sodium        lcobucci/jwt                     on       already active │
+ │   ● zip           phpoffice/phpspreadsheet         on       already active │
+ │   ! redis         composer.json                    missing  is in PECL     │
+ └──────────────────────────────────────────────────────────────── 2 marked ──┘
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  space mark  enter turn on 2  v change PHP  tab next  ? help  q quit

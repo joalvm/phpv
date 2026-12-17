@@ -15,7 +15,7 @@
   Hand edits .......................................................... none OK
 
   Project
-  Extensions ................................... not loaded, needs PECL PROBLEM
+  Extensions ........................... mbstring and redis are missing PROBLEM
 
   1 PROBLEM
 

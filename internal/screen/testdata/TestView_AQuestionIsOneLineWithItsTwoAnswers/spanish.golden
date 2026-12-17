@@ -1,0 +1,24 @@
+  PHPV  acme/shop-api                                         PHP activo 8.5.13
+
+  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+                             ═════════════
+    extensión           todas       8.4         8.5
+  › gd                  on *        ·           ·
+    opcache             ·           ·           falta
+    xdebug              ·           ·           ·
+
+ ┌ gd ────────────────────────────────────────────────────────────────────────┐
+ │ El proyecto no la pide.                                                    │
+ └──────────────────────────────────────────────────── 1 cambio sin guardar ──┘
+
+
+
+
+
+
+
+
+  ¿Salir y descartar 1 cambio sin guardar?   s sí   n no
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio cambia  ctrl+s guarda  / busca  tab siguiente  ? ayuda  q salir

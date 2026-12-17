@@ -55,7 +55,8 @@ func TestProgress_DrawsTheBarOfTheBytesReceived(t *testing.T) {
 		want     string
 	}{
 		{name: "nothing", texts: english(), total: fiftyMB, want: bar(0, "  0 %  0.0 of 50.0 MB")},
-		{name: "one_percent_has_no_full_cell", texts: english(), received: megabyte / 2, total: fiftyMB, want: bar(0, "  1 %  0.5 of 50.0 MB")},
+		{name: "a_cell_fills_from_half_of_it", texts: english(), received: megabyte / 2, total: fiftyMB, want: bar(1, "  1 %  0.5 of 50.0 MB")},
+		{name: "less_than_half_a_cell_stays_empty", texts: english(), received: megabyte / 4, total: fiftyMB, want: bar(0, "  0 %  0.2 of 50.0 MB")},
 		{name: "a_part", texts: english(), received: 32 * megabyte, total: fiftyMB, want: bar(33, "  64 %  32.0 of 50.0 MB")},
 		{name: "99_9_percent_rounds_down", texts: english(), received: fiftyMB * 999 / 1000, total: fiftyMB, want: bar(51, "  99 %  49.9 of 50.0 MB")},
 		{name: "the_whole", texts: english(), received: fiftyMB, total: fiftyMB, want: bar(52, "  100 %  50.0 of 50.0 MB")},

@@ -15,7 +15,7 @@
   Cambios a mano ............................................ 8.4, 8.5 PROBLEMA
 
   Proyecto
-  Extensiones ............................. sin cargar, requieren PECL PROBLEMA
+  Extensiones ................................ faltan gd, intl y redis PROBLEMA
 
   8 PROBLEMAS
 
@@ -58,6 +58,6 @@
     descarta.
 
   El proyecto pide extensiones que PHP no tiene
-  PHP 8.5 no carga gd, intl, y no tiene DLL para redis.
+  PHP 8.5 no carga gd e intl, y no tiene DLL para redis.
   → Ejecuta phpv sync para activar las primeras; las otras necesitan PECL, que
     phpv aún no instala.

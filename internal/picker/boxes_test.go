@@ -78,7 +78,7 @@ func extensionsBox(t *testing.T) Options {
 		Rows: []Row{
 			{
 				Cells:  cells("gd", "phpoffice/phpspreadsheet, +1", "off", "turns on"),
-				Detail: "gd: asked for by phpoffice/phpspreadsheet and intervention/image",
+				Detail: func(int) string { return "gd: asked for by phpoffice/phpspreadsheet and intervention/image" },
 				Marked: true,
 			},
 			{Cells: cells("intl", "composer.json", "off", "turns on"), Marked: true},
