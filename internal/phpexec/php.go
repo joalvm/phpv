@@ -12,12 +12,15 @@ import (
 )
 
 // settingsCode prints the JSON of every setting that PHP knows, with the
-// value it runs with, but disable_functions, which Settings empties: that one
-// has the value that the php.ini gives it. A byte that is no UTF-8, as in a
-// path of the ANSI code page, prints as U+FFFD, where json_encode would fail
-// and print nothing.
+// value it runs with. The ones it names have the value that the php.ini gives
+// them, if it gives one: disable_functions, which Settings empties, and those
+// that the CLI sets for itself over any php.ini, where a web script runs with
+// the value of the php.ini. A byte that is no UTF-8, as in a path of the ANSI
+// code page, prints as U+FFFD, where json_encode would fail and print nothing.
 const settingsCode = `$settings = ini_get_all(null, false); $ini = (string) php_ini_loaded_file(); ` +
-	`if ($ini !== '') { $settings['disable_functions'] = @parse_ini_file($ini)['disable_functions'] ?? ''; } ` +
+	`$file = $ini === '' ? [] : @parse_ini_file($ini); ` +
+	`foreach (['disable_functions', 'html_errors', 'implicit_flush', 'max_execution_time', 'max_input_time', ` +
+	`'output_buffering', 'register_argc_argv'] as $name) { $settings[$name] = $file[$name] ?? $settings[$name]; } ` +
 	`echo json_encode($settings, JSON_INVALID_UTF8_SUBSTITUTE);`
 
 // PHP runs one php.exe.
@@ -62,7 +65,8 @@ func (p PHP) Modules(ctx context.Context, ini string) ([]string, error) {
 }
 
 // Settings returns every setting that ini_get_all(null, false) reports,
-// with null as "". It runs PHP with the php.ini at ini, or with none when
+// with null as "" and, for those that the CLI sets for itself, the value of
+// the php.ini. It runs PHP with the php.ini at ini, or with none when
 // ini is "". Like Modules, it passes no display flags with -d: they would
 // change the settings it reads. An empty disable_functions keeps the functions
 // that settingsCode calls, which a hardened php.ini may take away.
