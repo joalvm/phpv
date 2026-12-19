@@ -19,6 +19,9 @@ const (
 	// change reaches knows. The layer gets it all the same, as an
 	// extension that is not on yet may add it.
 	NoticeDirectiveUnknown = "directive_unknown"
+	// NoticeBuiltIn is an extension that the global layer turns off and a
+	// version builds in: that version still loads it.
+	NoticeBuiltIn = "built_in"
 )
 
 // globalLayerName is the layer of a Writing that is the global one.

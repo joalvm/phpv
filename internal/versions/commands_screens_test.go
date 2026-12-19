@@ -1,8 +1,10 @@
 package versions
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
 
@@ -33,12 +35,42 @@ func publishedUpTo86() []phpbuildtest.Build {
 	}
 }
 
+// drawnList returns the setup of the screen list: 8.5 and 8.4 installed with
+// 8.5 active, and layers that turn on nine DLLs. 8.5 has them all, so it loads
+// them and the 30 modules that the fake PHP has built in, which are the 39 of
+// the drawing, and 8.4 has four of them, so it loads 34.
+func drawnList(t *testing.T) scene {
+	t.Helper()
+
+	installed := map[string]string{"8.4": "8.4.28", "8.5": "8.5.13"}
+	names := []string{"curl", "fileinfo", "gd", "intl", "mbstring", "openssl", "pdo_mysql", "sodium", "zip"}
+
+	h := newFolder(t, installed)
+	activate(t, h, "8.5")
+	withExtensions(t, h, "8.5", names...)
+	withExtensions(t, h, "8.4", names[:4]...)
+	writeGlobalLayer(t, h, "[extensions]\n"+strings.Join(names, " = true\n")+" = true\n")
+	generated(t, h, installed)
+
+	return scene{service: serviceOf(h, Options{ProductVersion: readPatch})}
+}
+
 func TestScreens_List(t *testing.T) {
 	t.Parallel()
 
-	names := []string{"curl", "intl", "mbstring"}
+	assertScreen(t, "list", drawnList, "list")
+}
 
-	assertScreen(t, "list", listScene(map[string]string{"8.4": "8.4.28", "8.5": "8.5.13"}, "8.5", map[string][]string{"8.4": names, "8.5": names}), "list")
+func TestScreens_ListCountsWhatEachPHPLoads(t *testing.T) {
+	t.Parallel()
+
+	// The screen test compares no number, so this reads them.
+	got := runCommand(t, i18n.English, drawnList(t).service, "list")
+	for _, want := range []string{"39 active extensions", "34 active extensions"} {
+		if !strings.Contains(got.stdout, want) {
+			t.Errorf("phpv list = %q, want it to hold %q", got.stdout, want)
+		}
+	}
 }
 
 func TestScreens_ListRemote(t *testing.T) {

@@ -75,11 +75,9 @@ skipped = "PHP %s omite %s, que la capa global activa: su compilación no trae p
 
 # An extension that the configuration of one version turns off. The first %s is
 # the extension, like gd, and the second the minor version, like 8.5. In
-# off_in_version_next, the command is the one that turns it on, and in
-# off_in_version_enable too, when the global configuration does not turn it on.
+# off_in_version_next, the command is the one that turns it on.
 off_in_version = "%s está desactivada en la configuración de PHP %s."
-off_in_version_next = "Actívala con `phpv ext reset %s --php %s`"
-off_in_version_enable = "Actívala con `phpv ext enable %s --php %s`"
+off_in_version_next = "Actívala con `phpv ext enable %s --php %s`"
 
 # An extension that PHP does not have a DLL for. %s is the extension, like
 # redis. In needs_pecl_where, %s is the minor versions of the PHP that lack its
@@ -163,7 +161,7 @@ apply_stays = "queda igual"
 # version, like 8.5.
 detail_one = "%s: la pide %s"
 detail_many = "%s: la piden %s"
-detail_off = "%s: ejecuta phpv ext reset %s --php %s para seguir la capa global"
+detail_off = "%s: ejecuta phpv ext enable %s --php %s para activarla"
 asker_project = "tu composer.json"
 
 # The key of the box of extensions that opens the box of PHP.

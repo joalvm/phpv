@@ -186,10 +186,7 @@ func TestSync_ADryRunAndARunTurnOnWhatTheTableMarksAndNothingElse(t *testing.T) 
 		"8.5": {patch: "8.5.13", dlls: []string{"curl", "gd"}, builtIn: []string{"Zend OPcache"}},
 	})
 
-	off := phpini.ExtensionRequest{Version: "8.5", Names: []string{"curl"}, State: phpini.ExtensionOff}
-	if _, err := m.ini.SetExtensions(t.Context(), off); err != nil {
-		t.Fatalf("turn curl off in the layer of 8.5: %v", err)
-	}
+	m.layerTurnsOff(t, "8.5", "curl")
 
 	manifest := composerWith("acme/shop-api", "^8.2", "curl", "gd", "zend-opcache")
 

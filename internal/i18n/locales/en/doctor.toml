@@ -172,7 +172,7 @@ project_extensions_sync_hint = "Run phpv sync to turn them on"
 # separated by commas. The hint takes the same extensions, separated by spaces,
 # and the version.
 project_extensions_off = "PHP %s does not load these extensions of the project, which its own layer turns off: %s"
-project_extensions_off_hint = "Run phpv ext reset %s --php %s so the version follows the global layer again"
+project_extensions_off_hint = "Run phpv ext enable %s --php %s to turn them on in that version"
 # The first %s is the active minor version, like 8.5, and the second the
 # extensions of the project that are on in a php.ini and that PHP fails to
 # load, like pdo_firebird, separated by commas. The third is the lines that

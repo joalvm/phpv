@@ -22,7 +22,6 @@ func (c commands) ext() *cobra.Command {
 		c.listExtensions(),
 		c.setExtensions("enable", ExtensionOn),
 		c.setExtensions("disable", ExtensionOff),
-		c.setExtensions("reset", ExtensionInherit),
 	)
 
 	return cmd

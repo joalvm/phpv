@@ -309,3 +309,37 @@ func TestExtensionMatrix_ReportsABrokenLayer(t *testing.T) {
 		t.Errorf("ExtensionMatrix(all) with a broken global layer error = %v, want a *LayerError", err)
 	}
 }
+
+func TestExtensionMatrix_ALayerThatTurnsOffWhatTheVersionLacksSaysOffAndOneThatTurnsItOnReadsMissing(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	// 8.5 has no DLL of opcache, and no version has one of legacy or
+	// nothing. A layer that turns an extension off says off even then; a
+	// layer that turns on what is not there, as when a DLL goes after the
+	// layer was written, and a layer that says nothing, read missing.
+	writeLayerFile(t, h, "8.5", "[extensions]\nopcache = false\nlegacy = false\nnothing = true\n")
+
+	// The document keeps saying what each layer says and what each version
+	// does with it: the version has no DLL whatever the layer says.
+	matrix, err := s.ExtensionMatrix("8.5")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string][2]string{}
+	for _, row := range matrix.Extensions {
+		got[row.Name] = [2]string{string(row.Layers["8.5"]), string(row.Effective["8.5"])}
+	}
+
+	want := map[string][2]string{
+		"gd":      {"inherit", "off"},
+		"legacy":  {"off", "missing"},
+		"nothing": {"on", "missing"},
+		"opcache": {"off", "missing"},
+		"xdebug":  {"inherit", "off"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("ExtensionMatrix(8.5) layers and effective states (-want +got):\n%s", diff)
+	}
+}

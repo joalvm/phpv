@@ -1,6 +1,9 @@
 package versions
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -8,13 +11,40 @@ import (
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/phpini"
 )
+
+// generated gives each version of patches that has a php.exe the php.ini
+// that the layers of h make for it, so its PHP loads the DLLs that they turn
+// on. The fake PHP has the same 30 modules built in for every version.
+func generated(t *testing.T, h home.Home, patches map[string]string) {
+	t.Helper()
+
+	ini := phpini.New(h)
+
+	for minor, patch := range patches {
+		if patch == "" {
+			continue
+		}
+
+		dir := filepath.Join(h.VersionsDir(), minor)
+		if err := os.MkdirAll(filepath.Join(dir, "ext"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+
+		writeFile(t, filepath.Join(dir, "php.ini-development"), baseIni)
+
+		if _, err := ini.Generate(t.Context(), minor, dir); err != nil {
+			t.Fatalf("generate the php.ini of %s: %v", minor, err)
+		}
+	}
+}
 
 // listFolder returns a phpv folder with the patches of installed, the
 // version active that is not empty, and the DLLs of each version in dlls.
 // The global layer turns on curl, intl and mbstring, and the layer of 8.4
-// turns curl off.
+// turns curl off. Each version has the php.ini that its layers make.
 func listFolder(t *testing.T, installed map[string]string, active string, dlls map[string][]string) home.Home {
 	t.Helper()
 
@@ -29,6 +59,7 @@ func listFolder(t *testing.T, installed map[string]string, active string, dlls m
 
 	writeGlobalLayer(t, h, "[extensions]\ncurl = true\nintl = true\nmbstring = true\n")
 	writeLayer(t, h, "8.4", "[extensions]\ncurl = false\n")
+	generated(t, h, installed)
 
 	return h
 }
@@ -47,7 +78,8 @@ func listScene(installed map[string]string, active string, dlls map[string][]str
 func TestCommands_ListNamesTheActiveVersionAndHowManyExtensionsEachLoads(t *testing.T) {
 	t.Parallel()
 
-	// 8.5 loads the three that the global layer turns on, and 8.4 loads only
+	// Each version loads the 30 modules that the fake PHP has built in. 8.5
+	// loads the three DLLs that the global layer turns on, and 8.4 loads only
 	// mbstring: its layer turns curl off, and its build has no intl.
 	setup := listScene(
 		map[string]string{"8.4": "8.4.28", "8.5": "8.5.13"}, "8.5",
@@ -55,6 +87,42 @@ func TestCommands_ListNamesTheActiveVersionAndHowManyExtensionsEachLoads(t *test
 	)
 
 	assertLooks(t, setup, "list")
+}
+
+func TestCommands_ListLeavesEveryNumberOutWhenAPHPDoesNotStart(t *testing.T) {
+	t.Parallel()
+
+	// The PHP of 8.4 stops the reading that every number comes from, so no
+	// version has one, and the list is whole.
+	setup := func(t *testing.T) scene {
+		t.Helper()
+
+		h := listFolder(t, map[string]string{"8.4": "8.4.28", "8.5": "8.5.13"}, "8.5", map[string][]string{"8.4": {"curl"}, "8.5": {"curl"}})
+		phpexectest.Refuse(t, filepath.Join(h.VersionsDir(), "8.4"), 3, "php.exe: the code execution cannot proceed")
+
+		return scene{service: serviceOf(h, Options{ProductVersion: readPatch})}
+	}
+
+	assertEnglish(t, setup, "list")
+}
+
+func TestCommands_ListSaysWhichPHPDoesNotStartOnlyWithVerbose(t *testing.T) {
+	t.Parallel()
+
+	h := listFolder(t, map[string]string{"8.5": "8.5.13"}, "8.5", map[string][]string{"8.5": {"curl"}})
+	phpexectest.Refuse(t, filepath.Join(h.VersionsDir(), "8.5"), 3, "php.exe: the code execution cannot proceed")
+
+	service := serviceOf(h, Options{ProductVersion: readPatch})
+	quiet := runCommand(t, i18n.English, service, "list")
+	verbose := runCommand(t, i18n.English, service, "list", "--verbose")
+
+	if quiet.stderr != "" || verbose.stdout != quiet.stdout || verbose.code != 0 {
+		t.Errorf("phpv list = stderr %q, and with --verbose exit %d and stdout %q, want no stderr and the same list", quiet.stderr, verbose.code, verbose.stdout)
+	}
+
+	if !strings.Contains(verbose.stderr, "8.5") {
+		t.Errorf("phpv list --verbose stderr = %q, want it to name the version whose PHP did not start", verbose.stderr)
+	}
 }
 
 func TestCommands_ListSwitchesToTheNewestVersionWhenTheActiveOneIsTheOldest(t *testing.T) {
@@ -71,7 +139,6 @@ func TestCommands_ListSwitchesToTheNewestVersionWhenTheActiveOneIsTheOldest(t *t
 func TestCommands_ListOfOneVersionHasNothingToSwitchTo(t *testing.T) {
 	t.Parallel()
 
-	// The version loads one extension, which the line says in the singular.
 	assertLooks(t, listScene(map[string]string{"8.5": "8.5.13"}, "8.5", map[string][]string{"8.5": {"mbstring"}}), "list")
 }
 
@@ -84,11 +151,22 @@ func TestCommands_ListOfNoVersionNamesHowToInstallOne(t *testing.T) {
 func TestCommands_ListOfVersionsWithNoneActiveNamesTheNewestToSwitchTo(t *testing.T) {
 	t.Parallel()
 
-	// 10.0 is installed and its php.exe is missing, so it has no patch.
-	setup := listScene(
-		map[string]string{"8.4": "8.4.28", "8.5": "8.5.13", "10.0": ""}, "",
-		map[string][]string{"8.4": {"mbstring"}, "8.5": {"mbstring"}},
-	)
+	// 10.0 is installed and its php.exe has no product version, so it has no
+	// patch, and its PHP runs all the same.
+	setup := func(t *testing.T) scene {
+		t.Helper()
+
+		h := listFolder(
+			t, map[string]string{"8.4": "8.4.28", "8.5": "8.5.13", "10.0": ""}, "",
+			map[string][]string{"8.4": {"mbstring"}, "8.5": {"mbstring"}},
+		)
+
+		if err := os.Link(phpexectest.Build(t), filepath.Join(h.VersionsDir(), "10.0", "php.exe")); err != nil {
+			t.Fatalf("link the fake PHP as the php.exe of 10.0: %v", err)
+		}
+
+		return scene{service: serviceOf(h, Options{ProductVersion: readPatch})}
+	}
 
 	assertLooks(t, setup, "list")
 }

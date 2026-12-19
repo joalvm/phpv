@@ -299,6 +299,10 @@ func (s *Service) stageVersion(ctx context.Context, b build, global Layer, edite
 		return stagedIni{}, err
 	}
 
+	if skipped, err = b.withoutBuiltIn(ctx, skipped); err != nil {
+		return stagedIni{}, err
+	}
+
 	start := s.now()
 
 	temp, err := b.stageIni(ctx, text)

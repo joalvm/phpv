@@ -153,8 +153,8 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "missing_dll",
 			err:  &MissingDLLError{Version: "8.5", Extension: "opcache"},
 			code: "missing_dll", exit: 1,
-			en: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext reset opcache --php 8.5` to leave it out of that layer"),
-			es: consoletest.ErrorBlock("PHP 8.5 no tiene php_opcache.dll, así que su capa no puede activar esa extensión", "Elige una versión que tenga php_opcache.dll, o ejecuta `phpv ext reset opcache --php 8.5` para dejarla fuera de esa capa"),
+			en: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version"),
+			es: consoletest.ErrorBlock("PHP 8.5 no tiene php_opcache.dll, así que su capa no puede activar esa extensión", "Elige una versión que tenga php_opcache.dll, o ejecuta `phpv ext disable opcache --php 8.5` para desactivarla en esa versión"),
 		},
 		{
 			name: "php_ini_edited",
