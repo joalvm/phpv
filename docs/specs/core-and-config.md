@@ -75,7 +75,7 @@ phpv keeps the configuration in small TOML files, one per layer, and writes `php
 
 ### D5. One full screen manages PHP, in any folder
 
-Decided on 2026-12-17, in place of the decision of 2026-12-15. `phpv` alone opens a screen with four tabs: the versions, the extensions, the settings and the diagnosis. It shows the same in any folder: it never reads the project of the folder, and it always opens on the versions. Every action of the screen is also a command. See [The full screen](terminal.md#the-full-screen).
+Decided on 2026-12-17, in place of the decision of 2026-12-15. `phpv` alone opens a screen with five tabs: the versions, the extensions, the settings, Composer and the diagnosis. The tab Composer was added on 2026-12-19. It shows the same in any folder: it never reads the project of the folder, and it always opens on the versions. Every action of the screen is also a command. See [The full screen](terminal.md#the-full-screen).
 
 - **Why:** the owner manages the whole of PHP from any terminal. A screen that changed with the folder tied that work to a project. A project has one door, `phpv sync` ([D17](#d17-phpv-sync-is-the-only-command-that-reads-a-project)).
 - **Why the commands stay:** scripts, CI and the users who prefer them. Both call the same use cases, so neither can do what the other cannot.
@@ -91,6 +91,10 @@ phpv installs its own `composer.phar` and starts it through `composer.exe`, a co
 - **Discarded:** using the Composer the user already has. That Composer calls `php` from the `PATH`, which is the bug this decision fixes.
 - **Discarded:** a `composer.bat` launcher. Ctrl+C asks "Terminate batch job (Y/N)?", and arguments with `^`, `%` or `!` break.
 - **How it arrives and stays current:** `phpv install` offers it with a version of PHP, `phpv install composer` installs it later, and `phpv update` brings it to its latest version. Decided on 2026-12-17: `phpv composer install` and `phpv composer update` leave, because each one repeated one of those.
+- **How it leaves:** decided on 2026-12-19. `phpv uninstall composer` removes Composer, its launcher and its global packages ([phpv uninstall composer](#phpv-uninstall-composer)).
+- **Its global packages:** decided on 2026-12-19. They live in `%PHPV_HOME%\composer`: the launcher sets `COMPOSER_HOME` there, and `phpv setup` puts its `vendor\bin` in the user `PATH`, so the command of a global package, like `laravel`, runs with the active PHP in any terminal. The tab Composer of the full screen lists, adds, updates and removes them. See [Global packages](#global-packages), and [the research](../research/composer-global-packages.md).
+- **Why there:** one folder that phpv owns and removes whole, and a Composer-Setup installation left as it is. The command of a global package calls the `php` of the `PATH`, so it follows `phpv use` as `php` does.
+- **Discarded for them:** Composer's own home, `%APPDATA%\Composer`, which may be Composer-Setup's, so phpv could not remove it. One home per version, whose commands would vanish at each `phpv use` and need a second junction. `COMPOSER_BIN_DIR`, which moves the commands of every project too.
 - **Review when:** a user needs a Composer version that phpv does not install.
 
 ### D7. Apache-2.0
@@ -208,7 +212,7 @@ Decided on 2026-12-17. The state of an extension in a version, and the value of 
 
 ### D19. Every list is whole, and can be searched
 
-Decided on 2026-12-17. A list of phpv, of versions, extensions or directives, on the full screen and in `phpv sync`, shows every item and marks the active or changed ones. It scrolls with the arrows and with the mouse wheel, and the lists of extensions and directives have a search bar always in sight. A key does one thing everywhere: space marks, enter edits or runs the action of its row, delete removes the user's value, ctrl+s saves, and ←→ change the scope.
+Decided on 2026-12-17. A list of phpv, of versions, extensions, directives or Composer's global packages, on the full screen and in `phpv sync`, shows every item and marks the active or changed ones. It scrolls with the arrows and with the mouse wheel, and the lists of extensions, directives and global packages have a search bar always in sight. A key does one thing everywhere: space marks, enter edits or runs the action of its row, delete removes the user's value, ctrl+s saves, and ←→ change the scope.
 
 - **Why:** the owner wants to look by eye or to filter, as each moment asks. A list cut to what phpv found relevant hid the rest behind a search by name.
 - **Discarded:** lists of only the changed items or the project's, with the rest reachable by name.
@@ -272,7 +276,7 @@ When phpv or the install script creates the `PHPV_HOME` folder, it gives it an a
 ├── current            junction to versions/8.5
 ├── config/global.toml the global layer
 ├── config/8.5.toml    the 8.5 layer
-├── composer/          composer.phar
+├── composer/          composer.phar, and Composer's global packages and cache
 └── .lock              taken while a command writes
 ```
 
@@ -323,7 +327,7 @@ phpv use <version>              switch the active version
 phpv list [--remote [--all]]    installed versions, or published ones
 phpv current                    the active patch, like 8.5.1
 phpv uninstall <version>        remove a version that is not active
-phpv setup                      put phpv and the active version in the user PATH
+phpv setup                      put phpv, the active version and Composer's global commands in the user PATH
 phpv doctor                     report problems; see below
 phpv self-update                update phpv itself; see Distribution
 ```
@@ -341,7 +345,7 @@ Commands take a minor version, like `8.5`, never a patch.
 |---|---|---|---|---|
 | PHP in the `PATH` | `php_in_path` | The first `php` program that the terminal's `PATH` finds, as `phpv setup` finds them, is not `%PHPV_HOME%\current\php.exe`, or there is none. The `php.exe` of an installed version, found in its own folder below `%PHPV_HOME%\versions` and not through `current`, is a problem too: that entry pins one version, whatever `phpv use` chooses. | For another PHP: remove its folder from the `PATH`, or uninstall it; the system `PATH` needs an administrator. For none: open a new terminal when the user `PATH` already holds `current`, and run `phpv setup` otherwise. For an entry of phpv that Windows did not expand: write it in full in the user `PATH`, then open a new terminal. For a pinned version: remove its folder from the `PATH`, run `phpv setup`, then open a new terminal. | No version is active. |
 | Composer in the `PATH` | `composer_in_path` | The first `composer` program is not `%PHPV_HOME%\bin\composer.exe`. | As for PHP. Composer-Setup puts its `composer.bat` in the system `PATH`, and its uninstaller removes it. | `bin\composer.exe` does not exist. |
-| The launcher | `launcher` | `bin\composer.exe` does not exist, or `bin\.launcher-version` differs from phpv's version. | Run `phpv setup`, with Composer closed. | phpv's version is not a release ([The launcher](#the-launcher)). |
+| The launcher | `launcher` | `bin\composer.exe` does not exist, or `bin\.launcher-version` differs from phpv's version. | Run `phpv setup`, with Composer closed. | phpv's version is not a release ([The launcher](#the-launcher)), or Composer is not installed ([phpv uninstall composer](#phpv-uninstall-composer)). |
 | VC++ runtime | `vc_runtime` | An installed version needs a newer runtime than the installed one, or none is installed. | Install the runtime from Microsoft's link. | No version is installed. |
 | The `php.ini` that PHP reads | `php_ini_read` | The active version, started as a shell starts it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files. | Another file: when it is a `php-cli.ini`, which PHP reads in place of any `php.ini` ([The configuration file](https://www.php.net/manual/en/configuration.file.php)), delete or rename that file; otherwise unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
 | Edited `php.ini` | `php_ini_edited` | The `php.ini` of an installed version was edited by hand. | `phpv ini import` keeps the edits in a layer; `--force` on the next change discards them. | No version is installed. |
@@ -401,9 +405,11 @@ The other reading commands:
 ### Composer
 
 ```text
-phpv composer install           download composer.phar if missing
-phpv composer update            download the latest stable composer.phar if newer
+phpv install composer           download composer.phar if missing
+phpv uninstall composer         remove Composer, its launcher and its global packages
 ```
+
+`phpv install composer` takes the place of `phpv composer install`, and `phpv update` the place of `phpv composer update` ([D6](#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher)).
 
 ### Common rules
 
@@ -561,7 +567,7 @@ phpv adds folders at the front of the user `PATH` as the PowerShell phpv does, w
 
 1. Read the `Path` value of `HKCU\Environment` raw, without expanding its variables, like `%USERPROFILE%`.
 2. Split it at `;`, and drop the empty entries. A `;` between double quotes belongs to its entry, as in the `PATH` that phpv searches for programs. The quotes are not part of the folder that the entry names, and phpv writes each entry back as it read it.
-3. Put each folder that is not in it yet at the front, in the order given. An entry names the same folder when it matches without case, without a trailing `\`, and with its variables expanded; the expansion is only for the comparison. The PowerShell phpv compared the raw text, so `%LOCALAPPDATA%\phpv\current` and its expanded form counted as two folders.
+3. Add each folder that is not in it yet, in the order given: right after the folder that comes before it in that order, and at the front for the first one. So `composer\vendor\bin` never goes ahead of `bin` and `current`, whose `composer.exe` and `php.exe` must win over a global command of the same name. An entry names the same folder when it matches without case, without a trailing `\`, and with its variables expanded; the expansion is only for the comparison. The PowerShell phpv compared the raw text, so `%LOCALAPPDATA%\phpv\current` and its expanded form counted as two folders.
 4. Only when something changed, write the list back, joined with `;`, as `REG_EXPAND_SZ`, so the variables of the other entries stay unexpanded.
 5. Save `PHPV_HOME` as a user variable, the same way.
 6. Tell Windows that the environment changed, with a `WM_SETTINGCHANGE` broadcast for `Environment`, so new terminals and Explorer see the change. Open terminals keep their old `PATH`.
@@ -737,7 +743,7 @@ After the migration, `php -m` and `ini_get_all()` of every version match the val
 `phpv setup` copies the phpv binary to `%PHPV_HOME%\bin\composer.exe`. The binary is the launcher when the name of its executable, without `.exe` and without case, is `composer`. The launcher reads none of its arguments: it runs `<PHP> %PHPV_HOME%\composer\composer.phar <arguments>`, passes the console through, and returns Composer's exit code.
 
 - **The right PHP.** The launcher never searches the `PATH` for `php`. In this spec it uses `%PHPV_HOME%\current\php.exe` by absolute path. Sub-project 3 makes the same launcher read `.php-version`.
-- **As a shell runs it.** PHP gets the launcher's environment unchanged, and reads its `php.ini` as it does when `php` runs from a shell, so `composer` and `php` behave alike. Only phpv's own runs of PHP, which check a `php.ini`, leave out `PHPRC` and `PHP_INI_SCAN_DIR`.
+- **As a shell runs it.** PHP gets the launcher's environment, with `COMPOSER_HOME` set to `%PHPV_HOME%\composer` over any value it had ([Global packages](#global-packages)), and reads its `php.ini` as it does when `php` runs from a shell, so `composer` and `php` behave alike. Only phpv's own runs of PHP, which check a `php.ini`, leave out `PHPRC` and `PHP_INI_SCAN_DIR`.
 - **The console.** PHP gets the console of the launcher, so Composer's colors and questions work.
 - **Errors.** Without `current\php.exe`, the launcher stops with exit code 1 and says that no PHP version is active, with `phpv use` as the way out. Without `composer.phar`, it stops with exit code 1 and names `phpv composer install`. Both read like every phpv error, in the user's language, as text: the launcher has no `--json`.
 - **Ctrl+C.** The launcher ignores Ctrl+C and lets PHP handle it, so Composer stops cleanly and no "Terminate batch job" question appears. Go's `os/signal` documents that a Windows program that calls `Notify` for `os.Interrupt` does not exit on Ctrl+C (pkg.go.dev/os/signal, section Windows).
@@ -759,6 +765,26 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
 - **`phpv install`** offers Composer when `composer.phar` is missing, after the VC++ runtime. Yes installs it as `phpv composer install` does. With no terminal, or with `--json`, it asks nothing and installs only with `--yes`. A failure prints a warning and never changes the exit code.
 - **`phpv update`** without a version also updates Composer, as `phpv composer update` does, when `composer.phar` exists. A failure prints a warning and never changes the exit code.
 - `composer self-update` keeps working, because the phar is writable.
+
+### Global packages
+
+Decided on 2026-12-19 ([D6](#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher)). Composer keeps the global packages of a user in its home folder: `composer global require laravel/installer` adds the package to the `composer.json` of that folder, installs it in its `vendor`, and puts its command, `laravel`, in `vendor\bin`, as a `.bat` that runs the `php` of the `PATH` ([the research](../research/composer-global-packages.md)). phpv makes that folder its own:
+
+- **The home.** The launcher sets `COMPOSER_HOME` to `%PHPV_HOME%\composer` in the environment of the PHP it starts, over any value it had, and changes nothing else. So Composer keeps there the global `composer.json`, `composer.lock`, `vendor`, `auth.json` and `config.json`, and its cache in `cache`. phpv reads nothing of `%APPDATA%\Composer`: a token or a setting that another Composer saved there is saved again with `composer config --global`.
+- **The commands.** The `.bat` of a global command runs `current\php.exe`, the first `php` of the `PATH`, so it runs with the active PHP and follows `phpv use`. `phpv setup` puts `composer\vendor\bin` in the user `PATH` right after `current`, also before the folder exists: Windows looks for a command in the folders of the `PATH` when it runs, so a terminal opened after `phpv setup` finds a command that a later `composer global require` adds, with no restart. phpv sets no `COMPOSER_BIN_DIR`.
+- **What phpv counts.** The global packages are the keys of `require` in `composer\composer.json` that name a package, that is that hold a `/`, in their order there; `php`, `ext-*` and the other platform names are none. A `composer.json` that is missing or is not valid JSON has none.
+- **What the full screen does with them.** The tab Composer lists them with their installed version, adds one found on packagist.org with `composer global require`, updates one with `composer global update <name>`, and removes one with `composer global remove <name>`. It runs them through the launcher, so it does what the user would type.
+- **One lock for every version.** Composer resolves the global packages for the PHP that runs it, and the platform check of their autoloader stops a global command under a PHP below the highest one that a package asks for, with exit code 104 ([runtime](https://getcomposer.org/doc/07-runtime.md)). `composer global update` under the active PHP takes them to versions for it, and the tab Composer says so when the active PHP is below that floor.
+
+### phpv uninstall composer
+
+1. Composer is installed when the folder `%PHPV_HOME%\composer` or `bin\composer.exe` exists. When neither does, stop with exit code 1, say that Composer is not installed, and name `phpv install composer`.
+2. Hold the lock of the phpv folder, and count the global packages, as [Global packages](#global-packages) says.
+3. Set aside `bin\composer.exe` and then the folder `composer`, renamed to `.old-` names beside them. When Windows refuses either, because Composer or a global command runs, put back what moved, stop with exit code 1, and say to close Composer: it stays whole.
+4. Remove `bin\.launcher-version` and what was set aside. A set-aside entry that a process still holds stays for a later run, as [Set-aside folders](#set-aside-folders) says, and a later clean-up of the phpv folder removes it.
+5. Keep the `PATH` entry of `composer\vendor\bin`: `phpv setup` owns it, and a folder that does not exist costs a terminal nothing.
+
+It prints `DONE` with how many global packages left with it, `Composer removed, with its 3 global packages.`, or `Composer removed.` with none, and a faint line with `phpv install composer` ([its drawing](../plans/screens/uninstall-composer.txt)). `--json` gives `{"global_packages": ["laravel/installer", "phpstan/phpstan"]}`, an empty list with none.
 
 ### phpv sync
 
@@ -883,8 +909,8 @@ A tag `vX.Y.Z` starts the release workflow. Versions follow SemVer and start at 
 
 `phpv setup` takes no argument, and runs these steps in order. Each one changes only what is missing, so a second run changes nothing and says so.
 
-1. Put `%PHPV_HOME%\bin` and then `%PHPV_HOME%\current` at the front of the user `PATH`, and save `PHPV_HOME`, as [The user PATH](#the-user-path) says, with one `WM_SETTINGCHANGE` broadcast at the end, only when something changed.
-2. Copy the running phpv binary to `%PHPV_HOME%\bin\composer.exe`, beside it and renamed in one step, and write phpv's version to `bin\.launcher-version`. A `composer.exe` that Windows keeps in use stops `phpv setup` with exit code 1, and names Composer to close.
+1. Put `%PHPV_HOME%\bin`, `%PHPV_HOME%\current` and then `%PHPV_HOME%\composer\vendor\bin` at the front of the user `PATH`, the last one also when it does not exist yet ([Global packages](#global-packages)), and save `PHPV_HOME`, as [The user PATH](#the-user-path) says, with one `WM_SETTINGCHANGE` broadcast at the end, only when something changed.
+2. When Composer is installed, that is when `composer\composer.phar` exists, copy the running phpv binary to `%PHPV_HOME%\bin\composer.exe`, beside it and renamed in one step, and write phpv's version to `bin\.launcher-version`. A `composer.exe` that Windows keeps in use stops `phpv setup` with exit code 1, and names Composer to close.
 3. Migrate a PowerShell phpv installation, as [Migration from the PowerShell phpv](#migration-from-the-powershell-phpv) says.
 4. Warn about every other `php` program, like `php.exe` or `php.bat`, that the `PATH` of the running process finds outside `PHPV_HOME`, with its path: Windows puts the system `PATH` before the user `PATH`, so such a PHP wins. `phpv doctor` explains how to remove it. A program is inside `PHPV_HOME` when a folder above it is the `PHPV_HOME` folder itself, by its file and whatever its spelling, so an 8.3 short name of phpv's own PHP is not another PHP.
 
@@ -972,6 +998,7 @@ What phpv reads from outside has a fuzz test: the release index, a layer file, a
 - **Dependabot:** a GitHub bot that opens pull requests when a dependency or an action has a new version.
 - **DLL:** a Windows library file. Each PHP extension for Windows is a DLL in the version's `ext` folder, like `php_gd.dll`.
 - **Feature package:** a Go package that owns one user-facing capability, with its use cases, commands and messages, like `versions`.
+- **Global package:** a package that `composer global require` installs for the user, not for a project, with its command, like `laravel`. phpv keeps them in `%PHPV_HOME%\composer`.
 - **Golden file:** a file that holds the expected output of a test. The test compares its output with the file, and an update flag rewrites the file on purpose.
 - **golangci-lint:** a runner for many Go linters at once, with one configuration file.
 - **govulncheck:** the Go team's tool that reports known vulnerabilities in the dependencies the code actually calls.
@@ -1017,6 +1044,8 @@ These are pending until the first release:
 - [ ] After migrating from the PowerShell phpv, `php -m` and `ini_get_all()` of every version match the values before migration, and the old `phpv.cmd` is out of the `PATH`.
 - [ ] `composer` runs with the active PHP in cmd, PowerShell and Git Bash, even with another `php.exe` earlier in the `PATH`. Ctrl+C stops it with no batch question.
 - [ ] A Scoop upgrade of phpv refreshes `composer.exe` on the next `phpv` command.
+- [ ] After `composer global require laravel/installer`, `laravel --version` runs in a terminal that was open before, with the active PHP, and with the other one after `phpv use`.
+- [ ] `phpv uninstall composer` leaves no `%PHPV_HOME%\composer`, no `bin\composer.exe`, and a `%APPDATA%\Composer` as it was.
 - [ ] `phpv sync --yes` in a Laravel project turns on every `ext-*` of `composer.lock` that needs a DLL.
 - [ ] `phpv config` toggles cells, applies with `ctrl+s`, and writes nothing when a check fails.
 - [ ] Messages appear in Spanish with `PHPV_LANG=es` and in English with `PHPV_LANG=en`.

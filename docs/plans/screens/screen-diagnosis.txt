@@ -1,9 +1,9 @@
-> phpv   (4)
+> phpv   (5)
 
    PHPV                                                       PHP activo 8.5.13
 
-  1 Versiones   2 Extensiones   3 Ajustes   4 Diagnóstico
-                                            ═════════════
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                                                         ═════════════
   Terminal
   PHP ............................................... phpv\current\php.exe BIEN
   Composer ......................................... phpv\bin\composer.exe BIEN
@@ -26,8 +26,8 @@
 
   tttttt                                                      fff ffffff SSSSSS
 
-  f fffffffff   f fffffffffff   f fffffff   f SSSSSSSSSSS
-                                            ccccccccccccc
+  f fffffffff   f fffffffffff   f fffffff   f ffffffff   f SSSSSSSSSSS
+                                                         ccccccccccccc
   SSSSSSSS
       ...............................................                      GGGG
            ......................................... fffffffffffffffffffff GGGG

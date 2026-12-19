@@ -1,0 +1,41 @@
+> phpv   (4, down, down)
+
+   PHPV                                                       PHP activo 8.4.28
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                                            ══════════
+  / buscar                                                  3 paquetes globales
+      paquete                     versión    estado
+    Composer
+    ● composer/composer           2.11.4     al día
+    Paquetes globales
+    ● laravel/installer           5.14.0     al día
+  › ● phpstan/phpstan             2.1.31     2.1.32 disponible
+    ● friendsofphp/php-cs-fixer   3.92.0     al día
+
+   AVISO   Tus paquetes globales piden PHP 8.5 y la activa es 8.4.
+  → Llévalos a versiones para PHP 8.4 con composer global update
+
+  ─────────────────────────────────────────────────────────────────────────────
+  a agrega  u actualiza  x elimina  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f fffffffffff   f fffffff   f SSSSSSSS   f fffffffffff
+                                            cccccccccc
+  f ffffff                                                  f ffffffff ffffffff
+      fffffff                     fffffff    ffffff
+    SSSSSSSS
+    g                                        gg ggg
+    SSSSSSSS SSSSSSSS
+    g                                        gg ggg
+  c g SSSSSSSSSSSSSSS                        yyyyyy yyyyyyyyyy
+    g                                        gg ggg
+
+  wwwwwww
+  c                                       cccccccc cccccc cccccc
+
+  .............................................................................
+  S ffffff  S fffffffff  S fffffff  S fffff  S fffff
