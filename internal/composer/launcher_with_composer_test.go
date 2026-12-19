@@ -241,13 +241,13 @@ func TestInstall_ABinThatIsAFileIsTheErrorOfTheFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Windows reads a bin that is a file as no folder, so the clean-up passes
+	// and the copy fails; Linux and macOS fail the clean-up before any
+	// download. Either way the error names bin. That a failed copy keeps
+	// composer.phar is the test above.
 	_, err := newService(h, server.URL).WithLauncher(writeBinary(t, phpvBinary), "v0.1.0").Install(t.Context(), (&announced{}).call)
 	if err == nil || !strings.Contains(err.Error(), h.BinDir()) {
 		t.Fatalf("Install() with a bin that is a file = %v, want an error that names %s", err, h.BinDir())
-	}
-
-	if content := readPhar(t, h); content != string(latest.Content()) {
-		t.Errorf("composer.phar = %q, want the file of 2.11.4: the copy that failed leaves it", content)
 	}
 }
 
