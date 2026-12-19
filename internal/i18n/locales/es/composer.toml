@@ -1,31 +1,5 @@
-# Texts of the composer commands: phpv composer install and update, with
-# the release list and the checksums of getcomposer.org that they read.
-
-composer_short = "Gestiona el composer.phar que phpv mantiene"
-composer_long = "phpv composer gestiona el composer.phar que phpv guarda en la carpeta de phpv: phpv composer install descarga la última versión estable de Composer cuando falta composer.phar, y phpv composer update lo lleva a la última versión de su línea."
-
-composer_install_short = "Descarga composer.phar si falta"
-composer_install_long = "phpv composer install descarga la última versión estable de Composer desde getcomposer.org, la comprueba con la suma SHA-256 que getcomposer.org publica y escribe composer\\composer.phar en la carpeta de phpv. Si composer.phar ya está, phpv lo dice y no descarga nada."
-
-composer_update_short = "Actualiza composer.phar a la última versión de su línea"
-composer_update_long = "phpv composer update pregunta su versión al Composer instalado y descarga desde getcomposer.org la última versión estable de su línea cuando es más nueva, de modo que un Composer 2.2 LTS se queda en 2.2. Si phpv no puede leer la versión, descarga la última versión estable, salvo que composer.phar ya sea esa versión. Sin composer.phar, se detiene y nombra phpv composer install."
-
-# The step of the download of composer.phar, a leader line that ends in DONE.
-step_download = "Descargar composer.phar"
-# The size of the download, like 3.1 MB, then how long it took, like 410 ms.
-step_download_datum = "%s en %s"
-# %s is the release installed, like 2.11.4.
-install_done = "Composer %s instalado."
-install_present = "Composer ya está instalado."
-install_present_detail = "Su última versión: `phpv composer update`"
-# The first %s is the version that composer.phar was, like 2.10.1, and the
-# second the version it is now.
-update_done = "Composer actualizado de %s a %s."
-# %s is the version that composer.phar is now, over a composer.phar whose
-# version phpv could not read.
-update_replaced = "composer.phar, cuya versión phpv no pudo leer, es ahora Composer %s."
-# %s is the version that composer.phar is, the newest of its line.
-up_to_date = "Composer %s está al día."
+# Texts of the errors of Composer: the release list and the checksums of
+# getcomposer.org that phpv reads, composer.phar, the launcher and the project.
 
 # %s is the URL of the release list, or of a checksum, that breaks the
 # rules of the release list.
@@ -42,7 +16,7 @@ composer_in_use = "%s está en uso, así que el archivo nuevo no puede ocupar su
 composer_in_use_hint = "Cierra Composer y ejecuta el mismo comando otra vez"
 
 composer_not_installed = "Composer no está instalado"
-composer_not_installed_hint = "Instálalo con `phpv composer install`"
+composer_not_installed_hint = "Instálalo con `phpv install composer`"
 
 no_active_version = "Ninguna versión de PHP está activa"
 no_active_version_hint = "Elige una con `phpv use`, como `phpv use 8.5`"

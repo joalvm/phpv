@@ -13,7 +13,7 @@ import (
 // unlistedCommands are the commands that the help of phpv does not list,
 // though they work: their own help says what they are.
 func unlistedCommands() []string {
-	return []string{"current", "composer", "completion"}
+	return []string{"current", "completion"}
 }
 
 func TestHelpGroups_ListEveryCommandOfPhpvOnceExceptTheOnesItLeavesOut(t *testing.T) {

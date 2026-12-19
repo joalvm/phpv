@@ -146,7 +146,7 @@ func TestRealPHP_SyncInstallsThePHPThatTheProjectAsksForAndComposerAcceptsIt(t *
 
 	phpv := realPHPVIn(t, root, startZipCache(t), project)
 	installReal(t, phpv, root, "8.5", true)
-	runJSON(t, phpv, "composer", "install")
+	runJSON(t, phpv, "install", "composer")
 
 	// The active PHP is 8.5, which the project does not take, and 8.4 is
 	// not on the machine: the run installs it and goes on with it.

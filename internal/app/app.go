@@ -94,13 +94,12 @@ type Deps struct {
 	// means os.Environ.
 	Environ func() []string
 
-	// LockWait is how long install, update, use, uninstall, composer
-	// install, composer update, ext, ini and config wait for another phpv to
-	// release the lock of the phpv folder; zero is the wait that the home
-	// package defaults to, 10 seconds. cmd/phpv leaves it zero; a test sets
-	// it in milliseconds, so a lock held by another phpv does not cost
-	// seconds, or to minutes, so two runs that wait for each other do not
-	// give up.
+	// LockWait is how long install, update, use, uninstall, ext, ini and
+	// config wait for another phpv to release the lock of the phpv folder;
+	// zero is the wait that the home package defaults to, 10 seconds.
+	// cmd/phpv leaves it zero; a test sets it in milliseconds, so a lock
+	// held by another phpv does not cost seconds, or to minutes, so two runs
+	// that wait for each other do not give up.
 	LockWait time.Duration
 
 	// PHPWait is how long a run of PHP that a command starts for itself may

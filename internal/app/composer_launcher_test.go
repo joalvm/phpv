@@ -122,8 +122,8 @@ func TestLauncher_ReportsEachErrorAsTextInTheLanguageOfTheUser(t *testing.T) {
 		},
 		{
 			name: "composer_not_installed", machine: m,
-			english: consoletest.ErrorBlock("Composer is not installed", "Install it with phpv composer install"),
-			spanish: consoletest.ErrorBlock("Composer no está instalado", "Instálalo con phpv composer install"),
+			english: consoletest.ErrorBlock("Composer is not installed", "Install it with phpv install composer"),
+			spanish: consoletest.ErrorBlock("Composer no está instalado", "Instálalo con phpv install composer"),
 		},
 		{
 			name: "php_failed", machine: broken,

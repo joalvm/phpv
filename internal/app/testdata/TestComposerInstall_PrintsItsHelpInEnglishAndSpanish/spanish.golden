@@ -1,0 +1,24 @@
+
+  phpv install 8.5 descarga de downloads.php.net la última compilación de PHP
+  8.5, comprueba su suma SHA-256 y genera su php.ini a partir de las capas: la
+  global, config\global.toml, y la de la versión, config\8.5.toml. Cuando no
+  hay ninguna versión activa, PHP 8.5 pasa a ser la activa. Cuando a Windows le
+  falta el Visual C++ Redistributable que PHP necesita, phpv ofrece instalarlo.
+  Cuando falta composer.phar, phpv ofrece instalar también Composer: --yes
+  acepta, y sin terminal o con --json phpv no pregunta y solo lo instala con
+  --yes. phpv install composer instala solo Composer: descarga la última
+  versión estable desde getcomposer.org, la comprueba con la suma SHA-256 que
+  getcomposer.org publica, escribe composer\composer.phar en la carpeta de phpv
+  y copia el lanzador de Composer a bin\composer.exe si falta. Si composer.phar
+  ya está, phpv lo dice y no descarga nada.
+
+  Uso
+    phpv install <version|composer> [flags]
+
+  Opciones globales
+    -h, --help       Muestra la ayuda de un comando
+        --json       Imprime el resultado, o el error, como JSON en stdout
+        --no-color   Imprime sin color, igual que una variable NO_COLOR que no
+                     esté vacía
+        --verbose    Muestra la cadena completa de un error
+        --yes        Responde que sí a todas las preguntas

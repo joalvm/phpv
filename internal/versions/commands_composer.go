@@ -71,15 +71,64 @@ type composerUpdateResult struct {
 	err error
 }
 
+// installComposerAlone is phpv install composer: INFO, the step of the
+// download with its release, the step of the checksum, and DONE that
+// composer works now. A composer.phar that is there already downloads
+// nothing, and DONE says so and names phpv update. Its error is the error
+// of the command, and --json prints what the install did.
+func (c commands) installComposerAlone(ctx context.Context, s *Service) error {
+	installed, err := s.composer.Install(ctx, c.announceComposer)
+	if err != nil {
+		return err
+	}
+
+	if installed.AlreadyInstalled {
+		if err := c.out.Done("versions.composer_present"); err != nil {
+			return err
+		}
+
+		if err := c.out.Detail("versions.composer_present_detail"); err != nil {
+			return err
+		}
+
+		return c.out.Document(installed)
+	}
+
+	if err := c.composerDownloadStep(installed); err != nil {
+		return err
+	}
+
+	if err := c.checkedStep(); err != nil {
+		return err
+	}
+
+	if err := c.out.Done("versions.composer_ready", installed.Version); err != nil {
+		return err
+	}
+
+	return c.out.Document(installed)
+}
+
+// composerDownloadStep prints the step of the download of composer.phar, with
+// its release. Its datum is plain, as the approved screen install-composer
+// draws it.
+func (c commands) composerDownloadStep(installed composer.InstallResult) error {
+	return c.out.Leader(console.Leader{
+		Label: console.Text{Key: "versions.composer_step_download", Args: []any{installed.Version}},
+		Datum: []console.Piece{console.Plain("versions.step_download_datum", c.out.Megabytes(installed.Size), c.out.Elapsed(installed.Took))},
+		State: console.Done(),
+	})
+}
+
 // offerComposer is step 8 of phpv install: when composer.phar is missing,
-// it asks to install Composer, and installs it on yes, as phpv composer
-// install does. The question is the console's: with --yes the answer is
+// it asks to install Composer, and installs it on yes, as phpv install
+// composer does. The question is the console's: with --yes the answer is
 // yes, and with --json or with no terminal it is no. A failure only
 // warns: the exit code of phpv install stays what it was.
 func (c commands) offerComposer(ctx context.Context, s *Service) (composerInstallResult, error) {
 	present, err := s.composer.Present()
 	if err != nil {
-		return composerInstallResult{Outcome: composerFailed}, c.warnComposerFailed(err, "install")
+		return composerInstallResult{Outcome: composerFailed}, c.warnComposerFailed(err, tryInstallingComposer)
 	}
 
 	if present {
@@ -108,7 +157,7 @@ func (c commands) installComposer(ctx context.Context, s *Service) (composerInst
 	case errors.Is(err, download.ErrInterrupted):
 		return composerInstallResult{}, err
 	case err != nil:
-		return composerInstallResult{Outcome: composerFailed}, c.warnComposerFailed(err, "install")
+		return composerInstallResult{Outcome: composerFailed}, c.warnComposerFailed(err, tryInstallingComposer)
 	case installed.AlreadyInstalled:
 		return composerInstallResult{Outcome: composerPresent}, nil
 	}
@@ -121,7 +170,7 @@ func (c commands) installComposer(ctx context.Context, s *Service) (composerInst
 }
 
 // updateComposer is step 10 of phpv update: without a version, and when
-// composer.phar exists, it updates Composer as phpv composer update does,
+// composer.phar exists, it updates Composer
 // and prints its line. minor is the version that the user named, or empty. A
 // failure only warns, after the versions: the result holds its error, and
 // the exit code of phpv update stays what it was.
@@ -170,14 +219,21 @@ func composerKept() console.Leader {
 	return console.Leader{Label: console.Value("Composer"), State: console.UpToDate()}
 }
 
+// The texts that follow a Composer that failed to install or to update: the
+// command that tries again.
+const (
+	tryInstallingComposer = "versions.composer_failed_next_install"
+	tryUpdatingComposer   = "versions.composer_failed_next_update"
+)
+
 // warnComposerFailed tells why Composer could not be installed or updated,
-// as an error reads, and the phpv composer command that tries again: command
-// is install or update. With --json, the outcome of the result says it
-// instead.
-func (c commands) warnComposerFailed(why error, command string) error {
+// as an error reads, and the command that tries again: tryAgain is
+// tryInstallingComposer or tryUpdatingComposer. With --json, the outcome of
+// the result says it instead.
+func (c commands) warnComposerFailed(why error, tryAgain string) error {
 	if err := c.out.WarningOf(why, c.table); err != nil {
 		return err
 	}
 
-	return c.out.Next("versions.composer_failed_next", command)
+	return c.out.Next(tryAgain)
 }

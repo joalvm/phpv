@@ -125,7 +125,7 @@ contains internal/i18n/locales/es/setup.toml "path_datum"
 contains internal/doctor/launcher.go "no_composer"
 ```
 
-### [ ] Task 4: `phpv install composer`, and the group `phpv composer` leaves
+### [x] Task 4: `phpv install composer`, and the group `phpv composer` leaves
 
 - **Goal:** Composer installs with `phpv install composer`, as the screen `install-composer` shows, and each task has one command ([D6](../specs/core-and-config.md#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher)).
 - **Delivery:**

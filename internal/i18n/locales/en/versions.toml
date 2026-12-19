@@ -13,10 +13,10 @@ use_short = "Switch the active version"
 use_long = "phpv use 8.5 makes PHP 8.5, an installed minor version, the active one for every terminal, the IDE and Composer at once. Terminals that are open switch too. phpv warns when php in the PATH is not the active version, and says what to do about it."
 
 install_short = "Install a version"
-install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one. When Windows lacks the Visual C++ Redistributable that PHP needs, phpv offers to install it. When composer.phar is missing, phpv offers to install Composer too: --yes accepts, and without a terminal or with --json phpv asks nothing and installs it only with --yes."
+install_long = "phpv install 8.5 downloads the latest build of PHP 8.5 from downloads.php.net, checks its SHA-256 checksum, and generates its php.ini from the layers: the global one, config\\global.toml, and the one of the version, config\\8.5.toml. When no version is active, PHP 8.5 becomes the active one. When Windows lacks the Visual C++ Redistributable that PHP needs, phpv offers to install it. When composer.phar is missing, phpv offers to install Composer too: --yes accepts, and without a terminal or with --json phpv asks nothing and installs it only with --yes. phpv install composer installs Composer alone: it downloads the newest stable release from getcomposer.org, checks it against the SHA-256 checksum that getcomposer.org publishes, writes composer\\composer.phar in the phpv folder, and copies the Composer launcher to bin\\composer.exe when it is missing. When composer.phar is there already, phpv says so and downloads nothing."
 
 update_short = "Move PHP and Composer to their latest patch"
-update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, a version whose update fails keeps it too, with its error in the result, the others go on, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it. Without a version, phpv also updates composer.phar when it exists, as phpv composer update does; a failure of that update only warns."
+update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.php.net publishes, and phpv update alone moves every installed version. The new patch gets its php.ini from the layers, and keeps each DLL that the ext folder of the old one has and the new build lacks. A php.ini edited by hand stops the update before any download, unless --force overwrites it. A version whose folder a terminal or a program holds keeps its patch, a version whose update fails keeps it too, with its error in the result, the others go on, and the command ends with exit code 1. When Windows lacks the Visual C++ Redistributable that a version needs, phpv offers to install it. Without a version, phpv also updates composer.phar when it exists, to the newest release of its line, so a Composer 2.2 LTS stays on 2.2; a failure of that update only warns."
 flag_force = "Overwrite a php.ini edited by hand"
 
 uninstall_short = "Remove a version"
@@ -79,7 +79,7 @@ use_other_first_next = "See how to remove it with `phpv doctor`"
 # The topic of phpv install. %s is the patch that phpv installs, like 8.6.0.
 install_info = "Installing PHP %s for Windows x64."
 
-# The steps of phpv install and phpv composer: each is a leader line, with
+# The steps of phpv install: each is a leader line, with
 # what it did on the right.
 step_download = "Download the zip"
 # The size of the download, like 32.7 MB, then how long it took, like 2.4 s.
@@ -175,10 +175,21 @@ vc_runtime_old = "PHP %s needs the Visual C++ Redistributable %s or newer, and W
 composer_question = "Composer is not installed. Install it now?"
 # %s is the release installed, like 2.11.4.
 composer_installed = "Composer %s installed."
-# The step after the message of the error that left Composer as it was. %s
-# is the command that tries again: install or update, as phpv composer
-# takes them, not translated.
-composer_failed_next = "Try again with `phpv composer %s`"
+# The step after the message of the error that left Composer as it was: the
+# command that tries again, which has backticks so that it prints in color.
+composer_failed_next_install = "Try again with `phpv install composer`"
+composer_failed_next_update = "Try again with `phpv update`"
+
+# phpv install composer: the topic, then the steps of the download and of the
+# checksum, then what it did. The step of the download is the one of
+# step_download, with the release in place of the zip.
+composer_installing = "Installing Composer."
+# %s is the release downloaded, like 2.11.4.
+composer_step_download = "Download composer.phar %s"
+# %s is the release installed, like 2.11.4.
+composer_ready = "Composer %s installed: composer works now."
+composer_present = "Composer is already installed."
+composer_present_detail = "Its newest release: `phpv update`"
 
 # phpv prints an error as a block: the message after the ERROR badge, with a
 # period that phpv adds, and the hint after an arrow. So no message and no

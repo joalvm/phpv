@@ -80,7 +80,7 @@ func (c commands) updated(result updateResult) error {
 	}
 
 	if result.Composer.err != nil {
-		if err := c.warnComposerFailed(result.Composer.err, "update"); err != nil {
+		if err := c.warnComposerFailed(result.Composer.err, tryUpdatingComposer); err != nil {
 			return err
 		}
 	}

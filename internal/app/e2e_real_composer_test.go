@@ -34,36 +34,36 @@ func TestRealPHP_ComposerInstallWritesComposerPharAndReportsItPresentAfterwards(
 	phar := filepath.Join(root, "composer", "composer.phar")
 	phpv := realPHPV(t, root, "")
 
-	first := runJSON(t, phpv, "composer", "install")
+	first := runJSON(t, phpv, "install", "composer")
 
 	version, _ := first["version"].(string)
 	if !regexp.MustCompile(`^2\.[0-9]+\.[0-9]+$`).MatchString(version) {
-		t.Fatalf("phpv composer install --json installed version %q, want a stable release of Composer 2, like 2.11.4", version)
+		t.Fatalf("phpv install composer --json installed version %q, want a stable release of Composer 2, like 2.11.4", version)
 	}
 
-	t.Logf("phpv composer install installed Composer %s", version)
+	t.Logf("phpv install composer installed Composer %s", version)
 
 	want := map[string]any{"version": version, "path": phar, "already_installed": false}
 	if diff := cmp.Diff(want, first); diff != "" {
-		t.Errorf("phpv composer install --json (-want +got):\n%s", diff)
+		t.Errorf("phpv install composer --json (-want +got):\n%s", diff)
 	}
 
 	written := readPhar(t, phar)
 
-	second := runJSON(t, phpv, "composer", "install")
+	second := runJSON(t, phpv, "install", "composer")
 	want = map[string]any{"version": "", "path": phar, "already_installed": true}
 
 	if diff := cmp.Diff(want, second); diff != "" {
-		t.Errorf("a second phpv composer install --json (-want +got):\n%s", diff)
+		t.Errorf("a second phpv install composer --json (-want +got):\n%s", diff)
 	}
 
 	if !bytes.Equal(readPhar(t, phar), written) {
-		t.Errorf("composer.phar changed by the second phpv composer install, want it as the first one wrote it")
+		t.Errorf("composer.phar changed by the second phpv install composer, want it as the first one wrote it")
 	}
 
-	text := phpv("composer", "install")
+	text := phpv("install", "composer")
 	if text.code != 0 || text.stderr != "" || !strings.Contains(text.stdout, "Composer is already installed.") {
-		t.Errorf("phpv composer install = exit %d, stdout %q, stderr %q, want exit 0, nothing on stderr, and that it is there", text.code, text.stdout, text.stderr)
+		t.Errorf("phpv install composer = exit %d, stdout %q, stderr %q, want exit 0, nothing on stderr, and that it is there", text.code, text.stdout, text.stderr)
 	}
 }
 
@@ -79,27 +79,27 @@ func TestRealPHP_ComposerUpdateReadsTheVersionFromTheRealComposerWithTheRealPHP(
 	phpv := realPHPV(t, root, startZipCache(t))
 	patch := installReal(t, phpv, root, "8.5", true)
 
-	installed := runJSON(t, phpv, "composer", "install")
+	installed := runJSON(t, phpv, "install", "composer")
 	version, _ := installed["version"].(string)
 
 	if version == "" {
-		t.Fatalf("phpv composer install --json = %v, want the version it installed", installed)
+		t.Fatalf("phpv install composer --json = %v, want the version it installed", installed)
 	}
 
 	written := readPhar(t, phar)
 
 	// phpv reads the version from the real Composer, which the real PHP
 	// runs: it finds the Composer that it just installed up to date.
-	updated := runJSON(t, phpv, "composer", "update")
-	t.Logf("phpv composer update, with PHP %s, read Composer %v", patch, updated["from"])
+	updated := runJSON(t, phpv, "update")
+	t.Logf("phpv update, with PHP %s, read Composer %v", patch, updated["composer"])
 
-	want := map[string]any{"from": version, "to": version, "updated": false, "path": phar}
-	if diff := cmp.Diff(want, updated); diff != "" {
-		t.Errorf("phpv composer update --json (-want +got):\n%s", diff)
+	want := map[string]any{"outcome": "up_to_date", "from": version, "to": version}
+	if diff := cmp.Diff(want, updated["composer"]); diff != "" {
+		t.Errorf("phpv update --json composer (-want +got):\n%s", diff)
 	}
 
 	if !bytes.Equal(readPhar(t, phar), written) {
-		t.Errorf("composer.phar changed by phpv composer update, want it as phpv composer install wrote it")
+		t.Errorf("composer.phar changed by phpv update, want it as phpv install composer wrote it")
 	}
 }
 
@@ -114,7 +114,7 @@ func TestRealPHP_ComposerRunsWithTheActivePHPEvenWithAnotherPHPFirstInThePath(t 
 	newer := installReal(t, phpv, root, "8.5", true)
 	older := installReal(t, phpv, root, "8.4", false)
 
-	runJSON(t, phpv, "composer", "install")
+	runJSON(t, phpv, "install", "composer")
 
 	// The php.exe of 8.4 comes first in the PATH of every program that
 	// runs here, Composer's PHP included: the launcher must not look for

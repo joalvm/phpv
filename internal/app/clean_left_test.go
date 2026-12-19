@@ -105,12 +105,12 @@ func TestComposerInstall_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testin
 	quiet, _ := composerMachine(t)
 	copying := plantCopy(t, quiet)
 
-	install := []string{"composer", "install"}
+	install := []string{"install", "composer"}
 	got := quiet.run(install...)
-	assertShows(t, install, got, 0, "DONE Composer 2.11.4 installed.")
+	assertShows(t, install, got, 0, "DONE Composer 2.11.4 installed: composer works now.")
 
 	if got.stderr != "" {
-		t.Errorf("phpv composer install with a copy in bin printed %q on stderr, want nothing without --verbose", got.stderr)
+		t.Errorf("phpv install composer with a copy in bin printed %q on stderr, want nothing without --verbose", got.stderr)
 	}
 
 	assertStays(t, copying)
@@ -118,7 +118,7 @@ func TestComposerInstall_ACopyInBinThatCleanLeavesShowsOnlyWithVerbose(t *testin
 	loud, loudServer := composerMachine(t)
 	copying = plantCopy(t, loud)
 
-	verbose := []string{"composer", "install", "--verbose"}
+	verbose := []string{"install", "composer", "--verbose"}
 	got = loud.run(verbose...)
 
 	if got.code != 0 {

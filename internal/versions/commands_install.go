@@ -7,13 +7,20 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// install returns phpv install, which installs a minor version of PHP and
+// offers Composer after it, or installs Composer alone when the argument is
+// composer.
 func (c commands) install() *cobra.Command {
 	return &cobra.Command{
-		Use:   "install <version>",
+		Use:   "install <version|composer>",
 		Short: c.texts.Text("versions.install_short"),
 		Long:  c.texts.Text("versions.install_long"),
-		Args:  oneVersion,
+		Args:  versionOrComposer,
 		RunE: c.run(func(ctx context.Context, s *Service, args []string) error {
+			if args[0] == composerArgument {
+				return c.installComposerAlone(ctx, s)
+			}
+
 			result, err := c.installVersion(ctx, s, args[0])
 			if err != nil {
 				return err

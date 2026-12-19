@@ -193,7 +193,7 @@ func TestCommands_InstallWarnsOfAComposerItCannotInstallAndExitsZero(t *testing.
 			tc.fail(site)
 
 			got := runCommand(t, i18n.English, serviceOf(h, composerOptions(h, site)), "install", "8.5", "--yes")
-			if line := "WARNING " + tc.message(site) + " → Try again with phpv composer install"; got.code != 0 || got.stderr != "" ||
+			if line := "WARNING " + tc.message(site) + " → Try again with phpv install composer"; got.code != 0 || got.stderr != "" ||
 				!strings.Contains(collapsed(got.stdout), line) {
 				t.Errorf("phpv install 8.5 --yes with a failed Composer = %+v, want exit 0, nothing on stderr and %q on stdout", got, line)
 			}
