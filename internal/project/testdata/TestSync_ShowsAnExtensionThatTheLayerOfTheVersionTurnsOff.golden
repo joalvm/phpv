@@ -19,6 +19,6 @@
 
   WARNING  curl is off in the configuration of PHP 8.5.
 
-  → Turn it on with phpv ext reset curl --php 8.5
+  → Turn it on with phpv ext enable curl --php 8.5
 
   INFO  Nothing to turn on. The project only lacks curl.

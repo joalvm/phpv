@@ -1,0 +1,46 @@
+
+  EXTENSIONS  35, 34 active in PHP 8.5 and 28 in PHP 8.4
+
+  extension      8.4              8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  bcmath         built in         built in
+  calendar       built in         built in
+  core           built in         built in
+  ctype          built in         built in
+  curl           active           active
+  date           built in         built in
+  dom            built in         built in
+  filter         built in         built in
+  gd             off              active
+  hash           built in         built in
+  iconv          built in         built in
+  json           built in         built in
+  lexbor         does not exist   built in
+  libxml         built in         built in
+  mysqlnd        built in         built in
+  opcache        off              built in
+  pcre           built in         built in
+  pdo            built in         built in
+  pdo_firebird   does not load    active
+  phar           built in         built in
+  random         built in         built in
+  readline       built in         built in
+  reflection     built in         built in
+  session        built in         built in
+  simplexml      built in         built in
+  soap           off              off
+  spl            built in         built in
+  standard       built in         built in
+  tokenizer      built in         built in
+  uri            does not exist   built in
+  xdebug         missing          active
+  xml            built in         built in
+  xmlreader      built in         built in
+  xmlwriter      built in         built in
+  zlib           built in         built in
+
+  WARNING  PHP 8.4 does not load pdo_firebird: a DLL is missing.
+
+  → Turn it off with phpv ext disable pdo_firebird
+
+  Filter: phpv ext list pdo   Change: phpv ext enable soap

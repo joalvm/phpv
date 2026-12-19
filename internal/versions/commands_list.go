@@ -29,7 +29,7 @@ func (c commands) list() *cobra.Command {
 
 				return c.printPublished(ctx, s, shownAndLeft)
 			default:
-				return c.printInstalled(s)
+				return c.printInstalled(ctx, s)
 			}
 		}),
 	}
@@ -41,15 +41,16 @@ func (c commands) list() *cobra.Command {
 }
 
 // printInstalled prints the installed versions, newest first, each with how
-// many extensions it loads. The count is left out when the layers cannot be
-// read, which --verbose says; the list is whole without it.
-func (c commands) printInstalled(s *Service) error {
+// many extensions its PHP loads. The count is left out when a layer cannot be
+// read or a PHP does not run, which --verbose says; the list is whole without
+// it.
+func (c commands) printInstalled(ctx context.Context, s *Service) error {
 	versions, err := s.list()
 	if err != nil {
 		return err
 	}
 
-	counts, err := s.extensionCounts()
+	counts, err := s.extensionCounts(ctx)
 	if err != nil {
 		c.out.Trace("%v", err)
 	}

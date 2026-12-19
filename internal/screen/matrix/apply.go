@@ -16,8 +16,9 @@ import (
 // changes returns the pending cells as one phpini.Change for each layer
 // that a cell touches: the global layer first, then each version in the
 // order of the columns. A change holds the edits that phpv ext enable,
-// ext disable, ext reset, ini set and ini unset make, those of Extensions
-// first, and each tab in the order of the names.
+// ext disable, ini set and ini unset make, and the one that takes a name out
+// of a layer, those of Extensions first, and each tab in the order of the
+// names.
 func (m Model) changes() []phpini.Change {
 	var changes []phpini.Change
 

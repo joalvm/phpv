@@ -225,6 +225,22 @@ func TestDoctorTexts_ADatumFitsItsColumnAndATitleHasNoPeriod(t *testing.T) {
 	}
 }
 
+func TestDoctorTexts_TheHintOfAnExtensionOffInItsVersionNamesTheCommandThatTurnsItOn(t *testing.T) {
+	t.Parallel()
+
+	for _, lang := range []string{"en", "es"} {
+		t.Run(lang, func(t *testing.T) {
+			t.Parallel()
+
+			hint := fmt.Sprintf(doctorTexts(t, lang)["project_extensions_off_hint"], "gd intl", "8.5")
+
+			if want := "phpv ext enable gd intl --php 8.5"; !strings.Contains(hint, want) {
+				t.Errorf("project_extensions_off_hint in %s = %q, want it to name %q", lang, hint, want)
+			}
+		})
+	}
+}
+
 // doctorTexts reads the texts of the doctor in one language.
 func doctorTexts(t *testing.T, lang string) map[string]string {
 	t.Helper()

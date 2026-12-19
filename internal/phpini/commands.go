@@ -73,6 +73,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *UnknownExtensionError) console.UserError {
 			return userError("extension_unknown", []any{e.Name})
 		}),
+		console.Typed(func(e *BuiltInError) console.UserError {
+			return userError("built_in", []any{console.Names(e.Versions), e.Extension}, e.Extension)
+		}),
 		console.Typed(layerInvalid),
 		console.Typed(func(e *MissingDLLError) console.UserError {
 			return userError("missing_dll", []any{e.Version, e.Extension}, e.Extension, e.Extension, e.Version)

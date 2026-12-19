@@ -167,11 +167,18 @@ func (c column) effective(name string, own, global ExtensionState) EffectiveStat
 		return EffectiveMissing
 	}
 
-	if own == ExtensionOn || (own == ExtensionInherit && global == ExtensionOn) {
+	if layersTurnOn(own, global) {
 		return EffectiveOn
 	}
 
 	return EffectiveOff
+}
+
+// layersTurnOn reports whether the layers turn an extension on: its version
+// layer says own, which is on, or inherit with the global layer saying
+// global, on.
+func layersTurnOn(own, global ExtensionState) bool {
+	return own == ExtensionOn || (own == ExtensionInherit && global == ExtensionOn)
 }
 
 // SettingMatrix is the settings against the layers, which phpv ini list

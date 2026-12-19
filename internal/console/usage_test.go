@@ -239,12 +239,12 @@ func TestReport_AWrongNumberOfArguments(t *testing.T) {
 		hint    string
 	}{
 		{
-			name: "exact_in_english", texts: english(), err: ExactArguments("phpv ext reset", 1, 2),
-			message: `the number of arguments of "phpv ext reset" must be 1`, hint: "Run phpv ext reset --help",
+			name: "exact_in_english", texts: english(), err: ExactArguments("phpv ext enable", 1, 2),
+			message: `the number of arguments of "phpv ext enable" must be 1`, hint: "Run phpv ext enable --help",
 		},
 		{
-			name: "exact_in_spanish", texts: spanish(), err: ExactArguments("phpv ext reset", 1, 0),
-			message: `el número de argumentos de "phpv ext reset" debe ser 1`, hint: "Ejecuta phpv ext reset --help",
+			name: "exact_in_spanish", texts: spanish(), err: ExactArguments("phpv ext enable", 1, 0),
+			message: `el número de argumentos de "phpv ext enable" debe ser 1`, hint: "Ejecuta phpv ext enable --help",
 		},
 		{
 			name: "least_in_english", texts: english(), err: LeastArguments("phpv ext enable", 1, 0),

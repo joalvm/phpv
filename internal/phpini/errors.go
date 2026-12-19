@@ -217,6 +217,20 @@ func (e *UnknownExtensionError) Error() string {
 	return fmt.Sprintf("no installed version has php_%s.dll", e.Name)
 }
 
+// BuiltInError is an extension that every version a change reaches builds
+// in, so no layer turns it off.
+type BuiltInError struct {
+	// Versions are the minor versions that build it in, like 8.5.
+	Versions []string
+	// Extension is the name of the extension, like opcache.
+	Extension string
+}
+
+// Error names the versions and the extension.
+func (e *BuiltInError) Error() string {
+	return fmt.Sprintf("PHP %s builds %s in, so no layer turns it off", strings.Join(e.Versions, ", "), e.Extension)
+}
+
 // ValueError is a setting value that no layer can hold: it has a line
 // break or a double quote.
 type ValueError struct {

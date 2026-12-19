@@ -1,12 +1,10 @@
 
-  phpv ext list shows which extensions each layer turns on or off, and which
-  versions have them. phpv ext enable and phpv ext disable change that in the
-  global layer, config\global.toml, or, with --php, in the layer of one
-  version, like config\8.5.toml. phpv ext reset takes an extension out of the
-  layer, so it follows the weaker layer again. Each change regenerates the
-  php.ini of every version it reaches. A php.ini edited by hand stops the
-  change, unless --force overwrites it. phpv sync turns on what the Composer
-  files of a project require.
+  phpv ext list shows every extension with what each installed PHP does with
+  it: built in, active, off, or one that does not load. phpv ext enable and
+  phpv ext disable turn extensions on or off in every version or, with --php,
+  in one. Each change regenerates the php.ini of every version it reaches. A
+  php.ini edited by hand stops the change, unless --force overwrites it. phpv
+  sync turns on what the Composer files of a project require.
 
   Usage
     phpv ext [command]
@@ -14,8 +12,7 @@
   Commands
     disable           Turn extensions off
     enable            Turn extensions on
-    list              List the extensions of every layer
-    reset             Make extensions follow the weaker layer again
+    list              List every extension and its state in each PHP
 
   Flags
         --php minor   Limit the command to this minor version, like 8.5

@@ -1,28 +1,52 @@
 package phpini
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
+)
 
 func TestScreens_ExtList(t *testing.T) {
 	t.Parallel()
 
-	assertScreen(t, "ext-list", func(t *testing.T) scene {
-		t.Helper()
+	assertScreen(t, "ext-list", drawnExtensions, "ext", "list")
+}
 
-		named := []string{"curl", "fileinfo", "gd", "intl", "mbstring", "openssl", "sodium", "zip"}
-		others := []string{
-			"bz2", "com_dotnet", "dba", "enchant", "exif", "ffi", "ftp", "gettext", "gmp", "ldap", "mysqli", "odbc", "pdo_mysql",
-			"pdo_pgsql", "pgsql", "soap", "sockets", "tidy", "xsl", "zend_test",
-		}
-		dlls := append(named, others...)
+// drawnExtensions returns the scene of the screen ext-list: PHP 8.4.28 and
+// 8.5.13 with the DLLs that their official builds ship, a global layer that
+// turns on the DLLs that both load, pdo_firebird, whose library is missing,
+// and xdebug, which only 8.5 has, and a layer of 8.4 that turns gd off.
+func drawnExtensions(t *testing.T) scene {
+	t.Helper()
 
-		h, s := newSyncService(t, map[string]syncBuild{"8.4": {dlls: dlls}, "8.5": {dlls: append([]string{"xdebug"}, dlls...)}})
+	dlls := []string{
+		"bz2", "com_dotnet", "curl", "dba", "enchant", "exif", "ffi", "fileinfo", "ftp", "gd", "gettext", "gmp", "intl", "ldap",
+		"mbstring", "mysqli", "odbc", "openssl", "pdo_firebird", "pdo_mysql", "pdo_odbc", "pdo_pgsql", "pdo_sqlite", "pgsql",
+		"shmop", "snmp", "soap", "sockets", "sodium", "sqlite3", "sysvshm", "tidy", "xsl", "zip",
+	}
 
-		writeLayerFile(t, h, "", "[extensions]\ncurl = true\nfileinfo = true\ngd = true\nintl = true\nmbstring = true\nopenssl = true\nsodium = true\nzip = true\n")
-		writeLayerFile(t, h, "8.4", "[extensions]\ngd = false\n")
-		writeLayerFile(t, h, "8.5", "[extensions]\nxdebug = true\n")
+	h, s := newSyncService(t, map[string]syncBuild{
+		"8.4": {dlls: dlls, zends: []string{"opcache"}},
+		"8.5": {dlls: dlls, zends: []string{"xdebug"}},
+	})
 
-		return serviceScene(h, s)
-	}, "ext", "list")
+	writeLayerFile(t, h, "", "[extensions]\ncurl = true\nfileinfo = true\ngd = true\nintl = true\nmbstring = true\nopenssl = true\n"+
+		"pdo_firebird = true\nsodium = true\nxdebug = true\nzip = true\n")
+	writeLayerFile(t, h, "8.4", "[extensions]\ngd = false\n")
+
+	if _, err := s.refresh(t.Context(), "", false); err != nil {
+		t.Fatalf("refresh error = %v", err)
+	}
+
+	// PHP 8.4.28 builds in neither of these, and no PHP loads the DLL of
+	// pdo_firebird: the library that it needs is not there.
+	phpexectest.LeaveOut(t, versionFolder(t, h, "8.4"), "Zend OPcache", "lexbor", "uri")
+
+	for _, minor := range []string{"8.4", "8.5"} {
+		phpexectest.CannotLoad(t, versionFolder(t, h, minor), "pdo_firebird")
+	}
+
+	return serviceScene(h, s)
 }
 
 func TestScreens_ExtEnable(t *testing.T) {

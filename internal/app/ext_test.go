@@ -8,6 +8,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -34,7 +35,8 @@ func extBuild(t *testing.T, patch string, zends ...string) phpbuildtest.Build {
 
 // extMachine returns a machine with PHP 8.4, which has a Zend opcache, and
 // PHP 8.5, which does not, installed from fake builds through phpv
-// install. Their php.ini comes from the first global layer.
+// install. Their php.ini comes from the first global layer. Neither builds
+// opcache in, so it is an extension that 8.5 lacks.
 func extMachine(t *testing.T) machine {
 	t.Helper()
 
@@ -42,9 +44,23 @@ func extMachine(t *testing.T) machine {
 
 	for _, minor := range []string{"8.4", "8.5"} {
 		m.succeed(t, "install", minor)
+		phpexectest.LeaveOut(t, m.version(minor), "Zend OPcache")
 	}
 
 	return m
+}
+
+// layerOf returns the layer file of minor in the machine, or "" when it has
+// none.
+func (m machine) layerOf(t *testing.T, minor string) string {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Join(m.root, "config", minor+".toml"))
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatalf("read the layer of %s: %v", minor, err)
+	}
+
+	return string(data)
 }
 
 // iniOf returns the php.ini of minor in the machine.
@@ -76,7 +92,7 @@ func TestExt_EnableTurnsAnExtensionOnInEveryVersion(t *testing.T) {
 	assertShows(t, enable, m.in("es").run(enable...), 0, "gd YA ACTIVA")
 }
 
-func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
+func TestExt_AVersionLayerHoldsOnlyWhatDiffersFromTheGlobalLayer(t *testing.T) {
 	t.Parallel()
 
 	m := extMachine(t)
@@ -94,11 +110,31 @@ func TestExt_DisableAndResetWorkOnTheLayerOfOneVersion(t *testing.T) {
 		t.Errorf("the php.ini of 8.4 after gd went off in 8.5 alone = %q, want gd on", ini)
 	}
 
-	reset := []string{"ext", "reset", "gd", "--php", "8.5"}
-	assertShows(t, reset, m.in("es").run(reset...), 0, "INFO Cambiando solo PHP 8.5.", "gd HEREDA", "php.ini de 8.5", "LISTO")
+	if layer := m.layerOf(t, "8.5"); !strings.Contains(layer, "gd = false") {
+		t.Errorf("the layer of 8.5 after gd went off there = %q, want gd = false", layer)
+	}
+
+	enable := []string{"ext", "enable", "gd", "--php", "8.5"}
+	assertShows(t, enable, m.in("es").run(enable...), 0, "INFO Activando solo en PHP 8.5.", "gd ACTIVADA", "php.ini de 8.5", "LISTO")
 
 	if ini := m.iniOf(t, "8.5"); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
-		t.Errorf("the php.ini of 8.5 after gd inherits again = %q, want gd on", ini)
+		t.Errorf("the php.ini of 8.5 after gd is on again = %q, want gd on", ini)
+	}
+
+	if layer := m.layerOf(t, "8.5"); strings.Contains(layer, "gd") {
+		t.Errorf("the layer of 8.5 after gd is on again = %q, want no gd: the global layer gives it", layer)
+	}
+
+	again := []string{"ext", "enable", "gd", "--php", "8.5"}
+	assertShows(t, again, m.run(again...), 0, "gd ALREADY ACTIVE")
+}
+
+func TestExt_ResetIsNotACommand(t *testing.T) {
+	t.Parallel()
+
+	got := extMachine(t).run("ext", "reset", "gd")
+	if got.code != 2 || got.stdout != "" || !strings.Contains(got.stderr, "reset") {
+		t.Errorf("phpv ext reset gd = exit %d, stdout %q, stderr %q, want exit 2, nothing on stdout and an error that names reset", got.code, got.stdout, got.stderr)
 	}
 }
 
@@ -129,20 +165,14 @@ func TestExt_EnablePrintsTheWritingDocument(t *testing.T) {
 func TestExt_DisablePrintsTheNoticeOfAVersionWithoutTheDLLInTheDocument(t *testing.T) {
 	t.Parallel()
 
-	got := extMachine(t).run("ext", "disable", "opcache", "--php", "8.5", "--json")
+	m := extMachine(t)
+
+	// A version layer turns an extension off only where the global layer turns it on.
+	m.succeed(t, "ext", "enable", "opcache")
+
+	got := m.run("ext", "disable", "opcache", "--php", "8.5", "--json")
 	if got.code != 0 || got.stderr != "" {
 		t.Errorf("phpv ext disable opcache --php 8.5 --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-	}
-
-	assertGolden(t, got.stdout)
-}
-
-func TestExt_ResetOfANameTheLayerLacksPrintsAnUnchangedDocument(t *testing.T) {
-	t.Parallel()
-
-	got := extMachine(t).run("ext", "reset", "gd", "--json")
-	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv ext reset gd --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 	}
 
 	assertGolden(t, got.stdout)
@@ -199,7 +229,7 @@ func TestExt_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		},
 		{
 			name: "version_not_installed",
-			args: []string{"ext", "reset", "gd", "--php", "8.3"},
+			args: []string{"ext", "disable", "gd", "--php", "8.3"},
 			want: failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
@@ -210,7 +240,7 @@ func TestExt_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "dll_a_version_lacks",
 			args: []string{"ext", "enable", "opcache", "--php", "8.5"},
-			want: failed(1, consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext reset opcache --php 8.5` to leave it out of that layer")),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version")),
 		},
 	}
 

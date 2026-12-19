@@ -25,7 +25,7 @@ func AskerNames(own string, by []string) []string {
 // detail returns the line below the box for an extension, which has room for
 // columns: who asks for it, as many of them as fit and that there are more when
 // some do not, or, for an extension that the layer of the version turns off, the
-// command that makes the version follow the global layer again.
+// command that turns it on in that version.
 func (c commands) detail(row Extension, minor string, columns int) string {
 	if row.State == OffInVersion {
 		return c.texts.Text("project.detail_off", row.Name, row.Name, minor)

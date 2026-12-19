@@ -2,8 +2,8 @@
 
    PHP   2 versiones instaladas
 
-  8.5  8.5.13 .................................... 7 extensiones activas ACTIVA
-  8.4  8.4.28 ........................................... 7 extensiones activas
+  8.5  8.5.13 ................................... 39 extensiones activas ACTIVA
+  8.4  8.4.28 .......................................... 34 extensiones activas
 
   Cambiar: phpv use 8.4   Ver las publicadas: phpv list --remote
 
@@ -11,7 +11,7 @@
 
   ttttt
 
-  SSS         .................................... f fffffffffff fffffff GGGGGG
-              ........................................... f fffffffffff fffffff
+  SSS         ................................... ff fffffffffff fffffff GGGGGG
+              .......................................... ff fffffffffff fffffff
 
   ffffffff cccc ccc ccc   fff fff fffffffffff cccc cccc cccccccc

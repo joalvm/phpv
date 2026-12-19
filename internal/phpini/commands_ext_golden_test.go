@@ -14,17 +14,7 @@ func TestExtEnable_ShowsEachNameThenEachPHPIni(t *testing.T) {
 	}, "ext", "enable", "gd", "xdebug", "opcache")
 }
 
-func TestExtEnable_OnePHPChangesOnlyItsOwnLayer(t *testing.T) {
-	t.Parallel()
-
-	assertEnglish(t, func(t *testing.T) scene {
-		t.Helper()
-
-		return steppedScene(t)
-	}, "ext", "enable", "gd", "--php", "8.5")
-}
-
-func TestExtDisable_English(t *testing.T) {
+func TestExtEnable_English(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -32,9 +22,17 @@ func TestExtDisable_English(t *testing.T) {
 		before [][]string
 		args   []string
 	}{
-		{name: "in_one_version", args: []string{"ext", "disable", "gd", "--php", "8.5"}},
-		{name: "what_the_version_lacks", args: []string{"ext", "disable", "opcache", "--php", "8.5"}},
-		{name: "what_is_already_off", before: [][]string{{"ext", "disable", "gd"}}, args: []string{"ext", "disable", "gd"}},
+		{name: "in_one_version", args: []string{"ext", "enable", "gd", "--php", "8.5"}},
+		{
+			name:   "where_a_version_turned_it_off",
+			before: [][]string{{"ext", "enable", "gd"}, {"ext", "disable", "gd", "--php", "8.5"}},
+			args:   []string{"ext", "enable", "gd", "--php", "8.5"},
+		},
+		{
+			name:   "what_the_global_layer_already_turns_on",
+			before: [][]string{{"ext", "enable", "gd"}},
+			args:   []string{"ext", "enable", "gd", "--php", "8.5"},
+		},
 	}
 
 	for _, tc := range tests {
@@ -50,7 +48,7 @@ func TestExtDisable_English(t *testing.T) {
 	}
 }
 
-func TestExtReset_English(t *testing.T) {
+func TestExtDisable_English(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -58,9 +56,18 @@ func TestExtReset_English(t *testing.T) {
 		before [][]string
 		args   []string
 	}{
-		{name: "what_a_layer_names", before: [][]string{{"ext", "enable", "gd"}}, args: []string{"ext", "reset", "GD"}},
-		{name: "what_the_layer_lacks", before: [][]string{{"ini", "set", "memory_limit", "512M"}}, args: []string{"ext", "reset", "gd"}},
-		{name: "with_no_php_ini_yet", args: []string{"ext", "reset", "gd"}},
+		{
+			name:   "in_one_version",
+			before: [][]string{{"ext", "enable", "gd"}},
+			args:   []string{"ext", "disable", "gd", "--php", "8.5"},
+		},
+		{
+			name:   "what_the_version_lacks",
+			before: [][]string{{"ext", "enable", "opcache"}},
+			args:   []string{"ext", "disable", "opcache", "--php", "8.5"},
+		},
+		{name: "what_is_already_off", before: [][]string{{"ext", "disable", "gd"}}, args: []string{"ext", "disable", "gd"}},
+		{name: "what_the_global_layer_already_turns_off", args: []string{"ext", "disable", "gd", "--php", "8.5"}},
 	}
 
 	for _, tc := range tests {

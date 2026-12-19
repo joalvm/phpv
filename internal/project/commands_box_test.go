@@ -90,6 +90,35 @@ func TestSync_TheBoxShowsEveryStateOfTheTableInOrder(t *testing.T) {
 	user.finish()
 }
 
+func TestSync_TheBoxNamesTheCommandThatTurnsOnWhatTheVersionTurnsOff(t *testing.T) {
+	t.Parallel()
+
+	m := boxMachine(t, []string{"gd", "intl", "curl", "fileinfo"}, []string{"curl", "fileinfo"})
+
+	off := phpini.ExtensionRequest{Version: "8.5", Names: []string{"curl"}, State: phpini.ExtensionOff}
+	if _, err := m.ini.SetExtensions(t.Context(), off); err != nil {
+		t.Fatalf("turn curl off in the layer of 8.5: %v", err)
+	}
+
+	dir := projectIn(t, "app", composerWith("acme/shop-api", "^8.3", "gd", "intl", "curl", "fileinfo"), "")
+
+	user := m.sit(t, english(), dir, "sync")
+	user.waitFor(boxKeys)
+
+	for range 3 {
+		user.press(keyDown)
+	}
+
+	user.waitFor("› ! curl")
+
+	if screen, want := user.screen(), "curl: run phpv ext enable curl --php 8.5 to turn it on"; !strings.Contains(screen, want) {
+		t.Errorf("the box with the cursor on curl shows:\n%s\nwant the line %q", screen, want)
+	}
+
+	user.press(keyEsc)
+	user.finish()
+}
+
 func TestSync_TheBoxOpensForAnyNumberOfPendingExtensionsAndForNoneItDoesNot(t *testing.T) {
 	t.Parallel()
 

@@ -372,7 +372,7 @@ func TestSync_IsTheSameUnderTheOldNameAndTheGroupExtDoesNotListIt(t *testing.T) 
 	}
 
 	help := runPhpv(t, nil, "ext", "--help")
-	if listed := regexp.MustCompile(`(?m)^\s+sync\s`).MatchString(help.stdout); listed {
+	if listed := regexp.MustCompile(`(?m)^\s{4}sync\s{2,}`).MatchString(help.stdout); listed {
 		t.Errorf("phpv ext --help = %q, want its commands to leave the old name sync out", help.stdout)
 	}
 }
