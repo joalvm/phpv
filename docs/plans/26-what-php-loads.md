@@ -125,7 +125,7 @@ contains internal/versions/list.go "LoadedExtensions"
 absent internal/versions/list.go "ExtensionMatrix"
 ```
 
-### [ ] Task 4: A version layer stays small, and `phpv ext reset` leaves
+### [x] Task 4: A version layer stays small, and `phpv ext reset` leaves
 
 - **Goal:** `phpv ext enable` and `disable` with `--php` write in a version layer only what differs from the global layer, so no command is needed to give an extension back to the global layer.
 - **Delivery:**

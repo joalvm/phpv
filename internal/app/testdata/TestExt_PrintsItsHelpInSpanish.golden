@@ -14,8 +14,6 @@
     disable           Desactiva extensiones
     enable            Activa extensiones
     list              Lista cada extensión y su estado en cada PHP
-    reset             Hace que las extensiones vuelvan a seguir la capa más
-                      débil
 
   Opciones
         --php menor   Limita el comando a esta versión menor, como 8.5

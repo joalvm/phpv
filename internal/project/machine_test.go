@@ -269,6 +269,23 @@ func (m machine) turnOnIn(t *testing.T, minor string, names ...string) {
 	}
 }
 
+// layerTurnsOff writes the extensions off in the layer of the minor version,
+// though the global layer does not turn them on, as an edit by hand leaves it:
+// phpv ext disable writes nothing where the global layer gives off.
+func (m machine) layerTurnsOff(t *testing.T, minor string, names ...string) {
+	t.Helper()
+
+	edits := make([]phpini.Edit, 0, len(names))
+	for _, name := range names {
+		edits = append(edits, phpini.SetExtension{Name: name, On: false})
+	}
+
+	change := phpini.Change{Version: minor, Edits: edits}
+	if _, err := m.ini.ApplyChanges(t.Context(), []phpini.Change{change}, phpini.ApplyOptions{}); err != nil {
+		t.Fatalf("turn %v off in the layer of %s: %v", names, minor, err)
+	}
+}
+
 // writeFile writes text at path, and stops the test when it cannot.
 func writeFile(t *testing.T, path, text string) {
 	t.Helper()

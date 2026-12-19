@@ -46,9 +46,16 @@ type ExtensionRequest struct {
 // Turning an extension on, while a version is installed, needs a DLL for
 // it in some installed version, or SetExtensions returns an
 // *UnknownExtensionError. With no version installed, any name is
-// written. For the layer of a version, ApplyChanges refuses an extension that
-// version lacks with a *MissingDLLError, while turning one off still
+// written. For the layer of a version, SetExtensions refuses an extension
+// that version lacks with a *MissingDLLError, while turning one off still
 // writes, with a notice.
+//
+// The layer of a version holds only what differs from the global layer. A
+// name that the version already has as asked, by its own key or by the
+// global layer, is left as it is. Any other name loses its key in the
+// layer of the version when the global layer gives the asked state, which
+// is on when it says true and off otherwise, and gets the key when it does
+// not. Either way the name is changed, and its value is the asked state.
 //
 // A failed rename returns the Writing, with Written false for the versions
 // that kept their old php.ini, and the *RenameError.
@@ -96,8 +103,8 @@ func (s *Service) setExtensions(ctx context.Context, req ExtensionRequest, names
 		return s.refreshed(ctx, writing, req.Version, req.Force)
 	}
 
-	if req.State == ExtensionOff && req.Version != "" {
-		if writing.Notices, err = missingDLLNotices(targets[0], writing.Changed); err != nil {
+	if req.Version != "" {
+		if writing.Notices, err = versionNotices(req.State, targets[0], writing.Changed); err != nil {
 			return Writing{}, err
 		}
 	}
@@ -130,7 +137,12 @@ func (s *Service) planExtensions(req ExtensionRequest, names []string, path stri
 		return Writing{}, nil, err
 	}
 
-	writing, edits := diffExtensions(layer, req, names)
+	global, err := s.givenLayer(req.Version, layer)
+	if err != nil {
+		return Writing{}, nil, err
+	}
+
+	writing, edits := diffExtensions(layer, global, req, names)
 
 	if unwritten && len(edits) > 0 {
 		if _, err := s.EnsureGlobalLayer(); err != nil {
@@ -141,24 +153,64 @@ func (s *Service) planExtensions(req ExtensionRequest, names []string, path stri
 	return writing, edits, nil
 }
 
+// givenLayer returns the layer that gives a version what its own layer
+// leaves unsaid: the global layer, read from its file. For a change to the
+// global layer, with version empty, it is layer itself.
+func (s *Service) givenLayer(version string, layer Layer) (Layer, error) {
+	if version == "" {
+		return layer, nil
+	}
+
+	return ReadLayer(s.home.GlobalLayerPath())
+}
+
 // diffExtensions returns the Writing that sorts names into those that
-// change and those that layer already says, and the edits of the first.
-func diffExtensions(layer Layer, req ExtensionRequest, names []string) (Writing, []Edit) {
+// change and those that layer already has as req asks, and the edits of the
+// first. global is the layer that gives a version what its own layer leaves
+// unsaid.
+func diffExtensions(layer, global Layer, req ExtensionRequest, names []string) (Writing, []Edit) {
 	writing := newWriting(req.Version)
 	edits := make([]Edit, 0, len(names))
 
 	for _, name := range names {
-		if saysState(layer, name, req.State) {
+		edit, changes := extensionEdit(layer, global, req, name)
+		if !changes {
 			writing.Unchanged = append(writing.Unchanged, name)
 
 			continue
 		}
 
 		writing.Changed = append(writing.Changed, ChangedName{Kind: KindExtension, Name: name, Value: new(string(req.State))})
-		edits = append(edits, req.State.edit(name))
+		edits = append(edits, edit)
 	}
 
 	return writing, edits
+}
+
+// extensionEdit returns the edit that puts the extension name in layer as
+// req asks, and whether layer needs it. In the global layer, a name needs
+// the edit unless the layer already says the state. In a version layer, a
+// name needs none when the layer says the asked state, or says nothing and
+// global gives it: on when global says true, off otherwise. Any other name
+// loses its key when global gives the asked state, and gets the key when it
+// does not, so a version layer holds only what differs from global.
+func extensionEdit(layer, global Layer, req ExtensionRequest, name string) (Edit, bool) {
+	if req.Version == "" || req.State == ExtensionInherit {
+		return req.State.edit(name), !saysState(layer, name, req.State)
+	}
+
+	asked := req.State == ExtensionOn
+	own, present := layer.Extensions[name]
+	given := global.Extensions[name] == asked
+
+	switch {
+	case present && own == asked, !present && given:
+		return nil, false
+	case given:
+		return RemoveExtension{Name: name}, true
+	}
+
+	return req.State.edit(name), true
 }
 
 // startingLayer returns the layer at path that a change starts from, and
@@ -243,6 +295,40 @@ func (state ExtensionState) edit(name string) Edit {
 	}
 
 	return RemoveExtension{Name: name}
+}
+
+// versionNotices returns the notices of a change of state to the layer of
+// the version of b, whose names changed. Turning on refuses with a
+// *MissingDLLError the first name that b lacks a DLL for, whether the layer
+// gets the key or loses it, and has no notice. Turning off has a dll_missing
+// notice for each name that b lacks a DLL for.
+func versionNotices(state ExtensionState, b build, changed []ChangedName) ([]Notice, error) {
+	switch state {
+	case ExtensionOn:
+		return []Notice{}, refuseMissingDLLs(b, changed)
+	case ExtensionOff:
+		return missingDLLNotices(b, changed)
+	case ExtensionInherit:
+	}
+
+	return []Notice{}, nil
+}
+
+// refuseMissingDLLs returns a *MissingDLLError for the first of changed
+// that the build b lacks a DLL for.
+func refuseMissingDLLs(b build, changed []ChangedName) error {
+	dlls, err := readDLLs(b.extDir())
+	if err != nil {
+		return err
+	}
+
+	for _, name := range changed {
+		if _, present := dlls[name.Name]; !present {
+			return &MissingDLLError{Version: b.minor, Extension: name.Name}
+		}
+	}
+
+	return nil
 }
 
 // missingDLLNotices returns a dll_missing notice for each of changed that

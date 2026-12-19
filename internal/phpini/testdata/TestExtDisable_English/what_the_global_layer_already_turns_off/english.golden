@@ -1,6 +1,5 @@
 
-  INFO  Changing every version.
+  INFO  Turning off only in PHP 8.5.
 
   gd ............................................................... ALREADY SO
-  php.ini of 8.4 .................................................. 100 ms DONE
   php.ini of 8.5 .................................................. 100 ms DONE

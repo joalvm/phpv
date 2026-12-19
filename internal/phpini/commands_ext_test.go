@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 )
@@ -75,14 +76,6 @@ func TestExtCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			},
 		},
 		{
-			name: "reset_without_a_name",
-			args: []string{"ext", "reset"},
-			want: commandRun{
-				stderr: consoletest.ErrorBlock("The number of arguments of \"phpv ext reset\" must be at least 1", "Run phpv ext reset --help"),
-				code:   2,
-			},
-		},
-		{
 			name: "a_name_with_a_space",
 			args: []string{"ext", "enable", "g d"},
 			want: commandRun{
@@ -107,7 +100,7 @@ func TestExtCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			name: "a_version_without_the_dll",
 			args: []string{"ext", "enable", "opcache", "--php", "8.5"},
 			want: commandRun{
-				stderr: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext reset opcache --php 8.5` to leave it out of that layer"),
+				stderr: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version"),
 				code:   1,
 			},
 		},
@@ -180,10 +173,14 @@ func TestExtCommands_HelpListsTheCommandsAndTheirFlags(t *testing.T) {
 	_, s := newTestService(t)
 
 	group := runCommand(t, "en", s, "ext", "--help")
-	for _, want := range []string{"Turn extensions on", "Turn extensions off", "Make extensions follow the weaker layer again", "--php"} {
+	for _, want := range []string{"Turn extensions on", "Turn extensions off", "--php"} {
 		if !strings.Contains(group.stdout, want) {
 			t.Errorf("phpv ext --help = %q, want it to hold %q", group.stdout, want)
 		}
+	}
+
+	if strings.Contains(group.stdout, "reset") {
+		t.Errorf("phpv ext --help = %q, want no word about reset", group.stdout)
 	}
 
 	command := runCommand(t, "es", s, "ext", "enable", "--help")
@@ -202,5 +199,46 @@ func TestExtCommands_AnEmptyVersionIsNotAVersion(t *testing.T) {
 	got := runCommand(t, "en", s, "ext", "enable", "gd", "--php", "")
 	if got.code == 0 || got.stdout != "" {
 		t.Errorf("phpv ext enable gd --php \"\" = %+v, want it to fail with nothing on stdout", got)
+	}
+}
+
+func TestExtCommands_ResetIsNotACommand(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	before := snapshot(t, h.Root())
+
+	got := runCommand(t, "en", s, "ext", "reset", "gd")
+	if got.code != 2 || got.stdout != "" || !strings.Contains(got.stderr, "reset") {
+		t.Errorf("phpv ext reset gd = %+v, want exit 2, nothing on stdout and an error that names reset", got)
+	}
+
+	assertNothingWritten(t, h, before)
+}
+
+func TestExtCommands_AVersionLayerGivesTheExtensionBackToTheGlobalLayerAndSaysSo(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	writeLayerFile(t, h, "", "[extensions]\ngd = true\n")
+	writeLayerFile(t, h, "8.4", "[extensions]\ngd = false\n")
+
+	got := runCommand(t, "en", s, "ext", "enable", "gd", "--php", "8.4", "--json")
+
+	var document struct {
+		Layer   string
+		Changed []struct{ Name, Value string }
+	}
+	if err := json.Unmarshal([]byte(got.stdout), &document); err != nil || got.code != 0 || got.stderr != "" {
+		t.Fatalf("phpv ext enable gd --php 8.4 --json = %+v, %v, want exit 0 and one JSON document", got, err)
+	}
+
+	want := []struct{ Name, Value string }{{Name: "gd", Value: "on"}}
+	if diff := cmp.Diff(want, document.Changed); document.Layer != "8.4" || diff != "" {
+		t.Errorf("phpv ext enable gd --php 8.4 --json layer %q, changed (-want +got):\n%s", document.Layer, diff)
+	}
+
+	if diff := cmp.Diff(map[string]bool{}, versionLayer(t, h, "8.4").Extensions, cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("layer of 8.4 after phpv ext enable gd --php 8.4 (-want +got):\n%s", diff)
 	}
 }
