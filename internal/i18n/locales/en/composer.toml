@@ -37,3 +37,9 @@ composer_json_invalid_hint = "Fix the file, or run `composer validate` to see wh
 # a Composer runs from it.
 launcher_in_use = "Could not replace %s, because Composer is running"
 launcher_in_use_hint = "Close Composer and run `phpv setup` again"
+
+# phpv uninstall composer found Composer, or the command of a global package,
+# running, so Windows would not let phpv set its folder aside. Nothing was
+# removed.
+composer_running = "Could not remove Composer: it, or one of its global commands, is running"
+composer_running_hint = "Close them, then run `phpv uninstall composer` again"

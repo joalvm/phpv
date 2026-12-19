@@ -20,7 +20,7 @@ update_long = "phpv update 8.5 moves PHP 8.5 to the latest patch that downloads.
 flag_force = "Overwrite a php.ini edited by hand"
 
 uninstall_short = "Remove a version"
-uninstall_long = "phpv uninstall 8.4 removes PHP 8.4, which must not be the active version. Its layer, config\\8.4.toml, stays, so installing the version again uses it. A program that still runs from its folder keeps its files until a later phpv command removes them."
+uninstall_long = "phpv uninstall 8.4 removes PHP 8.4, which must not be the active version. Its layer, config\\8.4.toml, stays, so installing the version again uses it. A program that still runs from its folder keeps its files until a later phpv command removes them. phpv uninstall composer removes Composer: the folder composer, with composer.phar and the global packages that Composer installed there, and the launcher bin\\composer.exe. It stops with exit code 1 while Composer, or a command of a global package, runs, and it leaves the PATH, and every folder outside the phpv folder, as they are."
 
 # The topic of phpv list when no version is installed, and the step that
 # installs one.
@@ -190,6 +190,13 @@ composer_step_download = "Download composer.phar %s"
 composer_ready = "Composer %s installed: composer works now."
 composer_present = "Composer is already installed."
 composer_present_detail = "Its newest release: `phpv update`"
+
+# phpv uninstall composer: DONE with the global packages that left with
+# Composer, then a faint line. %d is how many global packages left with it.
+composer_removed = "Composer removed."
+composer_removed_with_one = "Composer removed, with its %d global package."
+composer_removed_with_many = "Composer removed, with its %d global packages."
+composer_removed_detail = "Install it again with phpv install composer."
 
 # phpv prints an error as a block: the message after the ERROR badge, with a
 # period that phpv adds, and the hint after an arrow. So no message and no

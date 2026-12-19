@@ -151,7 +151,7 @@ absent internal/app/root.go "composer.Commands("
 no-match internal/i18n/locales /phpv composer (install|update|%s)/
 ```
 
-### [ ] Task 5: `phpv uninstall composer`
+### [x] Task 5: `phpv uninstall composer`
 
 - **Goal:** one command removes Composer, its launcher and its global packages, as [phpv uninstall composer](../specs/core-and-config.md#phpv-uninstall-composer) says, and prints the screen `uninstall-composer`.
 - **First question:** with `platformtest.HoldOpen` on `composer\composer.phar`, does Windows refuse the rename of the folder `composer`? The answer, with the error that Windows gives, goes in the report. If it does not refuse, the refusal of step 3 is tested with a folder that `Rename` cannot move for another reason, like a name in the way, and the report says which.
@@ -181,3 +181,7 @@ contains internal/i18n/locales/en/composer.toml "composer_running"
 ```
 
 ## Debts
+
+- `docs/specs/core-and-config.md` line 717, the table of leftovers, lists `.tmp-`, `.old-` and `.prev-` of `versions` and not `.old-composer-<random>` in the phpv folder nor `.old-composer.exe-<random>` in `bin`, which the clean-up of every write now removes.
+- `README.md` and `README.es.md`, lines 247 and 248, still list `phpv composer install` and `phpv composer update`, which left with the install of Composer by `phpv install composer`; they also lack `phpv uninstall composer`.
+- `docs/plans/README.md` line 91, the delivery of part 16, still says `phpv composer install` and `update`; part 28 replaced them.

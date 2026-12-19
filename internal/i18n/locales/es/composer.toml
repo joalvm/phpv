@@ -37,3 +37,9 @@ composer_json_invalid_hint = "Corrige el archivo, o ejecuta `composer validate` 
 # a Composer runs from it.
 launcher_in_use = "No se pudo reemplazar %s, porque Composer está en ejecución"
 launcher_in_use_hint = "Cierra Composer y ejecuta `phpv setup` de nuevo"
+
+# phpv uninstall composer found Composer, or the command of a global package,
+# running, so Windows would not let phpv set its folder aside. Nothing was
+# removed.
+composer_running = "No se pudo eliminar Composer: él, o uno de sus comandos globales, está en ejecución"
+composer_running_hint = "Ciérralos y ejecuta `phpv uninstall composer` de nuevo"

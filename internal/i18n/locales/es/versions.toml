@@ -20,7 +20,7 @@ update_long = "phpv update 8.5 lleva PHP 8.5 al último parche que publica downl
 flag_force = "Sobrescribe un php.ini editado a mano"
 
 uninstall_short = "Elimina una versión"
-uninstall_long = "phpv uninstall 8.4 elimina PHP 8.4, que no debe ser la versión activa. Su capa, config\\8.4.toml, se conserva, así que instalar la versión de nuevo la usa. Un programa que aún se ejecuta desde su carpeta conserva sus archivos hasta que un comando posterior de phpv los elimina."
+uninstall_long = "phpv uninstall 8.4 elimina PHP 8.4, que no debe ser la versión activa. Su capa, config\\8.4.toml, se conserva, así que instalar la versión de nuevo la usa. Un programa que aún se ejecuta desde su carpeta conserva sus archivos hasta que un comando posterior de phpv los elimina. phpv uninstall composer elimina Composer: la carpeta composer, con composer.phar y los paquetes globales que Composer instaló allí, y el lanzador bin\\composer.exe. Termina con el código de salida 1 mientras Composer, o un comando de un paquete global, se ejecuta, y deja el PATH, y toda carpeta fuera de la carpeta de phpv, como están."
 
 # The topic of phpv list when no version is installed, and the step that
 # installs one.
@@ -190,6 +190,13 @@ composer_step_download = "Descargar composer.phar %s"
 composer_ready = "Composer %s instalado: composer ya funciona."
 composer_present = "Composer ya está instalado."
 composer_present_detail = "Su última versión: `phpv update`"
+
+# phpv uninstall composer: DONE with the global packages that left with
+# Composer, then a faint line. %d is how many global packages left with it.
+composer_removed = "Composer eliminado."
+composer_removed_with_one = "Composer eliminado, con su %d paquete global."
+composer_removed_with_many = "Composer eliminado, con sus %d paquetes globales."
+composer_removed_detail = "Vuelve a instalarlo con phpv install composer."
 
 # phpv prints an error as a block: the message after the ERROR badge, with a
 # period that phpv adds, and the hint after an arrow. So no message and no

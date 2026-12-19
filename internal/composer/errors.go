@@ -111,6 +111,23 @@ func (e *projectInvalidError) Unwrap() error {
 	return e.err
 }
 
+// runningError reports a Composer that phpv uninstall could not set aside,
+// because Composer, or a command of a global package, runs: Windows refused
+// the rename, and Composer stays as it was.
+type runningError struct {
+	err error
+}
+
+// Error names the cause.
+func (e *runningError) Error() string {
+	return fmt.Sprintf("Composer is running: %v", e.err)
+}
+
+// Unwrap returns the error of the refused rename.
+func (e *runningError) Unwrap() error {
+	return e.err
+}
+
 // launcherInUseError reports a bin\composer.exe that Windows refused to
 // replace, because a Composer runs from it, with the error of the rename.
 type launcherInUseError struct {
@@ -166,6 +183,9 @@ func ErrorTable() console.Table {
 		}),
 		console.Typed(func(e *launcherInUseError) console.UserError {
 			return userError("launcher_in_use", []any{e.path})
+		}),
+		console.Typed(func(*runningError) console.UserError {
+			return userError("composer_running", nil)
 		}),
 	}
 }
