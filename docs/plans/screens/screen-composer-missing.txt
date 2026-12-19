@@ -1,0 +1,37 @@
+> phpv   (4)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                                            ══════════
+  / buscar                                                  0 paquetes globales
+      paquete                     versión    estado
+    Composer
+  › ○ composer/composer           2.11.4     se puede instalar
+    Paquetes globales
+      ninguno todavía
+
+  Composer no está instalado. Se descarga de getcomposer.org y se comprueba.
+  Corre con la versión activa de PHP, en cualquier terminal.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter instala  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f fffffffffff   f fffffff   f SSSSSSSS   f fffffffffff
+                                            cccccccccc
+  f ffffff                                                  f ffffffff ffffffff
+      fffffff                     fffffff    ffffff
+    SSSSSSSS
+  c f SSSSSSSSSSSSSSSSS                      ff fffff ffffffff
+    SSSSSSSS SSSSSSSS
+      fffffff fffffff
+
+  ffffffff ff ffff ffffffffff ff ffffffff ff fffffffffffffff f ff ffffffffff
+  fffff fff ff fffffff ffffff ff ffff ff fffffffff fffffffff
+
+  .............................................................................
+  SSSSS fffffff  S fffff  S fffff

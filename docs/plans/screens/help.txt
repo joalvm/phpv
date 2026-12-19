@@ -12,7 +12,7 @@
     install       Instala una versión, o Composer
     use           Cambia la versión activa
     update        Lleva PHP y Composer a su último parche
-    uninstall     Elimina una versión
+    uninstall     Elimina una versión, o Composer
     current       Imprime la versión activa
 
   Extensiones

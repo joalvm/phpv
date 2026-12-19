@@ -232,30 +232,38 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Before its plan:** the sources of the manual in both languages, the text of its license, how many directives and extensions have a Spanish description, and how the catalog is generated and embedded.
 - **Status:** `no plan`
 
-### [ ] 28. One way to do each thing
+### [ ] 28. Composer in phpv's folder
 
-- **Delivers:** `phpv config`, `phpv ext sync`, `phpv composer install` and `phpv composer update` leave, and `phpv install composer` installs Composer. `phpv list --remote` lists every published version with the end of its support, and `--all` leaves. The help opens with `phpv` alone and names every command. `phpv doctor` checks PHP, Composer and the machine, in any folder. `phpv setup`, `phpv self-update`, `phpv current` and `phpv completion` print as their drawings say.
-- **Drawings:** `help`, `list-remote`, `current`, `doctor`, `setup`, `self-update` and `completion`, in [screens](screens).
+- **Delivers:** Composer and its [global packages](../specs/core-and-config.md#global-packages) live in the phpv folder ([D6](../specs/core-and-config.md#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher)). The launcher sets `COMPOSER_HOME` to `%PHPV_HOME%\composer`, so `composer global require` installs there, and `phpv setup` puts `composer\vendor\bin` in the user `PATH` right after `current`. `phpv install composer` installs Composer, `phpv uninstall composer` removes it with its launcher and its global packages, and `phpv composer install` and `phpv composer update` leave. `phpv setup` copies the launcher only when Composer is installed, and `phpv doctor` skips the launcher without it.
+- **Drawings:** `install-composer`, `uninstall-composer` and `setup`, in [screens](screens).
+- **For users:** the command of a global package, like `laravel`, runs with the active PHP in any terminal, as `php` and `composer` do, and one command takes all of Composer away.
+- **Needs:** 25. It can be built beside 26 and 27.
+- **Status:** `no plan`
+
+### [ ] 29. One way to do each thing
+
+- **Delivers:** `phpv config` and `phpv ext sync` leave. `phpv list --remote` lists every published version with the end of its support, and `--all` leaves. The help opens with `phpv` alone and names every command. `phpv doctor` checks PHP, Composer and the machine, in any folder. `phpv self-update`, `phpv current` and `phpv completion` print as their drawings say.
+- **Drawings:** `help`, `list-remote`, `current`, `doctor`, `self-update` and `completion`, in [screens](screens).
 - **For users:** each task has one command, and the help names them all.
-- **Needs:** 25. It can be built beside 26.
-- **Before its plan:** the source of the dates when each version's support ends. What the `--json` of `phpv doctor` loses with the project's check, which `phpv sync --check` takes over in part 30.
+- **Needs:** 28, whose commands of Composer the help names. It can be built beside 26 and 27.
+- **Before its plan:** the source of the dates when each version's support ends. What the `--json` of `phpv doctor` loses with the project's check, which `phpv sync --check` takes over in part 31.
 - **Status:** `no plan`
 
-### [ ] 29. The full screen, for PHP anywhere
+### [ ] 30. The full screen, for PHP anywhere
 
-- **Delivers:** the screen of [D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder) and [D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched): a header without a project, four tabs, and one list, with a search bar, the mouse wheel and a scope, that Versions, Extensions and Settings share. Versions lists every version with the end of its support, Extensions and Settings list everything with the description of the catalog, and Diagnosis follows `phpv doctor`.
-- **Drawings:** `screen-versions`, `screen-extensions`, `screen-settings` and `screen-diagnosis`, in [screens](screens).
-- **For users:** all of PHP, in one screen, the same in any folder.
-- **Needs:** 26, 27 and 28.
-- **Before its plan:** the mouse wheel in Bubble Tea on Windows Terminal and on the classic console. The states of the tabs that the screen has today, like a version that installs or a change that waits, redrawn with the new header for the owner's approval.
+- **Delivers:** the screen of [D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder) and [D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched): a header without a project, five tabs, and one list, with a search bar, the mouse wheel and a scope, that Versions, Extensions, Settings and Composer share. Versions lists every version with the end of its support, Extensions and Settings list everything with the description of the catalog, Composer lists Composer and its global packages, adds one found on packagist.org, updates and removes them, and says when the active PHP is older than they ask for, and Diagnosis follows `phpv doctor`.
+- **Drawings:** `screen-versions`, `screen-extensions`, `screen-settings`, `screen-composer`, `screen-composer-missing`, `screen-composer-add`, `screen-composer-adding`, `screen-composer-remove`, `screen-composer-platform` and `screen-diagnosis`, in [screens](screens).
+- **For users:** all of PHP and Composer, in one screen, the same in any folder.
+- **Needs:** 26, 27, 28 and 29.
+- **Before its plan:** the mouse wheel in Bubble Tea on Windows Terminal and on the classic console. The states of the tabs that the screen has today, like a version that installs or a change that waits, redrawn with the new header for the owner's approval. For Composer: the search API of packagist.org, its limits and its terms; how to read the installed version of each global package, the newer one that its constraint admits, and the PHP that they ask for together, without starting Composer for each row.
 - **Status:** `no plan`
 
-### [ ] 30. phpv sync, a window for a project
+### [ ] 31. phpv sync, a window for a project
 
-- **Delivers:** the window of [D17](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project): what the project asks of PHP and Composer, the tabs Extensions and Settings with the list of part 29, the choice of any version of PHP, saving to the active PHP, `--check` with exit code 1, and the report when no terminal answers. `--dry-run` and `--php` leave.
+- **Delivers:** the window of [D17](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project): what the project asks of PHP and Composer, the tabs Extensions and Settings with the list of part 30, the choice of any version of PHP, saving to the active PHP, `--check` with exit code 1, and the report when no terminal answers. `--dry-run` and `--php` leave.
 - **Drawings:** `sync`, `sync-settings`, `sync-choose-php` and `sync-check`, in [screens](screens).
 - **For users:** a project shows everything it needs from PHP in one window, and CI fails when something is missing.
-- **Needs:** 29.
+- **Needs:** 30.
 - **Before its plan:** the states of `phpv sync` that the window keeps, like what it applied or an extension that does not load, redrawn for the owner's approval.
 - **Status:** `no plan`
 
