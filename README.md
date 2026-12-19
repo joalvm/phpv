@@ -124,7 +124,7 @@ scoop install https://github.com/joalvm/phpv/releases/latest/download/phpv.json
 phpv setup
 ```
 
-Scoop remembers that link, so `scoop update phpv` brings each new release. `phpv setup` puts phpv and the active PHP first in your user `PATH`, and adds the `composer` command. Running it again changes nothing that is already in place.
+Scoop remembers that link, so `scoop update phpv` brings each new release. `phpv setup` puts phpv, the active PHP and the commands of Composer's global packages first in your user `PATH`, and adds the `composer` command once Composer is installed. Running it again changes nothing that is already in place.
 
 Or with the install script, in PowerShell:
 
@@ -246,11 +246,12 @@ Run `phpv` with nothing after it:
 ### Composer
 
 ```text
-phpv composer install     install Composer if you do not have it
-phpv composer update      update Composer to the newest release of its line
+phpv install composer     install Composer if you do not have it
+phpv update               update Composer too, to the newest release of its line
+phpv uninstall composer   remove Composer, with its global packages
 ```
 
-The `composer` command that phpv installs always runs with phpv's active PHP, even when another `php.exe` comes first in your `PATH`.
+The `composer` command that phpv installs always runs with phpv's active PHP, even when another `php.exe` comes first in your `PATH`. Its global packages live in the phpv folder: after `composer global require laravel/installer`, the `laravel` command runs with the active PHP in every terminal opened after `phpv setup`.
 
 ### Doctor
 
@@ -349,7 +350,7 @@ Every command takes `--json`, for scripts: a command that reads prints its data,
 ├── versions\8.5\  PHP 8.5 and its generated php.ini
 ├── current        link to the active version
 ├── config\        your layers: global.toml, 8.5.toml, …
-└── composer\      composer.phar
+└── composer\      composer.phar, and Composer's global packages
 ```
 
 ## Troubleshooting
