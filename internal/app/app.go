@@ -306,8 +306,18 @@ func composerService(deps Deps, out *console.Console) func() (*composer.Service,
 
 		h := home.New(root, home.Options{LockWait: deps.LockWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 
-		return composer.New(h, newClient(deps), deps.ComposerURL).WithPHPWait(deps.PHPWait).WithClock(deps.Now), nil
+		return newComposer(deps, h, newClient(deps)), nil
 	}
+}
+
+// newComposer returns the Service of Composer in the phpv folder h, with the
+// binary of this run as the launcher that installing or updating Composer
+// copies when bin\composer.exe is missing.
+func newComposer(deps Deps, h home.Home, client *download.Client) *composer.Service {
+	return composer.New(h, client, deps.ComposerURL).
+		WithPHPWait(deps.PHPWait).
+		WithClock(deps.Now).
+		WithLauncher(deps.Executable, deps.version())
 }
 
 // phpiniService returns what builds the Service of the ext and ini
@@ -369,7 +379,7 @@ func versionsService(deps Deps, out *console.Console) func() (*versions.Service,
 			Sources:          deps.Sources,
 			VCRuntimeURLs:    deps.VCRuntimeURLs,
 			Getenv:           deps.Getenv,
-			Composer:         composer.New(h, client, deps.ComposerURL).WithPHPWait(deps.PHPWait).WithClock(deps.Now),
+			Composer:         newComposer(deps, h, client),
 			PHPWait:          deps.PHPWait,
 			Now:              deps.Now,
 		}), nil

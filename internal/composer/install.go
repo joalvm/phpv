@@ -38,7 +38,10 @@ type InstallResult struct {
 // phpv folder held all along, after it cleans what earlier runs left. A
 // composer.phar that is there already is kept, and nothing is downloaded.
 // Install calls downloading with the URL of the file before it downloads
-// it, and stops on its error.
+// it, and stops on its error. With a launcher (WithLauncher), it copies it
+// when bin\composer.exe is missing, after composer.phar is in place or when
+// it was; a copy that fails is the error of Install, and composer.phar stays,
+// so the next Install finds it and copies again.
 func (s *Service) Install(ctx context.Context, downloading func(url string) error) (result InstallResult, err error) {
 	lock, err := s.home.Lock(ctx)
 	if err != nil {
@@ -47,6 +50,20 @@ func (s *Service) Install(ctx context.Context, downloading func(url string) erro
 
 	defer func() { err = errors.Join(err, lock.Release()) }()
 
+	result, err = s.install(ctx, downloading)
+	if err != nil {
+		return InstallResult{}, err
+	}
+
+	if err := s.copyMissingLauncher(); err != nil {
+		return InstallResult{}, err
+	}
+
+	return result, nil
+}
+
+// install is Install with the lock held, up to the copy of the launcher.
+func (s *Service) install(ctx context.Context, downloading func(url string) error) (InstallResult, error) {
 	if _, err := s.home.Clean(); err != nil {
 		return InstallResult{}, err
 	}

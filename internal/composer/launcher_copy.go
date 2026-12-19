@@ -48,6 +48,26 @@ func (s *Service) CopyLauncher(exe, version string) (bool, error) {
 	return true, nil
 }
 
+// copyMissingLauncher gives composer its launcher once composer.phar is in
+// place: it copies the phpv binary of WithLauncher as CopyLauncher does when
+// bin\composer.exe does not exist. An existing copy stays as it is, stale or
+// not, since only RefreshLauncher replaces it. A Service without a binary
+// copies nothing. The caller holds the lock.
+func (s *Service) copyMissingLauncher() error {
+	if s.phpvExe == "" {
+		return nil
+	}
+
+	there, err := exists(s.home.LauncherPath())
+	if err != nil || there {
+		return err
+	}
+
+	_, err = s.CopyLauncher(s.phpvExe, s.phpvVersion)
+
+	return err
+}
+
 // RefreshLauncher brings the copy of the launcher to version, the version
 // of the phpv binary at exe, when a command runs. It does nothing, and
 // returns false, when bin\composer.exe does not exist, when version is no

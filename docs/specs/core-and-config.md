@@ -734,7 +734,7 @@ After the migration, `php -m` and `ini_get_all()` of every version match the val
 
 ### The launcher
 
-`phpv setup` copies the phpv binary to `%PHPV_HOME%\bin\composer.exe`. The binary is the launcher when the name of its executable, without `.exe` and without case, is `composer`. The launcher reads none of its arguments: it runs `<PHP> %PHPV_HOME%\composer\composer.phar <arguments>`, passes the console through, and returns Composer's exit code.
+`phpv setup` copies the phpv binary to `%PHPV_HOME%\bin\composer.exe`, and so does every command that installs or updates Composer when `bin\composer.exe` does not exist ([Install and update](#install-and-update)). The binary is the launcher when the name of its executable, without `.exe` and without case, is `composer`. The launcher reads none of its arguments: it runs `<PHP> %PHPV_HOME%\composer\composer.phar <arguments>`, passes the console through, and returns Composer's exit code.
 
 - **The right PHP.** The launcher never searches the `PATH` for `php`. In this spec it uses `%PHPV_HOME%\current\php.exe` by absolute path. Sub-project 3 makes the same launcher read `.php-version`.
 - **As a shell runs it.** PHP gets the launcher's environment unchanged, and reads its `php.ini` as it does when `php` runs from a shell, so `composer` and `php` behave alike. Only phpv's own runs of PHP, which check a `php.ini`, leave out `PHPRC` and `PHP_INI_SCAN_DIR`.
@@ -758,6 +758,7 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
 - **Writing.** Both commands hold the lock of the phpv folder, write beside `composer.phar`, and rename it in one atomic step once its checksum matches. A new file that still cannot take the place of `composer.phar` after the retries of busy files ([Errors](#errors)) stops the command with exit code 1: the message says that Composer may be running, and the old file stays.
 - **`phpv install`** offers Composer when `composer.phar` is missing, after the VC++ runtime. Yes installs it as `phpv composer install` does. With no terminal, or with `--json`, it asks nothing and installs only with `--yes`. A failure prints a warning and never changes the exit code.
 - **`phpv update`** without a version also updates Composer, as `phpv composer update` does, when `composer.phar` exists. A failure prints a warning and never changes the exit code.
+- **The launcher with Composer.** `phpv composer install` and `phpv composer update`, and the Composer of `phpv install` and `phpv update`, copy the launcher as `phpv setup` does when `bin\composer.exe` does not exist, once `composer.phar` is in place: downloaded, already there, or up to date. A download or an update that fails copies nothing. So `composer` works at once in any open terminal whose `PATH` holds `bin`, with no new terminal and no `phpv setup`. The copy prints no line of its own and adds nothing to `--json`. A copy that fails stops `phpv composer install` and `update` with the error of the file, and is a warning of `phpv install` and `phpv update`, which never changes their exit code. An existing `bin\composer.exe` stays as it is: only the stale copy of [The launcher](#the-launcher) refreshes it.
 - `composer self-update` keeps working, because the phar is writable.
 
 ### phpv sync
