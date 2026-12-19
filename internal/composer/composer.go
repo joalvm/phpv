@@ -28,6 +28,12 @@ type Service struct {
 	// composer.phar may take: zero means the default of phpexec.
 	phpWait time.Duration
 
+	// phpvExe is the phpv binary that Install and Update copy to
+	// bin\composer.exe when it is missing, and phpvVersion the version that
+	// they write beside it. phpvExe is empty for a Service that copies none.
+	phpvExe     string
+	phpvVersion string
+
 	// now is the clock that measures a download.
 	now func() time.Time
 }
@@ -65,6 +71,19 @@ func (s *Service) WithClock(now func() time.Time) *Service {
 func (s *Service) WithPHPWait(wait time.Duration) *Service {
 	copied := *s
 	copied.phpWait = wait
+
+	return &copied
+}
+
+// WithLauncher returns a Service like s whose Install and Update copy the
+// phpv binary at exe to bin\composer.exe, as CopyLauncher does with
+// version, when that file does not exist once composer.phar is in place, so
+// composer works as soon as Composer is installed. An existing composer.exe
+// stays as it is: only RefreshLauncher replaces it. An empty exe copies
+// nothing, which is what a Service without this option does.
+func (s *Service) WithLauncher(exe, version string) *Service {
+	copied := *s
+	copied.phpvExe, copied.phpvVersion = exe, version
 
 	return &copied
 }

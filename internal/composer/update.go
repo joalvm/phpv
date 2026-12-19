@@ -50,7 +50,10 @@ type UpdateResult struct {
 // of the phpv folder held all along, after it cleans what earlier runs
 // left. Update calls downloading with the URL of the file before it
 // downloads it, and stops on its error. A missing composer.phar is
-// ErrNotInstalled.
+// ErrNotInstalled. With a launcher (WithLauncher), it copies it when
+// bin\composer.exe is missing, whether the update replaced composer.phar or
+// found it up to date; a copy that fails is the error of Update, and
+// composer.phar stays as the update left it.
 func (s *Service) Update(ctx context.Context, downloading func(url string) error) (result UpdateResult, err error) {
 	lock, err := s.home.Lock(ctx)
 	if err != nil {
@@ -59,7 +62,16 @@ func (s *Service) Update(ctx context.Context, downloading func(url string) error
 
 	defer func() { err = errors.Join(err, lock.Release()) }()
 
-	return s.update(ctx, downloading)
+	result, err = s.update(ctx, downloading)
+	if err != nil {
+		return UpdateResult{}, err
+	}
+
+	if err := s.copyMissingLauncher(); err != nil {
+		return UpdateResult{}, err
+	}
+
+	return result, nil
 }
 
 // update is Update with the lock held.
