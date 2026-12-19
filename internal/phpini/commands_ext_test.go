@@ -97,6 +97,14 @@ func TestExtCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			want: commandRun{stderr: consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3"), code: 1},
 		},
 		{
+			name: "an_extension_every_version_builds_in",
+			args: []string{"ext", "disable", "json"},
+			want: commandRun{
+				stderr: consoletest.ErrorBlock("In PHP 8.4 and 8.5, json is built in, so no layer turns it off", "See what each PHP loads with `phpv ext list json`"),
+				code:   1,
+			},
+		},
+		{
 			name: "a_version_without_the_dll",
 			args: []string{"ext", "enable", "opcache", "--php", "8.5"},
 			want: commandRun{

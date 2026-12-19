@@ -123,6 +123,9 @@ notice_skipped = "PHP %s omite %s, que la capa global activa: su compilación no
 # The first %s is the minor version, like 8.5, and the second the
 # extension, like opcache.
 notice_dll_missing = "PHP %s no tiene php_%s.dll: su capa desactiva la extensión de todos modos."
+# The first %s is the minor version, like 8.5, and the second the
+# extension, like opcache, which that PHP builds in.
+notice_built_in = "En PHP %s, %s viene integrada: sigue activa."
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.
@@ -218,6 +221,11 @@ php_startup_failed_import_hint = "Corrige lo que PHP indica en %s, que phpv impo
 # xdebug; the hint, the extension twice and the minor version.
 missing_dll = "PHP %s no tiene php_%s.dll, así que su capa no puede activar esa extensión"
 missing_dll_hint = "Elige una versión que tenga php_%s.dll, o ejecuta `phpv ext disable %s --php %s` para desactivarla en esa versión"
+
+# The message takes the minor versions that build the extension in, like
+# 8.4 and 8.5, and the extension, like opcache; the hint, the extension.
+built_in = "En PHP %s, %s viene integrada, así que ninguna capa la desactiva"
+built_in_hint = "Mira lo que carga cada PHP con `phpv ext list %s`"
 
 # %s is each minor version whose php.ini was edited, like 8.4, 8.5.
 php_ini_edited = "Alguien editó a mano el php.ini de PHP %s"

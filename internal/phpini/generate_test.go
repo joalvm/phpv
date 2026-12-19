@@ -83,6 +83,7 @@ func TestGenerate_SkipsAGlobalExtensionTheBuildLacks(t *testing.T) {
 
 	h, s := newTestService(t)
 	dir := stageBuild(t, h, "8.5", map[string]platformtest.PE{"gd": moduleDLL()})
+	phpexectest.LeaveOut(t, dir, "Zend OPcache")
 	putLayer(t, h.GlobalLayerPath(), "[extensions]\ngd = true\nopcache = true\n")
 
 	got, err := s.Generate(t.Context(), "8.5", dir)

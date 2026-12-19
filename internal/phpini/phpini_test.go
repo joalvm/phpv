@@ -36,7 +36,8 @@ func TestMain(m *testing.M) {
 // newTestService returns a Home in a new temporary folder, and a Service
 // on it, with two fake builds installed. Both have gd and a Zend xdebug;
 // only 8.4 has a Zend opcache, as on 2026-12-09 only the real 8.4 build
-// did.
+// did. Neither builds opcache in, so it is an extension that 8.5 lacks; the
+// tests of a built-in extension build it in themselves.
 func newTestService(t *testing.T) (home.Home, *Service) {
 	t.Helper()
 
@@ -50,6 +51,7 @@ func newTestService(t *testing.T) (home.Home, *Service) {
 
 	for minor, dlls := range builds {
 		writeBuild(t, versionFolder(t, h, minor), fake, dlls)
+		phpexectest.LeaveOut(t, versionFolder(t, h, minor), "Zend OPcache")
 	}
 
 	return h, New(h).WithClock(frozenClock())

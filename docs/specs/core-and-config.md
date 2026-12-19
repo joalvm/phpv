@@ -394,6 +394,8 @@ phpv ext disable <ext...>       turn off (gd = false)
 
 **A version layer stays small.** `phpv ext enable` and `disable` with `--php` write in the version layer only what differs from the global layer. An extension that the version already has as asked, by its own key or by the global layer, stays as it is. Any other loses its key in the version layer when the global layer gives what was asked, and gets its key otherwise. So an extension follows the global layer again with the same command that turned it on or off, and no command removes a key by hand. Without `--php` they write the global layer, as before.
 
+**A built-in extension.** A version whose PHP builds an extension in always loads it, and no layer changes that. So `phpv ext enable` writes nothing for a name that every version it reaches builds in, and reports it `ALREADY ACTIVE`; a name that a version it reaches builds in is a known name. `phpv ext disable` of a name that every version it reaches builds in stops with exit code 1, names those versions, and writes nothing. When only some of them build it in, it writes, and warns for each of those versions that the extension stays active. A version that builds in an extension that the global layer turns on skips it without a warning: it already loads it.
+
 ### Settings
 
 ```text

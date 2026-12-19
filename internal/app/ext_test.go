@@ -8,6 +8,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -34,7 +35,8 @@ func extBuild(t *testing.T, patch string, zends ...string) phpbuildtest.Build {
 
 // extMachine returns a machine with PHP 8.4, which has a Zend opcache, and
 // PHP 8.5, which does not, installed from fake builds through phpv
-// install. Their php.ini comes from the first global layer.
+// install. Their php.ini comes from the first global layer. Neither builds
+// opcache in, so it is an extension that 8.5 lacks.
 func extMachine(t *testing.T) machine {
 	t.Helper()
 
@@ -42,6 +44,7 @@ func extMachine(t *testing.T) machine {
 
 	for _, minor := range []string{"8.4", "8.5"} {
 		m.succeed(t, "install", minor)
+		phpexectest.LeaveOut(t, m.version(minor), "Zend OPcache")
 	}
 
 	return m

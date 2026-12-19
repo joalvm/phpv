@@ -123,6 +123,9 @@ notice_skipped = "PHP %s skips %s, which the global layer turns on: its build ha
 # The first %s is the minor version, like 8.5, and the second the
 # extension, like opcache.
 notice_dll_missing = "PHP %s has no php_%s.dll: its layer turns the extension off all the same."
+# The first %s is the minor version, like 8.5, and the second the
+# extension, like opcache, which that PHP builds in.
+notice_built_in = "In PHP %s, %s is built in: it stays active."
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.
@@ -218,6 +221,11 @@ php_startup_failed_import_hint = "Fix what PHP names in %s, which phpv imports, 
 # xdebug; the hint, the extension twice and the minor version.
 missing_dll = "PHP %s has no php_%s.dll, so its layer cannot turn that extension on"
 missing_dll_hint = "Choose a version that has php_%s.dll, or run `phpv ext disable %s --php %s` to turn it off in that version"
+
+# The message takes the minor versions that build the extension in, like
+# 8.4 and 8.5, and the extension, like opcache; the hint, the extension.
+built_in = "In PHP %s, %s is built in, so no layer turns it off"
+built_in_hint = "See what each PHP loads with `phpv ext list %s`"
 
 # %s is each minor version whose php.ini was edited, like 8.4, 8.5.
 php_ini_edited = "Someone edited the php.ini of PHP %s by hand"
