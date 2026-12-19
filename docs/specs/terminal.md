@@ -411,6 +411,7 @@ These are the blocks that each command prints. What it does is in [core-and-conf
 | `phpv use` | `DONE` with the patch that is active now, and a faint line that says it is for every terminal, the IDE and Composer. |
 | `phpv update` | `INFO`. One line per version, oldest first, which is the order it updates them in: `8.5.13 → 8.5.14 UPDATED`, `(8.4.28) UP TO DATE`, `(8.4.28) KEPT` or `(8.4.28) FAILED`, and one for Composer, whose version shows when it changed. After them, a `WARNING` for each version kept and an `ERROR` for each one that failed, with its `→`. `DONE` with how many updates it installed, or that everything is up to date. |
 | `phpv uninstall` | `DONE`, and a faint line with the layer file that stays. |
+| `phpv uninstall composer` | `DONE` with how many global packages left with Composer, and a faint line with `phpv install composer`. |
 | `phpv composer install`, `phpv composer update` | One step for the download, and `DONE` with the version. |
 | `phpv ext list` | Topic `EXTENSIONS` and how many have settings and how many are not turned on. The table of the extensions that some layer names: `all`, then each version, with `on`, `off`, `·` or `missing`. The list of the names of the others. The meaning of `·`, and of `missing` when the table has it. A faint line with `phpv ext enable` and `phpv config`. |
 | `phpv ext enable`, `disable`, `reset` | `INFO` with what it does and where: every version, or only one. One line per name: `TURNED ON`, `TURNED OFF`, `INHERITS`, `(ALREADY ACTIVE)` or `(ALREADY SO)`. One line per `php.ini`, with its time. |
@@ -418,7 +419,7 @@ These are the blocks that each command prints. What it does is in [core-and-conf
 | `phpv ini get` | Two leader lines: the directive with its value, and who sets it, with the file of its layer from the phpv folder, like `config\8.5.toml`. |
 | `phpv ini list` | Topic `SETTINGS`, and the table it prints today. |
 | `phpv ini edit`, `phpv ini import` | `INFO`, one line per change and one per `php.ini`. |
-| `phpv setup` | `INFO`. One line per thing it sets: the `PATH`, `PHPV_HOME`, the launcher, with `DONE` or `(ALREADY SO)`. One `WARNING` for each thing left to the user. `DONE`, which asks for a new terminal when the `PATH` changed. |
+| `phpv setup` | `INFO`. One line per thing it sets: the `PATH`, `PHPV_HOME`, the launcher when Composer is installed, with `DONE` or `(ALREADY SO)`. One `WARNING` for each thing left to the user. `DONE`, which asks for a new terminal when the `PATH` changed. |
 | `phpv self-update` | One step for the download, and `DONE` with both versions, or that this one is the newest. |
 
 - **The question of `phpv install`** is new. Its answer is the field `activated` of the document, which is also true when the first version became active. A step that does not run, as when the version is installed already, prints no line.
@@ -460,7 +461,7 @@ The order of the checks in `--json`, and all it holds, stays: its messages and i
 
 ## The full screen
 
-**Redesigned on 2026-12-17.** The owner approved a screen of four tabs that never reads the folder ([D5](core-and-config.md#d5-one-full-screen-manages-php-in-any-folder)), with whole lists that can be searched ([D19](core-and-config.md#d19-every-list-is-whole-and-can-be-searched)). Its drawings wait in [docs/plans/screens](../plans/screens), from `screen-versions` to `screen-diagnosis`. This section describes what phpv does today, until the part that builds that screen rewrites it.
+**Redesigned on 2026-12-17.** The owner approved a screen of four tabs that never reads the folder ([D5](core-and-config.md#d5-one-full-screen-manages-php-in-any-folder)), with whole lists that can be searched ([D19](core-and-config.md#d19-every-list-is-whole-and-can-be-searched)), and on 2026-12-19 a fifth one, Composer, before Diagnosis, for Composer and its [global packages](core-and-config.md#global-packages). Its drawings wait in [docs/plans/screens](../plans/screens), from `screen-versions` to `screen-diagnosis`, and the `screen-composer` ones. A row of Composer says `up to date`, `2.1.32 is out`, `can be installed` or `will be added`, in lower case as the rows of a box. This section describes what phpv does today, until the part that builds that screen rewrites it.
 
 `phpv` with no arguments opens one screen that takes the whole terminal, and gives it back as it was when the user leaves. It does everything the commands do, through the same use cases.
 

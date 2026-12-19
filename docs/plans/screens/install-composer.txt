@@ -1,0 +1,17 @@
+> phpv install composer
+
+   INFO   Instalando Composer.
+
+  Descargar composer.phar 2.11.4 ........................ 3,7 MB en 0,6 s LISTO
+  Comprobar su suma SHA-256 ............................................. LISTO
+
+   LISTO   Composer 2.11.4 instalado: composer ya funciona.
+
+--- tones ---
+
+  iiiiii
+
+                                 ........................                 GGGGG
+                            ............................................. GGGGG
+
+  ddddddd

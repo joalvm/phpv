@@ -1,0 +1,11 @@
+> phpv uninstall composer
+
+   LISTO   Composer eliminado, con sus 3 paquetes globales.
+
+  Vuelve a instalarlo con phpv install composer.
+
+--- tones ---
+
+  ddddddd
+
+  ffffff f ffffffffff fff ffff fffffff fffffffff

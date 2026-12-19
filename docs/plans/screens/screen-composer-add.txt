@@ -1,0 +1,51 @@
+> phpv   (4, a, laravel)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                                            ══════════
+  / buscar                                                  3 paquetes globales
+      paquete                     versión    estado
+    Composer
+    ● composer/composer           2.11.4     al día
+    Paquetes globales
+    ● laravel/installer           5.14.0     al día
+    ● phpstan/phpstan             2.1.31     2.1.32 disponible
+    ● friendsofphp/php-cs-fixer   3.92.0     al día
+
+ ┌ Agregar un paquete global ─────────────────────────────────────────────────┐
+ │ / laravel                                                 en packagist.org │
+ │   paquete               descargas  descripción                             │
+ │ › laravel/pint          98 M       An opinionated code formatter for PHP.  │
+ │   laravel/envoy         4 M        Elegant SSH tasks for PHP.              │
+ │   laravel/installer     41 M       ya está entre tus globales              │
+ └─────────────────────────────────────────────── enter agrega  esc cierra ──┘
+
+  ─────────────────────────────────────────────────────────────────────────────
+  a agrega  u actualiza  x elimina  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f fffffffffff   f fffffff   f SSSSSSSS   f fffffffffff
+                                            cccccccccc
+  f ffffff                                                  f ffffffff ffffffff
+      fffffff                     fffffff    ffffff
+    SSSSSSSS
+    g                                        gg ggg
+    SSSSSSSS SSSSSSSS
+    g                                        gg ggg
+    g                                        yyyyyy yyyyyyyyyy
+    g                                        gg ggg
+
+ c                           cccccccccccccccccccccccccccccccccccccccccccccccccc
+ c c SSSSSSS                                                 ff fffffffffffff c
+ c   fffffff               fffffffff  fffffffffff                             c
+ c c SSSSSSSSSSSS                     ff fffffffffff ffff fffffffff fff ffff  c
+ c                                    fffffff fff fffff fff ffff              c
+ c                                    ff ffff fffff fff ffffffff              c
+ cccccccccccccccccccccccccccccccccccccccccccccccc fffff ffffff  fff ffffff ccc
+
+  .............................................................................
+  S ffffff  S fffffffff  S fffffff  S fffff  S fffff
