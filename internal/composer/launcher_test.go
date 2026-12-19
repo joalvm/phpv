@@ -79,6 +79,56 @@ func TestLaunch_RunsPHPWithTheEnvironmentOfPhpv(t *testing.T) {
 	}
 }
 
+// TestLaunch_KeepsTheGlobalPackagesInTheFolderOfComposer does not call
+// t.Parallel: it sets variables of the process, which a launcher passes to PHP.
+func TestLaunch_KeepsTheGlobalPackagesInTheFolderOfComposer(t *testing.T) {
+	tests := []struct {
+		name string
+		set  bool
+	}{
+		{name: "composer_home_unset"},
+		{name: "composer_home_set_to_another_folder", set: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("PHPRC", `C:\php`)
+			t.Setenv("COMPOSER_HOME", "")
+
+			if !tc.set {
+				if err := os.Unsetenv("COMPOSER_HOME"); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				t.Setenv("COMPOSER_HOME", filepath.Join(t.TempDir(), "somewhere else"))
+			}
+
+			h := newHome(t)
+
+			linkPHP(t, h, "")
+			writeScriptPhar(t, h, "env COMPOSER_HOME", "env PHPRC")
+
+			got := launch(t, h, "")
+
+			if want := "COMPOSER_HOME=" + h.ComposerDir() + "\nPHPRC=C:\\php\n"; got.err != nil || got.code != 0 || got.stdout != want {
+				t.Errorf("Launch = %+v, want exit 0 and stdout %q: Composer keeps its global packages in the phpv folder, and PHPRC reaches PHP unchanged", got, want)
+			}
+		})
+	}
+}
+
+func TestLaunchEnviron_AddsTheFolderOfComposerAsTheLastEntry(t *testing.T) {
+	t.Setenv("COMPOSER_HOME", `C:\users own`)
+
+	h := newHome(t)
+	got := newService(h, "").launchEnviron()
+	want := append(os.Environ(), "COMPOSER_HOME="+h.ComposerDir())
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("launchEnviron() (-want +got):\n%s", diff)
+	}
+}
+
 func TestLaunch_NamesTheMissingPieceInTheOrderOfTheSpec(t *testing.T) {
 	t.Parallel()
 

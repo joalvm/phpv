@@ -62,7 +62,7 @@
 
 ## Tasks
 
-### [ ] Task 1: Composer keeps its global packages in the phpv folder
+### [x] Task 1: Composer keeps its global packages in the phpv folder
 
 - **Goal:** `composer global require` writes in `%PHPV_HOME%\composer`, whatever `COMPOSER_HOME` the user has, and phpv can read which global packages are there.
 - **Delivery:**
