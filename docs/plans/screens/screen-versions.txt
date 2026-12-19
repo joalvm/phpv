@@ -2,7 +2,7 @@
 
    PHPV                                                       PHP activo 8.5.13
 
-  1 Versiones   2 Extensiones   3 Ajustes   4 Diagnóstico
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
   ═══════════
       versión    parche      soporte                          estado
     ○ 8.6        8.6.0       completo hasta 2028-12-31        se puede instalar
@@ -17,8 +17,6 @@
     ○ 7.2        7.2.34      sin soporte                      se puede instalar
     ○ 7.1        7.1.33      sin soporte                      se puede instalar
 
-  Composer ...................................................... 2.11.4 AL DÍA
-
   8.4: soporte completo hasta el 2026-12-31 y de seguridad hasta el 2028-12-31.
 
   ─────────────────────────────────────────────────────────────────────────────
@@ -28,7 +26,7 @@
 
   tttttt                                                      fff ffffff SSSSSS
 
-  f SSSSSSSSS   f fffffffffff   f fffffff   f fffffffffff
+  f SSSSSSSSS   f fffffffffff   f fffffff   f ffffffff   f fffffffffff
   ccccccccccc
       fffffff    ffffff      fffffff                          ffffff
     f                                                         ff fffff ffffffff
@@ -42,8 +40,6 @@
     f                        fff fffffff                      ff fffff ffffffff
     f                        fff fffffff                      ff fffff ffffffff
     f                        fff fffffff                      ff fffff ffffffff
-
-           ......................................................        GG GGG
 
   ffff fffffff ffffffff fffff ff ffffffffff f ff fffffffff fffff ff fffffffffff
 

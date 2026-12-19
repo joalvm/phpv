@@ -1,0 +1,39 @@
+> phpv   (4, down)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                                            ══════════
+  / buscar                                                  3 paquetes globales
+      paquete                     versión    estado
+    Composer
+    ● composer/composer           2.11.4     al día
+    Paquetes globales
+  › ● laravel/installer           5.14.0     al día
+    ● phpstan/phpstan             2.1.31     2.1.32 disponible
+    ● friendsofphp/php-cs-fixer   3.92.0     al día
+
+  laravel/installer: crea proyectos nuevos de Laravel. Su comando: laravel.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  a agrega  u actualiza  x elimina  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f fffffffffff   f fffffff   f SSSSSSSS   f fffffffffff
+                                            cccccccccc
+  f ffffff                                                  f ffffffff ffffffff
+      fffffff                     fffffff    ffffff
+    SSSSSSSS
+    g                                        gg ggg
+    SSSSSSSS SSSSSSSS
+  c g SSSSSSSSSSSSSSSSS                      gg ggg
+    g                                        yyyyyy yyyyyyyyyy
+    g                                        gg ggg
+
+  ffffffffffffffffff ffff fffffffff ffffff ff ffffffff ff ffffffff ffffffff
+
+  .............................................................................
+  S ffffff  S fffffffff  S fffffff  S fffff  S fffff

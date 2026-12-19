@@ -2,7 +2,7 @@
 
    INFO   Preparando esta máquina.
 
-  PATH del usuario ...................... bin y current de phpv al frente LISTO
+  PATH del usuario ........ bin, current y globales de Composer al frente LISTO
   PHPV_HOME ............................. C:\Users\ana\AppData\Local\phpv LISTO
   Lanzador de Composer .................................................. LISTO
 
@@ -12,7 +12,7 @@
 
   iiiiii
 
-                   ......................                                 GGGGG
+                   ........                                               GGGGG
             .............................                                 GGGGG
                        .................................................. GGGGG
 

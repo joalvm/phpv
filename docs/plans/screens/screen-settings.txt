@@ -2,7 +2,7 @@
 
    PHPV                                                       PHP activo 8.5.13
 
-  1 Versiones   2 Extensiones   3 Ajustes   4 Diagnóstico
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
                                 ═════════
   Alcance   ● Todas las versiones   ○ 8.4   ○ 8.5
   / memory                                                 6 de 251  esc limpia
@@ -26,7 +26,7 @@
 
   tttttt                                                      fff ffffff SSSSSS
 
-  f fffffffff   f fffffffffff   f SSSSSSS   f fffffffffff
+  f fffffffff   f fffffffffff   f SSSSSSS   f ffffffff   f fffffffffff
                                 ccccccccc
   fffffff   c SSSSS SSS SSSSSSSSS   f fff   f fff
   c SSSSSS                                                 f ff fff  SSS ffffff
