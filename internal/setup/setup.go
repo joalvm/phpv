@@ -1,11 +1,11 @@
 // Package setup makes a machine ready for phpv with one command, phpv
 // setup: it puts the folders of phpv, and the one of the commands of
 // Composer's global packages, in the user PATH, saves PHPV_HOME, copies phpv
-// as the launcher of Composer, migrates a PowerShell phpv installation, and
-// warns about every other PHP that the PATH finds. Each step changes only
-// what is missing, so a second run changes nothing. Its use case never
-// prints: commands.go turns its result and its errors into what the user
-// reads.
+// as the launcher of Composer when Composer is installed, migrates a
+// PowerShell phpv installation, and warns about every other PHP that the PATH
+// finds. Each step changes only what is missing, so a second run changes
+// nothing. Its use case never prints: commands.go turns its result and its
+// errors into what the user reads.
 package setup
 
 import (
@@ -79,11 +79,14 @@ type HomeResult struct {
 	Saved bool   `json:"saved"`
 }
 
-// LauncherResult is the launcher of Composer: its path, and whether the run
-// copied it.
+// LauncherResult is the launcher of Composer: its path, whether the run
+// copied it, and whether it skipped the copy because Composer is not
+// installed. A run copies the launcher only with Composer: a composer.exe
+// without it would hide another Composer that the PATH finds.
 type LauncherResult struct {
-	Path   string `json:"path"`
-	Copied bool   `json:"copied"`
+	Path    string `json:"path"`
+	Copied  bool   `json:"copied"`
+	Skipped bool   `json:"skipped"`
 }
 
 // Result is what phpv setup did, as its --json document holds it. Migration
@@ -148,12 +151,9 @@ func (s *Service) steps(ctx context.Context, result *Result) error {
 		return err
 	}
 
-	copied, err := s.opts.Composer.CopyLauncher(s.opts.Executable, s.opts.Version)
-	if err != nil {
+	if err := s.copyLauncher(result); err != nil {
 		return err
 	}
-
-	result.Launcher.Copied = copied
 
 	if err := s.migrate(ctx, env, result); err != nil {
 		return err
@@ -191,6 +191,33 @@ func (s *Service) putOnPath(env platform.UserEnv, result *Result) error {
 	}
 
 	result.Path.Added = onlyIn(after, before)
+
+	return nil
+}
+
+// copyLauncher copies phpv as the launcher of Composer when Composer is
+// installed. Without it, it copies nothing and records that it skipped the
+// copy, so the report does not claim a launcher that is not there. The copy
+// comes with Composer when phpv install composer runs, and a later run of
+// phpv setup finds it already there.
+func (s *Service) copyLauncher(result *Result) error {
+	installed, err := s.opts.Composer.Present()
+	if err != nil {
+		return err
+	}
+
+	if !installed {
+		result.Launcher.Skipped = true
+
+		return nil
+	}
+
+	copied, err := s.opts.Composer.CopyLauncher(s.opts.Executable, s.opts.Version)
+	if err != nil {
+		return err
+	}
+
+	result.Launcher.Copied = copied
 
 	return nil
 }

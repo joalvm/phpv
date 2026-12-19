@@ -16,7 +16,8 @@
   },
   "launcher": {
     "path": "<root>/bin/composer.exe",
-    "copied": true
+    "copied": true,
+    "skipped": false
   },
   "migration": {
     "versions": [
@@ -107,7 +108,8 @@
   },
   "launcher": {
     "path": "<root>/bin/composer.exe",
-    "copied": false
+    "copied": false,
+    "skipped": false
   },
   "migration": null,
   "other_php": []

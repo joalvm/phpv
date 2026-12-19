@@ -71,6 +71,21 @@ func (f fixture) service() *Service {
 	return New(f.home, f.options)
 }
 
+// installComposer writes composer.phar in the folder of Composer, as phpv
+// install composer leaves it: a run of phpv setup copies the launcher of
+// Composer only then.
+func (f fixture) installComposer(t *testing.T) {
+	t.Helper()
+
+	if err := os.MkdirAll(f.home.ComposerDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(f.home.ComposerPharPath(), []byte("composer.phar"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // phpvFolders returns the entries that phpv setup puts in the user PATH, as
 // they stand in it: bin, current and the commands of the global packages.
 func phpvFolders(h home.Home) []string {

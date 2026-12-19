@@ -56,6 +56,7 @@ way_unexpected = "Run `phpv doctor --verbose`, and report what it prints as an i
 # The reasons for a skipped check.
 no_active_version = "No PHP version is active"
 no_launcher = "The Composer launcher is not installed"
+no_composer = "Composer is not installed"
 no_versions = "No PHP version is installed"
 no_project = "The working folder has neither composer.json nor composer.lock"
 no_home = "The phpv folder does not exist"
@@ -306,6 +307,7 @@ home_access_open_inherit = 'Then run `icacls "%s" /inheritance:r /grant:r "*%s:(
 # run.
 no_active_version_datum = "no active PHP"
 no_launcher_datum = "no launcher"
+no_composer_datum = "no Composer"
 no_versions_datum = "no PHP installed"
 no_project_datum = "no composer.json here"
 no_home_datum = "no phpv folder"

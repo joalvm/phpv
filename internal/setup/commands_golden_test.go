@@ -121,8 +121,12 @@ func TestPrint_English(t *testing.T) {
 	sharedFolder.Migration = emptyMigration()
 	sharedFolder.Migration.OldFiles = []string{`D:\php\phpv.ps1`, `D:\php\bin\phpv.cmd`}
 
+	noComposer := freshRun()
+	noComposer.Launcher = LauncherResult{Path: `D:\php\bin\composer.exe`, Skipped: true}
+
 	tests := map[string]Result{
 		"every_step":                     freshRun(),
+		"without_composer":               noComposer,
 		"nothing_to_do":                  nothing,
 		"a_user_path_without_phpv_home":  noHome,
 		"only_the_old_command_leaves":    onlyTheOldCommand,

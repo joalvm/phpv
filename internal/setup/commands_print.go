@@ -45,20 +45,20 @@ func (c commands) endKey(result Result) string {
 }
 
 // printSteps prints one leader line for each thing that setup sets: the user
-// PATH, PHPV_HOME when the run saved it, and the launcher of Composer. A
-// thing that was set already says so.
+// PATH, PHPV_HOME when the run saved it, and the launcher of Composer when
+// the run did not skip it. A thing that was set already says so. The line of
+// the PATH names the folders that phpv puts in it, whatever its state.
 func (c commands) printSteps(result Result) error {
 	path := console.AlreadySo()
 	if len(result.Path.Added) > 0 {
 		path = console.Done()
 	}
 
-	launcher := console.AlreadySo()
-	if result.Launcher.Copied {
-		launcher = console.Done()
-	}
-
-	lines := []console.Leader{{Label: console.Text{Key: "setup.label_path"}, State: path}}
+	lines := []console.Leader{{
+		Label: console.Text{Key: "setup.label_path"},
+		Datum: []console.Piece{console.Plain("setup.path_datum")},
+		State: path,
+	}}
 
 	if result.PhpvHome.Saved {
 		lines = append(lines, console.Leader{
@@ -68,7 +68,14 @@ func (c commands) printSteps(result Result) error {
 		})
 	}
 
-	lines = append(lines, console.Leader{Label: console.Text{Key: "setup.label_launcher"}, State: launcher})
+	if !result.Launcher.Skipped {
+		launcher := console.AlreadySo()
+		if result.Launcher.Copied {
+			launcher = console.Done()
+		}
+
+		lines = append(lines, console.Leader{Label: console.Text{Key: "setup.label_launcher"}, State: launcher})
+	}
 
 	for _, line := range lines {
 		if err := c.out.Leader(line); err != nil {

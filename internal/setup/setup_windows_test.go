@@ -78,6 +78,7 @@ func TestRun_PutsPhpvOnAPathThatLacksItAndSavesItsFolder(t *testing.T) {
 	key.Set("Path", `C:\Windows;%USERPROFILE%\bin`)
 
 	f := newFixture(t, key.Subkey)
+	f.installComposer(t)
 
 	got, err := f.service().Run(t.Context())
 	if err != nil {
@@ -122,6 +123,7 @@ func TestRun_ASecondRunChangesAndBroadcastsNothing(t *testing.T) {
 	key.Set("Path", `C:\Windows`)
 
 	f := newFixture(t, key.Subkey)
+	f.installComposer(t)
 
 	if _, err := f.service().Run(t.Context()); err != nil {
 		t.Fatalf("first Run() error = %v", err)
@@ -285,6 +287,7 @@ func TestRun_StopsOnAUserEnvironmentItCannotReadOrWrite(t *testing.T) {
 			t.Parallel()
 
 			f := newFixture(t, tc.setup(t, platformtest.NewUserEnvKey(t)))
+			f.installComposer(t)
 
 			_, err := f.service().Run(t.Context())
 
@@ -305,6 +308,7 @@ func TestRun_AFailedBroadcastDoesNotStopTheRun(t *testing.T) {
 
 	key := platformtest.NewUserEnvKey(t)
 	f := newFixture(t, key.Subkey)
+	f.installComposer(t)
 	f.options.Broadcast = func() error { return errors.New("a window did not answer") }
 
 	got, err := f.service().Run(t.Context())
@@ -318,6 +322,7 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 
 	key := platformtest.NewUserEnvKey(t)
 	f := newFixture(t, key.Subkey)
+	f.installComposer(t)
 
 	// A composer.exe of an older version that a Composer holds open.
 	if err := os.MkdirAll(f.home.BinDir(), 0o750); err != nil {

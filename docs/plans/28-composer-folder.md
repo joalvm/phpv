@@ -102,7 +102,7 @@ contains internal/setup/setup.go "ComposerBinDir()"
 matches internal/platform /func TestPrependPath_PutsAMissingFolderRightAfterTheOneBeforeIt\(/
 ```
 
-### [ ] Task 3: The launcher goes with Composer, and `phpv setup` prints its drawing
+### [x] Task 3: The launcher goes with Composer, and `phpv setup` prints its drawing
 
 - **Goal:** without Composer, phpv leaves no `composer.exe` that would hide another Composer, and the doctor does not ask for one; `phpv setup` prints the approved screen `setup`.
 - **Delivery:**
