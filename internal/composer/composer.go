@@ -1,8 +1,9 @@
 // Package composer manages the composer.phar of the phpv folder: it
 // reads the release list of getcomposer.org, installs the newest stable
-// release with phpv composer install, and checks every download against
+// release with phpv install composer, and checks every download against
 // the checksum that getcomposer.org publishes. Its use cases never print:
-// commands.go turns their results and errors into what the user reads.
+// the commands of the versions package turn their results and errors into
+// what the user reads.
 package composer
 
 import (

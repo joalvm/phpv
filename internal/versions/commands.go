@@ -184,6 +184,21 @@ func noArguments(cmd *cobra.Command, args []string) error {
 	return console.ExactArguments(cmd.CommandPath(), 0, len(args))
 }
 
+// composerArgument is the word that phpv install and phpv uninstall take in
+// the place of a minor version, to work on Composer.
+const composerArgument = "composer"
+
+// versionOrComposer accepts one argument, which is composer exactly or a
+// minor version like 8.5, so a command refuses any other value before it
+// does any work.
+func versionOrComposer(cmd *cobra.Command, args []string) error {
+	if len(args) == 1 && args[0] == composerArgument {
+		return nil
+	}
+
+	return oneVersion(cmd, args)
+}
+
 // oneVersion accepts one argument, a minor version like 8.5, so a command
 // refuses any other value before it does any work.
 func oneVersion(cmd *cobra.Command, args []string) error {

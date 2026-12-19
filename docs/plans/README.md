@@ -88,7 +88,7 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 
 ### [x] 10. Composer
 
-- **Delivers:** `phpv composer install` and `update`, the `composer.exe` launcher that always runs the active PHP, the offer to install Composer with PHP, `phpv update` updating Composer too, and `phpv ext sync` for the extensions a project's `composer.json` and `composer.lock` ask for.
+- **Delivers:** `phpv composer install` and `update`, now `phpv install composer` and `phpv update`, the `composer.exe` launcher that always runs the active PHP, the offer to install Composer with PHP, `phpv update` updating Composer too, and `phpv ext sync` for the extensions a project's `composer.json` and `composer.lock` ask for.
 - **For users:** `composer` never runs with the wrong PHP again, and a project's missing extensions are one command away.
 - **Needs:** 08, 09.
 - **Status:** `done`
@@ -232,13 +232,12 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Before its plan:** the sources of the manual in both languages, the text of its license, how many directives and extensions have a Spanish description, and how the catalog is generated and embedded.
 - **Status:** `no plan`
 
-### [ ] 28. Composer in phpv's folder
+### [x] 28. Composer in phpv's folder
 
 - **Delivers:** Composer and its [global packages](../specs/core-and-config.md#global-packages) live in the phpv folder ([D6](../specs/core-and-config.md#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher)). The launcher sets `COMPOSER_HOME` to `%PHPV_HOME%\composer`, so `composer global require` installs there, and `phpv setup` puts `composer\vendor\bin` in the user `PATH` right after `current`. `phpv install composer` installs Composer, `phpv uninstall composer` removes it with its launcher and its global packages, and `phpv composer install` and `phpv composer update` leave. `phpv setup` copies the launcher only when Composer is installed, and `phpv doctor` skips the launcher without it.
-- **Drawings:** `install-composer`, `uninstall-composer` and `setup`, in [screens](screens).
 - **For users:** the command of a global package, like `laravel`, runs with the active PHP in any terminal, as `php` and `composer` do, and one command takes all of Composer away.
-- **Needs:** 25. It can be built beside 26 and 27.
-- **Status:** `no plan`
+- **Needs:** 25.
+- **Status:** `done`
 
 ### [ ] 29. One way to do each thing
 

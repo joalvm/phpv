@@ -55,7 +55,7 @@ func TestCommands_UpdateUpdatesComposerWhenItIsThere(t *testing.T) {
 			installedComposer(t, h, "2.10.1")
 			site.Fail("/versions", composertest.ServerError)
 		}, line: func(site *composertest.Server) string {
-			return "8.5.13 UP TO DATE WARNING Could not download " + site.URL + "/versions. → Try again with phpv composer update"
+			return "8.5.13 UP TO DATE WARNING Could not download " + site.URL + "/versions. → Try again with phpv update"
 		}},
 	}
 
@@ -118,6 +118,20 @@ func TestCommands_UpdateHoldsWhatItDidWithComposerInTheJSONResult(t *testing.T) 
 			setup: func(t *testing.T, h home.Home, _ *composertest.Server) { t.Helper(); installedComposer(t, h, "2.11.4") }},
 		{name: "updated", want: map[string]any{"outcome": "updated", "from": "2.10.1", "to": "2.11.4"},
 			setup: func(t *testing.T, h home.Home, _ *composertest.Server) { t.Helper(); installedComposer(t, h, "2.10.1") }},
+		{name: "updated_in_the_lts_line", want: map[string]any{"outcome": "updated", "from": "2.2.30", "to": "2.2.34"},
+			setup: func(t *testing.T, h home.Home, _ *composertest.Server) { t.Helper(); installedComposer(t, h, "2.2.30") }},
+		{name: "a_preview_newer_than_stable_stays", want: map[string]any{"outcome": "up_to_date", "from": "2.12.0-RC1", "to": "2.11.4"},
+			setup: func(t *testing.T, h home.Home, _ *composertest.Server) {
+				t.Helper()
+				installedComposer(t, h, "2.12.0-RC1")
+			}},
+		// The file of the newest release, which the fake PHP cannot run: only
+		// its SHA-256 shows that it is the target.
+		{name: "unknown_version_that_is_the_target", want: map[string]any{"outcome": "up_to_date", "from": "2.11.4", "to": "2.11.4"},
+			setup: func(t *testing.T, h home.Home, _ *composertest.Server) {
+				t.Helper()
+				writePhar(t, h, string(composertest.Release{Version: "2.11.4"}.Content()))
+			}},
 		{name: "updated_from_an_unknown_version", want: map[string]any{"outcome": "updated", "from": "", "to": "2.11.4"},
 			setup: func(t *testing.T, h home.Home, _ *composertest.Server) { t.Helper(); writePhar(t, h, "unreadable") }},
 		{name: "failed", want: map[string]any{"outcome": "failed", "from": "", "to": ""},

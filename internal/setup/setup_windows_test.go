@@ -3,11 +3,13 @@ package setup
 import (
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -78,6 +80,7 @@ func TestRun_PutsPhpvOnAPathThatLacksItAndSavesItsFolder(t *testing.T) {
 	key.Set("Path", `C:\Windows;%USERPROFILE%\bin`)
 
 	f := newFixture(t, key.Subkey)
+	f.installComposer(t)
 
 	got, err := f.service().Run(t.Context())
 	if err != nil {
@@ -85,7 +88,7 @@ func TestRun_PutsPhpvOnAPathThatLacksItAndSavesItsFolder(t *testing.T) {
 	}
 
 	want := Result{
-		Path:     PathResult{Added: []string{f.home.BinDir(), f.home.CurrentPath()}, Removed: []string{}},
+		Path:     PathResult{Added: phpvFolders(f.home), Removed: []string{}},
 		PhpvHome: HomeResult{Value: f.home.Root(), Saved: true},
 		Launcher: LauncherResult{Path: f.home.LauncherPath(), Copied: true},
 		OtherPHP: []string{},
@@ -94,7 +97,7 @@ func TestRun_PutsPhpvOnAPathThatLacksItAndSavesItsFolder(t *testing.T) {
 		t.Errorf("Run() (-want +got):\n%s", diff)
 	}
 
-	wantPath := f.home.BinDir() + ";" + f.home.CurrentPath() + `;C:\Windows;%USERPROFILE%\bin`
+	wantPath := phpvPath(f.home) + `;C:\Windows;%USERPROFILE%\bin`
 	if path, _ := key.Value("Path"); path != wantPath {
 		t.Errorf("user PATH after Run() = %q, want %q", path, wantPath)
 	}
@@ -122,6 +125,7 @@ func TestRun_ASecondRunChangesAndBroadcastsNothing(t *testing.T) {
 	key.Set("Path", `C:\Windows`)
 
 	f := newFixture(t, key.Subkey)
+	f.installComposer(t)
 
 	if _, err := f.service().Run(t.Context()); err != nil {
 		t.Fatalf("first Run() error = %v", err)
@@ -168,7 +172,7 @@ func TestRun_BroadcastsOnceWhenOnlyTheMigrationRemovesPathEntries(t *testing.T) 
 
 	// The old command is then the only thing that setup changes.
 	_, command := oldScript(t)
-	inPlace := f.home.BinDir() + ";" + f.home.CurrentPath() + `;C:\Windows`
+	inPlace := phpvPath(f.home) + `;C:\Windows`
 	key.Set("Path", inPlace+";"+command)
 	*f.broadcasts = 0
 
@@ -205,11 +209,11 @@ func TestRun_CountsAPathEntryThatNamesTheFolderWithAVariableAsThere(t *testing.T
 		t.Fatalf("Run() error = %v", err)
 	}
 
-	if want := []string{f.home.BinDir()}; cmp.Diff(want, got.Path.Added) != "" || got.PhpvHome.Saved {
+	if want := []string{f.home.BinDir(), f.home.ComposerBinDir()}; cmp.Diff(want, got.Path.Added) != "" || got.PhpvHome.Saved {
 		t.Errorf("Run() added %q and saved PHPV_HOME = %v, want only %q and no save", got.Path.Added, got.PhpvHome.Saved, want)
 	}
 
-	wantPath := f.home.BinDir() + `;%PHPV_TEST_HOME%\current;C:\Windows`
+	wantPath := f.home.BinDir() + `;%PHPV_TEST_HOME%\current;` + f.home.ComposerBinDir() + `;C:\Windows`
 	if path, _ := key.Value("Path"); path != wantPath {
 		t.Errorf("user PATH after Run() = %q, want the variable kept raw: %q", path, wantPath)
 	}
@@ -233,11 +237,11 @@ func TestRun_CountsAPathEntryBetweenDoubleQuotesAsThere(t *testing.T) {
 		t.Fatalf("Run() error = %v", err)
 	}
 
-	if want := []string{f.home.BinDir()}; cmp.Diff(want, got.Path.Added) != "" {
+	if want := []string{f.home.BinDir(), f.home.ComposerBinDir()}; cmp.Diff(want, got.Path.Added) != "" {
 		t.Errorf("Run() added %q, want only %q", got.Path.Added, want)
 	}
 
-	wantPath := f.home.BinDir() + `;"` + f.home.CurrentPath() + `";C:\Windows`
+	wantPath := f.home.BinDir() + `;"` + f.home.CurrentPath() + `";` + f.home.ComposerBinDir() + `;C:\Windows`
 	if path, _ := key.Value("Path"); path != wantPath {
 		t.Errorf("user PATH after Run() = %q, want the quoted entry kept as it was: %q", path, wantPath)
 	}
@@ -285,6 +289,7 @@ func TestRun_StopsOnAUserEnvironmentItCannotReadOrWrite(t *testing.T) {
 			t.Parallel()
 
 			f := newFixture(t, tc.setup(t, platformtest.NewUserEnvKey(t)))
+			f.installComposer(t)
 
 			_, err := f.service().Run(t.Context())
 
@@ -305,10 +310,11 @@ func TestRun_AFailedBroadcastDoesNotStopTheRun(t *testing.T) {
 
 	key := platformtest.NewUserEnvKey(t)
 	f := newFixture(t, key.Subkey)
+	f.installComposer(t)
 	f.options.Broadcast = func() error { return errors.New("a window did not answer") }
 
 	got, err := f.service().Run(t.Context())
-	if err != nil || got.announceErr == nil || !got.Launcher.Copied || len(got.Path.Added) != 2 {
+	if err != nil || got.announceErr == nil || !got.Launcher.Copied || len(got.Path.Added) != 3 {
 		t.Fatalf("Run() = %+v, %v, want every step done, and the failure of the broadcast kept apart", got, err)
 	}
 }
@@ -318,6 +324,7 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 
 	key := platformtest.NewUserEnvKey(t)
 	f := newFixture(t, key.Subkey)
+	f.installComposer(t)
 
 	// A composer.exe of an older version that a Composer holds open.
 	if err := os.MkdirAll(f.home.BinDir(), 0o750); err != nil {
@@ -336,15 +343,41 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 		t.Fatalf("Run() with a composer.exe in use error = nil, want an error")
 	}
 
-	if *f.broadcasts != 1 || len(got.Path.Added) != 2 || !got.PhpvHome.Saved {
+	if *f.broadcasts != 1 || len(got.Path.Added) != 3 || !got.PhpvHome.Saved {
 		t.Errorf("Run() = %+v, %d broadcasts, want the PATH and PHPV_HOME that it saved announced once", got, *f.broadcasts)
 	}
 
-	if path, _ := key.Value("Path"); path != f.home.BinDir()+";"+f.home.CurrentPath() {
+	if path, _ := key.Value("Path"); path != phpvPath(f.home) {
 		t.Errorf("user PATH after a Run() that failed at the launcher = %q, want the first step kept", path)
 	}
 
 	if old, _ := os.ReadFile(f.home.LauncherPath()); string(old) != "an older launcher" {
 		t.Errorf("composer.exe after a Run() that failed = %q, want the old copy", old)
 	}
+}
+
+// installComposer writes composer.phar in the folder of Composer, as phpv
+// install composer leaves it: a run of phpv setup copies the launcher of
+// Composer only then.
+func (f fixture) installComposer(t *testing.T) {
+	t.Helper()
+
+	if err := os.MkdirAll(f.home.ComposerDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(f.home.ComposerPharPath(), []byte("composer.phar"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// phpvFolders returns the entries that phpv setup puts in the user PATH, as
+// they stand in it: bin, current and the commands of the global packages.
+func phpvFolders(h home.Home) []string {
+	return []string{h.BinDir(), h.CurrentPath(), h.ComposerBinDir()}
+}
+
+// phpvPath returns phpvFolders joined as a PATH.
+func phpvPath(h home.Home) string {
+	return strings.Join(phpvFolders(h), ";")
 }

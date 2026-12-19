@@ -9,7 +9,8 @@
   },
   "launcher": {
     "path": "<root>/bin/composer.exe",
-    "copied": true
+    "copied": true,
+    "skipped": false
   },
   "migration": {
     "versions": [

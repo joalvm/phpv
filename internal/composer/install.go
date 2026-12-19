@@ -11,7 +11,7 @@ import (
 	"github.com/joalvm/phpv/internal/download"
 )
 
-// InstallResult is the document of phpv composer install, and what the
+// InstallResult is the document of phpv install composer, and what the
 // command prints from it.
 type InstallResult struct {
 	// Version is the release that the command installed, like 2.11.4. It
@@ -34,7 +34,7 @@ type InstallResult struct {
 }
 
 // Install installs the highest stable release of Composer as
-// composer.phar, as phpv composer install says, with the lock of the
+// composer.phar, as phpv install composer says, with the lock of the
 // phpv folder held all along, after it cleans what earlier runs left. A
 // composer.phar that is there already is kept, and nothing is downloaded.
 // Install calls downloading with the URL of the file before it downloads

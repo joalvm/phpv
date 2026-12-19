@@ -1,0 +1,7 @@
+
+  [1;97;44m INFO [0m  Installing Composer.
+
+  Download composer.phar 2.11.4 [2;90m.........................[0m 0.0 MB in 100 ms [1;32mDONE[0m
+  Check its SHA-256 checksum [2;90m.............................................[0m [1;32mDONE[0m
+
+  [1;38;5;16;42m DONE [0m  Composer 2.11.4 installed: composer works now.

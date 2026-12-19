@@ -30,7 +30,7 @@ func (st installSteps) downloaded(size int64, took time.Duration) error {
 }
 
 func (st installSteps) checked() error {
-	return st.c.out.Leader(console.Leader{Label: console.Text{Key: "versions.step_checksum"}, State: console.Done()})
+	return st.c.checkedStep()
 }
 
 func (st installSteps) mismatched(size int64, took time.Duration) error {
@@ -107,6 +107,12 @@ func patchPiece(version string) console.Piece {
 	return console.Piece{Text: console.Value(version), Tone: console.ToneFaint}
 }
 
+// checkedStep prints the step that says that the download matched its
+// SHA-256 checksum.
+func (c commands) checkedStep() error {
+	return c.out.Leader(console.Leader{Label: console.Text{Key: "versions.step_checksum"}, State: console.Done()})
+}
+
 // downloadStep prints the step of a download of key, with its size and the
 // time it took.
 func (c commands) downloadStep(key string, size int64, took time.Duration) error {
@@ -154,4 +160,15 @@ func (c commands) traceDownload(url string) error {
 	c.out.Trace("downloading %s", url)
 
 	return nil
+}
+
+// announceComposer opens phpv install composer when its download is about to
+// start: the INFO that names the topic, then the URL with --verbose. A
+// composer.phar that is there already downloads nothing, so it prints neither.
+func (c commands) announceComposer(url string) error {
+	if err := c.out.Info("versions.composer_installing"); err != nil {
+		return err
+	}
+
+	return c.traceDownload(url)
 }

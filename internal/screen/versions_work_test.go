@@ -319,7 +319,7 @@ func TestVersions_AWriteThatFailsSaysItWithTheHintOfTheCommandAndLeavesTheRowsAs
 
 	d.press("end", "enter")
 
-	mustSay(t, d.finish(), "Algo salió mal", "Inténtalo de nuevo con phpv composer install", "› Composer", "no instalado")
+	mustSay(t, d.finish(), "Algo salió mal", "Inténtalo de nuevo con phpv install composer", "› Composer", "no instalado")
 }
 
 func TestVersions_AChangeThatEndsLetsGoOfItsContext(t *testing.T) {

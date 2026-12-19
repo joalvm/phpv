@@ -124,7 +124,7 @@ scoop install https://github.com/joalvm/phpv/releases/latest/download/phpv.json
 phpv setup
 ```
 
-Scoop recuerda ese enlace, así que `scoop update phpv` trae cada versión nueva. `phpv setup` pone phpv y el PHP activo primero en el `PATH` de tu usuario, y agrega el comando `composer`. Si lo vuelves a correr, no cambia nada que ya esté en su lugar.
+Scoop recuerda ese enlace, así que `scoop update phpv` trae cada versión nueva. `phpv setup` pone phpv, el PHP activo y los comandos de los paquetes globales de Composer primero en el `PATH` de tu usuario, y agrega el comando `composer` cuando Composer está instalado. Si lo vuelves a correr, no cambia nada que ya esté en su lugar.
 
 O con el script de instalación, en PowerShell:
 
@@ -246,11 +246,12 @@ Corre `phpv`, sin nada más:
 ### Composer
 
 ```text
-phpv composer install     instala Composer si no lo tienes
-phpv composer update      actualiza Composer a la versión más nueva de su línea
+phpv install composer     instala Composer si no lo tienes
+phpv update               actualiza también Composer, a la versión más nueva de su línea
+phpv uninstall composer   elimina Composer, con sus paquetes globales
 ```
 
-El comando `composer` que instala phpv corre siempre con el PHP activo de phpv, aunque otro `php.exe` esté antes en tu `PATH`.
+El comando `composer` que instala phpv corre siempre con el PHP activo de phpv, aunque otro `php.exe` esté antes en tu `PATH`. Sus paquetes globales viven en la carpeta de phpv: después de `composer global require laravel/installer`, el comando `laravel` corre con el PHP activo en cada terminal que abras después de `phpv setup`.
 
 ### Doctor
 
@@ -349,7 +350,7 @@ Todos los comandos aceptan `--json`, para scripts: uno que lee imprime sus datos
 ├── versions\8.5\  PHP 8.5 y su php.ini generado
 ├── current        enlace a la versión activa
 ├── config\        tus capas: global.toml, 8.5.toml, …
-└── composer\      composer.phar
+└── composer\      composer.phar, y los paquetes globales de Composer
 ```
 
 ## Problemas comunes

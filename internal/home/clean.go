@@ -21,11 +21,13 @@ var errYoung = errors.New("too young to remove: another phpv may still be writin
 // .prev-<minor>-* folder back to versions\<minor> when that version has no
 // folder, so no run removes the only copy of a version. Then it removes
 // each set-aside folder of versions, .old-* and .prev-*, the way
-// Aside.Remove does, and each entry whose name starts with .tmp-, like a
-// staging folder, a zip, a temporary download or a file that a write left
-// before its rename, in versions, in each version folder, in config, in
-// composer and in bin. It returns the set-aside folders that a program
-// still uses, which a later run removes.
+// Aside.Remove does, and Composer set aside, as ComposerAside.Remove does:
+// each .old-composer-* of the phpv folder and each .old-composer.exe-* of
+// bin. It removes each entry whose name starts with .tmp-, like a staging
+// folder, a zip, a temporary download or a file that a write left before
+// its rename, in versions, in each version folder, in config, in composer
+// and in bin. It returns the set-aside entries that a program still uses,
+// which a later run removes.
 //
 // A temporary entry stays when another program holds it open, which is no
 // error: the write it belongs to is still going on. One of bin stays too
@@ -42,15 +44,16 @@ func (h Home) Clean() ([]string, error) {
 	}
 
 	inUse, err := h.cleanVersions()
+	composerInUse, composerErr := h.cleanComposerAside()
 
-	errs := []error{err}
+	errs := []error{err, composerErr}
 	for _, dir := range []string{h.ConfigDir(), h.ComposerDir()} {
 		errs = append(errs, h.removeTemporaries(dir, 0))
 	}
 
 	errs = append(errs, h.removeTemporaries(h.BinDir(), h.tempAge))
 
-	return inUse, errors.Join(errs...)
+	return append(inUse, composerInUse...), errors.Join(errs...)
 }
 
 // cleanVersions removes the leftovers of versions and the temporary files

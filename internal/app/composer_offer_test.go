@@ -100,7 +100,7 @@ func TestInstall_ComposerThatCannotBeInstalledOnlyWarns(t *testing.T) {
 	got := m.run(install...)
 	assertShows(t, install, got, 0,
 		"DONE PHP 8.5.13 is the active version in every terminal.",
-		"WARNING Could not download "+server.URL+"/versions.", "→ Try again with phpv composer install")
+		"WARNING Could not download "+server.URL+"/versions.", "→ Try again with phpv install composer")
 
 	if strings.Contains(got.stderr, "ERROR") {
 		t.Errorf("phpv install 8.5 with a Composer that fails printed %q on stderr, want the warning on stdout only", got.stderr)

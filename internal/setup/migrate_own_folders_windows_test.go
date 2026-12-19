@@ -42,7 +42,7 @@ func TestRun_AnOldCommandInTheFoldersOfPhpvStaysOnThePathAndItsFilesAreNamed(t *
 	writeText(t, filepath.Join(f.home.ComposerDir(), "composer.bat"), "@echo off\n")
 	f.powerShellVersion(t, "8.4", "")
 
-	original := f.home.BinDir() + ";" + f.home.CurrentPath() + `;C:\Windows`
+	original := phpvPath(f.home) + `;C:\Windows`
 	key.Set("Path", original)
 
 	first, err := f.service().Run(t.Context())

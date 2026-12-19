@@ -16,12 +16,10 @@
     },
     {
       "id": "launcher",
-      "status": "problem",
-      "message": "The Composer launcher does not exist: <root>/bin/composer.exe",
-      "hint": "Run phpv setup, with Composer closed",
-      "items": [
-        "<root>/bin/composer.exe"
-      ]
+      "status": "skipped",
+      "message": "Composer is not installed",
+      "hint": "",
+      "items": []
     },
     {
       "id": "vc_runtime",
@@ -59,5 +57,5 @@
       "items": []
     }
   ],
-  "problems": 1
+  "problems": 0
 }

@@ -19,8 +19,8 @@ import (
 // version: Composer prints "Composer version <version> <date>".
 const versionPrefix = "Composer version "
 
-// UpdateResult is the document of phpv composer update, and what the
-// command prints from it.
+// UpdateResult is what the update of composer.phar did, and what phpv update
+// prints from it as the line of Composer.
 type UpdateResult struct {
 	// From is the version that composer.phar was, like 2.10.1, or "" when
 	// phpv could not read it. When the checksum shows that composer.phar
@@ -46,7 +46,7 @@ type UpdateResult struct {
 }
 
 // Update replaces composer.phar with the target release when the
-// installed version is older, as phpv composer update says, with the lock
+// installed version is older, as phpv update says, with the lock
 // of the phpv folder held all along, after it cleans what earlier runs
 // left. Update calls downloading with the URL of the file before it
 // downloads it, and stops on its error. A missing composer.phar is

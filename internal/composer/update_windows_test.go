@@ -2,11 +2,9 @@ package composer
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/composer/composertest"
-	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -42,37 +40,4 @@ func TestUpdate_AComposerPharInUseKeepsItsFileAndSaysSo(t *testing.T) {
 	}
 
 	assertOnlyThePhar(t, h, string(stableReleases()[1].Content()))
-}
-
-func TestCommands_UpdateReportsAComposerPharInUseAsAnErrorToCloseComposer(t *testing.T) {
-	t.Parallel()
-
-	server := composertest.NewServer(t, stableReleases()...)
-	h := newHome(t)
-
-	linkPHP(t, h, "")
-
-	before := writeScriptPhar(t, h, versionLines("2.10.0")...)
-	platformtest.HoldOpen(t, h.ComposerPharPath())
-
-	service := serviceOf(h, server.URL)
-	english := runCommand(t, i18n.English, service, "composer", "update", "--json")
-
-	got := decodeError(t, english)
-
-	if got.Code != "composer_in_use" || english.code != 1 || got.Message == "" || got.Hint != "Close Composer, then run the same command again" {
-		t.Errorf("phpv composer update --json with composer.phar held open = exit %d, error %+v, want exit 1, code composer_in_use, and the hint to close Composer", english.code, got)
-	}
-
-	if want := h.ComposerPharPath() + " is in use, so the new file cannot take its place: Composer may be running"; got.Message != want {
-		t.Errorf("phpv composer update --json with composer.phar held open: message = %q, want %q", got.Message, want)
-	}
-
-	spanish := runCommand(t, "es", service, "composer", "update")
-	if spanish.code != 1 || !strings.Contains(spanish.stderr, " está en uso") || !strings.Contains(spanish.stderr, "Cierra Composer") {
-		t.Errorf("phpv composer update in Spanish with composer.phar held open = %+v, want exit 1 and the error in Spanish", spanish)
-	}
-
-	assertTexts(t, "composer_in_use", got.Message, got.Hint, spanish.stderr)
-	assertOnlyThePhar(t, h, before)
 }

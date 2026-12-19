@@ -10,7 +10,8 @@ import (
 // inPhpvFolder is a PowerShell machine whose old script lives in the phpv
 // folder, with phpv.ps1 in it and phpv.cmd in its bin folder, which is the
 // folder that phpv puts on the user PATH. The PATH already holds both folders
-// of phpv, and nothing else of the old phpv.
+// of phpv and the one of the global commands, and nothing else of the old
+// phpv.
 func inPhpvFolder(t *testing.T) powerShell {
 	t.Helper()
 
@@ -18,7 +19,7 @@ func inPhpvFolder(t *testing.T) powerShell {
 
 	writeOldScriptAt(t, m.root, filepath.Join(m.root, "bin"))
 
-	m.key.Set("Path", filepath.Join(m.root, "bin")+";"+m.current()+`;C:\Windows`)
+	m.key.Set("Path", filepath.Join(m.root, "bin")+";"+m.current()+";"+m.composerBin()+`;C:\Windows`)
 
 	return m
 }

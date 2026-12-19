@@ -186,7 +186,7 @@ func TestMain_LauncherReportsAMissingComposerPharAsPhpvDoes(t *testing.T) {
 		t.Fatalf("composer --version error = %v, want exit code 1", exitErr)
 	}
 
-	want := "\n  ERROR  Composer is not installed.\n\n  → Install it with phpv composer install\n"
+	want := "\n  ERROR  Composer is not installed.\n\n  → Install it with phpv install composer\n"
 	if stdout.Len() != 0 || stderr.String() != want {
 		t.Errorf("composer --version printed stdout %q, stderr %q; want nothing, and %q", stdout.String(), stderr.String(), want)
 	}

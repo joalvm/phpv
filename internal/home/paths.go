@@ -63,6 +63,13 @@ func (h Home) ComposerPharPath() string {
 	return filepath.Join(h.ComposerDir(), "composer.phar")
 }
 
+// ComposerBinDir returns the folder where Composer puts the commands of
+// the global packages. It may not exist: Composer creates it with the first
+// package.
+func (h Home) ComposerBinDir() string {
+	return filepath.Join(h.ComposerDir(), "vendor", "bin")
+}
+
 // LockPath returns the path of the file that a command locks while it
 // writes.
 func (h Home) LockPath() string {

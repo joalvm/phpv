@@ -57,7 +57,7 @@ func TestPrependPath_PutsTheMissingFoldersAtTheFront(t *testing.T) {
 			name: "only_the_missing_folder",
 			path: `C:\phpv\bin;C:\Windows`,
 			dirs: []string{`C:\phpv\bin`, `C:\phpv\current`},
-			want: `C:\phpv\current;C:\phpv\bin;C:\Windows`,
+			want: `C:\phpv\bin;C:\phpv\current;C:\Windows`,
 		},
 		{
 			name: "a_folder_given_twice",

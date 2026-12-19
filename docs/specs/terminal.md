@@ -412,7 +412,7 @@ These are the blocks that each command prints. What it does is in [core-and-conf
 | `phpv update` | `INFO`. One line per version, oldest first, which is the order it updates them in: `8.5.13 → 8.5.14 UPDATED`, `(8.4.28) UP TO DATE`, `(8.4.28) KEPT` or `(8.4.28) FAILED`, and one for Composer, whose version shows when it changed. After them, a `WARNING` for each version kept and an `ERROR` for each one that failed, with its `→`. `DONE` with how many updates it installed, or that everything is up to date. |
 | `phpv uninstall` | `DONE`, and a faint line with the layer file that stays. |
 | `phpv uninstall composer` | `DONE` with how many global packages left with Composer, and a faint line with `phpv install composer`. |
-| `phpv composer install`, `phpv composer update` | One step for the download, and `DONE` with the version. |
+| `phpv install composer` | `INFO`. Steps: `composer.phar` with its release (its size and time), its SHA-256. `DONE` with the version, which says that `composer` works now. |
 | `phpv ext list [text]` | Topic `EXTENSIONS`: how many rows, and how many each version loads, newest first; with a text, how many rows hold it, of how many, and the text. The table: one row per extension, one column per version, oldest first, with its [state](core-and-config.md#extensions) in lower case and its tone. A `WARNING` for each extension that does not load in some version, with its `→`. A faint line with `phpv ext list pdo` and `phpv ext enable soap`. |
 | `phpv ext enable`, `disable` | `INFO` with what it does and where: every version, or only one. One line per name: `TURNED ON`, `TURNED OFF`, `(ALREADY ACTIVE)` or `(ALREADY SO)`. One line per `php.ini`, with its time. |
 | `phpv ini set`, `unset` | The same, with the old value, `→` and the new one, and `DONE`. |
@@ -444,7 +444,7 @@ The order of the checks in `--json`, and all it holds, stays: its messages and i
 
 ### Help
 
-`phpv help`, `phpv --help` and `phpv` without a terminal print [one screen](screens/help.txt): phpv with its version and what it is for, and the commands in four groups: your project (`sync`), versions (`list`, `install`, `use`, `update`, `uninstall`), configuration (`config`, `ext` and `ini` on one line) and this machine (`doctor`, `setup`, `self-update`). It has no more commands than those: `current`, `composer` and `completion` work, and their own `--help` explains them. The help of a command keeps its usage, its flags and its long text, with the titles in the warning tone and the names in the good tone, as Composer has them.
+`phpv help`, `phpv --help` and `phpv` without a terminal print [one screen](screens/help.txt): phpv with its version and what it is for, and the commands in four groups: your project (`sync`), versions (`list`, `install`, `use`, `update`, `uninstall`), configuration (`config`, `ext` and `ini` on one line) and this machine (`doctor`, `setup`, `self-update`). It has no more commands than those: `current` and `completion` work, and their own `--help` explains them. The help of a command keeps its usage, its flags and its long text, with the titles in the warning tone and the names in the good tone, as Composer has them.
 
 ### Errors
 

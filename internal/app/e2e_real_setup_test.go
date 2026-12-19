@@ -195,7 +195,7 @@ func leaveScriptBesideThePhpvFolder(t *testing.T, root string) leftScript {
 		cmd:       filepath.Join(command, "phpv.cmd"),
 		oldScript: script,
 		oldFiles:  []any{},
-		path:      filepath.Join(root, "bin") + ";" + filepath.Join(root, "current") + `;C:\Windows;%USERPROFILE%\bin`,
+		path:      filepath.Join(root, "bin") + ";" + filepath.Join(root, "current") + ";" + filepath.Join(root, "composer", "vendor", "bin") + `;C:\Windows;%USERPROFILE%\bin`,
 	}
 }
 
@@ -215,7 +215,7 @@ func leaveScriptInThePhpvFolder(t *testing.T, root string) leftScript {
 		ps1:      ps1,
 		cmd:      cmd,
 		oldFiles: []any{ps1, cmd},
-		path:     filepath.Join(root, "current") + `;C:\Windows;` + bin + `;%USERPROFILE%\bin`,
+		path:     `C:\Windows;` + bin + ";" + filepath.Join(root, "current") + ";" + filepath.Join(root, "composer", "vendor", "bin") + `;%USERPROFILE%\bin`,
 	}
 }
 

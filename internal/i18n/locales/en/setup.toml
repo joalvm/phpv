@@ -1,7 +1,7 @@
 # Texts of phpv setup, the command that makes a machine ready for phpv.
 
 setup_short = "Set up the PATH"
-setup_long = "phpv setup puts the bin and current folders of phpv at the front of the user PATH, saves PHPV_HOME, copies phpv as the Composer launcher, migrates a PowerShell phpv installation that it recognizes, and warns about every other PHP that the PATH finds. The migration moves the php.ini of each version into the layers of phpv and keeps the old one as php.ini.phpv-bak, takes the old command and the old Composer folder out of the user PATH, deletes the old Composer launchers, and names the folder of the old script, which phpv never touches. Each step changes only what is missing, so a second run changes nothing. Terminals that were open before keep their old PATH."
+setup_long = "phpv setup puts the bin and current folders of phpv, and the folder of the commands of the global packages of Composer, at the front of the user PATH, saves PHPV_HOME, copies phpv as the Composer launcher when Composer is installed, migrates a PowerShell phpv installation that it recognizes, and warns about every other PHP that the PATH finds. The migration moves the php.ini of each version into the layers of phpv and keeps the old one as php.ini.phpv-bak, takes the old command and the old Composer folder out of the user PATH, deletes the old Composer launchers, and names the folder of the old script, which phpv never touches. Each step changes only what is missing, so a second run changes nothing. Terminals that were open before keep their old PATH."
 
 # The block that opens phpv setup, and the labels of its leader lines: the
 # user PATH, the user variable PHPV_HOME and the copy of phpv that starts
@@ -10,6 +10,9 @@ info_making = "Making this machine ready."
 label_path = "User PATH"
 label_home = "PHPV_HOME"
 label_launcher = "Composer launcher"
+# The datum of the user PATH line: the folders that phpv puts in it, whatever
+# the state of the line.
+path_datum = "bin, current and Composer's globals at the front"
 
 # The last block of phpv setup: the one when the user PATH or PHPV_HOME
 # changed, which an open terminal does not see, and the one when neither did.

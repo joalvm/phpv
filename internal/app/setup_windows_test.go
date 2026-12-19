@@ -17,13 +17,15 @@ import (
 // setupMachine returns a machine ready for phpv setup: the binary of phpv
 // that runs, a user environment of its own whose PATH is that of a user, and
 // a count of the broadcasts. The PATH of the process holds a folder with
-// another PHP, which lies beside the phpv folder. It returns the user
+// another PHP, which lies beside the phpv folder, and the phpv folder holds
+// composer.phar, so setup copies the launcher. It returns the user
 // environment and the count too.
 func setupMachine(t *testing.T) (machine, *platformtest.UserEnvKey, *atomic.Int32) {
 	t.Helper()
 
 	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
 	m.activate(t, "8.5")
+	writePhar(t, m)
 
 	binary := filepath.Join(t.TempDir(), "phpv.exe")
 	if err := os.WriteFile(binary, []byte("the phpv binary that runs"), 0o700); err != nil {
@@ -69,12 +71,12 @@ func TestSetup_PrintsWhatItDid(t *testing.T) {
 
 	tests := map[string][]string{
 		"en": {
-			"INFO Making this machine ready.", "User PATH DONE", "PHPV_HOME", "Composer launcher DONE",
+			"INFO Making this machine ready.", "User PATH bin, current and Composer's globals at the front DONE", "PHPV_HOME", "Composer launcher DONE",
 			"WARNING <tmp>/xampp/php/php.exe is another PHP, and it runs before the PHP of phpv.", "→ See how to remove it with phpv doctor",
 			"DONE Open a new terminal to use phpv.",
 		},
 		"es": {
-			"INFO Preparando esta máquina.", "PATH del usuario", "LISTO", "PHPV_HOME", "Lanzador de Composer", "LISTO",
+			"INFO Preparando esta máquina.", "PATH del usuario bin, current y globales de Composer al frente LISTO", "PHPV_HOME", "Lanzador de Composer", "LISTO",
 			"AVISO <tmp>/xampp/php/php.exe es otro PHP, y se ejecuta antes que el PHP de phpv.", "→ Mira cómo quitarlo con phpv doctor",
 			"LISTO Abre una terminal nueva para usar phpv.",
 		},
@@ -99,8 +101,8 @@ func TestSetup_ASecondRunSaysThatNothingChanged(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string][]string{
-		"en": {"User PATH ALREADY SO", "Composer launcher ALREADY SO", "WARNING <tmp>/xampp/php/php.exe", "DONE This machine is ready."},
-		"es": {"PATH del usuario YA ESTABA", "Lanzador de Composer YA ESTABA", "AVISO <tmp>/xampp/php/php.exe", "LISTO Esta máquina está lista."},
+		"en": {"User PATH bin, current and Composer's globals at the front ALREADY SO", "Composer launcher ALREADY SO", "WARNING <tmp>/xampp/php/php.exe", "DONE This machine is ready."},
+		"es": {"PATH del usuario bin, current y globales de Composer al frente YA ESTABA", "Lanzador de Composer YA ESTABA", "AVISO <tmp>/xampp/php/php.exe", "LISTO Esta máquina está lista."},
 	}
 
 	for lang, lines := range tests {

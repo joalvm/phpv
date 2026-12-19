@@ -204,7 +204,7 @@ func (ch Changer) Composer(ctx context.Context) error {
 	return ch.with(func(s *Service) error {
 		present, err := s.composer.Present()
 		if err != nil {
-			return ch.c.warnComposerFailed(err, "install")
+			return ch.c.warnComposerFailed(err, tryInstallingComposer)
 		}
 
 		if !present {

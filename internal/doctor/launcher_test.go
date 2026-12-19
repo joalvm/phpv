@@ -23,10 +23,19 @@ func (f fixture) putLauncher(t *testing.T, version string) {
 	}
 }
 
+// putComposer writes composer.phar in the folder of Composer of the fixture,
+// which is what makes Composer installed: only then is the launcher checked.
+func (f fixture) putComposer(t *testing.T) {
+	t.Helper()
+
+	writeFiles(t, f.home.ComposerDir(), "composer.phar")
+}
+
 func TestLauncher_IsOkWhenTheCopyIsTheOneOfThisPhpv(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
+	f.putComposer(t)
 	f.putLauncher(t, phpvVersion)
 
 	want := Result{ID: "launcher", Status: StatusOK, Message: Text{Key: "doctor.launcher_ok", Args: []any{phpvVersion}}}
@@ -39,6 +48,8 @@ func TestLauncher_NamesAMissingLauncher(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
+	f.putComposer(t)
+
 	path := f.home.LauncherPath()
 
 	want := Result{
@@ -69,6 +80,7 @@ func TestLauncher_NamesAStaleLauncher(t *testing.T) {
 			t.Parallel()
 
 			f := newFixture(t)
+			f.putComposer(t)
 			f.putLauncher(t, tc.held)
 
 			want := Result{
@@ -112,10 +124,55 @@ func TestLauncher_IsSkippedForAPhpvThatIsNoRelease(t *testing.T) {
 	}
 }
 
+func TestLauncher_IsSkippedWithoutComposerWhateverTheCopyIs(t *testing.T) {
+	t.Parallel()
+
+	// Without composer.phar there is no Composer to start, so a missing
+	// launcher is no problem, and a copy that a removal left, or that
+	// someone put there, is no one's to judge.
+	for _, held := range []string{"", "v0.1.0", phpvVersion} {
+		t.Run("held_"+held, func(t *testing.T) {
+			t.Parallel()
+
+			f := newFixture(t)
+
+			if held != "" {
+				f.putLauncher(t, held)
+			}
+
+			want := Result{ID: "launcher", Status: StatusSkipped, Message: Text{Key: "doctor.no_composer"}}
+			if diff := cmp.Diff(want, f.service().launcher(), ignoringTheScreen()); diff != "" {
+				t.Errorf("launcher without composer.phar over a copy of %q (-want +got):\n%s", held, diff)
+			}
+		})
+	}
+}
+
+func TestLauncher_ComposerIsOnlyAskedAboutWhenTheVersionIsARelease(t *testing.T) {
+	t.Parallel()
+
+	// A build that is no release says so first, whether Composer is there
+	// or not.
+	for _, composer := range []bool{false, true} {
+		f := newFixture(t)
+		f.options.Version = "(devel)"
+
+		if composer {
+			f.putComposer(t)
+		}
+
+		want := Result{ID: "launcher", Status: StatusSkipped, Message: Text{Key: "doctor.not_a_release", Args: []any{"(devel)"}}}
+		if diff := cmp.Diff(want, f.service().launcher(), ignoringTheScreen()); diff != "" {
+			t.Errorf("launcher of a build that is no release, with composer.phar = %v (-want +got):\n%s", composer, diff)
+		}
+	}
+}
+
 func TestLauncher_ACopyThatCannotBeReadIsAProblemAndTheNextCheckStillRuns(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
+	f.putComposer(t)
 	f.putLauncher(t, "")
 
 	// A folder where the version file belongs: reading it fails for another

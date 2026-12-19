@@ -56,6 +56,7 @@ way_unexpected = "Ejecuta `phpv doctor --verbose` y reporta lo que muestre como 
 # The reasons for a skipped check.
 no_active_version = "Ninguna versión de PHP está activa"
 no_launcher = "El lanzador de Composer no está instalado"
+no_composer = "Composer no está instalado"
 no_versions = "Ninguna versión de PHP está instalada"
 no_project = "La carpeta de trabajo no tiene composer.json ni composer.lock"
 no_home = "La carpeta de phpv no existe"
@@ -306,6 +307,7 @@ home_access_open_inherit = 'Luego ejecuta `icacls "%s" /inheritance:r /grant:r "
 # run.
 no_active_version_datum = "sin PHP activo"
 no_launcher_datum = "sin lanzador"
+no_composer_datum = "sin Composer"
 no_versions_datum = "sin PHP instalado"
 no_project_datum = "aquí no hay composer.json"
 no_home_datum = "sin carpeta de phpv"

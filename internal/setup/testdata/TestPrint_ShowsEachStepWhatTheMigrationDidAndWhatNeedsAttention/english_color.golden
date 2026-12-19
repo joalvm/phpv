@@ -1,7 +1,7 @@
 
   [1;97;44m INFO [0m  Making this machine ready.
 
-  User PATH [2;90m..............................................................[0m [1;32mDONE[0m
+  User PATH [2;90m.............[0m bin, current and Composer's globals at the front [1;32mDONE[0m
   PHPV_HOME [2;90m.......................................................[0m D:\php [1;32mDONE[0m
   Composer launcher [2;90m................................................[0m [90mALREADY SO[0m
 
