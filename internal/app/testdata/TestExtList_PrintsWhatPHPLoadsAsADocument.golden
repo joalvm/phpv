@@ -1,0 +1,278 @@
+{
+  "versions": [
+    "8.4",
+    "8.5"
+  ],
+  "loaded": {
+    "8.4": 38,
+    "8.5": 37
+  },
+  "extensions": [
+    {
+      "name": "bcmath",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "calendar",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "core",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "ctype",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "curl",
+      "states": {
+        "8.4": "active",
+        "8.5": "active"
+      }
+    },
+    {
+      "name": "date",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "dom",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "fileinfo",
+      "states": {
+        "8.4": "active",
+        "8.5": "active"
+      }
+    },
+    {
+      "name": "filter",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "gd",
+      "states": {
+        "8.4": "active",
+        "8.5": "off"
+      }
+    },
+    {
+      "name": "hash",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "iconv",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "intl",
+      "states": {
+        "8.4": "active",
+        "8.5": "active"
+      }
+    },
+    {
+      "name": "json",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "lexbor",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "libxml",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "mbstring",
+      "states": {
+        "8.4": "active",
+        "8.5": "active"
+      }
+    },
+    {
+      "name": "mysqlnd",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "opcache",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "openssl",
+      "states": {
+        "8.4": "active",
+        "8.5": "active"
+      }
+    },
+    {
+      "name": "pcre",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "pdo",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "phar",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "random",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "readline",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "reflection",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "session",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "simplexml",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "sodium",
+      "states": {
+        "8.4": "active",
+        "8.5": "active"
+      }
+    },
+    {
+      "name": "spl",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "standard",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "tokenizer",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "uri",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "xml",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "xmlreader",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "xmlwriter",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    },
+    {
+      "name": "zip",
+      "states": {
+        "8.4": "active",
+        "8.5": "active"
+      }
+    },
+    {
+      "name": "zlib",
+      "states": {
+        "8.4": "built_in",
+        "8.5": "built_in"
+      }
+    }
+  ]
+}

@@ -9,8 +9,8 @@ import (
 )
 
 // listMachine returns extMachine with gd on in the global layer and off in
-// the layer of 8.5, so the table of phpv ext list has every kind of cell:
-// on, off, inherit and, for opcache in 8.5, missing.
+// the layer of 8.5, so the table of phpv ext list has built in, active and
+// off cells.
 func listMachine(t *testing.T) machine {
 	t.Helper()
 
@@ -23,7 +23,7 @@ func listMachine(t *testing.T) machine {
 	return m
 }
 
-func TestExtList_PrintsTheMatrixAsADocument(t *testing.T) {
+func TestExtList_PrintsWhatPHPLoadsAsADocument(t *testing.T) {
 	t.Parallel()
 
 	got := listMachine(t).run("ext", "list", "--json")
@@ -42,7 +42,7 @@ func TestExtList_WithNoVersionInstalledSaysThereIsNothingToList(t *testing.T) {
 	list := []string{"ext", "list"}
 	assertShows(t, list, m.run(list...), 0, "EXTENSIONS There is no extension to list")
 	assertShows(t, list, m.in("es").run(list...), 0, "EXTENSIONES No hay extensiones que listar")
-	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "extensions": []any{}})
+	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "loaded": map[string]any{}, "extensions": []any{}})
 }
 
 func TestExtList_PaintsOnlyWhereStdoutShowsColorAndTheRunAllowsIt(t *testing.T) {
@@ -100,9 +100,9 @@ func TestExtList_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		want run
 	}{
 		{
-			name: "an_argument",
-			args: []string{"ext", "list", "gd"},
-			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ext list\" must be 0", "Run phpv ext list --help")),
+			name: "two_arguments",
+			args: []string{"ext", "list", "gd", "soap"},
+			want: failed(2, consoletest.ErrorBlock("The number of arguments of \"phpv ext list\" must be at most 1", "Run phpv ext list --help")),
 		},
 		{
 			name: "not_a_version",

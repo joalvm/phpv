@@ -78,7 +78,7 @@ contains internal/phpini/loaded.go "\"not_loaded\""
 contains internal/phpini/loaded.go "json:\"loaded\""
 ```
 
-### [ ] Task 2: `phpv ext list [text]` prints what PHP loads
+### [x] Task 2: `phpv ext list [text]` prints what PHP loads
 
 - **Goal:** `phpv ext list` shows every extension with its state in each version, as the screen `ext-list` draws it, and keeps the ones whose name holds a text.
 - **Delivery:**

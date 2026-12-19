@@ -1,0 +1,13 @@
+
+  EXTENSIONS  2 of 35 with "pdo" in the name
+
+  extension      8.4             8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  pdo            built in        built in
+  pdo_firebird   does not load   active
+
+  WARNING  PHP 8.4 does not load pdo_firebird: a DLL is missing.
+
+  → Turn it off with phpv ext disable pdo_firebird
+
+  Filter: phpv ext list pdo   Change: phpv ext enable soap

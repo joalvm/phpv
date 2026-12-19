@@ -3,14 +3,14 @@
 # errors of every command that writes a layer or generates a php.ini,
 # install and update included.
 
-ext_short = "List extensions and change what each layer says of them"
-ext_long = "phpv ext list shows which extensions each layer turns on or off, and which versions have them. phpv ext enable and phpv ext disable change that in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. phpv ext reset takes an extension out of the layer, so it follows the weaker layer again. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it. phpv sync turns on what the Composer files of a project require."
+ext_short = "List extensions and turn them on or off"
+ext_long = "phpv ext list shows every extension with what each installed PHP does with it: built in, active, off, or one that does not load. phpv ext enable and phpv ext disable turn extensions on or off in every version or, with --php, in one. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it. phpv sync turns on what the Composer files of a project require."
 flag_php = "Limit the command to this `minor` version, like 8.5"
 flag_force = "Overwrite a php.ini edited by hand"
 flag_changed = "Only the directives that a layer sets"
 
-ext_list_short = "List the extensions of every layer"
-ext_list_long = "phpv ext list prints one row for each extension that an installed version has as a DLL or that a layer names. The column all, which is the global layer, and each version column show what that layer says: on, off, or · when it leaves the choice to the layer below. A version column shows missing for an extension that the version has no DLL for, unless its layer turns the extension off. With --php 8.5, it shows the global layer and that version alone. With --json, it prints the same table as one document, which also tells whether each version loads each extension."
+ext_list_short = "List every extension and its state in each PHP"
+ext_list_long = "phpv ext list prints one row for each extension that an installed PHP has built in, loads or has a DLL for, or that was turned on for it, with what each PHP does with it: built in, active, does not load, off, missing or does not exist. A text, like phpv ext list pdo, keeps the rows whose name holds it, in any case. With --php 8.5, it shows that version alone. With --json, it prints the same table as one document, with how many extensions each version loads."
 
 # The headers of the tables of phpv ext list and phpv ini list. The %s of
 # header_effective is the minor version, like 8.5.
@@ -72,20 +72,34 @@ turning_off_only = "Turning off only in PHP %s."
 # time PHP took to start with it. %s is the minor version, like 8.5.
 ini_label = "php.ini of %s"
 
-# The words of phpv ext list. ext_list_title has how many extensions some
-# layer names and how many no layer names; ext_list_none takes its place when
-# no layer names any, with how many are not on, and ext_list_empty when there is
-# no extension at all. The names that no layer names follow ext_list_off.
-# ext_list_marks says what the cells · and missing mean, ext_list_inherit takes
-# its place in a table with no missing, and ext_list_change says the commands
-# that change the table. The spaces are part of these texts.
-ext_list_title = "%d with settings, %d not turned on"
-ext_list_none = "No extension has settings: %d not turned on"
+# The words of phpv ext list. ext_list_title is its topic: how many rows, and
+# how many extensions each version loads, which ext_list_loaded says of the
+# newest version and ext_list_loaded_more of each of the others. The language
+# joins them. ext_list_matching takes its place with a text: how many rows hold
+# it, of how many, and the text. ext_list_empty is the topic when no version
+# is installed.
+ext_list_title = "%d, %s"
+ext_list_loaded = "%d active in PHP %s"
+ext_list_loaded_more = "%d in PHP %s"
+ext_list_matching = "%d of %d with \"%s\" in the name"
 ext_list_empty = "There is no extension to list"
-ext_list_off = "Not turned on:"
-ext_list_inherit = "·  uses what the column all says"
-ext_list_marks = "·  uses what the column all says      missing  the build has no DLL for it"
-ext_list_change = "Change: `phpv ext enable gd`   or on a screen: `phpv config`"
+
+# The state of an extension in a version, in a cell of the table of phpv ext
+# list.
+load_built_in = "built in"
+load_active = "active"
+load_not_loaded = "does not load"
+load_off = "off"
+load_missing = "missing"
+load_absent = "does not exist"
+
+# The warning of an extension that some versions do not load: the versions
+# and the name, and the command that turns it off. ext_list_change is the faint
+# line that ends the report.
+ext_list_not_loaded_one = "PHP %s does not load %s: a DLL is missing."
+ext_list_not_loaded_many = "PHP %s do not load %s: a DLL is missing."
+ext_list_not_loaded_next = "Turn it off with `phpv ext disable %s`"
+ext_list_change = "Filter: `phpv ext list pdo`   Change: `phpv ext enable soap`"
 
 # The topic of phpv ini list: how many directives it lists.
 ini_list_title_one = "%d directive"
