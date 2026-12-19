@@ -23,7 +23,7 @@ func TestLock_AnotherPhpvThatKeepsItMakesAWritingCommandStopAfterTheWaitOfTheRun
 
 			return m
 		}},
-		{"composer_install", []string{"composer", "install"}, func(t *testing.T) machine {
+		{"composer_install", []string{"install", "composer"}, func(t *testing.T) machine {
 			t.Helper()
 
 			m, _ := composerMachine(t)

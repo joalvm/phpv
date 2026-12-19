@@ -19,6 +19,8 @@ func TestCommands_SetupTellsEachStepThatHadSomethingToDoAndAnotherPHP(t *testing
 	t.Parallel()
 
 	f := newFixture(t, platformtest.NewUserEnvKey(t).Subkey)
+	f.installComposer(t)
+
 	other := writeFiles(t, filepath.Join(t.TempDir(), "xampp"), "php.exe")
 	f.env["PATH"] = filepath.Dir(other[0])
 
@@ -27,7 +29,7 @@ func TestCommands_SetupTellsEachStepThatHadSomethingToDoAndAnotherPHP(t *testing
 	text := consoletest.Collapsed(got.stdout)
 	for _, want := range []string{
 		"INFO Making this machine ready.",
-		"User PATH DONE",
+		"User PATH bin, current and Composer's globals at the front DONE",
 		"PHPV_HOME " + f.home.Root() + " DONE",
 		"Composer launcher DONE",
 		"WARNING " + other[0] + " is another PHP, and it runs before the PHP of phpv.",
@@ -48,6 +50,8 @@ func TestCommands_SetupSaysThatAnotherRunHadNothingToDo(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t, platformtest.NewUserEnvKey(t).Subkey)
+	f.installComposer(t)
+
 	service := func() (*Service, error) { return f.service(), nil }
 
 	if got := runCommand(t, i18n.English, service, "setup"); got.code != 0 {
@@ -56,7 +60,8 @@ func TestCommands_SetupSaysThatAnotherRunHadNothingToDo(t *testing.T) {
 
 	got := runCommand(t, i18n.English, service, "setup")
 
-	want := "INFO Making this machine ready. User PATH ALREADY SO Composer launcher ALREADY SO DONE This machine is ready."
+	want := "INFO Making this machine ready. User PATH bin, current and Composer's globals at the front ALREADY SO " +
+		"Composer launcher ALREADY SO DONE This machine is ready."
 	if text := consoletest.Collapsed(got.stdout); got.code != 0 || got.stderr != "" || text != want {
 		t.Errorf("second phpv setup = %+v, prints %q, want exit 0 and %q", got, text, want)
 	}
@@ -65,27 +70,68 @@ func TestCommands_SetupSaysThatAnotherRunHadNothingToDo(t *testing.T) {
 func TestCommands_SetupPrintsItsDocumentWithJSON(t *testing.T) {
 	t.Parallel()
 
+	tests := []struct {
+		name     string
+		composer bool
+		launcher map[string]any
+	}{
+		{
+			name: "with_composer", composer: true,
+			launcher: map[string]any{"path": "", "copied": true, "skipped": false},
+		},
+		{
+			name:     "without_composer",
+			launcher: map[string]any{"path": "", "copied": false, "skipped": true},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := newFixture(t, platformtest.NewUserEnvKey(t).Subkey)
+			if tc.composer {
+				f.installComposer(t)
+			}
+
+			got := runCommand(t, i18n.English, func() (*Service, error) { return f.service(), nil }, "setup", "--json")
+			if got.code != 0 || got.stderr != "" {
+				t.Fatalf("phpv setup --json = %+v, want exit 0 and nothing on stderr", got)
+			}
+
+			var document any
+			if err := json.Unmarshal([]byte(got.stdout), &document); err != nil {
+				t.Fatalf("decode %q: %v", got.stdout, err)
+			}
+
+			tc.launcher["path"] = f.home.LauncherPath()
+
+			want := map[string]any{
+				"path":      map[string]any{"added": []any{f.home.BinDir(), f.home.CurrentPath(), f.home.ComposerBinDir()}, "removed": []any{}},
+				"phpv_home": map[string]any{"value": f.home.Root(), "saved": true},
+				"launcher":  tc.launcher,
+				"migration": nil,
+				"other_php": []any{},
+			}
+			if diff := cmp.Diff(want, document); diff != "" {
+				t.Errorf("phpv setup --json (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestCommands_SetupPrintsNoLineOfTheLauncherWithoutComposer(t *testing.T) {
+	t.Parallel()
+
 	f := newFixture(t, platformtest.NewUserEnvKey(t).Subkey)
+	service := func() (*Service, error) { return f.service(), nil }
 
-	got := runCommand(t, i18n.English, func() (*Service, error) { return f.service(), nil }, "setup", "--json")
-	if got.code != 0 || got.stderr != "" {
-		t.Fatalf("phpv setup --json = %+v, want exit 0 and nothing on stderr", got)
-	}
+	got := runCommand(t, i18n.English, service, "setup")
 
-	var document any
-	if err := json.Unmarshal([]byte(got.stdout), &document); err != nil {
-		t.Fatalf("decode %q: %v", got.stdout, err)
-	}
-
-	want := map[string]any{
-		"path":      map[string]any{"added": []any{f.home.BinDir(), f.home.CurrentPath()}, "removed": []any{}},
-		"phpv_home": map[string]any{"value": f.home.Root(), "saved": true},
-		"launcher":  map[string]any{"path": f.home.LauncherPath(), "copied": true},
-		"migration": nil,
-		"other_php": []any{},
-	}
-	if diff := cmp.Diff(want, document); diff != "" {
-		t.Errorf("phpv setup --json (-want +got):\n%s", diff)
+	want := "INFO Making this machine ready. User PATH bin, current and Composer's globals at the front DONE " +
+		"PHPV_HOME " + f.home.Root() + " DONE DONE Open a new terminal to use phpv."
+	if text := consoletest.Collapsed(got.stdout); got.code != 0 || got.stderr != "" || text != want {
+		t.Errorf("phpv setup without composer.phar = %+v, prints %q, want exit 0 and %q", got, text, want)
 	}
 }
 

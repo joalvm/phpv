@@ -3,6 +3,8 @@ package composer
 import (
 	"errors"
 	"fmt"
+
+	"github.com/joalvm/phpv/internal/console"
 )
 
 // ErrNotInstalled reports that composer.phar is missing from the phpv
@@ -109,6 +111,23 @@ func (e *projectInvalidError) Unwrap() error {
 	return e.err
 }
 
+// runningError reports a Composer that phpv uninstall could not set aside,
+// because Composer, or a command of a global package, runs: Windows refused
+// the rename, and Composer stays as it was.
+type runningError struct {
+	err error
+}
+
+// Error names the cause.
+func (e *runningError) Error() string {
+	return fmt.Sprintf("Composer is running: %v", e.err)
+}
+
+// Unwrap returns the error of the refused rename.
+func (e *runningError) Unwrap() error {
+	return e.err
+}
+
 // launcherInUseError reports a bin\composer.exe that Windows refused to
 // replace, because a Composer runs from it, with the error of the rename.
 type launcherInUseError struct {
@@ -133,4 +152,50 @@ func IsLauncherInUse(err error) bool {
 	_, ok := errors.AsType[*launcherInUseError](err)
 
 	return ok
+}
+
+// ErrorTable maps the errors of composer to the code, the message and the
+// hint that the user reads. It leaves out the errors of the phpv folder
+// and of a download whose sum does not match, which versions.ErrorTable
+// maps and reads right for Composer too, and comes after it, so a
+// download that fails on a sum reads as that first.
+func ErrorTable() console.Table {
+	return console.Table{
+		console.Sentinel(ErrNotInstalled, userError("composer_not_installed", nil)),
+		console.Sentinel(ErrNoActiveVersion, userError("no_active_version", nil)),
+		console.Typed(func(e *phpFailedError) console.UserError {
+			return userError("php_failed", []any{e.exe})
+		}),
+		console.Typed(func(e *releasesError) console.UserError {
+			return userError("composer_releases_invalid", []any{e.url})
+		}),
+		console.Typed(func(e *inUseError) console.UserError {
+			return userError("composer_in_use", []any{e.path})
+		}),
+		console.Typed(func(e *downloadError) console.UserError {
+			return userError("download_failed", []any{e.url})
+		}),
+		console.Typed(func(*ProjectMissingError) console.UserError {
+			return userError("composer_json_missing", nil)
+		}),
+		console.Typed(func(e *projectInvalidError) console.UserError {
+			return userError("composer_json_invalid", []any{e.file})
+		}),
+		console.Typed(func(e *launcherInUseError) console.UserError {
+			return userError("launcher_in_use", []any{e.path})
+		}),
+		console.Typed(func(*runningError) console.UserError {
+			return userError("composer_running", nil)
+		}),
+	}
+}
+
+// userError returns the user error of code, whose message and hint are
+// the texts composer.<code> and composer.<code>_hint, formatted with
+// messageArgs and hintArgs.
+func userError(code string, messageArgs []any, hintArgs ...any) console.UserError {
+	return console.UserError{
+		Code: code, MessageKey: "composer." + code, MessageArgs: messageArgs,
+		HintKey: "composer." + code + "_hint", HintArgs: hintArgs,
+	}
 }

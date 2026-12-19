@@ -17,12 +17,22 @@ func (s *Service) activePHP() string {
 	return filepath.Join(s.home.CurrentPath(), phpName)
 }
 
+// launchEnviron returns the environment of phpv with COMPOSER_HOME as its
+// last entry. os/exec keeps the last value of a name that an environment
+// holds twice, compared without case on Windows, so it overrides the one
+// of the user and leaves every other entry as it is, in its order.
+func (s *Service) launchEnviron() []string {
+	return append(os.Environ(), "COMPOSER_HOME="+s.home.ComposerDir())
+}
+
 // Launch runs composer.phar with the PHP of the active version and args,
 // as a user typed them, and returns the exit code of PHP. PHP gets the
 // streams of the launcher, which is the console when they are files, and
 // the environment of phpv, so it reads its php.ini as a PHP run from a
-// shell does. Launch reads nothing from the phpv folder but the two files
-// it runs, and never takes its lock: a launcher waits for no other phpv.
+// shell does, but for COMPOSER_HOME: it is the folder of Composer, whatever
+// the user set, so composer global keeps its packages in the phpv folder.
+// Launch reads nothing from the phpv folder but the two files it runs, and
+// never takes its lock: a launcher waits for no other phpv.
 //
 // Without the PHP of the active version it returns ErrNoActiveVersion, and
 // without composer.phar, ErrNotInstalled. A PHP that cannot start is a
@@ -60,7 +70,7 @@ func (s *Service) Launch(ctx context.Context, args []string, streams phpexec.Str
 	signal.Notify(interrupts, os.Interrupt)
 	defer signal.Stop(interrupts)
 
-	code, err := phpexec.New(exe).Attach(ctx, slices.Concat([]string{phar}, args), streams)
+	code, err := phpexec.NewWithEnviron(exe, s.launchEnviron).Attach(ctx, slices.Concat([]string{phar}, args), streams)
 	if err != nil {
 		return 0, &phpFailedError{exe: exe, err: err}
 	}

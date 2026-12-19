@@ -266,11 +266,11 @@ func TestComposerInstall_ShowsTheProgressOfItsDownload(t *testing.T) {
 
 	m, _ := composerMachine(t)
 
-	screen, code := m.onTerminal().together("composer", "install")
+	screen, code := m.onTerminal().together("install", "composer")
 
-	want := "<progress> Download composer.phar 0.0 MB in 100 ms DONE DONE Composer 2.11.4 installed."
+	want := "INFO Installing Composer. <progress> Download composer.phar 2.11.4 0.0 MB in 100 ms DONE Check its SHA-256 checksum DONE DONE Composer 2.11.4 installed: composer works now."
 	if got := consoletest.Collapsed(withoutProgress(screen)); code != 0 || got != want || len(showings(t, screen)) != 1 {
-		t.Errorf("phpv composer install on a terminal = exit %d and %q, want exit 0 and %q, with one line of progress", code, got, want)
+		t.Errorf("phpv install composer on a terminal = exit %d and %q, want exit 0 and %q, with one line of progress", code, got, want)
 	}
 }
 

@@ -80,7 +80,7 @@ func (c commands) updated(result updateResult) error {
 	}
 
 	if result.Composer.err != nil {
-		if err := c.warnComposerFailed(result.Composer.err, "update"); err != nil {
+		if err := c.warnComposerFailed(result.Composer.err, tryUpdatingComposer); err != nil {
 			return err
 		}
 	}
@@ -186,11 +186,15 @@ func (c commands) wordFailures(result updateResult) {
 
 func (c commands) uninstall() *cobra.Command {
 	return &cobra.Command{
-		Use:   "uninstall <version>",
+		Use:   "uninstall <version|composer>",
 		Short: c.texts.Text("versions.uninstall_short"),
 		Long:  c.texts.Text("versions.uninstall_long"),
-		Args:  oneVersion,
+		Args:  versionOrComposer,
 		RunE: c.run(func(ctx context.Context, s *Service, args []string) error {
+			if args[0] == composerArgument {
+				return c.uninstallComposerAlone(ctx, s)
+			}
+
 			result, err := s.uninstall(ctx, args[0])
 			if err != nil {
 				return err

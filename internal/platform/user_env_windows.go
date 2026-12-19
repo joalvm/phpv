@@ -47,27 +47,38 @@ func NewUserEnv(subkey string) UserEnv {
 	return UserEnv{subkey: subkey, expand: expandVariables}
 }
 
-// PrependPath puts each of dirs that the user PATH lacks at its front, in
-// the order given, and reports whether it wrote. The PATH is read raw and
-// written back as REG_EXPAND_SZ, so the variables of the other entries,
-// like %USERPROFILE%, stay unexpanded, and its empty entries are dropped.
-// A ; between double quotes belongs to its entry, which keeps its quotes.
-// An entry names the same folder as a dir when both match without case,
-// without a trailing \ and without double quotes, once their variables are
-// expanded.
+// PrependPath adds each of dirs that the user PATH lacks, in the order
+// given, right after the first entry that names the dir before it in that
+// order, and at the front for the first dir, and reports whether it wrote.
+// So the folders keep the order of dirs among themselves, and a folder that
+// comes later never goes ahead of one that comes earlier. The PATH is read
+// raw and written back as REG_EXPAND_SZ, so the variables of the other
+// entries, like %USERPROFILE%, stay unexpanded, and its empty entries are
+// dropped. A ; between double quotes belongs to its entry, which keeps its
+// quotes. An entry names the same folder as a dir when both match without
+// case, without a trailing \ and without double quotes, once their
+// variables are expanded.
 func (e UserEnv) PrependPath(dirs ...string) (bool, error) {
 	return e.changePath(func(entries []string) ([]string, bool) {
-		var front []string
+		placed := slices.Clone(entries)
 
-		for _, dir := range dirs {
-			if e.hasFolder(entries, dir) || e.hasFolder(front, dir) {
+		for i, dir := range dirs {
+			if e.hasFolder(placed, dir) {
 				continue
 			}
 
-			front = append(front, dir)
+			// Every dir before this one is on the PATH by now, so the index
+			// of the one right before it is always found. For the first dir
+			// there is none, and -1 puts it at the front.
+			before := -1
+			if i > 0 {
+				before = e.folderIndex(placed, dirs[i-1])
+			}
+
+			placed = slices.Insert(placed, before+1, dir)
 		}
 
-		return append(front, entries...), len(front) > 0
+		return placed, len(placed) > len(entries)
 	})
 }
 
@@ -241,9 +252,15 @@ func (e UserEnv) open() (registry.Key, error) {
 
 // hasFolder reports whether one of entries names the folder dir.
 func (e UserEnv) hasFolder(entries []string, dir string) bool {
+	return e.folderIndex(entries, dir) >= 0
+}
+
+// folderIndex returns the index of the first of entries that names the
+// folder dir, or -1 when none does.
+func (e UserEnv) folderIndex(entries []string, dir string) int {
 	want := e.folderKey(dir)
 
-	return slices.ContainsFunc(entries, func(entry string) bool {
+	return slices.IndexFunc(entries, func(entry string) bool {
 		return strings.EqualFold(e.folderKey(entry), want)
 	})
 }

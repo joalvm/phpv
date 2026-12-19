@@ -2,7 +2,8 @@
   "path": {
     "added": [
       "<root>/bin",
-      "<root>/current"
+      "<root>/current",
+      "<root>/composer/vendor/bin"
     ],
     "removed": []
   },
@@ -12,7 +13,8 @@
   },
   "launcher": {
     "path": "<root>/bin/composer.exe",
-    "copied": true
+    "copied": true,
+    "skipped": false
   },
   "migration": null,
   "other_php": [
@@ -30,7 +32,8 @@
   },
   "launcher": {
     "path": "<root>/bin/composer.exe",
-    "copied": false
+    "copied": false,
+    "skipped": false
   },
   "migration": null,
   "other_php": [

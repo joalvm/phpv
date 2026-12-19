@@ -10,7 +10,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/buildinfo"
-	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/doctor"
 	"github.com/joalvm/phpv/internal/i18n"
@@ -60,7 +59,6 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps, out), errorTable())...)
 	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps, out))...)
 	addProject(root, translator, out, deps)
-	root.AddCommand(composer.Commands(translator, out, composerService(deps, out))...)
 
 	// phpv setup copies the launcher itself, and says so in its document.
 	// phpv doctor changes nothing, and reports a stale launcher instead.

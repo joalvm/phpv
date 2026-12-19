@@ -217,7 +217,7 @@ func TestSetup_AMigrationLeavesTheOldScriptAndTheOldPathEntriesGoOnce(t *testing
 		}
 	}
 
-	wantPath := filepath.Join(m.root, "bin") + ";" + m.current() + `;C:\Windows;%USERPROFILE%\bin`
+	wantPath := filepath.Join(m.root, "bin") + ";" + m.current() + ";" + m.composerBin() + `;C:\Windows;%USERPROFILE%\bin`
 	if path, _ := m.key.Value("Path"); path != wantPath || m.broadcasts.Load() != 1 {
 		t.Errorf("after phpv setup, the user PATH is %q with %d broadcasts, want %q and one broadcast", path, m.broadcasts.Load(), wantPath)
 	}
@@ -227,4 +227,10 @@ func TestSetup_AMigrationLeavesTheOldScriptAndTheOldPathEntriesGoOnce(t *testing
 			t.Errorf("the php.ini of %s after phpv setup = %q, want one that phpv generated", minor, ini)
 		}
 	}
+}
+
+// composerBin is the folder of the commands of the global packages of
+// Composer, which phpv setup puts in the user PATH after current.
+func (m machine) composerBin() string {
+	return filepath.Join(m.root, "composer", "vendor", "bin")
 }

@@ -86,7 +86,7 @@ func TestRealPHP_ConstraintsAreMetAsTheRealComposerDecidesWithTheRealPHP(t *test
 
 	phpv := realPHPV(t, root, startZipCache(t))
 	patch := installReal(t, phpv, root, "8.5", true)
-	runJSON(t, phpv, "composer", "install")
+	runJSON(t, phpv, "install", "composer")
 
 	constraints, texts := realConstraints(), constraintVersions()
 	if len(constraints) < minConstraints || len(texts) < minVersions {

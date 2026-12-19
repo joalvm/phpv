@@ -26,9 +26,13 @@ type launcherScene struct {
 	machine func(t *testing.T) machine
 
 	// installs reports that the command is phpv install or phpv update, whose
-	// Composer is a step that never changes their exit code, and not a phpv
-	// composer command.
+	// Composer is a step that never changes their exit code, and not
+	// phpv install composer.
 	installs bool
+
+	// info is what the command prints before the error, by language: its INFO
+	// of the download, when the error comes after it began.
+	info map[string]string
 
 	// retry is the command that the warning of the step says to run again.
 	retry string
@@ -38,7 +42,7 @@ type launcherScene struct {
 func launcherScenes() []launcherScene {
 	return []launcherScene{
 		{
-			name: "composer_install", args: []string{"composer", "install"},
+			name: "install_composer", args: []string{"install", "composer"}, info: installingInfo(),
 			machine: func(t *testing.T) machine {
 				t.Helper()
 
@@ -48,7 +52,7 @@ func launcherScenes() []launcherScene {
 			},
 		},
 		{
-			name: "composer_install_with_composer_phar_there", args: []string{"composer", "install"},
+			name: "install_composer_with_composer_phar_there", args: []string{"install", "composer"},
 			machine: func(t *testing.T) machine {
 				t.Helper()
 
@@ -59,27 +63,7 @@ func launcherScenes() []launcherScene {
 			},
 		},
 		{
-			name: "composer_update_that_replaces", args: []string{"composer", "update"},
-			machine: func(t *testing.T) machine {
-				t.Helper()
-
-				m, _ := updateMachine(t, versionPhar("2.10.0")...)
-
-				return m
-			},
-		},
-		{
-			name: "composer_update_that_finds_it_up_to_date", args: []string{"composer", "update"},
-			machine: func(t *testing.T) machine {
-				t.Helper()
-
-				m, _ := updateMachine(t, versionPhar("2.11.4")...)
-
-				return m
-			},
-		},
-		{
-			name: "install_that_installs_composer", args: []string{"install", "8.5", "--yes"}, installs: true, retry: "phpv composer install",
+			name: "install_that_installs_composer", args: []string{"install", "8.5", "--yes"}, installs: true, retry: "phpv install composer",
 			machine: func(t *testing.T) machine {
 				t.Helper()
 
@@ -89,7 +73,7 @@ func launcherScenes() []launcherScene {
 			},
 		},
 		{
-			name: "update_that_updates_composer", args: []string{"update"}, installs: true, retry: "phpv composer update",
+			name: "update_that_updates_composer", args: []string{"update"}, installs: true, retry: "phpv update",
 			machine: func(t *testing.T) machine {
 				t.Helper()
 
@@ -207,7 +191,7 @@ func TestComposerLauncher_AnExistingLauncherStaysAsItIs(t *testing.T) {
 	}
 }
 
-func TestComposerLauncher_ACopyThatFailsStopsAComposerCommandWithTheErrorOfTheFile(t *testing.T) {
+func TestComposerLauncher_ACopyThatFailsStopsInstallComposerWithTheErrorOfTheFile(t *testing.T) {
 	t.Parallel()
 
 	english := consoletest.ErrorBlock("Something went wrong that phpv did not expect", "Run the command again with --verbose, and report what it prints as an issue of phpv on GitHub")
@@ -223,7 +207,8 @@ func TestComposerLauncher_ACopyThatFailsStopsAComposerCommandWithTheErrorOfTheFi
 
 			m := sc.machine(t).runningFrom(filepath.Join(t.TempDir(), "gone", "phpv.exe"), "v0.1.0")
 
-			assertOutput(t, sc.args, m.run(sc.args...), failed(1, english))
+			assertOutput(t, sc.args, m.run(sc.args...), failedAfter(sc.info["en"], 1, english))
+			// The first run left composer.phar there, so the others download nothing.
 			assertOutput(t, sc.args, m.in("es").run(sc.args...), failed(1, spanish))
 			assertJSON(t, m, sc.args, 1, errorJSON("unexpected", "Something went wrong that phpv did not expect",
 				"Run the command again with --verbose, and report what it prints as an issue of phpv on GitHub"))

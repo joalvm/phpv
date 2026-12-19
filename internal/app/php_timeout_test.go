@@ -79,18 +79,6 @@ func TestExt_APHPThatNeverEndsIsReportedInSpanishToo(t *testing.T) {
 	assertOutput(t, enable, m.in("es").run(enable...), failed(1, want))
 }
 
-func TestComposerUpdate_APHPThatNeverEndsStopsTheCommandAfterTheWait(t *testing.T) {
-	t.Parallel()
-
-	m, _ := updateMachine(t, versionPhar("2.10.1")...)
-	phpexectest.Hang(t, m.version("8.5"))
-
-	m.phpWait = 300 * time.Millisecond
-
-	update := []string{"composer", "update"}
-	assertOutput(t, update, m.run(update...), failed(1, consoletest.ErrorBlock(consoletest.Piece(activeExe(t, m))+" did not end within 0.3 seconds", "Turn off what holds PHP, like a debugger that starts with every request, then run the command again")))
-}
-
 func TestUpdate_APHPThatNeverEndsLeavesComposerAsItWasAfterTheWait(t *testing.T) {
 	t.Parallel()
 
@@ -103,7 +91,7 @@ func TestUpdate_APHPThatNeverEndsLeavesComposerAsItWasAfterTheWait(t *testing.T)
 	update := []string{"update"}
 	got := m.run(update...)
 	assertShows(t, update, got, 0,
-		"PHP 8.5 8.5.13 UP TO DATE", "WARNING "+activeExe(t, m)+" did not end within 0.3 seconds.", "→ Try again with phpv composer update")
+		"PHP 8.5 8.5.13 UP TO DATE", "WARNING "+activeExe(t, m)+" did not end within 0.3 seconds.", "→ Try again with phpv update")
 
 	if got.stderr != "" || strings.Contains(got.stdout, "DONE") {
 		t.Errorf("phpv update with a PHP that never ends = %+v, want the warning on stdout, nothing on stderr and no DONE: nothing was installed", got)

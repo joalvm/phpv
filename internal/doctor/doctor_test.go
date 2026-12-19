@@ -164,17 +164,12 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 	f := newFixture(t)
 	got := f.service().Run(t.Context())
 
-	// The launcher check is no skip here: the phpv of this run is a release,
-	// and its launcher does not exist.
+	// The launcher check is skipped, and no problem: without composer.phar
+	// there is no Composer, so no launcher to ask for.
 	want := []Result{
 		{ID: "php_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "composer_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_launcher"}},
-		{
-			ID: "launcher", Status: StatusProblem,
-			Message: Text{Key: "doctor.launcher_missing", Args: []any{f.home.LauncherPath()}},
-			Hint:    Text{Key: "doctor.launcher_hint"},
-			Items:   []string{f.home.LauncherPath()},
-		},
+		{ID: "launcher", Status: StatusSkipped, Message: Text{Key: "doctor.no_composer"}},
 		{ID: "vc_runtime", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 		{ID: "php_ini_read", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "php_ini_edited", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
@@ -185,8 +180,27 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 		t.Errorf("Run() on an empty phpv folder (-want +got):\n%s", diff)
 	}
 
-	if got.Problems() != 1 {
-		t.Errorf("Run().Problems() on an empty phpv folder = %d, want 1: the launcher", got.Problems())
+	if got.Problems() != 0 {
+		t.Errorf("Run().Problems() on an empty phpv folder = %d, want none", got.Problems())
+	}
+}
+
+func TestRun_ReportsTheMissingLauncherOfAPhpvFolderWithComposer(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	f.putComposer(t)
+
+	got := result(t, f.service().Run(t.Context()), "launcher")
+
+	want := Result{
+		ID: "launcher", Status: StatusProblem,
+		Message: Text{Key: "doctor.launcher_missing", Args: []any{f.home.LauncherPath()}},
+		Hint:    Text{Key: "doctor.launcher_hint"},
+		Items:   []string{f.home.LauncherPath()},
+	}
+	if diff := cmp.Diff(want, got, ignoringTheScreen()); diff != "" {
+		t.Errorf("launcher of a phpv folder with composer.phar and no composer.exe (-want +got):\n%s", diff)
 	}
 }
 

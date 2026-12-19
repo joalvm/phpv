@@ -116,6 +116,7 @@ func TestChecks_GiveTheDatumThatTheScreenShowsOnTheirLine(t *testing.T) {
 	tooOld := newFixture(t).withRuntimes(t, &runtimes{installed: linker(14, 38), needs: needs}, "8.5")
 
 	withLauncher := newFixture(t)
+	withLauncher.putComposer(t)
 	withLauncher.putLauncher(t, phpvVersion)
 
 	edited := newFixture(t)
@@ -170,7 +171,7 @@ func datumStems() []string {
 
 	return append(withDatum,
 		"launcher_ok", "php_ini_edited_ok", "project_extensions_ok", "home_access_ok",
-		"no_active_version", "no_launcher", "no_versions", "no_project", "no_home", "not_a_release",
+		"no_active_version", "no_launcher", "no_composer", "no_versions", "no_project", "no_home", "not_a_release",
 	)
 }
 
