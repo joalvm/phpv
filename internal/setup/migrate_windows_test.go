@@ -171,7 +171,7 @@ func TestRun_MigratesAPowerShellPhpvInstallation(t *testing.T) {
 		t.Errorf("Run() removed %q from the PATH, want %q", got.Path.Removed, want)
 	}
 
-	wantPath := m.home.BinDir() + ";" + m.home.CurrentPath() + `;C:\Windows;%USERPROFILE%\bin`
+	wantPath := phpvPath(m.home) + `;C:\Windows;%USERPROFILE%\bin`
 	if path, _ := m.key.Value("Path"); path != wantPath {
 		t.Errorf("user PATH after Run() = %q, want %q", path, wantPath)
 	}
@@ -317,7 +317,7 @@ func TestRun_RemovesTheOldCommandFromThePathWhenItIsTheOnlyArtifact(t *testing.T
 		t.Errorf("Run() removed %q from the PATH, want %q", got.Path.Removed, want)
 	}
 
-	if path, _ := key.Value("Path"); path != f.home.BinDir()+";"+f.home.CurrentPath()+`;C:\Windows` {
+	if path, _ := key.Value("Path"); path != phpvPath(f.home)+`;C:\Windows` {
 		t.Errorf("user PATH after Run() = %q, want the old entries gone and the folders of phpv in front", path)
 	}
 
@@ -351,7 +351,7 @@ func TestRun_AMigrationThatFailsLeavesThePathAndTheOldLaunchersAsTheyWere(t *tes
 		t.Errorf("Run() = migration %+v and removed %q, want neither", got.Migration, got.Path.Removed)
 	}
 
-	if path, _ := key.Value("Path"); path != f.home.BinDir()+";"+f.home.CurrentPath()+";"+original {
+	if path, _ := key.Value("Path"); path != phpvPath(f.home)+";"+original {
 		t.Errorf("user PATH after a Run() that failed = %q, want the old entries kept behind the folders of phpv", path)
 	}
 

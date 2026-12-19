@@ -82,7 +82,7 @@ contains internal/composer/launcher.go "COMPOSER_HOME"
 contains internal/composer/launcher.go "NewWithEnviron"
 ```
 
-### [ ] Task 2: The commands of the global packages are in the user `PATH`
+### [x] Task 2: The commands of the global packages are in the user `PATH`
 
 - **Goal:** after `phpv setup`, a terminal finds the command of a global package that a later `composer global require` adds, and that command never wins over phpv's `composer.exe` and `php.exe`.
 - **Delivery:**

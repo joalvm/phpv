@@ -2,7 +2,8 @@
   "path": {
     "added": [
       "<root>/bin",
-      "<root>/current"
+      "<root>/current",
+      "<root>/composer/vendor/bin"
     ],
     "removed": []
   },

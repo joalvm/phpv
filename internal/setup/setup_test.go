@@ -4,6 +4,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/composer"
@@ -68,4 +69,15 @@ func newFixtureAt(t *testing.T, root, userEnvKey string) fixture {
 // service returns the Service of the fixture.
 func (f fixture) service() *Service {
 	return New(f.home, f.options)
+}
+
+// phpvFolders returns the entries that phpv setup puts in the user PATH, as
+// they stand in it: bin, current and the commands of the global packages.
+func phpvFolders(h home.Home) []string {
+	return []string{h.BinDir(), h.CurrentPath(), h.ComposerBinDir()}
+}
+
+// phpvPath returns phpvFolders joined as a PATH.
+func phpvPath(h home.Home) string {
+	return strings.Join(phpvFolders(h), ";")
 }

@@ -30,6 +30,7 @@ func TestHome_PathsOfTheTree(t *testing.T) {
 		{name: "launcher_version", got: h.LauncherVersionPath(), want: filepath.Join(root, "bin", ".launcher-version")},
 		{name: "composer", got: h.ComposerDir(), want: filepath.Join(root, "composer")},
 		{name: "composer_phar", got: h.ComposerPharPath(), want: filepath.Join(root, "composer", "composer.phar")},
+		{name: "composer_bin", got: h.ComposerBinDir(), want: filepath.Join(root, "composer", "vendor", "bin")},
 		{name: "lock", got: h.LockPath(), want: filepath.Join(root, ".lock")},
 	}
 

@@ -217,7 +217,7 @@ func TestSetup_AMigrationLeavesTheOldScriptAndTheOldPathEntriesGoOnce(t *testing
 		}
 	}
 
-	wantPath := filepath.Join(m.root, "bin") + ";" + m.current() + `;C:\Windows;%USERPROFILE%\bin`
+	wantPath := filepath.Join(m.root, "bin") + ";" + m.current() + ";" + m.composerBin() + `;C:\Windows;%USERPROFILE%\bin`
 	if path, _ := m.key.Value("Path"); path != wantPath || m.broadcasts.Load() != 1 {
 		t.Errorf("after phpv setup, the user PATH is %q with %d broadcasts, want %q and one broadcast", path, m.broadcasts.Load(), wantPath)
 	}

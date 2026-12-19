@@ -85,7 +85,7 @@ func TestRun_PutsPhpvOnAPathThatLacksItAndSavesItsFolder(t *testing.T) {
 	}
 
 	want := Result{
-		Path:     PathResult{Added: []string{f.home.BinDir(), f.home.CurrentPath()}, Removed: []string{}},
+		Path:     PathResult{Added: phpvFolders(f.home), Removed: []string{}},
 		PhpvHome: HomeResult{Value: f.home.Root(), Saved: true},
 		Launcher: LauncherResult{Path: f.home.LauncherPath(), Copied: true},
 		OtherPHP: []string{},
@@ -94,7 +94,7 @@ func TestRun_PutsPhpvOnAPathThatLacksItAndSavesItsFolder(t *testing.T) {
 		t.Errorf("Run() (-want +got):\n%s", diff)
 	}
 
-	wantPath := f.home.BinDir() + ";" + f.home.CurrentPath() + `;C:\Windows;%USERPROFILE%\bin`
+	wantPath := phpvPath(f.home) + `;C:\Windows;%USERPROFILE%\bin`
 	if path, _ := key.Value("Path"); path != wantPath {
 		t.Errorf("user PATH after Run() = %q, want %q", path, wantPath)
 	}
@@ -168,7 +168,7 @@ func TestRun_BroadcastsOnceWhenOnlyTheMigrationRemovesPathEntries(t *testing.T) 
 
 	// The old command is then the only thing that setup changes.
 	_, command := oldScript(t)
-	inPlace := f.home.BinDir() + ";" + f.home.CurrentPath() + `;C:\Windows`
+	inPlace := phpvPath(f.home) + `;C:\Windows`
 	key.Set("Path", inPlace+";"+command)
 	*f.broadcasts = 0
 
@@ -205,11 +205,11 @@ func TestRun_CountsAPathEntryThatNamesTheFolderWithAVariableAsThere(t *testing.T
 		t.Fatalf("Run() error = %v", err)
 	}
 
-	if want := []string{f.home.BinDir()}; cmp.Diff(want, got.Path.Added) != "" || got.PhpvHome.Saved {
+	if want := []string{f.home.BinDir(), f.home.ComposerBinDir()}; cmp.Diff(want, got.Path.Added) != "" || got.PhpvHome.Saved {
 		t.Errorf("Run() added %q and saved PHPV_HOME = %v, want only %q and no save", got.Path.Added, got.PhpvHome.Saved, want)
 	}
 
-	wantPath := f.home.BinDir() + `;%PHPV_TEST_HOME%\current;C:\Windows`
+	wantPath := f.home.BinDir() + `;%PHPV_TEST_HOME%\current;` + f.home.ComposerBinDir() + `;C:\Windows`
 	if path, _ := key.Value("Path"); path != wantPath {
 		t.Errorf("user PATH after Run() = %q, want the variable kept raw: %q", path, wantPath)
 	}
@@ -233,11 +233,11 @@ func TestRun_CountsAPathEntryBetweenDoubleQuotesAsThere(t *testing.T) {
 		t.Fatalf("Run() error = %v", err)
 	}
 
-	if want := []string{f.home.BinDir()}; cmp.Diff(want, got.Path.Added) != "" {
+	if want := []string{f.home.BinDir(), f.home.ComposerBinDir()}; cmp.Diff(want, got.Path.Added) != "" {
 		t.Errorf("Run() added %q, want only %q", got.Path.Added, want)
 	}
 
-	wantPath := f.home.BinDir() + `;"` + f.home.CurrentPath() + `";C:\Windows`
+	wantPath := f.home.BinDir() + `;"` + f.home.CurrentPath() + `";` + f.home.ComposerBinDir() + `;C:\Windows`
 	if path, _ := key.Value("Path"); path != wantPath {
 		t.Errorf("user PATH after Run() = %q, want the quoted entry kept as it was: %q", path, wantPath)
 	}
@@ -308,7 +308,7 @@ func TestRun_AFailedBroadcastDoesNotStopTheRun(t *testing.T) {
 	f.options.Broadcast = func() error { return errors.New("a window did not answer") }
 
 	got, err := f.service().Run(t.Context())
-	if err != nil || got.announceErr == nil || !got.Launcher.Copied || len(got.Path.Added) != 2 {
+	if err != nil || got.announceErr == nil || !got.Launcher.Copied || len(got.Path.Added) != 3 {
 		t.Fatalf("Run() = %+v, %v, want every step done, and the failure of the broadcast kept apart", got, err)
 	}
 }
@@ -336,11 +336,11 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 		t.Fatalf("Run() with a composer.exe in use error = nil, want an error")
 	}
 
-	if *f.broadcasts != 1 || len(got.Path.Added) != 2 || !got.PhpvHome.Saved {
+	if *f.broadcasts != 1 || len(got.Path.Added) != 3 || !got.PhpvHome.Saved {
 		t.Errorf("Run() = %+v, %d broadcasts, want the PATH and PHPV_HOME that it saved announced once", got, *f.broadcasts)
 	}
 
-	if path, _ := key.Value("Path"); path != f.home.BinDir()+";"+f.home.CurrentPath() {
+	if path, _ := key.Value("Path"); path != phpvPath(f.home) {
 		t.Errorf("user PATH after a Run() that failed at the launcher = %q, want the first step kept", path)
 	}
 

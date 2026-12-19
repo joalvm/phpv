@@ -78,7 +78,7 @@ func TestCommands_SetupPrintsItsDocumentWithJSON(t *testing.T) {
 	}
 
 	want := map[string]any{
-		"path":      map[string]any{"added": []any{f.home.BinDir(), f.home.CurrentPath()}, "removed": []any{}},
+		"path":      map[string]any{"added": []any{f.home.BinDir(), f.home.CurrentPath(), f.home.ComposerBinDir()}, "removed": []any{}},
 		"phpv_home": map[string]any{"value": f.home.Root(), "saved": true},
 		"launcher":  map[string]any{"path": f.home.LauncherPath(), "copied": true},
 		"migration": nil,
