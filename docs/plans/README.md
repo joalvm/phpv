@@ -235,10 +235,11 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 ### [ ] 28. Composer in phpv's folder
 
 - **Delivers:** Composer and its [global packages](../specs/core-and-config.md#global-packages) live in the phpv folder ([D6](../specs/core-and-config.md#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher)). The launcher sets `COMPOSER_HOME` to `%PHPV_HOME%\composer`, so `composer global require` installs there, and `phpv setup` puts `composer\vendor\bin` in the user `PATH` right after `current`. `phpv install composer` installs Composer, `phpv uninstall composer` removes it with its launcher and its global packages, and `phpv composer install` and `phpv composer update` leave. `phpv setup` copies the launcher only when Composer is installed, and `phpv doctor` skips the launcher without it.
-- **Drawings:** `install-composer`, `uninstall-composer` and `setup`, in [screens](screens).
+- **Drawings:** `install-composer`, `uninstall-composer` and `setup`, in [docs/specs/screens](../specs/screens).
+- **Plan:** [28-composer-folder.md](28-composer-folder.md)
 - **For users:** the command of a global package, like `laravel`, runs with the active PHP in any terminal, as `php` and `composer` do, and one command takes all of Composer away.
 - **Needs:** 25. It can be built beside 26 and 27.
-- **Status:** `no plan`
+- **Status:** `planned`
 
 ### [ ] 29. One way to do each thing
 
