@@ -9,7 +9,6 @@ import (
 
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
-	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
 )
 
@@ -91,28 +90,16 @@ func (s *Service) activeOrNone() (string, error) {
 }
 
 // extensionCounts returns how many extensions each installed version loads:
-// the ones that the layers turn on and its build has a DLL for. A layer that
-// cannot be read is the error, and no version has a count.
-func (s *Service) extensionCounts() (map[string]int, error) {
-	matrix, err := s.ini.ExtensionMatrix("")
+// the ones its PHP has built in and the ones it loads from its DLLs. A layer
+// that cannot be read, or a PHP that does not run, is the error, and no
+// version has a count.
+func (s *Service) extensionCounts(ctx context.Context) (map[string]int, error) {
+	loaded, err := s.ini.LoadedExtensions(ctx, "")
 	if err != nil {
 		return nil, err
 	}
 
-	counts := make(map[string]int, len(matrix.Versions))
-	for _, minor := range matrix.Versions {
-		counts[minor] = 0
-	}
-
-	for _, row := range matrix.Extensions {
-		for minor, state := range row.Effective {
-			if state == phpini.EffectiveOn {
-				counts[minor]++
-			}
-		}
-	}
-
-	return counts, nil
+	return loaded.Loaded, nil
 }
 
 // current returns the active version and its patch. When current points

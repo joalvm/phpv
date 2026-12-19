@@ -180,7 +180,12 @@ func (s *Service) syncWriting(ctx context.Context, req SyncRequest, path string,
 // turns on and the version lacks, at a php.ini that someone edited by hand,
 // unless req.Force, and at a read-only file.
 func (s *Service) wouldEnable(layer Layer, req ExtensionRequest) (Writing, error) {
-	writing, edits := diffExtensions(layer, req, req.Names)
+	global, err := s.givenLayer(req.Version, layer)
+	if err != nil {
+		return Writing{}, err
+	}
+
+	writing, edits := diffExtensions(layer, global, req, req.Names)
 
 	if err := s.checkChanges([]Change{{Version: req.Version, Edits: edits}}, ApplyOptions{Force: req.Force}); err != nil {
 		return Writing{}, err

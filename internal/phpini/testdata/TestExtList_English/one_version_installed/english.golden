@@ -1,6 +1,0 @@
-
-  EXTENSIONS  No extension has settings: 2 not turned on
-
-  Not turned on: gd, intl
-
-  Change: phpv ext enable gd   or on a screen: phpv config

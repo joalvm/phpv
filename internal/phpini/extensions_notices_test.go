@@ -12,6 +12,9 @@ func TestSetExtensions_ADisabledExtensionThatItsVersionLacksGetsANotice(t *testi
 
 	h, s := newTestService(t)
 
+	// A version layer keeps a name off only where the global layer gives it on.
+	setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "opcache", "gd"))
+
 	got := setExtensionsOK(t, s, extensionRequest(ExtensionOff, "8.5", "opcache", "gd"))
 
 	wantNotices := []Notice{{Code: NoticeDLLMissing, Name: "opcache", Version: "8.5"}}

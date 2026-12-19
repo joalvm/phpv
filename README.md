@@ -197,11 +197,13 @@ Versions are minor versions, like `8.4`. phpv always installs the latest patch o
 ### Extensions
 
 ```text
-phpv ext list                      every extension of every version: on, off or missing
+phpv ext list                      every extension of every version, as its PHP loads it
+phpv ext list pdo                  only the ones whose name holds pdo
 phpv ext enable gd intl            turn on, in every version
 phpv ext disable xdebug --php 8.4  turn off, only in 8.4
-phpv ext reset xdebug --php 8.4    let 8.4 follow the global layer again
 ```
+
+A version layer keeps only what differs from the global layer: when the global layer turns xdebug on, `phpv ext enable xdebug --php 8.4` lets 8.4 follow it again. An extension that a PHP builds in, like `json`, is always on.
 
 ### Settings
 

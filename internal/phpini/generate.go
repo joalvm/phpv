@@ -36,6 +36,11 @@ func (s *Service) Generate(ctx context.Context, minor, dir string) (GenerateResu
 		return GenerateResult{}, err
 	}
 
+	skipped, err := b.withoutBuiltIn(ctx, merged.skipped)
+	if err != nil {
+		return GenerateResult{}, err
+	}
+
 	checked, err := b.stageIni(ctx, render(base, merged))
 	if err != nil {
 		return GenerateResult{}, err
@@ -45,7 +50,7 @@ func (s *Service) Generate(ctx context.Context, minor, dir string) (GenerateResu
 		return GenerateResult{}, fmt.Errorf("write the php.ini of %s: %w", minor, errors.Join(err, os.Remove(checked)))
 	}
 
-	return GenerateResult{Skipped: merged.skipped}, nil
+	return GenerateResult{Skipped: skipped}, nil
 }
 
 // readLayers reads the global layer and the layer of minor from their

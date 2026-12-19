@@ -196,14 +196,7 @@ func (c commands) printOffInVersion(report Report) error {
 			return err
 		}
 
-		// Without its line, the version follows the global layer, which may
-		// not turn the extension on.
-		next := "project.off_in_version_next"
-		if extension.Layer != phpini.ExtensionOn {
-			next = "project.off_in_version_enable"
-		}
-
-		if err := c.out.Next(next, extension.Name, report.PHP.Minor); err != nil {
+		if err := c.out.Next("project.off_in_version_next", extension.Name, report.PHP.Minor); err != nil {
 			return err
 		}
 	}

@@ -103,15 +103,9 @@ func (b build) php() phpexec.PHP {
 // runs with under its php.ini, or under none when it has none. A PHP that
 // does not run gives a *PHPError.
 func (b build) settings(ctx context.Context) (map[string]string, error) {
-	ini := b.iniPath()
-
-	_, err := os.Stat(ini)
-
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		ini = ""
-	case err != nil:
-		return nil, fmt.Errorf("read the php.ini of %s: %w", b.minor, err)
+	ini, err := b.existingIni()
+	if err != nil {
+		return nil, err
 	}
 
 	settings, err := b.php().Settings(ctx, ini)
@@ -120,6 +114,21 @@ func (b build) settings(ctx context.Context) (map[string]string, error) {
 	}
 
 	return settings, nil
+}
+
+// existingIni returns the path of the php.ini of b, or "" when it has none,
+// which is how phpexec runs a PHP with no php.ini.
+func (b build) existingIni() (string, error) {
+	_, err := os.Stat(b.iniPath())
+
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "", nil
+	case err != nil:
+		return "", fmt.Errorf("read the php.ini of %s: %w", b.minor, err)
+	}
+
+	return b.iniPath(), nil
 }
 
 // checkStartup checks that the PHP of b starts cleanly with the php.ini at
