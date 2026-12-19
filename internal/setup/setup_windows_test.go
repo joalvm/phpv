@@ -3,11 +3,13 @@ package setup
 import (
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -352,4 +354,30 @@ func TestRun_BroadcastsWhatItChangedWhenALaterStepFails(t *testing.T) {
 	if old, _ := os.ReadFile(f.home.LauncherPath()); string(old) != "an older launcher" {
 		t.Errorf("composer.exe after a Run() that failed = %q, want the old copy", old)
 	}
+}
+
+// installComposer writes composer.phar in the folder of Composer, as phpv
+// install composer leaves it: a run of phpv setup copies the launcher of
+// Composer only then.
+func (f fixture) installComposer(t *testing.T) {
+	t.Helper()
+
+	if err := os.MkdirAll(f.home.ComposerDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(f.home.ComposerPharPath(), []byte("composer.phar"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// phpvFolders returns the entries that phpv setup puts in the user PATH, as
+// they stand in it: bin, current and the commands of the global packages.
+func phpvFolders(h home.Home) []string {
+	return []string{h.BinDir(), h.CurrentPath(), h.ComposerBinDir()}
+}
+
+// phpvPath returns phpvFolders joined as a PATH.
+func phpvPath(h home.Home) string {
+	return strings.Join(phpvFolders(h), ";")
 }

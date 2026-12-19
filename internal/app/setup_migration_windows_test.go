@@ -228,3 +228,9 @@ func TestSetup_AMigrationLeavesTheOldScriptAndTheOldPathEntriesGoOnce(t *testing
 		}
 	}
 }
+
+// composerBin is the folder of the commands of the global packages of
+// Composer, which phpv setup puts in the user PATH after current.
+func (m machine) composerBin() string {
+	return filepath.Join(m.root, "composer", "vendor", "bin")
+}
