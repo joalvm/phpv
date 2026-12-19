@@ -72,11 +72,11 @@ func TestComposerAside_RemoveKeepsTheLauncherAProgramRunsFrom(t *testing.T) {
 		t.Fatalf("Remove() while composer.exe runs = true, want it kept")
 	}
 
+	// The folder, which no program holds, goes all the same.
 	assertLeftOnce(t, &log, aside.launcher)
-	assertContent(t, filepath.Join(aside.folder, "composer.phar"), "phar")
+	assertEntries(t, h.Root(), "bin")
 
-	// The next command cleans up first: the folder is free and goes, the
-	// launcher is still held.
+	// The next command cleans up first: the launcher is still held.
 	inUse, err := h.Clean()
 	if diff := cmp.Diff([]string{aside.launcher}, inUse); err != nil || diff != "" {
 		t.Errorf("Clean() while composer.exe runs error = %v, entries in use (-want +got):\n%s", err, diff)

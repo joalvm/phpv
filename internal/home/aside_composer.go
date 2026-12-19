@@ -97,23 +97,22 @@ func (h Home) putBack(from, path string) error {
 	return nil
 }
 
-// Remove deletes what was set aside the way Windows allows while a program
-// may still use it: the launcher first, which is a program, then the folder
-// as Aside.Remove deletes one. At the first part that Windows refuses to
-// delete, Remove stops and leaves the rest intact for the process that
-// holds it. It reports whether everything is gone. A part that stays is no
+// Remove deletes each part that was set aside the way Windows allows while a
+// program may still use it: the launcher, which is a program, and the folder
+// as Aside.Remove deletes one. A part that Windows refuses to delete stays
+// for the process that holds it, and does not keep the other part: a
+// Composer that runs from the launcher holds nothing of a folder that could
+// be renamed. It reports whether everything is gone. A part that stays is no
 // error for the command, which did its work before: Options.Left hears of
 // it, and the next Clean removes it once it is free.
 func (a ComposerAside) Remove() bool {
-	if a.launcher != "" && !removeAsideProgram(a.launcher, a.left) {
-		return false
+	gone := a.launcher == "" || removeAsideProgram(a.launcher, a.left)
+
+	if a.folder != "" && !(Aside{path: a.folder, left: a.left}).Remove() {
+		gone = false
 	}
 
-	if a.folder == "" {
-		return true
-	}
-
-	return Aside{path: a.folder, left: a.left}.Remove()
+	return gone
 }
 
 // removeAsideProgram deletes the program at path, and reports whether it is

@@ -170,10 +170,10 @@ func (c commands) installComposer(ctx context.Context, s *Service) (composerInst
 }
 
 // updateComposer is step 10 of phpv update: without a version, and when
-// composer.phar exists, it updates Composer
-// and prints its line. minor is the version that the user named, or empty. A
-// failure only warns, after the versions: the result holds its error, and
-// the exit code of phpv update stays what it was.
+// composer.phar exists, it updates Composer and prints its line. minor is
+// the version that the user named, or empty. A failure only warns, after the
+// versions: the result holds its error, and the exit code of phpv update
+// stays what it was.
 func (c commands) updateComposer(ctx context.Context, s *Service, minor string) (composerUpdateResult, error) {
 	if minor != "" {
 		return composerUpdateResult{Outcome: composerSkipped}, nil

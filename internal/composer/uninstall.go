@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+
+	"github.com/joalvm/phpv/internal/platform"
 )
 
 // UninstallResult is the document of phpv uninstall composer, and what the
@@ -23,7 +25,8 @@ type UninstallResult struct {
 // exists, and ErrNotInstalled says it is not. Uninstall sets the launcher
 // and the folder aside, which Windows allows while Composer runs from them
 // and refuses while a Composer, or a global command, holds a file of the
-// folder: that is a *runningError, and Composer stays whole. It then
+// folder: that refusal is a *runningError, any other failure of the
+// rename is its own error, and Composer stays whole either way. It then
 // removes bin\.launcher-version, and what was set aside. What a process
 // still holds stays for a later clean-up, which is no error: Options.Left
 // of the Home hears of it. It touches no folder outside the phpv folder,
@@ -60,8 +63,12 @@ func (s *Service) uninstall() (UninstallResult, error) {
 	}
 
 	aside, err := s.home.SetAsideComposer()
-	if err != nil {
+	if platform.IsBusy(err) {
 		return UninstallResult{}, &runningError{err: err}
+	}
+
+	if err != nil {
+		return UninstallResult{}, err
 	}
 
 	// Composer is gone from here on: a file that cannot be removed is told
