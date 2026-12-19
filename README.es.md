@@ -197,11 +197,13 @@ Las versiones son versiones menores, como `8.4`. phpv instala siempre el último
 ### Extensiones
 
 ```text
-phpv ext list                      cada extensión de cada versión: activa, apagada o falta
+phpv ext list                      cada extensión de cada versión, como la carga su PHP
+phpv ext list pdo                  solo las que tienen pdo en su nombre
 phpv ext enable gd intl            activa, en todas las versiones
 phpv ext disable xdebug --php 8.4  apaga, solo en 8.4
-phpv ext reset xdebug --php 8.4    8.4 vuelve a seguir a la capa global
 ```
+
+La capa de una versión guarda solo lo que difiere de la capa global: cuando la capa global activa xdebug, `phpv ext enable xdebug --php 8.4` hace que 8.4 vuelva a seguirla. Una extensión que un PHP trae integrada, como `json`, siempre está activa.
 
 ### Ajustes
 
