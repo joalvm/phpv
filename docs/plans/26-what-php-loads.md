@@ -53,7 +53,7 @@
 
 ## Tasks
 
-### [ ] Task 1: Read the state of every extension from PHP
+### [x] Task 1: Read the state of every extension from PHP
 
 - **Goal:** phpv can tell, for each installed version, whether its PHP has an extension built in, loads it, cannot load it, has it off, lacks it while the layers turn it on, or does not have it.
 - **Delivery:**
