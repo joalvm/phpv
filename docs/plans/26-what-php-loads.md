@@ -109,7 +109,7 @@ absent internal/i18n/locales/en/phpini.toml "ext_list_inherit"
 absent internal/i18n/locales/es/phpini.toml "ext_list_marks"
 ```
 
-### [ ] Task 3: `phpv list` counts what PHP loads
+### [x] Task 3: `phpv list` counts what PHP loads
 
 - **Goal:** the count beside each installed version is how many extensions its PHP has built in or loads.
 - **Delivery:** `Service.extensionCounts` in `internal/versions/list.go` takes the context and returns `loaded` of `phpini.Service.LoadedExtensions` for every installed version. When the reading fails, `phpv list` prints every version without its count, and `--verbose` traces the error, as it does today with a layer that cannot be read. The screen `list` is the exact contract.
