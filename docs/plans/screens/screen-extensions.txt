@@ -1,4 +1,4 @@
-> phpv   (2)
+> phpv   (2, down x 16)
 
    PHPV                                                       PHP activo 8.5.13
 
@@ -25,7 +25,7 @@
     □ ftp             apagada
   › ■ gd              activa        apagada en PHP 8.4
 
-  gd: crea y edita imágenes PNG, JPEG, GIF y WebP.
+  gd: Procesamiento de imágenes y GD
 
   ─────────────────────────────────────────────────────────────────────────────
   espacio marca  ←→ alcance  ctrl+s guarda  ? ayuda  q salir
@@ -57,7 +57,7 @@
     f                 fffffff
   c c SS              gggggg        fffffff ff fff fff
 
-  fff ffff f fffff ffffffff ffff fffff fff f fffff
+  fff fffffffffffff ff ffffffff f ff
 
   .............................................................................
   SSSSSSS fffff  SS fffffff  SSSSSS ffffff  S fffff  S fffff

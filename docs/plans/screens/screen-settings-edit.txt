@@ -1,0 +1,39 @@
+> phpv   (3, right, right, /, max_file, enter, enter, backspace x 2, 64M)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                                ═════════
+  Alcance   ○ Todas las versiones   ○ 8.4   ● 8.5
+  / max_file                                               3 de 251  esc limpia
+      directiva                          en PHP 8.5  lo fija
+    Carga de archivos
+  ›   upload_max_filesize                64M_
+      max_file_uploads                   20          PHP
+    OPcache
+      opcache.max_file_size              0           PHP
+
+  upload_max_filesize: El tamaño máximo en bytes de un archivo subido.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter conserva  esc descarta
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f fffffffffff   f SSSSSSS   f ffffffff   f fffffffffff
+                                ccccccccc
+  fffffff   f fffff fff fffffffff   f fff   c SSS
+  c SSSSSSSS                                               f ff fff  SSS ffffff
+      fffffffff                          ff fff fff  ff ffff
+    SSSSS SS SSSSSSSS
+  c   SSSSSSSSSSSSSSSSSSS                SSSc
+                                                     fff
+    SSSSSSS
+                                                     fff
+
+  ffffffffffffffffffff ff ffffff ffffff ff fffff ff ff fffffff fffffff
+
+  .............................................................................
+  SSSSS ffffffff  SSS ffffffff

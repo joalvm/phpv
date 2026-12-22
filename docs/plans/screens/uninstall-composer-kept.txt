@@ -1,0 +1,13 @@
+> phpv uninstall composer
+
+   LISTO   Composer eliminado, con sus 3 paquetes globales.
+
+  Se conservaron composer\auth.json y composer\config.json.
+  Vuelve a instalarlo con phpv install composer.
+
+--- tones ---
+
+  ddddddd
+
+  ff fffffffffff ffffffffffffffffff f fffffffffffffffffffff
+  ffffff f ffffffffff fff ffff fffffff fffffffff

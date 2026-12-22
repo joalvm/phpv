@@ -1,0 +1,45 @@
+> phpv   (3, right, right, /, limit, enter, delete, down, down, enter, backspace x 7, 5000000, enter)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                                ═════════
+  Alcance   ○ Todas las versiones   ○ 8.4   ● 8.5
+  / limit                                                  5 de 251  esc limpia
+      directiva                          en PHP 8.5  lo fija
+    Límite de recursos
+    ■ memory_limit                       se quita    sin guardar
+      max_memory_limit                   -1          PHP
+    Expresiones regulares (compatibles con Perl)
+  › ■ pcre.backtrack_limit               5000000     sin guardar
+      pcre.recursion_limit               100000      PHP
+    SOAP
+      soap.wsdl_cache_limit              5           PHP
+
+  pcre.backtrack_limit: Límite de retroceso de PCRE.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter edita  delete quita  ctrl+s guarda 2  ←→ alcance  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f fffffffffff   f SSSSSSS   f ffffffff   f fffffffffff
+                                ccccccccc
+  fffffff   f fffff fff fffffffff   f fff   c SSS
+  c SSSSS                                                  f ff fff  SSS ffffff
+      fffffffff                          ff fff fff  ff ffff
+    SSSSSS SS SSSSSSSS
+    c                                    gg ggggg    yyy yyyyyyy
+                                                     fff
+    SSSSSSSSSSS SSSSSSSSS SSSSSSSSSSSS SSS SSSSS
+  c c SSSSSSSSSSSSSSSSSSSS               ggggggg     yyy yyyyyyy
+                                                     fff
+    SSSS
+                                                     fff
+
+  fffffffffffffffffffff ffffff ff fffffffff ff fffff
+
+  .............................................................................
+  SSSSS fffff  SSSSSS fffff  SSSSSS ffffff f  SS fffffff  S fffff  S fffff

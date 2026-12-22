@@ -1,4 +1,4 @@
-> phpv   (3, /, memory, enter, down)
+> phpv   (3, /, memory, enter)
 
    PHPV                                                       PHP activo 8.5.13
 
@@ -7,17 +7,18 @@
   Alcance   ● Todas las versiones   ○ 8.4   ○ 8.5
   / memory                                                 6 de 251  esc limpia
       directiva                          en todas  nota
-    Límites de recursos
-      max_memory_limit                   -1        no existe en PHP 8.4
+    Límite de recursos
   › ■ memory_limit                       -1        512M en PHP 8.5
-    MySQL nativo
+      max_memory_limit                   -1        no existe en PHP 8.4
+    Controlador Nativo de MySQL
       mysqlnd.collect_memory_statistics  1
     OPcache
       opcache.memory_consumption         128
       opcache.preferred_memory_model     ""
       opcache.protect_memory             0
 
-  memory_limit: memoria máxima de un script. -1 es sin límite.
+  memory_limit: Esta opción determina la memoria límite, en bytes, que un
+  script está permitido asignar.
 
   ─────────────────────────────────────────────────────────────────────────────
   enter edita  delete quita  ctrl+s guarda  ←→ alcance  ? ayuda  q salir
@@ -31,17 +32,18 @@
   fffffff   c SSSSS SSS SSSSSSSSS   f fff   f fff
   c SSSSSS                                                 f ff fff  SSS ffffff
       fffffffff                          ff fffff  ffff
-    SSSSSSS SS SSSSSSSS
-                                                   ff ffffff ff fff fff
+    SSSSSS SS SSSSSSSS
   c c SSSSSSSSSSSS                       SS        ffff ff fff fff
-    SSSSS SSSSSS
+                                                   ff ffffff ff fff fff
+    SSSSSSSSSSS SSSSSS SS SSSSS
 
     SSSSSSS
 
                                          ff
 
 
-  fffffffffffff fffffff ffffff ff ff fffffff ff ff fff fffffff
+  fffffffffffff ffff ffffff fffffffff ff fffffff fffffff ff ffffff fff ff
+  ffffff ffff fffffffff ffffffff
 
   .............................................................................
   SSSSS fffff  SSSSSS fffff  SSSSSS ffffff  SS fffffff  S fffff  S fffff

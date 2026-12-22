@@ -10,11 +10,13 @@
   Lanzador de Composer ................................... el de este phpv BIEN
 
   Esta máquina
+  Versiones de PHP ........................................... 2 completas BIEN
   Visual C++ Redistributable ....................................... 14.50 BIEN
   Carpeta de phpv .............................. nadie más puede cambiarla BIEN
 
   php.ini
   El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ................................................. ninguno BIEN
 
    LISTO   Nada que arreglar.
@@ -29,16 +31,18 @@
   f fffffffff   f fffffffffff   f fffffff   f ffffffff   f SSSSSSSSSSS
                                                          ccccccccccccc
   SSSSSSSS
-      ...............................................                      GGGG
+      ............................................... ffffffffffffffffffff GGGG
            ......................................... fffffffffffffffffffff GGGG
                        ................................... ff ff ffff ffff GGGG
 
   SSSS SSSSSSS
+                   ........................................... f fffffffff GGGG
                              ....................................... fffff GGGG
                   .............................. fffff fff fffff fffffffff GGGG
 
   SSSSSSS
                  .................................... ffffffffffffffffffff GGGG
+                         .............................................. ff GGGG
                  ................................................. fffffff GGGG
 
   ddddddd

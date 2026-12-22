@@ -13,7 +13,7 @@
     ● phpstan/phpstan             2.1.31     2.1.32 disponible
     ● friendsofphp/php-cs-fixer   3.92.0     al día
 
-  laravel/installer: crea proyectos nuevos de Laravel. Su comando: laravel.
+  laravel/installer: Laravel application installer. Su comando: laravel.
 
   ─────────────────────────────────────────────────────────────────────────────
   a agrega  u actualiza  x elimina  ? ayuda  q salir
@@ -33,7 +33,7 @@
     g                                        yyyyyy yyyyyyyyyy
     g                                        gg ggg
 
-  ffffffffffffffffff ffff fffffffff ffffff ff ffffffff ff ffffffff ffffffff
+  ffffffffffffffffff fffffff fffffffffff ffffffffff ff ffffffff ffffffff
 
   .............................................................................
   S ffffff  S fffffffff  S fffffff  S fffff  S fffff

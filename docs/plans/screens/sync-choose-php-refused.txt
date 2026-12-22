@@ -1,0 +1,51 @@
+> phpv sync
+
+   SYNC   acme/tienda-legacy
+
+  PHP que pide ..................................................... >=8.1 <8.5
+  PHP activo ................................................. 8.5.13 NO CUMPLE
+  Composer ............................................................. 2.11.4
+  Extensiones que pide ........................................... 17, faltan 2
+
+   AVISO   PHP 8.5 es más nuevo de lo que admite el proyecto.
+
+ ┌ ¿Con qué PHP trabajas en este proyecto? ───────────────────────────────────┐
+ │   ○ PHP 8.6     8.6.0      no cumple >=8.1 <8.5    se instala              │
+ │   ● PHP 8.5     8.5.13     no cumple >=8.1 <8.5    ACTIVA                  │
+ │ › ○ PHP 8.4     8.4.28                             instalada               │
+ │   ○ PHP 8.3     8.3.37     solo seguridad          se instala              │
+ │   ○ PHP 8.2     8.2.36     solo seguridad          se instala              │
+ │   ○ PHP 8.1     8.1.34     la mínima, sin soporte  se instala              │
+ │   ○ PHP 8.0     8.0.30     no cumple >=8.1 <8.5    se instala              │
+ │   ○ PHP 7.4     7.4.33     no cumple >=8.1 <8.5    se instala              │
+ └─────────────────────────────────────────────── 4 de 8 cumplen >=8.1 <8.5 ──┘
+  Cambia el PHP de todas las terminales y el IDE, no solo el de este proyecto.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter usa PHP 8.4  esc sigue con PHP 8.5  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSSSSS
+
+               ..................................................... SSSSS SSSS
+             .................................................        RR RRRRRR
+           .............................................................
+                       ........................................... SS  yyyyyy y
+
+  wwwwwww
+
+ c SSSS SSS SSS SSSSSSSS SS SSSS SSSSSSSSS cccccccccccccccccccccccccccccccccccc
+ c   f                        rr rrrrrr rrrrr rrrr    ff fffffff              c
+ c   g                        rr rrrrrr rrrrr rrrr    gggggg                  c
+ c c f SSS SSS                                        ccccccccc               c
+ c   f                        yyyy yyyyyyyyy          ff fffffff              c
+ c   f                        yyyy yyyyyyyyy          ff fffffff              c
+ c   f                        yy yyyyyyy yyy yyyyyyy  ff fffffff              c
+ c   f                        rr rrrrrr rrrrr rrrr    ff fffffff              c
+ c   f                        rr rrrrrr rrrrr rrrr    ff fffffff              c
+ cccccccccccccccccccccccccccccccccccccccccccccccc f ff f fffffff fffff ffff ccc
+  ffffff ff fff ff fffff fff ffffffffff f ff ffff ff ffff ff ff ffff fffffffff
+
+  .............................................................................
+  SSSSS fff fff fff  SSS fffff fff fff fff  S fffff  S fffff
