@@ -31,6 +31,8 @@ phpv v0.2.0 does the right thing and shows it badly:
 
 The decisions are D5, D16, D17, D18 and D19 of [core-and-config.md](core-and-config.md#decisions): the full screen for PHP in any folder, the look of the Laravel and Composer consoles, `phpv sync` as the only command that reads a project, what PHP loads in place of its layers, and lists that are whole and can be searched.
 
+D21 to D26, proposed on 2026-12-22, add states, notices and questions to what is below. Where they differ, the decision wins until its part updates the text.
+
 ## The look
 
 ### Approved screens
@@ -227,7 +229,7 @@ A box is drawn in place, below what is already printed. It never takes the whole
 
 ## phpv sync
 
-**Redesigned on 2026-12-17.** The owner approved a window of its own for `phpv sync` ([D17](core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project)). Its drawings wait in [docs/plans/screens](../plans/screens): `sync`, `sync-settings`, `sync-choose-php` and `sync-check`. This section describes what phpv does today, until the part that builds the window rewrites it.
+**Redesigned on 2026-12-17.** The owner approved a window of its own for `phpv sync` ([D17](core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project)). Its drawings wait in [docs/plans/screens](../plans/screens): `sync`, `sync-settings`, `sync-choose-php` and `sync-check`. This section describes what phpv does today, until the part that builds the window rewrites it. [D25](core-and-config.md#d25-phpv-sync-le-pregunta-a-composer-qué-ve), proposed on 2026-12-22, changes what it compares and what it does with a PHP that does not meet the project.
 
 `phpv sync` leaves the project of the current folder ready to run: the PHP it asks for and the extensions it needs.
 
@@ -414,11 +416,13 @@ These are the blocks that each command prints. What it does is in [core-and-conf
 | `phpv uninstall composer` | `DONE` with how many global packages left with Composer, and a faint line with `phpv install composer`. |
 | `phpv install composer` | `INFO`. Steps: `composer.phar` with its release (its size and time), its SHA-256. `DONE` with the version, which says that `composer` works now. |
 | `phpv ext list [text]` | Topic `EXTENSIONS`: how many rows, and how many each version loads, newest first; with a text, how many rows hold it, of how many, and the text. The table: one row per extension, one column per version, oldest first, with its [state](core-and-config.md#extensions) in lower case and its tone. A `WARNING` for each extension that does not load in some version, with its `→`. A faint line with `phpv ext list pdo` and `phpv ext enable soap`. |
-| `phpv ext enable`, `disable` | `INFO` with what it does and where: every version, or only one. One line per name: `TURNED ON`, `TURNED OFF`, `(ALREADY ACTIVE)` or `(ALREADY SO)`. One line per `php.ini`, with its time. |
-| `phpv ini set`, `unset` | The same, with the old value, `→` and the new one, and `DONE`. |
-| `phpv ini get` | Two leader lines: the directive with its value, and who sets it, with the file of its layer from the phpv folder, like `config\8.5.toml`. |
-| `phpv ini list` | Topic `SETTINGS`, and the table it prints today. |
-| `phpv ini edit`, `phpv ini import` | `INFO`, one line per change and one per `php.ini`. |
+| `phpv ext enable`, `disable` | `INFO` with what it does and where: every version, or only one. One line per name: `TURNED ON`, `TURNED OFF`, `(ALREADY ACTIVE)` or `(ALREADY SO)`. A name that leaves the version layer, because the global layer already gives what was asked, says what was asked: `TURNED ON` or `TURNED OFF`. One line per `php.ini`, with its time. |
+| `phpv ini set`, `unset` | The same, with the old value, `→` and the new one, and `DONE`. `phpv ini unset` gives the word `removed` in place of the new one. |
+| `phpv ini get` | Two leader lines: the directive with its value, and who sets it: `PHP 8.5`, with the file of its layer from the phpv folder, `config\8.5.toml`; every version, with `config\global.toml`; or `PHP 8.5` by default, with no file. |
+| `phpv ini list` | Topic `SETTINGS`: how many directives; with a text, how many hold it, of how many, and the text. The table: one row per directive, one column per version, oldest first, with the value that its PHP uses, or `does not exist`, faint. A `■` in the accent tone before a value that the user set, which is strong. Below the table, when a cell has `■`, a faint line that says what `■` means. A faint line with `phpv ini set memory_limit 256M`. |
+| `phpv ini path` | Topic `SETTINGS` with the phpv folder. One leader line per file, from that folder: your settings for every version and, for the active version or the `--php` version, your settings for it and the `php.ini` that its PHP reads. |
+| `phpv ini edit` | `INFO`, before the text editor opens: a copy of your settings opens in Notepad, or in the text editor of `EDITOR`. With Notepad, the question whether the copy is saved. The step that checks the copy, one line per `php.ini` with its time, and `DONE` with how many versions took the settings. |
+| `phpv ini import` | `INFO`. One leader line per version, oldest first: the names that moved into its settings and `DONE`, or `(without hand edits)` and `(SKIPPED)`. A `WARNING` for each entry left out. `DONE` with how many moved, and to the settings of which versions. A faint line per backup of a `php.ini`, with its path from the phpv folder. |
 | `phpv setup` | `INFO`. One line per thing it sets: the `PATH`, `PHPV_HOME`, the launcher when Composer is installed, with `DONE` or `(ALREADY SO)`. One `WARNING` for each thing left to the user. `DONE`, which asks for a new terminal when the `PATH` changed. |
 | `phpv self-update` | One step for the download, and `DONE` with both versions, or that this one is the newest. |
 

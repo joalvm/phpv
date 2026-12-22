@@ -1,0 +1,59 @@
+> phpv sync   (esc)
+
+   SYNC   acme/facturas
+
+  PHP que pide ......................................... ^7.4 hecho para 7.4.33
+  PHP activo ................................................. 8.5.13 NO CUMPLE
+  Composer ............................................................. 2.11.4
+  Extensiones que pide ............................................ 5, faltan 3
+
+  1 Extensiones   2 Ajustes
+  ═════════════
+  / buscar                                                       65 extensiones
+      extensión       en PHP 8.5            la pide
+    Las pide el proyecto
+  › ! json            8.5.13, y pide ^7.4   acme/firma
+    ! pcntl           no existe en Windows  composer.json
+    ! redis           falta                 composer.json
+    ■ mbstring        activa                laravel/framework, +6
+    ● ctype           integrada             laravel/framework, +3
+    Las demás
+    ● bcmath          integrada
+    □ bz2             apagada
+    ● calendar        integrada
+
+   AVISO   composer.json le dice a Composer que php es 7.4.33, que sí cumple.
+           Lo que corra después usará PHP 8.5.13.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio marca  ctrl+s guarda  v cambia PHP  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSS
+
+               ......................................... SSSS fffff ffff ffffff
+             .................................................        RR RRRRRR
+           .............................................................
+                       ............................................ S  yyyyyy y
+
+  f SSSSSSSSSSS   f fffffff
+  ccccccccccccc
+  f ffffff                                                       ff fffffffffff
+      fffffffff       ff fff fff            ff ffff
+    SSS SSSS SS SSSSSSSS
+  c y SSSS            yyyyyyy y yyyy yyyy   ffffffffff
+    y                 yy yyyyyy yy yyyyyyy  fffffffffffff
+    y                 yyyyy                 fffffffffffff
+    c                 gggggg                ffffffffffffffffff ff
+    g                                       ffffffffffffffffff ff
+    SSS SSSSS
+    g
+    f
+    g
+
+  wwwwwww
+           ff fff fffff fffffff fffff fff fffffff
+
+  .............................................................................
+  SSSSSSS fffff  SSSSSS ffffff  S ffffff fff  S fffff  S fffff

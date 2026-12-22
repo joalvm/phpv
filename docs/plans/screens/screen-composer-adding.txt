@@ -12,12 +12,10 @@
     ● laravel/installer           5.14.0     al día
     ● phpstan/phpstan             2.1.31     2.1.32 disponible
     ● friendsofphp/php-cs-fixer   3.92.0     al día
-  › ○ laravel/pint                1.26.0     se agrega
+  › ○ laravel/pint                           se agrega
 
- ┌ laravel/pint ──────────────────────────────────────────────────────────────┐
- │ Composer lo instala con PHP 8.5.13 en phpv\composer.                       │
- │ Su comando, pint, funciona en cualquier terminal al terminar.              │
- └────────────────────────────────────────────────────────────────────────────┘
+  Composer agrega laravel/pint con PHP 8.5.13. Lo último que dijo:
+  - Installing laravel/pint (v1.26.0): Extracting archive
 
   ─────────────────────────────────────────────────────────────────────────────
   a agrega  u actualiza  x elimina  ? ayuda  q salir
@@ -36,12 +34,10 @@
     g                                        gg ggg
     g                                        yyyyyy yyyyyyyyyy
     g                                        gg ggg
-  c c SSSSSSSSSSSS                           cc cccccc
+  c f SSSSSSSSSSSS
 
- c              ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
- c                                                                            c
- c                                                                            c
- cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  ffffffff ffffff ffffffffffff fff fff fffffff ff ffffff fff fffff
+  f ffffffffff ffffffffffff ffffffffff ffffffffff fffffff
 
   .............................................................................
   S ffffff  S fffffffff  S fffffff  S fffff  S fffff

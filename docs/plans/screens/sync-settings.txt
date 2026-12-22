@@ -1,4 +1,4 @@
-> phpv sync   (2, down x 6)
+> phpv sync   (2, /, memory, enter)
 
    SYNC   acme/tienda-api
 
@@ -9,22 +9,20 @@
 
   1 Extensiones   2 Ajustes
                   ═════════
-  / buscar                                                       251 directivas
+  / memory                                                 6 de 251  esc limpia
       directiva                          en PHP 8.5  lo fija
-    Límites de recursos
-    ■ max_execution_time                 120         tú, todas las versiones
-      max_input_time                     60          PHP
-      max_input_nesting_level            64          PHP
-      max_input_vars                     1000        PHP
-      max_memory_limit                   -1          PHP
-      max_multipart_body_parts           -1          PHP
+    Límite de recursos
   › ■ memory_limit                       512M        tú, solo PHP 8.5
-    Errores y registro
-      error_reporting                    E_ALL       PHP
-      display_errors                     On          PHP
-      display_startup_errors             On          PHP
+      max_memory_limit                   -1          PHP
+    Controlador Nativo de MySQL
+      mysqlnd.collect_memory_statistics  1           PHP
+    OPcache
+    ■ opcache.memory_consumption         256         tú, todas las versiones
+      opcache.preferred_memory_model     ""          PHP
+      opcache.protect_memory             0           PHP
 
-  memory_limit: memoria máxima de un script. -1 es sin límite.
+  memory_limit: Esta opción determina la memoria límite, en bytes, que un
+  script está permitido asignar.
 
   ─────────────────────────────────────────────────────────────────────────────
   enter edita  delete quita  ctrl+s guarda  v cambia PHP  ? ayuda  q salir
@@ -40,22 +38,20 @@
 
   f fffffffffff   f SSSSSSS
                   ccccccccc
-  f ffffff                                                       fff ffffffffff
+  f                                                        f ff fff  fff ffffff
       fffffffff                          ff fff fff  ff ffff
-    SSSSSSS SS SSSSSSSS
-    c                                    SSS
+    SSSSSS SS SSSSSSSS
+  c c SSSSSSSSSSSS
                                                      fff
+    SSSSSSSSSSS SSSSSS SS SSSSS
                                                      fff
-                                                     fff
-                                                     fff
-                                                     fff
-  c c SSSSSSSSSSSS                       SSSS
-    SSSSSSS S SSSSSSSS
-                                                     fff
-                                                     fff
+    SSSSSSS
+    c
+                                         ff          fff
                                                      fff
 
-  fffffffffffff fffffff ffffff ff ff fffffff ff ff fff fffffff
+  fffffffffffff ffff ffffff fffffffff ff fffffff fffffff ff ffffff fff ff
+  ffffff ffff fffffffff ffffffff
 
   .............................................................................
   SSSSS fffff  SSSSSS fffff  SSSSSS ffffff  S ffffff fff  S fffff  S fffff

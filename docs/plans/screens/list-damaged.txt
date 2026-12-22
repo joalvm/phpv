@@ -1,0 +1,23 @@
+> phpv list
+
+   PHP   2 versiones instaladas
+
+  8.5  8.5.13 ................................... 39 extensiones activas ACTIVA
+  8.4  .............................................. le falta php.exe PROBLEMA
+  8.3  8.3.30 .......................................... 34 extensiones activas
+
+  → Repara PHP 8.4 con phpv install 8.4
+
+  Cambiar: phpv use 8.3   Ver las publicadas: phpv list --remote
+
+--- tones ---
+
+  ttttt
+
+  SSS         ................................... ff fffffffffff fffffff GGGGGG
+       .............................................. ff fffff fffffff RRRRRRRR
+              .......................................... ff fffffffffff fffffff
+
+  c                    cccc ccccccc ccc
+
+  ffffffff cccc ccc ccc   fff fff fffffffffff cccc cccc cccccccc

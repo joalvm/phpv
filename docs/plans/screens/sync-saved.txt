@@ -1,0 +1,59 @@
+> phpv sync   (ctrl+s)
+
+   SYNC   acme/tienda-api
+
+  PHP que pide ........................................................... ^8.3
+  PHP activo .................................................... 8.5.13 CUMPLE
+  Composer ............................................................. 2.11.4
+  Extensiones que pide ............................................ 24, falta 1
+
+  1 Extensiones   2 Ajustes
+  ═════════════
+  / buscar                                                       65 extensiones
+      extensión       en PHP 8.5    la pide
+    Las pide el proyecto
+    ! redis           falta         composer.json
+    ■ fileinfo        activa        league/flysystem-local, +2
+  › ■ gd              activa        phpoffice/phpspreadsheet, +1
+    ■ intl            activa        composer.json
+    ■ mbstring        activa        laravel/framework, +6
+    ■ openssl         activa        laravel/framework, +1
+    ■ sodium          activa        lcobucci/jwt
+    ■ zip             activa        phpoffice/phpspreadsheet
+    ● ctype           integrada     laravel/framework, +3
+    ● dom             integrada     phpoffice/phpspreadsheet, +2
+
+   LISTO   Guardado en PHP 8.5. Al proyecto solo le falta redis.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio marca  ctrl+s guarda  v cambia PHP  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSSSS
+
+               ........................................................... SSSS
+             ....................................................        GGGGGG
+           .............................................................
+                       ............................................ SS  yyyyy y
+
+  f SSSSSSSSSSS   f fffffff
+  ccccccccccccc
+  f ffffff                                                       ff fffffffffff
+      fffffffff       ff fff fff    ff ffff
+    SSS SSSS SS SSSSSSSS
+    y                 yyyyy         fffffffffffff
+    c                 gggggg        fffffffffffffffffffffff ff
+  c c SS              gggggg        fffffffffffffffffffffffff ff
+    c                 gggggg        fffffffffffff
+    c                 gggggg        ffffffffffffffffff ff
+    c                 gggggg        ffffffffffffffffff ff
+    c                 gggggg        ffffffffffff
+    c                 gggggg        ffffffffffffffffffffffff
+    g                               ffffffffffffffffff ff
+    g                               fffffffffffffffffffffffff ff
+
+  ddddddd
+
+  .............................................................................
+  SSSSSSS fffff  SSSSSS ffffff  S ffffff fff  S fffff  S fffff
