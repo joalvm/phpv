@@ -1,14 +1,105 @@
-# Plans
+# Planes
 
-phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the parts below, in this order. Parts 01 to 15 built the first release. Parts 16 to 22 pay what it left open: its follow-ups and the weak points a review of the product found. Parts 23 to 25 build what a user sees, as [terminal.md](../specs/terminal.md) designs it. Parts 26 to 30 rebuild it after the redesign of 2026-12-17: PHP managed from any folder, the project only in `phpv sync`, what PHP loads in place of the layers, and lists that are whole and can be searched ([D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder) and [D17 to D20](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project)). Each part stands on the ones it needs, and none reaches into a later one.
+phpv, el subproyecto 1 de [la spec](../specs/core-and-config.md), se construye en las partes de abajo, en este orden. Las partes 01 a 15 construyeron el primer release. Las 16 a 22 pagaron lo que dejó abierto. Las 23 a 25 construyeron lo que ve un usuario, como lo diseña [terminal.md](../specs/terminal.md). Las 26 y 28 empezaron el rediseño del 2026-12-17: lo que PHP carga en lugar de las capas, y Composer en la carpeta de phpv. Las 27 y 29 a 39 llevan a [v0.3.0](#camino-a-v030). Cada parte se apoya en las que necesita, y ninguna toca una posterior.
 
-- **The part in progress** is the first one that is not `done`.
-- **A plan is written when its part opens,** anchored against the code the earlier parts left. A part marked `no plan` waits for its plan; its line "Before its plan" names what the orchestrator settles first.
-- **A finished plan is deleted** when the part is reviewed and closed. Its entry stays here, marked `done`, saying what it delivered.
-- **How:** the `plan-writing` skill writes, reviews and closes a plan; the `plan-execution` skill builds it.
-- **Drawings that wait.** The screens that the owner approved for a part that is not built yet are in [screens](screens), in the format of [the approved screens](../specs/screens). The orchestrator moves each one to `docs/specs/screens` in the branch of the part that builds it, before the executor starts.
+- **La parte en curso** es la primera que no está `done`.
+- **Los planes de v0.3.0 están todos escritos,** contra el código del 2026-12-22. Al abrir una parte, el orquestador vuelve a leer su plan contra el código que dejaron las anteriores, y corrige lo que no cuadre antes de que empiece el executor.
+- **Un plan terminado se borra** cuando la parte se revisa y se cierra. Su entrada queda aquí, marcada `done`, y dice qué entregó.
+- **Cómo:** el skill `plan-writing` escribe, revisa y cierra un plan; el skill `plan-execution` lo construye. En los planes en español, Objetivo, Entrega, Pruebas, No hacer y Cierre son Goal, Delivery, Tests, Do not y Close.
+- **Dibujos que esperan.** Las pantallas de una parte que todavía no se construye están en [screens](screens), con el formato de [las aprobadas](../specs/screens). El orquestador mueve cada una a `docs/specs/screens` en la rama de su parte, antes de que empiece el executor.
 
-## Parts
+## Camino a v0.3.0
+
+Esta sección sale del índice cuando v0.3.0 esté publicado.
+
+### Orden
+
+Primero los controles, porque hoy la prueba real está en rojo en `main` y detiene cualquier release. Después lo que puede perder datos o mentir, luego el rediseño que falta, y al final el release.
+
+| Parte | Rama | Tareas | Necesita | Puede ir al lado de |
+|---|---|---|---|---|
+| [27. Controles confiables](27-trusted-checks.md) | `build/trusted-checks` | 5 | — | — |
+| [29. Versiones dañadas](29-damaged-versions.md) | `fix/damaged-versions` | 6 | 27 | 31 |
+| [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | 29 | 31 |
+| [31. Composer y promesas](31-composer-and-promises.md) | `fix/composer-credentials` | 4 | 27 | 29 y 30 |
+| [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | 30 | 33 |
+| [33. El proyecto como lo lee Composer](33-project-as-composer-reads.md) | `fix/project-as-composer-reads` | 6 | 30 | 32 |
+| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 31, 32 y 33 | — |
+| [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | 34 | — |
+| [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | 35 | — |
+| [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | 36 | — |
+| [38. La ventana de phpv sync](38-sync-window.md) | `feat/sync-window` | 6 | 37 | — |
+| [39. Publicar v0.3.0](39-release-v0.3.0.md) | `build/release-v0.3.0` | 5 | 38 | — |
+
+Dos partes que van al lado comparten solo archivos de textos: la segunda en fusionarse se pone al día con `main` y corre otra vez sus controles.
+
+### Antes de empezar cada parte
+
+- `go version`, en la raíz, dice la versión de `go.mod`. El 2026-12-19 un antivirus puso en cuarentena el `go.exe` de esa versión, que es un falso positivo. Si vuelve a pasar, el executor se detiene y lo dice: no apaga el antivirus ni le agrega una exclusión, que lo decide el dueño.
+- La rama del orquestador ya tiene las pantallas aprobadas y la spec al día que dice la entrada de la parte.
+
+### Por aprobar
+
+El dueño aprueba esto antes de que se abra la parte que lo usa. Todo está escrito como propuesta en la spec, o dibujado en [screens](screens).
+
+| Qué | Dónde | Lo usa |
+|---|---|---|
+| Una versión está instalada cuando tiene su `php.exe`; la dañada se nombra y `phpv install` la repara | [D21](../specs/core-and-config.md#d21-una-versión-está-instalada-cuando-tiene-su-phpexe) | 29 |
+| Cada versión cuenta su resultado, y un `php.ini` atrasado se dice | [D22](../specs/core-and-config.md#d22-cada-versión-cuenta-su-resultado) | 30 |
+| `--json` nunca acaba en texto | [D23](../specs/core-and-config.md#d23---json-nunca-acaba-en-texto) | 31 |
+| Quitar Composer conserva `auth.json` y `config.json`. Cambia lo que [D6](../specs/core-and-config.md#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher) aprobó el 2026-12-19 | [D24](../specs/core-and-config.md#d24-quitar-composer-conserva-las-credenciales) | 31 |
+| `phpv sync` le pregunta a Composer qué ve, y no toca nada cuando el PHP no sirve y nadie puede elegir otro | [D25](../specs/core-and-config.md#d25-phpv-sync-le-pregunta-a-composer-qué-ve) | 33 |
+| La pantalla pregunta antes de pisar un `php.ini` editado a mano, y todo lo que se pisa deja una copia | [D26](../specs/core-and-config.md#d26-la-pantalla-pregunta-antes-de-pisar-un-phpini-editado-a-mano) | 34 |
+| Para leer la rueda, la pantalla lee el mouse: seleccionar texto pide Mayús | Precisión de [D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched) | 35 |
+| Qué toma phpv del manual de PHP, y el crédito que va en `NOTICE` | Precisión de [D20](../specs/core-and-config.md#d20-sections-and-descriptions-from-the-php-manual) | 36 |
+| Con qué orden de Composer se agrega y se actualiza un paquete, y cómo se identifica phpv ante packagist.org | Precisión de [D6](../specs/core-and-config.md#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher) | 37 |
+
+Los dibujos nuevos o cambiados: `list-damaged` (29); `doctor` y `screen-diagnosis`, con dos filas más (29 y 30); `uninstall-composer-kept` (31); `sync-check-refused` (33); `screen-versions`, `screen-versions-installing`, `screen-versions-remove` y `screen-versions-behind` (35); `screen-extensions`, `screen-extensions-changed`, `screen-settings`, `screen-settings-changed` y `screen-settings-edit` (36); `screen-composer`, `screen-composer-adding` y `screen-composer-updating` (37); `sync-settings`, `sync-not-met`, `sync-choose-php-refused`, `sync-installing`, `sync-saved`, `sync-closed`, `sync-plain`, `sync-does-not-load` y `sync-ready` (38). Los demás ya están aprobados.
+
+### Qué corrige cada parte
+
+Una revisión del producto, del 2026-12-22, encontró 16 fallos. Cada uno se comprobó en el código, o con phpv compilado de `main`, antes de escribir su plan. Ninguno era falso; la tabla dice cuáles eran ciertos a medias.
+
+| Fallo | Veredicto | Parte |
+|---|---|---|
+| Una orden decide qué versiones cambia antes de recuperar la que quedó a medias | Cierto, y más amplio: una versión dañada detiene a todas | 29 |
+| `phpv update` puede pisar un `php.ini` de solo lectura | Cierto | 29 |
+| Una carpeta vacía cuenta como un PHP instalado, y `phpv use` la activa | Cierto, y peor: puede perderse la única copia buena | 29 |
+| Una escritura a medias se cuenta distinto en texto, en `--json` y en la pantalla | Cierto | 30 |
+| Después de esa escritura, `sync`, `ext list` y `doctor` dan tres explicaciones | Cierto | 30 |
+| `phpv ext enable` dice «ya activa» de una extensión cuya DLL falta | Cierto, y sin `--php` ni siquiera avisa | 30 |
+| La pantalla distingue un avance de un resultado por los puntos suspensivos | Cierto en el diseño, menor en sus efectos | 30 |
+| Quitar Composer borra las credenciales | Cierto en el daño, aunque era lo aprobado: pide la decisión D24 | 31 |
+| Los comandos globales de Composer pueden usar otro PHP | Cierto a medias: Composer los crea así, y phpv lo dice en vez de envolverlos | 31 |
+| Algunas órdenes aceptan `--json` y responden texto | Cierto | 31 |
+| Los README olvidan una carpeta del `PATH` al desinstalar | Cierto | 31 |
+| `phpv sync` dice que está todo cuando Composer rechaza el proyecto | Cierto: los dos se contradicen en seis de los siete casos repetidos, y el otro era el de control | 33 |
+| Un proyecto que el PHP no cumple cambia los ajustes de los demás | Cierto | 33 y 38 |
+| Una extensión que falta en Windows se manda a buscar a PECL aunque no exista ahí | Cierto | 33 |
+| CI no corre todos los objetivos de fuzz | Cierto: 2 de 11 quedaban fuera | 27 |
+| La lista de versiones de Composer se lee sin fuzz | Cierto, menor | 27 |
+
+Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `main` y la puerta de cobertura sin `project` (27); `phpv doctor` que no ve un `php.ini` atrasado (30); quien actualiza desde v0.2.0 y no tiene en el `PATH` los comandos globales de Composer (31); y `--force`, que borra la única copia de un `php.ini` editado a mano (34).
+
+### Qué cambió en el orden
+
+| Antes | Ahora |
+|---|---|
+| 27, ajustes por su nombre | 32, las órdenes; 36, el catálogo del manual, que nace con la pantalla que lo enseña |
+| 29, una sola forma de hacer cada cosa | 34 |
+| 30, la pantalla | 35, el marco, las versiones y el diagnóstico; 36, Extensiones y Ajustes; 37, Composer |
+| 31, `phpv sync` | 33, lo que lee y `--check`; 38, la ventana |
+| WinGet y una grabación de la pantalla, sin plan | 39. La grabación pasa a ser una imagen que hacen las pruebas |
+
+### Lo que no entra en v0.3.0
+
+- **Comparar todas las versiones instaladas con un proyecto.** La ventana de `phpv sync` ya dice qué versiones cumplen y qué falta en la activa (38). Decir qué falta en cada una pide arrancar todos los PHP; espera a que alguien lo pida.
+- **Explicar por qué un valor no es el que pediste.** phpv dice quién lo fijó (32) y cuándo un `php.ini` está atrasado (30). Una vista de detalle espera un caso que eso no resuelva.
+- **Deshacer un cambio.** Nada se pisa sin copia (34). Un historial de cambios es otro producto.
+- **Comparar los módulos antes y después de `phpv update`.** Hoy el PHP nuevo se prueba con tu `php.ini` antes de reemplazar al viejo. Comparar más espera el primer caso real.
+- **Una configuración de equipo en el repositorio.** Choca con [D17](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project): el proyecto ya dice lo que pide en su `composer.json`.
+
+## Partes
 
 ### [x] 01. Toolchain and gates
 
@@ -223,14 +314,14 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 25.
 - **Status:** `done`
 
-### [ ] 27. Settings by their name
+### [ ] 27. Controles confiables
 
-- **Delivers:** the catalog of [D20](../specs/core-and-config.md#d20-sections-and-descriptions-from-the-php-manual): the section and the description of every directive and extension, in English and Spanish, from the PHP manual, credited in `NOTICE`. `phpv ini list [text]` shows the value of each directive in each version, marked where the user set it. `phpv ini get` names who sets a value as PHP reports it. `phpv ini unset`, `ini path`, `ini edit` and `ini import` print as their drawings say, with no word about layers.
-- **Drawings:** `ini-list`, `ini-path`, `ini-edit` and `ini-import`, in [screens](screens). `ini-get` and `ini-set` stay as approved.
-- **For users:** every directive has a name a person reads, a section and a line that says what it does.
-- **Needs:** 26, which reads each version's PHP.
-- **Before its plan:** the sources of the manual in both languages, the text of its license, how many directives and extensions have a Spanish description, and how the catalog is generated and embedded.
-- **Status:** `no plan`
+- **Entrega:** la prueba real contra downloads.php.net vuelve a verde, y corre en cada pull request que cambia Go y antes de cada release. CI descubre sola los objetivos de fuzz y los paquetes con puerta de cobertura, `project` incluido. La lista de versiones de Composer tiene su fuzz.
+- **Para quien usa phpv:** ningún release sale con una prueba en rojo.
+- **Necesita:** nada. Va primero: hoy detiene cualquier release.
+- **Al cerrar, el orquestador:** revisa en el skill `go-testing` las secciones de fuzz y de cobertura.
+- **Plan:** [27-trusted-checks.md](27-trusted-checks.md)
+- **Estado:** `planned`
 
 ### [x] 28. Composer in phpv's folder
 
@@ -239,40 +330,123 @@ phpv, sub-project 1 of [the spec](../specs/core-and-config.md), is built in the 
 - **Needs:** 25.
 - **Status:** `done`
 
-### [ ] 29. One way to do each thing
+### [ ] 29. Versiones dañadas
 
-- **Delivers:** `phpv config` and `phpv ext sync` leave. `phpv list --remote` lists every published version with the end of its support, and `--all` leaves. The help opens with `phpv` alone and names every command. `phpv doctor` checks PHP, Composer and the machine, in any folder. `phpv self-update`, `phpv current` and `phpv completion` print as their drawings say.
-- **Drawings:** `help`, `list-remote`, `current`, `doctor`, `self-update` and `completion`, in [screens](screens).
-- **For users:** each task has one command, and the help names them all.
-- **Needs:** 28, whose commands of Composer the help names. It can be built beside 26 and 27.
-- **Before its plan:** the source of the dates when each version's support ends. What the `--json` of `phpv doctor` loses with the project's check, which `phpv sync --check` takes over in part 31.
-- **Status:** `no plan`
+- **Entrega:** una versión está instalada cuando tiene su `php.exe` ([D21](../specs/core-and-config.md#d21-una-versión-está-instalada-cuando-tiene-su-phpexe)). La que no lo tiene se nombra en `phpv list` y en `phpv doctor`, no detiene a las demás, y `phpv install <versión>` la repara con una copia del `php.ini` que el usuario tocó. phpv recupera lo que dejó una orden cortada antes de decidir qué versiones cambia, y nunca borra la única copia buena. `phpv update` respeta un `php.ini` de solo lectura.
+- **Para quien usa phpv:** un corte a mitad de una actualización se arregla con una orden, y no deja sin servicio a las otras versiones.
+- **Necesita:** 27.
+- **Al abrir, el orquestador:** deja en `docs/specs/screens` la pantalla `list-damaged`, y agrega a `doctor` y a `screen-diagnosis`, las de hoy, la fila «Versiones de PHP».
+- **Al cerrar, el orquestador:** pone al día en la spec [Installed versions](../specs/core-and-config.md#installed-versions), las secciones de `install`, `update`, `uninstall`, `use` y `list`, [Set-aside folders](../specs/core-and-config.md#set-aside-folders), la tabla de `phpv doctor` y el glosario; y en los README, «Solución de problemas».
+- **Plan:** [29-damaged-versions.md](29-damaged-versions.md)
+- **Estado:** `planned`
 
-### [ ] 30. The full screen, for PHP anywhere
+### [ ] 30. Un resultado por versión
 
-- **Delivers:** the screen of [D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder) and [D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched): a header without a project, five tabs, and one list, with a search bar, the mouse wheel and a scope, that Versions, Extensions, Settings and Composer share. Versions lists every version with the end of its support, Extensions and Settings list everything with the description of the catalog, Composer lists Composer and its global packages, adds one found on packagist.org, updates and removes them, and says when the active PHP is older than they ask for, and Diagnosis follows `phpv doctor`.
-- **Drawings:** `screen-versions`, `screen-extensions`, `screen-settings`, `screen-composer`, `screen-composer-missing`, `screen-composer-add`, `screen-composer-adding`, `screen-composer-remove`, `screen-composer-platform` and `screen-diagnosis`, in [screens](screens).
-- **For users:** all of PHP and Composer, in one screen, the same in any folder.
-- **Needs:** 26, 27, 28 and 29.
-- **Before its plan:** the mouse wheel in Bubble Tea on Windows Terminal and on the classic console. The states of the tabs that the screen has today, like a version that installs or a change that waits, redrawn with the new header for the owner's approval. For Composer: the search API of packagist.org, its limits and its terms; how to read the installed version of each global package, the newer one that its constraint admits, and the PHP that they ask for together, without starting Composer for each row.
-- **Status:** `no plan`
+- **Entrega:** una orden que escribe en varias versiones cuenta qué pasó en cada una, igual en texto, en `--json` y en la pantalla ([D22](../specs/core-and-config.md#d22-cada-versión-cuenta-su-resultado)). phpv dice cuándo un `php.ini` no tiene tus ajustes, y `phpv ini import` lo pone al día. La falta de una DLL deja de confundirse con un `php.ini` atrasado.
+- **Para quien usa phpv:** cuando algo queda a medias, todas las órdenes dan la misma explicación y el mismo arreglo.
+- **Necesita:** 29.
+- **Al abrir, el orquestador:** agrega a `doctor` y a `screen-diagnosis` la fila «Al día con tus ajustes».
+- **Al cerrar, el orquestador:** pone al día en la spec [Errors](../specs/core-and-config.md#errors), [Import](../specs/core-and-config.md#import), [Common rules](../specs/core-and-config.md#common-rules) y la tabla de `phpv doctor`.
+- **Plan:** [30-results-per-version.md](30-results-per-version.md)
+- **Estado:** `planned`
 
-### [ ] 31. phpv sync, a window for a project
+### [ ] 31. Composer y promesas
 
-- **Delivers:** the window of [D17](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project): what the project asks of PHP and Composer, the tabs Extensions and Settings with the list of part 30, the choice of any version of PHP, saving to the active PHP, `--check` with exit code 1, and the report when no terminal answers. `--dry-run` and `--php` leave.
-- **Drawings:** `sync`, `sync-settings`, `sync-choose-php` and `sync-check`, in [screens](screens).
-- **For users:** a project shows everything it needs from PHP in one window, and CI fails when something is missing.
-- **Needs:** 30.
-- **Before its plan:** the states of `phpv sync` that the window keeps, like what it applied or an extension that does not load, redrawn for the owner's approval.
-- **Status:** `no plan`
+- **Entrega:** `phpv uninstall composer` conserva `auth.json` y `config.json` y lo dice ([D24](../specs/core-and-config.md#d24-quitar-composer-conserva-las-credenciales)). Una orden sin datos responde a `--json` con un documento de error ([D23](../specs/core-and-config.md#d23---json-nunca-acaba-en-texto)). `phpv doctor` dice si la terminal encuentra los comandos globales de Composer, y qué PHP los corre.
+- **Para quien usa phpv:** reinstalar Composer no pierde un token, y un script recibe siempre un documento.
+- **Necesita:** 27. Puede construirse al lado de 29 y 30.
+- **Al abrir, el orquestador:** deja en `docs/specs/screens` la pantalla `uninstall-composer-kept`.
+- **Al cerrar, el orquestador:** pone al día en la spec [phpv uninstall composer](../specs/core-and-config.md#phpv-uninstall-composer), [Common rules](../specs/core-and-config.md#common-rules) y la línea de `phpv uninstall composer` de [Acceptance tests](../specs/core-and-config.md#acceptance-tests). En los README: qué órdenes aceptan `--json`; que los comandos globales corren con el PHP de phpv mientras ningún otro vaya antes en el `PATH`; que las credenciales se conservan; las tres carpetas del `PATH` que quita quien desinstala todo; y que quien viene de v0.2.0 corre `phpv setup` una vez.
+- **Plan:** [31-composer-and-promises.md](31-composer-and-promises.md)
+- **Estado:** `planned`
 
-## Without a plan
+### [ ] 32. Ajustes como los lee PHP
 
-Work that needs no executor, or that waits for something outside the code:
+- **Entrega:** `phpv ini list [texto]` muestra el valor que cada PHP usa en cada directiva, marcado donde lo fijó el usuario, y `--changed` sale. `phpv ini path`, `ini edit` e `ini import` imprimen sus dibujos. Ningún texto de `phpv ini` ni de `phpv ext` habla de capas ([D18](../specs/core-and-config.md#d18-phpv-shows-what-php-loads-not-its-layers)).
+- **Para quien usa phpv:** lo que phpv dice de una directiva es lo que PHP hace con ella.
+- **Necesita:** 30. Puede construirse al lado de 33.
+- **Al abrir, el orquestador:** mueve a `docs/specs/screens` las pantallas `ini-list`, `ini-path`, `ini-edit` e `ini-import`.
+- **Al cerrar, el orquestador:** pone al día en la spec [Settings](../specs/core-and-config.md#settings) y el comentario del bloque de [Rendering php.ini](../specs/core-and-config.md#rendering-phpini); en [terminal.md](../specs/terminal.md#states), el estado `INHERITS`; y en los README, las órdenes de ajustes, sin `--changed`.
+- **Plan:** [32-settings-from-php.md](32-settings-from-php.md)
+- **Estado:** `planned`
+
+### [ ] 33. El proyecto como lo lee Composer
+
+- **Entrega:** `phpv sync` acepta y rechaza lo mismo que `composer install`, porque le pregunta a Composer qué ve ([D25](../specs/core-and-config.md#d25-phpv-sync-le-pregunta-a-composer-qué-ve)): versiones de extensiones, `lib-*`, `require-dev` y `config.platform`. `phpv sync --check` no escribe nada y sale con 1 cuando falta algo. Un PHP que no cumple, sin nadie que elija otro, no cambia nada y sale con 1. phpv dice si una extensión que falta existe para Windows, está en PECL o no se sabe.
+- **Para quien usa phpv:** «todo listo» quiere decir que `composer install` va a pasar, también en CI.
+- **Necesita:** 30. Puede construirse al lado de 32.
+- **Al abrir, el orquestador:** mueve a `docs/specs/screens` las pantallas `sync-check` y `sync-check-refused`.
+- **Al cerrar, el orquestador:** pone al día en la spec [phpv sync](../specs/core-and-config.md#phpv-sync) y [The project](../specs/core-and-config.md#the-project); en `terminal.md`, [What the project asks for](../specs/terminal.md#what-the-project-asks-for) y [Constraints](../specs/terminal.md#constraints); y en los README, la promesa de leer el proyecto como Composer y el uso de `--check`.
+- **Plan:** [33-project-as-composer-reads.md](33-project-as-composer-reads.md)
+- **Estado:** `planned`
+
+### [ ] 34. Una sola forma de hacer cada cosa
+
+- **Entrega:** salen `phpv config`, `phpv ext sync` y `phpv list --remote --all`. `phpv list --remote` muestra todas las versiones publicadas, con la fecha en que termina su soporte. La ayuda nombra todas las órdenes. `phpv doctor` revisa PHP, Composer y la máquina en cualquier carpeta, y no el proyecto. Escribir encima de un `php.ini` editado a mano guarda antes una copia, y la pantalla lo pregunta ([D26](../specs/core-and-config.md#d26-la-pantalla-pregunta-antes-de-pisar-un-phpini-editado-a-mano)). `phpv self-update`, `phpv current` y `phpv completion` imprimen sus dibujos.
+- **Para quien usa phpv:** cada tarea tiene una orden, la ayuda las dice todas, y ninguna borra lo que escribiste.
+- **Necesita:** 31, 32 y 33.
+- **Al abrir, el orquestador:** deja en `docs/specs/screens` las pantallas `help`, `list-remote`, `doctor`, `completion`, `current` y `self-update`, y `screen-diagnosis` con el marco de hoy, sin la sección «Proyecto» y con «Nada que arreglar.».
+- **Al cerrar, el orquestador:** pone al día en la spec [Commands](../specs/core-and-config.md#commands) y sus secciones, `--force` en [Common rules](../specs/core-and-config.md#common-rules), [Import](../specs/core-and-config.md#import) y la tabla de `phpv doctor`; en `terminal.md`, [Every other command](../specs/terminal.md#every-other-command) y [Help](../specs/terminal.md#help); y en los README, `phpv config`, `--all`, `phpv doctor` y que `--force` guarda una copia.
+- **Plan:** [34-one-way-for-each-thing.md](34-one-way-for-each-thing.md)
+- **Estado:** `planned`
+
+### [ ] 35. La pantalla para cualquier carpeta
+
+- **Entrega:** la pantalla de [D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder): encabezado sin proyecto y cinco pestañas, Versiones, Extensiones, Ajustes, Composer y Diagnóstico. Una sola lista, con búsqueda a la vista y rueda del mouse, que comparten todas ([D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched)). Versiones las muestra todas, con el fin de su soporte. Composer dice si está al día y qué paquetes globales hay.
+- **Para quien usa phpv:** la misma pantalla en cualquier carpeta, con todo PHP a la vista.
+- **Necesita:** 34.
+- **Al abrir, el orquestador:** reescribe [The full screen](../specs/terminal.md#the-full-screen) y la parte de [Terminal UI](../specs/core-and-config.md#terminal-ui) que le toca. Deja en `docs/specs/screens` `screen-versions`, `screen-versions-installing`, `screen-versions-remove`, `screen-versions-behind`, `screen-composer-missing` y `screen-diagnosis`, y quita las cuatro `screen-project*`, `screen-extensions`, `screen-extensions-changed` y `screen-settings`. Agrega `screen/list` al mapa de `go-architecture`.
+- **Al cerrar, el orquestador:** prueba la pantalla en Windows Terminal y en la consola de Windows, con la rueda. En los README, cambia «La pantalla completa» y dice que Mayús selecciona texto.
+- **Plan:** [35-screen-for-any-folder.md](35-screen-for-any-folder.md)
+- **Estado:** `planned`
+
+### [ ] 36. Extensiones y Ajustes con el manual
+
+- **Entrega:** las dos pestañas muestran todo lo que tiene cada PHP, con el valor que usa, la sección y una línea del manual de PHP, en inglés y en español ([D20](../specs/core-and-config.md#d20-sections-and-descriptions-from-the-php-manual)). Un alcance elige entre todas las versiones y una sola, sin nombrar capas. Los cambios se marcan, se editan y se guardan juntos.
+- **Para quien usa phpv:** cada directiva y cada extensión dice qué es, y se cambia ahí mismo.
+- **Necesita:** 35.
+- **Al abrir, el orquestador:** deja en `docs/specs/screens` `screen-extensions`, `screen-extensions-changed`, `screen-settings`, `screen-settings-changed` y `screen-settings-edit`. Pone al día [Extensions and Settings](../specs/terminal.md#extensions-and-settings) y [Terminal UI](../specs/core-and-config.md#terminal-ui). En `go-architecture`, agrega `phpmanual` y `screen/config`, y quita `screen/matrix`.
+- **Antes de fusionar, el dueño:** pone en `NOTICE` el crédito del manual de PHP, bajo Creative Commons Attribution 3.0.
+- **Al cerrar, el orquestador:** quita de los README lo que habla de capas en la pantalla.
+- **Plan:** [36-settings-with-the-manual.md](36-settings-with-the-manual.md)
+- **Estado:** `planned`
+
+### [ ] 37. Paquetes globales
+
+- **Entrega:** la pestaña Composer dice qué paquetes globales tienen una versión nueva, los actualiza, los quita, busca otros en packagist.org y los agrega, y quita Composer. Avisa cuando el PHP activo es más viejo que el que piden ([Global packages](../specs/core-and-config.md#global-packages)).
+- **Para quien usa phpv:** `laravel`, `pint` y los demás se manejan desde la misma pantalla que PHP.
+- **Necesita:** 36.
+- **Al abrir, el orquestador:** deja en `docs/specs/screens` `screen-composer`, `screen-composer-platform`, `screen-composer-updating`, `screen-composer-remove`, `screen-composer-add` y `screen-composer-adding`, y pone al día la pestaña en `terminal.md`.
+- **Al cerrar, el orquestador:** agrega packagist.org a los sitios que phpv contacta, en los README, y cuenta ahí la pestaña.
+- **Plan:** [37-global-packages.md](37-global-packages.md)
+- **Estado:** `planned`
+
+### [ ] 38. La ventana de phpv sync
+
+- **Entrega:** la ventana de [D17](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project): lo que el proyecto pide de PHP y Composer, las listas de Extensiones y Ajustes con lo pedido arriba, y la elección de cualquier versión de PHP. Todo lo que guarda va al PHP activo. Sin terminal imprime un informe. Salen `--dry-run`, `--php` y las cajas de preguntas.
+- **Para quien usa phpv:** un proyecto queda listo en una ventana, sin tocar los demás.
+- **Necesita:** 37.
+- **Al abrir, el orquestador:** reescribe [phpv sync](../specs/terminal.md#phpv-sync). Deja en `docs/specs/screens` las once `sync*` que nombra el plan, y quita `sync-applied`, `sync-left`, `sync-php-chosen` y `sync-unmarked`. En `go-architecture`, agrega `screen/window` y `screen/syncwindow`, quita `picker`, y ajusta la regla de Bubble Tea.
+- **Al cerrar, el orquestador:** pone al día [phpv sync](../specs/core-and-config.md#phpv-sync) y [A box](../specs/terminal.md#a-box); y en los README, la sección «Un proyecto».
+- **Plan:** [38-sync-window.md](38-sync-window.md)
+- **Estado:** `planned`
+
+### [ ] 39. Publicar v0.3.0
+
+- **Entrega:** una prueba que compara los README con las órdenes de phpv; imágenes de la pantalla y de la ventana de `phpv sync`, hechas por las pruebas; el binario del release corrido y revisado con Microsoft Defender en CI; un workflow que instala el release publicado en un Windows limpio, también como actualización del anterior; el envío a WinGet, si ya aceptó phpv; y la lista de «Publicar», con las notas.
+- **Para quien usa phpv:** v0.3.0, instalable y actualizable, con unos README que dicen la verdad.
+- **Necesita:** 38.
+- **Al abrir, el orquestador:** lee los dos README enteros contra phpv: «Actualizar phpv» con Scoop y WinGet, «Verificar un release» con la versión nueva, y «Lo que viene».
+- **Al cerrar, el orquestador y el dueño:** siguen «Publicar», en el plan. El plan se borra después del release.
+- **Plan:** [39-release-v0.3.0.md](39-release-v0.3.0.md)
+- **Estado:** `planned`
+
+## Sin plan
+
+Trabajo que no necesita un executor, o que espera algo de fuera del código:
 
 - [x] **Contributions.** CLA Assistant asks a contributor's pull request for the signature of `CLA.md` ([spec D13](../specs/core-and-config.md#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)). Issue forms for a bug and a proposal, a pull request template and the Code of Conduct, Contributor Covenant 3.0, say what a contribution needs.
-- [ ] **WinGet.** The owner's pull request `microsoft/winget-pkgs#505711` submits `joalvm.phpv` 0.2.0 from their own account, which signs the Microsoft CLA, as a portable zip package ([spec D10](../specs/core-and-config.md#d10-scoop-and-an-install-script-first-winget-next)). Once it is accepted, both READMEs give `winget install joalvm.phpv`, and the `winget` pipe of GoReleaser opens the pull request of each later release from a fork, with a classic token that has only `public_repo`.
-- [ ] **Official Scoop bucket.** When phpv meets the criteria of the Extras bucket, a package-request issue there replaces the release link in both READMEs.
-- [ ] **A recording of the full screen,** for both READMEs. The rest of the documentation is there: the other ways to manage PHP on Windows, shell completion, where the changes of each release are, and how to check a release.
-- [ ] **Website.** On the GitHub Pages of the repository. It needs its own design first.
-- [ ] **Code signing.** Open as [Q4 of the spec](../specs/core-and-config.md#open-questions): no part depends on it.
+- [ ] **WinGet acepta phpv.** El pull request del dueño, [microsoft/winget-pkgs#505711](https://github.com/microsoft/winget-pkgs/pull/505711), propone `joalvm.phpv` 0.2.0 ([D10](../specs/core-and-config.md#d10-scoop-and-an-install-script-first-winget-next)). El 2026-12-22 tenía la validación en verde y esperaba a un moderador. Cuando se acepte, los README dan `winget install joalvm.phpv`, y la parte 39 envía cada release con un token clásico del dueño que solo tiene `public_repo`. Si no llega antes de v0.3.0, ese envío queda aquí, y el release no lo espera.
+- [ ] **Bucket Extras de Scoop.** Decisión del dueño, cuando phpv cumpla los criterios del bucket: un pedido allí reemplaza el enlace del release en los README.
+- [ ] **Sitio web.** Decisión del dueño. En GitHub Pages del repositorio, con su propio diseño primero.
+- [ ] **Firma de código.** Abierta como [Q4 de la spec](../specs/core-and-config.md#open-questions). La parte 39 baja el riesgo mientras tanto: ningún release se publica si Microsoft Defender lo marca.

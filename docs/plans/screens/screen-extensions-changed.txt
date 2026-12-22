@@ -1,0 +1,43 @@
+> phpv   (2, right, /, sql, enter, down, down, space, down, space)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                ═════════════
+  Alcance   ○ Todas las versiones   ● 8.4   ○ 8.5
+  / sql                                                     7 de 65  esc limpia
+      extensión       en PHP 8.4    lo fija
+    □ mysqli          apagada       PHP
+    ● mysqlnd         integrada     PHP
+    ■ pdo_mysql       se activa     sin guardar
+  › ■ pdo_pgsql       se activa     sin guardar
+    □ pdo_sqlite      apagada       PHP
+    □ pgsql           apagada       PHP
+    □ sqlite3         apagada       PHP
+
+  pdo_pgsql: Funciones del controlador PDO PostgreSQL (PDO_PGSQL)
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio marca  ←→ alcance  ctrl+s guarda 2  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f SSSSSSSSSSS   f fffffff   f ffffffff   f fffffffffff
+                ccccccccccccc
+  fffffff   f fffff fff fffffffff   c SSS   f fff
+  c SSS                                                     f ff ff  SSS ffffff
+      fffffffff       ff fff fff    ff ffff
+    f                 fffffff       fff
+    g                               fff
+    c                 gg gggggg     yyy yyyyyyy
+  c c SSSSSSSSS       gg gggggg     yyy yyyyyyy
+    f                 fffffff       fff
+    f                 fffffff       fff
+    f                 fffffff       fff
+
+  ffffffffff fffffffff fff fffffffffff fff ffffffffff fffffffffff
+
+  .............................................................................
+  SSSSSSS fffff  SS fffffff  SSSSSS ffffff f  S fffff  S fffff

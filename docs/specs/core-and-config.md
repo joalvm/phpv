@@ -95,6 +95,11 @@ phpv installs its own `composer.phar` and starts it through `composer.exe`, a co
 - **Its global packages:** decided on 2026-12-19. They live in `%PHPV_HOME%\composer`: the launcher sets `COMPOSER_HOME` there, and `phpv setup` puts its `vendor\bin` in the user `PATH`, so the command of a global package, like `laravel`, runs with the active PHP in any terminal. The tab Composer of the full screen lists, adds, updates and removes them. See [Global packages](#global-packages), and [the research](../research/composer-global-packages.md).
 - **Why there:** one folder that phpv owns and removes whole, and a Composer-Setup installation left as it is. The command of a global package calls the `php` of the `PATH`, so it follows `phpv use` as `php` does.
 - **Discarded for them:** Composer's own home, `%APPDATA%\Composer`, which may be Composer-Setup's, so phpv could not remove it. One home per version, whose commands would vanish at each `phpv use` and need a second junction. `COMPOSER_BIN_DIR`, which moves the commands of every project too.
+- **Precisión propuesta el 2026-12-22, por aprobar:** cómo cambia la pestaña Composer los paquetes globales.
+  - `u` lleva un paquete a la versión que anuncia su fila. Si cabe en lo que pide el `composer.json` global, corre `composer global update <paquete> --with-dependencies`. Si no cabe, como un salto de la 1 a la 2, pregunta antes y corre `composer global require <paquete> --with-dependencies`, que cambia lo que pide. `a` agrega con esa misma orden.
+  - Un cambio de Composer no se corta a la mitad: salir de la pantalla espera a que termine. Matarlo deja `vendor` incompleto y `composer.json` ya cambiado.
+  - Toda descarga de phpv se identifica como `phpv/<versión> (+https://github.com/joalvm/phpv)`, porque packagist.org pide saber a quién contactar. No lleva nada del usuario ni de su máquina.
+  - **Por qué las dependencias:** sin ellas, un paquete se queda en su versión cuando la nueva pide otra más nueva.
 - **Review when:** a user needs a Composer version that phpv does not install.
 
 ### D7. Apache-2.0
@@ -219,6 +224,7 @@ Decided on 2026-12-17. A list of phpv, of versions, extensions, directives or Co
 - **Discarded:** `phpv list --remote --all`. The list of published versions is whole.
 - **Discarded:** a key with one meaning in one tab and another in the next, like space that marked in one tab and cycled three states in another.
 - **Review when:** users ask for a list cut to what changed.
+- **Precisión propuesta el 2026-12-22, por aprobar.** Para leer la rueda, la pantalla lee el mouse. Mientras está abierta, seleccionar o pegar texto con el mouse pide Mayús, en Windows Terminal y en la consola de Windows. La lista de teclas de `?` lo dice.
 
 ### D20. Sections and descriptions from the PHP manual
 
@@ -227,6 +233,83 @@ Decided on 2026-12-17. phpv carries the section and a one-line description of ev
 - **Why:** a whole list of about 250 directives is usable only with sections, and with a line that says what each one does.
 - **Discarded:** descriptions written by hand. They age with each release of PHP.
 - **Review when:** the license or the sources of the manual change.
+- **Precisión propuesta el 2026-12-22, por aprobar:**
+  - **La línea de una directiva** es la primera frase de su entrada en el manual que dice qué hace, al pie de la letra: nadie la acorta ni la reescribe. Se salta la frase que solo dice desde qué versión existe, cuál es su valor por defecto o que mire otra directiva, y la que termina en dos puntos.
+  - **La línea de una extensión** es el título de su libro en el manual. Cuando ese título es una sola palabra, es la primera frase de su introducción, con la misma regla.
+  - **En la pantalla** ocupa hasta dos renglones y termina en `…` cuando no cabe.
+  - **Las secciones** de las directivas del núcleo son las del manual, en su orden. Las demás son el título del libro de su extensión, por orden alfabético, y al final va «Otras directivas». El manual en inglés decide en qué sección y en qué orden va cada directiva, y cada idioma pone sus títulos y sus líneas.
+  - **Una directiva sin entrada en el manual** va en la sección de otra con su mismo prefijo, como `mail.`; sin ninguna, el prefijo es el título; y sin prefijo va en «Otras directivas». No tiene línea. De las 297 directivas que conoce PHP 8.5 con todas sus DLL, 283 tienen línea en inglés y 282 en español.
+  - **Los dibujos aprobados** llevan descripciones escritas a mano, que esta decisión descarta, así que se dibujan otra vez con el texto del manual.
+
+### D21. Una versión está instalada cuando tiene su `php.exe`
+
+Propuesta el 2026-12-22, por aprobar. `versions\<minor>` es una versión **instalada** cuando dentro hay un `php.exe` que es un archivo, también a través de un enlace. Está **dañada** cuando la carpeta existe sin ese archivo, o cuando la carpeta falta y queda una `.prev-<minor>-*` que sí lo tiene, que es lo que deja una actualización cortada. Cuando Windows no deja mirar `php.exe`, la versión cuenta como instalada y su error sale al usarla.
+
+- **Quien la pide lo sabe.** `phpv use`, `phpv current`, `--php`, `phpv sync` y el lanzador de Composer responden con el error `version_damaged` y salida 1: «A PHP 8.4 le falta php.exe.», con `phpv install 8.4` como arreglo.
+- **No detiene a las demás.** Una orden que cambia los ajustes de todas las versiones sigue con las sanas y avisa, también en `--json`, de que la dañada los toma al repararse. `phpv list` y `phpv doctor` la muestran con el estado PROBLEMA y la orden que la repara.
+- **Se repara con las órdenes que ya existen.** `phpv install <minor>` y `phpv update` ponen la última compilación publicada, y conservan las DLL que el usuario agregó a `ext` y las copias de `php.ini`. Un `php.ini` editado a mano o de solo lectura que quedó en la carpeta dañada no las detiene: pasa a ser una copia `php.ini.phpv-bak`, y phpv dice dónde quedó. `phpv uninstall` quita la versión.
+- **Recuperar va antes de decidir.** Toda orden que escribe limpia los restos apenas tiene el bloqueo, y después lee qué versiones hay. Una `.prev-<minor>-*` con `php.exe` vuelve a su sitio cuando su carpeta falta o está vacía. phpv no la borra mientras la versión siga sin `php.exe`, porque puede ser la única copia buena. Cuando Windows no deja devolverla, la versión queda dañada y la orden sigue con las demás. Las órdenes que solo leen o simulan no mueven nada.
+- **`phpv update` respeta un `php.ini` de solo lectura** de una versión instalada: se detiene con `file_read_only` antes de descargar, y `--force` no lo salta, como en las demás órdenes que escriben.
+- **Por qué:** con una carpeta vacía llamada `8.4`, `phpv use 8.4` respondía LISTO y ninguna versión podía cambiar sus ajustes. Con una actualización cortada, `phpv ini set` no veía la versión que iba a recuperar un paso después, y la dejaba con el valor viejo.
+- **Descartado:** borrar o reemplazar una carpeta dañada sin que nadie lo pida. Puede guardar DLL o copias del usuario.
+- **Revisar cuando:** phpv guarde las versiones de otra forma.
+
+### D22. Cada versión cuenta su resultado
+
+Propuesta el 2026-12-22, por aprobar. Una orden que escribe en varias versiones dice qué pasó en cada una, igual en texto, en `--json` y en la pantalla completa, aunque una falle.
+
+- **El documento sale entero cuando algo se escribió.** `phpv ext enable|disable`, `phpv ini set|unset|edit|import`, `phpv sync` y `phpv setup` imprimen su documento `--json` aunque un `php.ini` no se haya podido reemplazar. Cada elemento de `versions` lleva `error`: `null`, o `code`, `message` y `hint` en la versión que falló, con `written: false`. La salida es 1. Un fallo anterior a la primera escritura sigue siendo el documento de error de [Common rules](#common-rules).
+- **La pantalla enseña lo que enseña la orden:** las filas de cada versión, los avisos y el error, juntos.
+- **Un `php.ini` atrasado se dice.** Está atrasado cuando phpv lo escribió y ya no pone las directivas y extensiones que dan los ajustes, o cuando falta. `phpv ext list`, `phpv ini get`, `phpv ini list`, `phpv sync` y `phpv doctor` lo dicen, y `phpv ini import` lo pone al día, también sin `--php`. Un cambio que solo toca el orden o los comentarios del bloque de phpv no lo atrasa. Un `php.ini` editado a mano es otro caso, que dice `phpv doctor`.
+- **«No carga» significa una sola cosa:** el `php.ini` que PHP lee pide la extensión y PHP no la carga. Cuando los ajustes la piden y ese `php.ini` todavía no la tiene, la extensión está apagada y el `php.ini` está atrasado.
+- **Una DLL que falta se dice siempre.** `phpv ext enable gd --php 8.3` es un error cuando PHP 8.3 no trae la DLL, aunque los ajustes ya la pidan. Sin `--php` es un aviso, que sale en texto y en `--json` aunque nada haya cambiado.
+- **Por qué:** con un `php.ini` retenido por otro programa, el texto contaba el éxito de PHP 8.3 y el fallo de PHP 8.5, `--json` callaba el éxito, y después `phpv sync`, `phpv ext list` y `phpv doctor` daban tres explicaciones distintas.
+- **Descartado:** guardar un registro de lo solicitado y lo aplicado. Los ajustes, el `php.ini` y PHP ya lo dicen al leerlos, y un registro se desactualiza en cuanto alguien toca un archivo.
+- **Revisar cuando:** una orden escriba en algo más que `php.ini`.
+
+### D23. `--json` nunca acaba en texto
+
+Propuesta el 2026-12-22, por aprobar. Una orden que da datos acepta `--json`. Las que no los dan responden con el documento de error, `code` `usage` y salida 2: `phpv` a solas, `phpv ext` y `phpv ini` a solas, `phpv help` y `--help` de cualquier orden, y `phpv completion <shell>`.
+
+- **Por qué:** esas órdenes imprimían la ayuda o un script y salían con 0, y un programa que lee JSON fallaba lejos de la causa.
+- **Descartado:** un documento con la ayuda. Nadie lo pide, y sería un contrato más que mantener.
+- **Revisar cuando:** un editor o una herramienta necesite la lista de órdenes como datos.
+
+### D24. Quitar Composer conserva las credenciales
+
+Propuesta el 2026-12-22, por aprobar; precisa [D6](#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher). `phpv uninstall composer` quita Composer, su lanzador y los paquetes globales, y conserva `auth.json` y `config.json` de `phpv\composer`. Lo dice en el texto y en el campo `kept` de `--json`, y solo cuando alguno existe.
+
+- **Los dos archivos no se mueven nunca:** se aparta todo lo demás. Cuando Windows retiene algo, lo apartado vuelve y Composer queda entero.
+- **Composer está instalado cuando existe `composer.phar`.** Es la única definición, para todas las órdenes. `phpv uninstall composer` también quita lo que haya quedado sin él, y responde `composer_not_installed` cuando no queda nada que quitar.
+- **Los comandos de los paquetes globales, como `laravel`, corren con el primer `php` del `PATH`.** Composer los crea así y phpv no los envuelve. `phpv doctor` dice, junto a otra `php.exe` que va antes, que también corre esos comandos, y los README ponen la condición. Cuando hay comandos y la terminal no los encuentra, como le pasa a quien actualiza desde v0.2.0, `phpv doctor` lo da como problema y nombra `phpv setup`.
+- **Por qué:** `auth.json` guarda credenciales de servicios privados, que un paquete global no tiene. Se perdían sin aviso, también al reinstalar Composer para arreglarlo.
+- **Descartado:** una opción que también las borre. Quien quiere quitarlas borra dos archivos que phpv nombra.
+- **Descartado:** un lanzador de phpv por cada paquete global. Envolvería programas que phpv no controla.
+- **Revisar cuando:** Composer guarde sus credenciales en otro sitio.
+
+### D25. `phpv sync` le pregunta a Composer qué ve
+
+Propuesta el 2026-12-22, por aprobar. Lo que un proyecto pide se compara con lo que Composer ve en el PHP activo: `composer show --platform --format=json` da el nombre y la versión de cada extensión, biblioteca y API, sin red y en un cuarto de segundo. phpv compara con eso cada restricción, y no supone la versión de nada.
+
+- **Se lee lo mismo que lee `composer install`:** `php`, `ext-*`, `lib-*` y los paquetes de Composer mismo, de `require`, de `require-dev`, de `composer.lock` y de `config.platform`, donde `false` quita un paquete de la plataforma. La plataforma simulada es la que guardó `composer.lock`, que es la que usa `composer install`. Sin ese archivo, es la de `composer.json` o, cuando no dice ninguna, la del `config.json` de Composer.
+- **Una extensión activa fuera de su restricción no cumple,** y phpv no propone activarla ni apagarla, porque ningún ajuste lo arregla. La versión de una extensión apagada se sabe al activarla: `phpv sync` lo comprueba después de guardar.
+- **`config.platform` se dice.** Cuando el proyecto le simula a Composer otra plataforma, phpv compara con la simulada lo que hará `composer install` y con el PHP activo lo que correrá después, y nombra la que falla.
+- **«El proyecto tiene todo lo que pide.» sale solo cuando todo se comprobó y cumple.** Sin Composer, o cuando Composer no responde, phpv comprueba el PHP y las extensiones activas, y nombra lo que quedó sin comprobar.
+- **Sin quien elija, un PHP que no cumple no se toca.** Cuando el PHP activo no sirve para el proyecto y nadie puede elegir otro, `phpv sync` no escribe nada y sale con 1.
+- **phpv dice de dónde sale una extensión que falta.** `pcntl`, `posix`, `sysvmsg`, `sysvsem` no existen en Windows. Las que PECL publica con DLL para Windows se nombran con su dirección. De cualquier otra, phpv dice que no la conoce.
+- **Por qué:** phpv decía que un proyecto tenía todo lo que pedía en 5 casos que `composer install` rechazaba, y proponía descargar `pcntl` de PECL. En un proyecto incompatible activaba extensiones en todas las versiones y salía con 0.
+- **Descartado:** traducir a mano las versiones de las extensiones como lo hace Composer. `mysqlnd` es `0`, `dom` es `20031129`, y esas reglas cambian con Composer.
+- **Descartado:** `composer check-platform-reqs`. No mira `config.platform`, y necesita `composer.lock` o las dependencias instaladas.
+- **Revisar cuando:** Composer cambie ese documento.
+
+### D26. La pantalla pregunta antes de pisar un `php.ini` editado a mano
+
+Propuesta el 2026-12-22, por aprobar. Al guardar en la pantalla completa o en la ventana de `phpv sync`, un `php.ini` editado a mano abre una pregunta de sí o no que nombra el archivo y dice que `phpv ini import` conserva esos cambios. Con sí, phpv guarda una copia y escribe. Con no, no se escribe nada y los cambios siguen marcados.
+
+- **`--force` guarda la misma copia, en toda orden.** Antes de escribir encima de un `php.ini` editado a mano, phpv lo copia a su lado con los nombres de [Import](#import) y dice dónde quedó. `phpv update --force` deja la copia en la carpeta del parche nuevo.
+- **Por qué:** `phpv config` desaparece ([D5](#d5-one-full-screen-manages-php-in-any-folder)), y con él `phpv config --force`, que era la única forma de guardar desde la pantalla en ese caso. Y `--force` borraba la única copia de una edición hecha a mano.
+- **Descartado:** `phpv --force`. Decide antes de abrir la pantalla lo que solo se sabe al guardar.
+- **Revisar cuando:** la pantalla aprenda a importar esos cambios.
 
 ## Architecture
 
@@ -307,7 +390,7 @@ Versions follow [D12](#d12-always-the-latest-go-and-dependencies): every plan re
 
 ## Commands
 
-The decisions of 2026-12-17, [D5](#d5-one-full-screen-manages-php-in-any-folder) and [D17](#d17-phpv-sync-is-the-only-command-that-reads-a-project) to [D20](#d20-sections-and-descriptions-from-the-php-manual), change this section part by part. The [index of plans](../plans/README.md) names what each part changes, and the approved drawings of what they print wait in [docs/plans/screens](../plans/screens) until their part builds them.
+The decisions of 2026-12-17, [D5](#d5-one-full-screen-manages-php-in-any-folder) and [D17](#d17-phpv-sync-is-the-only-command-that-reads-a-project) to [D20](#d20-sections-and-descriptions-from-the-php-manual), and the ones proposed on 2026-12-22, [D21](#d21-una-versión-está-instalada-cuando-tiene-su-phpexe) to [D26](#d26-la-pantalla-pregunta-antes-de-pisar-un-phpini-editado-a-mano), change this section part by part. Where a decision and this section differ, the decision wins until its part updates the text. The [index of plans](../plans/README.md) names what each part changes, and the approved drawings of what they print wait in [docs/plans/screens](../plans/screens) until their part builds them.
 
 ### The project
 
@@ -344,7 +427,7 @@ Commands take a minor version, like `8.5`, never a patch.
 | Check | `id` | A problem when | The fix it names | Skipped when |
 |---|---|---|---|---|
 | PHP in the `PATH` | `php_in_path` | The first `php` program that the terminal's `PATH` finds, as `phpv setup` finds them, is not `%PHPV_HOME%\current\php.exe`, or there is none. The `php.exe` of an installed version, found in its own folder below `%PHPV_HOME%\versions` and not through `current`, is a problem too: that entry pins one version, whatever `phpv use` chooses. | For another PHP: remove its folder from the `PATH`, or uninstall it; the system `PATH` needs an administrator. For none: open a new terminal when the user `PATH` already holds `current`, and run `phpv setup` otherwise. For an entry of phpv that Windows did not expand: write it in full in the user `PATH`, then open a new terminal. For a pinned version: remove its folder from the `PATH`, run `phpv setup`, then open a new terminal. | No version is active. |
-| Composer in the `PATH` | `composer_in_path` | The first `composer` program is not `%PHPV_HOME%\bin\composer.exe`. | As for PHP. Composer-Setup puts its `composer.bat` in the system `PATH`, and its uninstaller removes it. | `bin\composer.exe` does not exist. |
+| Composer in the `PATH` | `composer_in_path` | The first `composer` program is not `%PHPV_HOME%\bin\composer.exe`, or `composer\vendor\bin` holds a command and the terminal's `PATH` does not have that folder ([D24](#d24-quitar-composer-conserva-las-credenciales)). | As for PHP. Composer-Setup puts its `composer.bat` in the system `PATH`, and its uninstaller removes it. | `bin\composer.exe` does not exist. |
 | The launcher | `launcher` | `bin\composer.exe` does not exist, or `bin\.launcher-version` differs from phpv's version. | Run `phpv setup`, with Composer closed. | phpv's version is not a release ([The launcher](#the-launcher)), or Composer is not installed ([phpv uninstall composer](#phpv-uninstall-composer)). |
 | VC++ runtime | `vc_runtime` | An installed version needs a newer runtime than the installed one, or none is installed. | Install the runtime from Microsoft's link. | No version is installed. |
 | The `php.ini` that PHP reads | `php_ini_read` | The active version, started as a shell starts it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files. | Another file: when it is a `php-cli.ini`, which PHP reads in place of any `php.ini` ([The configuration file](https://www.php.net/manual/en/configuration.file.php)), delete or rename that file; otherwise unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
@@ -403,25 +486,30 @@ phpv ext disable <ext...>       turn off (gd = false)
 ### Settings
 
 ```text
-phpv ini get <directive>        effective value and the layer that sets it
+phpv ini get <directive>        the value that PHP uses, and who sets it
 phpv ini set <directive> <value>
 phpv ini unset <directive>
-phpv ini list [--changed] [text]
-phpv ini edit                   open the layer file in $EDITOR, or Notepad; check and regenerate on close
-phpv ini import                 move hand edits of php.ini into the layer
-phpv ini path                   paths of php.ini and of the layers
+phpv ini list [text]            every directive, with its value in each installed version;
+                                with text, the ones whose name holds it
+phpv ini edit                   open your settings in $EDITOR, or Notepad; check and apply on close
+phpv ini import                 move hand edits of php.ini into your settings
+phpv ini path                   where your settings and each php.ini are
 ```
 
-`phpv ext list` and `phpv ini list` read the same matrix as the [full screen](#terminal-ui). [terminal.md](terminal.md#every-other-command) has how `phpv ext list` shortens it; its `--json` has every row:
+**The value of a directive.** `phpv ini list` reads it from each installed version's PHP ([D18](#d18-phpv-shows-what-php-loads-not-its-layers)): it runs that PHP once, with the version's `php.ini`, or with none when it has none, as [Writing safely](#writing-safely) runs PHP, and takes the value that `ini_get_all()` gives, as `phpv ini get` does. PHP in a terminal gives itself some settings over any `php.ini`: `max_execution_time`, `max_input_time`, `output_buffering`, `implicit_flush`, `html_errors` and, up to PHP 8.4, `register_argc_argv`. phpv shows those as the `php.ini` has them, which is how a web script runs, here, in `phpv ini get` and in the full screen.
 
-- **Columns.** The global layer, then each installed version, sorted as numbers. With `--php`, the global layer and that version only.
-- **Rows of `phpv ext list`.** Every extension that a DLL of an installed version holds or that a layer names. A cell shows what its layer says: `on`, `off`, or `·` when it inherits. A version cell reads `missing` when that version has no such DLL and its layer does not turn the extension off.
-- **Rows of `phpv ini list`.** Every directive that a layer sets and, without `--changed`, every directive that some installed version knows. `[text]` keeps the directives whose name contains it, in any case. A cell shows the value its layer gives, or `·`. A last column, `effective <version>`, shows the value PHP uses in the active version, or in the `--php` version. PHP in a terminal gives itself some settings over any `php.ini`: `max_execution_time`, `max_input_time`, `output_buffering`, `implicit_flush`, `html_errors` and, up to PHP 8.4, `register_argc_argv`. phpv shows those as the `php.ini` has them, which is how a web script runs, here, in `phpv ini get` and in the full screen.
+- **The columns** are the installed versions, sorted as numbers. With `--php`, that version alone.
+- **The rows** are every directive that the PHP of a column knows, or that the global layer or the layer of a column sets, sorted by name.
+- **A cell** shows the value that the PHP of its column uses, `""` for the empty value, or that this PHP does not know the directive. A `■` marks a cell that the user set: the version layer sets the directive, or the global layer sets it and the version layer does not. A marked cell can say that its PHP does not know the directive.
+- **A text** keeps the rows whose name holds it, in any case. The title then says how many rows hold it, of how many, and the text; without a text, how many rows there are. A text that no name holds prints the title and no table.
+- **With no version installed** the title says that there is no directive to list, and nothing follows.
+- **`--json`** prints `versions`, the columns, and `settings`, each with its `directive`; its `values`, a value per column, `null` where that PHP does not know the directive; and its `set_by`, per column: `version` when the version layer sets the directive, `global` when the global layer sets it and the version layer does not, and `base` otherwise, as the `layer` of `phpv ini get` names them. A text keeps the rows that hold it. A PHP that does not run stops the command with exit code 1, before any line.
+- **`--changed` leaves** ([D19](#d19-every-list-is-whole-and-can-be-searched)): the marks show what the user set.
 
 The other reading commands:
 
-- **`phpv ini get`** reads the value from PHP in the active version, or in the `--php` version, and names the layer that sets it: that version's layer, the global layer, or the base. A directive that no layer sets and that PHP does not know stops with exit code 1.
-- **`phpv ini path`** prints the path of the global layer and, for the active version or the `--php` version, the paths of its layer and of its `php.ini`.
+- **`phpv ini get`** reads the value from PHP in the active version, or in the `--php` version, and says who sets it: the user's settings of that version, the user's settings of every version, or, when neither sets it, that PHP has it by default. A directive that no layer sets and that PHP does not know stops with exit code 1.
+- **`phpv ini path`** prints the phpv folder and, from that folder, the file of the global layer and, for the active version or the `--php` version, the file of its layer and its `php.ini`. Its `--json` keeps `global_layer`, `version`, `version_layer` and `php_ini`, with whole paths.
 - **`phpv ini import`** imports every installed version whose `php.ini` was edited by hand or, with `--php`, that version alone, as [Import](#import) says. A `php.ini` that phpv wrote and nobody edited has no hand edits: phpv imports nothing from it, and regenerates it as step 7 of [Writing safely](#writing-safely) says.
 
 ### Composer
@@ -446,6 +534,8 @@ phpv uninstall composer         remove Composer, its launcher and its global pac
 ## Versions on disk
 
 What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps follow the PowerShell phpv, except where a step says otherwise.
+
+The decision [D21](#d21-una-versión-está-instalada-cuando-tiene-su-phpexe) changes this section part by part, as the [index of plans](../plans/README.md) says. Where the two differ, the decision wins until its part updates the text.
 
 ### Installed versions
 
@@ -614,6 +704,8 @@ Every PHP build needs the Microsoft Visual C++ Redistributable, and PHP refuses 
 
 ## Configuration layers
 
+The decisions [D21](#d21-una-versión-está-instalada-cuando-tiene-su-phpexe) and [D22](#d22-cada-versión-cuenta-su-resultado) change this section part by part, as the [index of plans](../plans/README.md) says. Where they differ, the decision wins until its part updates the text.
+
 ### The three layers
 
 From weakest to strongest; for each key, the strongest layer that has it wins:
@@ -759,6 +851,8 @@ After the migration, `php -m` and `ini_get_all()` of every version match the val
 `phpv update` no longer copies `php.ini`. It regenerates it from the new base and the layers. DLLs added by hand to `ext` are still copied to the new patch until sub-project 2 manages them. [phpv update](#phpv-update) has every step.
 
 ## Composer
+
+The decisions [D24](#d24-quitar-composer-conserva-las-credenciales) and [D25](#d25-phpv-sync-le-pregunta-a-composer-qué-ve) change this section part by part, as the [index of plans](../plans/README.md) says. Where they differ, the decision wins until its part updates the text.
 
 ### The launcher
 
@@ -959,13 +1053,13 @@ It ends by saying that terminals opened before it keep the old `PATH`.
 | Unit | `phpini` merge, render, line editor and import; `phpbuild` index parsing from HTML fixtures; `composer.json` and `composer.lock` parsing; the translation files; the boxes and the screen with teatest. Table-driven tests and golden files. | Every OS. |
 | Platform | Junction creation and replacement; `PATH` changes. The registry key is injectable, so tests write under a test key, never under the real `HKCU\Environment`. | Windows. |
 | Fast end-to-end | The root command, run in-process by the tests of `internal/app`, against a temporary `PHPV_HOME`, a fake `php.exe` built in Go, which answers `-m`, `-r` and `-c` from fixtures, and an `httptest` server that serves the release index and zips. | Every OS; a case that needs Windows behavior, like a junction, sits in a `_windows_test.go` file. |
-| Real end-to-end | Downloads PHP 8.4 and 8.5 from downloads.php.net, with a cache, and runs install, use, ext, ini, composer, update and migration. | Windows, on `main` and every night. |
+| Real end-to-end | Downloads PHP 8.4 and 8.5 from downloads.php.net, with a cache, and runs install, use, ext, ini, composer, update and migration. | Windows, on every pull request that changes Go code, every night, and before a release. |
 
-Coverage is reported on every run. CI fails if it drops under 85 % in any feature package, in `phpbuild` or in `platform`. The coverage comes from the same `go test -race` run on Windows: CI never runs the suite twice for it.
+Coverage is reported on every run. CI fails if it drops under 85 % in any feature package, in `phpbuild` or in `platform`, or if one of them brings no coverage. It finds the feature packages by their commands, so a new one enters the gate with its first command. The coverage comes from the same `go test -race` run on Windows: CI never runs the suite twice for it.
 
 Tests stay fast as phpv grows: a program that tests run, like phpv itself or the fake `php.exe`, is built once and reused, never once per test, and a wait that production counts in seconds is a parameter that a test sets in milliseconds. The `go-testing` skill holds how tests are written.
 
-What phpv reads from outside has a fuzz test: the release index, a layer file, a `php.ini` to import, `composer.json` and `composer.lock`, and `checksums.txt`. Each one proves that its parser ends with a result or an error for any input, never with a panic. `go test` runs their seeds as plain tests, and CI fuzzes each one for a short fixed time; the `go-testing` skill says where they live and for how long.
+What phpv reads from outside has a fuzz test: the release index, a layer file, a `php.ini` to import, `composer.json` and `composer.lock`, Composer's list of releases, and `checksums.txt`. Each one proves that its parser ends with a result or an error for any input, never with a panic. `go test` runs their seeds as plain tests, and CI finds each one in the code and fuzzes it for a short fixed time; the `go-testing` skill says where they live and for how long.
 
 ## CI and repository protection
 
@@ -973,14 +1067,16 @@ What phpv reads from outside has a fuzz test: the release index, a layer file, a
 
 - **`ci.yml`**, on every pull request and on demand (`workflow_dispatch`). On the push to `main` only when `go.mod` or `go.sum` changes: the ruleset requires a branch up to date with `main` before it merges, so the pull request already tested the tree the squash lands, and that one run exists for the caches below.
   - lint: `go tool golangci-lint fmt --diff` with no output, `go vet`, `go tool golangci-lint run` for both `GOOS=windows` and `GOOS=linux`, each on a runner of that system because `go tool` builds a tool for `GOOS`, so every file behind a build tag is linted, `go tool deadcode -test ./...`, `go tool govulncheck ./...` and `go tool actionlint`;
-  - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests and, once a gated package exists, the coverage gate, in one run;
+  - `go test -race ./...` on `windows-latest`, with the fast end-to-end tests and the coverage gate, in one run;
   - the portable packages and a cross-compile on `ubuntu-latest` and `macos-latest`;
   - the fuzz tests, each for a short fixed time, on `ubuntu-latest` ([Testing](#testing));
   - `goreleaser check` and a snapshot build, from the release plan on;
+  - the binaries of that snapshot, on `windows-latest` and `windows-11-arm`: each one runs, and Microsoft Defender finds nothing in it;
   - a final job named `ci` that passes only when every other job passed, and fails when one failed, was cancelled or was skipped. The ruleset on `main` requires this one name, so adding a job never touches the ruleset.
   - **Caches.** Each job keeps a Go cache of its own, keyed on the dependency files: the lint jobs keep the tools that `go tool` builds, and the test jobs keep their test builds. With one cache per system, the job that saved it first decided its content for every job, and the lint jobs rebuilt golangci-lint, about a minute, on every run. A pull request restores the caches of `main`, but the caches it saves stay in its own scope, so the run on `main` after a change of `go.mod` or `go.sum` is the one that saves the caches every later pull request restores.
-- **`e2e-real.yml`**, on `main` and every night. It catches a change in downloads.php.net early.
-- **`release.yml`**, on a `v*` tag: GoReleaser and cosign, which publish the release with its Scoop manifest, and then the attestation of its files. The snapshot build of `ci.yml` checks that manifest too, since a release without it would stop after it created a draft.
+- **`e2e-real.yml`**, on every pull request that changes Go code, every night, on demand, and from `release.yml`. It catches a change in downloads.php.net early, and a change of phpv that breaks a real PHP before it merges. The ruleset does not require it: a required check with a path filter would leave a pull request that changes only documents waiting forever.
+- **`release.yml`**, on a `v*` tag: the real end-to-end tests first, then GoReleaser and cosign, which publish the release with its Scoop manifest, and then the attestation of its files. The snapshot build of `ci.yml` checks that manifest too, since a release without it would stop after it created a draft. Once `microsoft/winget-pkgs` lists phpv, GoReleaser also opens the pull request of the version there; a failure of it never undoes the release.
+- **`release-verify.yml`**, called by `release.yml` after it publishes, and on demand with a tag: a clean Windows installs the release with the install script and with Scoop, and updates to it from the release before. A red run never rewrites a release: the fix is a newer one.
 - **`codeql.yml`**: CodeQL for Go, on pull requests and pushes to `main` that change Go code, and weekly. The push to `main` is no repeat: the alerts of `main` come only from an analysis of `main`.
 - **`go-version.yml`**, weekly and on demand: raises the `go` line of `go.mod` to the latest release, as [D12](#d12-always-the-latest-go-and-dependencies) says, in a pull request of its own. A pull request opened with the workflow token starts no workflow, so `go-version.yml` starts `ci.yml` on its branch through `workflow_dispatch`. The repository setting "Allow GitHub Actions to create and approve pull requests" is on.
 - **Dependabot**: weekly for Go modules, tools included, and GitHub Actions.
@@ -1048,6 +1144,7 @@ What phpv reads from outside has a fuzz test: the release index, a layer file, a
 - **VC++ Redistributable:** Microsoft's runtime libraries that every PHP build for Windows needs. Without them, `php.exe` does not start.
 - **WinGet:** the Windows Package Manager, `winget`. Its community repository, `microsoft/winget-pkgs`, lists each package under an identifier, like `joalvm.phpv`.
 - **workflow_dispatch:** a GitHub Actions trigger that starts a workflow on demand, on a branch, from the web, the API or another workflow.
+- **Your settings:** how phpv names the layers to a user ([D18](#d18-phpv-shows-what-php-loads-not-its-layers)). *Your settings for every version* is the global layer, with its file `config\global.toml`, and *your settings for PHP 8.5* is the layer of 8.5, with `config\8.5.toml`. A value that no layer sets is one that *PHP 8.5 has by default*.
 - **Zend extension:** a PHP extension that hooks into the engine, like xdebug or OPcache. `php.ini` loads it with `zend_extension=` instead of `extension=`.
 
 ## Acceptance tests

@@ -1,0 +1,41 @@
+> phpv   (4, down, down, u)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                                            ══════════
+  / buscar                                                  3 paquetes globales
+      paquete                     versión    estado
+    Composer
+    ● composer/composer           2.11.4     al día
+    Paquetes globales
+    ● laravel/installer           5.14.0     al día
+  › ● phpstan/phpstan             2.1.31     se actualiza
+    ● friendsofphp/php-cs-fixer   3.92.0     al día
+
+  Composer actualiza phpstan/phpstan con PHP 8.5.13. Lo último que dijo:
+  - Upgrading phpstan/phpstan (2.1.31 => 2.1.32): Extracting archive
+
+  ─────────────────────────────────────────────────────────────────────────────
+  a agrega  u actualiza  x elimina  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f fffffffff   f fffffffffff   f fffffff   f SSSSSSSS   f fffffffffff
+                                            cccccccccc
+  f ffffff                                                  f ffffffff ffffffff
+      fffffff                     fffffff    ffffff
+    SSSSSSSS
+    g                                        gg ggg
+    SSSSSSSS SSSSSSSS
+    g                                        gg ggg
+  c g SSSSSSSSSSSSSSS
+    g                                        gg ggg
+
+  ffffffff fffffffff fffffffffffffff fff fff fffffff ff ffffff fff fffff
+  f fffffffff fffffffffffffff fffffff ff ffffffff ffffffffff fffffff
+
+  .............................................................................
+  S ffffff  S fffffffff  S fffffff  S fffff  S fffff

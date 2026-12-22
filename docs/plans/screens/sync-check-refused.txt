@@ -1,0 +1,49 @@
+> phpv sync --check   (requisitos que este PHP no cumple)
+
+   SYNC   acme/facturas
+
+  PHP que pide ......................................... ^7.4 hecho para 7.4.33
+  PHP activo ................................................. 8.5.13 NO CUMPLE
+  Composer ............................................................. 2.11.4
+  Extensiones que pide ............................................ 5, faltan 3
+
+  extensión       en PHP 8.5            la pide
+  ─────────────────────────────────────────────────────────────────────────────
+  json            8.5.13, y pide ^7.4   acme/firma
+  pcntl           no existe en Windows  composer.json
+  redis           falta                 composer.json
+  mbstring        activa                laravel/framework, +6
+  ctype           integrada             laravel/framework, +3
+
+   AVISO   composer.json le dice a Composer que php es 7.4.33, que sí cumple.
+           Lo que corra después usará PHP 8.5.13.
+
+   ERROR   Este PHP no cumple 4 requisitos del proyecto: PHP ^7.4, json ^7.4,
+           pcntl y redis.
+
+  → Elige otro PHP con phpv sync. redis viene de PECL.
+
+--- tones ---
+
+  tttttt  SSSSSSSSSSSSS
+
+               ......................................... SSSS fffff ffff ffffff
+             .................................................        RR RRRRRR
+           .............................................................
+                       ............................................ S  yyyyyy y
+
+  fffffffff       ff fff fff            ff ffff
+  .............................................................................
+                  yyyyyyy y yyyy yyyy   ffffffffff
+                  yy yyyyyy yy yyyyyyy  fffffffffffff
+                  yyyyy                 fffffffffffff
+                  gggggg                ffffffffffffffffff ff
+                                        ffffffffffffffffff ff
+
+  wwwwwww
+           ff fff fffff fffffff fffff fff fffffff
+
+  eeeeeee
+
+
+  c                    cccc cccc

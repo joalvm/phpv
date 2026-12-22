@@ -1,0 +1,47 @@
+> phpv   (down, down)
+
+   PHPV                                                       PHP activo 8.5.13
+
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+  ═══════════
+      versión  parche  soporte                          estado
+    ○ 8.6      8.6.0   completo hasta 2028-12-31        se puede instalar
+    ● 8.5      8.5.13  completo hasta 2027-12-31        ACTIVA, 8.5.14 ya salió
+  › ! 8.4      8.4.29  completo hasta 2026-12-31        PROBLEMA
+    ● 8.3      8.3.36  solo seguridad hasta 2027-12-31  8.3.37 ya salió
+    ○ 8.2      8.2.36  solo seguridad hasta 2026-12-31  se puede instalar
+    ○ 8.1      8.1.34  sin soporte                      se puede instalar
+    ○ 8.0      8.0.30  sin soporte                      se puede instalar
+    ○ 7.4      7.4.33  sin soporte                      se puede instalar
+    ○ 7.3      7.3.33  sin soporte                      se puede instalar
+    ○ 7.2      7.2.34  sin soporte                      se puede instalar
+    ○ 7.1      7.1.33  sin soporte                      se puede instalar
+
+  A PHP 8.4 le falta php.exe. Enter la repara.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter repara  u actualiza  x elimina  ? ayuda  q salir
+
+--- tones ---
+
+  tttttt                                                      fff ffffff SSSSSS
+
+  f SSSSSSSSS   f fffffffffff   f fffffff   f ffffffff   f fffffffffff
+  ccccccccccc
+      fffffff  ffffff  fffffff                          ffffff
+    f                                                   ff fffff ffffffff
+    g                                                   GGGGGGG yyyyyy yy yyyyy
+  c r SSS                                               RRRRRRRR
+    g                  yyyy yyyyyyyyy yyyyy yyyyyyyyyy  yyyyyy yy yyyyy
+    f                  yyyy yyyyyyyyy yyyyy yyyyyyyyyy  ff fffff ffffffff
+    f                  fff fffffff                      ff fffff ffffffff
+    f                  fff fffffff                      ff fffff ffffffff
+    f                  fff fffffff                      ff fffff ffffffff
+    f                  fff fffffff                      ff fffff ffffffff
+    f                  fff fffffff                      ff fffff ffffffff
+    f                  fff fffffff                      ff fffff ffffffff
+
+  f fff fff ff fffff ffffffff fffff ff fffffff
+
+  .............................................................................
+  SSSSS ffffff  S fffffffff  S fffffff  S fffff  S fffff
