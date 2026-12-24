@@ -26,7 +26,7 @@ func (c commands) finishDryRun(report Report, result phpini.SyncResult, opts opt
 		return err
 	}
 
-	if err := c.printNothingChanged(console.Names(turnedOn(result)), opts.version); err != nil {
+	if err := c.printNothingChanged(console.Names(pendingNames(report.Extensions)), opts.version); err != nil {
 		return err
 	}
 

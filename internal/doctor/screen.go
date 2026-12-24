@@ -19,7 +19,7 @@ func sections() []section {
 	return []section{
 		{titleKey: "doctor.section_terminal", ids: []string{"php_in_path", "composer_in_path", "launcher"}},
 		{titleKey: "doctor.section_machine", ids: []string{"versions", "vc_runtime", "home_access"}},
-		{titleKey: "doctor.section_php_ini", ids: []string{"php_ini_read", "php_ini_edited"}},
+		{titleKey: "doctor.section_php_ini", ids: []string{"php_ini_read", "php_ini_current", "php_ini_edited"}},
 		{titleKey: "doctor.section_project", ids: []string{"project_extensions"}},
 	}
 }

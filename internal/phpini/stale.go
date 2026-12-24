@@ -74,6 +74,33 @@ func WarnStale(out *console.Console, minor string) error {
 	return out.Next("phpini.notice_php_ini_stale_next")
 }
 
+// Unwritten returns the extensions that the settings turn on for minor and
+// that its php.ini, late (see Stale), does not load yet, and none when it is
+// not late.
+func (s *Service) Unwritten(minor string) (map[string]bool, error) {
+	builds, err := s.folders([]string{minor})
+	if err != nil {
+		return nil, err
+	}
+
+	late, err := s.isStale(builds[0])
+	if err != nil || !late {
+		return nil, err
+	}
+
+	given, err := s.settingsBlock(builds[0])
+	if err != nil {
+		return nil, err
+	}
+
+	text, _, err := builds[0].currentIni()
+	asked := readIni(text).extensions
+
+	maps.DeleteFunc(given.extensions, func(name string, _ bool) bool { return asked[name] })
+
+	return given.extensions, err
+}
+
 // isStale reports whether the php.ini of b is behind the settings, as Stale
 // says.
 func (s *Service) isStale(b build) (bool, error) {

@@ -3,7 +3,7 @@
 # screen adds it. A title, a datum and a label have none either.
 
 doctor_short = "Find what keeps PHP and Composer from working"
-doctor_long = "phpv doctor runs its checks and prints one line for each, in four sections: what it checks, a short datum, and OK, PROBLEM or SKIPPED. Below them, each problem says what the check found and how to fix it. The checks tell which php and which composer a terminal runs, and name any that runs before the one of phpv; whether the Composer launcher is there and up to date; whether a PHP version is left without its php.exe; whether the installed versions have the VC++ runtime that they need; which php.ini PHP reads, and whether a php.ini was edited by hand; which extensions the composer.json or composer.lock of the current folder asks for that PHP does not load; and whether other accounts of the machine can change what the phpv folder holds. phpv doctor only reads: it changes nothing, and it fixes nothing, but names the command that does. It exits with code 1 when a check finds a problem, and with 0 otherwise. With --json it prints the checks, with their message and their hint, as a document."
+doctor_long = "phpv doctor runs its checks and prints one line for each, in four sections: what it checks, a short datum, and OK, PROBLEM or SKIPPED. Below them, each problem says what the check found and how to fix it. The checks tell which php and which composer a terminal runs, and name any that runs before the one of phpv; whether the Composer launcher is there and up to date; whether a PHP version is left without its php.exe; whether the installed versions have the VC++ runtime that they need; which php.ini PHP reads, whether every php.ini has your settings, and whether one was edited by hand; which extensions the composer.json or composer.lock of the current folder asks for that PHP does not load; and whether other accounts of the machine can change what the phpv folder holds. phpv doctor only reads: it changes nothing, and it fixes nothing, but names the command that does. It exits with code 1 when a check finds a problem, and with 0 otherwise. With --json it prints the checks, with their message and their hint, as a document."
 
 # The opening block of the report.
 title = "Checking PHP, Composer and your project"
@@ -23,6 +23,7 @@ label_versions = "PHP versions"
 label_vc_runtime = "Visual C++ Redistributable"
 label_home_access = "phpv folder"
 label_php_ini_read = "The one PHP reads"
+label_php_ini_current = "Up to date with your settings"
 label_php_ini_edited = "Hand edits"
 label_project_extensions = "Extensions"
 
@@ -181,6 +182,12 @@ php_not_starting = "The PHP of version %s does not start: %s"
 php_not_starting_code = "The PHP of version %s does not start: it printed nothing and exited with the code 0x%X"
 php_not_starting_hint = "Run php --version in a terminal to see why, and check the Visual C++ Redistributable"
 
+php_ini_current_ok = "Every php.ini has your settings"
+# %s is the minor versions whose php.ini is late, like 8.4, 8.5, separated by
+# commas.
+php_ini_current = "The php.ini of these versions does not have your settings yet: %s"
+php_ini_current_hint = "Run phpv ini import to bring them up to date"
+
 php_ini_edited_ok = "No php.ini was edited by hand"
 # %s is the minor versions whose php.ini was edited by hand, like 8.4, 8.5,
 # separated by commas.
@@ -314,6 +321,10 @@ php_not_starting_datum = "PHP does not start"
 php_not_starting_code_title = "The active PHP does not start"
 php_not_starting_code_found = "PHP %s printed nothing and exited with the code 0x%X"
 php_not_starting_code_datum = "PHP does not start"
+
+php_ini_current_ok_datum = "yes"
+php_ini_current_title = "A php.ini does not have your settings"
+php_ini_current_found = "It is the one of these versions: %s"
 
 php_ini_edited_ok_datum = "none"
 php_ini_edited_title = "A php.ini was edited by hand"

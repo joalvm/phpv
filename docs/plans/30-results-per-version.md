@@ -129,7 +129,7 @@ contains internal/i18n/locales/es/phpini.toml "notice_php_ini_stale_next"
 contains internal/i18n/locales/es/phpini.toml "import_refreshed"
 ```
 
-### [ ] Task 5: `phpv sync` y `phpv doctor` dicen lo mismo
+### [x] Task 5: `phpv sync` y `phpv doctor` dicen lo mismo
 
 - **Objetivo:** después de una escritura a medias, `phpv sync`, `phpv ext list` y `phpv doctor` dan una sola explicación.
 - **Entrega:**

@@ -235,6 +235,13 @@ func TestCommands_PrintsTheDocumentInEnglishWhateverTheLanguage(t *testing.T) {
       "items": []
     },
     {
+      "id": "php_ini_current",
+      "status": "skipped",
+      "message": "No PHP version is installed",
+      "hint": "",
+      "items": []
+    },
+    {
       "id": "php_ini_edited",
       "status": "skipped",
       "message": "No PHP version is installed",

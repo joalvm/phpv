@@ -90,8 +90,8 @@ func renamed(err error) bool {
 	return ok
 }
 
-// pendingNames returns the names of the extensions that no layer turns on
-// yet, and that the build has a DLL for.
+// pendingNames returns the names of the extensions that a run turns on: the
+// ones in the state Pending.
 func pendingNames(extensions []Extension) []string {
 	var names []string
 

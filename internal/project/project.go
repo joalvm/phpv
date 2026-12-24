@@ -96,8 +96,8 @@ func (r Report) NeedsAnotherPHP() bool {
 	return r.PHP.Minor == "" || r.PHP.refused()
 }
 
-// Pending returns how many extensions the project asks for that no layer turns
-// on yet, and that the build has a DLL for: what Enter turns on.
+// Pending returns how many extensions the project asks for are in the state
+// Pending: what Enter turns on.
 func (r Report) Pending() int {
 	return len(pendingNames(r.Extensions))
 }
