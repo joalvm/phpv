@@ -156,8 +156,8 @@ func TestGlobalStates_RefusesAnOutputThatIsNoList(t *testing.T) {
 			got, err := s.GlobalStates(t.Context())
 
 			failed, ok := errors.AsType[*GlobalError](err)
-			if !ok || failed.action != outdatedAction || len(failed.reason) != 1 || got != nil {
-				t.Errorf("GlobalStates() of %q = %v, %v, want a *GlobalError with one reason", tc.document, got, err)
+			if !ok || failed.action != outdatedAction || failed.reason.words == "" || got != nil {
+				t.Errorf("GlobalStates() of %q = %v, %v, want a *GlobalError with its reason", tc.document, got, err)
 			}
 		})
 	}

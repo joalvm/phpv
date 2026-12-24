@@ -154,6 +154,7 @@ func TestRunGlobal_SummarizesWhyComposerFailed(t *testing.T) {
 		name  string
 		lines []string
 		want  []string
+		own   console.Text
 	}{
 		{
 			name: "an_exception_keeps_the_text_of_its_box",
@@ -202,7 +203,7 @@ func TestRunGlobal_SummarizesWhyComposerFailed(t *testing.T) {
 			lines: []string{"stderr In a.php line 1:", "exit 1"},
 			want:  []string{"In a.php line 1:"},
 		},
-		{name: "a_composer_that_says_nothing", lines: []string{"exit 255"}, want: []string{"exit code 255"}},
+		{name: "a_composer_that_says_nothing", lines: []string{"exit 255"}, own: console.Text{Key: "composer.global_exit_code", Args: []any{255}}},
 	}
 
 	for _, tc := range tests {
@@ -220,8 +221,12 @@ func TestRunGlobal_SummarizesWhyComposerFailed(t *testing.T) {
 				t.Fatalf("runGlobal of a script that fails = %v, want a *GlobalError", err)
 			}
 
-			want := &GlobalError{action: addAction, pkg: "prueba/tool", command: "composer global require prueba/tool --with-dependencies", reason: tc.want}
-			if diff := cmp.Diff(want, failed, cmp.AllowUnexported(GlobalError{})); diff != "" {
+			want := &GlobalError{action: addAction, pkg: "prueba/tool", command: "composer global require prueba/tool --with-dependencies", reason: reason{words: strings.Join(tc.want, "; ")}}
+			if tc.own.Key != "" {
+				want.reason = reason{words: "exit code 255", text: tc.own}
+			}
+
+			if diff := cmp.Diff(want, failed, cmp.AllowUnexported(GlobalError{}, reason{})); diff != "" {
 				t.Errorf("runGlobal of a script that fails (-want +got):\n%s", diff)
 			}
 		})
@@ -232,7 +237,7 @@ func TestGlobalError_ReadsInTheLanguageOfTheUser(t *testing.T) {
 	t.Parallel()
 
 	failed := func(action globalAction) *GlobalError {
-		return &GlobalError{action: action, pkg: "a/b", command: "composer global x a/b", reason: []string{"uno.", "dos"}}
+		return &GlobalError{action: action, pkg: "a/b", command: "composer global x a/b", reason: reason{words: "uno.; dos"}}
 	}
 
 	tests := []struct {

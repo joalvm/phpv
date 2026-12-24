@@ -81,7 +81,7 @@ func (c globalCommand) checkName(name string) error {
 		return nil
 	}
 
-	return c.failed(0, []string{fmt.Sprintf("%q is no name of a package", c.pkg)})
+	return c.refused(ownReason(fmt.Sprintf("%q is no name of a package", c.pkg), "composer.global_bad_name", c.pkg))
 }
 
 // change runs c and returns what installed.json then holds of its package.

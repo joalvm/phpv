@@ -218,7 +218,7 @@ func TestChanges_TellWhatTheyWereDoingWhenComposerFails(t *testing.T) {
 			err := tc.change(s)
 
 			failed, ok := errors.AsType[*GlobalError](err)
-			if !ok || failed.action != tc.action || failed.pkg != "prueba/tool" || len(failed.reason) != 2 {
+			if !ok || failed.action != tc.action || failed.pkg != "prueba/tool" || strings.Count(failed.reason.words, "; ") != 1 {
 				t.Errorf("%s of a Composer that fails = %#v, want a *GlobalError of that action with its two causes", tc.name, err)
 			}
 

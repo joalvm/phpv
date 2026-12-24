@@ -46,12 +46,17 @@ func (c globalCommand) argv(phar string) []string {
 // failed returns the error of a run that ended with code after it said
 // lines.
 func (c globalCommand) failed(code int, lines []string) *GlobalError {
-	reason := failureReason(lines)
-	if len(reason) == 0 {
-		reason = []string{fmt.Sprintf("exit code %d", code)}
+	said := failureReason(lines)
+	if len(said) == 0 {
+		return c.refused(ownReason(fmt.Sprintf("exit code %d", code), "composer.global_exit_code", code))
 	}
 
-	return &GlobalError{action: c.action, pkg: c.pkg, command: "composer global " + strings.Join(c.args, " "), reason: reason}
+	return c.refused(reason{words: strings.Join(said, "; ")})
+}
+
+// refused returns the error of c for why.
+func (c globalCommand) refused(why reason) *GlobalError {
+	return &GlobalError{action: c.action, pkg: c.pkg, command: "composer global " + strings.Join(c.args, " "), reason: why}
 }
 
 // runGlobal runs c with the PHP of the active version and the environment of

@@ -59,7 +59,18 @@ composer_global_failed_outdated = "Composer could not read the new versions of t
 # %s is the command that does the same, like composer global remove a/b.
 composer_global_failed_hint = "Run `%s` in a terminal to see all of it"
 
+# Why a command of composer global failed, when phpv says it: the last part of
+# the messages above. %d is the exit code, and %s what is no name.
+global_exit_code = "exit code %d"
+global_no_list = "it printed no list of packages"
+global_bad_name = "%s is no name of a package"
+
 # %s is why the search of packages on packagist.org failed, like it answered
 # with status 500.
 packages_search_failed = "Could not search for packages on packagist.org: %s"
 packages_search_failed_hint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
+
+# Why the search failed, when phpv says it: the end of the message above. %d is
+# the status of HTTP.
+search_status = "it answered with status %d"
+search_no_list = "its answer is no list of results"

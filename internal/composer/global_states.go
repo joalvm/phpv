@@ -72,7 +72,7 @@ func (s *Service) GlobalStates(ctx context.Context) ([]GlobalState, error) {
 
 	found, ok := readOutdated(out)
 	if !ok {
-		return nil, outdatedCommand().failed(0, []string{"it printed no list of packages"})
+		return nil, outdatedCommand().refused(ownReason("it printed no list of packages", "composer.global_no_list"))
 	}
 
 	return s.compared(names, found)

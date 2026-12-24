@@ -3,7 +3,6 @@ package composer
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/joalvm/phpv/internal/console"
 )
@@ -69,13 +68,13 @@ func (e *downloadError) Unwrap() error {
 
 // searchError reports a search of packagist.org that did not end in a list.
 type searchError struct {
-	reason string
+	reason reason
 	err    error
 }
 
 // Error names the site and the reason.
 func (e *searchError) Error() string {
-	return "search packages on packagist.org: " + e.reason
+	return "search packages on packagist.org: " + e.reason.words
 }
 
 // Unwrap returns the error of the request or of its answer.
@@ -125,24 +124,24 @@ const (
 
 // GlobalError reports a run of composer global that did not do its work: the
 // package it was about, the command that a user types to see all of it, and
-// why, in the words of Composer.
+// why.
 type GlobalError struct {
 	action  globalAction
 	pkg     string
 	command string
-	reason  []string
+	reason  reason
 }
 
 // Error names the command and the reason.
 func (e *GlobalError) Error() string {
-	return e.command + ": " + strings.Join(e.reason, "; ")
+	return e.command + ": " + e.reason.words
 }
 
 // userError returns what the user reads of e, whose message says what
 // Composer could not do.
 func (e *GlobalError) userError() console.UserError {
-	reason := strings.Join(e.reason, "; ")
-	user := userError("composer_global_failed", []any{e.pkg, reason}, e.command)
+	why := e.reason.arg()
+	user := userError("composer_global_failed", []any{e.pkg, why}, e.command)
 
 	switch e.action {
 	case updateAction:
@@ -152,7 +151,7 @@ func (e *GlobalError) userError() console.UserError {
 	case removeAction:
 		user.MessageKey = "composer.composer_global_failed_remove"
 	case outdatedAction:
-		user.MessageKey, user.MessageArgs = "composer.composer_global_failed_outdated", []any{reason}
+		user.MessageKey, user.MessageArgs = "composer.composer_global_failed_outdated", []any{why}
 	}
 
 	return user
@@ -265,7 +264,7 @@ func ErrorTable() console.Table {
 			return userError("composer_releases_invalid", []any{e.url})
 		}),
 		console.Typed(func(e *searchError) console.UserError {
-			return userError("packages_search_failed", []any{e.reason})
+			return userError("packages_search_failed", []any{e.reason.arg()})
 		}),
 		console.Typed(func(e *inUseError) console.UserError {
 			return userError("composer_in_use", []any{e.path})

@@ -57,7 +57,7 @@ func (s *Service) SearchPackages(ctx context.Context, text string) ([]FoundPacka
 
 	found, err := readSearch(body)
 	if err != nil {
-		return nil, &searchError{reason: "its answer is no list of results", err: err}
+		return nil, &searchError{reason: ownReason("its answer is no list of results", "composer.search_no_list"), err: err}
 	}
 
 	return found, nil
@@ -65,16 +65,16 @@ func (s *Service) SearchPackages(ctx context.Context, text string) ([]FoundPacka
 
 // searchReason says why err left a search without its answer, without the
 // address, which holds what was typed.
-func searchReason(err error) string {
+func searchReason(err error) reason {
 	if status, ok := errors.AsType[*download.StatusError](err); ok {
-		return "it answered with status " + strconv.Itoa(status.Code)
+		return ownReason("it answered with status "+strconv.Itoa(status.Code), "composer.search_status", status.Code)
 	}
 
 	if failed, ok := errors.AsType[*url.Error](err); ok {
-		return failed.Err.Error()
+		return reason{words: failed.Err.Error()}
 	}
 
-	return err.Error()
+	return reason{words: err.Error()}
 }
 
 // readSearch returns the packages of the answer of a search in body.
