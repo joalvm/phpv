@@ -12,11 +12,7 @@
   ■ intl        composer.json   off       turns on
   ! redis       composer.json   missing   is in PECL
 
-  WARNING  The php.ini of PHP 8.4 does not have your settings yet.
-
-  → Bring it up to date with phpv ini import
-
-  WARNING  The php.ini of PHP 8.5 does not have your settings yet.
+  WARNING  The php.ini of PHP 8.4 and 8.5 does not have your settings yet.
 
   → Bring it up to date with phpv ini import
 
