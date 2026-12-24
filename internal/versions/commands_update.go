@@ -97,12 +97,16 @@ func (c commands) updated(result updateResult) error {
 }
 
 // warnUpdated prints what a version needs from the user: what its new build
-// skips, the folder of its old patch when a running program keeps it until a
+// skips, where the php.ini of a repaired version went, the folder of its old patch when a running program keeps it until a
 // later run removes it, why it keeps its patch with the step that lets it
 // move, or the error that failed its update. With --json, they are fields of
 // the result instead.
 func (c commands) warnUpdated(update versionUpdate) error {
 	if err := c.warnNotices(update.Minor, update.Notices); err != nil {
+		return err
+	}
+
+	if err := c.repairedBackup(update.Backup); err != nil {
 		return err
 	}
 

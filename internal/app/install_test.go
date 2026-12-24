@@ -107,7 +107,7 @@ func TestInstall_FirstVersionTellsWhereItIsAndBecomesActive(t *testing.T) {
 	}
 
 	assertJSON(t, m, install, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "activated": false, "active": true, "source": "", "notices": []any{},
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "repaired": false, "backup": nil, "activated": false, "active": true, "source": "", "notices": []any{},
 		"vc_runtime": servedRuntime(), "composer": map[string]any{"outcome": "refused", "version": ""},
 	})
 }

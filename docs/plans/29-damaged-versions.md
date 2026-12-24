@@ -119,7 +119,7 @@ contains internal/i18n/locales/es/app.toml "version_damaged_hint"
 contains internal/i18n/locales/es/phpini.toml "notice_version_damaged_next"
 ```
 
-### [ ] Task 4: `phpv install` y `phpv update` reparan
+### [x] Task 4: `phpv install` y `phpv update` reparan
 
 - **Objetivo:** `phpv install 8.4` deja PHP 8.4 funcionando sobre una carpeta dañada, con lo que el usuario tenía.
 - **Entrega:**

@@ -91,7 +91,7 @@ func TestVCRuntime_JSONHoldsTheOutcomeOfAFileThatIsNotTheInstaller(t *testing.T)
 	m := lackingRuntime(t, vcWindows{original: "Cmd.Exe.MUI"})
 
 	assertJSON(t, m, []string{"install", "8.5", "--yes"}, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "activated": false, "source": "", "notices": []any{},
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "repaired": false, "backup": nil, "active": true, "activated": false, "source": "", "notices": []any{},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "", "enough": false, "outcome": "not_the_runtime"},
 		"composer":   presentComposer(),
 	})

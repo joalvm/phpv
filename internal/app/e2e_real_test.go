@@ -550,7 +550,7 @@ func installReal(t *testing.T, phpv func(args ...string) run, root, minor string
 
 	want := map[string]any{
 		"minor": minor, "patch": patch, "path": filepath.Join(root, "versions", minor), "source": got["source"],
-		"already_installed": false, "active": active, "activated": active, "notices": []any{}, "vc_runtime": got["vc_runtime"],
+		"already_installed": false, "repaired": false, "backup": nil, "active": active, "activated": active, "notices": []any{}, "vc_runtime": got["vc_runtime"],
 		"composer": map[string]any{"outcome": "refused", "version": ""},
 	}
 

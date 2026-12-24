@@ -101,6 +101,8 @@ install_done = "PHP %s instalada."
 install_already = "PHP %s ya está instalada."
 # %s is the minor version, like 8.5.
 install_already_detail = "Su parche más nuevo: `phpv update %s`"
+# %s is the file that keeps the php.ini of a damaged version that was repaired.
+repaired_backup = "Tu php.ini anterior está en %s."
 # %s is the minor version, like 8.5, that phpv just installed.
 install_use_question = "¿Usar PHP %s desde ahora?"
 # What phpv install says when the version becomes the active one. %s is its

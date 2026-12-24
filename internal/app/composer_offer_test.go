@@ -78,7 +78,7 @@ func TestInstall_YesInstallsComposerWithoutAskingAndAJSONResultSaysSo(t *testing
 	m, _, source := firstInstallMachine(t)
 
 	assertJSON(t, m, []string{"install", "8.5", "--yes"}, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "activated": true, "active": true, "source": source,
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "repaired": false, "backup": nil, "activated": true, "active": true, "source": source,
 		"notices":    []any{map[string]any{"code": "missing_dll", "extension": "intl"}},
 		"vc_runtime": servedRuntime(),
 		"composer":   map[string]any{"outcome": "installed", "version": "2.11.4"},
