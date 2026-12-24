@@ -9,8 +9,8 @@ import (
 // uninstallComposerAlone is phpv uninstall composer: it removes Composer, its
 // launcher and its global packages, and prints DONE with how many global
 // packages left with it, a faint line with the files that stayed, when any did,
-// and one that says how to install Composer again. Its error is the error of the command, and --json prints what
-// the uninstall removed.
+// and one that says how to install Composer again. Its error is the error of
+// the command, and --json prints what the uninstall removed and kept.
 func (c commands) uninstallComposerAlone(ctx context.Context, s *Service) error {
 	removed, err := s.composer.Uninstall(ctx)
 	if err != nil {

@@ -10,9 +10,10 @@ import (
 // does is print text, or open the screen.
 const textOnly = "phpv.text-only"
 
-// execute runs root, which already holds args. With --json it refuses, as a bad usage, what would
-// print text where a script expects a document: the help, which a command
-// with nothing else to do prints too, and every textOnly command.
+// execute runs root, which already holds args. With --json it refuses, as a
+// bad usage, what would print text where a script expects a document: the
+// help, which a command with nothing else to do prints too, and every textOnly
+// command.
 func execute(root *cobra.Command, args []string) error {
 	if !readGlobalFlags(args).json {
 		return root.Execute()

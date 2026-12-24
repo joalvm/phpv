@@ -37,7 +37,7 @@ no_json_hint = "Run it without `--json`"
 
 # phpv config needs a terminal to draw on and to read keys from. Its hint
 # names the commands that print the same tables.
-no_terminal = "phpv config needs a terminal on its input and its output, and no --json"
+no_terminal = "phpv config needs a terminal on its input and its output"
 no_terminal_hint = "Run `phpv ext list` or `phpv ini list` to read the same tables"
 
 # A run of PHP that phpv started for itself did not end in time, like the

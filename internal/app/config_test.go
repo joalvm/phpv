@@ -60,8 +60,8 @@ func TestConfig_WithoutATerminalStopsWithNoTerminal(t *testing.T) {
 	t.Parallel()
 
 	var (
-		english = consoletest.ErrorBlock("phpv config needs a terminal on its input and its output, and no --json", "Run phpv ext list or phpv ini list to read the same tables")
-		spanish = consoletest.ErrorBlock("phpv config necesita una terminal en su entrada y en su salida, y no --json", "Ejecuta phpv ext list o phpv ini list para leer las mismas tablas")
+		english = consoletest.ErrorBlock("phpv config needs a terminal on its input and its output", "Run phpv ext list or phpv ini list to read the same tables")
+		spanish = consoletest.ErrorBlock("phpv config necesita una terminal en su entrada y en su salida", "Ejecuta phpv ext list o phpv ini list para leer las mismas tablas")
 	)
 
 	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
