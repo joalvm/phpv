@@ -84,7 +84,7 @@ tested internal/composer/package_version.go
 matches internal/composer/platform_test.go /^func Fuzz/
 ```
 
-### [ ] Task 2: phpv lee todo lo que el proyecto pide de la plataforma
+### [x] Task 2: phpv lee todo lo que el proyecto pide de la plataforma
 
 - **Objetivo:** ningún requisito de plataforma que `composer install` revisa se queda sin leer.
 - **Entrega:**

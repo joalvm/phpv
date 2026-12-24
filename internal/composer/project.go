@@ -44,13 +44,25 @@ type Project struct {
 	// allow has none.
 	Packages []PHPRequirement
 
-	// Platform is the version that config.platform.php makes Composer
-	// resolve for, and nil when composer.json sets none that is a version.
+	// Platform is the version of PHP that the simulated platform sets, and nil
+	// when it sets none that is a version.
 	Platform *phpbuild.Version
+
+	// Requirements holds everything that the project asks of the platform,
+	// sorted by package, and then by who asks.
+	Requirements []Requirement
+
+	// Simulated holds what the platform that composer install simulates changes,
+	// by the name of the package.
+	Simulated map[string]Simulated
 
 	// Extensions holds the extensions that the project asks for, sorted by
 	// name.
 	Extensions []Extension
+
+	// provides holds what the project and its packages provide or replace for
+	// each package of the platform, as text.
+	provides map[string][]string
 }
 
 // PHPRequirement is a constraint of PHP, as text, that a package has.
@@ -83,11 +95,14 @@ type Extension struct {
 
 // ReadProject returns what the project in dir asks for, from composer.json
 // and composer.lock. dir is the absolute path of the folder of the project,
-// whose last element names a project that has no name of its own. One of
-// the two files may be missing; with neither it returns a
+// whose last element names a project that has no name of its own.
+// composerDir is the folder of Composer, whose config.json simulates the
+// platform of a project that says nothing of it; empty, or with no config.json
+// that phpv can read, it simulates nothing. One of
+// the two files of the project may be missing; with neither it returns a
 // *ProjectMissingError that names dir, and a file that is not valid JSON, an
 // error that names the file.
-func ReadProject(dir string) (Project, error) {
+func ReadProject(dir, composerDir string) (Project, error) {
 	manifest, hasManifest, err := readProjectFile(dir, manifestFile)
 	if err != nil {
 		return Project{}, err
@@ -107,19 +122,25 @@ func ReadProject(dir string) (Project, error) {
 	project := packageOf(manifest)
 	project.name = projectName(manifest, dir)
 
-	// The PHP of the project itself is in the require of composer.json, or,
-	// with no composer.json, in the platform of composer.lock.
-	required := section(lock, "platform")
+	// The PHP of the project itself is in the require and require-dev of
+	// composer.json, or, with no composer.json, in the platform of
+	// composer.lock.
+	required, requiredDev := section(lock, "platform"), section(lock, "platform-dev")
 	if hasManifest {
-		required = section(manifest, "require")
+		required, requiredDev = section(manifest, "require"), section(manifest, "require-dev")
 	}
 
+	simulated := simulatedPlatform(manifest, lock, composerDir)
+
 	return Project{
-		Name:       project.name,
-		PHP:        phpConstraints(required),
-		Packages:   packagesPHP(append(packages, lockPackage{name: project.name, conflict: project.conflict})),
-		Platform:   platformVersion(manifest),
-		Extensions: projectExtensions(manifest, lock, packages),
+		Name:         project.name,
+		PHP:          append(phpConstraints(required), phpConstraints(requiredDev)...),
+		Packages:     packagesPHP(append(packages, lockPackage{name: project.name, conflict: project.conflict})),
+		Platform:     platformVersion(simulated),
+		Requirements: projectRequirements(manifest, lock, packages),
+		Simulated:    simulated,
+		Extensions:   projectExtensions(manifest, lock, packages),
+		provides:     provisions(append(packages, project)),
 	}, nil
 }
 

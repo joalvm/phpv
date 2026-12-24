@@ -30,7 +30,7 @@ func TestReadProject_NamesWhoAsksForEachExtension(t *testing.T) {
 		}`,
 	}
 
-	project, err := ReadProject(writeProject(t, files))
+	project, err := ReadProject(writeProject(t, files), "")
 	if err != nil {
 		t.Fatalf("ReadProject() error = %v, want none", err)
 	}
@@ -88,7 +88,7 @@ func TestReadProject_AnExtensionOnlyTheLockNamesIsAskedForByTheLock(t *testing.T
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			project, err := ReadProject(writeProject(t, tc.files))
+			project, err := ReadProject(writeProject(t, tc.files), "")
 			if err != nil {
 				t.Fatalf("ReadProject() error = %v, want none", err)
 			}
@@ -112,7 +112,7 @@ func TestReadProject_SaysWhichExtensionsComposerTakesAsThere(t *testing.T) {
 			{"name": "phpseclib/mcrypt_compat", "provide": {"ext-mcrypt": "*"}},
 			{"name": "acme/polyfill", "replace": {"EXT-Ctype": "*"}}
 		]}`,
-	}))
+	}), "")
 	if err != nil {
 		t.Fatalf("ReadProject() error = %v, want none", err)
 	}
@@ -133,7 +133,7 @@ func TestReadProject_SaysWhichExtensionsComposerTakesAsThere(t *testing.T) {
 func TestReadProject_ExtensionNamesNeverNil(t *testing.T) {
 	t.Parallel()
 
-	project, err := ReadProject(writeProject(t, map[string]string{"composer.json": `{}`}))
+	project, err := ReadProject(writeProject(t, map[string]string{"composer.json": `{}`}), "")
 	if err != nil {
 		t.Fatalf("ReadProject() error = %v, want none", err)
 	}

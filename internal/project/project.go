@@ -111,7 +111,7 @@ func (r Report) Pending() int {
 // *phpini.NoActiveVersionError, unless req allows none. A PHP that does not
 // run is a *phpini.PHPError.
 func (s *Service) Inspect(ctx context.Context, req Request) (Report, error) {
-	project, err := composer.ReadProject(req.Dir)
+	project, err := composer.ReadProject(req.Dir, s.home.ComposerDir())
 	if err != nil {
 		return Report{}, err
 	}
