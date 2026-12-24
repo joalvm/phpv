@@ -66,11 +66,19 @@ func (s *Service) phpInPath() Result {
 		return problem(id, say(id+"_pinned", found[0]), say(id+"_pinned_hint"), []string{found[0]})
 	}
 
-	return s.inPath(p, found)
+	result := s.inPath(p, found)
+
+	// The .bat of a global command of Composer runs the first php of the PATH.
+	if command := s.globalCommand(); command != "" && result.Message.Key == "doctor."+id+"_other" {
+		return result.adding(say(id+"_other_global", command))
+	}
+
+	return result
 }
 
 // composerInPath checks that the first composer of the PATH is the launcher
-// of phpv. It is skipped without that launcher.
+// of phpv, and then that the PATH finds the global commands of Composer, when
+// there are any. It is skipped without that launcher.
 func (s *Service) composerInPath() Result {
 	const id = "composer_in_path"
 
@@ -80,7 +88,7 @@ func (s *Service) composerInPath() Result {
 
 	p := program{id: id, name: "composer", want: s.home.LauncherPath(), folder: s.home.BinDir()}
 
-	return s.inPath(p, platform.FindPrograms(p.name, s.opts.Getenv))
+	return s.withGlobalCommands(s.inPath(p, platform.FindPrograms(p.name, s.opts.Getenv)))
 }
 
 // inPath checks that the file of phpv runs first among found, the programs
@@ -121,7 +129,7 @@ func (s *Service) notFound(p program) Result {
 		return problem(p.id, say(p.id+"_unexpanded", entry), say(p.id+"_unexpanded_hint", p.folder), []string{entry})
 	}
 
-	return problem(p.id, say(p.id+"_none", p.want), s.noneHint(p), []string{p.want})
+	return problem(p.id, say(p.id+"_none", p.want), s.reopenHint(p.id+"_none", p.folder), []string{p.want})
 }
 
 // unexpandedEntry returns the entry of the PATH of the terminal, as it is
@@ -144,17 +152,18 @@ func (s *Service) unexpandedEntry(folder string) string {
 	return ""
 }
 
-// noneHint tells a terminal that was open before phpv setup apart from a
-// machine that phpv setup never prepared: when the user PATH already holds
-// the folder of p, a new terminal reads it, and when it does not, or phpv
-// cannot read it, the fix is phpv setup, which fails with its own message
-// if the registry is the problem.
-func (s *Service) noneHint(p program) Text {
-	if held, err := s.userPathHolds(p.folder); err == nil && held {
-		return say(p.id + "_none_new_terminal")
+// reopenHint returns the hint of the problem whose texts start with stem, a
+// PATH of the terminal that lacks folder. It tells a terminal that was open
+// before phpv setup apart from a machine that phpv setup never prepared:
+// when the user PATH already holds folder, a new terminal reads it, and when
+// it does not, or phpv cannot read it, the fix is phpv setup, which fails
+// with its own message if the registry is the problem.
+func (s *Service) reopenHint(stem, folder string) Text {
+	if held, err := s.userPathHolds(folder); err == nil && held {
+		return say(stem + "_new_terminal")
 	}
 
-	return say(p.id + "_none_setup")
+	return say(stem + "_setup")
 }
 
 // userPathHolds reports whether the user PATH has an entry for dir, as phpv

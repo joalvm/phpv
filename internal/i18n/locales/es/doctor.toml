@@ -63,6 +63,11 @@ no_home = "La carpeta de phpv no existe"
 # %s is the version of this phpv, like (devel).
 not_a_release = "La versión de este phpv, %s, no es un release, así que no se compara el lanzador"
 
+# The sentences of a result that says one thing more, like the other PHP that
+# also runs the global commands of Composer. Each %s is a sentence without its
+# period.
+sentences = "%s. %s"
+
 # %s is the path at which the PATH of this terminal finds the php.exe that it
 # runs, in the current folder of phpv.
 php_in_path_ok = "PHP se ejecuta desde %s"
@@ -70,6 +75,9 @@ php_in_path_ok = "PHP se ejecuta desde %s"
 # of phpv, in the order it tries them, separated by commas.
 php_in_path_other = "Otro PHP se ejecuta antes que el de phpv: %s"
 php_in_path_other_hint = "Quita la carpeta de ese PHP del PATH, o desinstala ese PHP; cambiar el PATH del sistema requiere un administrador"
+# %s is the name of one global command of Composer, like laravel: its .bat
+# runs the first php of the PATH.
+php_in_path_other_global = "Ese PHP también ejecuta los comandos globales de Composer, como %s"
 # %s is the path of the php.exe of one installed version, in the folder of
 # that version, which the PATH of this terminal finds first.
 php_in_path_pinned = "Esta terminal ejecuta PHP desde la carpeta de una versión, y phpv use no puede cambiarlo: %s"
@@ -104,6 +112,12 @@ composer_in_path_none_setup = "Ejecuta phpv setup y abre una terminal nueva"
 composer_in_path_unexpanded = "El PATH de esta terminal no encuentra el Composer de phpv: Windows no expandió su entrada %s, y un shell tampoco"
 # %s is the bin folder of phpv, written in full.
 composer_in_path_unexpanded_hint = "Escribe esa entrada completa, %s, en el PATH del usuario y abre una terminal nueva"
+
+# The first %s is the name of one global command of Composer, like laravel, and
+# the second the folder that holds them, which the PATH of this terminal lacks.
+composer_in_path_global = "El PATH de esta terminal no encuentra los comandos globales de Composer, como %s: %s"
+composer_in_path_global_new_terminal = "El PATH del usuario ya tiene la carpeta de los comandos globales: abre una terminal nueva"
+composer_in_path_global_setup = "Ejecuta phpv setup y abre una terminal nueva"
 
 # %s is the version of this phpv, like v0.2.0, which wrote the launcher.
 launcher_ok = "El lanzador de Composer es el de phpv %s"
@@ -239,6 +253,10 @@ composer_in_path_none_datum = "no está en el PATH"
 composer_in_path_unexpanded_title = "El PATH tiene una entrada que Windows no expandió"
 composer_in_path_unexpanded_found = "Es %s, y ningún shell la expande"
 composer_in_path_unexpanded_datum = "PATH sin expandir"
+
+composer_in_path_global_title = "La terminal no encuentra los comandos globales"
+composer_in_path_global_found = "Uno es %s, y están en %s"
+composer_in_path_global_datum = "comandos fuera del PATH"
 
 launcher_ok_datum = "el de este phpv"
 launcher_missing_title = "Falta el lanzador de Composer"

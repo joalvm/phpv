@@ -102,7 +102,7 @@ contains internal/i18n/locales/es/app.toml "no_json_hint"
 contains internal/i18n/locales/en/app.toml "no_json_hint"
 ```
 
-### [ ] Task 4: `phpv doctor` dice si los comandos globales corren, y con qué PHP
+### [x] Task 4: `phpv doctor` dice si los comandos globales corren, y con qué PHP
 
 - **Objetivo:** quien usa `laravel` o `pint` sabe, antes de sorprenderse, que otro PHP los está corriendo, o por qué la terminal no los encuentra.
 - **Entrega:**
