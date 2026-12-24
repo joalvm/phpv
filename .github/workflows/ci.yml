@@ -240,7 +240,9 @@ jobs:
           done
 
   # Each parser of text that phpv did not write runs for 20 seconds on
-  # generated inputs, after the seeds that every test run checks. -fuzz takes
+  # generated inputs, after the seeds that every test run checks. The job
+  # keeps no list of targets: it asks each package under internal for the
+  # ones it has, with go test -list, and fails when it finds none. -fuzz takes
   # one target of one package, so each target is one command, and they all
   # run: one failure does not hide another. A target that fails prints the
   # input that broke it in this log, as go test writes it: the fix saves it
@@ -261,25 +263,27 @@ jobs:
       - name: Fuzz each parser
         run: |
           status=0
-          for target in \
-            phpbuild:FuzzParse \
-            phpbuild:FuzzParseReleasesJSON \
-            phpbuild:FuzzSPDXSum \
-            phpini:FuzzParseLayer \
-            phpini:FuzzSetSetting \
-            phpini:FuzzReadIni \
-            composer:FuzzReadProject \
-            composer:FuzzParseConstraint \
-            selfupdate:FuzzFindZip; do
-            package="${target%%:*}"
-            name="${target##*:}"
-            echo "::group::fuzz $name"
-            if ! go test -run '^$' -fuzz "^${name}\$" -fuzztime 20s "./internal/${package}"; then
-              echo "::error::$name failed"
+          found=0
+          for package in $(go list ./internal/...); do
+            if ! list="$(go test -list '^Fuzz' "$package")"; then
+              echo "::error::the fuzz targets of $package cannot be listed"
               status=1
+              continue
             fi
-            echo "::endgroup::"
+            for name in $(grep '^Fuzz' <<<"$list" || true); do
+              found=$((found + 1))
+              echo "::group::fuzz $name"
+              if ! go test -run '^$' -fuzz "^${name}\$" -fuzztime 20s "$package"; then
+                echo "::error::$name failed"
+                status=1
+              fi
+              echo "::endgroup::"
+            done
           done
+          if [ "$found" = 0 ]; then
+            echo "::error::no fuzz target found"
+            status=1
+          fi
           exit "$status"
 
   ci:

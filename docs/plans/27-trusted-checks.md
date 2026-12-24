@@ -71,7 +71,7 @@ absent internal/app/e2e_real_test.go "builtIn"
 absent internal/app/e2e_real_test.go "missing_dll"
 ```
 
-### [ ] Task 2: CI corre todos los objetivos de fuzz
+### [x] Task 2: CI corre todos los objetivos de fuzz
 
 - **Objetivo:** un objetivo de fuzz nuevo corre en CI sin tocar ningún workflow.
 - **Entrega:**
