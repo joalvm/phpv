@@ -3,7 +3,6 @@ package app
 import (
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/doctor"
-	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 )
 
@@ -23,7 +22,7 @@ func doctorService(deps Deps) func() (*doctor.Service, error) {
 			Environ:        deps.Environ,
 			UserEnvKey:     deps.UserEnvKey,
 			Version:        deps.version(),
-			Composer:       composer.New(h, download.New(deps.Download), deps.ComposerURL),
+			Composer:       composer.New(h, newClient(deps), deps.ComposerURL),
 			CheckVCRuntime: deps.CheckVCRuntime,
 			VCRuntimeURL:   deps.vcRuntimeLink(),
 			PHPWait:        deps.PHPWait,

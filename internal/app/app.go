@@ -175,6 +175,10 @@ type Deps struct {
 	// test gives its fake server.
 	ComposerURL string
 
+	// PackagistURL is the base URL of packagist.org, where the search of
+	// packages asks. Empty means packagist.org; a test gives its fake server.
+	PackagistURL string
+
 	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds
 	// the user environment, where phpv setup puts the PATH and PHPV_HOME.
 	// cmd/phpv passes platform.UserEnvironmentKey; a test passes a
@@ -286,10 +290,15 @@ func writeFailed(path string) console.UserError {
 	return console.UserError{Code: "write_failed", MessageKey: "app.write_failed", MessageArgs: []any{path}, HintKey: "app.write_failed_hint"}
 }
 
+// homepage is where the User-Agent of phpv sends who reads it.
+const homepage = "https://github.com/joalvm/phpv"
+
 // newClient returns the download client of a run: the options of deps, with
-// the wait of the run for a busy destination, its report, and its Ctrl-C.
+// the wait of the run for a busy destination, its report, its Ctrl-C, and the
+// name and version of phpv, which every request carries.
 func newClient(deps Deps) *download.Client {
 	options := deps.Download
+	options.UserAgent = "phpv/" + deps.version() + " (+" + homepage + ")"
 	options.Progress = deps.progress
 	options.Interruptible = deps.Interruptible
 
@@ -316,6 +325,7 @@ func composerService(deps Deps, out *console.Console) func() (*composer.Service,
 // copies when bin\composer.exe is missing.
 func newComposer(deps Deps, h home.Home, client *download.Client) *composer.Service {
 	return composer.New(h, client, deps.ComposerURL).
+		WithPackagist(deps.PackagistURL).
 		WithPHPWait(deps.PHPWait).
 		WithClock(deps.Now).
 		WithLauncher(deps.Executable, deps.version())

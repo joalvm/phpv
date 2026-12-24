@@ -58,3 +58,8 @@ composer_global_failed_remove = "Composer no pudo eliminar %s: %s"
 composer_global_failed_outdated = "Composer no pudo leer las versiones nuevas de los paquetes globales: %s"
 # %s is the command that does the same, like composer global remove a/b.
 composer_global_failed_hint = "Ejecuta `%s` en una terminal para verlo todo"
+
+# %s is why the search of packages on packagist.org failed, like it answered
+# with status 500.
+packages_search_failed = "No se pudo buscar paquetes en packagist.org: %s"
+packages_search_failed_hint = "Revisa la conexión a internet y el proxy de HTTPS_PROXY, y vuelve a intentarlo"

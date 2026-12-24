@@ -25,6 +25,9 @@ type Service struct {
 	client  *download.Client
 	baseURL string
 
+	// packagist is the base URL of packagist.org, which the search asks.
+	packagist string
+
 	// phpWait is how long the run of PHP that reads the version of
 	// composer.phar may take: zero means the default of phpexec.
 	phpWait time.Duration
@@ -45,11 +48,22 @@ type Service struct {
 // the release list starts with one.
 func New(h home.Home, client *download.Client, baseURL string) *Service {
 	return &Service{
-		home:    h,
-		client:  client,
-		baseURL: strings.TrimSuffix(cmp.Or(baseURL, DefaultURL), "/"),
-		now:     time.Now,
+		home:      h,
+		client:    client,
+		baseURL:   strings.TrimSuffix(cmp.Or(baseURL, DefaultURL), "/"),
+		packagist: packagistURL,
+		now:       time.Now,
 	}
+}
+
+// WithPackagist returns a Service like s whose search asks the site at url,
+// which a test sets to its fake server. An empty url is packagist.org, and a
+// final slash of url is dropped.
+func (s *Service) WithPackagist(url string) *Service {
+	copied := *s
+	copied.packagist = strings.TrimSuffix(cmp.Or(url, packagistURL), "/")
+
+	return &copied
 }
 
 // WithClock returns a Service like s whose downloads are measured with now,
@@ -67,8 +81,9 @@ func (s *Service) WithClock(now func() time.Time) *Service {
 }
 
 // WithPHPWait returns a Service like s whose run of PHP, the one that asks
-// composer.phar for its version, is stopped after wait. Zero means the
-// default of phpexec. The PHP of the launcher has no bound.
+// composer.phar for its version, and the one of GlobalStates are stopped
+// after wait. Zero means the default of each. The PHP of the launcher has no
+// bound.
 func (s *Service) WithPHPWait(wait time.Duration) *Service {
 	copied := *s
 	copied.phpWait = wait

@@ -67,6 +67,22 @@ func (e *downloadError) Unwrap() error {
 	return e.err
 }
 
+// searchError reports a search of packagist.org that did not end in a list.
+type searchError struct {
+	reason string
+	err    error
+}
+
+// Error names the site and the reason.
+func (e *searchError) Error() string {
+	return "search packages on packagist.org: " + e.reason
+}
+
+// Unwrap returns the error of the request or of its answer.
+func (e *searchError) Unwrap() error {
+	return e.err
+}
+
 // inUseError reports a composer.phar that a file already downloaded and
 // checked could not replace, which on Windows is a Composer that runs. The
 // file at path is as it was.
@@ -247,6 +263,9 @@ func ErrorTable() console.Table {
 		}),
 		console.Typed(func(e *releasesError) console.UserError {
 			return userError("composer_releases_invalid", []any{e.url})
+		}),
+		console.Typed(func(e *searchError) console.UserError {
+			return userError("packages_search_failed", []any{e.reason})
 		}),
 		console.Typed(func(e *inUseError) console.UserError {
 			return userError("composer_in_use", []any{e.path})
