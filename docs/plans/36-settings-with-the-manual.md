@@ -72,7 +72,7 @@ Leídos en el manual, en el código de `main` y en PHP, el 2026-12-22:
 
 ## Tareas
 
-### [ ] Task 1: El manual de PHP dentro de phpv
+### [x] Task 1: El manual de PHP dentro de phpv
 
 - **Objetivo:** phpv sabe, sin red, en qué sección va cada directiva y qué dice el manual de ella y de cada extensión, en inglés y en español.
 - **Entrega:** el paquete base `internal/phpmanual`, sin importar otro paquete de phpv. `.golangci.yml` lo suma a los archivos de la regla `base-imports-no-feature`. Su contrato:

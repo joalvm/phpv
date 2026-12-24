@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<book xml:id="book.image" xmlns="http://docbook.org/ns/docbook">
+ <title>Procesamiento de imágenes y GD</title>
+ <preface xml:id="intro.image">
+  &reftitle.intro;
+  <simpara>
+   Imágenes.
+  </simpara>
+ </preface>
+</book>

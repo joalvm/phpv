@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<book xml:id="book.mail" xmlns="http://docbook.org/ns/docbook">
+ <title>Mail</title>
+ <preface xml:id="intro.mail">
+  &reftitle.intro;
+  <simpara>
+   The <function>mail</function> function sends mail.
+  </simpara>
+ </preface>
+</book>
