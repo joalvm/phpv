@@ -3,6 +3,7 @@ package conventions
 import (
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
 	"go/types"
@@ -15,14 +16,17 @@ import (
 )
 
 // unreachableFuzzTargets returns, as "file: Name", each fuzz target under
-// root that CI could not run: CI fuzzes on Linux, so a target in a
-// _windows_test.go file, or under a build constraint, does not exist
-// there, and nothing says so.
+// root that CI could not run: CI fuzzes on Linux, amd64 and no build tag, so
+// a target in a file that this build leaves out does not exist there, and
+// nothing says so.
 func unreachableFuzzTargets(root string) ([]string, error) {
 	found, err := walkTree(root)
 	if err != nil {
 		return nil, err
 	}
+
+	linux := build.Default
+	linux.GOOS, linux.GOARCH, linux.BuildTags = "linux", "amd64", nil
 
 	var unreachable []string
 
@@ -31,13 +35,20 @@ func unreachableFuzzTargets(root string) ([]string, error) {
 			continue
 		}
 
-		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, filepath.FromSlash(rel)), nil, parser.ParseComments)
+		path := filepath.Join(root, filepath.FromSlash(rel))
+
+		built, err := linux.MatchFile(filepath.Split(path))
 		if err != nil {
-			return nil, fmt.Errorf("parse %s: %w", rel, err)
+			return nil, fmt.Errorf("read the build constraints of %s: %w", rel, err)
 		}
 
-		if !strings.HasSuffix(rel, "_windows_test.go") && !hasBuildLine(file) {
+		if built {
 			continue
+		}
+
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", rel, err)
 		}
 
 		for _, name := range fuzzTargets(file) {
@@ -46,24 +57,6 @@ func unreachableFuzzTargets(root string) ([]string, error) {
 	}
 
 	return unreachable, nil
-}
-
-// hasBuildLine reports whether file has a //go:build line, which Go reads
-// only above the package clause.
-func hasBuildLine(file *ast.File) bool {
-	for _, group := range file.Comments {
-		if group.Pos() > file.Package {
-			return false
-		}
-
-		for _, comment := range group.List {
-			if strings.HasPrefix(comment.Text, "//go:build ") {
-				return true
-			}
-		}
-	}
-
-	return false
 }
 
 // fuzzTargets returns the names of the fuzz targets that file declares:
@@ -102,6 +95,9 @@ func TestUnreachableFuzzTargets_ReportsTargetsThatLinuxDoesNotBuild(t *testing.T
 	}{
 		{name: "plain_test_file", file: "x_test.go", content: target},
 		{name: "windows_test_file", file: "x_windows_test.go", content: target, want: []string{"x_windows_test.go: FuzzRead"}},
+		{name: "file_of_another_system", file: "x_darwin_test.go", content: target, want: []string{"x_darwin_test.go: FuzzRead"}},
+		{name: "file_of_another_architecture", file: "x_arm64_test.go", content: target, want: []string{"x_arm64_test.go: FuzzRead"}},
+		{name: "build_line_that_linux_meets", file: "x_test.go", content: "//go:build linux || windows\n\n" + target},
 		{name: "build_line", file: "x_test.go", content: "//go:build windows\n\n" + target, want: []string{"x_test.go: FuzzRead"}},
 		{
 			name:    "build_line_after_a_comment",

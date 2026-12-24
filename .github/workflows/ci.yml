@@ -205,13 +205,13 @@ jobs:
 
   # Each parser of text that phpv did not write runs for 20 seconds on
   # generated inputs, after the seeds that every test run checks. The job
-  # keeps no list of targets: it asks each package under internal for the
-  # ones it has, with go test -list, and fails when it finds none. -fuzz takes
-  # one target of one package, so each target is one command, and they all
-  # run: one failure does not hide another. A target that fails prints the
-  # input that broke it in this log, as go test writes it: the fix saves it
-  # in testdata/fuzz/<target>/. The Go cache of this job has a key of its
-  # own, go.mod alone, so that no other Linux job shares it.
+  # keeps no list of targets: it asks each package for the ones it has, with
+  # go test -list, and fails when it finds none. -fuzz takes one target of
+  # one package, so each target is one command, and they all run: one
+  # failure does not hide another. A target that fails prints the input that
+  # broke it in this log, as go test writes it: the fix saves it in
+  # testdata/fuzz/<target>/. The Go cache of this job has a key of its own,
+  # go.mod alone, so that no other Linux job shares it.
   fuzz:
     name: fuzz
     runs-on: ubuntu-latest
@@ -228,7 +228,7 @@ jobs:
         run: |
           status=0
           found=0
-          for package in $(go list ./internal/...); do
+          for package in $(go list ./...); do
             if ! list="$(go test -list '^Fuzz' "$package")"; then
               echo "::error::the fuzz targets of $package cannot be listed"
               status=1
