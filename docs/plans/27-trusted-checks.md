@@ -55,7 +55,7 @@
 
 ## Tareas
 
-### [ ] Task 1: La prueba real vuelve a verde
+### [x] Task 1: La prueba real vuelve a verde
 
 - **Objetivo:** `go test -tags e2e -run '^TestRealPHP_' ./internal/app` pasa con lo que phpv hace hoy.
 - **Entrega:** en `internal/app/e2e_real_test.go`:
