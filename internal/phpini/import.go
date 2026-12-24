@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/home"
 )
 
@@ -48,6 +49,9 @@ type ImportedVersion struct {
 	// was replaced, and for one with none that was regenerated because it
 	// differed from the layers or was missing.
 	Written bool `json:"written"`
+	// Error is why the version kept its old php.ini after a failed rename,
+	// as RegeneratedVersion.Error says, and nil for any other version.
+	Error *console.Failure `json:"error"`
 	// Took is how long PHP took to start cleanly with the new php.ini, when
 	// it was written. The document does not hold it.
 	Took time.Duration `json:"-"`

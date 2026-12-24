@@ -1,6 +1,10 @@
 package phpini
 
-import "time"
+import (
+	"time"
+
+	"github.com/joalvm/phpv/internal/console"
+)
 
 // The kinds of what a writing command changes.
 const (
@@ -72,6 +76,10 @@ type RegeneratedVersion struct {
 	// Skipped are the extensions that the global layer turns on and the
 	// version lacks.
 	Skipped []string `json:"skipped"`
+	// Error is why the version kept its old php.ini, and nil, which prints as
+	// null, when it was written. The command words it with DiagnoseVersions,
+	// in the language of the run.
+	Error *console.Failure `json:"error"`
 	// Took is how long PHP took to start cleanly with the new php.ini. The
 	// document does not hold it.
 	Took time.Duration `json:"-"`

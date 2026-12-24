@@ -118,6 +118,22 @@ func (c *Console) Describe(err error, table Table) (message, hint string) {
 	return c.describe(userError(err, table))
 }
 
+// Incomplete ends a command that could not do all it was asked and whose
+// document says why: with --json it prints document and returns ErrIncomplete,
+// so no error document follows it. Without it, it returns err, which Report
+// prints.
+func (c *Console) Incomplete(document any, err error) error {
+	if !c.opts.JSON {
+		return err
+	}
+
+	if printErr := c.Document(document); printErr != nil {
+		return printErr
+	}
+
+	return ErrIncomplete
+}
+
 // Diagnose returns err as data, as Report words it in the user's language
 // and finds it, without printing it: for a result that holds an error among
 // its data, like a version that phpv update could not update. Describe

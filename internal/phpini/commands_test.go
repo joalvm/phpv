@@ -305,3 +305,31 @@ func TestErrorTable_LeavesAnErrorItDoesNotKnowToTheConsole(t *testing.T) {
 		t.Errorf("Report(unknown error) exit code (-want +got):\n%s", diff)
 	}
 }
+
+func TestDiagnoseVersions_WordsOnlyTheVersionsThatKeptTheirPHPIni(t *testing.T) {
+	t.Parallel()
+
+	translator, err := i18n.New(i18n.English)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := console.New(console.Options{Translator: translator})
+	kept := &RenameError{Versions: []string{"8.5"}, Err: errors.New("busy")}
+	versions := []RegeneratedVersion{{Version: "8.4", Written: true}, {Version: "8.5"}}
+	imported := []ImportedVersion{{Version: "8.4"}, {Version: "8.5"}}
+
+	DiagnoseVersions(out, kept, versions)
+	DiagnoseImported(out, kept, imported)
+
+	want := out.Diagnose(&RenameError{Versions: []string{"8.5"}}, ErrorTable())
+	for _, got := range []*console.Failure{versions[1].Error, imported[1].Error} {
+		if got == nil || *got != want {
+			t.Errorf("the error of 8.5 = %v, want %v", got, want)
+		}
+	}
+
+	if versions[0].Error != nil || imported[0].Error != nil {
+		t.Errorf("the error of 8.4 = %v and %v, want none", versions[0].Error, imported[0].Error)
+	}
+}

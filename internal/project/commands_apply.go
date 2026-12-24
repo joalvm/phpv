@@ -52,7 +52,9 @@ func (c commands) apply(ctx context.Context, sess *session, chosen plan) error {
 	}
 
 	if ran != nil {
-		return ran
+		phpini.DiagnoseVersions(c.out, ran, result.Versions)
+
+		return c.out.Incomplete(document{Report: sess.report, SyncResult: result}, ran)
 	}
 
 	return c.finish(sess, result)

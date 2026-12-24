@@ -76,7 +76,7 @@ no-match internal/console /func IsLeader/
 no-match internal/screen /afterSteps/
 ```
 
-### [ ] Task 2: El documento sale entero, con el error de cada versión
+### [x] Task 2: El documento sale entero, con el error de cada versión
 
 - **Objetivo:** un programa que lee `--json` sabe qué versiones cambiaron aunque una falle.
 - **Entrega:**

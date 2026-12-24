@@ -184,7 +184,7 @@ func TestRealPHP_SettingsKeepTheCommentsAndOrderOfTheLayerFile(t *testing.T) {
 		"layer":     "8.4",
 		"changed":   []any{map[string]any{"kind": "setting", "name": "memory_limit", "value": "1G"}},
 		"unchanged": []any{},
-		"versions":  []any{map[string]any{"version": "8.4", "written": true, "skipped": []any{}}},
+		"versions":  []any{map[string]any{"version": "8.4", "written": true, "skipped": []any{}, "error": nil}},
 		"notices":   []any{},
 	})
 
@@ -316,6 +316,7 @@ func assertImportKeepsTheEdits(t *testing.T, phpv func(args ...string) run, root
 		"left_out": []any{},
 		"backup":   backup,
 		"written":  true,
+		"error":    nil,
 	}}})
 	assertGD(t, root, map[string]bool{"7.4": false, "8.4": false, "8.5": true})
 
@@ -398,7 +399,7 @@ func writingOf(layer, state string, minors ...string) map[string]any {
 			skipped = append(skipped, "gd")
 		}
 
-		written = append(written, map[string]any{"version": minor, "written": true, "skipped": skipped})
+		written = append(written, map[string]any{"version": minor, "written": true, "skipped": skipped, "error": nil})
 	}
 
 	return map[string]any{

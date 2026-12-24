@@ -41,7 +41,7 @@ func names(items ...string) []any {
 
 // written returns the entry of a version whose php.ini the run wrote.
 func written(minor string) map[string]any {
-	return map[string]any{"version": minor, "written": true, "skipped": []any{}}
+	return map[string]any{"version": minor, "written": true, "skipped": []any{}, "error": nil}
 }
 
 // changed returns the entry of an extension that the run turned on.

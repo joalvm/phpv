@@ -79,7 +79,7 @@ func TestRealPHP_SyncTurnsOnWhatLoadsAndReportsAnExtensionWhoseDLLExportsNothing
 		"layer":      "global",
 		"changed":    []any{map[string]any{"kind": "extension", "name": "curl", "value": "on"}},
 		"unchanged":  []any{},
-		"versions":   []any{map[string]any{"version": "8.5", "written": true, "skipped": []any{}}},
+		"versions":   []any{map[string]any{"version": "8.5", "written": true, "skipped": []any{}, "error": nil}},
 		"notices":    []any{},
 		"dry_run":    false,
 		"built_in":   []any{},
