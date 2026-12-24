@@ -18,9 +18,8 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | — | — |
-| [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | 30 | 33 |
-| [33. El proyecto como lo lee Composer](33-project-as-composer-reads.md) | `fix/project-as-composer-reads` | 6 | 30 | 32 |
+| [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | — | 33 |
+| [33. El proyecto como lo lee Composer](33-project-as-composer-reads.md) | `fix/project-as-composer-reads` | 6 | — | 32 |
 | [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 32 y 33 | — |
 | [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | 34 | — |
 | [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | 35 | — |
@@ -314,15 +313,12 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Necesita:** 27.
 - **Estado:** `done`
 
-### [ ] 30. Un resultado por versión
+### [x] 30. Un resultado por versión
 
 - **Entrega:** una orden que escribe en varias versiones cuenta qué pasó en cada una, igual en texto, en `--json` y en la pantalla ([D22](../specs/core-and-config.md#d22-cada-versión-cuenta-su-resultado)). phpv dice cuándo un `php.ini` no tiene tus ajustes, y `phpv ini import` lo pone al día. La falta de una DLL deja de confundirse con un `php.ini` atrasado.
 - **Para quien usa phpv:** cuando algo queda a medias, todas las órdenes dan la misma explicación y el mismo arreglo.
 - **Necesita:** 29.
-- **Al abrir, el orquestador:** agrega a `doctor` y a `screen-diagnosis` la fila «Al día con tus ajustes».
-- **Al cerrar, el orquestador:** pone al día en la spec [Errors](../specs/core-and-config.md#errors), [Import](../specs/core-and-config.md#import), [Common rules](../specs/core-and-config.md#common-rules) y la tabla de `phpv doctor`.
-- **Plan:** [30-results-per-version.md](30-results-per-version.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [x] 31. Composer y promesas
 
@@ -335,7 +331,7 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 
 - **Entrega:** `phpv ini list [texto]` muestra el valor que cada PHP usa en cada directiva, marcado donde lo fijó el usuario, y `--changed` sale. `phpv ini path`, `ini edit` e `ini import` imprimen sus dibujos. Ningún texto de `phpv ini` ni de `phpv ext` habla de capas ([D18](../specs/core-and-config.md#d18-phpv-shows-what-php-loads-not-its-layers)).
 - **Para quien usa phpv:** lo que phpv dice de una directiva es lo que PHP hace con ella.
-- **Necesita:** 30. Puede construirse al lado de 33.
+- **Necesita:** nada pendiente. Puede construirse al lado de 33.
 - **Al abrir, el orquestador:** mueve a `docs/specs/screens` las pantallas `ini-list`, `ini-path`, `ini-edit` e `ini-import`.
 - **Al cerrar, el orquestador:** pone al día en la spec [Settings](../specs/core-and-config.md#settings) y el comentario del bloque de [Rendering php.ini](../specs/core-and-config.md#rendering-phpini); en [terminal.md](../specs/terminal.md#states), el estado `INHERITS`; y en los README, las órdenes de ajustes, sin `--changed`.
 - **Plan:** [32-settings-from-php.md](32-settings-from-php.md)
@@ -345,7 +341,7 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 
 - **Entrega:** `phpv sync` acepta y rechaza lo mismo que `composer install`, porque le pregunta a Composer qué ve ([D25](../specs/core-and-config.md#d25-phpv-sync-le-pregunta-a-composer-qué-ve)): versiones de extensiones, `lib-*`, `require-dev` y `config.platform`. `phpv sync --check` no escribe nada y sale con 1 cuando falta algo. Un PHP que no cumple, sin nadie que elija otro, no cambia nada y sale con 1. phpv dice si una extensión que falta existe para Windows, está en PECL o no se sabe.
 - **Para quien usa phpv:** «todo listo» quiere decir que `composer install` va a pasar, también en CI.
-- **Necesita:** 30. Puede construirse al lado de 32.
+- **Necesita:** nada pendiente. Puede construirse al lado de 32.
 - **Al abrir, el orquestador:** mueve a `docs/specs/screens` las pantallas `sync-check` y `sync-check-refused`.
 - **Al cerrar, el orquestador:** pone al día en la spec [phpv sync](../specs/core-and-config.md#phpv-sync) y [The project](../specs/core-and-config.md#the-project); en `terminal.md`, [What the project asks for](../specs/terminal.md#what-the-project-asks-for) y [Constraints](../specs/terminal.md#constraints); y en los README, la promesa de leer el proyecto como Composer y el uso de `--check`.
 - **Plan:** [33-project-as-composer-reads.md](33-project-as-composer-reads.md)
