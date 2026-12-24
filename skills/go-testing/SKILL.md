@@ -61,7 +61,7 @@ A parser of text that phpv did not write, like a download, a file of a project o
 - **Where.** `FuzzX` sits in the `_test.go` of the file that holds the parser, one per parser.
 - **What it proves.** For any input the parser returns, with a result or an error: no panic and no hang. Where the parser has a property of its own, the fuzz test checks it too, like a result that holds only what the format allows.
 - **Seeds.** `f.Add` gives the inputs of the table test and the files of `testdata`. Go saves an input that fails in `testdata/fuzz/<FuzzX>/`: commit it with the fix, and it runs as a plain test from then on.
-- **How long.** `go test ./...` runs the seeds and the saved inputs only. CI fuzzes each target for 20 seconds, on Linux, with `go test -run '^$' -fuzz '^FuzzX$' -fuzztime 20s ./internal/<package>`: `-fuzz` takes one target of one package, so each target is one command. Run the same command on purpose after changing a parser.
+- **How long.** `go test ./...` runs the seeds and the saved inputs only. CI finds every target by itself and fuzzes each one for 20 seconds, on Linux, with `go test -run '^$' -fuzz '^FuzzX$' -fuzztime 20s ./internal/<package>`: `-fuzz` takes one target of one package, so each target is one command. A target in a file that Linux does not build never runs there, so `internal/conventions` rejects it. Run the same command on purpose after changing a parser.
 
 ## Fast tests
 
@@ -80,7 +80,7 @@ Most screens are tested over memory, as the skill `terminal-design` says. What o
 
 ## Coverage
 
-CI fails when coverage drops under 85 % in any feature package, in `phpbuild` or in `platform`. Coverage shows what no test runs; it never proves a test attacks anything. A line covered only by a happy path still needs its attack.
+CI fails when coverage drops under 85 % in a gated package, or when one shows no coverage: `composer`, `phpbuild`, `platform`, and every package under `internal` from the day it has a `commands*.go` file. `.github/scripts/coverage-gate.sh` finds them. Coverage shows what no test runs; it never proves a test attacks anything. A line covered only by a happy path still needs its attack.
 
 ## Running tests
 

@@ -3,6 +3,8 @@ package composer
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -42,23 +44,16 @@ func parseRelease(raw json.RawMessage) (release, bool) {
 	return release{version: v, path: entry.Path}, true
 }
 
-// releases returns the valid entries of the stable array of the release
-// list, in the order the list gives them. The other arrays of the list
-// are left out. A list with no valid entry is a *releasesError.
-func (s *Service) releases(ctx context.Context) ([]release, error) {
-	url := s.baseURL + "/versions"
-
-	text, err := s.client.Text(ctx, url)
-	if err != nil {
-		return nil, &downloadError{url: url, err: err}
-	}
-
+// parseReleases returns the valid entries of the stable array of the text
+// of the release list, in the order the list gives them. The other arrays
+// of the list are left out. The error says why a list serves no release.
+func parseReleases(text string) ([]release, error) {
 	var list struct {
 		Stable []json.RawMessage `json:"stable"`
 	}
 
 	if err := json.Unmarshal([]byte(text), &list); err != nil {
-		return nil, &releasesError{url: url, reason: "it is no JSON object with a stable array: " + err.Error()}
+		return nil, fmt.Errorf("it is no JSON object with a stable array: %w", err)
 	}
 
 	var found []release
@@ -70,7 +65,25 @@ func (s *Service) releases(ctx context.Context) ([]release, error) {
 	}
 
 	if len(found) == 0 {
-		return nil, &releasesError{url: url, reason: "its stable array holds no release with a version and a path"}
+		return nil, errors.New("its stable array holds no release with a version and a path")
+	}
+
+	return found, nil
+}
+
+// releases downloads the release list and returns what parseReleases reads
+// in it. A list that serves no release is a *releasesError.
+func (s *Service) releases(ctx context.Context) ([]release, error) {
+	url := s.baseURL + "/versions"
+
+	text, err := s.client.Text(ctx, url)
+	if err != nil {
+		return nil, &downloadError{url: url, err: err}
+	}
+
+	found, err := parseReleases(text)
+	if err != nil {
+		return nil, &releasesError{url: url, reason: err.Error()}
 	}
 
 	return found, nil
@@ -101,6 +114,17 @@ func highest(found []release) release {
 	return best
 }
 
+// parseSum returns the SHA-256 sum that is the first field of the text of a
+// .sha256sum file, in lowercase, and false when that field is none.
+func parseSum(text string) (string, bool) {
+	fields := strings.Fields(text)
+	if len(fields) == 0 || !sumPattern.MatchString(fields[0]) {
+		return "", false
+	}
+
+	return strings.ToLower(fields[0]), true
+}
+
 // checksum returns the SHA-256 sum of the file of r, in lowercase, from
 // the .sha256sum file beside it, whose first field must be the sum.
 func (s *Service) checksum(ctx context.Context, r release) (string, error) {
@@ -111,10 +135,10 @@ func (s *Service) checksum(ctx context.Context, r release) (string, error) {
 		return "", &downloadError{url: url, err: err}
 	}
 
-	fields := strings.Fields(text)
-	if len(fields) == 0 || !sumPattern.MatchString(fields[0]) {
+	sum, ok := parseSum(text)
+	if !ok {
 		return "", &releasesError{url: url, reason: "its first field is no SHA-256 sum"}
 	}
 
-	return strings.ToLower(fields[0]), nil
+	return sum, nil
 }

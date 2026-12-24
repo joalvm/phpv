@@ -21,6 +21,12 @@ defaults:
     shell: bash
 
 jobs:
+  # No release goes out without the real end-to-end tests in green on its
+  # tag. A failure of downloads.php.net stops the publication until the job
+  # is run again.
+  e2e:
+    uses: ./.github/workflows/e2e-real.yml
+
   # After GoReleaser publishes the release, the job attests the provenance of
   # every file that checksums.txt lists: the zips and install.ps1. A user
   # proves that a file came out of this workflow with
@@ -29,6 +35,7 @@ jobs:
   # that fails leaves a published release and a red run.
   release:
     name: release
+    needs: e2e
     runs-on: ubuntu-latest
     permissions:
       # contents: write publishes the release; id-token: write lets cosign
