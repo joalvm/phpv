@@ -158,6 +158,8 @@ func (m Model) enterWord() (string, bool) {
 
 	if version, onVersion := v.current(); onVersion {
 		switch {
+		case version.Damaged:
+			return "screen.word_repair", true
 		case version.Active:
 			return "", false
 		case version.Installed:

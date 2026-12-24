@@ -71,7 +71,7 @@ func (s *Service) SetExtensions(ctx context.Context, req ExtensionRequest) (Writ
 		return Writing{}, err
 	}
 
-	return withLock(ctx, s, func() (Writing, error) { return s.setExtensions(ctx, req, names) })
+	return withLock(ctx, s, func() (Writing, error) { return s.noteDamaged(s.setExtensions(ctx, req, names)) })
 }
 
 // extensionNames returns raw as extension names: each one in lowercase,

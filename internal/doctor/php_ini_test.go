@@ -18,8 +18,8 @@ func generatedIni(body string) string {
 	return body + "; phpv-hash: " + hex.EncodeToString(sum[:]) + "\n"
 }
 
-// writeIni writes text as the php.ini of the installed version minor, and
-// returns its path.
+// writeIni writes text as the php.ini of the version minor, and returns its
+// path. A version without a php.exe gets one that is no program.
 func writeIni(t *testing.T, f fixture, minor, text string) string {
 	t.Helper()
 
@@ -28,8 +28,8 @@ func writeIni(t *testing.T, f fixture, minor, text string) string {
 		t.Fatal(err)
 	}
 
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		t.Fatal(err)
+	if _, err := os.Stat(filepath.Join(dir, "php.exe")); err != nil {
+		writeFiles(t, dir, "php.exe")
 	}
 
 	path := filepath.Join(dir, "php.ini")
@@ -107,6 +107,8 @@ func TestPHPIniEdited_FailsWhenAPhpIniCannotBeRead(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(f.home.VersionsDir(), "8.4", "php.ini"), 0o750); err != nil {
 		t.Fatal(err)
 	}
+
+	writeFiles(t, filepath.Join(f.home.VersionsDir(), "8.4"), "php.exe")
 
 	got := result(t, f.service().Run(t.Context()), "php_ini_edited")
 	if got.Err == nil || got.Status != StatusProblem {

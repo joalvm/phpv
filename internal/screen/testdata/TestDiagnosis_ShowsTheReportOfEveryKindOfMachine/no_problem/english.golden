@@ -8,6 +8,7 @@
   Composer launcher ................................... the one of this phpv OK
 
   This machine
+  PHP versions .................................................. 2 complete OK
   Visual C++ Redistributable ......................................... 14.50 OK
   phpv folder .................................... no one else can change it OK
 
@@ -19,7 +20,6 @@
   Extensions .................................... no composer.json here SKIPPED
 
   DONE  Everything is fine.
-
 
 
 

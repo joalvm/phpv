@@ -79,7 +79,11 @@ func (c commands) installed(ctx context.Context, s *Service, result installResul
 // phpv update that brings its newest patch.
 func (c commands) installDone(result installResult) error {
 	if !result.AlreadyInstalled {
-		return c.out.Done("versions.install_done", result.Patch)
+		if err := c.out.Done("versions.install_done", result.Patch); err != nil {
+			return err
+		}
+
+		return c.repairedBackup(result.Backup)
 	}
 
 	if err := c.out.Done("versions.install_already", cmp.Or(result.Patch, result.Minor)); err != nil {
@@ -87,6 +91,16 @@ func (c commands) installDone(result installResult) error {
 	}
 
 	return c.out.Detail("versions.install_already_detail", result.Minor)
+}
+
+// repairedBackup says where the php.ini of a repaired version went, when
+// there was one to keep.
+func (c commands) repairedBackup(backup *string) error {
+	if backup == nil {
+		return nil
+	}
+
+	return c.out.Detail("versions.repaired_backup", *backup)
 }
 
 // activate says that the first version installed became the active one, or

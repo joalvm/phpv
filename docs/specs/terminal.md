@@ -406,7 +406,7 @@ These are the blocks that each command prints. What it does is in [core-and-conf
 
 | Command | Prints |
 |---|---|
-| `phpv list` | Topic `PHP` and how many are installed. One leader line per version, newest first: the minor version and its patch, (how many extensions its PHP loads), `ACTIVE`. A faint line with `phpv use` for another installed version, when there is one, and `phpv list --remote`. |
+| `phpv list` | Topic `PHP` and how many are installed. One leader line per version, newest first: the minor version and its patch, (how many extensions its PHP loads), `ACTIVE`; or, for a damaged one, that it lacks `php.exe` and `PROBLEM`. One line per damaged version with the `phpv install` that repairs it. A faint line with `phpv use` for another installed version, when there is one, and `phpv list --remote`. |
 | `phpv list --remote` | Topic `PHP` and the host of the index. One leader line per published version, newest first: the minor version and its latest patch, its support, and `ACTIVE`, `INSTALLED`, or `8.4.10 INSTALLED` for an older patch, which adds a line with `phpv update 8.4`. The newest version without support always has its line. The older ones that are not installed become one faint line below it, which says how many, from which to which, and names `--all`. |
 | `phpv list --remote --all` | The same, with every version on its line. `--all` without `--remote` is bad usage. |
 | `phpv install` | `INFO` with the patch. Steps: the zip (its size and time), its SHA-256, which is `FAILED` when the zip came whole with another one, the VC++ runtime (its version), `php.ini` (time). `DONE` with the patch. Then, when another version is active, the question whether to use this one from now on, and `DONE` with the version that is active in every terminal. Then the offer of Composer. |
@@ -436,7 +436,7 @@ Topic `DOCTOR`. One leader line per check, below the title of its section, with 
 | Section | Checks, with the name each one prints |
 |---|---|
 | Terminal | `php_in_path` PHP, `composer_in_path` Composer, `launcher` Composer's launcher |
-| This machine | `vc_runtime` Visual C++ Redistributable, `home_access` the phpv folder |
+| This machine | `versions` the versions of PHP, `vc_runtime` Visual C++ Redistributable, `home_access` the phpv folder |
 | php.ini | `php_ini_read` the one PHP reads, `php_ini_edited` hand edits |
 | Project | `project_extensions` extensions |
 

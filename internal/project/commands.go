@@ -188,6 +188,14 @@ func (c commands) open(ctx context.Context, opts options) (*session, error) {
 		return nil, err
 	}
 
+	// A run that writes reads which versions there are before it writes, so
+	// it puts back first what an interrupted one left.
+	if !opts.dryRun {
+		if err := s.ini.Recover(ctx); err != nil {
+			return nil, err
+		}
+	}
+
 	sess := &session{s: s, dir: dir, opts: opts}
 	canChange := c.canChange(opts)
 

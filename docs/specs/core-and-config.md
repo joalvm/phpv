@@ -429,8 +429,9 @@ Commands take a minor version, like `8.5`, never a patch.
 | PHP in the `PATH` | `php_in_path` | The first `php` program that the terminal's `PATH` finds, as `phpv setup` finds them, is not `%PHPV_HOME%\current\php.exe`, or there is none. The `php.exe` of an installed version, found in its own folder below `%PHPV_HOME%\versions` and not through `current`, is a problem too: that entry pins one version, whatever `phpv use` chooses. | For another PHP: remove its folder from the `PATH`, or uninstall it; the system `PATH` needs an administrator. For none: open a new terminal when the user `PATH` already holds `current`, and run `phpv setup` otherwise. For an entry of phpv that Windows did not expand: write it in full in the user `PATH`, then open a new terminal. For a pinned version: remove its folder from the `PATH`, run `phpv setup`, then open a new terminal. | No version is active. |
 | Composer in the `PATH` | `composer_in_path` | The first `composer` program is not `%PHPV_HOME%\bin\composer.exe`, or `composer\vendor\bin` holds a command and the terminal's `PATH` does not have that folder ([D24](#d24-quitar-composer-conserva-las-credenciales)). | As for PHP. Composer-Setup puts its `composer.bat` in the system `PATH`, and its uninstaller removes it. | `bin\composer.exe` does not exist. |
 | The launcher | `launcher` | `bin\composer.exe` does not exist, or `bin\.launcher-version` differs from phpv's version. | Run `phpv setup`, with Composer closed. | phpv's version is not a release ([The launcher](#the-launcher)), or Composer is not installed ([phpv uninstall composer](#phpv-uninstall-composer)). |
+| The versions of PHP | `versions` | A version is [damaged](#installed-versions). | `phpv install <minor>`, one step per damaged version. | There is no version, installed or damaged. |
 | VC++ runtime | `vc_runtime` | An installed version needs a newer runtime than the installed one, or none is installed. | Install the runtime from Microsoft's link. | No version is installed. |
-| The `php.ini` that PHP reads | `php_ini_read` | The active version, started as a shell starts it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files. | Another file: when it is a `php-cli.ini`, which PHP reads in place of any `php.ini` ([The configuration file](https://www.php.net/manual/en/configuration.file.php)), delete or rename that file; otherwise unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
+| The `php.ini` that PHP reads | `php_ini_read` | The active version, started as a shell starts it, loads another file than that version's `php.ini`, loads none, or parses additional `.ini` files; or the active version is damaged. | A damaged version: `phpv install <minor>`. Another file: when it is a `php-cli.ini`, which PHP reads in place of any `php.ini` ([The configuration file](https://www.php.net/manual/en/configuration.file.php)), delete or rename that file; otherwise unset `PHPRC` when it is set; otherwise, the `IniFilePath` value below `HKEY_LOCAL_MACHINE\SOFTWARE\PHP` names it. No file: open `phpv config` and press `ctrl+s`. Additional files: unset `PHP_INI_SCAN_DIR`. | No version is active. |
 | Edited `php.ini` | `php_ini_edited` | The `php.ini` of an installed version was edited by hand. | `phpv ini import` keeps the edits in a layer; `--force` on the next change discards them. | No version is installed. |
 | The project's extensions | `project_extensions` | The `composer.json` or `composer.lock` of the working folder asks for an `ext-*` ([phpv sync](#phpv-sync), step 1) that the active version, started as a shell starts it, does not load. | For an extension that PHP tried to load and could not: PHP's own line, which holds the reason, like a library that the DLL needs; put that right, or turn the extension off with `phpv ext disable`. For one that the layer of the version turns off, which `phpv sync` never changes, `phpv ext enable <name> --php <version>`. Otherwise `phpv sync` turns on the ones whose DLL the build has; the others need PECL. | The folder has neither file, or no version is active. A file that cannot be read is a problem even then. |
 | The phpv folder | `home_access` | The access list of the `PHPV_HOME` folder lets an account other than the user, SYSTEM and Administrators change what the folder holds. | Run the two `icacls` commands of the report, which leave the folder as phpv creates it ([PHPV_HOME](#phpv_home)). | The folder does not exist. |
@@ -536,11 +537,12 @@ phpv uninstall composer         remove Composer, its launcher and its global pac
 
 What the version commands do in `%PHPV_HOME%\versions`, step by step. The steps follow the PowerShell phpv, except where a step says otherwise.
 
-The decision [D21](#d21-una-versión-está-instalada-cuando-tiene-su-phpexe) changes this section part by part, as the [index of plans](../plans/README.md) says. Where the two differ, the decision wins until its part updates the text.
-
 ### Installed versions
 
-- A minor version is installed when `versions\<minor>` exists and its name is a minor version, like `8.5`. Other names, like `.tmp-8.5`, `.old-8.4-<random>` or `.prev-8.4-<random>`, are not versions.
+- A minor version is installed when `versions\<minor>` has a `php.exe` that is a file, also through a link, and the name of the folder is a minor version, like `8.5`. Other names, like `.tmp-8.5`, `.old-8.4-<random>` or `.prev-8.4-<random>`, are not versions. When Windows does not let phpv look at `php.exe`, the version counts as installed, and its error shows when it is used.
+- A minor version is damaged when its folder exists without that file, or when the folder is missing and a `.prev-<minor>-<random>` with a `php.exe` is left, which is what an interrupted update leaves ([D21](#d21-una-versión-está-instalada-cuando-tiene-su-phpexe)).
+  - **Who asks for it is told.** `phpv use`, `phpv current`, `--php`, `phpv sync` and the launcher stop with code `version_damaged` and exit code 1, and name `phpv install <minor>`.
+  - **It does not stop the others.** A command that changes the settings of every version goes on with the installed ones, and warns, in `notices` with `--json`, that the damaged one takes the settings once it is repaired.
 - The installed patch is the product version in the version resource of `php.exe`, read without running PHP, as the PowerShell phpv does. A missing VC++ runtime does not hide it.
 - The active version is the folder that `current` points to.
 
@@ -548,7 +550,7 @@ The decision [D21](#d21-una-versión-está-instalada-cuando-tiene-su-phpexe) cha
 
 1. Check that the argument is a minor version, like `8.5`.
 2. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
-3. If `versions\<minor>` exists, say which patch is installed and suggest `phpv update <minor>`. Steps 6 to 8 still run, so an offer refused earlier comes back.
+3. If the version is installed, say which patch it has and suggest `phpv update <minor>`. Steps 6 to 8 still run, so an offer refused earlier comes back.
 4. Otherwise, find the latest patch of the minor version in the [release index](#the-release-index), and stage it:
    1. Remove a staging folder `versions\.tmp-<minor>` that an interrupted run left.
    2. Download the zip beside it, as `versions\.tmp-<minor>.zip`, and check its [checksum](#checksums).
@@ -557,19 +559,26 @@ The decision [D21](#d21-una-versión-está-instalada-cuando-tiene-su-phpexe) cha
    5. Generate its `php.ini` from the layers, and check that PHP starts with it, as [Writing safely](#writing-safely), steps 4 and 5, does. `extension_dir` is `ext`, beside the staged `php.exe`, so the check loads the DLLs of the staged build, and the same file serves the final folder. The PowerShell phpv wrote a fixed `php.ini` instead.
 
    When a step fails, phpv removes the staging folder and the zip: nothing is left.
-5. Rename the staging folder to `versions\<minor>`. Windows refuses it while a program holds a file inside, as an antivirus that checks the new files does: try again for 2 seconds, then stop with code `build_in_use` and exit code 1, and suggest running the command again in a moment.
+5. When the version is [damaged](#installed-versions), repair it, as below. Otherwise rename the staging folder to `versions\<minor>`. Windows refuses it while a program holds a file inside, as an antivirus that checks the new files does: try again for 2 seconds, then stop with code `build_in_use` and exit code 1, and suggest running the command again in a moment.
 6. When the version was installed already (step 3), check the [VC++ runtime](#the-vc-runtime) of its `php.exe`, and offer to install it when it is missing or old, so an offer refused earlier comes back. A refusal here only warns, as The VC++ runtime, step 8, says.
 7. When no version is active, make this one active, as `phpv use` does. When another version is active and this run installed the version, ask whether to use it from now on: yes makes it active. When `current` is a folder that `phpv use` refuses, warn as it would, ask nothing, and leave the version installed but inactive.
 8. Offer Composer when `composer.phar` is missing ([Install and update](#install-and-update)).
 
+**The repair of a damaged version** starts from the staged build, once it is downloaded, checked and has its `php.ini`:
+
+1. Copy into it what the damaged folder has of the user: the DLLs of `ext` that the build lacks, and the backups `php.ini.phpv-bak*`. A `php.ini` that was edited by hand, that phpv did not generate or that is read-only becomes one more backup, and phpv says where it is.
+2. Rename the staging folder to `versions\.prev-<minor>-<random>`, set the damaged folder aside, rename the new one to `versions\<minor>`, and remove what was set aside. When a rename fails, the damaged folder goes back to its place. A run that is cut short in between loses nothing: the next clean-up puts the new folder in place ([Set-aside folders](#set-aside-folders)).
+
+It prints what an install prints. It asks nothing about using the version from now on: with no active version it becomes the active one, and when `current` points to it already, it stays active. With `--json`, `repaired` is `true`, `already_installed` is `false`, and `backup` holds the path of the copy or `null`. When the repair cannot finish, like when no build is published (`build_not_found`) or a program holds the folder (`version_in_use`), the damaged folder stays as it was.
+
 ### phpv update
 
 1. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
-2. With a minor version, it must be installed; otherwise stop and suggest `phpv install <minor>`. Without one, update every installed version; with none installed, stop and suggest `phpv install`.
-3. Read the release index once. Before any download, check the `php.ini` of every version that has a newer patch, as [Writing safely](#writing-safely), step 3, does: when one was edited by hand, stop and name it. `--force` overwrites it.
+2. With a minor version, it must be installed or damaged; otherwise stop and suggest `phpv install <minor>`. Without one, update every installed version and repair every damaged one; with none of either, stop and suggest `phpv install`. A repair is the one of [phpv install](#phpv-install): the version has the status `updated`, with `from` empty and `repaired` `true`.
+3. Read the release index once. Before any download, check the `php.ini` of every version that has a newer patch, as [Writing safely](#writing-safely), step 3, does: when one was edited by hand, stop and name it. `--force` overwrites it. When one is read-only, stop with code `file_read_only`, which `--force` does not skip. The `php.ini` of a damaged version is not checked: the repair keeps a copy.
 4. For each version: when its installed patch is the latest, say that it is up to date, and go on with the next version.
 5. Stage the new patch as `phpv install` does, the VC++ runtime check of its step 4.4 included. When the runtime does not serve the new build after the offer, remove the staging folder, report that this version keeps its patch because it needs that runtime, and go on with the next version. The runtime is offered at most once per command: after a no, every later version that needs it keeps its patch for the same reason, without a second question. Then copy into the staged `ext` folder every DLL of the old `ext` folder that the new build lacks, like a `php_xdebug.dll` added by hand, until sub-project 2 manages them, and every backup of the old `php.ini` ([Import](#import), step 4). `php.ini` is generated from the layers, never copied.
-6. Check the `php.ini` again as step 3 does, because the download and the question about the runtime leave time to edit it: without `--force`, an edit fails this version. Then set the old folder aside, as `versions\.prev-<minor>-<random>` ([Set-aside folders](#set-aside-folders)). A `php.exe` that runs from it keeps running. When Windows refuses, as when a terminal has its current folder inside it, remove the staging folder, report that this version keeps its patch and how to free its folder, and go on with the next version.
+6. Check the `php.ini` again as step 3 does, because the download and the question about the runtime leave time to edit it: without `--force`, an edit fails this version, and a read-only file fails it always. Then set the old folder aside, as `versions\.prev-<minor>-<random>` ([Set-aside folders](#set-aside-folders)). A `php.exe` that runs from it keeps running. When Windows refuses, as when a terminal has its current folder inside it, remove the staging folder, report that this version keeps its patch and how to free its folder, and go on with the next version.
 7. Rename the staging folder to `versions\<minor>`, as step 5 of `phpv install` does. When that rename fails, put the old folder back, remove the staging folder, and report that this version keeps its patch.
 8. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later. The version is updated all the same.
 9. Without a minor version, update Composer too, when `composer.phar` exists, as [Install and update](#install-and-update) says.
@@ -584,16 +593,16 @@ The command ends with exit code 1 when any version kept its old patch or failed.
 
 ### phpv uninstall
 
-1. The version must be installed, and it must not be the active one: then stop, and suggest `phpv use` with another version first.
-2. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
+1. Remove what earlier runs left: see [Set-aside folders](#set-aside-folders).
+2. The version must be installed or damaged, and it must not be the active one: then stop, and suggest `phpv use` with another version first.
 3. Rename each `.prev-<minor>-*` folder that is left, one that a program still runs from, to `.old-<minor>-<random>`. Otherwise the next clean-up would take it for an interrupted update and bring the version back. When Windows refuses, stop as in step 4: the version stays installed.
-4. Set the version folder aside. When Windows refuses, stop: name the version, and suggest closing the terminals open in its folder.
+4. Set the version folder aside, when there is one. When Windows refuses, stop: name the version, and suggest closing the terminals open in its folder.
 5. Remove the set-aside folder if no process uses it; otherwise say that phpv removes it later.
 6. Keep `config\<minor>.toml`: installing the version again uses it.
 
 ### phpv use
 
-1. The version must be installed.
+1. The version must be installed. A damaged one stops with code `version_damaged`.
 2. When `current` exists and is not a junction, stop: it is a real folder, and phpv never removes a folder it did not create. An empty one is the exception, because it holds nothing to lose and a phpv that ended while it created `current` leaves one: it becomes the junction.
 3. Point `current` at `versions\<minor>`, in one step ([Junction](#junction)).
 4. Say which patch is active now.
@@ -601,11 +610,11 @@ The command ends with exit code 1 when any version kept its old patch or failed.
 
 ### phpv list and phpv current
 
-- `phpv list` gives the installed versions, each with its patch, and says which one is active. With none installed, it says so and suggests `phpv install 8.5`.
+- `phpv list` gives the installed versions, each with its patch, and says which one is active. It also gives the damaged ones, with the state PROBLEM and the `phpv install` that repairs each ([its drawing](screens/list-damaged.txt)), and leaves them out of the count. A version whose PHP does not answer has no count of extensions, and the others keep theirs. With none installed or damaged, it says so and suggests `phpv install 8.5`. With `--json`, each version has `damaged`, and a damaged one has an empty `patch`; `phpv list --remote --json` has `damaged` too, with an empty `installed_patch`.
 - `phpv list --remote` gives the published minor versions, each with its latest patch and its support state. It says which ones are installed, and for an installed version with an older patch it names the `phpv update` that brings the new one. It prints the versions without support that are not installed, but for the newest one, only with `--all` ([Every other command](terminal.md#every-other-command)); `--json` always has them.
   - **Support state.** `full support`, `security fixes only` or `no support`, as the PHP project gives it at `https://www.php.net/releases/branches.php`: a JSON list with one entry per branch, whose `branch` is the minor version, like `8.5`, and whose `state` is `stable`, `security` or `eol`. On 2026-12-14 it listed 25 branches: 8.4 to 8.6 `stable`, 8.2 and 8.3 `security`, and every older one `eol`. With `--json`, each version has `support`: `supported`, `security`, `eol` or `unknown`.
   - **Unknown.** A branch that the document lacks, and a state that is none of those three, is `unknown` and prints no support. When the document cannot be read, every version is `unknown`: the list prints after a warning that says so, and still exits 0. The document has no other source, because the list is whole without it.
-- `phpv current` prints the active patch, like `8.5.13`. With no active version, it stops with exit code 1 and suggests `phpv use`.
+- `phpv current` prints the active patch, like `8.5.13`. With no active version, it stops with exit code 1 and suggests `phpv use`, and with a damaged one, with code `version_damaged`.
 
 ### Set-aside folders
 
@@ -617,10 +626,10 @@ Windows lets a folder be renamed while a program runs from it, but not deleted. 
 
 A folder that stays is no error of the command, which did its work before: a later run removes it, and `--verbose` names it and why it stays.
 
-Every command that writes in `versions` first deals with what an interrupted run left, in this order:
+Every command that writes in the phpv folder first deals with what an interrupted run left, as soon as it has the lock and before it reads which versions there are, so a version that comes back is one more for that command. A command that only reads, or that simulates, moves nothing. In this order:
 
-1. A `.prev-<minor>-*` folder while `versions\<minor>` is missing is the only copy of that version: an update stopped between setting the old folder aside and moving the new one in. phpv renames it back to `versions\<minor>`, so `current` and the version work again, and the user runs `phpv update` again. When several are left for one minor version, it takes the one whose `php.exe` has the highest product version. A folder without its `php.exe`, which a removal already started on, is never put back.
-2. Then it removes, the same way, the set-aside folders, `.old-*` and `.prev-*`, that no process uses anymore, and the staging folders and zips, `.tmp-*`.
+1. A `.prev-<minor>-*` folder with a `php.exe` while `versions\<minor>` is missing or empty is the only good copy of that version: an update or a repair stopped between setting the old folder aside and moving the new one in. phpv renames it back to `versions\<minor>`, so `current` and the version work again, and the user runs `phpv update` again. When several are left for one minor version, it takes the one whose `php.exe` has the highest product version. A folder without its `php.exe`, which a removal already started on, is never put back. When Windows refuses the rename, the version stays damaged, and the command goes on.
+2. Then it removes, the same way, the set-aside folders, `.old-*` and `.prev-*`, that no process uses anymore, and the staging folders and zips, `.tmp-*`. A `.prev-<minor>-*` with a `php.exe` stays while `versions\<minor>` lacks its own, because it may be the only good copy.
 
 ## PHP builds
 
@@ -1116,6 +1125,7 @@ What phpv reads from outside has a fuzz test: the release index, a layer file, a
 - **CODEOWNERS:** a GitHub file that names who must review changes to which paths.
 - **Conventional Commits:** a commit title format, `type(scope): summary`, like `feat(phpini): add phpv ini import`. Tools read the type to build the changelog.
 - **cosign keyless:** cosign signs a file with a short-lived certificate that GitHub Actions gets by proving its identity through OIDC, so there is no private key to store or leak.
+- **Damaged version:** a version whose folder lacks `php.exe`, or that an interrupted update left only in a `.prev-` folder ([Installed versions](#installed-versions)). `phpv install <minor>` repairs it.
 - **depguard:** a golangci-lint linter that fails when a package imports something its rules deny. phpv uses it to keep imports pointing down.
 - **Dependabot:** a GitHub bot that opens pull requests when a dependency or an action has a new version.
 - **DLL:** a Windows library file. Each PHP extension for Windows is a DLL in the version's `ext` folder, like `php_gd.dll`.

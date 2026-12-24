@@ -68,6 +68,10 @@ func (s *Service) use(ctx context.Context, minor string) (result useResult, err 
 	}
 
 	if !installed {
+		if err := s.home.CheckDamaged(minor); err != nil {
+			return useResult{}, err
+		}
+
 		return useResult{}, &notInstalledError{minor: minor}
 	}
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/console/consoletest"
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 )
 
@@ -32,6 +33,7 @@ func soundReport() Report {
 		pass("php_ini_edited", say("php_ini_edited_ok")),
 		skip("project_extensions", say("no_project")),
 		pass("home_access", say("home_access_ok")),
+		pass("versions", say("versions_ok")).withDatum(counted("versions_ok_count", 2, 2)),
 	}}
 }
 
@@ -56,6 +58,7 @@ func brokenReport() Report {
 	report.Checks[6] = judgeExtensions("project_extensions", "8.5", []string{"gd", "intl"}, []string{"redis"})
 	report.Checks[7] = problem("home_access", say("home_access_open", folderOf, "Everyone (S-1-1-0)"), say("home_access_open_hint", folderOf, folderOf, "S-1-5-21-1"), nil).
 		withSteps(say("home_access_open_reset", folderOf), say("home_access_open_inherit", folderOf, "S-1-5-21-1"))
+	report.Checks[8] = damagedVersions("versions", []home.DamagedVersion{{Minor: "8.3"}, {Minor: "8.4"}})
 
 	return report
 }
@@ -80,6 +83,7 @@ func skippedReport() Report {
 		skip("php_ini_edited", say("no_versions")),
 		skip("project_extensions", say("no_project")),
 		skip("home_access", say("no_home")),
+		skip("versions", say("no_versions")),
 	}}
 }
 

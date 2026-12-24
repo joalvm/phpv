@@ -224,7 +224,7 @@ func TestVCRuntime_EnoughAsksNothing(t *testing.T) {
 	assertShowsWithStderr(t, install, m.run(install...), run{}, alreadyInstalled)
 
 	assertJSON(t, m, install, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "activated": false, "source": "", "notices": []any{},
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "repaired": false, "backup": nil, "active": true, "activated": false, "source": "", "notices": []any{},
 		"vc_runtime": servedRuntime(), "composer": presentComposer(),
 	})
 
@@ -279,7 +279,7 @@ func TestVCRuntime_FirstInstallOffersItAndHoldsTheOutcomeInJSON(t *testing.T) {
 	writePharOf(t, m, "a composer.phar, so that phpv offers no Composer")
 
 	assertJSON(t, m, []string{"install", "8.5", "--yes"}, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "active": true, "activated": true, "source": server.URL + build.Path(),
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": false, "repaired": false, "backup": nil, "active": true, "activated": true, "source": server.URL + build.Path(),
 		"notices":    []any{map[string]any{"code": "missing_dll", "extension": "intl"}},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.50", "enough": true, "outcome": "restart_pending"},
 		"composer":   presentComposer(),
@@ -327,7 +327,7 @@ func TestVCRuntime_WithoutATerminalOrYesNothingIsAskedOrInstalled(t *testing.T) 
 	assertShowsWithStderr(t, install, m.run(install...), run{}, append(append([]string{vcMissing}, vcWarning(m.windows)...), alreadyInstalled)...)
 
 	assertJSON(t, m, install, 0, map[string]any{
-		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "active": true, "activated": false, "source": "", "notices": []any{},
+		"minor": "8.5", "patch": "8.5.13", "path": m.version("8.5"), "already_installed": true, "repaired": false, "backup": nil, "active": true, "activated": false, "source": "", "notices": []any{},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "", "enough": false, "outcome": "refused"},
 		"composer":   presentComposer(),
 	})

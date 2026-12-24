@@ -68,10 +68,6 @@ func (s *Service) Migrate(ctx context.Context) (MigrateResult, error) {
 
 // migrate is Migrate with the lock held.
 func (s *Service) migrate(ctx context.Context) (MigrateResult, error) {
-	if _, err := s.home.Clean(); err != nil {
-		return MigrateResult{}, err
-	}
-
 	targets, others, err := s.migrationTargets()
 	if err != nil {
 		return MigrateResult{}, err

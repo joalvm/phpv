@@ -1,9 +1,11 @@
 package versions
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 
@@ -22,6 +24,9 @@ type installedVersion struct {
 	Patch string `json:"patch"`
 
 	Active bool `json:"active"`
+
+	// Damaged reports a version without its php.exe, which has no patch.
+	Damaged bool `json:"damaged"`
 }
 
 // publishedVersion is the latest build of a minor version that
@@ -33,6 +38,9 @@ type publishedVersion struct {
 	// InstalledPatch is the patch of the installed version, or empty when
 	// the version is not installed or its patch cannot be read.
 	InstalledPatch string `json:"installed_patch"`
+
+	// Damaged reports a version of this machine without its php.exe.
+	Damaged bool `json:"damaged"`
 
 	// Support is how far the PHP project supports the minor version. It is
 	// phpbuild.SupportUnknown until markSupport reads the document, and when
@@ -48,13 +56,13 @@ type publishedVersion struct {
 	active    bool
 }
 
-// list returns the installed versions, sorted as numbers, each with its
-// patch, and marks the active one. A current that points at no installed
-// version marks none: list shows what is installed, and phpv use tells
-// what is wrong with current. With no version, the list is empty, never
-// nil, so JSON prints it as an array.
+// list returns the installed and the damaged versions, sorted as numbers,
+// each with its patch, and marks the one that current points at. A current
+// that points at no version marks none: list shows what there is, and
+// phpv use tells what is wrong with current. With no version, the list is
+// empty, never nil, so JSON prints it as an array.
 func (s *Service) list() ([]installedVersion, error) {
-	minors, err := s.home.Installed()
+	minors, damaged, err := s.heldVersions()
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +74,12 @@ func (s *Service) list() ([]installedVersion, error) {
 
 	versions := make([]installedVersion, 0, len(minors))
 	for _, minor := range minors {
-		versions = append(versions, installedVersion{Minor: minor, Patch: s.patch(minor), Active: minor == active})
+		version := installedVersion{Minor: minor, Active: minor == active}
+		if _, version.Damaged = damaged[minor]; !version.Damaged {
+			version.Patch = s.patch(minor)
+		}
+
+		versions = append(versions, version)
 	}
 
 	return versions, nil
@@ -89,23 +102,64 @@ func (s *Service) activeOrNone() (string, error) {
 	return active, nil
 }
 
+// heldVersions returns every version that phpv holds, installed or damaged,
+// sorted as numbers, and the damaged ones by their minor version.
+func (s *Service) heldVersions() ([]string, map[string]home.DamagedVersion, error) {
+	installed, err := s.home.Installed()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	damaged, err := s.damagedVersions()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	held := slices.AppendSeq(installed, maps.Keys(damaged))
+	slices.SortFunc(held, home.CompareMinor)
+
+	return held, damaged, nil
+}
+
 // extensionCounts returns how many extensions each installed version loads:
 // the ones its PHP has built in and the ones it loads from its DLLs. A layer
-// that cannot be read, or a PHP that does not run, is the error, and no
-// version has a count.
+// that cannot be read, or a PHP that does not run, leaves its version without
+// a count: the others keep theirs, and the first of those errors comes with
+// them.
 func (s *Service) extensionCounts(ctx context.Context) (map[string]int, error) {
-	loaded, err := s.ini.LoadedExtensions(ctx, "")
+	installed, err := s.home.Installed()
 	if err != nil {
 		return nil, err
 	}
 
-	return loaded.Loaded, nil
+	counts := map[string]int{}
+
+	var failed error
+
+	for _, minor := range installed {
+		loaded, err := s.ini.LoadedExtensions(ctx, minor)
+		if err != nil {
+			failed = cmp.Or(failed, err)
+
+			continue
+		}
+
+		maps.Copy(counts, loaded.Loaded)
+	}
+
+	return counts, failed
 }
 
 // current returns the active version and its patch. When current points
-// at no installed version, it returns an error that matches
-// errNoActiveVersion.
+// at a damaged version, it returns a *home.DamagedError, and when it points
+// at no other installed version, an error that matches errNoActiveVersion.
 func (s *Service) current() (installedVersion, error) {
+	if minor, err := s.activeMinor(); err == nil && minor != "" {
+		if err := s.home.CheckDamaged(minor); err != nil {
+			return installedVersion{}, err
+		}
+	}
+
 	minor, err := s.activeVersion()
 	if err != nil {
 		return installedVersion{}, err
@@ -148,7 +202,7 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 		return nil, err
 	}
 
-	minors, err := s.home.Installed()
+	minors, damaged, err := s.heldVersions()
 	if err != nil {
 		return nil, err
 	}
@@ -170,8 +224,8 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 
 		version.active = version.Minor == active
 
-		if slices.Contains(minors, version.Minor) {
-			version.installed = true
+		version.installed = slices.Contains(minors, version.Minor)
+		if _, version.Damaged = damaged[version.Minor]; version.installed && !version.Damaged {
 			version.InstalledPatch = s.patch(version.Minor)
 			version.outdated = isOlder(version.InstalledPatch, build.Version)
 		}

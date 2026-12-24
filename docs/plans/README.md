@@ -18,8 +18,7 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [29. Versiones dañadas](29-damaged-versions.md) | `fix/damaged-versions` | 6 | — | — |
-| [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | 29 | — |
+| [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | — | — |
 | [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | 30 | 33 |
 | [33. El proyecto como lo lee Composer](33-project-as-composer-reads.md) | `fix/project-as-composer-reads` | 6 | 30 | 32 |
 | [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 32 y 33 | — |
@@ -308,15 +307,12 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Needs:** 25.
 - **Status:** `done`
 
-### [ ] 29. Versiones dañadas
+### [x] 29. Versiones dañadas
 
 - **Entrega:** una versión está instalada cuando tiene su `php.exe` ([D21](../specs/core-and-config.md#d21-una-versión-está-instalada-cuando-tiene-su-phpexe)). La que no lo tiene se nombra en `phpv list` y en `phpv doctor`, no detiene a las demás, y `phpv install <versión>` la repara con una copia del `php.ini` que el usuario tocó. phpv recupera lo que dejó una orden cortada antes de decidir qué versiones cambia, y nunca borra la única copia buena. `phpv update` respeta un `php.ini` de solo lectura.
 - **Para quien usa phpv:** un corte a mitad de una actualización se arregla con una orden, y no deja sin servicio a las otras versiones.
 - **Necesita:** 27.
-- **Al abrir, el orquestador:** deja en `docs/specs/screens` la pantalla `list-damaged`, y agrega a `doctor` y a `screen-diagnosis`, las de hoy, la fila «Versiones de PHP».
-- **Al cerrar, el orquestador:** pone al día en la spec [Installed versions](../specs/core-and-config.md#installed-versions), las secciones de `install`, `update`, `uninstall`, `use` y `list`, [Set-aside folders](../specs/core-and-config.md#set-aside-folders), la tabla de `phpv doctor` y el glosario; y en los README, «Solución de problemas».
-- **Plan:** [29-damaged-versions.md](29-damaged-versions.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 30. Un resultado por versión
 

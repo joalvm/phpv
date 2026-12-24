@@ -162,6 +162,10 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 		return err
 	}
 
+	if err := c.printDamaged(result); err != nil {
+		return err
+	}
+
 	if err := c.printOffInVersion(report); err != nil {
 		return err
 	}
@@ -178,6 +182,22 @@ func (c commands) printSkipped(result phpini.SyncResult) error {
 			if err := c.out.Warning("project.skipped", version.Version, name, name); err != nil {
 				return err
 			}
+		}
+	}
+
+	return nil
+}
+
+// printDamaged prints a warning for each damaged version, which takes the
+// extensions of the global layer once it is repaired.
+func (c commands) printDamaged(result phpini.SyncResult) error {
+	for _, notice := range result.Notices {
+		if notice.Code != phpini.NoticeVersionDamaged {
+			continue
+		}
+
+		if err := phpini.WarnDamaged(c.out, notice.Version); err != nil {
+			return err
 		}
 	}
 

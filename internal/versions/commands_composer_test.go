@@ -1,6 +1,8 @@
 package versions
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -70,13 +72,16 @@ func writePhar(t *testing.T, h home.Home, content string) {
 func installedComposer(t *testing.T, h home.Home, version string) {
 	t.Helper()
 
-	dir := filepath.Join(h.VersionsDir(), "8.5")
-	if err := os.Remove(filepath.Join(dir, "php.exe")); err != nil {
+	// On Windows the fake PHP takes the place of the php.exe of the folder.
+	// Elsewhere it goes beside it, under the name that a program has there.
+	fake := phpexectest.Build(t)
+	path := filepath.Join(h.VersionsDir(), "8.5", filepath.Base(fake))
+
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		t.Fatal(err)
 	}
 
-	fake := phpexectest.Build(t)
-	if err := os.Link(fake, filepath.Join(dir, filepath.Base(fake))); err != nil {
+	if err := os.Link(fake, path); err != nil {
 		t.Fatalf("link the fake PHP as the PHP of 8.5: %v", err)
 	}
 

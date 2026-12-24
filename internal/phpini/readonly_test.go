@@ -253,3 +253,16 @@ func TestEdit_AReadOnlyFileStopsBeforeTheEditorOpens(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckReadOnly_NamesTheFirstReadOnlyPHPIniOfTheVersionsAsked(t *testing.T) {
+	t.Parallel()
+
+	h, s := readOnlyService(t)
+	readOnlyFiles(t, h, []string{"global", "8.5"})
+
+	if err := s.CheckReadOnly([]string{"8.4"}); err != nil {
+		t.Errorf("CheckReadOnly(8.4) with the php.ini of 8.5 read-only error = %v, want none", err)
+	}
+
+	assertReadOnlyError(t, s.CheckReadOnly([]string{"8.4", "8.5"}), iniPath(t, h, "8.5"))
+}

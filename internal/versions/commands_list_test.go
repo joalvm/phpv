@@ -89,11 +89,11 @@ func TestCommands_ListNamesTheActiveVersionAndHowManyExtensionsEachLoads(t *test
 	assertLooks(t, setup, "list")
 }
 
-func TestCommands_ListLeavesEveryNumberOutWhenAPHPDoesNotStart(t *testing.T) {
+func TestCommands_ListLeavesOutOnlyTheNumberOfAPHPThatDoesNotStart(t *testing.T) {
 	t.Parallel()
 
-	// The PHP of 8.4 stops the reading that every number comes from, so no
-	// version has one, and the list is whole.
+	// The PHP of 8.4 does not answer, so only its line has no number, and the
+	// list is whole.
 	setup := func(t *testing.T) scene {
 		t.Helper()
 
@@ -161,10 +161,6 @@ func TestCommands_ListOfVersionsWithNoneActiveNamesTheNewestToSwitchTo(t *testin
 			map[string][]string{"8.4": {"mbstring"}, "8.5": {"mbstring"}},
 		)
 
-		if err := os.Link(phpexectest.Build(t), filepath.Join(h.VersionsDir(), "10.0", "php.exe")); err != nil {
-			t.Fatalf("link the fake PHP as the php.exe of 10.0: %v", err)
-		}
-
 		return scene{service: serviceOf(h, Options{ProductVersion: readPatch})}
 	}
 
@@ -193,7 +189,7 @@ func brokenLayerFolder(t *testing.T) (home.Home, string) {
 	return h, layer
 }
 
-func TestCommands_ListWithABrokenLayerHasNoNumber(t *testing.T) {
+func TestCommands_ListWithABrokenLayerLeavesItsVersionWithoutANumber(t *testing.T) {
 	t.Parallel()
 
 	assertLooks(t, func(t *testing.T) scene {
@@ -236,9 +232,9 @@ func TestCommands_ListAsJSONHasNoNumbersAndKeepsItsDocument(t *testing.T) {
 	service := serviceOf(h, Options{ProductVersion: readPatch})
 
 	want := map[string]any{"versions": []any{
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "active": false},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "active": true},
-		map[string]any{"minor": "10.0", "patch": "", "active": false},
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "active": false, "damaged": false},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "active": true, "damaged": false},
+		map[string]any{"minor": "10.0", "patch": "", "active": false, "damaged": false},
 	}}
 
 	got := runCommand(t, i18n.English, service, "list", "--json")

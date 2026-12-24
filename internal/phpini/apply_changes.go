@@ -20,19 +20,12 @@ func (s *Service) apply(ctx context.Context, changes []Change, opts ApplyOptions
 // error of before stops the call, and nothing is written. Without a step,
 // before is nil.
 //
-// It removes what an interrupted run left, as every command that writes in
-// versions does (Set-aside folders; the set-aside folders that a program
-// still runs from wait for a later run), then stages the php.ini of each
-// version from the layers as edited, checks them, and only then writes the
-// layers and renames the php.ini files in place (Writing safely, steps 3 to
-// 7).
+// It stages the php.ini of each version from the layers as edited, checks
+// them, and only then writes the layers and renames the php.ini files in
+// place (Writing safely, steps 3 to 7).
 func (s *Service) applyThen(ctx context.Context, changes []Change, opts ApplyOptions, before func() error) (ApplyResult, error) {
 	edited, versions, err := s.planChanges(changes, opts)
 	if err != nil || (len(versions) == 0 && !edited.changed()) {
-		return ApplyResult{}, err
-	}
-
-	if _, err := s.home.Clean(); err != nil {
 		return ApplyResult{}, err
 	}
 

@@ -126,6 +126,72 @@ func TestStaging_DiscardLeavesNothingBehind(t *testing.T) {
 	}
 }
 
+func TestStaging_SecureLetsARepairThatIsCutShortEnd(t *testing.T) {
+	t.Parallel()
+
+	h := newHome(t)
+	damaged := writeVersion(t, h, "8.5", "")
+
+	staging := mustStage(t, h, "8.5")
+	fillStaging(t, staging, "8.5.13")
+
+	secured, err := staging.Secure()
+	if err != nil {
+		t.Fatalf("Secure() of %s error = %v", staging.Dir(), err)
+	}
+
+	// A run that ends here leaves the damaged folder and the new build.
+	mustClean(t, h)
+	assertContent(t, filepath.Join(damaged, "ext", "php_curl.dll"), "curl")
+	assertContent(t, filepath.Join(secured.Dir(), "php.exe"), "8.5.13")
+	assertDamaged(t, h, DamagedVersion{Minor: "8.5", Path: damaged})
+
+	// One that ends after the damaged folder went aside leaves the new build
+	// alone, and the next clean-up puts it in place.
+	mustSetAside(t, h, "8.5")
+	mustClean(t, h)
+	assertInstalled(t, h, "8.5")
+	assertContent(t, filepath.Join(damaged, "php.exe"), "8.5.13")
+	assertEntries(t, h.VersionsDir(), "8.5")
+}
+
+func TestStaging_CommitAndDiscardWorkOnASecuredFolder(t *testing.T) {
+	t.Parallel()
+
+	for name, end := range map[string]func(Staging) error{"8.5": Staging.Commit, "": Staging.Discard} {
+		t.Run("leaves "+name, func(t *testing.T) {
+			t.Parallel()
+
+			h := New(t.TempDir(), Options{})
+			staging := mustStage(t, h, "8.5")
+			fillStaging(t, staging, "8.5.13")
+
+			secured, err := staging.Secure()
+			if err != nil {
+				t.Fatalf("Secure() of %s error = %v", staging.Dir(), err)
+			}
+
+			if err := end(secured); err != nil {
+				t.Fatalf("the end of the secured %s error = %v", secured.Dir(), err)
+			}
+
+			if name == "" {
+				assertEntries(t, h.VersionsDir())
+			} else {
+				assertEntries(t, h.VersionsDir(), name)
+			}
+		})
+	}
+}
+
+func mustClean(t *testing.T, h Home) {
+	t.Helper()
+
+	if _, err := h.Clean(); err != nil {
+		t.Fatalf("Clean() error = %v", err)
+	}
+}
+
 func TestHome_NewStagingRefusesWhatIsNotAMinorVersion(t *testing.T) {
 	t.Parallel()
 

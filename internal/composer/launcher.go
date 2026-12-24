@@ -31,9 +31,11 @@ func (s *Service) launchEnviron() []string {
 // the environment of phpv, so it reads its php.ini as a PHP run from a
 // shell does, but for COMPOSER_HOME: it is the folder of Composer, whatever
 // the user set, so composer global keeps its packages in the phpv folder.
-// Launch reads nothing from the phpv folder but the two files it runs, and
-// never takes its lock: a launcher waits for no other phpv.
+// Launch reads nothing from the phpv folder but the two files it runs, unless
+// one is missing, and never takes its lock: a launcher waits for no other
+// phpv.
 //
+// When current points at a damaged version it returns a *home.DamagedError.
 // Without the PHP of the active version it returns ErrNoActiveVersion, and
 // without composer.phar, ErrNotInstalled. A PHP that cannot start is a
 // *phpFailedError.
@@ -51,7 +53,7 @@ func (s *Service) Launch(ctx context.Context, args []string, streams phpexec.Str
 	}
 
 	if !there {
-		return 0, ErrNoActiveVersion
+		return 0, s.missingPHP()
 	}
 
 	phar := s.home.ComposerPharPath()
@@ -76,4 +78,17 @@ func (s *Service) Launch(ctx context.Context, args []string, streams phpexec.Str
 	}
 
 	return code, nil
+}
+
+// missingPHP returns why current leads to no php.exe: the version that it
+// points at is damaged, or no version is active.
+func (s *Service) missingPHP() error {
+	minor, err := s.home.Active()
+	if err == nil && minor != "" {
+		if err := s.home.CheckDamaged(minor); err != nil {
+			return err
+		}
+	}
+
+	return ErrNoActiveVersion
 }

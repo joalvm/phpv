@@ -3,7 +3,10 @@ package versions
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
+
+	"github.com/joalvm/phpv/internal/home"
 )
 
 // uninstallResult is what phpv uninstall did, as phpv uninstall --json
@@ -24,9 +27,9 @@ type uninstallResult struct {
 }
 
 // uninstall removes minor, as phpv uninstall says, with the lock of the
-// phpv folder held all along: it must be installed and not active, then
-// earlier runs are cleaned, its folder is set aside and removed. When
-// Windows does not let phpv move the folder, it returns a
+// phpv folder held all along: earlier runs are cleaned, then it must be
+// installed or damaged and not active, and its folder is set aside and
+// removed. When Windows does not let phpv move the folder, it returns a
 // *home.InUseError and changes nothing. The layer of the version stays,
 // so installing it again uses it.
 func (s *Service) uninstall(ctx context.Context, minor string) (result uninstallResult, err error) {
@@ -41,11 +44,11 @@ func (s *Service) uninstall(ctx context.Context, minor string) (result uninstall
 
 	defer func() { err = errors.Join(err, lock.Release()) }()
 
-	if err := s.CheckRemovable(minor); err != nil {
+	if _, err := s.home.Clean(); err != nil {
 		return uninstallResult{}, err
 	}
 
-	if _, err := s.home.Clean(); err != nil {
+	if err := s.CheckRemovable(minor); err != nil {
 		return uninstallResult{}, err
 	}
 
@@ -55,19 +58,39 @@ func (s *Service) uninstall(ctx context.Context, minor string) (result uninstall
 		return uninstallResult{}, err
 	}
 
-	aside, err := s.home.SetAside(minor)
+	result, err = s.discard(minor)
 	if err != nil {
 		return uninstallResult{}, err
-	}
-
-	result = uninstallResult{Minor: minor, Removed: aside.Remove()}
-	if !result.Removed {
-		result.aside = aside.Path()
 	}
 
 	result.layerKept, err = s.hasLayer(minor)
 	if err != nil {
 		return uninstallResult{}, err
+	}
+
+	return result, nil
+}
+
+// discard sets the folder of minor aside and removes it. A damaged version
+// can lack its folder: what it had is then in the .prev- folders that
+// RetirePrevious retired, which the next clean-up removes.
+func (s *Service) discard(minor string) (uninstallResult, error) {
+	aside, err := s.home.SetAside(minor)
+	if errors.Is(err, fs.ErrNotExist) {
+		if _, err := s.home.Clean(); err != nil {
+			return uninstallResult{}, err
+		}
+
+		return uninstallResult{Minor: minor, Removed: true}, nil
+	}
+
+	if err != nil {
+		return uninstallResult{}, err
+	}
+
+	result := uninstallResult{Minor: minor, Removed: aside.Remove()}
+	if !result.Removed {
+		result.aside = aside.Path()
 	}
 
 	return result, nil
@@ -90,19 +113,15 @@ func isFile(path string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-// CheckRemovable returns an error unless minor is installed and is not
-// the active version, as phpv uninstall, step 1, says.
+// CheckRemovable returns an error unless minor is installed or damaged and
+// is not the active version, as phpv uninstall, step 1, says.
 func (s *Service) CheckRemovable(minor string) error {
-	installed, err := s.isInstalled(minor)
-	if err != nil {
+	if err := s.checkHeld(minor); err != nil {
 		return err
 	}
 
-	if !installed {
-		return &notInstalledError{minor: minor, removing: true}
-	}
-
-	active, err := s.activeVersion()
+	// A damaged version that current points at is still the active one.
+	active, err := s.activeMinor()
 
 	switch {
 	case err == nil && active == minor:
@@ -112,4 +131,24 @@ func (s *Service) CheckRemovable(minor string) error {
 	default:
 		return err
 	}
+}
+
+// checkHeld returns an error when minor is neither installed nor damaged, so
+// there is nothing to remove.
+func (s *Service) checkHeld(minor string) error {
+	installed, err := s.isInstalled(minor)
+	if err != nil || installed {
+		return err
+	}
+
+	err = s.home.CheckDamaged(minor)
+	if _, damaged := errors.AsType[*home.DamagedError](err); damaged {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	return &notInstalledError{minor: minor, removing: true}
 }

@@ -215,11 +215,11 @@ func TestVCRuntime_ACheckThatFailsIsAProblemWithItsError(t *testing.T) {
 	}
 }
 
-func TestVCRuntime_AVersionFolderThatHoldsNoPHPIsAProblemWithItsError(t *testing.T) {
+func TestVCRuntime_APHPThatIsNoProgramIsAProblemWithItsError(t *testing.T) {
 	t.Parallel()
 
-	// An installed version is a folder named as one: with no php.exe in it,
-	// the real check cannot read the runtime that it needs.
+	// The real check cannot read the runtime that a php.exe needs when the
+	// file is no program.
 	f := newFixture(t)
 	f.options.CheckVCRuntime = func(phpExe string) (platform.VCRuntime, error) {
 		return platform.CheckVCRuntime(phpExe, f.home.Root())
@@ -230,10 +230,10 @@ func TestVCRuntime_AVersionFolderThatHoldsNoPHPIsAProblemWithItsError(t *testing
 		t.Fatal(err)
 	}
 
-	writeFiles(t, dir, "readme.txt")
+	writeFiles(t, dir, "php.exe")
 
 	got := f.service().vcRuntime()
 	if got.Status != StatusProblem || got.Err == nil {
-		t.Errorf("vc_runtime over a version with no php.exe = %+v, want a problem with its error", got)
+		t.Errorf("vc_runtime over a php.exe that is no program = %+v, want a problem with its error", got)
 	}
 }

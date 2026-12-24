@@ -36,9 +36,9 @@ func TestCommands_InstallAsJSONHoldsTheNoticesAndPrintsNothingElse(t *testing.T)
 	refused := map[string]any{"outcome": "refused", "version": ""}
 
 	results := []map[string]any{
-		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": false, "active": true, "activated": true, "source": server.URL + build.Path(),
+		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": false, "repaired": false, "backup": nil, "active": true, "activated": true, "source": server.URL + build.Path(),
 			"notices": []any{map[string]any{"code": "missing_dll", "extension": "intl"}}, "vc_runtime": enough, "composer": refused},
-		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": true, "active": true, "activated": false, "source": "", "notices": []any{}, "vc_runtime": enough, "composer": refused},
+		{"minor": "8.5", "patch": "8.5.13", "path": dir, "already_installed": true, "repaired": false, "backup": nil, "active": true, "activated": false, "source": "", "notices": []any{}, "vc_runtime": enough, "composer": refused},
 	}
 
 	for _, want := range results {

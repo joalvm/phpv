@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -105,6 +106,8 @@ func (f fixture) activateFake(t *testing.T, minor string) string {
 }
 
 // writeFiles writes each file of names inside dir, and returns their paths.
+// It replaces a file that is there and never writes into it: a php.exe may
+// be a link to the fake PHP, which every test of every package runs.
 func writeFiles(t *testing.T, dir string, names ...string) []string {
 	t.Helper()
 
@@ -116,6 +119,10 @@ func writeFiles(t *testing.T, dir string, names ...string) []string {
 
 	for _, name := range names {
 		path := filepath.Join(dir, name)
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+
 		if err := os.WriteFile(path, []byte("a program"), 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -152,7 +159,7 @@ func TestRun_RunsEveryCheckInTheOrderOfTheSpec(t *testing.T) {
 		ids = append(ids, check.ID)
 	}
 
-	want := []string{"php_in_path", "composer_in_path", "launcher", "vc_runtime", "php_ini_read", "php_ini_edited", "project_extensions", "home_access"}
+	want := []string{"php_in_path", "composer_in_path", "launcher", "versions", "vc_runtime", "php_ini_read", "php_ini_edited", "project_extensions", "home_access"}
 	if diff := cmp.Diff(want, ids); diff != "" {
 		t.Errorf("the ids of Run() (-want +got):\n%s", diff)
 	}
@@ -170,6 +177,7 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 		{ID: "php_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "composer_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_launcher"}},
 		{ID: "launcher", Status: StatusSkipped, Message: Text{Key: "doctor.no_composer"}},
+		{ID: "versions", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 		{ID: "vc_runtime", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 		{ID: "php_ini_read", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "php_ini_edited", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
