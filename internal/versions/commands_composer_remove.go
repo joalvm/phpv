@@ -1,11 +1,15 @@
 package versions
 
-import "context"
+import (
+	"context"
+
+	"github.com/joalvm/phpv/internal/console"
+)
 
 // uninstallComposerAlone is phpv uninstall composer: it removes Composer, its
 // launcher and its global packages, and prints DONE with how many global
-// packages left with it and a faint line that says how to install Composer
-// again. Its error is the error of the command, and --json prints what
+// packages left with it, a faint line with the files that stayed, when any did,
+// and one that says how to install Composer again. Its error is the error of the command, and --json prints what
 // the uninstall removed.
 func (c commands) uninstallComposerAlone(ctx context.Context, s *Service) error {
 	removed, err := s.composer.Uninstall(ctx)
@@ -23,9 +27,28 @@ func (c commands) uninstallComposerAlone(ctx context.Context, s *Service) error 
 		return err
 	}
 
+	if err := c.sayKept(removed.Kept); err != nil {
+		return err
+	}
+
 	if err := c.out.Detail("versions.composer_removed_detail"); err != nil {
 		return err
 	}
 
 	return c.out.Document(removed)
+}
+
+// sayKept prints the files of the folder of Composer that stayed, with the
+// folder as Windows writes it, and nothing when there were none.
+func (c commands) sayKept(kept []string) error {
+	if len(kept) == 0 {
+		return nil
+	}
+
+	paths := make(console.Names, len(kept))
+	for i, name := range kept {
+		paths[i] = `composer\` + name
+	}
+
+	return c.out.Detail(c.texts.Plural("versions.composer_kept", len(kept)), paths)
 }

@@ -17,20 +17,27 @@ type UninstallResult struct {
 	// GlobalPackages names them: an empty list, never null, when there were
 	// none.
 	GlobalPackages []string `json:"global_packages"`
+
+	// Kept are the names of the files of the folder of Composer that hold the
+	// credentials of the user and stayed there, in alphabetical order: an empty
+	// list, never null, when there were none.
+	Kept []string `json:"kept"`
 }
 
 // Uninstall removes Composer, its launcher and its global packages, with the
 // lock of the phpv folder held all along, after it cleans what earlier runs
-// left. Composer is installed when the folder composer or bin\composer.exe
-// exists, and ErrNotInstalled says it is not. Uninstall sets the launcher
-// and the folder aside, which Windows allows while Composer runs from them
-// and refuses while a Composer, or a global command, holds a file of the
-// folder: that refusal is a *runningError, any other failure of the
-// rename is its own error, and Composer stays whole either way. It then
-// removes bin\.launcher-version, and what was set aside. What a process
-// still holds stays for a later clean-up, which is no error: Options.Left
-// of the Home hears of it. It touches no folder outside the phpv folder,
-// and not the user PATH.
+// left. It keeps the files of the folder composer that hold the credentials of
+// the user, and never moves them. Uninstall also removes what stayed of a
+// Composer without composer.phar, and ErrNotInstalled says that there is no
+// launcher and nothing in the folder but those files. It sets the rest aside,
+// which Windows allows for the launcher while Composer runs from it and
+// refuses while a Composer, or a global command, holds a file of the folder:
+// that refusal is a *runningError, any other failure of a rename is its own
+// error, and Composer stays whole either way. It then removes
+// bin\.launcher-version, and what was set aside. What a process still holds
+// stays for a later clean-up, which is no error: Options.Left of the Home
+// hears of it. It touches no folder outside the phpv folder, and not the user
+// PATH.
 func (s *Service) Uninstall(ctx context.Context) (result UninstallResult, err error) {
 	lock, err := s.home.Lock(ctx)
 	if err != nil {
@@ -48,12 +55,12 @@ func (s *Service) uninstall() (UninstallResult, error) {
 		return UninstallResult{}, err
 	}
 
-	installed, err := s.isInstalled()
+	there, err := s.home.HasComposer()
 	if err != nil {
 		return UninstallResult{}, err
 	}
 
-	if !installed {
+	if !there {
 		return UninstallResult{}, ErrNotInstalled
 	}
 
@@ -80,17 +87,5 @@ func (s *Service) uninstall() (UninstallResult, error) {
 
 	aside.Remove()
 
-	return UninstallResult{GlobalPackages: packages}, nil
-}
-
-// isInstalled reports whether the folder composer or the launcher exists.
-func (s *Service) isInstalled() (bool, error) {
-	for _, path := range []string{s.home.ComposerDir(), s.home.LauncherPath()} {
-		there, err := exists(path)
-		if err != nil || there {
-			return there, err
-		}
-	}
-
-	return false, nil
+	return UninstallResult{GlobalPackages: packages, Kept: aside.Kept()}, nil
 }

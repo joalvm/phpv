@@ -68,7 +68,7 @@ matches internal/home/aside_composer.go /^func \(a ComposerAside\) Kept\(\)/
 contains internal/home/aside_composer.go "auth.json"
 ```
 
-### [ ] Task 2: `phpv uninstall composer` dice qué conservó
+### [x] Task 2: `phpv uninstall composer` dice qué conservó
 
 - **Objetivo:** el usuario sabe que sus credenciales siguen ahí, y toda orden entiende lo mismo por «Composer instalado».
 - **Entrega:**
