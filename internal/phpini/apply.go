@@ -239,6 +239,18 @@ func (s *Service) CheckHandEdits(minors []string) error {
 	return checkHandEdits(versions)
 }
 
+// CheckReadOnly returns the *home.ReadOnlyError of the first php.ini of
+// minors, installed versions, that is read-only, for a command that replaces
+// the folder of a version.
+func (s *Service) CheckReadOnly(minors []string) error {
+	versions, err := s.folders(minors)
+	if err != nil {
+		return err
+	}
+
+	return checkReadOnly(nil, versions)
+}
+
 // checkHandEdits returns an *EditedError that names each of versions whose
 // php.ini was edited by hand (Writing safely, step 3). A version without a
 // php.ini has no edit to lose.

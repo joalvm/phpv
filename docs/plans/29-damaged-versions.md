@@ -163,7 +163,7 @@ contains internal/i18n/locales/es/versions.toml "list_repair"
 contains internal/i18n/locales/es/screen.toml "versions_state_damaged"
 ```
 
-### [ ] Task 6: `phpv update` respeta un `php.ini` de solo lectura
+### [x] Task 6: `phpv update` respeta un `php.ini` de solo lectura
 
 - **Objetivo:** un `php.ini` que el usuario protegió no se reemplaza al actualizar PHP.
 - **Entrega:**

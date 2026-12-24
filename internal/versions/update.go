@@ -153,12 +153,12 @@ type pendingUpdate struct {
 
 // update moves installed versions to their latest patch, as phpv update,
 // steps 1 to 8, says, with the lock of the phpv folder held all along,
-// after it cleans what earlier runs left. Before any download it stops on
-// a php.ini edited by hand, unless forced. A version whose folder Windows
-// does not let phpv move, or whose new build needs a VC++ runtime that
-// Windows lacks, keeps its patch, and the others go on. So does one whose
-// update fails, when no minor version limits the update: it comes back as
-// failed, with its error, and a context that ends stops the update.
+// after it cleans what earlier runs left. Before any download it stops on a
+// php.ini that is read-only, or edited by hand unless forced. A version whose
+// folder Windows does not let phpv move, or whose new build needs a VC++
+// runtime that Windows lacks, keeps its patch, and the others go on. So does
+// one whose update fails, when no minor version limits the update: it comes
+// back as failed, with its error, and a context that ends stops the update.
 // opts.steps hears that phpv looks for patches before it asks for them, and
 // each version when it ends.
 func (s *Service) update(ctx context.Context, opts updateOptions) (result updateResult, err error) {
@@ -184,10 +184,8 @@ func (s *Service) update(ctx context.Context, opts updateOptions) (result update
 		return updateResult{}, err
 	}
 
-	if !opts.force {
-		if err := s.checkHandEdits(pending); err != nil {
-			return updateResult{}, err
-		}
+	if err := s.checkPHPIni(pending, opts); err != nil {
+		return updateResult{}, err
 	}
 
 	return s.applyUpdates(ctx, pending, opts)
@@ -282,11 +280,12 @@ func currentVersion(minor, from, to string) versionUpdate {
 	return versionUpdate{Minor: minor, From: from, To: to, Status: statusCurrent, Notices: []notice{}}
 }
 
-// checkHandEdits returns a *phpini.EditedError that names each outdated
-// version of pending whose php.ini was edited by hand, as phpv update,
-// step 3, says. The php.ini of a damaged version does not stop: its repair
-// keeps it.
-func (s *Service) checkHandEdits(pending []pendingUpdate) error {
+// checkPHPIni returns what stops an update at the php.ini of the outdated
+// versions of pending, as phpv update, step 3, says: a *phpini.EditedError
+// that names each one edited by hand, unless opts.force, and otherwise a
+// *home.ReadOnlyError for one that is read-only. The php.ini of a damaged
+// version does not stop: its repair keeps it.
+func (s *Service) checkPHPIni(pending []pendingUpdate, opts updateOptions) error {
 	var minors []string
 
 	for _, update := range pending {
@@ -295,13 +294,20 @@ func (s *Service) checkHandEdits(pending []pendingUpdate) error {
 		}
 	}
 
-	return s.ini.CheckHandEdits(minors)
+	if !opts.force {
+		if err := s.ini.CheckHandEdits(minors); err != nil {
+			return err
+		}
+	}
+
+	return s.ini.CheckReadOnly(minors)
 }
 
 // applyUpdates moves each outdated version of pending to its build, one after
-// the other, and returns what happened to every version, in the same order. A version whose update fails keeps its patch and the others go
-// on, unless opts names one version, or ctx ended: then the error is the
-// error of the update. opts.steps hears each version as it ends.
+// the other, and returns what happened to every version, in the same order. A
+// version whose update fails keeps its patch and the others go on, unless
+// opts names one version, or ctx ended: then the error is the error of the
+// update. opts.steps hears each version as it ends.
 func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opts updateOptions) (updateResult, error) {
 	result := updateResult{Versions: make([]versionUpdate, len(pending))}
 	runtimes := &updateRuntime{offer: opts.offerRuntime}
@@ -414,9 +420,10 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, opts 
 // it puts the old folder back, so the version never goes missing. A damaged
 // version is repaired instead, as phpv install does.
 //
-// The download and the VC++ question leave time to edit the php.ini by hand,
-// so swap looks at it again right before the old folder goes: without the
-// force of opts, an edit stops it.
+// The download and the VC++ question leave time to edit the php.ini by hand
+// or to protect it, so swap looks at it again right before the old folder
+// goes: an edit stops it, without the force of opts, and a read-only file
+// stops it always.
 func (s *Service) swap(ctx context.Context, update pendingUpdate, staging home.Staging, opts updateOptions) (placedBuild, error) {
 	if update.damaged {
 		return s.place(ctx, opts.steps, update.Minor, staging)
@@ -438,10 +445,8 @@ func (s *Service) swap(ctx context.Context, update pendingUpdate, staging home.S
 		return placedBuild{}, err
 	}
 
-	if !opts.force {
-		if err := s.checkHandEdits([]pendingUpdate{update}); err != nil {
-			return placedBuild{}, err
-		}
+	if err := s.checkPHPIni([]pendingUpdate{update}, opts); err != nil {
+		return placedBuild{}, err
 	}
 
 	aside, err := s.home.SetAsidePrevious(minor)
