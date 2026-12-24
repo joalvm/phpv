@@ -142,7 +142,7 @@ tested internal/composer/search.go
 file internal/screen/composer_add.go
 tested internal/screen/composer_add.go
 matches internal/app/app.go /PackagistURL/
-matches internal/app /UserAgent:/
+matches internal/app/app.go /UserAgent = /
 contains internal/i18n/locales/es/composer.toml "packages_search_failed"
 contains internal/i18n/locales/es/screen.toml "packages_none"
 matches internal/screen /"screen-composer-add"/
