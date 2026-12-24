@@ -29,6 +29,12 @@ no_home_hint = "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
 # The user pressed Ctrl-C while a file downloaded.
 interrupted = "You cancelled the download"
 
+# --json on what only prints text or opens the screen, like the help or phpv
+# config. The %s is the command as the user typed it, like "phpv list
+# --help".
+no_json = "%s does not give data as JSON"
+no_json_hint = "Run it without `--json`"
+
 # phpv config needs a terminal to draw on and to read keys from. Its hint
 # names the commands that print the same tables.
 no_terminal = "phpv config needs a terminal on its input and its output, and no --json"

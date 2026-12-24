@@ -85,7 +85,7 @@ no-match internal/composer /func \(s \*Service\) isInstalled/
 contains internal/i18n/locales/es/versions.toml "composer_kept"
 ```
 
-### [ ] Task 3: `--json` nunca acaba en texto
+### [x] Task 3: `--json` nunca acaba en texto
 
 - **Objetivo:** un programa que pide `--json` recibe siempre un documento, o un error que puede leer.
 - **Entrega:**

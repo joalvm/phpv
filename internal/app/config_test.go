@@ -87,21 +87,6 @@ func TestConfig_WithoutATerminalStopsWithNoTerminal(t *testing.T) {
 	}
 }
 
-func TestConfig_WithJSONStopsWithNoTerminalAsADocument(t *testing.T) {
-	t.Parallel()
-
-	m := newMachine(t, map[string]string{"8.5": "8.5.13"})
-
-	assertJSON(t, m, []string{"config"}, 1, errorJSON("no_terminal",
-		"phpv config needs a terminal on its input and its output, and no --json",
-		"Run phpv ext list or phpv ini list to read the same tables"))
-
-	got := m.runOn(both(), "config", "--json")
-	if got.code != 1 || !strings.Contains(got.stdout, `"no_terminal"`) || got.stderr != "" {
-		t.Errorf("phpv config --json on two terminals = %+v, want exit 1 and the no_terminal document", got)
-	}
-}
-
 func TestConfig_ABrokenLayerEndsTheScreenAndPrintsAsExtListDoes(t *testing.T) {
 	t.Parallel()
 
@@ -140,7 +125,6 @@ func TestRoot_AloneWithoutTheTerminalsPrintsTheHelp(t *testing.T) {
 		{"stdin_is_not_a_terminal", terminals{stdout: true}, nil},
 		{"stdout_is_not_a_terminal", terminals{stdin: true}, nil},
 		{"neither_is_a_terminal", terminals{}, nil},
-		{"with_json", both(), []string{"--json"}},
 	}
 
 	for _, test := range tests {

@@ -27,6 +27,8 @@ func newConfigCommand(translator *i18n.Translator, deps Deps) *cobra.Command {
 		Short: translator.Text("app.config_short"),
 		Long:  translator.Text("app.config_long"),
 		Args:  noArgs,
+
+		Annotations: map[string]string{textOnly: ""},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return openScreen(cmd.Context(), translator, deps, screen.Extensions, force)
 		},
