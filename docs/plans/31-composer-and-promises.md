@@ -52,7 +52,7 @@
 
 ## Tareas
 
-### [ ] Task 1: `home` aparta Composer sin tocar las credenciales
+### [x] Task 1: `home` aparta Composer sin tocar las credenciales
 
 - **Objetivo:** quitar Composer deja `auth.json` y `config.json` en su sitio, sin que se muevan ni un momento.
 - **Entrega:**

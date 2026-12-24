@@ -130,3 +130,24 @@ func TestComposerAside_RemoveKeepsAFolderWhoseFileAProgramHolds(t *testing.T) {
 
 	assertEntries(t, h.Root(), "bin")
 }
+
+func TestHome_SetAsideComposerPutsEverythingBackWhenAFileOfVendorIsHeld(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{BusyWait: testBusyWait})
+	installedComposerFolder(t, h)
+	writeTestFile(t, filepath.Join(h.ComposerDir(), "auth.json"), "invented token")
+
+	// A global command that runs holds a file of vendor, which leaves after
+	// composer.json and composer.phar.
+	platformtest.HoldOpen(t, filepath.Join(h.ComposerBinDir(), "laravel.bat"))
+
+	aside, err := h.SetAsideComposer()
+	if err == nil || !platform.IsBusy(err) || !strings.Contains(err.Error(), filepath.Join(h.ComposerDir(), "vendor")) {
+		t.Fatalf("SetAsideComposer() while a file of vendor is open = %+v, %v, want the refusal of Windows for vendor", aside, err)
+	}
+
+	assertEntries(t, h.BinDir(), "composer.exe", "phpv.exe")
+	assertEntries(t, h.Root(), "bin", "composer")
+	assertEntries(t, h.ComposerDir(), "auth.json", "composer.json", "composer.phar", "vendor")
+}
