@@ -97,7 +97,12 @@ type SyncResult struct {
 // A failed rename returns the result, with Written false for the versions
 // that kept their old php.ini, and the *RenameError.
 func (s *Service) SyncExtensions(ctx context.Context, req SyncRequest) (SyncResult, error) {
-	return withLock(ctx, s, func() (SyncResult, error) { return s.syncExtensions(ctx, req) })
+	run := withLock[SyncResult]
+	if req.DryRun {
+		run = holding[SyncResult]
+	}
+
+	return run(ctx, s, func() (SyncResult, error) { return s.syncExtensions(ctx, req) })
 }
 
 // syncExtensions is SyncExtensions with the lock held.

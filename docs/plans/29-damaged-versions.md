@@ -82,7 +82,7 @@ matches internal/home/damaged.go /^type DamagedError struct/
 matches internal/home/damaged.go /^func \(h Home\) Damaged\(\)/
 ```
 
-### [ ] Task 2: Limpiar antes de elegir versiones
+### [x] Task 2: Limpiar antes de elegir versiones
 
 - **Objetivo:** `phpv ini set memory_limit 512M` después de una actualización cortada escribe también en la versión recuperada, y `phpv uninstall` de esa versión funciona.
 - **Entrega:**

@@ -105,10 +105,6 @@ func (s *Service) Import(ctx context.Context, req ImportRequest) (ImportResult, 
 
 // importEdits is Import with the lock held.
 func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportResult, error) {
-	if _, err := s.home.Clean(); err != nil {
-		return ImportResult{}, err
-	}
-
 	targets, err := s.importTargets(req.Version)
 	if err != nil || len(targets) == 0 {
 		return ImportResult{Versions: []ImportedVersion{}}, err
