@@ -202,6 +202,125 @@ jobs:
               exit 1
             fi
           done
+      # What release-windows runs: both zips, and the module version that go
+      # build stamped in phpv.exe, which is what phpv --version has to print.
+      - name: Keep the snapshot for release-windows
+        run: |
+          unzip -p dist/phpv_*_windows_amd64.zip phpv.exe >"$RUNNER_TEMP/phpv.exe"
+          go version -m "$RUNNER_TEMP/phpv.exe" | awk '$1 == "mod" { print $3 }' >dist/version.txt
+          test -s dist/version.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshot
+          path: |
+            dist/phpv_*.zip
+            dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  # The binaries of that snapshot, each on Windows of its own architecture:
+  # phpv.exe starts and answers, and Microsoft Defender, the antivirus that
+  # almost every user of phpv has, finds nothing in either one. phpv.exe is
+  # not signed, so a Go binary can be a false positive: it has to show here,
+  # before a tag exists. Nothing is excluded from Defender, and no file
+  # leaves the runner.
+  release-windows:
+    name: release binary (${{ matrix.arch }})
+    needs: release-check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: snapshot
+          path: snapshot
+      - name: Unpack both zips
+        run: |
+          foreach ($arch in 'amd64', 'arm64') {
+            $zip = Get-Item "snapshot/phpv_*_windows_$arch.zip"
+            Expand-Archive -LiteralPath $zip.FullName -DestinationPath "phpv-$arch"
+          }
+      - name: Run phpv
+        run: |
+          Write-Host "Runner: $env:RUNNER_OS on $env:RUNNER_ARCH, $([Environment]::OSVersion.VersionString)"
+          $env:PHPV_HOME = Join-Path $env:RUNNER_TEMP 'phpv-home'
+          New-Item -ItemType Directory -Path $env:PHPV_HOME | Out-Null
+          $exe = (Resolve-Path "phpv-$env:ARCH/phpv.exe").Path
+
+          function Invoke-Phpv {
+            $out = (& $exe @args | Out-String).Trim()
+            Write-Host $out
+            if ($LASTEXITCODE -ne 0) {
+              throw "phpv $($args -join ' '): expected exit code 0, got $LASTEXITCODE"
+            }
+            $out
+          }
+
+          $want = 'phpv ' + (Get-Content snapshot/version.txt).Trim()
+          $got = Invoke-Phpv --version
+          if ($got -cne $want) {
+            throw "phpv --version: expected '$want', got '$got'"
+          }
+
+          $env:PHPV_LANG = 'en'
+          $english = Invoke-Phpv --help
+          $env:PHPV_LANG = 'es'
+          $spanish = Invoke-Phpv --help
+          if ($english -ceq $spanish) {
+            throw 'phpv --help: expected a text of its own in Spanish, got the English one'
+          }
+
+          $null = Invoke-Phpv list --json | ConvertFrom-Json
+      # -DisableRemediation reports a threat and leaves the file as it is; it
+      # also scans a file that an exclusion of the runner image would skip.
+      # -SignatureUpdate brings the signatures of the day, and -MMPC asks
+      # Microsoft directly when the update service of the runner does not.
+      - name: Scan both phpv.exe with Microsoft Defender
+        run: |
+          $defender = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+          & $defender -SignatureUpdate
+          if ($LASTEXITCODE -ne 0) {
+            & $defender -SignatureUpdate -MMPC
+            if ($LASTEXITCODE -ne 0) {
+              throw "Defender's signature update: expected exit code 0, got $LASTEXITCODE"
+            }
+          }
+
+          $failures = @()
+          foreach ($arch in 'amd64', 'arm64') {
+            $exe = (Resolve-Path "phpv-$arch/phpv.exe").Path
+            $out = & $defender -Scan -ScanType 3 -File $exe -DisableRemediation | Out-String
+            $code = $LASTEXITCODE
+            Write-Host $out
+            if ($code -eq 0) {
+              continue
+            }
+
+            $threats = [regex]::Matches($out, '(?m)^Threat\s*:\s*(.+?)\s*$') | ForEach-Object { $_.Groups[1].Value }
+            if ($threats) {
+              $failures += "Defender found $($threats -join ', ') in the $arch phpv.exe"
+            }
+            else {
+              $failures += "Defender could not scan the $arch phpv.exe: expected exit code 0, got $code"
+            }
+          }
+
+          if ($failures) {
+            $failures | ForEach-Object { Write-Host "::error::$_" }
+            exit 1
+          }
 
   # Each parser of text that phpv did not write runs for 20 seconds on
   # generated inputs, after the seeds that every test run checks. The job
@@ -252,7 +371,7 @@ jobs:
 
   ci:
     if: always()
-    needs: [lint, test-windows, test-portable, release-check, fuzz]
+    needs: [lint, test-windows, test-portable, release-check, release-windows, fuzz]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
