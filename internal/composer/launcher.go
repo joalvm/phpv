@@ -25,6 +25,35 @@ func (s *Service) launchEnviron() []string {
 	return append(os.Environ(), "COMPOSER_HOME="+s.home.ComposerDir())
 }
 
+// launchFiles returns the PHP of the active version and composer.phar, the
+// two files of a run of Composer. Without the first it returns what
+// missingPHP does, and without the second, ErrNotInstalled.
+func (s *Service) launchFiles() (exe, phar string, err error) {
+	exe = s.activePHP()
+
+	there, err := exists(exe)
+	if err != nil {
+		return "", "", err
+	}
+
+	if !there {
+		return "", "", s.missingPHP()
+	}
+
+	phar = s.home.ComposerPharPath()
+
+	there, err = exists(phar)
+	if err != nil {
+		return "", "", err
+	}
+
+	if !there {
+		return "", "", ErrNotInstalled
+	}
+
+	return exe, phar, nil
+}
+
 // Launch runs composer.phar with the PHP of the active version and args,
 // as a user typed them, and returns the exit code of PHP. PHP gets the
 // streams of the launcher, which is the console when they are files, and
@@ -45,26 +74,9 @@ func (s *Service) launchEnviron() []string {
 // return the exit code of Composer. On Windows, a program that has called
 // signal.Notify for os.Interrupt does not exit on Ctrl+C.
 func (s *Service) Launch(ctx context.Context, args []string, streams phpexec.Streams) (int, error) {
-	exe := s.activePHP()
-
-	there, err := exists(exe)
+	exe, phar, err := s.launchFiles()
 	if err != nil {
 		return 0, err
-	}
-
-	if !there {
-		return 0, s.missingPHP()
-	}
-
-	phar := s.home.ComposerPharPath()
-
-	there, err = exists(phar)
-	if err != nil {
-		return 0, err
-	}
-
-	if !there {
-		return 0, ErrNotInstalled
 	}
 
 	interrupts := make(chan os.Signal, 1)

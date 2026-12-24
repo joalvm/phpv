@@ -3,6 +3,7 @@ package composer
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/joalvm/phpv/internal/console"
 )
@@ -94,6 +95,51 @@ type releasesError struct {
 // Error names the URL and what is wrong with it.
 func (e *releasesError) Error() string {
 	return fmt.Sprintf("%s breaks the rules of the release list: %s", e.url, e.reason)
+}
+
+// globalAction is what a run of composer global does.
+type globalAction int
+
+const (
+	updateAction globalAction = iota
+	addAction
+	removeAction
+	outdatedAction
+)
+
+// GlobalError reports a run of composer global that did not do its work: the
+// package it was about, the command that a user types to see all of it, and
+// why, in the words of Composer.
+type GlobalError struct {
+	action  globalAction
+	pkg     string
+	command string
+	reason  []string
+}
+
+// Error names the command and the reason.
+func (e *GlobalError) Error() string {
+	return e.command + ": " + strings.Join(e.reason, "; ")
+}
+
+// userError returns what the user reads of e, whose message says what
+// Composer could not do.
+func (e *GlobalError) userError() console.UserError {
+	reason := strings.Join(e.reason, "; ")
+	user := userError("composer_global_failed", []any{e.pkg, reason}, e.command)
+
+	switch e.action {
+	case updateAction:
+		user.MessageKey = "composer.composer_global_failed_update"
+	case addAction:
+		user.MessageKey = "composer.composer_global_failed_add"
+	case removeAction:
+		user.MessageKey = "composer.composer_global_failed_remove"
+	case outdatedAction:
+		user.MessageKey, user.MessageArgs = "composer.composer_global_failed_outdated", []any{reason}
+	}
+
+	return user
 }
 
 // ProjectMissingError reports a folder with neither composer.json nor
@@ -223,6 +269,7 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *installedError) console.UserError {
 			return userError("composer_installed_invalid", []any{e.path})
 		}),
+		console.Typed((*GlobalError).userError),
 	}
 }
 

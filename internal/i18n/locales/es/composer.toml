@@ -48,3 +48,13 @@ composer_running_hint = "Ciérralos y ejecuta `phpv uninstall composer` de nuevo
 # read.
 composer_installed_invalid = "%s no es lo que Composer 2 anota de lo que instaló"
 composer_installed_invalid_hint = "Bórralo y ejecuta `composer global install` para que Composer lo escriba de nuevo"
+
+# A command of composer global failed, from the full screen. The first %s of
+# each is the name of the package, and the last one why, in the words of
+# Composer; reading the new versions is about no package.
+composer_global_failed_update = "Composer no pudo actualizar %s: %s"
+composer_global_failed_add = "Composer no pudo agregar %s: %s"
+composer_global_failed_remove = "Composer no pudo eliminar %s: %s"
+composer_global_failed_outdated = "Composer no pudo leer las versiones nuevas de los paquetes globales: %s"
+# %s is the command that does the same, like composer global remove a/b.
+composer_global_failed_hint = "Ejecuta `%s` en una terminal para verlo todo"

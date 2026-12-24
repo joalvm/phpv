@@ -33,6 +33,9 @@ type PHP struct {
 
 	// wait is how long a run may take: zero means DefaultWait.
 	wait time.Duration
+
+	// dir is the folder that Attach starts PHP in: "" is the folder of phpv.
+	dir string
 }
 
 // New returns the PHP whose executable is at exe.
@@ -45,6 +48,16 @@ func New(exe string) PHP {
 // phpv doctor uses it, so that PHP and the check read one environment.
 func NewWithEnviron(exe string, environ func() []string) PHP {
 	return PHP{exe: exe, environ: environ}
+}
+
+// WithDir returns a PHP like p whose Attach starts in dir, for a run that
+// no user typed: PHP loads a DLL of a relative name from the folder that it
+// starts in, which may be a project. The other runs of PHP always start in
+// the folder of php.exe.
+func (p PHP) WithDir(dir string) PHP {
+	p.dir = dir
+
+	return p
 }
 
 // Modules returns the names that php -m lists under [PHP Modules] and

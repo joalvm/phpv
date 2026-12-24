@@ -54,6 +54,18 @@ func TestRun_ScriptPrintsLinesOnStdoutAndStderr(t *testing.T) {
 	}
 }
 
+func TestRun_ScriptKeepsTheIndentOfAQuotedLine(t *testing.T) {
+	t.Parallel()
+
+	script := writeScript(t, `quoted "    - a cause\t "`)
+
+	stdout, stderr, code := phpScript(t, process{}, "-n", script)
+
+	if want := "    - a cause\t \n"; stdout != "" || stderr != want || code != 0 {
+		t.Errorf("php -n %s = %q, stderr %q, exit %d; want %q on stderr, exit 0", script, stdout, stderr, code, want)
+	}
+}
+
 func TestRun_ScriptSkipsBlankLinesCommentsAndTheShebang(t *testing.T) {
 	t.Parallel()
 

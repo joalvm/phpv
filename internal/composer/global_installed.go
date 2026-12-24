@@ -117,12 +117,8 @@ func parseInstalled(data []byte) (map[string]installedPackage, error) {
 
 // described returns the global package name with what entry says of it.
 func described(name string, entry installedPackage) GlobalPackage {
-	version := entry.Version
-	if rest, ok := strings.CutPrefix(version, "v"); ok && rest != "" && rest[0] >= '0' && rest[0] <= '9' {
-		version = rest
-	}
-
-	if !plainASCII(version) {
+	version := withoutV(entry.Version)
+	if !isPrintable(version) {
 		version = ""
 	}
 
@@ -144,17 +140,12 @@ func commandNames(bin []string) []string {
 		base := path.Base(strings.ReplaceAll(file, `\`, "/"))
 		name := strings.TrimSuffix(base, path.Ext(base))
 
-		if name != "" && name != "." && name != "/" && plainASCII(name) && !slices.Contains(names, name) {
+		if name != "" && name != "." && name != "/" && isPrintable(name) && !slices.Contains(names, name) {
 			names = append(names, name)
 		}
 	}
 
 	return names
-}
-
-// plainASCII reports whether text holds printable ASCII only.
-func plainASCII(text string) bool {
-	return !strings.ContainsFunc(text, func(r rune) bool { return r < ' ' || r > '~' })
 }
 
 // printable returns text without the characters that the terminal may not
