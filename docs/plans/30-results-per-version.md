@@ -57,7 +57,7 @@ Reproducidos el 2026-12-22 con `phpv` compilado de `0bbe842` y PHP 8.3 y 8.5 rea
 
 ## Tareas
 
-### [ ] Task 1: La consola sabe qué dijo después de sus pasos
+### [x] Task 1: La consola sabe qué dijo después de sus pasos
 
 - **Objetivo:** la pantalla enseña el final de un cambio sin leer el texto impreso, y un error es un solo tipo en todo phpv.
 - **Entrega:**

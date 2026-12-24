@@ -182,9 +182,9 @@ func (c commands) wordFailures(result updateResult) {
 			continue
 		}
 
-		code, message, hint := c.out.Diagnose(update.err, c.table)
-		result.Versions[i].Reason = code
-		result.Versions[i].Error = &updateFailure{Code: code, Message: message, Hint: hint}
+		failure := c.out.Diagnose(update.err, c.table)
+		result.Versions[i].Reason = failure.Code
+		result.Versions[i].Error = &failure
 	}
 }
 

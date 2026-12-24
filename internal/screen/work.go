@@ -1,11 +1,9 @@
 package screen
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"io"
-	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -108,11 +106,11 @@ type askMsg struct {
 }
 
 // finishedMsg is what a change returns: the error that ended it, if any, and
-// what it printed.
+// what it printed after its steps.
 type finishedMsg struct {
-	job    *job
-	err    error
-	output string
+	job     *job
+	err     error
+	closing []string
 }
 
 // stoppedMsg tells the screen that the change that the user stopped by quitting
@@ -190,9 +188,10 @@ func (j *job) listen() tea.Cmd {
 	}
 }
 
-// run runs change in the background and returns what it printed in out when it
-// ends. A change that was stopped before it began does not run.
-func (j *job) run(change func(ctx context.Context) error, out *bytes.Buffer) tea.Cmd {
+// run runs change in the background and returns what it printed on out after
+// its steps when it ends. A change that was stopped before it began does not
+// run.
+func (j *job) run(change func(ctx context.Context) error, out *console.Console) tea.Cmd {
 	return func() tea.Msg {
 		defer close(j.done)
 
@@ -207,7 +206,7 @@ func (j *job) run(change func(ctx context.Context) error, out *bytes.Buffer) tea
 
 		err := change(j.ctx)
 
-		return finishedMsg{job: j, err: err, output: out.String()}
+		return finishedMsg{job: j, err: err, closing: out.Closing()}
 	}
 }
 
@@ -272,21 +271,22 @@ func (m Model) working() bool {
 func (m Model) start(rows []string, change func(ctx context.Context, out *console.Console) error) (Model, tea.Cmd) {
 	j := newJob(m.ctx, m.width)
 
-	var printed bytes.Buffer
-
+	width := func() int { return int(j.columns.Load()) }
 	out := console.New(console.Options{
-		Stdout:     &printed,
-		Stderr:     io.Discard,
-		Translator: m.opts.Translator,
-		Color:      m.opts.Color,
-		Width:      func() int { return int(j.columns.Load()) },
-		Asker:      j.ask,
+		Stdout:      io.Discard,
+		Stderr:      io.Discard,
+		Translator:  m.opts.Translator,
+		Color:       m.opts.Color,
+		StderrColor: m.opts.Color,
+		Width:       width,
+		StderrWidth: width,
+		Asker:       j.ask,
 	})
 
 	m.opts.Feed.attach(j)
 	m.work = work{job: j, rows: rows, spinner: spinner.New()}
 
-	run := j.run(func(ctx context.Context) error { return change(ctx, out) }, &printed)
+	run := j.run(func(ctx context.Context) error { return change(ctx, out) }, out)
 
 	return m, tea.Batch(run, j.listen(), m.work.spinner.Tick)
 }
@@ -376,33 +376,11 @@ func (m Model) resultOf(msg finishedMsg) *notice {
 		return &notice{say: matrix.NoticeMsg{Err: msg.err}}
 	}
 
-	if lines := afterSteps(msg.output); len(lines) > 0 {
-		return &notice{printed: lines}
+	if len(msg.closing) > 0 {
+		return &notice{printed: msg.closing}
 	}
 
 	return nil
-}
-
-// afterSteps returns the lines that a change printed once it had told its
-// steps: everything after the last leader line, which is its result, its
-// warnings and what it asks. A change that told no steps has all it printed
-// there.
-func afterSteps(output string) []string {
-	lines := strings.Split(strings.Trim(output, "\n"), "\n")
-
-	first := 0
-	for i, line := range lines {
-		if console.IsLeader(line) {
-			first = i + 1
-		}
-	}
-
-	lines = lines[first:]
-	for len(lines) > 0 && strings.TrimSpace(lines[0]) == "" {
-		lines = lines[1:]
-	}
-
-	return lines
 }
 
 // tickWork turns the spinner of the change that runs.

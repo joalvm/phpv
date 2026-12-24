@@ -168,6 +168,7 @@ func (c *Console) emit(s *stream, kind blockKind, lines []string) error {
 
 	c.takeGap(s)
 	s.last = kind
+	c.keep(kind, out.String())
 
 	if _, err := io.WriteString(s.w, out.String()); err != nil {
 		return fmt.Errorf("print a block: %w", err)

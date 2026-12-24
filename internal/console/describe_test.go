@@ -126,9 +126,9 @@ func TestDiagnose_GivesTheCodeTheMessageAndTheHint(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			code, message, hint := New(Options{Translator: tc.texts}).Diagnose(tc.err, testTable())
-			if code != tc.wantCode || message != tc.wantMessage || hint != tc.wantHint {
-				t.Errorf("Diagnose(%v) = %q, %q, %q, want %q, %q, %q", tc.err, code, message, hint, tc.wantCode, tc.wantMessage, tc.wantHint)
+			want := Failure{Code: tc.wantCode, Message: tc.wantMessage, Hint: tc.wantHint}
+			if got := New(Options{Translator: tc.texts}).Diagnose(tc.err, testTable()); got != want {
+				t.Errorf("Diagnose(%v) = %+v, want %+v", tc.err, got, want)
 			}
 		})
 	}
@@ -138,10 +138,10 @@ func TestDiagnose_SaysWhatReportPrintsInJSONForTheSameError(t *testing.T) {
 	t.Parallel()
 
 	err := fmt.Errorf("use 8.4: %w", errNotInstalled)
-	code, message, hint := New(Options{Translator: english()}).Diagnose(err, testTable())
+	failure := New(Options{Translator: english()}).Diagnose(err, testTable())
 
 	got := runReport(t, Options{Translator: english(), JSON: true}, err)
-	want := fmt.Sprintf("{\n  \"error\": {\n    \"code\": %q,\n    \"message\": %q,\n    \"hint\": %q\n  }\n}\n", code, message, hint)
+	want := fmt.Sprintf("{\n  \"error\": {\n    \"code\": %q,\n    \"message\": %q,\n    \"hint\": %q\n  }\n}\n", failure.Code, failure.Message, failure.Hint)
 
 	if got.stdout != want {
 		t.Errorf("Report(%v) in JSON printed %q, want the document of Diagnose, %q", err, got.stdout, want)

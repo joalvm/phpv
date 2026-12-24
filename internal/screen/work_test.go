@@ -3,47 +3,8 @@ package screen
 import (
 	"testing"
 
-	"github.com/google/go-cmp/cmp"
-	"github.com/google/go-cmp/cmp/cmpopts"
-
 	"github.com/joalvm/phpv/internal/download"
 )
-
-func TestAfterSteps_KeepsWhatAChangePrintedAfterItsLastStep(t *testing.T) {
-	t.Parallel()
-
-	steps := "\n  INFO  Looking for updates.\n\n  PHP 8.5 ................ FAILED\n  Composer ............... DONE\n\n"
-
-	tests := []struct {
-		name   string
-		output string
-		want   []string
-	}{
-		{name: "no_output", output: ""},
-		{name: "only_steps", output: steps},
-		{name: "a_result_after_the_steps", output: steps + "  DONE  1 update installed.\n", want: []string{"  DONE  1 update installed."}},
-		{
-			name:   "a_failure_and_a_result_after_the_steps",
-			output: steps + "  ERROR  PHP 8.5 failed.\n\n  → Run it again.\n\n  DONE  1 update installed.\n",
-			want:   []string{"  ERROR  PHP 8.5 failed.", "", "  → Run it again.", "", "  DONE  1 update installed."},
-		},
-		{
-			name:   "no_steps_at_all",
-			output: "\n  DONE  PHP 8.4 is the active version.\n",
-			want:   []string{"  DONE  PHP 8.4 is the active version."},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			if diff := cmp.Diff(tt.want, afterSteps(tt.output), cmpopts.EquateEmpty()); diff != "" {
-				t.Errorf("afterSteps() (-want +got):\n%s", diff)
-			}
-		})
-	}
-}
 
 func TestFeed_NilHearsNothingAndAFeedWithoutAChangeDoesNotBlock(t *testing.T) {
 	t.Parallel()

@@ -275,35 +275,3 @@ func TestOptions_EveryLineFollowsTheWidthOfTheTerminal(t *testing.T) {
 		}
 	}
 }
-
-func TestIsLeader_TellsALeaderLineFromAnyOtherLine(t *testing.T) {
-	t.Parallel()
-
-	for _, color := range []bool{false, true} {
-		line := leaderOutput(t, Options{Color: color, Width: func() int { return 60 }}, Leader{Label: Value("PHP 8.4"), State: Done()})
-
-		if !IsLeader(line) {
-			t.Errorf("IsLeader(%q) = false, want true (color %v)", line, color)
-		}
-	}
-
-	tests := []struct {
-		name string
-		line string
-	}{
-		{"a_message", "  DONE  PHP 8.4 is installed."},
-		{"a_text_that_ends_with_dots", "  INFO  Looking for new patches..."},
-		{"an_empty_line", ""},
-		{"a_single_dot", "  one . only"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			if IsLeader(tt.line) {
-				t.Errorf("IsLeader(%q) = true, want false", tt.line)
-			}
-		})
-	}
-}
