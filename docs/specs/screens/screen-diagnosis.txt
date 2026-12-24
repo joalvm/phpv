@@ -16,6 +16,7 @@
 
   php.ini
   El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ................................................. ninguno BIEN
 
   Proyecto
@@ -44,6 +45,7 @@
 
   SSSSSSS
                  .................................... ffffffffffffffffffff GGGG
+                         .............................................. ff GGGG
                  ................................................. fffffff GGGG
 
   SSSSSSSS
