@@ -127,7 +127,7 @@ contains .github/workflows/ci.yml "coverage-gate.sh"
 absent .github/workflows/ci.yml "not there yet"
 ```
 
-### [ ] Task 5: La prueba real corre antes de fusionar y antes de publicar
+### [x] Task 5: La prueba real corre antes de fusionar y antes de publicar
 
 - **Objetivo:** un cambio que rompe PHP de verdad se ve en su pull request, y ningún release sale sin la prueba real en verde.
 - **Entrega:**
@@ -146,3 +146,6 @@ contains .github/workflows/release.yml "needs: e2e"
 ```
 
 ## Debts
+
+- La regla de `conventions` solo mira `_windows_test.go` y `//go:build`: un objetivo de fuzz en un `_darwin_test.go` o un `_arm64_test.go` tampoco correría en CI, y pasa la regla.
+- El trabajo `fuzz` recorre `./internal/...` y la regla todo el repositorio: un objetivo de fuzz en `cmd` pasa la regla y no corre en CI.
