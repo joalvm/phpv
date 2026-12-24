@@ -2,7 +2,7 @@
 
 phpv is a Go CLI for Windows. It installs official PHP builds, switches the active version through a junction, and generates each version's `php.ini` from TOML layers: a global layer and one per version. It ships as one binary, with a Composer launcher that always runs the right PHP and a `phpv config` terminal screen. The repository is public, at `github.com/joalvm/phpv`, under Apache-2.0.
 
-**Status:** the design of the first release is approved, and its parts are indexed in `docs/plans/README.md`. Parts 01 to 26, and 28, are `done`. Parts 27 and 29 to 39 lead to v0.3.0, and each one has its plan; what needs no plan is under "Sin plan" there. The part in progress is the first one that is not `done`.
+**Status:** the design of the first release is approved, and its parts are indexed in `docs/plans/README.md`. Parts 01 to 28 are `done`. Parts 29 to 39 lead to v0.3.0, and each one has its plan; what needs no plan is under "Sin plan" there. The part in progress is the first one that is not `done`.
 
 ## Where things are
 
