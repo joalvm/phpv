@@ -119,6 +119,8 @@ func newHelpCommand(translator *i18n.Translator) *cobra.Command {
 		Short: translator.Text("app.help_short"),
 		Long:  translator.Text("app.help_long"),
 		Args:  knownCommand,
+
+		Annotations: map[string]string{textOnly: ""},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target, _, err := cmd.Root().Find(args)
 			if err != nil {
@@ -139,6 +141,8 @@ func newCompletionCommand(translator *i18n.Translator) *cobra.Command {
 		Long:      translator.Text("app.completion_long"),
 		ValidArgs: slices.Sorted(maps.Keys(writers)),
 		Args:      oneValidArg,
+
+		Annotations: map[string]string{textOnly: ""},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return writers[args[0]](cmd.Root(), cmd.OutOrStdout())
 		},

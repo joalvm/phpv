@@ -111,7 +111,7 @@ Elige Herd o Laragon cuando quieras algo que también sirva tus sitios. Pueden c
 - **Releases firmados.** El `checksums.txt` de cada release va firmado con [Sigstore](https://www.sigstore.dev/), desde el workflow que lo construyó. Mira [Verificar un release](#verificar-un-release).
 - **Sin telemetría.** phpv solo contacta downloads.php.net y www.php.net, getcomposer.org, los enlaces de descarga de Microsoft, GitHub y, si el host oficial falla, los espejos de [php-builder-windows](https://github.com/shivammathur/php-builder-windows) en GitHub y Cloudsmith, y solo cuando un comando lo necesita.
 - **Tu idioma.** Cada mensaje, en español e inglés, según tu sistema.
-- **Para scripts.** Cada comando acepta `--json`, con códigos de error estables.
+- **Para scripts.** Cada comando que da datos acepta `--json`, con códigos de error estables.
 
 ## Instalación
 
@@ -248,10 +248,12 @@ Corre `phpv`, sin nada más:
 ```text
 phpv install composer     instala Composer si no lo tienes
 phpv update               actualiza también Composer, a la versión más nueva de su línea
-phpv uninstall composer   elimina Composer, con sus paquetes globales
+phpv uninstall composer   elimina Composer, con sus paquetes globales, y conserva tus credenciales
 ```
 
-El comando `composer` que instala phpv corre siempre con el PHP activo de phpv, aunque otro `php.exe` esté antes en tu `PATH`. Sus paquetes globales viven en la carpeta de phpv: después de `composer global require laravel/installer`, el comando `laravel` corre con el PHP activo en cada terminal que abras después de `phpv setup`.
+El comando `composer` que instala phpv corre siempre con el PHP activo de phpv, aunque otro `php.exe` esté antes en tu `PATH`. Sus paquetes globales viven en la carpeta de phpv: después de `composer global require laravel/installer`, el comando `laravel` corre con el PHP activo en cada terminal que abras después de `phpv setup`, mientras ningún otro `php.exe` vaya antes en el `PATH`; si uno va antes, `phpv doctor` te lo dice. Al eliminar Composer se conservan `auth.json` y `config.json`, con tus credenciales y ajustes, y Composer los vuelve a usar si lo instalas de nuevo.
+
+Si vienes de phpv 0.2.0, corre `phpv setup` una vez: pone en tu `PATH` los comandos de los paquetes globales.
 
 ### Doctor
 
@@ -340,7 +342,7 @@ Apunta tu IDE a `current\php.exe` dentro de la carpeta de phpv, con la ruta comp
 | `NO_COLOR` | Apaga los colores, como `--no-color`. |
 | `HTTPS_PROXY`, `NO_PROXY` | Proxy para las descargas. |
 
-Todos los comandos aceptan `--json`, para scripts: uno que lee imprime sus datos, uno que escribe imprime lo que cambió, y un error imprime un `code` estable.
+Todo comando que da datos acepta `--json`, para scripts: uno que lee imprime sus datos, uno que escribe imprime lo que cambió, y un error imprime un `code` estable. Los que no dan datos, como `phpv ext` a solas o `--help`, responden a `--json` con un error, nunca con texto.
 
 ## Dónde vive cada cosa
 
@@ -367,7 +369,7 @@ Todos los comandos aceptan `--json`, para scripts: uno que lee imprime sus datos
 scoop uninstall phpv      # si lo instalaste con Scoop
 ```
 
-Después borra la carpeta de phpv (`%LOCALAPPDATA%\phpv` por defecto), quita sus carpetas `bin` y `current` del `PATH` de tu usuario, y borra la variable de usuario `PHPV_HOME` que guardó `phpv setup`.
+Después borra la carpeta de phpv (`%LOCALAPPDATA%\phpv` por defecto), quita sus carpetas `bin`, `current` y `composer\vendor\bin` del `PATH` de tu usuario, y borra la variable de usuario `PHPV_HOME` que guardó `phpv setup`.
 
 ## Lo que viene
 

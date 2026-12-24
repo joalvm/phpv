@@ -1,6 +1,8 @@
 package doctor
 
 import (
+	"slices"
+
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 )
@@ -39,9 +41,17 @@ func (w wording) hint(r Result) string {
 	return w.say(r.Hint)
 }
 
-// say returns text in the language of w.
+// say returns text in the language of w, with the arguments that are texts
+// themselves worded first.
 func (w wording) say(text Text) string {
-	return w.texts.Text(text.Key, text.Args...)
+	args := slices.Clone(text.Args)
+	for i, arg := range args {
+		if inner, ok := arg.(Text); ok {
+			args[i] = w.say(inner)
+		}
+	}
+
+	return w.texts.Text(text.Key, args...)
 }
 
 // checkDocument is one check in the --json document.

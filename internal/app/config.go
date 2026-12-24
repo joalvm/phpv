@@ -14,9 +14,8 @@ import (
 )
 
 // errNoTerminal is the error of the screen when stdin or stdout is not a
-// terminal, or when --json asks for a document: a screen has no use for
-// either.
-var errNoTerminal = errors.New("the screen needs a terminal on stdin and on stdout, and no --json")
+// terminal.
+var errNoTerminal = errors.New("the screen needs a terminal on stdin and on stdout")
 
 // newConfigCommand returns phpv config, which opens the screen.
 func newConfigCommand(translator *i18n.Translator, deps Deps) *cobra.Command {
@@ -27,6 +26,8 @@ func newConfigCommand(translator *i18n.Translator, deps Deps) *cobra.Command {
 		Short: translator.Text("app.config_short"),
 		Long:  translator.Text("app.config_long"),
 		Args:  noArgs,
+
+		Annotations: map[string]string{textOnly: ""},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return openScreen(cmd.Context(), translator, deps, screen.Extensions, force)
 		},

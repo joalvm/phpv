@@ -111,7 +111,7 @@ Pick Herd or Laragon when you want something that serves your sites too. They ca
 - **Signed releases.** The `checksums.txt` of each release is signed with [Sigstore](https://www.sigstore.dev/), from the workflow that built it. See [Verify a release](#verify-a-release).
 - **No telemetry.** phpv contacts downloads.php.net and www.php.net, getcomposer.org, Microsoft's download links, GitHub, and the [php-builder-windows](https://github.com/shivammathur/php-builder-windows) mirrors on GitHub and Cloudsmith when the official host fails, and only when a command needs them.
 - **Your language.** Every message, in English and Spanish, chosen from your system.
-- **Scriptable.** Every command takes `--json`, with stable error codes.
+- **Scriptable.** Every command that gives data takes `--json`, with stable error codes.
 
 ## Install
 
@@ -248,10 +248,12 @@ Run `phpv` with nothing after it:
 ```text
 phpv install composer     install Composer if you do not have it
 phpv update               update Composer too, to the newest release of its line
-phpv uninstall composer   remove Composer, with its global packages
+phpv uninstall composer   remove Composer, with its global packages, and keep your credentials
 ```
 
-The `composer` command that phpv installs always runs with phpv's active PHP, even when another `php.exe` comes first in your `PATH`. Its global packages live in the phpv folder: after `composer global require laravel/installer`, the `laravel` command runs with the active PHP in every terminal opened after `phpv setup`.
+The `composer` command that phpv installs always runs with phpv's active PHP, even when another `php.exe` comes first in your `PATH`. Its global packages live in the phpv folder: after `composer global require laravel/installer`, the `laravel` command runs with the active PHP in every terminal opened after `phpv setup`, as long as no other `php.exe` comes first in the `PATH`; when one does, `phpv doctor` says so. Removing Composer keeps `auth.json` and `config.json`, with your credentials and settings, and Composer uses them again if you install it back.
+
+If you come from phpv 0.2.0, run `phpv setup` once: it puts the commands of the global packages in your `PATH`.
 
 ### Doctor
 
@@ -340,7 +342,7 @@ Point your IDE to `current\php.exe` inside phpv's folder, as a full path like `C
 | `NO_COLOR` | Turns color off, as does `--no-color`. |
 | `HTTPS_PROXY`, `NO_PROXY` | Proxy for downloads. |
 
-Every command takes `--json`, for scripts: a command that reads prints its data, one that writes prints what changed, and an error prints a stable `code`.
+Every command that gives data takes `--json`, for scripts: a command that reads prints its data, one that writes prints what changed, and an error prints a stable `code`. The ones without data, like `phpv ext` alone or `--help`, answer `--json` with an error, never with text.
 
 ## Where things live
 
@@ -367,7 +369,7 @@ Every command takes `--json`, for scripts: a command that reads prints its data,
 scoop uninstall phpv      # if you installed with Scoop
 ```
 
-Then delete phpv's folder (`%LOCALAPPDATA%\phpv` by default), remove its `bin` and `current` folders from your user `PATH`, and delete the `PHPV_HOME` user variable that `phpv setup` saved.
+Then delete phpv's folder (`%LOCALAPPDATA%\phpv` by default), remove its `bin`, `current` and `composer\vendor\bin` folders from your user `PATH`, and delete the `PHPV_HOME` user variable that `phpv setup` saved.
 
 ## Roadmap
 

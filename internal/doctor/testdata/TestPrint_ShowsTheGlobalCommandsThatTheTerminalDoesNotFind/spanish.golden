@@ -1,0 +1,25 @@
+
+  DOCTOR  Revisando PHP, Composer y tu proyecto
+
+  Terminal
+  PHP ............................................... phpv\current\php.exe BIEN
+  Composer ................................... comandos fuera del PATH PROBLEMA
+  Lanzador de Composer ................................... el de este phpv BIEN
+
+  Esta máquina
+  Visual C++ Redistributable ....................................... 14.50 BIEN
+  Carpeta de phpv .............................. nadie más puede cambiarla BIEN
+
+  php.ini
+  El que lee PHP .................................... versions\8.5\php.ini BIEN
+  Cambios a mano ................................................. ninguno BIEN
+
+  Proyecto
+  Extensiones ............................... aquí no hay composer.json OMITIDO
+
+  1 PROBLEMA
+
+  La terminal no encuentra los comandos globales
+  Uno es laravel, y están en
+  C:\Users\ana\AppData\Local\phpv\composer\vendor\bin.
+  → Ejecuta phpv setup y abre una terminal nueva.

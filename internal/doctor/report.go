@@ -151,6 +151,14 @@ func (r Result) withDatum(datum Text) Result {
 	return r
 }
 
+// adding returns r with sentence after its message and after what it found.
+func (r Result) adding(sentence Text) Result {
+	r.Message = say("sentences", r.Message, sentence)
+	r.Found = say("sentences", r.Found, sentence)
+
+	return r
+}
+
 // naming returns r with the datum that names the extensions of names, sorted,
 // like gd, intl and redis are missing, and the count that takes its place when
 // the names do not fit the column of the datum.

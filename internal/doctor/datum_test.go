@@ -152,7 +152,7 @@ func TestChecks_GiveTheDatumThatTheScreenShowsOnTheirLine(t *testing.T) {
 func problemStems() []string {
 	return []string{
 		"php_in_path_pinned", "php_in_path_other", "php_in_path_none", "php_in_path_unexpanded",
-		"composer_in_path_other", "composer_in_path_none", "composer_in_path_unexpanded",
+		"composer_in_path_other", "composer_in_path_none", "composer_in_path_unexpanded", "composer_in_path_global",
 		"launcher_missing", "launcher_stale", "vc_runtime_missing", "vc_runtime_old",
 		"php_ini_read_none", "php_ini_read_other", "php_ini_read_scan",
 		"php_not_starting", "php_not_starting_code", "php_ini_edited",

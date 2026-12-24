@@ -196,6 +196,10 @@ composer_present_detail = "Su última versión: `phpv update`"
 composer_removed = "Composer eliminado."
 composer_removed_with_one = "Composer eliminado, con su %d paquete global."
 composer_removed_with_many = "Composer eliminado, con sus %d paquetes globales."
+# The files of the folder of Composer that stayed, with the credentials of
+# the user, like composer\auth.json.
+composer_kept_one = "Se conservó %s."
+composer_kept_many = "Se conservaron %s."
 composer_removed_detail = "Vuelve a instalarlo con phpv install composer."
 
 # phpv prints an error as a block: the message after the ERROR badge, with a

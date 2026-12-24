@@ -247,7 +247,7 @@ func Run(deps Deps) int {
 	root.SetOut(platform.UntilUnread(deps.Stdout))
 	root.SetErr(platform.UntilUnread(deps.Stderr))
 
-	return out.Report(root.Execute(), errorTable())
+	return out.Report(execute(root, args), errorTable())
 }
 
 // errorTable maps the errors that every command shares, like a phpv

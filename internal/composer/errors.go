@@ -8,7 +8,8 @@ import (
 )
 
 // ErrNotInstalled reports that composer.phar is missing from the phpv
-// folder, for a command that needs it.
+// folder, for a command that needs it. For Uninstall, it also says that
+// nothing of a Composer is left to remove.
 var ErrNotInstalled = errors.New("composer.phar is not installed")
 
 // ErrNoActiveVersion reports that no PHP version is active: the folder

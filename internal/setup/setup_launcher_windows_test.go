@@ -3,6 +3,7 @@ package setup
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -17,6 +18,8 @@ func TestRun_CopiesNoLauncherWithoutComposerAndSaysSo(t *testing.T) {
 	key.Set("Path", `C:\Windows`)
 
 	f := newFixture(t, key.Subkey)
+
+	f.keepCredentials(t)
 
 	got, err := f.service().Run(t.Context())
 	if err != nil {
@@ -43,6 +46,20 @@ func TestRun_CopiesNoLauncherWithoutComposerAndSaysSo(t *testing.T) {
 	again, err := f.service().Run(t.Context())
 	if err != nil || !again.Launcher.Skipped || again.Launcher.Copied {
 		t.Errorf("second Run() without composer.phar = %+v, %v, want the launcher skipped again", again.Launcher, err)
+	}
+}
+
+// keepCredentials writes auth.json alone in the folder of Composer, as phpv
+// uninstall composer leaves it: that is no Composer.
+func (f fixture) keepCredentials(t *testing.T) {
+	t.Helper()
+
+	if err := os.MkdirAll(f.home.ComposerDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(f.home.ComposerDir(), "auth.json"), []byte("invented token"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 
