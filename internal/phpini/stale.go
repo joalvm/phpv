@@ -64,10 +64,23 @@ func (s *Service) noteStale(w Writing, targets []build) (Writing, error) {
 	return w, err
 }
 
-// WarnStale prints the warning of a NoticeIniStale of the version minor, and
-// the command that brings its php.ini up to date.
-func WarnStale(out *console.Console, minor string) error {
-	if err := out.Warning("phpini.notice_php_ini_stale", minor); err != nil {
+// WarnStale prints one warning for the versions that the NoticeIniStale of
+// notices name, and the command that brings their php.ini up to date. Without
+// one it prints nothing.
+func WarnStale(out *console.Console, notices []Notice) error {
+	var minors console.Names
+
+	for _, notice := range notices {
+		if notice.Code == NoticeIniStale {
+			minors = append(minors, notice.Version)
+		}
+	}
+
+	if len(minors) == 0 {
+		return nil
+	}
+
+	if err := out.Warning("phpini.notice_php_ini_stale", minors); err != nil {
 		return err
 	}
 

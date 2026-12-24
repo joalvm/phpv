@@ -133,6 +133,17 @@ func TestStale_IsAPHPIniThatIsMissingOrNoLongerHasTheSettings(t *testing.T) {
 	}
 }
 
+func TestCommands_EveryLatePHPIniIsOneWarning(t *testing.T) {
+	t.Parallel()
+
+	_, s := afterAFailedRename(t, "8.4", "8.5")
+
+	said := runCommand(t, i18n.English, s, "ext", "list", "gd")
+	if !strings.Contains(said.stdout, "The php.ini of PHP 8.4 and 8.5 does not have your settings yet.") || strings.Count(said.stdout, "phpv ini import") != 1 {
+		t.Errorf("phpv ext list gd = %+v, want one warning for both versions, and its next step once", said)
+	}
+}
+
 func TestCommands_ALatePHPIniIsSaidByEveryCommandThatReads(t *testing.T) {
 	t.Parallel()
 

@@ -267,15 +267,20 @@ func splitSkipped(w Writing) (skipped, others []Notice) {
 	return skipped, others
 }
 
-// warnNotices prints a warning for each of notices.
+// warnNotices prints a warning for each of notices, and at the end one for
+// all the versions whose php.ini is late.
 func (c commands) warnNotices(notices []Notice) error {
 	for _, notice := range notices {
+		if notice.Code == NoticeIniStale {
+			continue
+		}
+
 		if err := c.warnNotice(notice); err != nil {
 			return err
 		}
 	}
 
-	return nil
+	return WarnStale(c.out, notices)
 }
 
 // warnNotice prints notice as a warning. A notice of an unknown directive
@@ -286,8 +291,6 @@ func (c commands) warnNotice(notice Notice) error {
 	switch notice.Code {
 	case NoticeVersionDamaged:
 		return WarnDamaged(c.out, notice.Version)
-	case NoticeIniStale:
-		return WarnStale(c.out, notice.Version)
 	case NoticeDirectiveUnknown:
 		return c.out.Warning(key, notice.Name)
 	}

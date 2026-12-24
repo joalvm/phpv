@@ -137,6 +137,8 @@ notice_directive_unknown = "Ningún PHP al que llega este cambio conoce %s: phpv
 # minor version, like 8.4.
 notice_version_damaged = "A PHP %s le falta php.exe y tomará los ajustes cuando lo repares."
 notice_version_damaged_next = "Repara PHP %s con `phpv install %s`"
+
+# %s is every version whose php.ini is late, like 8.3 and 8.5.
 notice_php_ini_stale = "El php.ini de PHP %s no tiene todavía tus ajustes."
 notice_php_ini_stale_next = "Ponlo al día con `phpv ini import`"
 
