@@ -6,6 +6,8 @@
   [1m7.4[0m  7.4.33 [2;90m.................................................................[0m
 
   [1;38;5;16;43m WARNING [0m  Could not read from php.net which versions PHP supports, so the
-             list shows no support and leaves no version out.
+             list shows no support.
 
   [36m→[0m Update it with [36mphpv update 8.5[0m
+
+  [90mInstall: [0m[36mphpv install 7.4[0m

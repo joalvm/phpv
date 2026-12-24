@@ -47,6 +47,10 @@ type publishedVersion struct {
 	// the document does not say.
 	Support phpbuild.Support `json:"support"`
 
+	// SupportUntil is the day that Support ends, as YYYY-MM-DD, or nil when
+	// the document gives none.
+	SupportUntil *string `json:"support_until"`
+
 	// installed tells an installed version whose patch cannot be read
 	// from one that is not installed, outdated marks an installed patch
 	// older than the published one, and active marks the version that
@@ -85,10 +89,10 @@ func (s *Service) list() ([]installedVersion, error) {
 	return versions, nil
 }
 
-// endedAndAbsent reports a version whose support ended and that is not
-// installed. A version whose support is unknown is never one of them.
-func (v publishedVersion) endedAndAbsent() bool {
-	return v.Support == phpbuild.SupportEOL && !v.installed
+// worthInstalling reports a version that is not installed and whose support
+// goes on, or is unknown.
+func (v publishedVersion) worthInstalling() bool {
+	return !v.installed && v.Support != phpbuild.SupportEOL
 }
 
 // activeOrNone returns the minor version that current points at, or "" when
@@ -237,7 +241,7 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 }
 
 // markSupport sets the support of each of versions to the state that the
-// PHP project gives its minor version. A version that the document does not
+// PHP project gives its minor version, and the day that it ends. A version that the document does not
 // name stays unknown. With no version it asks nothing. A document that
 // cannot be read is the error, and leaves every version unknown.
 func (s *Service) markSupport(ctx context.Context, versions []publishedVersion) error {
@@ -251,8 +255,14 @@ func (s *Service) markSupport(ctx context.Context, versions []publishedVersion) 
 	}
 
 	for i, version := range versions {
-		if state, named := support[version.Minor]; named {
-			versions[i].Support = state
+		period, named := support[version.Minor]
+		if !named {
+			continue
+		}
+
+		versions[i].Support = period.State
+		if period.Until != "" {
+			versions[i].SupportUntil = &period.Until
 		}
 	}
 

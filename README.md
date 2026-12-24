@@ -183,8 +183,7 @@ In a script or a pipe, sync asks nothing: it turns on what is missing, and chang
 phpv install 8.4          install the latest 8.4 patch
 phpv use 8.4              switch every terminal, the IDE and Composer to 8.4
 phpv list                 installed versions, how many extensions each one loads, and which one is active
-phpv list --remote        versions you can install, which ones have a new patch, and how far PHP supports them
-phpv list --remote --all  the same, with every version without support
+phpv list --remote        versions you can install, which ones have a new patch, and until when PHP supports them
 phpv current              the active patch, like 8.4.16
 phpv update               update every installed version, and Composer
 phpv update 8.4           update only 8.4
@@ -193,7 +192,7 @@ phpv uninstall 8.4        remove a version that is not active
 
 Versions are minor versions, like `8.4`. phpv always installs the latest patch of each one, and `update` replaces it in the same folder, so paths never change. When one version cannot be updated, `phpv update` goes on with the rest, and names it at the end.
 
-`phpv list --remote` says which versions get fixes, which get only security fixes, and which get none, from the [support dates](https://www.php.net/supported-versions.php) that php.net publishes. A download that takes a while shows its progress in the terminal.
+`phpv list --remote` shows every published version, and says which ones get fixes, which get only security fixes, until which day, and which get none, from the [support dates](https://www.php.net/supported-versions.php) that php.net publishes. A download that takes a while shows its progress in the terminal.
 
 ### Extensions
 

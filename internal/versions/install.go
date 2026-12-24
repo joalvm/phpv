@@ -209,7 +209,7 @@ func (s *Service) notPublished(ctx context.Context, err error) error {
 	support, supportErr := phpbuild.FetchSupport(ctx, s.client, s.sources)
 
 	for _, minor := range slices.Backward(noBuild.Published) {
-		if supportErr == nil && support[minor] == phpbuild.SupportEOL {
+		if supportErr == nil && support[minor].State == phpbuild.SupportEOL {
 			found.ended++
 		} else {
 			found.published = append(found.published, minor)

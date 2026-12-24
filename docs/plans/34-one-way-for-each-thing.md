@@ -58,7 +58,7 @@
 
 ## Tareas
 
-### [ ] Task 1: `phpv list --remote` muestra todas, con su fecha
+### [x] Task 1: `phpv list --remote` muestra todas, con su fecha
 
 - **Objetivo:** quien elige una versión ve hasta cuándo tiene soporte, sin otra opción que aprender.
 - **Entrega:**
@@ -181,3 +181,5 @@ absent internal/i18n/locales/es/doctor.toml "capa"
 ```
 
 ## Debts
+
+- Tarea 1: `docs/specs/terminal.md` (tabla de órdenes y la nota de `--json`) y `docs/specs/core-and-config.md` («Commands» y «phpv list and phpv current») todavía nombran `phpv list --remote --all`, que ya no existe.

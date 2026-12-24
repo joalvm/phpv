@@ -93,7 +93,7 @@ func TestList_RemoteNamesTheUpdateOfAnOlderPatch(t *testing.T) {
 	}
 
 	assertJSON(t, m, remote, 0, map[string]any{"versions": []any{
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "security", "damaged": false},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "supported", "damaged": false},
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "security", "support_until": nil, "damaged": false},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "supported", "support_until": nil, "damaged": false},
 	}})
 }

@@ -66,8 +66,8 @@ func (ch Changer) Releases(ctx context.Context) ([]Release, error) {
 	for i := len(builds) - 1; i >= 0; i-- {
 		version := builds[i].Version
 		release := Release{Minor: fmt.Sprintf("%d.%d", version.Major, version.Minor), Patch: version, Support: phpbuild.SupportUnknown}
-		if state, named := support[release.Minor]; named {
-			release.Support = state
+		if period, named := support[release.Minor]; named {
+			release.Support = period.State
 		}
 
 		releases = append(releases, release)

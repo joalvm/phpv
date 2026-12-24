@@ -1,0 +1,10 @@
+
+  PHP  Published on downloads.php.net
+
+  8.5  8.5.13 ................................... full support until 2027-12-31
+  8.4  8.4.16 .................... security only until 2028-12-31 8.4.10 ACTIVE
+  7.4  7.4.33 ............................................ no support INSTALLED
+
+  → Update it with phpv update 8.4
+
+  Install: phpv install 8.5

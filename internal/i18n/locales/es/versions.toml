@@ -2,9 +2,8 @@
 # and uninstall, with the offer of the VC++ runtime of install and update.
 
 list_short = "Las instaladas, o las publicadas con --remote"
-list_long = "phpv list imprime cada versión menor de PHP instalada con su parche y cuántas extensiones carga, de la más nueva a la más antigua, y ACTIVA marca la activa. Con --remote, imprime el último parche de cada versión menor que publica downloads.php.net, de la más nueva a la más antigua, con hasta cuándo la soporta PHP, marca las instaladas, nombra el phpv update que trae un parche más nuevo, y resume en una línea las versiones más antiguas sin soporte que no están instaladas: --all las lista también."
+list_long = "phpv list imprime cada versión menor de PHP instalada con su parche y cuántas extensiones carga, de la más nueva a la más antigua, y ACTIVA marca la activa. Con --remote, imprime el último parche de cada versión menor que publica downloads.php.net, de la más nueva a la más antigua, con hasta cuándo la soporta PHP, marca las instaladas y nombra el phpv update que trae un parche más nuevo y el phpv install de la más nueva que no está instalada."
 flag_remote = "Lista las versiones que publica downloads.php.net"
-flag_all = "Con --remote, lista también todas las versiones sin soporte"
 
 current_short = "Imprime el parche activo, como 8.5.13"
 current_long = "phpv current imprime el parche de la versión activa de PHP, la que ejecutan todas las terminales, el IDE y Composer."
@@ -51,21 +50,20 @@ list_published = "Ver las publicadas: `phpv list --remote`"
 remote_title = "Publicadas en downloads.php.net"
 
 # The support of a minor version in phpv list --remote: how far the PHP
-# project supports it. A version whose state is unknown has none.
+# project supports it, and until when. A version whose state is unknown has
+# none. In the two that end with _until, %s is the last day, like 2027-12-31.
 support_supported = "con soporte completo"
+support_supported_until = "soporte completo hasta %s"
 support_security = "solo correcciones de seguridad"
+support_security_until = "solo seguridad hasta %s"
 support_eol = "sin soporte"
 
-# The line of phpv list --remote that says how many versions it leaves out. It
-# is faint whole, so its command has no backticks.
-# In list_hidden_many, %d is how many, then the oldest and the newest
-# minor version left out, like 7.0 and 8.1. In list_hidden_one, %s is
-# the version left out.
-list_hidden_one = "y 1 más sin soporte, %s: phpv list --remote --all"
-list_hidden_many = "y %d más sin soporte, de %s a %s: phpv list --remote --all"
+# The line that ends phpv list --remote. %s is the newest minor version that is
+# not installed and may have support, like 8.6.
+remote_install = "Instalar: `phpv install %s`"
 
 # The warning of phpv list --remote when php.net does not give the states.
-remote_support_unread = "No se pudo leer de php.net qué versiones soporta PHP, así que la lista no muestra el soporte y no omite ninguna versión."
+remote_support_unread = "No se pudo leer de php.net qué versiones soporta PHP, así que la lista no muestra el soporte."
 
 # The step after phpv list --remote for a version whose installed patch is
 # older than the published one. %s is the minor version, like 8.4.
@@ -227,10 +225,6 @@ version_not_installed_list_hint = "Mira las instaladas con `phpv list`"
 
 no_active_version = "Ninguna versión de PHP está activa"
 no_active_version_hint = "Elige una con `phpv use`, como `phpv use 8.5`"
-
-# phpv list --all, without --remote: bad usage.
-flag_needs_remote = "La opción --all solo funciona con --remote"
-flag_needs_remote_hint = "Ejecuta `phpv list --remote --all`"
 
 # %s is the current folder inside the phpv folder.
 current_not_junction = "%s es una carpeta real, no el enlace que phpv cambia"

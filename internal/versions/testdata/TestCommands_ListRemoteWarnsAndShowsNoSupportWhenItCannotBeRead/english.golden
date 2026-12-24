@@ -6,6 +6,8 @@
   7.4  7.4.33 .................................................................
 
   WARNING  Could not read from php.net which versions PHP supports, so the list
-           shows no support and leaves no version out.
+           shows no support.
 
   → Update it with phpv update 8.5
+
+  Install: phpv install 7.4
