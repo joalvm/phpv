@@ -29,6 +29,16 @@ loading = "Reading the layers and the PHP of each version"
 # Shown beside the spinner of the Diagnosis tab while it checks the machine.
 checking = "Checking this machine"
 
+# The search of a list. list_search stands on its line while nothing is
+# searched. With a text, the right of the line says how many rows match it and
+# how many the list has, like 6 of 251, and list_clear follows the name of the
+# esc key. list_no_match takes the place of the rows when none matches: %s is
+# what was searched.
+list_search = "search"
+list_found = "%d of %d"
+list_clear = "clears"
+list_no_match = "nothing matches \"%s\""
+
 # The words of the footer, each after the name of its key. The name of the
 # space key is the one on the keyboard in the language of the user. word_next,
 # word_close, word_help and word_quit belong to every tab.

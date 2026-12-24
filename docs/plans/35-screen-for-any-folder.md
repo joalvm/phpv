@@ -95,7 +95,7 @@ absent internal/i18n/locales/es/screen.toml "tab_project"
 absent internal/i18n/locales/es/screen.toml "word_next"
 ```
 
-### [ ] Task 2: Una lista para toda la pantalla
+### [x] Task 2: Una lista para toda la pantalla
 
 - **Objetivo:** las pestañas comparten una lista que se recorre, se busca y se ajusta igual en todas.
 - **Entrega:** el paquete `internal/screen/list`, que importa `console`, `i18n` y `picker`, y ninguna feature ni `screen`. `.golangci.yml` gana la regla `list-imports`, que lo comprueba. Su contrato:

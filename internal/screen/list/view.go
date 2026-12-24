@@ -1,0 +1,248 @@
+package list
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/picker"
+)
+
+const (
+	// indentation is the space at the left of every line of the screen.
+	indentation = "  "
+
+	// columnSpace separates two things of one line.
+	columnSpace = "  "
+
+	// titleIndent is what a title of a section has before it.
+	titleIndent = "    "
+
+	// rowMargin is what a row has before its cells: the indentation, the cursor,
+	// a space, the mark and a space.
+	rowMargin = 6
+
+	// mostTextLines is how many lines the text of a row takes at most.
+	mostTextLines = 2
+)
+
+// View returns the lines of the list, as many as its height at most: the
+// search, the names of the columns, the titles and the rows in sight, and the
+// text of the row of the cursor.
+func (l List) View() []string {
+	if l.height <= 0 {
+		return nil
+	}
+
+	items := l.items()
+	shares := l.split(len(items))
+	layout := l.layout()
+
+	var lines []string
+
+	if shares.search {
+		lines = append(lines, l.searchLine())
+	}
+
+	if shares.header {
+		lines = append(lines, strings.Repeat(" ", rowMargin)+layout.Line(l.header(), l.paintCell))
+	}
+
+	lines = slices.Concat(lines, l.body(items, shares.window, layout), l.textBelow(shares.text))
+
+	for i, line := range lines {
+		lines[i] = ansi.Truncate(strings.TrimRight(line, " "), max(l.width, 0), ellipsis)
+	}
+
+	return lines[:min(len(lines), l.height)]
+}
+
+// body returns the titles and rows of the window, or that nothing matches the
+// search.
+func (l List) body(items []item, window int, layout picker.Layout) []string {
+	if l.query() != "" && len(l.found()) == 0 {
+		text := l.say("screen.list_no_match", l.query())
+
+		return []string{strings.Repeat(" ", rowMargin) + l.paint(console.ToneFaint, text)}
+	}
+
+	current, _ := l.Current()
+	lines := make([]string, 0, window)
+
+	for _, it := range items[l.top:min(l.top+window, len(items))] {
+		if it.title != "" {
+			lines = append(lines, titleIndent+l.paint(console.ToneStrong, it.title))
+
+			continue
+		}
+
+		row := l.content.Rows[it.row]
+
+		if row.Empty != "" {
+			lines = append(lines, strings.Repeat(" ", rowMargin)+l.paint(console.ToneFaint, row.Empty))
+
+			continue
+		}
+
+		lines = append(lines, l.rowLine(layout, row, current.ID))
+	}
+
+	return lines
+}
+
+// rowLine returns the line of row: the cursor when its ID is current, the mark
+// and the cells in layout, with the first one strong under the cursor.
+func (l List) rowLine(layout picker.Layout, row Row, current string) string {
+	cursor, cells := " ", row.Cells
+
+	if row.ID == current {
+		cursor = l.paint(console.ToneAccent, "›")
+		cells = slices.Clone(cells)
+
+		if len(cells) > 0 {
+			cells[0].Tone = console.ToneStrong
+		}
+	}
+
+	mark := " "
+	if row.Mark.Text != "" {
+		mark = l.paintCell(row.Mark)
+	}
+
+	return indentation + cursor + " " + mark + " " + layout.Line(cells, l.paintCell)
+}
+
+// header returns the cells of the line that names the columns.
+func (l List) header() []console.Cell {
+	cells := make([]console.Cell, len(l.content.Header))
+
+	for i, name := range l.content.Header {
+		cells[i] = console.Cell{Text: name, Tone: console.ToneFaint}
+	}
+
+	return cells
+}
+
+// layout returns how the columns sit in the width of the list. Every row
+// counts, so neither the search nor the scrolling moves a column.
+func (l List) layout() picker.Layout {
+	rows := make([]picker.Row, 0, len(l.content.Rows))
+
+	for _, row := range l.content.Rows {
+		rows = append(rows, picker.Row{Cells: row.Cells})
+	}
+
+	return picker.NewLayout(l.header(), rows, l.content.Minimums, max(l.width-rowMargin, 0))
+}
+
+// textBelow returns the empty line and the text of the row of the cursor, or
+// nothing when the list keeps no line for it or the row has none.
+func (l List) textBelow(kept int) []string {
+	text := l.rowText()
+	if kept == 0 || len(text) == 0 {
+		return nil
+	}
+
+	lines := []string{""}
+	for _, line := range text {
+		lines = append(lines, indentation+l.paint(console.ToneFaint, line))
+	}
+
+	return lines
+}
+
+// rowText returns the text of the row of the cursor in its lines.
+func (l List) rowText() []string {
+	row, onRow := l.Current()
+	if !onRow {
+		return nil
+	}
+
+	return l.wrapped(row.Text)
+}
+
+// longestText returns how many lines the longest text of the rows that show
+// takes.
+func (l List) longestText() int {
+	longest := 0
+
+	for _, i := range l.found() {
+		longest = max(longest, len(l.wrapped(l.content.Rows[i].Text)))
+	}
+
+	return longest
+}
+
+// wrapped returns text in the lines that the list gives it: broken between its
+// words, and two at most, the second cut with … when the text goes on.
+func (l List) wrapped(text string) []string {
+	room := max(l.width-len(indentation), 1)
+
+	var lines []string
+
+	for paragraph := range strings.SplitSeq(text, "\n") {
+		lines = append(lines, filled(strings.Fields(paragraph), room)...)
+	}
+
+	if len(lines) <= mostTextLines {
+		return lines
+	}
+
+	rest := strings.Join(lines[mostTextLines-1:], " ")
+
+	return append(lines[:mostTextLines-1], ansi.Truncate(rest, room, ellipsis))
+}
+
+// filled returns words in lines of at most room columns. A word wider than
+// room is cut in pieces, so no part of it is lost. A date keeps its hyphens
+// together, which the wrapping of ansi would break.
+func filled(words []string, room int) []string {
+	var lines []string
+
+	line := ""
+
+	for _, word := range words {
+		switch {
+		case line == "":
+			line = word
+		case console.Width(line)+1+console.Width(word) <= room:
+			line += " " + word
+		default:
+			lines = append(lines, line)
+			line = word
+		}
+	}
+
+	if line != "" {
+		lines = append(lines, line)
+	}
+
+	var fitted []string
+
+	for _, whole := range lines {
+		fitted = append(fitted, strings.Split(ansi.Hardwrap(whole, room, false), "\n")...)
+	}
+
+	return fitted
+}
+
+// say returns the text of key with args.
+func (l List) say(key string, args ...any) string {
+	return l.opts.Translator.Text(key, args...)
+}
+
+// paint returns text in tone, or as it is when the list has no color.
+func (l List) paint(tone console.Tone, text string) string {
+	if !l.opts.Color {
+		return text
+	}
+
+	return console.Paint(tone, text)
+}
+
+// paintCell returns a cell of a row with the tone that it has.
+func (l List) paintCell(cell console.Cell) string {
+	return l.paint(cell.Tone, cell.Text)
+}

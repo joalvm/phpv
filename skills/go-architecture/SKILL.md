@@ -26,6 +26,7 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `selfupdate` | feature | `phpv self-update`. |
 | `screen` | feature UI | The full screen of `phpv`: its frame, what its tabs share, and the tabs Project, Versions and Diagnosis. |
 | `screen/matrix` | feature UI | The tabs Extensions and Settings: the layers side by side, and the changes that wait to be applied. |
+| `screen/list` | feature UI | The list that the tabs share: rows in sections, the cursor, the scrolling, the search and the text of the row. |
 | `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
 | `phpbuild` | base | The downloads.php.net index, the build of each patch, its checksum. |
 | `download` | base | Every HTTP download: timeout, retries with backoff, proxy, SHA-256 check, write to a temporary file. |
@@ -55,7 +56,7 @@ Imports point down, never sideways at random, never up.
    | `doctor` | `versions`, `phpini`, `composer` |
    | `selfupdate` | `composer` (refresh the launcher) |
 
-3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer`, `project` and `doctor`, `screen/matrix` and base packages. `screen/matrix` imports `phpini` and base packages. No feature imports either.
+3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer`, `project` and `doctor`, `screen/matrix`, `screen/list` and base packages. `screen/matrix` imports `phpini` and base packages, and `screen/list` only `console`, `i18n` and `picker`. No feature imports any of them.
 4. **`app`** imports every feature, `screen` and base packages. No package imports `app`.
 
 ### Capabilities with one home
@@ -72,7 +73,7 @@ Some standard packages hand out a capability that must stay in one place, so it 
 
 Tests are exempt, and so are the test doubles of a `<package>test` subpackage: `phpexec/phpexectest` builds a fake `php.exe` with `os/exec`, and `phpbuild/phpbuildtest` serves downloads with `net/http/httptest`.
 
-Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in `screen` and `screen/matrix`. `picker` uses Bubble Tea too, and takes its colors from `console`.
+Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in `screen`, `screen/matrix` and `screen/list`. `picker` uses Bubble Tea too, and takes its colors from `console`.
 
 depguard and forbidigo in `.golangci.yml` enforce these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
 

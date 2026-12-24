@@ -199,6 +199,30 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/project
               desc: the matrix imports phpini and base packages only
 
+        list-imports:
+          files:
+            - "**/internal/screen/list/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/screen
+              desc: the list is a part of the screen and never imports it
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: the list imports console, i18n and picker only
+            - pkg: github.com/joalvm/phpv/internal/phpini
+              desc: the list imports console, i18n and picker only
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: the list imports console, i18n and picker only
+            - pkg: github.com/joalvm/phpv/internal/project
+              desc: the list imports console, i18n and picker only
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: the list imports console, i18n and picker only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: the list imports console, i18n and picker only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: the list imports console, i18n and picker only
+
         composer-imports:
           files:
             - "**/internal/composer/**"
