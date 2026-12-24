@@ -25,3 +25,8 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    # CodeQL refuses a run whose two actions have different versions.
+    groups:
+      codeql-action:
+        patterns:
+          - github/codeql-action/*
