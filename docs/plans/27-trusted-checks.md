@@ -109,7 +109,7 @@ matches internal/composer/releases_test.go /^func FuzzParseReleases\(/
 matches internal/composer/releases_test.go /^func FuzzParseSum\(/
 ```
 
-### [ ] Task 4: La puerta de cobertura mira cada función
+### [x] Task 4: La puerta de cobertura mira cada función
 
 - **Objetivo:** un paquete de función nuevo entra en la puerta el día que tiene un comando, y un paquete que desaparece de la salida no pasa en silencio.
 - **Entrega:**
