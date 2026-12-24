@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -309,7 +310,7 @@ func FuzzReadProjectPlatform(f *testing.F) {
 func assertPlatformOnly(t *testing.T, project Project) {
 	t.Helper()
 
-	if !slices.IsSortedFunc(project.Requirements, compareRequirements) {
+	if !slices.IsSortedFunc(project.Requirements, func(a, b Requirement) int { return strings.Compare(a.Package, b.Package) }) {
 		t.Errorf("ReadProject().Requirements = %v, want them sorted by package", project.Requirements)
 	}
 

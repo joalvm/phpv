@@ -98,10 +98,9 @@ type Extension struct {
 // whose last element names a project that has no name of its own.
 // composerDir is the folder of Composer, whose config.json simulates the
 // platform of a project that says nothing of it; empty, or with no config.json
-// that phpv can read, it simulates nothing. One of
-// the two files of the project may be missing; with neither it returns a
-// *ProjectMissingError that names dir, and a file that is not valid JSON, an
-// error that names the file.
+// that phpv can read, it simulates nothing. One of the two files of the
+// project may be missing; with neither it returns a *ProjectMissingError that
+// names dir, and a file that is not valid JSON, an error that names the file.
 func ReadProject(dir, composerDir string) (Project, error) {
 	manifest, hasManifest, err := readProjectFile(dir, manifestFile)
 	if err != nil {

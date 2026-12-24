@@ -176,11 +176,6 @@ func groupRequirements(requests []platformRequest) []Requirement {
 	return requirements
 }
 
-// compareRequirements orders requirements by their package.
-func compareRequirements(a, b Requirement) int {
-	return cmp.Compare(a.Package, b.Package)
-}
-
 // simulatedPlatform returns what composer install simulates: what
 // composer.lock kept, or, without that file, the block of composer.json, which
 // replaces the one of the config.json in composerDir.
