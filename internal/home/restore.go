@@ -13,14 +13,16 @@ import (
 	"github.com/joalvm/phpv/internal/phpbuild"
 )
 
-// restoreInterrupted puts back each version that an interrupted update left
+// restoreInterrupted puts back each version that an interrupted run left
 // without its php.exe. phpv update sets the old folder aside as
-// versions\.prev-<minor>-<random> before it renames the new one in, so a
-// run killed between the two leaves the only copy of the version in a
-// .prev- folder while versions\<minor> is missing. For each minor version
-// whose folder is missing or empty, restoreInterrupted renames back the
-// .prev- folder whose php.exe has the highest product version, after it
-// removes the empty folder, and leaves the others for Clean to remove.
+// versions\.prev-<minor>-<random> before it renames the new one in, and a
+// repair gives that name to the new one before it sets the damaged one aside
+// (Staging.Secure), so a run killed between the two leaves the only good copy
+// of the version in a .prev- folder while versions\<minor> is missing. For
+// each minor version whose folder is missing or empty, restoreInterrupted
+// renames back the .prev- folder whose php.exe has the highest product
+// version, after it removes the empty folder, and leaves the others for Clean
+// to remove.
 //
 // A folder without its php.exe, which a removal already started on, is
 // never put back. Neither is a link named like one: it is no folder of
@@ -38,7 +40,7 @@ func (h Home) restoreInterrupted() (map[string]error, error) {
 
 	for _, minor := range slices.Sorted(maps.Keys(previous)) {
 		to := filepath.Join(h.VersionsDir(), minor)
-		if !removeEmpty(to) {
+		if !makeRoom(to) {
 			continue
 		}
 
@@ -51,10 +53,10 @@ func (h Home) restoreInterrupted() (map[string]error, error) {
 	return kept, nil
 }
 
-// removeEmpty removes the folder at path when it is empty, and reports
-// whether nothing is left there. A folder with anything inside, a link and a
+// makeRoom removes the folder at path when it is empty, and reports whether
+// nothing is left there. A folder with anything inside, a link and a
 // file stay, and so does an empty folder that another program holds.
-func removeEmpty(path string) bool {
+func makeRoom(path string) bool {
 	info, err := os.Lstat(path)
 	if err != nil {
 		return errors.Is(err, fs.ErrNotExist)

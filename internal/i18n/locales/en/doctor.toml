@@ -288,7 +288,7 @@ vc_runtime_old_found = "Windows has %s, and PHP needs %s or newer in these versi
 vc_runtime_old_datum = "%s, too old"
 
 versions_damaged_title = "Some PHP versions have no php.exe"
-versions_damaged_found = "They are %s"
+versions_damaged_found = "It is missing from PHP %s"
 # The datum of the versions that are complete or damaged. %d is how many.
 versions_ok_count_one = "%d complete"
 versions_ok_count_many = "%d complete"

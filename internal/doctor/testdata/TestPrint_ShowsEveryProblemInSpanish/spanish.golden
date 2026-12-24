@@ -34,7 +34,7 @@
   → Ejecuta phpv setup, con Composer cerrado.
 
   Hay versiones de PHP sin php.exe
-  Son 8.3, 8.4.
+  Falta en PHP 8.3, 8.4.
   → Repara PHP 8.3 con phpv install 8.3.
   → Repara PHP 8.4 con phpv install 8.4.
 

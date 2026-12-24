@@ -1,6 +1,7 @@
 package home
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -12,7 +13,8 @@ import (
 
 // Staging is the folder where install and update fill a version before it
 // takes its place: versions\.tmp-<minor>, with the zip of its build beside
-// it. No command sees it as a version until Commit renames it.
+// it. No command sees it as a version until Commit renames it, or until
+// Secure gives it the name of a folder that Clean puts back.
 type Staging struct {
 	dir     string
 	zip     string
@@ -61,6 +63,23 @@ func (s Staging) ZipPath() string {
 	return s.zip
 }
 
+// Secure renames the staging folder to versions\.prev-<minor>-<random>, and
+// returns the Staging of that folder, for a repair, which sets the damaged
+// folder aside before Commit: from then on, the staged build is the only good
+// copy of the version and holds what the user had there. Clean puts it in
+// place when a run cut short left the version without a folder. A refusal of
+// Windows is the *StagingInUseError of Commit.
+func (s Staging) Secure() (Staging, error) {
+	secured := s
+	secured.dir = filepath.Join(s.home.VersionsDir(), previousPrefix+filepath.Base(s.version)+"-"+rand.Text())
+
+	if err := s.moveTo(secured.dir); err != nil {
+		return Staging{}, err
+	}
+
+	return secured, nil
+}
+
 // Commit puts the staged version in place: it deletes the zip, then renames
 // the staging folder to versions\<minor> in one step. When Windows refuses
 // the rename, as when a terminal has its current folder inside the staging
@@ -77,13 +96,19 @@ func (s Staging) Commit() error {
 		return fmt.Errorf("remove the zip %s: %w", s.zip, err)
 	}
 
-	err := s.home.Rename(s.dir, s.version)
+	return s.moveTo(s.version)
+}
+
+// moveTo renames the staging folder to path. A refusal of Windows is a
+// *StagingInUseError.
+func (s Staging) moveTo(path string) error {
+	err := s.home.Rename(s.dir, path)
 	if platform.IsBusy(err) {
 		return &StagingInUseError{Version: filepath.Base(s.version), Err: err}
 	}
 
 	if err != nil {
-		return fmt.Errorf("put the staging folder %s in place: %w", s.dir, err)
+		return fmt.Errorf("rename the staging folder %s to %s: %w", s.dir, path, err)
 	}
 
 	return nil

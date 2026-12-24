@@ -112,23 +112,32 @@ func (s *Service) carry(from, to string) (string, error) {
 	return s.ini.KeepIni(from, to)
 }
 
-// replace sets the folder dir of minor aside, puts the build of staging
-// there, and removes what it set aside. It returns that folder when a
-// program still uses it. A version without a folder has nothing to set
-// aside: what it had is in a .prev- folder, which the next run removes once
-// the build is in place.
+// replace secures the build of staging, so a run that is cut short loses
+// nothing, sets the folder dir of minor aside, puts the build there, and
+// removes what it set aside. It returns that folder when a program still uses
+// it. A version without a folder has nothing to set aside: what it had is in
+// a .prev- folder, which the next run removes once the build is in place.
 func (s *Service) replace(minor, dir string, staging home.Staging) (string, error) {
-	aside, err := s.home.SetAside(minor)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "", staging.Commit()
-	}
-
+	secured, err := staging.Secure()
 	if err != nil {
 		return "", err
 	}
 
-	if err := staging.Commit(); err != nil {
-		return "", errors.Join(err, s.home.Rename(aside.Path(), dir))
+	aside, err := s.home.SetAside(minor)
+	if errors.Is(err, fs.ErrNotExist) {
+		if err := secured.Commit(); err != nil {
+			return "", errors.Join(err, secured.Discard())
+		}
+
+		return "", nil
+	}
+
+	if err != nil {
+		return "", errors.Join(err, secured.Discard())
+	}
+
+	if err := secured.Commit(); err != nil {
+		return "", errors.Join(err, s.putBack(aside, dir, secured))
 	}
 
 	if !aside.Remove() {
@@ -136,6 +145,17 @@ func (s *Service) replace(minor, dir string, staging home.Staging) (string, erro
 	}
 
 	return "", nil
+}
+
+// putBack returns the damaged folder of aside to dir, and discards the build
+// of secured. When the damaged folder cannot go back, the build stays: the
+// next run puts it in place.
+func (s *Service) putBack(aside home.Aside, dir string, secured home.Staging) error {
+	if err := s.home.Rename(aside.Path(), dir); err != nil {
+		return err
+	}
+
+	return secured.Discard()
 }
 
 // pendingRepair returns the damaged version minor with the latest build of
