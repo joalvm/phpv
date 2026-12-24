@@ -1,0 +1,562 @@
+{
+    "platform": [
+        {
+            "name": "composer",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "2.11.4",
+            "description": "Composer package",
+            "abandoned": false
+        },
+        {
+            "name": "composer-plugin-api",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "2.11.0",
+            "description": "The Composer Plugin API",
+            "abandoned": false
+        },
+        {
+            "name": "composer-runtime-api",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "2.2.2",
+            "description": "The Composer Runtime API",
+            "abandoned": false
+        },
+        {
+            "name": "ext-bcmath",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The bcmath PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-calendar",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The calendar PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-ctype",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The ctype PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-curl",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The curl PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-date",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The date PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-dom",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "20031129",
+            "description": "The dom PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-fileinfo",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The fileinfo PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-filter",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The filter PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-hash",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The hash PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-iconv",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The iconv PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-intl",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The intl PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-json",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The json PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-lexbor",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The lexbor PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-libxml",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The libxml PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-mbstring",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The mbstring PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-mysqlnd",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "0",
+            "description": "The mysqlnd PHP extension (actual version: mysqlnd 8.5.14)",
+            "abandoned": false
+        },
+        {
+            "name": "ext-openssl",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The openssl PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-pcre",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The pcre PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-pdo",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The PDO PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-phar",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The Phar PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-random",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The random PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-readline",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The readline PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-reflection",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The Reflection PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-session",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The session PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-simplexml",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The SimpleXML PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-sodium",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The sodium PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-spl",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The SPL PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-tokenizer",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The tokenizer PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-uri",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The uri PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-xml",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The xml PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-xmlreader",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The xmlreader PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-xmlwriter",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The xmlwriter PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-zend-opcache",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The Zend OPcache PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-zip",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "1.22.8",
+            "description": "The zip PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "ext-zlib",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The zlib PHP extension",
+            "abandoned": false
+        },
+        {
+            "name": "lib-curl",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.24.0",
+            "description": "The curl library",
+            "abandoned": false
+        },
+        {
+            "name": "lib-curl-libssh2",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "1.11.1",
+            "description": "curl libssh2 version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-curl-openssl",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "3.5.10",
+            "description": "curl OpenSSL version (3.5.10)",
+            "abandoned": false
+        },
+        {
+            "name": "lib-curl-zlib",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "1.4",
+            "description": "curl zlib version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-date-timelib",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "2022.17",
+            "description": "date timelib version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-date-zoneinfo",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "2026.6",
+            "description": "zoneinfo (\"Olson\") database for date",
+            "abandoned": false
+        },
+        {
+            "name": "lib-fileinfo-libmagic",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "5.46",
+            "description": "fileinfo libmagic version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-iconv",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "1.19",
+            "description": "The iconv library",
+            "abandoned": false
+        },
+        {
+            "name": "lib-icu",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "77.1",
+            "description": "The ICU unicode and globalization support library",
+            "abandoned": false
+        },
+        {
+            "name": "lib-icu-cldr",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "47",
+            "description": "ICU CLDR project version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-icu-unicode",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "16.0.0",
+            "description": "ICU unicode version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-icu-zoneinfo",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "2025.1",
+            "description": "zoneinfo (\"Olson\") database for icu",
+            "abandoned": false
+        },
+        {
+            "name": "lib-libsodium",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "1.0.22",
+            "description": "The libsodium library",
+            "abandoned": false
+        },
+        {
+            "name": "lib-libxml",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "2.11.9",
+            "description": "libxml library version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-mbstring-libmbfl",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "1.3.2",
+            "description": "mbstring libmbfl version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-mbstring-oniguruma",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "6.9.10",
+            "description": "mbstring oniguruma version",
+            "abandoned": false
+        },
+        {
+            "name": "lib-openssl",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "3.5.10",
+            "description": "OpenSSL 3.5.10 1 Dec 2026",
+            "abandoned": false
+        },
+        {
+            "name": "lib-pcre",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "10.44",
+            "description": "The pcre library",
+            "abandoned": false
+        },
+        {
+            "name": "lib-pcre-unicode",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "15.0.0",
+            "description": "PCRE Unicode version support",
+            "abandoned": false
+        },
+        {
+            "name": "lib-zip-libzip",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "1.12.1",
+            "description": "The zip-libzip library",
+            "abandoned": false
+        },
+        {
+            "name": "lib-zlib",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "1.4",
+            "description": "The zlib library",
+            "abandoned": false
+        },
+        {
+            "name": "php",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The PHP interpreter",
+            "abandoned": false
+        },
+        {
+            "name": "php-64bit",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The PHP interpreter, 64bit",
+            "abandoned": false
+        },
+        {
+            "name": "php-ipv6",
+            "direct-dependency": false,
+            "homepage": null,
+            "source": null,
+            "version": "8.5.14",
+            "description": "The PHP interpreter, with IPv6 support",
+            "abandoned": false
+        }
+    ]
+}

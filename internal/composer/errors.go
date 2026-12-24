@@ -16,6 +16,21 @@ var ErrNotInstalled = errors.New("composer.phar is not installed")
 // of the active version has no PHP to run Composer with.
 var ErrNoActiveVersion = errors.New("no PHP version is active")
 
+// errPackageVersion reports a text that is no version of a package of the
+// platform.
+var errPackageVersion = errors.New("phpv cannot read the version")
+
+// noPlatformError reports a run of Composer that printed no list of the
+// platform: command is what phpv asked it.
+type noPlatformError struct {
+	command string
+}
+
+// Error names the command.
+func (e *noPlatformError) Error() string {
+	return fmt.Sprintf("composer %s printed no list of the platform", e.command)
+}
+
 // phpFailedError reports the PHP of the active version that did not start,
 // or that stopped before it ended, with the error of the run.
 type phpFailedError struct {

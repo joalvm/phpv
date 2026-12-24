@@ -20,6 +20,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/composer"
+	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpexec"
 )
 
@@ -157,6 +160,53 @@ func assertComposerRunsWith(t *testing.T, composer func(args ...string) run, pat
 	if got.code != 0 || !strings.Contains(got.stdout, "Composer version") || !strings.Contains(got.stderr, "PHP version "+patch) {
 		t.Errorf("composer --version = exit %d, stdout %q, stderr %q; want exit 0, \"Composer version\" on stdout and \"PHP version %s\" on stderr: the active PHP runs it",
 			got.code, got.stdout, got.stderr, patch)
+	}
+}
+
+// TestRealPHP_ComposerListsThePlatformOfAVersionAndNoProject does not call
+// t.Parallel, for the reason of the tests above. A composer.json above the
+// phpv folder simulates another PHP, and use-parent-dir makes Composer look
+// for it: the list must be the one of the real PHP all the same.
+func TestRealPHP_ComposerListsThePlatformOfAVersionAndNoProject(t *testing.T) {
+	above := t.TempDir()
+	root := filepath.Join(above, "phpv ñandú")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	patch := installReal(t, phpv, root, "8.5", true)
+	installed, _ := runJSON(t, phpv, "install", "composer")["version"].(string)
+
+	writeFile(t, filepath.Join(above, "composer.json"), `{"config": {"platform": {"php": "5.0.0"}}}`)
+	writeFile(t, filepath.Join(root, "composer", "config.json"), `{"config": {"use-parent-dir": true}}`)
+
+	h := home.New(root, home.Options{})
+
+	got, err := composer.New(h, download.New(download.Options{}), "").Platform(t.Context(), "8.5")
+	if err != nil {
+		t.Fatalf("Platform(8.5) error = %v, want none", err)
+	}
+
+	versions := map[string]string{}
+
+	// The layer does not turn gd on, so PHP does not load it.
+	for _, name := range []string{"composer", "php", "php-64bit", "ext-gd", "ext-openssl"} {
+		if v, ok := got.Version(name); ok {
+			versions[name] = v.String()
+		}
+	}
+
+	want := map[string]string{"composer": installed, "php": patch, "php-64bit": patch, "ext-openssl": patch}
+	if diff := cmp.Diff(want, versions); diff != "" || got.Composer != installed {
+		t.Errorf("Platform(8.5) Composer = %q, want %q; versions (-want +got):\n%s", got.Composer, installed, diff)
+	}
+}
+
+// writeFile writes content to the file at path.
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 

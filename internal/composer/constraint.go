@@ -1,7 +1,6 @@
 package composer
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
@@ -73,18 +72,20 @@ func ParseConstraint(text string) (Constraint, error) {
 
 // Allows reports whether v meets the constraint.
 func (c Constraint) Allows(v phpbuild.Version) bool {
+	return c.allowsNumbers([4]int{v.Major, v.Minor, v.Patch})
+}
+
+// allowsNumbers reports whether the version of numbers meets the constraint.
+func (c Constraint) allowsNumbers(numbers [4]int) bool {
 	return slices.ContainsFunc(c.alternatives, func(bounds []bound) bool {
-		return !slices.ContainsFunc(bounds, func(b bound) bool { return !b.allows(v) })
+		return !slices.ContainsFunc(bounds, func(b bound) bool { return !b.allows(numbers) })
 	})
 }
 
-// allows reports whether v meets the bound.
-func (b bound) allows(v phpbuild.Version) bool {
-	order := cmp.Or(
-		cmp.Compare(v.Major, b.numbers[0]),
-		cmp.Compare(v.Minor, b.numbers[1]),
-		cmp.Compare(v.Patch, b.numbers[2]),
-	)
+// allows reports whether the version of numbers meets the bound, which names
+// three of them: its fourth is 0.
+func (b bound) allows(numbers [4]int) bool {
+	order := slices.Compare(numbers[:], []int{b.numbers[0], b.numbers[1], b.numbers[2], 0})
 
 	if order == 0 && b.prerelease {
 		order = 1

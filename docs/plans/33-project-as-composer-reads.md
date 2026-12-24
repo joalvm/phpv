@@ -62,7 +62,7 @@
 
 ## Tareas
 
-### [ ] Task 1: Composer dice qué plataforma ve
+### [x] Task 1: Composer dice qué plataforma ve
 
 - **Objetivo:** phpv sabe la versión de cada extensión, biblioteca y API como la sabe Composer.
 - **Entrega:**
