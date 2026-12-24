@@ -41,7 +41,7 @@ func (s *Service) SetDirective(ctx context.Context, req DirectiveRequest) (Writi
 		return Writing{}, err
 	}
 
-	return withLock(ctx, s, func() (Writing, error) { return s.changeDirective(ctx, req, &req.Value) })
+	return withLock(ctx, s, func() (Writing, error) { return s.noteDamaged(s.changeDirective(ctx, req, &req.Value)) })
 }
 
 // UnsetDirective takes the directive of req out of its layer, so it
@@ -54,7 +54,7 @@ func (s *Service) UnsetDirective(ctx context.Context, req DirectiveRequest) (Wri
 		return Writing{}, &NameError{Name: req.Directive}
 	}
 
-	return withLock(ctx, s, func() (Writing, error) { return s.changeDirective(ctx, req, nil) })
+	return withLock(ctx, s, func() (Writing, error) { return s.noteDamaged(s.changeDirective(ctx, req, nil)) })
 }
 
 // checkDirective returns the error of a directive and a value that no

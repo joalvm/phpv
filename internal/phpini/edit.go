@@ -72,9 +72,9 @@ const (
 type EditResult struct {
 	// Outcome is how the edit ended.
 	Outcome EditOutcome
-	// Writing is what the edit changed. It has no change and no notice
-	// unless the Outcome is EditApplied, and no version unless the Outcome
-	// is EditApplied or EditUnchanged.
+	// Writing is what the edit changed. It has no change unless the Outcome
+	// is EditApplied, and no notice and no version unless the Outcome is
+	// EditApplied or EditUnchanged.
 	Writing Writing
 	// Kept is the path of the copy that holds what the user wrote, when an
 	// error stopped the edit before that became the layer, and "" otherwise.
@@ -122,7 +122,16 @@ func (s *Service) Edit(ctx context.Context, req EditRequest) (EditResult, error)
 		return EditResult{}, platform.ErrNoEditor
 	}
 
-	return withLock(ctx, s, func() (EditResult, error) { return s.edit(ctx, req) })
+	return withLock(ctx, s, func() (EditResult, error) {
+		result, err := s.edit(ctx, req)
+		if result.Outcome == EditDeclined {
+			return result, err
+		}
+
+		result.Writing, err = s.noteDamaged(result.Writing, err)
+
+		return result, err
+	})
 }
 
 // edit is Edit with the lock held.

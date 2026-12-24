@@ -214,6 +214,10 @@ func (c commands) warnWriting(w Writing) error {
 func (c commands) warnNotice(notice Notice) error {
 	key := "phpini.notice_" + notice.Code
 
+	if notice.Code == NoticeVersionDamaged {
+		return WarnDamaged(c.out, notice.Version)
+	}
+
 	if notice.Code == NoticeDirectiveUnknown {
 		return c.out.Warning(key, notice.Name)
 	}

@@ -133,6 +133,11 @@ notice_unknown_to_php = "PHP %s no conoce %s, que una capa fija: PHP no la usa h
 # %s is the directive. No PHP that the change reaches knows it.
 notice_directive_unknown = "Ningún PHP al que llega este cambio conoce %s: phpv la escribe de todos modos, porque una extensión que aún no está activa puede añadirla."
 
+# A change to the global layer while a version lacks its php.exe. %s is the
+# minor version, like 8.4.
+notice_version_damaged = "A PHP %s le falta php.exe y tomará los ajustes cuando lo repares."
+notice_version_damaged_next = "Repara PHP %s con `phpv install %s`"
+
 # The questions of phpv ini edit, and what it says when it writes nothing.
 # edit_apply comes after Notepad opens: the user saves the copy and answers.
 # edit_again comes after the reason why the copy cannot be applied. The

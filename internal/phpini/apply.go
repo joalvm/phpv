@@ -164,7 +164,8 @@ func holding[T any](ctx context.Context, s *Service, work func() (T, error)) (T,
 
 // target returns the path of the layer that a change to version edits,
 // and the versions it affects: every installed one for the global layer,
-// "", and otherwise version alone, which must be installed.
+// "", and otherwise version alone, which must be installed: a damaged one is
+// a *home.DamagedError.
 func (s *Service) target(version string) (string, []build, error) {
 	installed, err := s.home.Installed()
 	if err != nil {
@@ -183,6 +184,10 @@ func (s *Service) target(version string) (string, []build, error) {
 	}
 
 	if !slices.Contains(installed, version) {
+		if err := s.home.CheckDamaged(version); err != nil {
+			return "", nil, err
+		}
+
 		return "", nil, &NotInstalledError{Version: version}
 	}
 

@@ -100,7 +100,7 @@ absent internal/phpini/migrate.go ".Clean()"
 contains internal/phpini/apply.go ".Clean()"
 ```
 
-### [ ] Task 3: Quien pide una versión dañada lo sabe
+### [x] Task 3: Quien pide una versión dañada lo sabe
 
 - **Objetivo:** ninguna orden responde LISTO, «no hay versión activa» ni «unexpected» por una versión sin `php.exe`, y ninguna versión sana paga por ella.
 - **Entrega:**

@@ -122,6 +122,7 @@ func (s *Service) syncExtensions(ctx context.Context, req SyncRequest) (SyncResu
 	}
 
 	writing, notLoaded, err := s.syncWriting(ctx, req, path, plan.enable)
+	writing, err = s.noteDamaged(writing, err)
 
 	return SyncResult{
 		Writing:   writing,

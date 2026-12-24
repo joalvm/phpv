@@ -103,9 +103,15 @@ func (s *Service) extensionCounts(ctx context.Context) (map[string]int, error) {
 }
 
 // current returns the active version and its patch. When current points
-// at no installed version, it returns an error that matches
-// errNoActiveVersion.
+// at a damaged version, it returns a *home.DamagedError, and when it points
+// at no other installed version, an error that matches errNoActiveVersion.
 func (s *Service) current() (installedVersion, error) {
+	if minor, err := s.activeMinor(); err == nil && minor != "" {
+		if err := s.home.CheckDamaged(minor); err != nil {
+			return installedVersion{}, err
+		}
+	}
+
 	minor, err := s.activeVersion()
 	if err != nil {
 		return installedVersion{}, err

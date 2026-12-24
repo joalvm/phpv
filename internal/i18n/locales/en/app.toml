@@ -26,6 +26,11 @@ unknown_shell = "Unknown shell %q"
 no_home = "Neither PHPV_HOME nor LOCALAPPDATA is set"
 no_home_hint = "Set PHPV_HOME to the folder where phpv keeps its PHP versions"
 
+# A command that was asked for a damaged version, one whose php.exe is
+# missing. %s is the minor version, like 8.4.
+version_damaged = "PHP %s is missing php.exe"
+version_damaged_hint = "Repair PHP %s with `phpv install %s`"
+
 # The user pressed Ctrl-C while a file downloaded.
 interrupted = "You cancelled the download"
 
