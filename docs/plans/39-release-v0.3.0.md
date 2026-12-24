@@ -191,6 +191,7 @@ Lo hacen el orquestador y el dueño, en este orden, con las tareas cerradas y fu
 | `phpv ext sync --php 8.4` | `phpv use 8.4` y `phpv sync` |
 | `phpv composer install` | `phpv install composer` |
 | `phpv composer update` | `phpv update` |
+| `phpv install`, al agregar Composer, no ponía la orden `composer`: hacía falta otro `phpv setup` | `composer` queda listo al terminar |
 | `phpv ini list --changed` | `phpv ini list`, que marca lo que fijaste |
 | `phpv ini list --json` y `phpv ext list --json` con `global`, `layers` y `effective` | `values` o `states` por versión, y `set_by` |
 | `phpv doctor` revisaba las extensiones del proyecto de la carpeta | `phpv sync --check` |
