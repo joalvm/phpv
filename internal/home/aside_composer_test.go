@@ -1,9 +1,11 @@
 package home
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 )
@@ -192,4 +194,177 @@ func entryNames(t *testing.T, dir string) []string {
 	}
 
 	return names
+}
+
+// foundComposer is what a set-aside of a Composer leaves and reports.
+type foundComposer struct {
+	kept []string
+	left []string
+}
+
+func TestHome_SetAsideComposerNeverMovesTheCredentials(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		files   []string
+		folders []string
+		want    foundComposer
+	}{
+		{name: "both", files: []string{"auth.json", "config.json"}, want: foundComposer{
+			kept: []string{"auth.json", "config.json"}, left: []string{"auth.json", "config.json"},
+		}},
+		{name: "only_auth_json", files: []string{"auth.json"}, want: foundComposer{kept: []string{"auth.json"}, left: []string{"auth.json"}}},
+		{name: "only_config_json", files: []string{"config.json"}, want: foundComposer{kept: []string{"config.json"}, left: []string{"config.json"}}},
+		{name: "neither", want: foundComposer{kept: []string{}}},
+		{name: "in_alphabetical_order_whatever_the_case", files: []string{"Config.json", "auth.json"}, want: foundComposer{
+			kept: []string{"auth.json", "Config.json"}, left: []string{"Config.json", "auth.json"},
+		}},
+		{name: "in_capitals", files: []string{"AUTH.JSON"}, want: foundComposer{kept: []string{"AUTH.JSON"}, left: []string{"AUTH.JSON"}}},
+		{name: "a_folder_of_that_name_leaves", folders: []string{"auth.json"}, want: foundComposer{kept: []string{}}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := New(t.TempDir(), Options{})
+			installedComposerFolder(t, h)
+			makeFolders(t, h.ComposerDir(), tc.folders...)
+
+			for _, name := range tc.files {
+				writeTestFile(t, filepath.Join(h.ComposerDir(), name), "invented "+name)
+			}
+
+			aside := mustSetAsideComposer(t, h)
+
+			if diff := cmp.Diff(tc.want.kept, aside.Kept()); diff != "" {
+				t.Errorf("Kept() (-want +got):\n%s", diff)
+			}
+
+			assertOnlyTheCredentialsStay(t, h, aside, tc.want.left)
+
+			if !aside.Remove() {
+				t.Fatalf("Remove() = false, want it gone")
+			}
+
+			for _, name := range tc.files {
+				assertContent(t, filepath.Join(h.ComposerDir(), name), "invented "+name)
+			}
+		})
+	}
+}
+
+// assertOnlyTheCredentialsStay checks that the folder composer holds left and
+// nothing else, and that it is gone when left is nil.
+func assertOnlyTheCredentialsStay(t *testing.T, h Home, aside ComposerAside, left []string) {
+	t.Helper()
+
+	if left == nil {
+		assertEntries(t, h.Root(), "bin", filepath.Base(aside.folder))
+
+		return
+	}
+
+	assertEntries(t, h.ComposerDir(), left...)
+}
+
+func TestHome_SetAsideComposerLeavesTheCredentialsAsTheyWere(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{})
+	installedComposerFolder(t, h)
+
+	auth := filepath.Join(h.ComposerDir(), "auth.json")
+	writeTestFile(t, auth, "invented token")
+
+	written := time.Date(2020, 5, 17, 10, 30, 0, 0, time.UTC)
+	if err := os.Chtimes(auth, written, written); err != nil {
+		t.Fatal(err)
+	}
+
+	mustSetAsideComposer(t, h).Remove()
+
+	info, err := os.Stat(auth)
+	if err != nil {
+		t.Fatalf("auth.json after Composer left: %v", err)
+	}
+
+	if !info.ModTime().Equal(written) {
+		t.Errorf("auth.json was written at %v, want %v, as before", info.ModTime(), written)
+	}
+
+	assertContent(t, auth, "invented token")
+}
+
+func TestHome_SetAsideComposerRemovesAnEmptyFolder(t *testing.T) {
+	t.Parallel()
+
+	h := New(t.TempDir(), Options{})
+	makeFolders(t, h.ComposerDir())
+
+	aside := mustSetAsideComposer(t, h)
+
+	if aside.folder != "" {
+		t.Errorf("SetAsideComposer() of an empty folder set %s aside, want nothing", aside.folder)
+	}
+
+	assertEntries(t, h.Root())
+}
+
+func TestHome_HasComposerCountsAllButTheCredentials(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		file func(h Home) string
+		want bool
+	}{
+		{name: "nothing"},
+		{name: "only_auth_json", file: func(h Home) string { return filepath.Join(h.ComposerDir(), "auth.json") }},
+		{name: "only_config_json", file: func(h Home) string { return filepath.Join(h.ComposerDir(), "Config.json") }},
+		{name: "the_launcher", file: func(h Home) string { return h.LauncherPath() }, want: true},
+		{name: "composer_phar", file: func(h Home) string { return h.ComposerPharPath() }, want: true},
+		{name: "vendor", file: func(h Home) string { return filepath.Join(h.ComposerDir(), "vendor", "autoload.php") }, want: true},
+		{name: "composer_json", file: func(h Home) string { return filepath.Join(h.ComposerDir(), "composer.json") }, want: true},
+		{name: "composer_lock", file: func(h Home) string { return filepath.Join(h.ComposerDir(), "composer.lock") }, want: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := New(t.TempDir(), Options{})
+
+			if tc.file != nil {
+				path := tc.file(h)
+				makeFolders(t, filepath.Dir(path))
+				writeTestFile(t, path, "invented")
+			}
+
+			got, err := h.HasComposer()
+			if err != nil || got != tc.want {
+				t.Errorf("HasComposer() = %v, %v, want %v", got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestHome_CleanAfterACutSetAsideRemovesWhatMovedAndKeepsTheCredentials(t *testing.T) {
+	t.Parallel()
+
+	// A command stopped half way: part of the folder moved, the rest did not.
+	h := New(t.TempDir(), Options{})
+	makeFolders(t, h.Root(), filepath.Join(".old-composer-AAAAAA", "vendor"))
+	makeFolders(t, h.ComposerDir())
+	writeTestFile(t, filepath.Join(h.ComposerDir(), "auth.json"), "invented token")
+	writeTestFile(t, h.ComposerPharPath(), "phar")
+
+	if inUse, err := h.Clean(); err != nil || len(inUse) != 0 {
+		t.Fatalf("Clean() = %q, %v, want no entry in use and no error", inUse, err)
+	}
+
+	assertEntries(t, h.Root(), "composer")
+	assertEntries(t, h.ComposerDir(), "auth.json", "composer.phar")
+	assertContent(t, filepath.Join(h.ComposerDir(), "auth.json"), "invented token")
 }

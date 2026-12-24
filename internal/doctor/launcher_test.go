@@ -196,3 +196,15 @@ func TestLauncher_ACopyThatCannotBeReadIsAProblemAndTheNextCheckStillRuns(t *tes
 		t.Errorf("vc_runtime after a launcher that failed = %+v, want it to run and be ok", next)
 	}
 }
+
+func TestLauncher_IsSkippedWithOnlyTheCredentialsOfComposer(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	writeFiles(t, f.home.ComposerDir(), "auth.json")
+
+	want := Result{ID: "launcher", Status: StatusSkipped, Message: Text{Key: "doctor.no_composer"}}
+	if diff := cmp.Diff(want, f.service().launcher(), ignoringTheScreen()); diff != "" {
+		t.Errorf("launcher with only auth.json (-want +got):\n%s", diff)
+	}
+}

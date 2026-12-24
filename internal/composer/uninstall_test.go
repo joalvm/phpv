@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/home"
 )
 
@@ -84,7 +85,7 @@ func TestUninstall_RemovesComposerItsLauncherAndItsGlobalPackages(t *testing.T) 
 		t.Fatalf("Uninstall() error = %v, want none", err)
 	}
 
-	if diff := cmp.Diff(UninstallResult{GlobalPackages: []string{"laravel/installer", "phpstan/phpstan"}}, got); diff != "" {
+	if diff := cmp.Diff(UninstallResult{GlobalPackages: []string{"laravel/installer", "phpstan/phpstan"}, Kept: []string{}}, got); diff != "" {
 		t.Errorf("Uninstall() (-want +got):\n%s", diff)
 	}
 
@@ -131,8 +132,8 @@ func TestUninstall_ReportsNoGlobalPackagesAsAnEmptyList(t *testing.T) {
 			}
 
 			document, err := json.Marshal(got)
-			if err != nil || string(document) != `{"global_packages":[]}` {
-				t.Errorf("json.Marshal(Uninstall()) = %s, %v, want %s", document, err, `{"global_packages":[]}`)
+			if err != nil || string(document) != `{"global_packages":[],"kept":[]}` {
+				t.Errorf("json.Marshal(Uninstall()) = %s, %v, want %s", document, err, `{"global_packages":[],"kept":[]}`)
 			}
 		})
 	}
@@ -274,5 +275,164 @@ func TestRunningError_NamesTheCauseOfTheRefusal(t *testing.T) {
 
 	if !errors.Is(err, cause) || !strings.Contains(err.Error(), cause.Error()) {
 		t.Errorf("runningError = %q, want it to name %q and to match it", err.Error(), cause)
+	}
+}
+
+// writeCredentials writes each of names in the folder of Composer of h, with a
+// text that stands for a token.
+func writeCredentials(t *testing.T, h home.Home, names ...string) {
+	t.Helper()
+
+	if err := os.MkdirAll(h.ComposerDir(), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(h.ComposerDir(), name), []byte("invented "+name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// assertCredentials checks that the folder of Composer of h holds names, each
+// as writeCredentials wrote it, and nothing else.
+func assertCredentials(t *testing.T, h home.Home, names ...string) {
+	t.Helper()
+
+	if diff := cmp.Diff(names, entries(t, h.ComposerDir())); diff != "" {
+		t.Errorf("entries of the folder composer (-want +got):\n%s", diff)
+	}
+
+	for _, name := range names {
+		data, err := os.ReadFile(filepath.Join(h.ComposerDir(), name))
+		if err != nil || string(data) != "invented "+name {
+			t.Errorf("%s = %q, %v, want it as it was", name, data, err)
+		}
+	}
+}
+
+func TestUninstall_KeepsTheCredentialsAndNamesThem(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		files []string
+		want  string
+	}{
+		{name: "both", files: []string{"auth.json", "config.json"}, want: `{"global_packages":[],"kept":["auth.json","config.json"]}`},
+		{name: "one", files: []string{"auth.json"}, want: `{"global_packages":[],"kept":["auth.json"]}`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := newHome(t)
+			installedFolder(t, h, "")
+			writeCredentials(t, h, tc.files...)
+
+			got, err := newService(h, "").Uninstall(t.Context())
+			if err != nil {
+				t.Fatalf("Uninstall() error = %v, want none", err)
+			}
+
+			document, err := json.Marshal(got)
+			if err != nil || string(document) != tc.want {
+				t.Errorf("json.Marshal(Uninstall()) = %s, %v, want %s", document, err, tc.want)
+			}
+
+			assertCredentials(t, h, tc.files...)
+
+			// What is left is the credentials alone: there is no Composer to
+			// remove again.
+			if _, err := newService(h, "").Uninstall(t.Context()); !errors.Is(err, ErrNotInstalled) {
+				t.Errorf("a second Uninstall() error = %v, want ErrNotInstalled", err)
+			}
+
+			assertCredentials(t, h, tc.files...)
+		})
+	}
+}
+
+func TestUninstall_RemovesWhatStayedWithoutComposerPhar(t *testing.T) {
+	t.Parallel()
+
+	for _, left := range []string{filepath.Join("vendor", "autoload.php"), manifestFile, "composer.lock"} {
+		t.Run(filepath.Base(left), func(t *testing.T) {
+			t.Parallel()
+
+			h := newHome(t)
+			writeCredentials(t, h, "auth.json")
+
+			path := filepath.Join(h.ComposerDir(), left)
+			if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := os.WriteFile(path, []byte("{}"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := newService(h, "").Uninstall(t.Context()); err != nil {
+				t.Fatalf("Uninstall() with only %s error = %v, want none", left, err)
+			}
+
+			assertCredentials(t, h, "auth.json")
+		})
+	}
+}
+
+func TestComposer_WithOnlyTheCredentialsItIsNotInstalled(t *testing.T) {
+	t.Parallel()
+
+	h := newHome(t)
+	writeCredentials(t, h, "auth.json")
+
+	s := newService(h, unreachable)
+
+	if present, err := s.Present(); err != nil || present {
+		t.Errorf("Present() = %v, %v, want false", present, err)
+	}
+
+	if status, err := s.Status(t.Context()); err != nil || status != (Status{}) {
+		t.Errorf("Status() = %+v, %v, want the zero Status", status, err)
+	}
+
+	if _, err := s.Update(t.Context(), (&announced{}).call); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("Update() error = %v, want ErrNotInstalled", err)
+	}
+
+	if _, err := s.Uninstall(t.Context()); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("Uninstall() error = %v, want ErrNotInstalled", err)
+	}
+
+	assertCredentials(t, h, "auth.json")
+}
+
+func TestInstall_AfterUninstallFindsTheSameCredentials(t *testing.T) {
+	t.Parallel()
+
+	server := composertest.NewServer(t, composertest.Release{Version: "2.11.4"})
+	h := newHome(t)
+	installedFolder(t, h, "")
+	writeCredentials(t, h, "auth.json")
+
+	s := newService(h, server.URL)
+
+	if _, err := s.Uninstall(t.Context()); err != nil {
+		t.Fatalf("Uninstall() error = %v, want none", err)
+	}
+
+	got, err := s.Install(t.Context(), (&announced{}).call)
+	if err != nil || got.AlreadyInstalled {
+		t.Fatalf("Install() after Uninstall() = %+v, %v, want Composer installed anew", got, err)
+	}
+
+	if diff := cmp.Diff([]string{"auth.json", "composer.phar"}, entries(t, h.ComposerDir())); diff != "" {
+		t.Errorf("entries of the folder composer (-want +got):\n%s", diff)
+	}
+
+	if data, err := os.ReadFile(filepath.Join(h.ComposerDir(), "auth.json")); err != nil || string(data) != "invented auth.json" {
+		t.Errorf("auth.json after installing again = %q, %v, want it as it was", data, err)
 	}
 }

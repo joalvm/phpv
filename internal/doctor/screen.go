@@ -1,6 +1,8 @@
 package doctor
 
 import (
+	"slices"
+
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 )
@@ -207,13 +209,21 @@ func (c commands) failedFinding(r Result) console.Finding {
 }
 
 // shown returns text as the console words it: a text that counts, in the form
-// that fits its number.
+// that fits its number, and the arguments that are texts themselves, shown in
+// the same way.
 func (c commands) shown(text Text) console.Text {
 	if text.Counted {
 		text.Key = c.texts.Plural(text.Key, text.Count)
 	}
 
-	return console.Text{Key: text.Key, Args: text.Args}
+	args := slices.Clone(text.Args)
+	for i, arg := range args {
+		if inner, ok := arg.(Text); ok {
+			args[i] = c.shown(inner)
+		}
+	}
+
+	return console.Text{Key: text.Key, Args: args}
 }
 
 // result returns the result of the check id, and whether the report has it.

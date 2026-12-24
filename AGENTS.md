@@ -12,7 +12,7 @@ phpv is a Go CLI for Windows. It installs official PHP builds, switches the acti
 | `docs/specs/terminal.md` | What a user sees: the look of every command, questions, `phpv sync`, the full screen. | What phpv prints and asks. Its decisions are D5 and D16 to D19 of the other spec. |
 | `docs/specs/screens/` | The screens that the owner approved, line by line, with their tones. | The exact words, order and colors that phpv prints. Only the owner changes one. |
 | `docs/research/` | Sourced research behind the decisions. | Facts with their sources. |
-| `docs/plans/` | The index of the parts in `docs/plans/README.md`, one plan per part that is not built yet, and in `docs/plans/screens` the drawings of the parts not built yet; the index says which ones wait for approval. | What to build next. |
+| `docs/plans/` | The index of the parts in `docs/plans/README.md`, one plan per part that is not built yet, and in `docs/plans/screens` the approved drawings of the parts not built yet. | What to build next. |
 | `skills/` | The agent skills of this repository. | How to write code, tests, commits and plans. |
 | `README.md`, `README.es.md` | User documentation, in English and Spanish. | What users read. Both change in the same commit. |
 | `LICENSE`, `NOTICE`, `CLA.md`, `TRADEMARKS.md` | The legal terms of the code, the contributions and the name. | Only the owner changes them. |

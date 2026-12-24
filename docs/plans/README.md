@@ -6,7 +6,7 @@ phpv, el subproyecto 1 de [la spec](../specs/core-and-config.md), se construye e
 - **Los planes de v0.3.0 están todos escritos,** contra el código del 2026-12-22. Al abrir una parte, el orquestador vuelve a leer su plan contra el código que dejaron las anteriores, y corrige lo que no cuadre antes de que empiece el executor.
 - **Un plan terminado se borra** cuando la parte se revisa y se cierra. Su entrada queda aquí, marcada `done`, y dice qué entregó.
 - **Cómo:** el skill `plan-writing` escribe, revisa y cierra un plan; el skill `plan-execution` lo construye. En los planes en español, Objetivo, Entrega, Pruebas, No hacer y Cierre son Goal, Delivery, Tests, Do not y Close.
-- **Dibujos que esperan.** Las pantallas de una parte que todavía no se construye están en [screens](screens), con el formato de [las aprobadas](../specs/screens). El orquestador mueve cada una a `docs/specs/screens` en la rama de su parte, antes de que empiece el executor.
+- **Dibujos que esperan.** Las pantallas de una parte que todavía no se construye están en [screens](screens), todas aprobadas, con el formato de [las aprobadas](../specs/screens). El orquestador mueve cada una a `docs/specs/screens` en la rama de su parte, antes de que empiece el executor.
 
 ## Camino a v0.3.0
 
@@ -18,12 +18,11 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [29. Versiones dañadas](29-damaged-versions.md) | `fix/damaged-versions` | 6 | — | 31 |
-| [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | 29 | 31 |
-| [31. Composer y promesas](31-composer-and-promises.md) | `fix/composer-credentials` | 4 | — | 29 y 30 |
+| [29. Versiones dañadas](29-damaged-versions.md) | `fix/damaged-versions` | 6 | — | — |
+| [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | 29 | — |
 | [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | 30 | 33 |
 | [33. El proyecto como lo lee Composer](33-project-as-composer-reads.md) | `fix/project-as-composer-reads` | 6 | 30 | 32 |
-| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 31, 32 y 33 | — |
+| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 32 y 33 | — |
 | [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | 34 | — |
 | [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | 35 | — |
 | [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | 36 | — |
@@ -36,24 +35,6 @@ Dos partes que van al lado comparten solo archivos de textos: la segunda en fusi
 
 - `go version`, en la raíz, dice la versión de `go.mod`. El 2026-12-19 un antivirus puso en cuarentena el `go.exe` de esa versión, que es un falso positivo. Si vuelve a pasar, el executor se detiene y lo dice: no apaga el antivirus ni le agrega una exclusión, que lo decide el dueño.
 - La rama del orquestador ya tiene las pantallas aprobadas y la spec al día que dice la entrada de la parte.
-
-### Por aprobar
-
-El dueño aprueba esto antes de que se abra la parte que lo usa. Todo está escrito como propuesta en la spec, o dibujado en [screens](screens).
-
-| Qué | Dónde | Lo usa |
-|---|---|---|
-| Una versión está instalada cuando tiene su `php.exe`; la dañada se nombra y `phpv install` la repara | [D21](../specs/core-and-config.md#d21-una-versión-está-instalada-cuando-tiene-su-phpexe) | 29 |
-| Cada versión cuenta su resultado, y un `php.ini` atrasado se dice | [D22](../specs/core-and-config.md#d22-cada-versión-cuenta-su-resultado) | 30 |
-| `--json` nunca acaba en texto | [D23](../specs/core-and-config.md#d23---json-nunca-acaba-en-texto) | 31 |
-| Quitar Composer conserva `auth.json` y `config.json`. Cambia lo que [D6](../specs/core-and-config.md#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher) aprobó el 2026-12-19 | [D24](../specs/core-and-config.md#d24-quitar-composer-conserva-las-credenciales) | 31 |
-| `phpv sync` le pregunta a Composer qué ve, y no toca nada cuando el PHP no sirve y nadie puede elegir otro | [D25](../specs/core-and-config.md#d25-phpv-sync-le-pregunta-a-composer-qué-ve) | 33 |
-| La pantalla pregunta antes de pisar un `php.ini` editado a mano, y todo lo que se pisa deja una copia | [D26](../specs/core-and-config.md#d26-la-pantalla-pregunta-antes-de-pisar-un-phpini-editado-a-mano) | 34 |
-| Para leer la rueda, la pantalla lee el mouse: seleccionar texto pide Mayús | Precisión de [D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched) | 35 |
-| Qué toma phpv del manual de PHP, y el crédito que va en `NOTICE` | Precisión de [D20](../specs/core-and-config.md#d20-sections-and-descriptions-from-the-php-manual) | 36 |
-| Con qué orden de Composer se agrega y se actualiza un paquete, y cómo se identifica phpv ante packagist.org | Precisión de [D6](../specs/core-and-config.md#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher) | 37 |
-
-Los dibujos nuevos o cambiados: `list-damaged` (29); `doctor` y `screen-diagnosis`, con dos filas más (29 y 30); `uninstall-composer-kept` (31); `sync-check-refused` (33); `screen-versions`, `screen-versions-installing`, `screen-versions-remove` y `screen-versions-behind` (35); `screen-extensions`, `screen-extensions-changed`, `screen-settings`, `screen-settings-changed` y `screen-settings-edit` (36); `screen-composer`, `screen-composer-adding` y `screen-composer-updating` (37); `sync-settings`, `sync-not-met`, `sync-choose-php-refused`, `sync-installing`, `sync-saved`, `sync-closed`, `sync-plain`, `sync-does-not-load` y `sync-ready` (38). Los demás ya están aprobados.
 
 ### Qué corrige cada parte
 
@@ -347,15 +328,12 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Plan:** [30-results-per-version.md](30-results-per-version.md)
 - **Estado:** `planned`
 
-### [ ] 31. Composer y promesas
+### [x] 31. Composer y promesas
 
 - **Entrega:** `phpv uninstall composer` conserva `auth.json` y `config.json` y lo dice ([D24](../specs/core-and-config.md#d24-quitar-composer-conserva-las-credenciales)). Una orden sin datos responde a `--json` con un documento de error ([D23](../specs/core-and-config.md#d23---json-nunca-acaba-en-texto)). `phpv doctor` dice si la terminal encuentra los comandos globales de Composer, y qué PHP los corre.
 - **Para quien usa phpv:** reinstalar Composer no pierde un token, y un script recibe siempre un documento.
 - **Necesita:** 27. Puede construirse al lado de 29 y 30.
-- **Al abrir, el orquestador:** deja en `docs/specs/screens` la pantalla `uninstall-composer-kept`.
-- **Al cerrar, el orquestador:** pone al día en la spec [phpv uninstall composer](../specs/core-and-config.md#phpv-uninstall-composer), [Common rules](../specs/core-and-config.md#common-rules) y la línea de `phpv uninstall composer` de [Acceptance tests](../specs/core-and-config.md#acceptance-tests). En los README: qué órdenes aceptan `--json`; que los comandos globales corren con el PHP de phpv mientras ningún otro vaya antes en el `PATH`; que las credenciales se conservan; las tres carpetas del `PATH` que quita quien desinstala todo; y que quien viene de v0.2.0 corre `phpv setup` una vez.
-- **Plan:** [31-composer-and-promises.md](31-composer-and-promises.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 32. Ajustes como los lee PHP
 
@@ -403,7 +381,7 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Para quien usa phpv:** cada directiva y cada extensión dice qué es, y se cambia ahí mismo.
 - **Necesita:** 35.
 - **Al abrir, el orquestador:** deja en `docs/specs/screens` `screen-extensions`, `screen-extensions-changed`, `screen-settings`, `screen-settings-changed` y `screen-settings-edit`. Pone al día [Extensions and Settings](../specs/terminal.md#extensions-and-settings) y [Terminal UI](../specs/core-and-config.md#terminal-ui). En `go-architecture`, agrega `phpmanual` y `screen/config`, y quita `screen/matrix`.
-- **Antes de fusionar, el dueño:** pone en `NOTICE` el crédito del manual de PHP, bajo Creative Commons Attribution 3.0.
+- **Antes de fusionar:** entra en `NOTICE`, con el texto que aprobó el dueño, el crédito del manual de PHP, bajo Creative Commons Attribution 3.0.
 - **Al cerrar, el orquestador:** quita de los README lo que habla de capas en la pantalla.
 - **Plan:** [36-settings-with-the-manual.md](36-settings-with-the-manual.md)
 - **Estado:** `planned`

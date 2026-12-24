@@ -55,6 +55,45 @@ func TestScreens_UninstallComposer(t *testing.T) {
 	assertScreen(t, "uninstall-composer", composerUninstallScene(threePackages), "uninstall", "composer")
 }
 
+// keptScene is composerUninstallScene over a Composer that holds the
+// credentials of the user in each of files.
+func keptScene(manifest string, files ...string) func(t *testing.T) scene {
+	return func(t *testing.T) scene {
+		t.Helper()
+
+		h := newFolder(t, nil)
+		installComposer(t, h, manifest)
+
+		for _, name := range files {
+			writeFile(t, filepath.Join(h.ComposerDir(), name), "invented token")
+		}
+
+		return scene{service: serviceOf(h, Options{ProductVersion: readPatch})}
+	}
+}
+
+func TestScreens_UninstallComposerKept(t *testing.T) {
+	t.Parallel()
+
+	assertScreen(t, "uninstall-composer-kept", keptScene(threePackages, "auth.json", "config.json"), "uninstall", "composer")
+}
+
+func TestCommands_UninstallComposerSaysTheOneFileItKept(t *testing.T) {
+	t.Parallel()
+
+	assertLooks(t, keptScene("", "auth.json"), "uninstall", "composer")
+}
+
+func TestCommands_UninstallComposerListsTheFilesItKeptInTheDocument(t *testing.T) {
+	t.Parallel()
+
+	got := runCommand(t, i18n.English, keptScene("", "auth.json", "config.json")(t).service, "uninstall", "composer", "--json")
+	want := map[string]any{"global_packages": []any{}, "kept": []any{"auth.json", "config.json"}}
+	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.stderr != "" || got.code != 0 {
+		t.Errorf("phpv uninstall composer --json = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)
+	}
+}
+
 func TestCommands_UninstallComposerSaysHowManyGlobalPackagesLeftWithIt(t *testing.T) {
 	t.Parallel()
 
@@ -84,7 +123,7 @@ func TestCommands_UninstallComposerRemovesItsLauncherAndItsFolder(t *testing.T) 
 
 	got := runCommand(t, i18n.English, serviceOf(h, Options{ProductVersion: readPatch}), "uninstall", "composer", "--json")
 
-	want := map[string]any{"global_packages": []any{"laravel/installer", "phpstan/phpstan", "friendsofphp/php-cs-fixer"}}
+	want := map[string]any{"global_packages": []any{"laravel/installer", "phpstan/phpstan", "friendsofphp/php-cs-fixer"}, "kept": []any{}}
 	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.stderr != "" || got.code != 0 {
 		t.Errorf("phpv uninstall composer --json = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)
 	}
@@ -104,7 +143,7 @@ func TestCommands_UninstallComposerWithoutAFileOfPackagesPrintsAnEmptyList(t *te
 	t.Parallel()
 
 	got := runCommand(t, i18n.English, composerUninstallScene("")(t).service, "uninstall", "composer", "--json")
-	want := map[string]any{"global_packages": []any{}}
+	want := map[string]any{"global_packages": []any{}, "kept": []any{}}
 	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.stderr != "" || got.code != 0 {
 		t.Errorf("phpv uninstall composer --json = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)
 	}
