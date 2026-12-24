@@ -511,7 +511,7 @@ The other reading commands:
 
 - **`phpv ini get`** reads the value from PHP in the active version, or in the `--php` version, and says who sets it: the user's settings of that version, the user's settings of every version, or, when neither sets it, that PHP has it by default. A directive that no layer sets and that PHP does not know stops with exit code 1.
 - **`phpv ini path`** prints the phpv folder and, from that folder, the file of the global layer and, for the active version or the `--php` version, the file of its layer and its `php.ini`. Its `--json` keeps `global_layer`, `version`, `version_layer` and `php_ini`, with whole paths.
-- **`phpv ini import`** imports every installed version whose `php.ini` was edited by hand or, with `--php`, that version alone, as [Import](#import) says. A `php.ini` that phpv wrote and nobody edited has no hand edits: phpv imports nothing from it, and regenerates it as step 7 of [Writing safely](#writing-safely) says.
+- **`phpv ini import`** imports every installed version whose `php.ini` was edited by hand or, with `--php`, that version alone, as [Import](#import) says. A `php.ini` that phpv wrote and nobody edited has no hand edits: phpv imports nothing from it, and regenerates it as step 7 of [Writing safely](#writing-safely) says. Without `--php` it also takes each version whose `php.ini` is behind the settings or missing ([D22](#d22-cada-versión-cuenta-su-resultado)).
 
 ### Composer
 

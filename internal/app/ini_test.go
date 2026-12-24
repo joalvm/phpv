@@ -426,7 +426,7 @@ func TestIni_ListWithNoVersionInstalledPrintsTheHeaderAndAnEmptyDocument(t *test
 	list := []string{"ini", "list"}
 	assertShows(t, list, m.run(list...), 0, "SETTINGS 0 directives")
 	assertShows(t, list, m.in("es").run(list...), 0, "AJUSTES 0 directivas")
-	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "effective_version": nil, "settings": []any{}})
+	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "effective_version": nil, "settings": []any{}, "notices": []any{}})
 }
 
 func TestIni_ListNamesTheEffectiveVersionOfItsDocument(t *testing.T) {
@@ -444,6 +444,7 @@ func TestIni_ListNamesTheEffectiveVersionOfItsDocument(t *testing.T) {
 		"settings": []any{map[string]any{
 			"directive": "memory_limit", "global": "-1", "layers": map[string]any{"8.4": nil, "8.5": "1G"}, "effective": "-1",
 		}},
+		"notices": []any{},
 	})
 
 	assertJSON(t, m, []string{"ini", "list", "memory_limit", "--php", "8.5"}, 0, map[string]any{
@@ -452,5 +453,6 @@ func TestIni_ListNamesTheEffectiveVersionOfItsDocument(t *testing.T) {
 		"settings": []any{map[string]any{
 			"directive": "memory_limit", "global": "-1", "layers": map[string]any{"8.5": "1G"}, "effective": "1G",
 		}},
+		"notices": []any{},
 	})
 }

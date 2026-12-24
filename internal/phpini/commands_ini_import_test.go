@@ -66,6 +66,7 @@ func TestIniCommands_ImportPrintsNoVersionsAsAnEmptyList(t *testing.T) {
 	t.Parallel()
 
 	_, s := newTestService(t)
+	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
 	got := runCommand(t, "en", s, "ini", "import", "--json")
 
@@ -75,7 +76,7 @@ func TestIniCommands_ImportPrintsNoVersionsAsAnEmptyList(t *testing.T) {
 	}
 
 	if diff := cmp.Diff(map[string]any{"versions": []any{}}, document); diff != "" {
-		t.Errorf("phpv ini import --json document with no php.ini (-want +got):\n%s", diff)
+		t.Errorf("phpv ini import --json document with every php.ini current (-want +got):\n%s", diff)
 	}
 }
 

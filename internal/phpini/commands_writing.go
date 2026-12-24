@@ -239,7 +239,12 @@ func (c commands) warnWriting(w Writing) error {
 		}
 	}
 
-	for _, notice := range w.Notices {
+	return c.warnNotices(w.Notices)
+}
+
+// warnNotices prints a warning for each of notices.
+func (c commands) warnNotices(notices []Notice) error {
+	for _, notice := range notices {
 		if err := c.warnNotice(notice); err != nil {
 			return err
 		}
@@ -253,11 +258,12 @@ func (c commands) warnWriting(w Writing) error {
 func (c commands) warnNotice(notice Notice) error {
 	key := "phpini.notice_" + notice.Code
 
-	if notice.Code == NoticeVersionDamaged {
+	switch notice.Code {
+	case NoticeVersionDamaged:
 		return WarnDamaged(c.out, notice.Version)
-	}
-
-	if notice.Code == NoticeDirectiveUnknown {
+	case NoticeIniStale:
+		return WarnStale(c.out, notice.Version)
+	case NoticeDirectiveUnknown:
 		return c.out.Warning(key, notice.Name)
 	}
 

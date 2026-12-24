@@ -202,6 +202,7 @@ func TestSettingMatrix_PHPKeepsTheGlobalLayerAndThatVersionAlongWithItsEffective
 			{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil}, Effective: new("512M"), Known: true, Order: 0},
 			{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{"8.4": nil}, Order: 1},
 		},
+		Notices: []Notice{},
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -239,7 +240,7 @@ func TestSettingMatrix_WithNoVersionInstalledHasTheDirectivesOfTheGlobalLayer(t 
 	s := New(h).WithClock(frozenClock())
 
 	empty := matrixOfSettings(t, s, SettingMatrixRequest{})
-	if want := (SettingMatrix{Versions: []string{}, Settings: []SettingRow{}}); !cmp.Equal(want, empty) {
+	if want := (SettingMatrix{Versions: []string{}, Settings: []SettingRow{}, Notices: []Notice{}}); !cmp.Equal(want, empty) {
 		t.Errorf("SettingMatrix(all) with no layer and no version = %+v, want %+v", empty, want)
 	}
 
@@ -251,6 +252,7 @@ func TestSettingMatrix_WithNoVersionInstalledHasTheDirectivesOfTheGlobalLayer(t 
 			{Directive: "memory_limit", Global: new("-1"), Layers: map[string]*string{}, Order: 0},
 			{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{}, Order: 1},
 		},
+		Notices: []Notice{},
 	}
 
 	if diff := cmp.Diff(want, matrixOfSettings(t, s, SettingMatrixRequest{})); diff != "" {
@@ -326,6 +328,7 @@ func TestSettingMatrix_MarshalsToTheDocumentOfIniList(t *testing.T) {
 		Settings: []SettingRow{
 			{Directive: "memory_limit", Global: new("-1"), Layers: map[string]*string{"8.4": nil, "8.5": nil}, Effective: new("-1")},
 		},
+		Notices: []Notice{},
 	}
 
 	text, err := json.Marshal(got)
@@ -348,14 +351,15 @@ func TestSettingMatrix_MarshalsToTheDocumentOfIniList(t *testing.T) {
 			"layers":    map[string]any{"8.4": nil, "8.5": nil},
 			"effective": "-1",
 		}},
+		"notices": []any{},
 	}
 
 	if diff := cmp.Diff(want, document); diff != "" {
 		t.Errorf("json.Marshal(SettingMatrix) (-want +got):\n%s", diff)
 	}
 
-	none, err := json.Marshal(SettingMatrix{Versions: []string{}, Settings: []SettingRow{}})
-	if err != nil || string(none) != `{"versions":[],"effective_version":null,"settings":[]}` {
+	none, err := json.Marshal(SettingMatrix{Versions: []string{}, Settings: []SettingRow{}, Notices: []Notice{}})
+	if err != nil || string(none) != `{"versions":[],"effective_version":null,"settings":[],"notices":[]}` {
 		t.Errorf("json.Marshal(SettingMatrix with no version) = %s, %v, want effective_version null", none, err)
 	}
 }

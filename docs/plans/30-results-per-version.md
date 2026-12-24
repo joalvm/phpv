@@ -109,7 +109,7 @@ matches internal/phpini/import.go /json:"error"/
 matches internal/project/panel_test.go /RenameError/
 ```
 
-### [ ] Task 4: phpv dice que un `php.ini` está atrasado
+### [x] Task 4: phpv dice que un `php.ini` está atrasado
 
 - **Objetivo:** `phpv ext list` e `ini get` no muestran como vigente un ajuste que PHP todavía no lee, y `phpv ini import` lo pone al día.
 - **Entrega:**

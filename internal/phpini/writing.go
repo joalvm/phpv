@@ -29,6 +29,9 @@ const (
 	// NoticeVersionDamaged is a change to the global layer while a version
 	// is damaged: that version takes it once it is repaired.
 	NoticeVersionDamaged = "version_damaged"
+	// NoticeIniStale is a version whose php.ini does not have the settings
+	// yet (see Service.Stale). It has no name.
+	NoticeIniStale = "php_ini_stale"
 )
 
 // globalLayerName is the layer of a Writing that is the global one.

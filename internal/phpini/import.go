@@ -15,9 +15,9 @@ import (
 type ImportRequest struct {
 	// Version is the minor version whose php.ini is imported, which must
 	// be installed, or "" for every installed version whose php.ini was
-	// edited by hand. A version whose php.ini nobody edited imports
-	// nothing: it is only regenerated, when its php.ini is stale or
-	// missing.
+	// edited by hand or is late (see Service.Stale). A version whose php.ini
+	// nobody edited imports nothing: it is only regenerated, when its php.ini
+	// is stale or missing.
 	Version string
 }
 
@@ -25,7 +25,7 @@ type ImportRequest struct {
 // document that phpv ini import prints.
 type ImportResult struct {
 	// Versions are the versions it took, sorted as numbers, and none when
-	// no php.ini has hand edits.
+	// no php.ini has hand edits or is late.
 	Versions []ImportedVersion `json:"versions"`
 }
 
@@ -82,7 +82,7 @@ type versionImport struct {
 // Import moves the hand edits of a php.ini into the layer of its version,
 // as the spec's Import says, and regenerates the php.ini from the layers.
 // It takes the version of req or, without one, every installed version
-// whose php.ini was edited by hand. Each target is read against the
+// whose php.ini was edited by hand or is late. Each target is read against the
 // php.ini that phpv renders from the layers as they are now: what differs
 // and a layer can hold goes into the version layer, and what a layer
 // cannot hold stays out, named in the result with its reason.
@@ -132,7 +132,7 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 
 // importTargets returns the versions that Import takes: version, which
 // must be installed, or else every installed version whose php.ini was
-// edited by hand.
+// edited by hand or is late.
 func (s *Service) importTargets(version string) ([]importTarget, error) {
 	_, builds, err := s.target(version)
 	if err != nil {
@@ -142,19 +142,35 @@ func (s *Service) importTargets(version string) ([]importTarget, error) {
 	var targets []importTarget
 
 	for _, b := range builds {
-		text, found, err := b.currentIni()
+		target, taken, err := s.importTargetOf(b, version)
 		if err != nil {
 			return nil, err
 		}
 
-		target := importTarget{build: b, text: text, edited: found && Edited(text)}
-
-		if version != "" || target.edited {
+		if taken {
 			targets = append(targets, target)
 		}
 	}
 
 	return targets, nil
+}
+
+// importTargetOf returns b with its php.ini, and whether Import takes it:
+// when version names it, or when its php.ini was edited by hand or is late.
+func (s *Service) importTargetOf(b build, version string) (importTarget, bool, error) {
+	text, found, err := b.currentIni()
+	if err != nil {
+		return importTarget{}, false, err
+	}
+
+	target := importTarget{build: b, text: text, edited: found && Edited(text)}
+	if version != "" || target.edited {
+		return target, true, nil
+	}
+
+	late, err := s.isStale(b)
+
+	return target, late, err
 }
 
 // diffTargets reads each of targets against the php.ini that phpv renders

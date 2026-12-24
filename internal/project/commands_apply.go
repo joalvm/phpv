@@ -164,7 +164,7 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 		return err
 	}
 
-	if err := c.printDamaged(result); err != nil {
+	if err := c.printNotices(result); err != nil {
 		return err
 	}
 
@@ -190,15 +190,21 @@ func (c commands) printSkipped(result phpini.SyncResult) error {
 	return nil
 }
 
-// printDamaged prints a warning for each damaged version, which takes the
-// extensions of the global layer once it is repaired.
-func (c commands) printDamaged(result phpini.SyncResult) error {
+// printNotices prints a warning for each damaged version, which takes the
+// extensions of the global layer once it is repaired, and for each php.ini
+// that is late, which only a dry run says.
+func (c commands) printNotices(result phpini.SyncResult) error {
 	for _, notice := range result.Notices {
-		if notice.Code != phpini.NoticeVersionDamaged {
-			continue
+		var err error
+
+		switch notice.Code {
+		case phpini.NoticeVersionDamaged:
+			err = phpini.WarnDamaged(c.out, notice.Version)
+		case phpini.NoticeIniStale:
+			err = phpini.WarnStale(c.out, notice.Version)
 		}
 
-		if err := phpini.WarnDamaged(c.out, notice.Version); err != nil {
+		if err != nil {
 			return err
 		}
 	}

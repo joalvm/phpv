@@ -193,6 +193,9 @@ type SettingMatrix struct {
 	EffectiveVersion *string `json:"effective_version"`
 	// Settings are the rows, sorted by directive.
 	Settings []SettingRow `json:"settings"`
+	// Notices name the versions whose php.ini is late. phpv ini list fills
+	// them in.
+	Notices []Notice `json:"notices"`
 }
 
 // SettingRow is one directive in every layer.
@@ -279,7 +282,7 @@ func (s *Service) SettingMatrix(ctx context.Context, req SettingMatrixRequest) (
 
 	order := settingOrder(globalKeys, columns)
 
-	matrix := SettingMatrix{Versions: minors, Settings: settingRows(req, global, columns, effective, order)}
+	matrix := SettingMatrix{Versions: minors, Settings: settingRows(req, global, columns, effective, order), Notices: []Notice{}}
 	if effective != nil {
 		matrix.EffectiveVersion = &effective.minor
 	}

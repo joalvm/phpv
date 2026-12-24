@@ -219,8 +219,8 @@ func TestLoadedExtensions_AVersionWithoutPHPIniLoadsOnlyWhatItsBuildHoldsAndRuns
 	doc := loadedOK(t, s, "")
 
 	// curl is on in the layers and its DLL is there, but with no php.ini
-	// nothing loads it.
-	want := map[string]LoadState{"curl": LoadNotLoaded, "gd": LoadOff, "core": LoadBuiltIn}
+	// nothing asks for it yet.
+	want := map[string]LoadState{"curl": LoadOff, "gd": LoadOff, "core": LoadBuiltIn}
 	for name, state := range want {
 		if diff := cmp.Diff(map[string]LoadState{"8.5": state}, statesOf(t, doc, name)); diff != "" {
 			t.Errorf("the states of %s (-want +got):\n%s", name, diff)
@@ -357,7 +357,7 @@ func TestLoadedExtensions_WithNoVersionHasNoVersionNoRowAndRunsNoPHP(t *testing.
 		t.Fatal(err)
 	}
 
-	if got, want := string(data), `{"versions":[],"loaded":{},"extensions":[]}`; got != want {
+	if got, want := string(data), `{"versions":[],"loaded":{},"extensions":[],"notices":[]}`; got != want {
 		t.Errorf("the document of no version = %s, want %s", got, want)
 	}
 }
