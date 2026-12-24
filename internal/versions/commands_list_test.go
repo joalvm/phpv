@@ -161,10 +161,6 @@ func TestCommands_ListOfVersionsWithNoneActiveNamesTheNewestToSwitchTo(t *testin
 			map[string][]string{"8.4": {"mbstring"}, "8.5": {"mbstring"}},
 		)
 
-		if err := os.Link(phpexectest.Build(t), filepath.Join(h.VersionsDir(), "10.0", "php.exe")); err != nil {
-			t.Fatalf("link the fake PHP as the php.exe of 10.0: %v", err)
-		}
-
 		return scene{service: serviceOf(h, Options{ProductVersion: readPatch})}
 	}
 

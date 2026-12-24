@@ -26,7 +26,7 @@ func TestEdit_AnUnchangedCopyRegeneratesWhatAFailedRenameLeft(t *testing.T) {
 	h, s := afterAFailedRename(t, "8.4")
 
 	// 8.5 matches the layers, so no PHP starts for it.
-	withoutPHP(t, h, "8.5")
+	withBrokenPHP(t, h, "8.5")
 
 	before := snapshot(t, h.Root())
 	fake := platformtest.NewFakeEditor(t, platformtest.Keep)
@@ -54,8 +54,8 @@ func TestEdit_AnUnchangedCopyOverMatchingPHPInisStartsNoPHPAndWritesNothing(t *t
 	h, s := newTestService(t)
 	withGeneratedLayers(t, h, s, handLayer)
 
-	withoutPHP(t, h, "8.4")
-	withoutPHP(t, h, "8.5")
+	withBrokenPHP(t, h, "8.4")
+	withBrokenPHP(t, h, "8.5")
 
 	before := snapshot(t, h.Root())
 	fake := platformtest.NewFakeEditor(t, platformtest.Keep)

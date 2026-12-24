@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
 // afterAFailedRename returns a service whose global layer says gd on, and
@@ -37,14 +37,12 @@ func afterAFailedRename(t *testing.T, minors ...string) (home.Home, *Service) {
 	return h, s
 }
 
-// withoutPHP removes the php.exe of minor, so a command that starts that
-// PHP fails.
-func withoutPHP(t *testing.T, h home.Home, minor string) {
+// withBrokenPHP makes the PHP of minor not start, so a command that starts
+// it fails.
+func withBrokenPHP(t *testing.T, h home.Home, minor string) {
 	t.Helper()
 
-	if err := os.Remove(filepath.Join(versionFolder(t, h, minor), "php.exe")); err != nil {
-		t.Fatalf("remove the php.exe of %s: %v", minor, err)
-	}
+	phpexectest.Refuse(t, versionFolder(t, h, minor), 1)
 }
 
 // hasGD reports whether the php.ini of minor loads gd.
@@ -60,7 +58,7 @@ func TestSetExtensions_TheSameCommandAgainRegeneratesWhatAFailedRenameLeft(t *te
 	h, s := afterAFailedRename(t, "8.4")
 
 	// 8.5 matches the layers, so no PHP starts for it.
-	withoutPHP(t, h, "8.5")
+	withBrokenPHP(t, h, "8.5")
 
 	before := snapshot(t, h.Root())
 
@@ -94,8 +92,8 @@ func TestSetExtensions_AnUnchangedRunOverMatchingPHPInisStartsNoPHPAndWritesNoth
 	h, s := newTestService(t)
 	applyOK(t, s, gdOn(), ApplyOptions{})
 
-	withoutPHP(t, h, "8.4")
-	withoutPHP(t, h, "8.5")
+	withBrokenPHP(t, h, "8.4")
+	withBrokenPHP(t, h, "8.5")
 
 	before := snapshot(t, h.Root())
 
@@ -235,7 +233,7 @@ func TestSetDirective_AnUnchangedValueRegeneratesWhatAFailedRenameLeft(t *testin
 			t.Parallel()
 
 			h, s := afterAFailedRename(t, "8.4")
-			withoutPHP(t, h, "8.5")
+			withBrokenPHP(t, h, "8.5")
 
 			got, err := tc.run(s)
 			if err != nil {
@@ -276,7 +274,7 @@ func TestExtCommands_TheSameCommandAgainPutsTheVersionsInItsDocument(t *testing.
 	t.Parallel()
 
 	h, s := afterAFailedRename(t, "8.4")
-	withoutPHP(t, h, "8.5")
+	withBrokenPHP(t, h, "8.5")
 
 	got := runCommand(t, "en", s, "ext", "enable", "gd", "--json")
 

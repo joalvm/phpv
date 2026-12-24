@@ -49,6 +49,7 @@ func TestHome_CleanKeepsAPreviousFolderUntilItsProgramEnds(t *testing.T) {
 	previous := filepath.Join(h.VersionsDir(), ".prev-8.5-K3LQ7A")
 	makeFolders(t, previous, "ext")
 	makeFolders(t, h.VersionsDir(), "8.5", ".tmp-8.4")
+	writeTestFile(t, filepath.Join(h.VersionsDir(), "8.5", "php.exe"), "8.5.13")
 	writeTestFile(t, filepath.Join(previous, "ext", "php_curl.dll"), "curl")
 
 	php := filepath.Join(previous, "php.exe")
@@ -92,28 +93,32 @@ func TestHome_CleanPutsBackAPreviousFolderWhileItsProgramRuns(t *testing.T) {
 	assertInstalled(t, h, "8.5")
 }
 
-func TestHome_CleanDeletesNothingWhenAPreviousFolderCannotBePutBack(t *testing.T) {
+func TestHome_CleanLeavesAPreviousFolderThatCannotBePutBackAndGoesOn(t *testing.T) {
 	t.Parallel()
 
-	h := New(t.TempDir(), Options{BusyWait: 20 * time.Millisecond, ProductVersion: fileVersion})
+	var log leftLog
+
+	h := New(t.TempDir(), Options{BusyWait: 20 * time.Millisecond, ProductVersion: fileVersion, Left: log.add})
 	previous := writeVersion(t, h, ".prev-8.5-K3LQ7A", "8.5.12")
 	other := writeVersion(t, h, ".prev-8.5-ZZZZZZ", "8.5.9")
-	makeFolders(t, h.VersionsDir(), ".tmp-8.5", ".old-8.4-ABC")
+	makeFolders(t, h.VersionsDir(), ".tmp-8.4", ".old-8.4-ABC")
 
 	// A terminal open in the folder holds it, so Windows refuses its rename.
 	startHelper(t, os.Args[0], previous)
 
-	inUse, err := h.Clean()
-	if err == nil || len(inUse) != 0 {
-		t.Fatalf("Clean() while a terminal works in %s = %q, %v, want an error and no folder in use", previous, inUse, err)
+	if inUse, err := h.Clean(); err != nil || len(inUse) != 0 {
+		t.Fatalf("Clean() while a terminal works in %s = %q, %v, want no folder in use and no error", previous, inUse, err)
 	}
 
-	assertNamesPath(t, err, previous)
-
-	// The folders are the only copies of 8.5: nothing goes while one waits.
-	assertEntries(t, h.VersionsDir(), ".old-8.4-ABC", ".prev-8.5-K3LQ7A", ".prev-8.5-ZZZZZZ", ".tmp-8.5")
+	// The folders are the only copies of 8.5: they stay, and the rest goes.
+	assertEntries(t, h.VersionsDir(), ".prev-8.5-K3LQ7A", ".prev-8.5-ZZZZZZ")
 	assertContent(t, filepath.Join(previous, "php.exe"), "8.5.12")
 	assertContent(t, filepath.Join(other, "php.exe"), "8.5.9")
+	assertDamaged(t, h, DamagedVersion{Minor: "8.5", Path: previous})
+
+	if diff := cmp.Diff([]string{previous, other}, log.paths()); diff != "" {
+		t.Errorf("paths that Clean told Left (-want +got):\n%s", diff)
+	}
 }
 
 // waitForClean calls Clean until it reports no folder in use: Windows may

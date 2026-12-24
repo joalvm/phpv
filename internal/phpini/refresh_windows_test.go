@@ -58,7 +58,7 @@ func TestSetExtensions_TheSameCommandAgainFinishesAFailedRename(t *testing.T) {
 	release()
 
 	// 8.5 matches the layers, so no PHP starts for it.
-	withoutPHP(t, h, "8.5")
+	withBrokenPHP(t, h, "8.5")
 
 	got := setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "gd"))
 

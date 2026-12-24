@@ -63,7 +63,7 @@ Reproducidos el 2026-12-22 con `phpv` compilado de `0bbe842`, en carpetas de php
 
 ## Tareas
 
-### [ ] Task 1: `home` distingue una versión sana de una dañada
+### [x] Task 1: `home` distingue una versión sana de una dañada
 
 - **Objetivo:** cualquier paquete puede preguntar qué versiones sirven y cuáles están dañadas, y la limpieza deja de borrar la única copia buena.
 - **Entrega:**

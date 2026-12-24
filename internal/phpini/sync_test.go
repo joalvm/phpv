@@ -486,15 +486,13 @@ func TestSyncExtensions_APHPThatDoesNotRunIsAnErrorThatWritesNothing(t *testing.
 
 	h, s := newSyncService(t, map[string]syncBuild{"8.4": {dlls: []string{"gd"}}, "8.5": {dlls: []string{"gd"}}})
 
-	if err := os.Remove(filepath.Join(versionFolder(t, h, "8.5"), "php.exe")); err != nil {
-		t.Fatal(err)
-	}
+	phpexectest.Refuse(t, versionFolder(t, h, "8.5"), 1)
 
 	before := snapshot(t, h.Root())
 
 	_, err := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}})
 	if failed, ok := errors.AsType[*PHPError](err); !ok || failed.Version != "8.5" {
-		t.Errorf("SyncExtensions(gd) with no php.exe in 8.5 error = %v, want a *PHPError for 8.5", err)
+		t.Errorf("SyncExtensions(gd) with a PHP of 8.5 that does not start error = %v, want a *PHPError for 8.5", err)
 	}
 
 	assertNothingWritten(t, h, before)

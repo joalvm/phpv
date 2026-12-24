@@ -1,6 +1,7 @@
 package home
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -12,14 +13,20 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 )
 
+// errOnlyCopy is why Clean leaves a .prev- folder with a php.exe while its
+// version has none.
+var errOnlyCopy = errors.New("may be the only copy of its version")
+
 // errYoung is why Clean leaves a temporary entry of bin: it was written a
 // moment ago, so another phpv may still be writing it before its rename.
 var errYoung = errors.New("too young to remove: another phpv may still be writing it")
 
 // Clean removes what earlier runs left in the phpv folder. First, it puts
 // back what an interrupted update took away: restoreInterrupted renames a
-// .prev-<minor>-* folder back to versions\<minor> when that version has no
-// folder, so no run removes the only copy of a version. Then it removes
+// .prev-<minor>-* folder back to versions\<minor> when the folder of that
+// version is missing or empty. A .prev- folder with a php.exe stays while
+// its version has none, so no run removes the only copy of a version. Then
+// it removes
 // each set-aside folder of versions, .old-* and .prev-*, the way
 // Aside.Remove does, and Composer set aside, as ComposerAside.Remove does:
 // each .old-composer-* of the phpv folder and each .old-composer.exe-* of
@@ -36,14 +43,15 @@ var errYoung = errors.New("too young to remove: another phpv may still be writin
 // and renames them a moment later; the other folders are written under the
 // lock. Options.Left hears of each entry that stays, a set-aside folder
 // included, and why. Nothing else changes, current included, and a missing
-// folder leaves nothing to clean. When a folder cannot be put back, Clean
-// returns the error and removes nothing.
+// folder leaves nothing to clean. A folder that Windows does not let Clean
+// put back stays, Options.Left hears why, and it is no error.
 func (h Home) Clean() ([]string, error) {
-	if err := h.restoreInterrupted(); err != nil {
+	kept, err := h.restoreInterrupted()
+	if err != nil {
 		return nil, err
 	}
 
-	inUse, err := h.cleanVersions()
+	inUse, err := h.cleanVersions(kept)
 	composerInUse, composerErr := h.cleanComposerAside()
 
 	errs := []error{err, composerErr}
@@ -58,7 +66,8 @@ func (h Home) Clean() ([]string, error) {
 
 // cleanVersions removes the leftovers of versions and the temporary files
 // of each version folder, and returns the set-aside folders still in use.
-func (h Home) cleanVersions() ([]string, error) {
+// kept says why restoreInterrupted did not put a folder back.
+func (h Home) cleanVersions(kept map[string]error) ([]string, error) {
 	entries, err := readLeftovers(h.VersionsDir())
 	if err != nil {
 		return nil, err
@@ -71,6 +80,12 @@ func (h Home) cleanVersions() ([]string, error) {
 
 	for _, entry := range entries {
 		path := filepath.Join(h.VersionsDir(), entry.Name())
+
+		if h.isOnlyCopy(path, entry) {
+			h.left(path, cmp.Or(kept[path], errOnlyCopy))
+
+			continue
+		}
 
 		used, err := h.removeLeftover(path, entry)
 		if err != nil {

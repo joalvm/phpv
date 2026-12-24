@@ -36,6 +36,7 @@ func (f fixture) installVersion(t *testing.T, minor, ini string) {
 		t.Fatalf("VersionPath(%q) error = %v", minor, err)
 	}
 
+	writeText(t, filepath.Join(dir, "php.exe"), "a program")
 	writeText(t, filepath.Join(dir, "php.ini"), ini)
 }
 
@@ -197,6 +198,8 @@ func TestRecognize_StopsAtAPHPIniThatCannotBeRead(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "php.ini"), 0o750); err != nil {
 		t.Fatal(err)
 	}
+
+	writeText(t, filepath.Join(dir, "php.exe"), "a program")
 
 	if _, err := f.service().recognize(nil); err == nil {
 		t.Errorf("recognize() with a folder named php.ini error = nil, want the error of the read")

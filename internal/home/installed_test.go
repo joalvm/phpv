@@ -43,7 +43,7 @@ func TestHome_InstalledSortsAsNumbers(t *testing.T) {
 
 	h := New(t.TempDir(), Options{})
 	for _, minor := range []string{"8.10", "8.9", "10.0", "7.4"} {
-		makeFolders(t, h.Root(), filepath.Join("versions", minor))
+		makeInstalled(t, h, minor)
 	}
 
 	assertInstalled(t, h, "7.4", "8.9", "8.10", "10.0")
@@ -54,7 +54,7 @@ func TestHome_InstalledIgnoresWhatIsNotAVersion(t *testing.T) {
 
 	h := New(t.TempDir(), Options{})
 	for _, name := range []string{"8.5", ".tmp-8.5", ".old-8.4-abc", "latest", "08.5"} {
-		makeFolders(t, h.Root(), filepath.Join("versions", name))
+		makeInstalled(t, h, name)
 	}
 
 	writeTestFile(t, filepath.Join(h.VersionsDir(), "8.3"), "a file, not a folder")
@@ -180,6 +180,14 @@ func makeFolders(t *testing.T, root string, rels ...string) {
 			t.Fatalf("create %s: %v", filepath.Join(root, rel), err)
 		}
 	}
+}
+
+// makeInstalled makes the folder name of versions with a php.exe.
+func makeInstalled(t *testing.T, h Home, name string) {
+	t.Helper()
+
+	makeFolders(t, h.Root(), filepath.Join("versions", name))
+	writeTestFile(t, filepath.Join(h.VersionsDir(), name, "php.exe"), "php")
 }
 
 func pointCurrent(t *testing.T, h Home, target string) {

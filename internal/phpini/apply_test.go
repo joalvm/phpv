@@ -367,13 +367,13 @@ func TestApplyChanges_WritesNothingWhenItRefusesTheChange(t *testing.T) {
 			match:  func(err error) bool { return errors.Is(err, fs.ErrNotExist) },
 		},
 		{
-			// A PHP that does not run checks nothing, so nothing is written.
+			// A version without its php.exe is not installed.
 			name:   "version_without_its_php",
 			setup:  removeFromBuild("8.5", "php.exe"),
-			change: gdOn(),
+			change: Change{Version: "8.5", Edits: gdOn().Edits},
 			match: func(err error) bool {
-				_, complained := errors.AsType[*CheckError](err)
-				return errors.Is(err, fs.ErrNotExist) && !complained
+				missing, ok := errors.AsType[*NotInstalledError](err)
+				return ok && missing.Version == "8.5"
 			},
 		},
 	}

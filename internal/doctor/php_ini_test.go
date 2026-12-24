@@ -28,9 +28,7 @@ func writeIni(t *testing.T, f fixture, minor, text string) string {
 		t.Fatal(err)
 	}
 
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		t.Fatal(err)
-	}
+	writeFiles(t, dir, "php.exe")
 
 	path := filepath.Join(dir, "php.ini")
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
@@ -107,6 +105,8 @@ func TestPHPIniEdited_FailsWhenAPhpIniCannotBeRead(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(f.home.VersionsDir(), "8.4", "php.ini"), 0o750); err != nil {
 		t.Fatal(err)
 	}
+
+	writeFiles(t, filepath.Join(f.home.VersionsDir(), "8.4"), "php.exe")
 
 	got := result(t, f.service().Run(t.Context()), "php_ini_edited")
 	if got.Err == nil || got.Status != StatusProblem {
