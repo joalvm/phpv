@@ -201,6 +201,10 @@ func (s *stream) hanging(first string, hang int, text styledText) []string {
 // badge has a space on each side of its word, and it starts where the text of
 // the other blocks does. Without color, the word does.
 func (c *Console) badge(s *stream, kind badgeKind, wordKey string, text styledText) error {
+	if kind == badgeDone || kind == badgeWarning {
+		c.outcome = true
+	}
+
 	return c.worded(s, kind, c.opts.Translator.Text(wordKey), text)
 }
 

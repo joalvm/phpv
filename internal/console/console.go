@@ -78,6 +78,9 @@ type Console struct {
 	// step, which Closing returns.
 	closing []string
 
+	// outcome is set by a DONE or a WARNING block in closing.
+	outcome bool
+
 	// progressWidth is how many characters the line of progress that shows
 	// has, or 0 when none shows.
 	progressWidth int

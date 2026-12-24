@@ -24,11 +24,17 @@ func (c *Console) Closing() []string {
 	return slices.Clone(lines)
 }
 
+// HasOutcome reports whether Closing holds a DONE or a WARNING block: the run
+// has something to tell before the error that ended it, if one did.
+func (c *Console) HasOutcome() bool {
+	return c.outcome
+}
+
 // keep notes a printed block for Closing. A row of a step, which is a leader
 // line or one that goes on the block of them, starts the closing over.
 func (c *Console) keep(kind blockKind, block string) {
 	if kind == blockLeader {
-		c.closing = nil
+		c.closing, c.outcome = nil, false
 
 		return
 	}

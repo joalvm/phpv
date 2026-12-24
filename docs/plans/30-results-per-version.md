@@ -93,7 +93,7 @@ matches internal/phpini/writing.go /json:"error"/
 matches internal/phpini/import.go /json:"error"/
 ```
 
-### [ ] Task 3: La pantalla enseña el resultado y el error juntos
+### [x] Task 3: La pantalla enseña el resultado y el error juntos
 
 - **Objetivo:** al guardar en la pantalla con un `php.ini` retenido se lee qué versiones quedaron escritas, qué avisos hay y qué falló.
 - **Entrega:**

@@ -105,12 +105,13 @@ type askMsg struct {
 	reply chan<- bool
 }
 
-// finishedMsg is what a change returns: the error that ended it, if any, and
-// what it printed after its steps.
+// finishedMsg is what a change returns: the error that ended it, if any, what
+// it printed after its steps, and whether that tells a result or a warning.
 type finishedMsg struct {
 	job     *job
 	err     error
 	closing []string
+	outcome bool
 }
 
 // stoppedMsg tells the screen that the change that the user stopped by quitting
@@ -206,7 +207,7 @@ func (j *job) run(change func(ctx context.Context) error, out *console.Console) 
 
 		err := change(j.ctx)
 
-		return finishedMsg{job: j, err: err, closing: out.Closing()}
+		return finishedMsg{job: j, err: err, closing: out.Closing(), outcome: out.HasOutcome()}
 	}
 }
 
@@ -365,18 +366,21 @@ func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 	return m, tea.Batch(m.readHeader(), m.matrix.Reload())
 }
 
-// resultOf returns the notice for the end of a change: the error that ended it
-// with the message and the hint of its command, or what the change printed
-// after its steps.
+// resultOf returns the notice for the end of a change: what the change printed
+// after its steps and the error that ended it, with the message and the hint
+// of its command. A change that failed with no result and no warning to tell
+// shows its error alone.
 func (m Model) resultOf(msg finishedMsg) *notice {
+	failed := msg.err != nil && !errors.Is(msg.err, console.ErrIncomplete)
+
 	switch {
 	case errors.Is(msg.err, context.Canceled):
 		return nil
-	case msg.err != nil && !errors.Is(msg.err, console.ErrIncomplete):
+	case failed && msg.outcome:
+		return &notice{printed: msg.closing, say: matrix.NoticeMsg{Err: msg.err}}
+	case failed:
 		return &notice{say: matrix.NoticeMsg{Err: msg.err}}
-	}
-
-	if len(msg.closing) > 0 {
+	case len(msg.closing) > 0:
 		return &notice{printed: msg.closing}
 	}
 

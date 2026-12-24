@@ -1,14 +1,18 @@
 package screen
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/screen/matrix"
 )
 
@@ -139,5 +143,63 @@ func TestNotice_TheQuestionOfAChangeComesBeforeAMessage(t *testing.T) {
 	answered := pressed(t, asked, "y")
 	if got := text(answered); !<-reply || !strings.Contains(got, "DONE") {
 		t.Errorf("after a yes the message is not back:\n%s", got)
+	}
+}
+
+func TestResult_AChangeThatFailsShowsWhatItDidBeforeItsError(t *testing.T) {
+	t.Parallel()
+
+	failed := errors.New("boom")
+	closing := []string{"  DONE  gd is on."}
+
+	tests := []struct {
+		name string
+		msg  finishedMsg
+		want *notice
+	}{
+		{"stopped", finishedMsg{err: context.Canceled, closing: closing, outcome: true}, nil},
+		{"failed_before_writing", finishedMsg{err: failed, closing: closing}, &notice{say: matrix.NoticeMsg{Err: failed}}},
+		{
+			"failed_after_writing",
+			finishedMsg{err: failed, closing: closing, outcome: true},
+			&notice{printed: closing, say: matrix.NoticeMsg{Err: failed}},
+		},
+		{"ended", finishedMsg{closing: closing}, &notice{printed: closing}},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := Model{}.resultOf(test.msg)
+			if diff := cmp.Diff(test.want, got, cmp.AllowUnexported(notice{}), cmpopts.EquateErrors()); diff != "" {
+				t.Errorf("resultOf() mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestView_ANoticeThatDoesNotFitKeepsItsErrorAndItsHint(t *testing.T) {
+	t.Parallel()
+
+	m := newFixture(t, i18n.English).on(t, Extensions)
+	m.opts.Errors = errorsOfScreen()
+
+	var printed []string
+	for line := range 40 {
+		printed = append(printed, fmt.Sprintf("  warning %d", line))
+	}
+
+	m = m.tell(&notice{printed: printed, say: matrix.NoticeMsg{Err: &phpini.RenameError{Versions: []string{"8.4"}, Err: errors.New("busy")}}})
+
+	got := strings.Join(strings.Fields(text(m)), " ")
+	for _, want := range []string{"warning 39", "ERROR", "could not be replaced", "run the same command again"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("an 80x24 screen lacks %q of its notice:\n%s", want, text(m))
+		}
+	}
+
+	if strings.Contains(got, "warning 0 ") {
+		t.Errorf("an 80x24 screen kept the first block and cut the error:\n%s", text(m))
 	}
 }

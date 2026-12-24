@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -181,6 +183,30 @@ func TestPanel_ApplyTurnsOnWhatTheBoxMarksAndNothingElse(t *testing.T) {
 
 	if got := m.reading(t, dir).Pending(); got != 1 {
 		t.Errorf("Pending() after the apply = %d, want 1: intl", got)
+	}
+}
+
+func TestPanel_ApplyPrintsWhatItTurnedOnAndReturnsTheHeldPHPIni(t *testing.T) {
+	t.Parallel()
+
+	m, dir := theMachineOfTheBoxes(t)
+	panel, printed := m.panelIn(t, english(), dir)
+	report := m.reading(t, dir)
+
+	version, err := m.home.VersionPath("8.4")
+	if err != nil {
+		t.Fatalf("VersionPath(8.4) error = %v", err)
+	}
+
+	holdFile(t, filepath.Join(version, "php.ini"))
+
+	err = panel.Apply(t.Context(), report, []string{"intl"}, false)
+	if _, ok := errors.AsType[*phpini.RenameError](err); !ok {
+		t.Fatalf("Apply() error = %v, want a *phpini.RenameError", err)
+	}
+
+	if want := "gd: active in the global configuration."; !strings.Contains(consoletest.Collapsed(printed.String()), want) {
+		t.Errorf("Apply() printed\n%s\nwant %q", printed, want)
 	}
 }
 
