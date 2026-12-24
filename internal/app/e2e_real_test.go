@@ -101,9 +101,9 @@ func TestRealPHP_InstallsSwitchesUpdatesAndUninstallsVersions(t *testing.T) {
 	}
 
 	assertDocument(t, phpv, []string{"list"}, map[string]any{"versions": []any{
-		map[string]any{"minor": "7.4", "patch": patches["7.4"], "active": false},
-		map[string]any{"minor": "8.4", "patch": patches["8.4"], "active": false},
-		map[string]any{"minor": "8.5", "patch": patches["8.5"], "active": true},
+		map[string]any{"minor": "7.4", "patch": patches["7.4"], "active": false, "damaged": false},
+		map[string]any{"minor": "8.4", "patch": patches["8.4"], "active": false, "damaged": false},
+		map[string]any{"minor": "8.5", "patch": patches["8.5"], "active": true, "damaged": false},
 	}})
 
 	// The active version, through current, and the other ones.
@@ -121,8 +121,8 @@ func TestRealPHP_InstallsSwitchesUpdatesAndUninstallsVersions(t *testing.T) {
 	}
 
 	assertDocument(t, phpv, []string{"list"}, map[string]any{"versions": []any{
-		map[string]any{"minor": "7.4", "patch": patches["7.4"], "active": false},
-		map[string]any{"minor": "8.5", "patch": patches["8.5"], "active": true},
+		map[string]any{"minor": "7.4", "patch": patches["7.4"], "active": false, "damaged": false},
+		map[string]any{"minor": "8.5", "patch": patches["8.5"], "active": true, "damaged": false},
 	}})
 }
 
