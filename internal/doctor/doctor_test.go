@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -105,6 +106,8 @@ func (f fixture) activateFake(t *testing.T, minor string) string {
 }
 
 // writeFiles writes each file of names inside dir, and returns their paths.
+// It replaces a file that is there and never writes into it: a php.exe may
+// be a link to the fake PHP, which every test of every package runs.
 func writeFiles(t *testing.T, dir string, names ...string) []string {
 	t.Helper()
 
@@ -116,6 +119,10 @@ func writeFiles(t *testing.T, dir string, names ...string) []string {
 
 	for _, name := range names {
 		path := filepath.Join(dir, name)
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+
 		if err := os.WriteFile(path, []byte("a program"), 0o700); err != nil {
 			t.Fatal(err)
 		}

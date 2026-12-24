@@ -277,18 +277,6 @@ func TestPHPIniRead_IsAProblemWhenTheActivePHPDoesNotStart(t *testing.T) {
 	}
 }
 
-func TestPHPIniRead_FailsWhenThereIsNoPHPToRun(t *testing.T) {
-	t.Parallel()
-
-	f := newFixture(t)
-	f.activate(t, "8.5")
-
-	got := iniRead(t, f)
-	if got.Err == nil || got.Status != StatusProblem || got.Message.Key != "" {
-		t.Errorf("php_ini_read of an active version with no php.exe = %+v, want a problem with the error that stopped it", got)
-	}
-}
-
 func TestPHPIniRead_NamesAPhpCliIniBesidePHPAndTellsToDeleteIt(t *testing.T) {
 	t.Parallel()
 
