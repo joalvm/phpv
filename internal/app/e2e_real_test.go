@@ -55,10 +55,6 @@ type realBuild struct {
 	// allErrors is E_ALL: 32767 in PHP 7.4, and 30719 from 8.4 on, which
 	// took E_STRICT out of it.
 	allErrors int
-	// builtIn are the extensions of the global layer that php.exe has
-	// built in, with no DLL in ext: phpv skips them with a notice, and
-	// php -m lists them all the same.
-	builtIn []string
 	// noGD is true for a build with no php_gd.dll in ext, which phpv
 	// skips for a layer that turns gd on.
 	noGD bool
@@ -68,7 +64,7 @@ type realBuild struct {
 // each version they install.
 func realBuilds() map[string]realBuild {
 	return map[string]realBuild{
-		"7.4": {allErrors: 32767, builtIn: []string{"zip"}, noGD: true},
+		"7.4": {allErrors: 32767, noGD: true},
 		"8.4": {allErrors: 30719},
 		"8.5": {allErrors: 30719},
 	}
@@ -390,22 +386,16 @@ func installRealVersions(t *testing.T, phpv func(args ...string) run, root strin
 }
 
 // writingOf returns the document of a phpv ext command that turned gd to
-// state in layer and wrote the php.ini of each of minors, which skips the
-// extensions that its build lacks as a DLL.
+// state in layer and wrote the php.ini of each of minors, which skips gd
+// when it turns it on in a build with no DLL for it. An extension that
+// php.exe has built in is no skip.
 func writingOf(layer, state string, minors ...string) map[string]any {
 	written := []any{}
 
 	for _, minor := range minors {
-		build := realBuilds()[minor]
-
-		names := slices.Clone(build.builtIn)
-		if build.noGD && state == "on" {
-			names = append(names, "gd")
-		}
-
 		skipped := []any{}
-		for _, name := range slices.Sorted(slices.Values(names)) {
-			skipped = append(skipped, name)
+		if realBuilds()[minor].noGD && state == "on" {
+			skipped = append(skipped, "gd")
 		}
 
 		written = append(written, map[string]any{"version": minor, "written": true, "skipped": skipped})
@@ -544,8 +534,7 @@ func assertDocument(t *testing.T, phpv func(args ...string) run, args []string, 
 }
 
 // installReal runs phpv install minor --json, checks what it prints, with
-// a notice for each extension that the build has built in, and returns the
-// installed patch.
+// no notice, and returns the installed patch.
 func installReal(t *testing.T, phpv func(args ...string) run, root, minor string, active bool) string {
 	t.Helper()
 
@@ -554,11 +543,6 @@ func installReal(t *testing.T, phpv func(args ...string) run, root, minor string
 	assertRuntimeServes(t, "install "+minor, got["vc_runtime"])
 	t.Logf("phpv install %s installed PHP %s, with the VC++ runtime %v", minor, patch, got["vc_runtime"])
 
-	notices := []any{}
-	for _, extension := range realBuilds()[minor].builtIn {
-		notices = append(notices, map[string]any{"code": "missing_dll", "extension": extension})
-	}
-
 	// The source is the zip of the patch, from whichever source served it.
 	if source, _ := got["source"].(string); !strings.Contains(source, "/php-"+patch+"-nts-Win32-") {
 		t.Errorf("phpv install %s --json gives the source %q, want the zip of %s", minor, source, patch)
@@ -566,7 +550,7 @@ func installReal(t *testing.T, phpv func(args ...string) run, root, minor string
 
 	want := map[string]any{
 		"minor": minor, "patch": patch, "path": filepath.Join(root, "versions", minor), "source": got["source"],
-		"already_installed": false, "active": active, "activated": active, "notices": notices, "vc_runtime": got["vc_runtime"],
+		"already_installed": false, "active": active, "activated": active, "notices": []any{}, "vc_runtime": got["vc_runtime"],
 		"composer": map[string]any{"outcome": "refused", "version": ""},
 	}
 

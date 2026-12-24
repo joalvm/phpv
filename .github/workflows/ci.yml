@@ -97,46 +97,10 @@ jobs:
       - name: Test
         run: go test -race -cover ./... | tee go-test.txt
       # Prints the coverage of every package from the run above, and fails
-      # when phpbuild, platform or a feature package covers under 85 % of
-      # its statements. A package that does not exist yet is skipped.
+      # when a gated package covers under 85 % of its statements or shows no
+      # coverage. The script says which packages are gated.
       - name: Coverage gate
-        run: |
-          awk -v gated="phpbuild versions phpini composer setup doctor selfupdate platform" '
-            BEGIN {
-              count = split(gated, names, " ")
-              for (i = 1; i <= count; i++) {
-                gate["github.com/joalvm/phpv/internal/" names[i]] = 1
-              }
-            }
-            /coverage: / {
-              pkg = ""
-              for (i = 1; i <= NF; i++) {
-                if ($i ~ /^github\.com\//) {
-                  pkg = $i
-                }
-              }
-              if (pkg == "") {
-                next
-              }
-              coverage = $0
-              sub(/.*coverage: /, "", coverage)
-              print pkg ": " coverage
-              seen[pkg] = 1
-              if ((pkg in gate) && coverage ~ /^[0-9.]+%/ && coverage + 0 < 85) {
-                print "::error::" pkg " covers " coverage ", under 85%"
-                failed = 1
-              }
-            }
-            END {
-              for (i = 1; i <= count; i++) {
-                pkg = "github.com/joalvm/phpv/internal/" names[i]
-                if (!(pkg in seen)) {
-                  print pkg ": not there yet, skipped"
-                }
-              }
-              exit failed
-            }
-          ' go-test.txt
+        run: sh .github/scripts/coverage-gate.sh go-test.txt
 
   test-portable:
     name: test (${{ matrix.os }})
@@ -240,12 +204,14 @@ jobs:
           done
 
   # Each parser of text that phpv did not write runs for 20 seconds on
-  # generated inputs, after the seeds that every test run checks. -fuzz takes
-  # one target of one package, so each target is one command, and they all
-  # run: one failure does not hide another. A target that fails prints the
-  # input that broke it in this log, as go test writes it: the fix saves it
-  # in testdata/fuzz/<target>/. The Go cache of this job has a key of its
-  # own, go.mod alone, so that no other Linux job shares it.
+  # generated inputs, after the seeds that every test run checks. The job
+  # keeps no list of targets: it asks each package for the ones it has, with
+  # go test -list, and fails when it finds none. -fuzz takes one target of
+  # one package, so each target is one command, and they all run: one
+  # failure does not hide another. A target that fails prints the input that
+  # broke it in this log, as go test writes it: the fix saves it in
+  # testdata/fuzz/<target>/. The Go cache of this job has a key of its own,
+  # go.mod alone, so that no other Linux job shares it.
   fuzz:
     name: fuzz
     runs-on: ubuntu-latest
@@ -261,25 +227,27 @@ jobs:
       - name: Fuzz each parser
         run: |
           status=0
-          for target in \
-            phpbuild:FuzzParse \
-            phpbuild:FuzzParseReleasesJSON \
-            phpbuild:FuzzSPDXSum \
-            phpini:FuzzParseLayer \
-            phpini:FuzzSetSetting \
-            phpini:FuzzReadIni \
-            composer:FuzzReadProject \
-            composer:FuzzParseConstraint \
-            selfupdate:FuzzFindZip; do
-            package="${target%%:*}"
-            name="${target##*:}"
-            echo "::group::fuzz $name"
-            if ! go test -run '^$' -fuzz "^${name}\$" -fuzztime 20s "./internal/${package}"; then
-              echo "::error::$name failed"
+          found=0
+          for package in $(go list ./...); do
+            if ! list="$(go test -list '^Fuzz' "$package")"; then
+              echo "::error::the fuzz targets of $package cannot be listed"
               status=1
+              continue
             fi
-            echo "::endgroup::"
+            for name in $(grep '^Fuzz' <<<"$list" || true); do
+              found=$((found + 1))
+              echo "::group::fuzz $name"
+              if ! go test -run '^$' -fuzz "^${name}\$" -fuzztime 20s "$package"; then
+                echo "::error::$name failed"
+                status=1
+              fi
+              echo "::endgroup::"
+            done
           done
+          if [ "$found" = 0 ]; then
+            echo "::error::no fuzz target found"
+            status=1
+          fi
           exit "$status"
 
   ci:

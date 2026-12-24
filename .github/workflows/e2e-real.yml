@@ -2,9 +2,14 @@
 # the real PHP builds of downloads.php.net with the real system functions
 # of a Windows runner, so a change in downloads.php.net, or in what PHP
 # does with a generated php.ini, shows within a day. They download about
-# 100 MB, so they run every night, on demand, and on a push to main that
-# changes Go code, never in ci.yml. A workflow that a pull request adds
-# runs on demand only once it is on main.
+# 100 MB, so they run on a pull request that changes Go code, every night,
+# on demand, and before release.yml publishes a release, which calls this
+# workflow. A push to main does not run them: the ruleset requires a branch
+# up to date with main, so its pull request already tried that tree. They
+# stay out of ci.yml, and out of the ruleset: with a filter of paths, a
+# required check would leave a pull request that only changes documentation
+# waiting forever. A workflow that a pull request adds runs on demand only
+# once it is on main.
 #
 # The zips of the builds stay in e2e-zips between runs. phpv checks each
 # one, cached or not, against the live sha256sum.txt, which is never
@@ -19,8 +24,8 @@ on:
   schedule:
     - cron: "41 3 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
+  workflow_call:
+  pull_request:
     paths:
       - "**.go"
       - go.mod

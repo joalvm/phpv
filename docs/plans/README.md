@@ -1,6 +1,6 @@
 # Planes
 
-phpv, el subproyecto 1 de [la spec](../specs/core-and-config.md), se construye en las partes de abajo, en este orden. Las partes 01 a 15 construyeron el primer release. Las 16 a 22 pagaron lo que dejó abierto. Las 23 a 25 construyeron lo que ve un usuario, como lo diseña [terminal.md](../specs/terminal.md). Las 26 y 28 empezaron el rediseño del 2026-12-17: lo que PHP carga en lugar de las capas, y Composer en la carpeta de phpv. Las 27 y 29 a 39 llevan a [v0.3.0](#camino-a-v030). Cada parte se apoya en las que necesita, y ninguna toca una posterior.
+phpv, el subproyecto 1 de [la spec](../specs/core-and-config.md), se construye en las partes de abajo, en este orden. Las partes 01 a 15 construyeron el primer release. Las 16 a 22 pagaron lo que dejó abierto. Las 23 a 25 construyeron lo que ve un usuario, como lo diseña [terminal.md](../specs/terminal.md). Las 26 y 28 empezaron el rediseño del 2026-12-17: lo que PHP carga en lugar de las capas, y Composer en la carpeta de phpv. La 27 arregló los controles. Las 29 a 39 llevan a [v0.3.0](#camino-a-v030). Cada parte se apoya en las que necesita, y ninguna toca una posterior.
 
 - **La parte en curso** es la primera que no está `done`.
 - **Los planes de v0.3.0 están todos escritos,** contra el código del 2026-12-22. Al abrir una parte, el orquestador vuelve a leer su plan contra el código que dejaron las anteriores, y corrige lo que no cuadre antes de que empiece el executor.
@@ -14,14 +14,13 @@ Esta sección sale del índice cuando v0.3.0 esté publicado.
 
 ### Orden
 
-Primero los controles, porque hoy la prueba real está en rojo en `main` y detiene cualquier release. Después lo que puede perder datos o mentir, luego el rediseño que falta, y al final el release.
+Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al final el release.
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [27. Controles confiables](27-trusted-checks.md) | `build/trusted-checks` | 5 | — | — |
-| [29. Versiones dañadas](29-damaged-versions.md) | `fix/damaged-versions` | 6 | 27 | 31 |
+| [29. Versiones dañadas](29-damaged-versions.md) | `fix/damaged-versions` | 6 | — | 31 |
 | [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | 29 | 31 |
-| [31. Composer y promesas](31-composer-and-promises.md) | `fix/composer-credentials` | 4 | 27 | 29 y 30 |
+| [31. Composer y promesas](31-composer-and-promises.md) | `fix/composer-credentials` | 4 | — | 29 y 30 |
 | [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | 30 | 33 |
 | [33. El proyecto como lo lee Composer](33-project-as-composer-reads.md) | `fix/project-as-composer-reads` | 6 | 30 | 32 |
 | [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 31, 32 y 33 | — |
@@ -314,14 +313,12 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Needs:** 25.
 - **Status:** `done`
 
-### [ ] 27. Controles confiables
+### [x] 27. Controles confiables
 
-- **Entrega:** la prueba real contra downloads.php.net vuelve a verde, y corre en cada pull request que cambia Go y antes de cada release. CI descubre sola los objetivos de fuzz y los paquetes con puerta de cobertura, `project` incluido. La lista de versiones de Composer tiene su fuzz.
+- **Entrega:** la prueba real contra downloads.php.net vuelve a verde, y corre en cada pull request que cambia Go y antes de cada release. CI descubre sola los objetivos de fuzz, y una prueba de `internal/conventions` rechaza el que no existiría en Linux. `.github/scripts/coverage-gate.sh` descubre los paquetes con puerta de cobertura, `project` incluido, y falla cuando uno no trae cobertura. La lista de versiones de Composer y su suma tienen su fuzz.
 - **Para quien usa phpv:** ningún release sale con una prueba en rojo.
-- **Necesita:** nada. Va primero: hoy detiene cualquier release.
-- **Al cerrar, el orquestador:** revisa en el skill `go-testing` las secciones de fuzz y de cobertura.
-- **Plan:** [27-trusted-checks.md](27-trusted-checks.md)
-- **Estado:** `planned`
+- **Necesita:** nada.
+- **Estado:** `done`
 
 ### [x] 28. Composer in phpv's folder
 
