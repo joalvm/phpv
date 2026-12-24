@@ -285,17 +285,26 @@ jobs:
           $null = Invoke-Phpv list --json | ConvertFrom-Json
       # -DisableRemediation reports a threat and leaves the file as it is; it
       # also scans a file that an exclusion of the runner image would skip.
-      # -SignatureUpdate brings the signatures of the day, and -MMPC asks
-      # Microsoft directly when the update service of the runner does not.
+      # -SignatureUpdate brings the signatures of the day. It fails while
+      # Windows installs something else, which a runner does as it starts, so
+      # it gets five minutes. -MMPC asks Microsoft directly, for when the
+      # update service of the runner does not answer.
       - name: Scan both phpv.exe with Microsoft Defender
         run: |
           $defender = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
-          & $defender -SignatureUpdate
-          if ($LASTEXITCODE -ne 0) {
-            & $defender -SignatureUpdate -MMPC
+          $deadline = (Get-Date).AddMinutes(5)
+          while ($true) {
+            & $defender -SignatureUpdate
             if ($LASTEXITCODE -ne 0) {
+              & $defender -SignatureUpdate -MMPC
+            }
+            if ($LASTEXITCODE -eq 0) {
+              break
+            }
+            if ((Get-Date) -gt $deadline) {
               throw "Defender's signature update: expected exit code 0, got $LASTEXITCODE"
             }
+            Start-Sleep -Seconds 20
           }
 
           $failures = @()
