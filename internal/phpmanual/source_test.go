@@ -278,6 +278,7 @@ func bookTitle(book *element) string {
 func saysNothing(extension string) bool {
 	reasons := map[string]string{
 		"libxml":    "its introduction lists the extensions that rely on it",
+		"pgsql":     "its introduction says that the database is free, not what it does",
 		"xmlwriter": "its introduction names itself and the library it wraps, not what it does",
 	}
 

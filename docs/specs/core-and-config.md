@@ -238,7 +238,7 @@ Decided on 2026-12-17. phpv carries the section and a one-line description of ev
   - **La línea de una extensión** es el título de su libro en el manual. Cuando ese título es una sola palabra, es la primera frase de su introducción, con la misma regla.
   - **En la pantalla** ocupa hasta dos renglones y termina en `…` cuando no cabe.
   - **Las secciones** de las directivas del núcleo son las del manual, en su orden. Las demás son el título del libro de su extensión, por orden alfabético, y al final va «Otras directivas». El manual en inglés decide en qué sección y en qué orden va cada directiva, y cada idioma pone sus títulos y sus líneas.
-  - **Una directiva sin entrada en el manual** va en la sección de otra con su mismo prefijo, como `mail.`; sin ninguna, el prefijo es el título; y sin prefijo va en «Otras directivas». No tiene línea. De las 297 directivas que conoce PHP 8.5 con todas sus DLL, 283 tienen línea en inglés y 282 en español.
+  - **Una directiva sin entrada en el manual** va en la sección de otra con su mismo prefijo, como `mail.`; sin ninguna, el prefijo es el título; y sin prefijo va en «Otras directivas». No tiene línea. De las 297 directivas que conoce PHP 8.5 con todas sus DLL, 286 tienen línea en inglés y 285 en español.
   - **Los dibujos aprobados** llevan descripciones escritas a mano, que esta decisión descarta, así que se dibujan otra vez con el texto del manual.
 
 ### D21. Una versión está instalada cuando tiene su `php.exe`
