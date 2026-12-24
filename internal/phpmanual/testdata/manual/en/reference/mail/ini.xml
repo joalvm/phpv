@@ -5,5 +5,9 @@
    <term><parameter>mail.log</parameter></term>
    <listitem><para>The path of a log file.</para></listitem>
   </varlistentry>
+  <varlistentry xml:id="ini.smtp">
+   <term><parameter>SMTP</parameter></term>
+   <listitem><para>The host of the mail server.</para></listitem>
+  </varlistentry>
  </variablelist>
 </section>

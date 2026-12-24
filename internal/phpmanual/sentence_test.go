@@ -63,8 +63,8 @@ func endsSentence(paragraph string, i int) bool {
 }
 
 // saysWhatItDoes reports whether sentence says more than since which version
-// something exists, what the default is, or which other directive to look
-// at. One that ends in a colon needs what follows it.
+// something exists, what the default is, or where else to look. One that
+// ends in a colon needs what follows it.
 func saysWhatItDoes(sentence string) bool {
 	if sentence == "" || strings.HasSuffix(sentence, ":") {
 		return false
@@ -74,7 +74,7 @@ func saysWhatItDoes(sentence string) bool {
 }
 
 // emptyKinds matches the sentences that say nothing about what the thing
-// does: its version, its default value, or another name to look at.
+// does: its version, its default value, or another place to read.
 func emptyKinds() []*regexp.Regexp {
 	const versions = `(PHP )?\d+(\.\d+)*((,| and| or| y| e| o) (PHP )?\d+(\.\d+)*)*`
 
@@ -86,10 +86,9 @@ func emptyKinds() []*regexp.Regexp {
 		// What the default is.
 		regexp.MustCompile(`^(&?\w+|"[^"]*"|'[^']*') (by default|is the default)\.$`),
 		regexp.MustCompile(`^(&?\w+|"[^"]*"|'[^']*') (por omisión|por defecto)\.$`),
-		// Which other one to look at, by its name. A page of the manual has
-		// a title, not a name, and stays.
-		regexp.MustCompile(`^(See|See also|Refer to) [a-z0-9_.]+\.$`),
-		regexp.MustCompile(`^(Ver|Véase|Vea|Consulte)( también| tambien)? [a-z0-9_.]+\.$`),
+		// Where else to look.
+		regexp.MustCompile(`^(See|Refer to) `),
+		regexp.MustCompile(`^(Ver|Véase|Vea|Consulte|Consultar) `),
 	}
 }
 
@@ -140,7 +139,7 @@ func TestSaysWhatItDoes(t *testing.T) {
 		{sentence: "See docref_root."},
 		{sentence: "Ver también ignore_user_abort."},
 		{sentence: "Consulte también docref_root."},
-		{sentence: "Véase Línea de Comandos.", want: true},
+		{sentence: "Véase Línea de Comandos."},
 		{sentence: "For typical usage, this option accepts one of four string values:"},
 		{sentence: "As of PHP 8.0.0, this directive limits the depth.", want: true},
 		{sentence: "Sets the value that is used by default.", want: true},

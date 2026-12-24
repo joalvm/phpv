@@ -608,6 +608,7 @@ directives = [
 ]
 
 [directive]
+SMTP = 'Solo en Windows: nombre del host o dirección IP del SMTP que PHP debe utilizar para enviar un correo con la función mail.'
 allow_url_fopen = 'Esta opción habilita las envolturas fopen de tipo URL que permiten el acceso a objetos URL como ficheros.'
 allow_url_include = 'Esta opción permite es uso de envolturas fopen de tipo URL con las siguientes funciones: include, include_once, require, require_once.'
 'arg_separator.input' = 'Lista de separadores utilizados por PHP para analizar las URL entrantes y deducir los valores.'
@@ -633,7 +634,6 @@ browscap = 'Nombre del archivo de descripción de clientes HTML.'
 'cgi.rfc2616_headers' = 'Le dice a PHP qué tipo de encabezado usar al enviar el código de respuesta HTTP.'
 child_terminate = 'Especifica si los scripts PHP pueden solicitar la finalización de los procesos hijos al finalizar la petición, véase también apache_child_terminate.'
 'cli.pager' = 'Herramienta externa para mostrar la salida de la línea de comandos.'
-'cli.prompt' = 'Véase Línea de Comandos.'
 'com.allow_dcom' = 'Si esta directiva está activada, PHP tendrá permiso para operar como un cliente D-COM (Distributed COM) y permitirá a PHP instanciar objetos COM en un servidor remoto.'
 'com.autoregister_casesensitive' = 'Esta directiva está activada por defecto y hace que las constantes encontradas en las bibliotecas de tipos autocargadas durante la instanciación de objetos COM sean registradas en modo sensible a la casse.'
 'com.autoregister_typelib' = 'Si esta directiva está activada, PHP intentará declarar constantes provenientes de la biblioteca typelibrary de los objetos COM que instancia, si estos objetos implementan la interfaz requerida para obtener los datos solicitados.'

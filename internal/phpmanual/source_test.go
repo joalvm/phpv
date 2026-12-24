@@ -191,7 +191,10 @@ func (r *manualReader) addEntries(path string, english, translated []entry) ([]s
 }
 
 func (r *manualReader) addLine(path, name string, translated []entry) error {
-	at := slices.IndexFunc(translated, func(e entry) bool { return slices.Contains(e.names, name) })
+	// A translation may write a name in other letters, like smtp for SMTP.
+	at := slices.IndexFunc(translated, func(e entry) bool {
+		return slices.ContainsFunc(e.names, func(other string) bool { return strings.EqualFold(other, name) })
+	})
 	if at < 0 {
 		return nil
 	}
@@ -377,7 +380,7 @@ func TestReadManual(t *testing.T) {
 				{Title: "Language Options", Directives: []string{"highlight.bg", "highlight.html", "docref_ext"}},
 			},
 			Sections: []Section{
-				{Title: "Mail", Directives: []string{"mail.log"}},
+				{Title: "Mail", Directives: []string{"mail.log", "SMTP"}},
 				{Title: "Session Handling", Directives: []string{"session.name"}},
 			},
 			Directives: map[string]string{
@@ -385,6 +388,7 @@ func TestReadManual(t *testing.T) {
 				"highlight.bg":   "Colors for syntax highlighting mode.",
 				"highlight.html": "Colors for syntax highlighting mode.",
 				"mail.log":       "The path of a log file.",
+				"SMTP":           "The host of the mail server.",
 				"session.name":   "The name of the session.",
 			},
 			Extensions: map[string]string{
@@ -403,7 +407,7 @@ func TestReadManual(t *testing.T) {
 			// The Spanish manual has no folder of session: its title stays
 			// in English and it has no line.
 			Sections: []Section{
-				{Title: "Correo", Directives: []string{"mail.log"}},
+				{Title: "Correo", Directives: []string{"mail.log", "SMTP"}},
 				{Title: "Session Handling", Directives: []string{"session.name"}},
 			},
 			Directives: map[string]string{
@@ -411,6 +415,8 @@ func TestReadManual(t *testing.T) {
 				"highlight.bg":   "Colores para el modo de resaltado.",
 				"highlight.html": "Colores para el modo de resaltado.",
 				"mail.log":       "La ruta de un archivo de registro.",
+				// The Spanish manual writes this name in small letters.
+				"SMTP": "El host del servidor de correo.",
 			},
 			Extensions: map[string]string{
 				"gd":        "Procesamiento de imágenes y GD",
