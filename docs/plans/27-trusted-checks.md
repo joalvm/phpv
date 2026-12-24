@@ -88,7 +88,7 @@ file internal/conventions/fuzz_test.go
 matches internal/conventions/doc.go /[Ff]uzz/
 ```
 
-### [ ] Task 3: La lista de Composer tiene su fuzz
+### [x] Task 3: La lista de Composer tiene su fuzz
 
 - **Objetivo:** ninguna respuesta de getcomposer.org, por rara que sea, hace caer a phpv.
 - **Entrega:** en `internal/composer/releases.go`:
