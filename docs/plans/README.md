@@ -18,12 +18,11 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [29. Versiones dañadas](29-damaged-versions.md) | `fix/damaged-versions` | 6 | — | 31 |
-| [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | 29 | 31 |
-| [31. Composer y promesas](31-composer-and-promises.md) | `fix/composer-credentials` | 4 | — | 29 y 30 |
+| [29. Versiones dañadas](29-damaged-versions.md) | `fix/damaged-versions` | 6 | — | — |
+| [30. Un resultado por versión](30-results-per-version.md) | `fix/results-per-version` | 6 | 29 | — |
 | [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | 30 | 33 |
 | [33. El proyecto como lo lee Composer](33-project-as-composer-reads.md) | `fix/project-as-composer-reads` | 6 | 30 | 32 |
-| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 31, 32 y 33 | — |
+| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 32 y 33 | — |
 | [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | 34 | — |
 | [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | 35 | — |
 | [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | 36 | — |
@@ -329,15 +328,12 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Plan:** [30-results-per-version.md](30-results-per-version.md)
 - **Estado:** `planned`
 
-### [ ] 31. Composer y promesas
+### [x] 31. Composer y promesas
 
 - **Entrega:** `phpv uninstall composer` conserva `auth.json` y `config.json` y lo dice ([D24](../specs/core-and-config.md#d24-quitar-composer-conserva-las-credenciales)). Una orden sin datos responde a `--json` con un documento de error ([D23](../specs/core-and-config.md#d23---json-nunca-acaba-en-texto)). `phpv doctor` dice si la terminal encuentra los comandos globales de Composer, y qué PHP los corre.
 - **Para quien usa phpv:** reinstalar Composer no pierde un token, y un script recibe siempre un documento.
 - **Necesita:** 27. Puede construirse al lado de 29 y 30.
-- **Al abrir, el orquestador:** deja en `docs/specs/screens` la pantalla `uninstall-composer-kept`.
-- **Al cerrar, el orquestador:** pone al día en la spec [phpv uninstall composer](../specs/core-and-config.md#phpv-uninstall-composer), [Common rules](../specs/core-and-config.md#common-rules) y la línea de `phpv uninstall composer` de [Acceptance tests](../specs/core-and-config.md#acceptance-tests). En los README: qué órdenes aceptan `--json`; que los comandos globales corren con el PHP de phpv mientras ningún otro vaya antes en el `PATH`; que las credenciales se conservan; las tres carpetas del `PATH` que quita quien desinstala todo; y que quien viene de v0.2.0 corre `phpv setup` una vez.
-- **Plan:** [31-composer-and-promises.md](31-composer-and-promises.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 32. Ajustes como los lee PHP
 

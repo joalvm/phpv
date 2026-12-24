@@ -516,7 +516,8 @@ The other reading commands:
 
 ```text
 phpv install composer           download composer.phar if missing
-phpv uninstall composer         remove Composer, its launcher and its global packages
+phpv uninstall composer         remove Composer, its launcher and its global packages;
+                                keep the credentials and settings of Composer
 ```
 
 `phpv install composer` takes the place of `phpv composer install`, and `phpv update` the place of `phpv composer update` ([D6](#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher)).
@@ -525,9 +526,9 @@ phpv uninstall composer         remove Composer, its launcher and its global pac
 
 - **Scope.** `ext` and `ini` change the global layer. `--php 8.4` changes the 8.4 layer instead. The flag is `--php`, not `--version`, because `phpv --version` prints phpv's own version.
 - **Target version.** `--php` must name an installed version: a value that is not a minor version is bad usage, exit code 2, and a version that is not installed stops with exit code 1. With `--php`, turning off an extension that the version lacks writes `false` and prints a notice, because it is harmless. Turning one on follows [Rendering php.ini](#rendering-phpini). Turning on an extension that no installed version has stops with exit code 1, so a typo never reaches a layer; with no version installed, the global layer takes any name.
-- **Flags.** `--json` on every command: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). `--force`, on `phpv update` and on every command that changes a layer, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. [Questions](terminal.md#questions) has how phpv asks, and what it answers when no one can: without a terminal, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. Color shows only on a terminal: `--no-color` turns it off, as does a `NO_COLOR` environment variable that is not empty. `--verbose` shows the full error chain and PHP's output.
+- **Flags.** `--json` on every command that gives data: a reading command prints its data, a writing command prints what changed, and an error prints as described in [Errors](#errors). Where there is no data to give, `--json` answers with the error document, `code` `usage` and exit code 2, and never with text ([D23](#d23---json-nunca-acaba-en-texto)): `phpv` alone, `phpv config`, `phpv ext` and `phpv ini` alone, `phpv help`, `--help` of any command, and `phpv completion <shell>`. `--force`, on `phpv update` and on every command that changes a layer, overwrites a `php.ini` that was edited by hand. `--yes` answers yes to every question. [Questions](terminal.md#questions) has how phpv asks, and what it answers when no one can: without a terminal, or with `--json`, phpv asks nothing, and the answer is no unless `--yes` is given. Color shows only on a terminal: `--no-color` turns it off, as does a `NO_COLOR` environment variable that is not empty. `--verbose` shows the full error chain and PHP's output.
 - **Streams.** The report of a command goes to stdout, and the questions, the progress of a download ([Download sources](#download-sources)) and the error that ends a command go to stderr ([Streams](terminal.md#streams)). With `--json`, stdout has one document, and warnings and notices are fields of it.
-- **No arguments.** `phpv` alone opens the [full screen](terminal.md#the-full-screen) in an interactive terminal, and prints the help otherwise. An interactive terminal is a terminal on stdin and on stdout, without `--json`.
+- **No arguments.** `phpv` alone opens the [full screen](terminal.md#the-full-screen) in an interactive terminal, and prints the help otherwise. An interactive terminal is a terminal on stdin and on stdout. With `--json`, it answers `usage`, as Flags says.
 - **Completion.** `phpv completion powershell|bash|zsh|fish`.
 - **Exit codes.** 0 success, 1 error, 2 bad usage, like a missing or extra argument, an unknown flag, or an unknown command. `phpv ext` alone prints its help, and `phpv ext enabel` is an unknown command.
 
@@ -888,20 +889,22 @@ Composer lists its releases at `https://getcomposer.org/versions`: a JSON object
 Decided on 2026-12-19 ([D6](#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher)). Composer keeps the global packages of a user in its home folder: `composer global require laravel/installer` adds the package to the `composer.json` of that folder, installs it in its `vendor`, and puts its command, `laravel`, in `vendor\bin`, as a `.bat` that runs the `php` of the `PATH` ([the research](../research/composer-global-packages.md)). phpv makes that folder its own:
 
 - **The home.** The launcher sets `COMPOSER_HOME` to `%PHPV_HOME%\composer` in the environment of the PHP it starts, over any value it had, and changes nothing else. So Composer keeps there the global `composer.json`, `composer.lock`, `vendor`, `auth.json` and `config.json`, and its cache in `cache`. phpv reads nothing of `%APPDATA%\Composer`: a token or a setting that another Composer saved there is saved again with `composer config --global`.
-- **The commands.** The `.bat` of a global command runs `current\php.exe`, the first `php` of the `PATH`, so it runs with the active PHP and follows `phpv use`. `phpv setup` puts `composer\vendor\bin` in the user `PATH` right after `current`, also before the folder exists: Windows looks for a command in the folders of the `PATH` when it runs, so a terminal opened after `phpv setup` finds a command that a later `composer global require` adds, with no restart. phpv sets no `COMPOSER_BIN_DIR`.
+- **The commands.** The `.bat` of a global command runs the first `php` of the `PATH`: `current\php.exe`, so it runs with the active PHP and follows `phpv use`, unless another PHP comes first. `phpv doctor` then says that the other PHP runs those commands too. `phpv setup` puts `composer\vendor\bin` in the user `PATH` right after `current`, also before the folder exists: Windows looks for a command in the folders of the `PATH` when it runs, so a terminal opened after `phpv setup` finds a command that a later `composer global require` adds, with no restart. phpv sets no `COMPOSER_BIN_DIR`.
 - **What phpv counts.** The global packages are the keys of `require` in `composer\composer.json` that name a package, that is that hold a `/`, in their order there; `php`, `ext-*` and the other platform names are none. A `composer.json` that is missing or is not valid JSON has none.
 - **What the full screen does with them.** The tab Composer lists them with their installed version, adds one found on packagist.org with `composer global require`, updates one with `composer global update <name>`, and removes one with `composer global remove <name>`. It runs them through the launcher, so it does what the user would type.
 - **One lock for every version.** Composer resolves the global packages for the PHP that runs it, and the platform check of their autoloader stops a global command under a PHP below the highest one that a package asks for, with exit code 104 ([runtime](https://getcomposer.org/doc/07-runtime.md)). `composer global update` under the active PHP takes them to versions for it, and the tab Composer says so when the active PHP is below that floor.
 
 ### phpv uninstall composer
 
-1. Composer is installed when the folder `%PHPV_HOME%\composer` or `bin\composer.exe` exists. When neither does, stop with exit code 1, say that Composer is not installed, and name `phpv install composer`.
+Composer is installed when `composer.phar` exists, for every command of phpv. The files `auth.json` and `config.json` of `%PHPV_HOME%\composer` hold the credentials and the settings of the user, and stay ([D24](#d24-quitar-composer-conserva-las-credenciales)).
+
+1. When `bin\composer.exe` does not exist and the folder `composer` holds nothing but those two files, or does not exist, stop with exit code 1, say that Composer is not installed, and name `phpv install composer`. Anything else is there to remove, even without `composer.phar`.
 2. Hold the lock of the phpv folder, and count the global packages, as [Global packages](#global-packages) says.
-3. Set aside `bin\composer.exe` and then the folder `composer`, renamed to `.old-` names beside them. When Windows refuses either, because Composer or a global command runs, put back what moved, stop with exit code 1, and say to close Composer: it stays whole.
+3. Set aside `bin\composer.exe`, and then every entry of the folder `composer` but the files `auth.json` and `config.json`, whatever the case of their names, into a folder `.old-composer-<random>` of the phpv folder. Those two never move, so no interruption can lose them. Without either, the folder `composer` leaves too. When Windows refuses a move, because Composer or a global command runs, put back what moved, stop with exit code 1, and say to close Composer: it stays whole.
 4. Remove `bin\.launcher-version` and what was set aside. A set-aside entry that a process still holds stays for a later run, as [Set-aside folders](#set-aside-folders) says, and a later clean-up of the phpv folder removes it.
 5. Keep the `PATH` entry of `composer\vendor\bin`: `phpv setup` owns it, and a folder that does not exist costs a terminal nothing.
 
-It prints `DONE` with how many global packages left with it, `Composer removed, with its 3 global packages.`, or `Composer removed.` with none, and a faint line with `phpv install composer` ([its drawing](screens/uninstall-composer.txt)). `--json` gives `{"global_packages": ["laravel/installer", "phpstan/phpstan"]}`, an empty list with none.
+It prints `DONE` with how many global packages left with it, `Composer removed, with its 3 global packages.`, or `Composer removed.` with none, and a faint line with `phpv install composer` ([its drawing](screens/uninstall-composer.txt)). When a file stayed, a faint line before that one names it ([its drawing](screens/uninstall-composer-kept.txt)). `--json` gives `{"global_packages": ["laravel/installer", "phpstan/phpstan"], "kept": ["auth.json", "config.json"]}`, each an empty list with none. `phpv install composer` uses the files that stayed.
 
 ### phpv sync
 
@@ -1165,7 +1168,7 @@ These are pending until the first release:
 - [ ] `composer` runs with the active PHP in cmd, PowerShell and Git Bash, even with another `php.exe` earlier in the `PATH`. Ctrl+C stops it with no batch question.
 - [ ] A Scoop upgrade of phpv refreshes `composer.exe` on the next `phpv` command.
 - [ ] After `composer global require laravel/installer`, `laravel --version` runs in a terminal that was open before, with the active PHP, and with the other one after `phpv use`.
-- [ ] `phpv uninstall composer` leaves no `%PHPV_HOME%\composer`, no `bin\composer.exe`, and a `%APPDATA%\Composer` as it was.
+- [ ] `phpv uninstall composer` leaves in `%PHPV_HOME%\composer` only `auth.json` and `config.json`, as they were, or no folder without them; no `bin\composer.exe`; and a `%APPDATA%\Composer` as it was.
 - [ ] `phpv sync --yes` in a Laravel project turns on every `ext-*` of `composer.lock` that needs a DLL.
 - [ ] `phpv config` toggles cells, applies with `ctrl+s`, and writes nothing when a check fails.
 - [ ] Messages appear in Spanish with `PHPV_LANG=es` and in English with `PHPV_LANG=en`.
