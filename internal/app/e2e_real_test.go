@@ -388,15 +388,16 @@ func installRealVersions(t *testing.T, phpv func(args ...string) run, root strin
 
 // writingOf returns the document of a phpv ext command that turned gd to
 // state in layer and wrote the php.ini of each of minors, which skips gd
-// when it turns it on in a build with no DLL for it. An extension that
-// php.exe has built in is no skip.
+// when it turns it on in a build with no DLL for it, and has a notice of each
+// such skip. An extension that php.exe has built in is no skip.
 func writingOf(layer, state string, minors ...string) map[string]any {
-	written := []any{}
+	written, notices := []any{}, []any{}
 
 	for _, minor := range minors {
 		skipped := []any{}
 		if realBuilds()[minor].noGD && state == "on" {
 			skipped = append(skipped, "gd")
+			notices = append(notices, map[string]any{"code": "dll_missing", "name": "gd", "version": minor})
 		}
 
 		written = append(written, map[string]any{"version": minor, "written": true, "skipped": skipped, "error": nil})
@@ -407,7 +408,7 @@ func writingOf(layer, state string, minors ...string) map[string]any {
 		"changed":   []any{map[string]any{"kind": "extension", "name": "gd", "value": state}},
 		"unchanged": []any{},
 		"versions":  written,
-		"notices":   []any{},
+		"notices":   notices,
 	}
 }
 

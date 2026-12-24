@@ -29,5 +29,11 @@
       "error": null
     }
   ],
-  "notices": []
+  "notices": [
+    {
+      "code": "dll_missing",
+      "name": "opcache",
+      "version": "8.5"
+    }
+  ]
 }

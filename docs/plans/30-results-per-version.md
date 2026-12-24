@@ -146,7 +146,7 @@ matches internal/doctor/screen.go /"php_ini_read", "php_ini_current"/
 contains internal/i18n/locales/es/doctor.toml "label_php_ini_current"
 ```
 
-### [ ] Task 6: Una DLL que falta se dice siempre, y una sola vez
+### [x] Task 6: Una DLL que falta se dice siempre, y una sola vez
 
 - **Objetivo:** `phpv ext enable gd` no responde YA ACTIVA cuando a PHP 8.3 le falta la DLL, y `phpv sync` no repite el mismo aviso.
 - **Entrega:**

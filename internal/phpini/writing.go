@@ -16,8 +16,9 @@ const (
 
 // The codes of the notices of a Writing.
 const (
-	// NoticeDLLMissing is an extension turned off in the layer of a
-	// version whose build has no DLL for it.
+	// NoticeDLLMissing is an extension that a version has no DLL for, and
+	// that a command turns off in its layer, turns on in every version, or
+	// finds turned on there in a sync.
 	NoticeDLLMissing = "dll_missing"
 	// NoticeDirectiveUnknown is a directive set in a layer that no PHP the
 	// change reaches knows. The layer gets it all the same, as an

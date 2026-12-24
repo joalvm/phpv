@@ -138,9 +138,9 @@ func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncR
 
 // printApplied prints what the sync did: a leader line for each extension
 // that it turned on, and for each that PHP could not load, and one for each
-// php.ini that it regenerated, then a warning for each extension that a
-// version skipped, for each that the layer of the version turns off, and for
-// each that needs PECL.
+// php.ini that it regenerated, then a warning for each notice, for each
+// extension that the layer of the version turns off, and for each that needs
+// PECL.
 func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 	for _, left := range extensionLines(result) {
 		if err := c.out.Leader(left); err != nil {
@@ -160,10 +160,6 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 		}
 	}
 
-	if err := c.printSkipped(result); err != nil {
-		return err
-	}
-
 	if err := c.printNotices(result); err != nil {
 		return err
 	}
@@ -177,11 +173,11 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 
 // printSkipped prints a warning for each extension that a version skips, since
 // its build has no DLL for it, though the layer that the sync wrote turns it
-// on.
+// on. It is for the panel, which has no warning for the ones that need PECL.
 func (c commands) printSkipped(result phpini.SyncResult) error {
 	for _, version := range result.Versions {
 		for _, name := range version.Skipped {
-			if err := c.out.Warning("project.skipped", version.Version, name, name); err != nil {
+			if err := c.warnSkipped(version.Version, name); err != nil {
 				return err
 			}
 		}
@@ -190,14 +186,23 @@ func (c commands) printSkipped(result phpini.SyncResult) error {
 	return nil
 }
 
-// printNotices prints a warning for each damaged version, which takes the
-// extensions of the global layer once it is repaired, and for each php.ini
-// that is late, which only a dry run says.
+// warnSkipped prints the warning of the extension name that the version minor
+// skips.
+func (c commands) warnSkipped(minor, name string) error {
+	return c.out.Warning("project.skipped", minor, name, name)
+}
+
+// printNotices prints a warning for each extension that a version skips and no
+// warning of PECL says, for each damaged version, which takes the extensions
+// of the global layer once it is repaired, and for each php.ini that is late,
+// which only a dry run says.
 func (c commands) printNotices(result phpini.SyncResult) error {
 	for _, notice := range result.Notices {
 		var err error
 
 		switch notice.Code {
+		case phpini.NoticeDLLMissing:
+			err = c.warnSkipped(notice.Version, notice.Name)
 		case phpini.NoticeVersionDamaged:
 			err = phpini.WarnDamaged(c.out, notice.Version)
 		case phpini.NoticeIniStale:
