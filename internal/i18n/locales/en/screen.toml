@@ -141,6 +141,8 @@ versions_support_none = "none"
 # is published: %s is that patch, like 8.5.14.
 versions_state_installed = "installed"
 versions_state_available = "can be installed"
+# What follows the state of a damaged version.
+versions_state_damaged = "is missing php.exe"
 versions_out = "%s is out"
 
 # The line of the versions that the tab does not show, which are those that
@@ -168,6 +170,8 @@ versions_box_installed = "Installed. Making it active changes every terminal, th
 versions_box_active = "Every terminal, the IDE and Composer run it."
 versions_box_update = "%s is out, and u installs it."
 versions_box_folder = "Folder"
+# The first line of the box of a damaged version. %s is the minor version.
+versions_box_damaged = "PHP %s is missing php.exe. Enter repairs it."
 
 # The lines of the box under Composer. versions_box_composer_update takes the
 # newest version as %s. The second line is the file, with its label, when
@@ -187,6 +191,7 @@ quit_working = "Quit and cancel the change that runs?"
 # The words of the footer of the Versions tab, each after the name of its key.
 word_install = "install"
 word_activate = "activate"
+word_repair = "repair"
 word_update = "update"
 word_remove = "remove"
 

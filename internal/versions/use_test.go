@@ -148,7 +148,7 @@ func TestUse_AnUnreadablePatchIsEmpty(t *testing.T) {
 
 	got, err := New(h, Options{ProductVersion: readPatch}).use(t.Context(), "8.5")
 	if err != nil || got.Minor != "8.5" || got.Patch != "" {
-		t.Errorf("use(8.5) of a version without php.exe = %+v, %v, want 8.5 with an empty patch", got, err)
+		t.Errorf("use(8.5) of a version whose patch cannot be read = %+v, %v, want 8.5 with an empty patch", got, err)
 	}
 
 	assertCurrent(t, h, "8.5")

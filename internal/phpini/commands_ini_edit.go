@@ -20,6 +20,12 @@ func (c commands) printEdit(result EditResult) error {
 		return c.printChanges(w, console.AlreadySo())
 	}
 
+	// An unchanged edit that regenerated nothing may still have a damaged
+	// version to tell of. A declined one carries no notice.
+	if err := c.warnWriting(w); err != nil {
+		return err
+	}
+
 	return c.out.Done("phpini.edit_" + string(result.Outcome))
 }
 

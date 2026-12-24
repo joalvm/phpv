@@ -270,6 +270,9 @@ func errorTable() console.Table {
 		console.Typed(func(e *home.ReadOnlyError) console.UserError {
 			return console.UserError{Code: "file_read_only", MessageKey: "app.file_read_only", MessageArgs: []any{e.Path}, HintKey: "app.file_read_only_hint"}
 		}),
+		console.Typed(func(e *home.DamagedError) console.UserError {
+			return console.UserError{Code: "version_damaged", MessageKey: "app.version_damaged", MessageArgs: []any{e.Minor}, HintKey: "app.version_damaged_hint", HintArgs: []any{e.Minor, e.Minor}}
+		}),
 		console.Typed(func(e *platform.WriteError) console.UserError { return writeFailed(e.Path) }),
 		console.Typed(func(e *download.ReplaceError) console.UserError { return writeFailed(e.Dest) }),
 	}

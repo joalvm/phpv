@@ -240,7 +240,7 @@ func TestCommandIniEdit_PutsTheVersionsAnUnchangedCopyRegeneratedInItsDocument(t
 	t.Parallel()
 
 	h, s := afterAFailedRename(t, "8.4")
-	withoutPHP(t, h, "8.5")
+	withBrokenPHP(t, h, "8.5")
 
 	fake := platformtest.NewFakeEditor(t, platformtest.Keep)
 

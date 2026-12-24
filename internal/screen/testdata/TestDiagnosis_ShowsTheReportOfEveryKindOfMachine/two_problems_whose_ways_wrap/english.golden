@@ -8,6 +8,7 @@
   Composer launcher ................................... the one of this phpv OK
 
   This machine
+  PHP versions .................................................. 2 complete OK
   Visual C++ Redistributable ......................................... 14.50 OK
   phpv folder .................................... no one else can change it OK
 
@@ -22,7 +23,6 @@
     system PATH needs an administrator to change it.
   → redis and xdebug come from PECL. Put the php_<name>.dll of each in the ext
     folder of PHP 8.5, and turn them on in the tab Project.
-
 
 
 

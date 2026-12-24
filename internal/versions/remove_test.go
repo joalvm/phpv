@@ -129,3 +129,68 @@ func TestUninstall_ChangesNothingWhileTheLockStaysTaken(t *testing.T) {
 
 	assertPatch(t, h, "8.4", "8.4.16")
 }
+
+func TestUninstall_RemovesADamagedVersion(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		// damage leaves 8.4 damaged in h.
+		damage func(t *testing.T, h home.Home)
+	}{
+		{name: "empty_folder", damage: func(t *testing.T, h home.Home) {
+			t.Helper()
+
+			if err := os.MkdirAll(filepath.Join(h.VersionsDir(), "8.4"), 0o750); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "only_set_aside", damage: func(t *testing.T, h home.Home) {
+			t.Helper()
+
+			dir := filepath.Join(h.VersionsDir(), ".prev-8.4-AAAAAA")
+			if err := os.MkdirAll(dir, 0o750); err != nil {
+				t.Fatal(err)
+			}
+
+			writeFile(t, filepath.Join(dir, "php.exe"), "")
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := newFolder(t, map[string]string{"8.5": "8.5.13"})
+			activate(t, h, "8.5")
+			tc.damage(t, h)
+
+			got, err := New(h, Options{ProductVersion: readPatch}).uninstall(t.Context(), "8.4")
+			if want := (uninstallResult{Minor: "8.4", Removed: true}); err != nil || got != want {
+				t.Errorf("uninstall(8.4) of a damaged version = %+v, %v, want %+v", got, err, want)
+			}
+
+			if damaged, err := h.Damaged(); err != nil || len(damaged) != 0 {
+				t.Errorf("Damaged() after uninstall(8.4) = %v, %v, want none", damaged, err)
+			}
+
+			assertNothingLeft(t, h)
+		})
+	}
+}
+
+func TestUninstall_RefusesADamagedVersionThatCurrentPointsAt(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.13"})
+	activate(t, h, "8.4")
+
+	if err := os.Remove(filepath.Join(h.VersionsDir(), "8.4", "php.exe")); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := New(h, Options{ProductVersion: readPatch}).uninstall(t.Context(), "8.4")
+	if _, ok := errors.AsType[*activeVersionError](err); !ok {
+		t.Errorf("uninstall(8.4) of the damaged version that current points at error = %v, want the active version refused", err)
+	}
+}

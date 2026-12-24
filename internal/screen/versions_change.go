@@ -33,9 +33,9 @@ func (m Model) changer(out *console.Console) versions.Changer {
 }
 
 // change does what Enter does on the row of the cursor: it activates an
-// installed version, installs one that is not, and installs or updates
-// Composer. The active version and a Composer that is up to date have nothing
-// to change.
+// installed version, installs one that is not, repairs a damaged one as
+// installing it does, and installs or updates Composer. The active version
+// and a Composer that is up to date have nothing to change.
 func (m Model) change() (Model, tea.Cmd) {
 	if _, does := m.enterWord(); !does {
 		return m, nil
@@ -48,7 +48,7 @@ func (m Model) change() (Model, tea.Cmd) {
 		return m.start([]string{composerRow}, func(ctx context.Context, out *console.Console) error {
 			return m.changer(out).Composer(ctx)
 		})
-	case version.Installed:
+	case version.Installed && !version.Damaged:
 		return m.start([]string{version.Minor}, func(ctx context.Context, out *console.Console) error {
 			return m.changer(out).Activate(ctx, version.Minor)
 		})
@@ -81,7 +81,7 @@ func (m Model) updating() []string {
 
 		installed = append(installed, version.Minor)
 
-		if version.Behind {
+		if version.Behind || version.Damaged {
 			behind = append(behind, version.Minor)
 		}
 	}

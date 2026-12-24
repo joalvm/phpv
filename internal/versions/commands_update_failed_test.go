@@ -100,7 +100,7 @@ func assertThreeOnDisk(t *testing.T, u threeOutdated) {
 func updatedJSON(minor, from, to, source string) map[string]any {
 	return map[string]any{
 		"minor": minor, "from": from, "to": to, "status": "updated", "reason": "", "error": nil,
-		"notices": []any{}, "aside_later": "", "source": source,
+		"notices": []any{}, "repaired": false, "backup": nil, "aside_later": "", "source": source,
 	}
 }
 
@@ -118,7 +118,7 @@ func TestCommands_UpdateGoesOnPastAVersionWhoseDownloadFails(t *testing.T) {
 			map[string]any{
 				"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "failed", "reason": "download_failed",
 				"error":   map[string]any{"code": "download_failed", "message": message, "hint": hint},
-				"notices": []any{}, "aside_later": "", "source": "",
+				"notices": []any{}, "repaired": false, "backup": nil, "aside_later": "", "source": "",
 			},
 			updatedJSON("8.5", "8.5.12", "8.5.13", u.url(2)),
 		},

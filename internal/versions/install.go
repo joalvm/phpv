@@ -32,6 +32,11 @@ type installResult struct {
 
 	AlreadyInstalled bool `json:"already_installed"`
 
+	// Repaired reports a version that was damaged and was installed over its
+	// folder, and Backup is the file that keeps the php.ini it had, or nil.
+	Repaired bool    `json:"repaired"`
+	Backup   *string `json:"backup"`
+
 	// Source is the URL that served the build, and empty for a version
 	// installed already.
 	Source string `json:"source"`
@@ -136,7 +141,7 @@ func (s *Service) install(ctx context.Context, minor string, st steps, offer run
 
 	result.Path = dir
 	result.Active, result.Activated, result.realCurrent = done.active, done.activated, done.realCurrent
-	result.offerUse = done.other && !result.AlreadyInstalled
+	result.offerUse = done.other && !result.AlreadyInstalled && !result.Repaired
 
 	return result, nil
 }
@@ -177,12 +182,12 @@ func (s *Service) put(ctx context.Context, minor string, st steps, offer runtime
 
 	tracked := &tracking{steps: st}
 
-	generated, vc, err := s.putBuild(ctx, minor, build, tracked, offer)
+	placed, vc, err := s.putBuild(ctx, minor, build, tracked, offer)
 	if err != nil {
 		return installResult{}, err
 	}
 
-	return installResult{Minor: minor, Patch: build.Version.String(), Source: tracked.url, Notices: noticesOf(generated.Skipped), VCRuntime: vc}, nil
+	return installResult{Minor: minor, Patch: build.Version.String(), Repaired: placed.repaired, Backup: placed.backup, Source: tracked.url, Notices: noticesOf(placed.generated.Skipped), VCRuntime: vc}, nil
 }
 
 // notPublished returns err, the error of a minor version with no build, as the
@@ -221,26 +226,22 @@ func (s *Service) notPublished(ctx context.Context, err error) error {
 // check of the runtime after the offer. When a step fails, or the runtime
 // does not serve the build, it removes the staging folder and the zip:
 // nothing is left.
-func (s *Service) putBuild(ctx context.Context, minor string, build phpbuild.Build, st steps, offer runtimeOffer) (phpini.GenerateResult, vcRuntimeResult, error) {
+func (s *Service) putBuild(ctx context.Context, minor string, build phpbuild.Build, st steps, offer runtimeOffer) (placedBuild, vcRuntimeResult, error) {
 	staging, vc, err := s.stageServed(ctx, minor, build, st, offer)
 	if err != nil {
-		return phpini.GenerateResult{}, vcRuntimeResult{}, err
+		return placedBuild{}, vcRuntimeResult{}, err
 	}
 
 	if !vc.Enough {
-		return phpini.GenerateResult{}, vcRuntimeResult{}, errors.Join(&vcRuntimeError{vc: vc}, staging.Discard())
+		return placedBuild{}, vcRuntimeResult{}, errors.Join(&vcRuntimeError{vc: vc}, staging.Discard())
 	}
 
-	generated, err := s.generate(ctx, st, minor, staging.Dir())
-	if err == nil {
-		err = staging.Commit()
-	}
-
+	placed, err := s.place(ctx, st, minor, staging)
 	if err != nil {
-		return phpini.GenerateResult{}, vcRuntimeResult{}, errors.Join(err, staging.Discard())
+		return placedBuild{}, vcRuntimeResult{}, errors.Join(err, staging.Discard())
 	}
 
-	return generated, vc, nil
+	return placed, vc, nil
 }
 
 // stage downloads build beside the staging folder of minor, checks its

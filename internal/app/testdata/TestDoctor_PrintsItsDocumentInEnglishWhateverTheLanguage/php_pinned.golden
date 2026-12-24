@@ -24,6 +24,13 @@
       "items": []
     },
     {
+      "id": "versions",
+      "status": "ok",
+      "message": "Every PHP version has its php.exe",
+      "hint": "",
+      "items": []
+    },
+    {
       "id": "vc_runtime",
       "status": "ok",
       "message": "The Visual C++ Redistributable 14.44 serves every installed PHP",

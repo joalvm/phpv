@@ -111,13 +111,17 @@ type side struct {
 }
 
 // leftSide returns the name and the label of l, two spaces apart when it has
-// both.
+// both. A name without a label keeps the two spaces before what follows it,
+// of which the space before the dots is one.
 func (c *Console) leftSide(s *stream, l Leader) side {
 	name, label := c.leaderText(l.Name.Text), c.leaderText(l.Label)
 	between := ""
 
-	if name != "" && label != "" {
+	switch {
+	case name != "" && label != "":
 		between = "  "
+	case name != "":
+		between = " "
 	}
 
 	return side{

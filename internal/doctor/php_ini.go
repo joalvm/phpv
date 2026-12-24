@@ -20,7 +20,8 @@ import (
 // which runs as a shell runs PHP, with the environment of this process, so
 // PHPRC, PHP_INI_SCAN_DIR and the registry change what it reads, as they do
 // for the user. It is skipped when no version is active, and then it starts
-// nothing. A PHP that does not start is a problem of its own.
+// nothing. A damaged active version is a problem with the step that repairs
+// it, and a PHP that does not start is a problem of its own.
 func (s *Service) phpIniRead(started func() (phpexec.Report, error)) Result {
 	const id = "php_ini_read"
 
@@ -31,6 +32,15 @@ func (s *Service) phpIniRead(started func() (phpexec.Report, error)) Result {
 
 	if active == "" {
 		return skip(id, say("no_active_version"))
+	}
+
+	damaged, err := s.activeDamaged(active)
+	if err != nil {
+		return failed(id, err)
+	}
+
+	if damaged {
+		return damagedIni(id, active)
 	}
 
 	dir, err := s.home.VersionPath(active)

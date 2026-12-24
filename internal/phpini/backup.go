@@ -53,6 +53,31 @@ func keepIni(h home.Home, b build, text []byte) (keptIni, error) {
 	}
 }
 
+// KeepIni keeps the php.ini of the folder from in a file of the folder to,
+// for a build that takes its place, when that php.ini holds what phpv cannot
+// write again: it was edited by hand, phpv did not generate it, or it is
+// read-only. It returns the name of that file, chosen as keepIni does, or ""
+// when there was nothing to keep.
+func (s *Service) KeepIni(from, to string) (string, error) {
+	old := build{minor: filepath.Base(from), dir: from}
+
+	text, found, err := old.currentIni()
+	if err != nil || !found {
+		return "", err
+	}
+
+	if !Edited(text) && !home.IsReadOnly(old.iniPath()) {
+		return "", nil
+	}
+
+	kept, err := keepIni(s.home, build{dir: to}, text)
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Base(kept.path), nil
+}
+
 // backupPath returns the file of backup number n, from 1, of the php.ini
 // of b.
 func backupPath(b build, n int) string {

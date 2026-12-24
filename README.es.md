@@ -360,6 +360,7 @@ Todo comando que da datos acepta `--json`, para scripts: uno que lee imprime sus
 - **`phpv` o `php` no se reconoce.** Abre una terminal nueva después de `phpv setup`. Las terminales abiertas antes no ven el `PATH` nuevo.
 - **Gana otro PHP.** Windows pone el `PATH` del sistema antes que el tuyo. Corre `phpv doctor`: te dice qué carpeta quitar.
 - **`php.exe` no arranca, o falta `VCRUNTIME140.dll`.** Instala el runtime de Visual C++ desde <https://aka.ms/vc14/vc_redist.x64.exe>, o corre otra vez `phpv install <versión>` para que phpv lo ofrezca.
+- **A una versión le falta `php.exe`.** Pasa cuando algo corta una actualización o borra archivos. `phpv list` la muestra con PROBLEMA, y `phpv install <versión>` la repara: conserva las DLL que agregaste y guarda una copia de tu `php.ini` si lo editaste.
 - **Una extensión dice `falta`.** Esa compilación de PHP no la trae. Extensiones como xdebug vienen de PECL, y phpv las soportará pronto.
 - **SmartScreen avisa sobre phpv.exe.** phpv todavía no tiene firma de código. Instalarlo con Scoop evita el aviso.
 

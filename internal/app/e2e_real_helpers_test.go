@@ -30,9 +30,9 @@ func assertRemote(t *testing.T, phpv func(args ...string) run, patches map[strin
 	}
 
 	want := map[string]any{
-		"7.4": map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": patches["7.4"], "support": "unknown"},
-		"8.4": map[string]any{"minor": "8.4", "patch": patches["8.4"], "installed_patch": patches["8.4"], "support": "unknown"},
-		"8.5": map[string]any{"minor": "8.5", "patch": patches["8.5"], "installed_patch": patches["8.5"], "support": "unknown"},
+		"7.4": map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": patches["7.4"], "support": "unknown", "damaged": false},
+		"8.4": map[string]any{"minor": "8.4", "patch": patches["8.4"], "installed_patch": patches["8.4"], "support": "unknown", "damaged": false},
+		"8.5": map[string]any{"minor": "8.5", "patch": patches["8.5"], "installed_patch": patches["8.5"], "support": "unknown", "damaged": false},
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -49,9 +49,9 @@ func assertUpToDate(t *testing.T, phpv func(args ...string) run, patches map[str
 
 	want := map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current", "reason": "", "error": nil, "notices": []any{}, "aside_later": "", "source": ""},
-			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current", "reason": "", "error": nil, "notices": []any{}, "aside_later": "", "source": ""},
-			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current", "reason": "", "error": nil, "notices": []any{}, "aside_later": "", "source": ""},
+			map[string]any{"minor": "7.4", "from": patches["7.4"], "to": patches["7.4"], "status": "current", "reason": "", "error": nil, "notices": []any{}, "repaired": false, "backup": nil, "aside_later": "", "source": ""},
+			map[string]any{"minor": "8.4", "from": patches["8.4"], "to": patches["8.4"], "status": "current", "reason": "", "error": nil, "notices": []any{}, "repaired": false, "backup": nil, "aside_later": "", "source": ""},
+			map[string]any{"minor": "8.5", "from": patches["8.5"], "to": patches["8.5"], "status": "current", "reason": "", "error": nil, "notices": []any{}, "repaired": false, "backup": nil, "aside_later": "", "source": ""},
 		},
 
 		// Every version is up to date, so nothing was staged and no PHP

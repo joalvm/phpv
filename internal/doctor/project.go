@@ -22,10 +22,10 @@ import (
 // extension whose php_<name>.dll is in the ext folder of the active version
 // is one that phpv sync turns on, unless the layer of that version turns
 // it off, which phpv sync never changes, and every other needs PECL, except
-// the ones that Composer accepts the project without. It is
-// skipped when the folder has neither composer.json nor composer.lock, and
-// when no version is active. A PHP that does not start is a problem of its
-// own.
+// the ones that Composer accepts the project without. It is skipped when the
+// folder has neither composer.json nor composer.lock, when no version is
+// active and when the active one is damaged, which other checks report. A PHP
+// that does not start is a problem of its own.
 func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Result {
 	const id = "project_extensions"
 
@@ -50,6 +50,15 @@ func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Resu
 
 	if active == "" {
 		return skip(id, say("no_active_version"))
+	}
+
+	damaged, err := s.activeDamaged(active)
+	if err != nil {
+		return failed(id, err)
+	}
+
+	if damaged {
+		return skip(id, say("active_damaged", active))
 	}
 
 	return s.judgeProject(started, id, active, project)

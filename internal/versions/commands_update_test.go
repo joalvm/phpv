@@ -47,9 +47,9 @@ func TestCommands_UpdateAsJSONPrintsOneDocument(t *testing.T) {
 	got := runCommand(t, i18n.English, installService(h, server), "update", "--json")
 	want := map[string]any{
 		"versions": []any{
-			map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "updated", "reason": "", "error": nil, "notices": []any{}, "aside_later": "",
+			map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "updated", "reason": "", "error": nil, "notices": []any{}, "repaired": false, "backup": nil, "aside_later": "",
 				"source": server.URL + builds[0].Path()},
-			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "reason": "", "error": nil, "notices": []any{}, "aside_later": "",
+			map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "reason": "", "error": nil, "notices": []any{}, "repaired": false, "backup": nil, "aside_later": "",
 				"source": server.URL + builds[1].Path()},
 		},
 		"vc_runtime": map[string]any{"needed": "14.40", "installed": "14.44", "enough": true, "outcome": ""},
@@ -82,7 +82,7 @@ func TestCommands_UpdateTellsWhatEachNewBuildSkips(t *testing.T) {
 	got = runCommand(t, i18n.English, installService(h, server), "update", "8.5", "--json")
 	intl := []any{map[string]any{"code": "missing_dll", "extension": "intl"}}
 	versions := []any{map[string]any{
-		"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "reason": "", "error": nil, "notices": intl, "aside_later": "",
+		"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "updated", "reason": "", "error": nil, "notices": intl, "repaired": false, "backup": nil, "aside_later": "",
 		"source": server.URL + builds[1].Path(),
 	}}
 
@@ -155,9 +155,9 @@ func TestCommands_UpdateAsJSONSaysWhyEveryVersionWasKept(t *testing.T) {
 
 	got := runInTerminal(t, i18n.English, typed("n\n"), serviceOf(m.home, m.opts), "update", "--json")
 	versions := []any{
-		map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "kept", "reason": "vc_runtime_missing", "error": nil, "notices": []any{}, "aside_later": "",
+		map[string]any{"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "kept", "reason": "vc_runtime_missing", "error": nil, "notices": []any{}, "repaired": false, "backup": nil, "aside_later": "",
 			"source": m.server.URL + builds[0].Path()},
-		map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "kept", "reason": "vc_runtime_missing", "error": nil, "notices": []any{}, "aside_later": "",
+		map[string]any{"minor": "8.5", "from": "8.5.12", "to": "8.5.13", "status": "kept", "reason": "vc_runtime_missing", "error": nil, "notices": []any{}, "repaired": false, "backup": nil, "aside_later": "",
 			"source": m.server.URL + builds[1].Path()},
 	}
 	vc := map[string]any{"needed": "14.50", "installed": "14.44", "enough": false, "outcome": "refused"}

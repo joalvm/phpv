@@ -105,7 +105,8 @@ func (r Report) Pending() int {
 // Inspect reads the project in req.Dir and compares it with the PHP that
 // req names. A folder with no composer.json and no composer.lock is the
 // *composer.ProjectMissingError of composer.ReadProject; a version that is
-// not installed, a *phpini.NotInstalledError; with none installed it is a
+// not installed, a *phpini.NotInstalledError; a damaged one, named or
+// active, a *home.DamagedError; with none installed it is a
 // *phpini.NoVersionsError, and with none active and none named, a
 // *phpini.NoActiveVersionError, unless req allows none. A PHP that does not
 // run is a *phpini.PHPError.
@@ -160,28 +161,42 @@ func (s *Service) version(want string) (string, error) {
 		return "", err
 	}
 
-	if want != "" {
-		if !slices.Contains(installed, want) {
-			return "", &phpini.NotInstalledError{Version: want}
+	if want == "" {
+		return s.activeVersion(installed)
+	}
+
+	if !slices.Contains(installed, want) {
+		if err := s.home.CheckDamaged(want); err != nil {
+			return "", err
 		}
 
-		return want, nil
+		return "", &phpini.NotInstalledError{Version: want}
 	}
 
-	if len(installed) == 0 {
+	return want, nil
+}
+
+// activeVersion returns the active version, for a run that names none, among
+// the installed ones. A damaged active version is named before the machine is
+// said to have no PHP.
+func (s *Service) activeVersion(installed []string) (string, error) {
+	active, activeErr := s.home.Active()
+	if activeErr == nil {
+		if err := s.home.CheckDamaged(active); err != nil {
+			return "", err
+		}
+	}
+
+	switch {
+	case len(installed) == 0:
 		return "", &phpini.NoVersionsError{}
-	}
-
-	active, err := s.home.Active()
-	if err != nil {
-		return "", err
-	}
-
-	if active == "" {
+	case activeErr != nil:
+		return "", activeErr
+	case active == "":
 		return "", &phpini.NoActiveVersionError{}
+	default:
+		return active, nil
 	}
-
-	return active, nil
 }
 
 // withoutPHP reports whether err says that the machine has no PHP to compare

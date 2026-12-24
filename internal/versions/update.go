@@ -112,6 +112,11 @@ type versionUpdate struct {
 	// it, so a later run removes it, and empty otherwise.
 	AsideLater string `json:"aside_later"`
 
+	// Repaired reports a damaged version that the update installed over its
+	// folder, and Backup is the file that keeps the php.ini it had, or nil.
+	Repaired bool    `json:"repaired"`
+	Backup   *string `json:"backup"`
+
 	// heldFolder is the folder of a kept version, which a terminal or a
 	// program holds, and runtime the check that the runtime of Windows
 	// failed, for a version kept for its VC++ runtime. Only the text
@@ -139,16 +144,21 @@ type pendingUpdate struct {
 
 	outdated bool
 	build    phpbuild.Build
+
+	// damaged reports a version without php.exe, which the update installs
+	// again, and unbuilt is why it cannot, for one that nothing publishes.
+	damaged bool
+	unbuilt error
 }
 
 // update moves installed versions to their latest patch, as phpv update,
 // steps 1 to 8, says, with the lock of the phpv folder held all along,
-// after it cleans what earlier runs left. Before any download it stops on
-// a php.ini edited by hand, unless forced. A version whose folder Windows
-// does not let phpv move, or whose new build needs a VC++ runtime that
-// Windows lacks, keeps its patch, and the others go on. So does one whose
-// update fails, when no minor version limits the update: it comes back as
-// failed, with its error, and a context that ends stops the update.
+// after it cleans what earlier runs left. Before any download it stops on a
+// php.ini that is read-only, or edited by hand unless forced. A version whose
+// folder Windows does not let phpv move, or whose new build needs a VC++
+// runtime that Windows lacks, keeps its patch, and the others go on. So does
+// one whose update fails, when no minor version limits the update: it comes
+// back as failed, with its error, and a context that ends stops the update.
 // opts.steps hears that phpv looks for patches before it asks for them, and
 // each version when it ends.
 func (s *Service) update(ctx context.Context, opts updateOptions) (result updateResult, err error) {
@@ -174,10 +184,8 @@ func (s *Service) update(ctx context.Context, opts updateOptions) (result update
 		return updateResult{}, err
 	}
 
-	if !opts.force {
-		if err := s.checkHandEdits(pending); err != nil {
-			return updateResult{}, err
-		}
+	if err := s.checkPHPIni(pending, opts); err != nil {
+		return updateResult{}, err
 	}
 
 	return s.applyUpdates(ctx, pending, opts)
@@ -187,7 +195,7 @@ func (s *Service) update(ctx context.Context, opts updateOptions) (result update
 // opts or every installed one, with the latest build of each from the index,
 // read once. opts.steps hears of it before the index is asked for.
 func (s *Service) pendingUpdates(ctx context.Context, opts updateOptions) ([]pendingUpdate, error) {
-	minors, err := s.updateTargets(opts.minor)
+	minors, damaged, err := s.updateTargets(opts.minor)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +212,14 @@ func (s *Service) pendingUpdates(ctx context.Context, opts updateOptions) ([]pen
 	pending := make([]pendingUpdate, 0, len(minors))
 
 	for _, minor := range minors {
-		update, err := s.pendingUpdate(index, minor)
+		var update pendingUpdate
+
+		if _, broken := damaged[minor]; broken {
+			update, err = s.pendingRepair(ctx, index, minor)
+		} else {
+			update, err = s.pendingUpdate(index, minor)
+		}
+
 		if err != nil {
 			return nil, err
 		}
@@ -215,24 +230,24 @@ func (s *Service) pendingUpdates(ctx context.Context, opts updateOptions) ([]pen
 	return pending, nil
 }
 
-// updateTargets returns the versions that phpv update looks at: minor,
-// which must be installed, or every installed version, of which there
-// must be one.
-func (s *Service) updateTargets(minor string) ([]string, error) {
-	installed, err := s.home.Installed()
+// updateTargets returns the versions that phpv update looks at, oldest
+// first: minor, which phpv must hold, or every installed or damaged version,
+// of which there must be one. It returns the damaged versions too.
+func (s *Service) updateTargets(minor string) ([]string, map[string]home.DamagedVersion, error) {
+	held, damaged, err := s.heldVersions()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	switch {
-	case minor != "" && !slices.Contains(installed, minor):
-		return nil, &notInstalledError{minor: minor}
+	case minor != "" && !slices.Contains(held, minor):
+		return nil, nil, &notInstalledError{minor: minor}
 	case minor != "":
-		return []string{minor}, nil
-	case len(installed) == 0:
-		return nil, errNoVersions
+		return []string{minor}, damaged, nil
+	case len(held) == 0:
+		return nil, nil, errNoVersions
 	default:
-		return installed, nil
+		return held, damaged, nil
 	}
 }
 
@@ -265,25 +280,34 @@ func currentVersion(minor, from, to string) versionUpdate {
 	return versionUpdate{Minor: minor, From: from, To: to, Status: statusCurrent, Notices: []notice{}}
 }
 
-// checkHandEdits returns a *phpini.EditedError that names each outdated
-// version of pending whose php.ini was edited by hand, as phpv update,
-// step 3, says.
-func (s *Service) checkHandEdits(pending []pendingUpdate) error {
+// checkPHPIni returns what stops an update at the php.ini of the outdated
+// versions of pending, as phpv update, step 3, says: a *phpini.EditedError
+// that names each one edited by hand, unless opts.force, and otherwise a
+// *home.ReadOnlyError for one that is read-only. The php.ini of a damaged
+// version does not stop: its repair keeps it.
+func (s *Service) checkPHPIni(pending []pendingUpdate, opts updateOptions) error {
 	var minors []string
 
 	for _, update := range pending {
-		if update.outdated {
+		if update.outdated && !update.damaged {
 			minors = append(minors, update.Minor)
 		}
 	}
 
-	return s.ini.CheckHandEdits(minors)
+	if !opts.force {
+		if err := s.ini.CheckHandEdits(minors); err != nil {
+			return err
+		}
+	}
+
+	return s.ini.CheckReadOnly(minors)
 }
 
 // applyUpdates moves each outdated version of pending to its build, one after
-// the other, and returns what happened to every version, in the same order. A version whose update fails keeps its patch and the others go
-// on, unless opts names one version, or ctx ended: then the error is the
-// error of the update. opts.steps hears each version as it ends.
+// the other, and returns what happened to every version, in the same order. A
+// version whose update fails keeps its patch and the others go on, unless
+// opts names one version, or ctx ended: then the error is the error of the
+// update. opts.steps hears each version as it ends.
 func (s *Service) applyUpdates(ctx context.Context, pending []pendingUpdate, opts updateOptions) (updateResult, error) {
 	result := updateResult{Versions: make([]versionUpdate, len(pending))}
 	runtimes := &updateRuntime{offer: opts.offerRuntime}
@@ -340,6 +364,10 @@ func failedUpdate(update versionUpdate, err error) versionUpdate {
 // folder aside, it removes the staging folder and the version keeps its
 // patch.
 func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, opts updateOptions, runtimes *updateRuntime) (versionUpdate, error) {
+	if update.unbuilt != nil {
+		return versionUpdate{}, update.unbuilt
+	}
+
 	done := update.versionUpdate
 
 	tracked := &tracking{steps: opts.steps}
@@ -363,7 +391,7 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, opts 
 		return done, nil
 	}
 
-	aside, skipped, err := s.swap(ctx, update, staging, opts)
+	placed, err := s.swap(ctx, update, staging, opts)
 	if err != nil {
 		if discardErr := staging.Discard(); discardErr != nil {
 			return versionUpdate{}, errors.Join(err, discardErr)
@@ -379,56 +407,61 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, opts 
 		return done, nil
 	}
 
-	done.Status, done.Notices = statusUpdated, noticesOf(skipped)
-	if !aside.Remove() {
-		done.AsideLater = aside.Path()
-	}
+	done.Status, done.Notices = statusUpdated, noticesOf(placed.generated.Skipped)
+	done.Repaired, done.Backup, done.AsideLater = placed.repaired, placed.backup, placed.asideLater
 
 	return done, nil
 }
 
 // swap prepares the staged build of update, with the DLLs that the old
 // build had and the new one lacks, the backups of the old php.ini files and
-// a php.ini from the layers, sets the old folder aside and renames the
-// staging folder into its place. It returns the set-aside folder and the
-// extensions that the global layer turns on and the new build lacks. When
-// the rename fails, it puts the old folder back, so the version never goes
-// missing.
+// a php.ini from the layers, sets the old folder aside, renames the staging
+// folder into its place and removes the old folder. When the rename fails,
+// it puts the old folder back, so the version never goes missing. A damaged
+// version is repaired instead, as phpv install does.
 //
-// The download and the VC++ question leave time to edit the php.ini by hand,
-// so swap looks at it again right before the old folder goes: without the
-// force of opts, an edit stops it.
-func (s *Service) swap(ctx context.Context, update pendingUpdate, staging home.Staging, opts updateOptions) (home.Aside, []phpini.SkippedExtension, error) {
+// The download and the VC++ question leave time to edit the php.ini by hand
+// or to protect it, so swap looks at it again right before the old folder
+// goes: an edit stops it, without the force of opts, and a read-only file
+// stops it always.
+func (s *Service) swap(ctx context.Context, update pendingUpdate, staging home.Staging, opts updateOptions) (placedBuild, error) {
+	if update.damaged {
+		return s.place(ctx, opts.steps, update.Minor, staging)
+	}
+
 	minor := update.Minor
 	dir := filepath.Join(s.home.VersionsDir(), minor)
 
 	if err := copyMissingFiles(filepath.Join(dir, "ext"), filepath.Join(staging.Dir(), "ext"), isDLL); err != nil {
-		return home.Aside{}, nil, err
+		return placedBuild{}, err
 	}
 
 	if err := copyMissingFiles(dir, staging.Dir(), phpini.IsBackup); err != nil {
-		return home.Aside{}, nil, err
+		return placedBuild{}, err
 	}
 
 	generated, err := s.generate(ctx, opts.steps, minor, staging.Dir())
 	if err != nil {
-		return home.Aside{}, nil, err
+		return placedBuild{}, err
 	}
 
-	if !opts.force {
-		if err := s.checkHandEdits([]pendingUpdate{update}); err != nil {
-			return home.Aside{}, nil, err
-		}
+	if err := s.checkPHPIni([]pendingUpdate{update}, opts); err != nil {
+		return placedBuild{}, err
 	}
 
 	aside, err := s.home.SetAsidePrevious(minor)
 	if err != nil {
-		return home.Aside{}, nil, err
+		return placedBuild{}, err
 	}
 
 	if err := staging.Commit(); err != nil {
-		return home.Aside{}, nil, errors.Join(err, s.home.Rename(aside.Path(), dir))
+		return placedBuild{}, errors.Join(err, s.home.Rename(aside.Path(), dir))
 	}
 
-	return aside, generated.Skipped, nil
+	placed := placedBuild{generated: generated}
+	if !aside.Remove() {
+		placed.asideLater = aside.Path()
+	}
+
+	return placed, nil
 }

@@ -1,10 +1,10 @@
 // Package doctor reports why PHP or Composer may not run as phpv sets them
 // up: what runs before them in the PATH of a terminal, the Composer
-// launcher, the VC++ runtime, the php.ini that PHP reads, the extensions
-// that the project in the working folder asks for, and the accounts that
-// can change the phpv folder. It only reads. Its use case never prints:
-// commands.go turns its report into the lines and the document that the user
-// reads.
+// launcher, a version without its php.exe, the VC++ runtime, the php.ini
+// that PHP reads, the extensions that the project in the working folder asks
+// for, and the accounts that can change the phpv folder. It only reads. Its
+// use case never prints: commands.go turns its report into the lines and the
+// document that the user reads.
 package doctor
 
 import (
@@ -107,6 +107,7 @@ func (s *Service) Run(ctx context.Context) Report {
 		s.phpInPath(),
 		s.composerInPath(),
 		s.launcher(),
+		s.versionFolders(),
 		s.vcRuntime(),
 		s.phpIniRead(started),
 		s.phpIniEdited(),

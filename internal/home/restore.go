@@ -1,6 +1,7 @@
 package home
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -12,48 +13,63 @@ import (
 	"github.com/joalvm/phpv/internal/phpbuild"
 )
 
-// restoreInterrupted puts back each version that an interrupted update left
-// without a folder. phpv update sets the old folder aside as
-// versions\.prev-<minor>-<random> before it renames the new one in, so a
-// run killed between the two leaves the only copy of the version in a
-// .prev- folder while versions\<minor> is missing. For each minor version
-// in that state, restoreInterrupted renames back the .prev- folder whose
-// php.exe has the highest product version, and leaves the others for Clean
+// restoreInterrupted puts back each version that an interrupted run left
+// without its php.exe. phpv update sets the old folder aside as
+// versions\.prev-<minor>-<random> before it renames the new one in, and a
+// repair gives that name to the new one before it sets the damaged one aside
+// (Staging.Secure), so a run killed between the two leaves the only good copy
+// of the version in a .prev- folder while versions\<minor> is missing. For
+// each minor version whose folder is missing or empty, restoreInterrupted
+// renames back the .prev- folder whose php.exe has the highest product
+// version, after it removes the empty folder, and leaves the others for Clean
 // to remove.
 //
 // A folder without its php.exe, which a removal already started on, is
 // never put back. Neither is a link named like one: it is no folder of
-// phpv, so restoreInterrupted renames and reads nothing through it. When a
-// rename fails, it stops with the error and Clean removes nothing, because
-// the folder that waits may be the only copy.
-func (h Home) restoreInterrupted() error {
+// phpv, so restoreInterrupted renames and reads nothing through it. It
+// returns why each folder that Windows did not let it put back stays, by the
+// path of that folder.
+func (h Home) restoreInterrupted() (map[string]error, error) {
 	entries, err := readLeftovers(h.VersionsDir())
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	previous := h.previousFolders(entries)
+	kept := map[string]error{}
 
 	for _, minor := range slices.Sorted(maps.Keys(previous)) {
-		from, to := h.highestPatch(previous[minor]), filepath.Join(h.VersionsDir(), minor)
+		to := filepath.Join(h.VersionsDir(), minor)
+		if !makeRoom(to) {
+			continue
+		}
 
+		from := h.highestPatch(previous[minor])
 		if err := h.Rename(from, to); err != nil {
-			return fmt.Errorf("put back %s as %s: %w", from, to, err)
+			kept[from] = fmt.Errorf("put back %s as %s: %w", from, to, err)
 		}
 	}
 
-	return nil
+	return kept, nil
 }
 
-// previousFolders returns, for each minor version that has no entry in
-// versions, the .prev- folders of entries that can be put back: real
-// folders with a php.exe, in the order of entries.
-func (h Home) previousFolders(entries []fs.DirEntry) map[string][]string {
-	present := map[string]bool{}
-	for _, entry := range entries {
-		present[entry.Name()] = true
+// makeRoom removes the folder at path when it is empty, and reports whether
+// nothing is left there. A folder with anything inside, a link and a
+// file stay, and so does an empty folder that another program holds.
+func makeRoom(path string) bool {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return errors.Is(err, fs.ErrNotExist)
 	}
 
+	// os.Remove deletes no folder with entries, so the check is its own.
+	return info.IsDir() && os.Remove(path) == nil
+}
+
+// previousFolders returns, for each minor version, the .prev- folders of
+// entries that hold a version: real folders with a php.exe, in the order of
+// entries.
+func (h Home) previousFolders(entries []fs.DirEntry) map[string][]string {
 	previous := map[string][]string{}
 
 	for _, entry := range entries {
@@ -61,12 +77,27 @@ func (h Home) previousFolders(entries []fs.DirEntry) map[string][]string {
 		path := filepath.Join(h.VersionsDir(), entry.Name())
 
 		// A link is no real folder: IsDir is false for it, junctions included.
-		if ok && !present[minor] && entry.IsDir() && hasProgram(path) {
+		if ok && entry.IsDir() && hasProgram(path) {
 			previous[minor] = append(previous[minor], path)
 		}
 	}
 
 	return previous
+}
+
+// isOnlyCopy reports whether the set-aside folder at path may be the only
+// copy of its version: a .prev- folder with a php.exe while the folder of
+// its version has none.
+func (h Home) isOnlyCopy(path string, entry fs.DirEntry) bool {
+	minor, ok := previousMinor(entry.Name())
+	if !ok || !entry.IsDir() || !hasProgram(path) {
+		return false
+	}
+
+	version := filepath.Join(h.VersionsDir(), minor)
+	info, err := os.Lstat(version)
+
+	return err != nil || !info.IsDir() || !hasProgram(version)
 }
 
 // previousMinor returns the minor version of a folder named
@@ -80,14 +111,6 @@ func previousMinor(name string) (string, bool) {
 	minor, random, found := strings.Cut(rest, "-")
 
 	return minor, found && random != "" && ValidateMinor(minor) == nil
-}
-
-// hasProgram reports whether the folder dir holds a php.exe that is a
-// regular file.
-func hasProgram(dir string) bool {
-	info, err := os.Lstat(filepath.Join(dir, "php.exe"))
-
-	return err == nil && info.Mode().IsRegular()
 }
 
 // highestPatch returns the folder of dirs whose php.exe has the highest

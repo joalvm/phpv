@@ -86,10 +86,12 @@ func supportTone(support phpbuild.Support) console.Tone {
 	return console.TonePlain
 }
 
-// stateWord returns the word of the state of v: ACTIVE, installed, or can be
-// installed.
+// stateWord returns the word of the state of v: PROBLEM, ACTIVE, installed,
+// or can be installed.
 func (m Model) stateWord(v versions.Version) string {
 	switch {
+	case v.Damaged:
+		return m.text(console.Problem().Key())
 	case v.Active:
 		return m.text(console.Active().Key())
 	case v.Installed:
@@ -103,7 +105,10 @@ func (m Model) stateWord(v versions.Version) string {
 // column has room for.
 func (m Model) stateText(v versions.Version) string {
 	text := m.stateWord(v)
-	if v.Behind {
+	switch {
+	case v.Damaged:
+		text += ", " + m.text("screen.versions_state_damaged")
+	case v.Behind:
 		text += ", " + m.text("screen.versions_out", v.Latest)
 	}
 
@@ -111,14 +116,17 @@ func (m Model) stateText(v versions.Version) string {
 }
 
 // stateCell returns the state of v as the table shows it: its word in its own
-// tone, and after a comma what is out, as a warning.
+// tone, and after a comma what a damaged one lacks, or what is out, as a
+// warning.
 func (m Model) stateCell(v versions.Version) string {
 	word := m.stateWord(v)
-	if v.Behind {
+	if v.Behind || v.Damaged {
 		word += ","
 	}
 
 	switch {
+	case v.Damaged:
+		return m.statePaint(console.Problem(), word) + " " + m.paint(console.ToneFaint, m.text("screen.versions_state_damaged"))
 	case v.Active:
 		word = m.statePaint(console.Active(), word)
 	case v.Installed:
@@ -165,7 +173,7 @@ func (m Model) versionLine(layout picker.Layout, row versionRow) string {
 	}
 
 	mark := m.paint(console.ToneFaint, "○")
-	if v.Installed {
+	if v.Installed && !v.Damaged {
 		mark = m.paint(console.ToneGood, "●")
 	}
 

@@ -17,7 +17,7 @@ func TestHome_SetAsideThenRemoveAFreeFolder(t *testing.T) {
 	makeFolders(t, version, "ext")
 	writeTestFile(t, filepath.Join(version, "php.exe"), "8.5.12")
 	writeTestFile(t, filepath.Join(version, "ext", "php_curl.dll"), "curl")
-	makeFolders(t, h.VersionsDir(), "8.4")
+	makeInstalled(t, h, "8.4")
 
 	aside := mustSetAside(t, h, "8.5")
 
@@ -142,7 +142,8 @@ func TestHome_SetAsidePreviousUsesItsOwnPrefixAndLeavesNoVersion(t *testing.T) {
 	t.Parallel()
 
 	h := New(t.TempDir(), Options{})
-	makeFolders(t, h.VersionsDir(), "8.4", "8.5")
+	makeInstalled(t, h, "8.4")
+	makeFolders(t, h.VersionsDir(), "8.5")
 	writeTestFile(t, filepath.Join(h.VersionsDir(), "8.5", "php.exe"), "8.5.12")
 
 	aside, err := h.SetAsidePrevious("8.5")

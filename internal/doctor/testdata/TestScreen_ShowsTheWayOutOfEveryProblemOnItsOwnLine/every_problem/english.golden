@@ -5,6 +5,7 @@
   Composer launcher ....................................... out of date PROBLEM
 
   This machine
+  PHP versions ........................................... 2 incomplete PROBLEM
   Visual C++ Redistributable ........................... 14.38, too old PROBLEM
   phpv folder .................................... others can change it PROBLEM
 
@@ -18,6 +19,7 @@
   → Remove C:\xampp\php from the system PATH, or uninstall XAMPP.
   → Run phpv setup, then open a new terminal.
   → Run phpv setup, with Composer closed.
+  → Repair PHP 8.3 with phpv install 8.3. Repair PHP 8.4 with phpv install 8.4.
   → Install the latest Visual C++ Redistributable from
     https://aka.ms/vs/17/release/vc_redist.x64.exe.
   → Run icacls "C:\Users\ana\AppData\Local\phpv" /reset. Then run

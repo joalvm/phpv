@@ -126,10 +126,26 @@ func (s *Service) ApplyChanges(ctx context.Context, changes []Change, opts Apply
 	return withLock(ctx, s, func() (ApplyResult, error) { return s.apply(ctx, changes, opts) })
 }
 
-// withLock runs work while it holds the lock of the phpv folder, and
-// returns what work returns. A release that fails joins its error to the
-// one of work.
+// withLock is holding for a command that writes: as soon as it has the lock,
+// it removes what an interrupted run left, so work decides with every
+// version that can come back (see Set-aside folders). A set-aside folder that
+// a program still runs from waits for a later run.
 func withLock[T any](ctx context.Context, s *Service, work func() (T, error)) (T, error) {
+	return holding(ctx, s, func() (T, error) {
+		if _, err := s.home.Clean(); err != nil {
+			var none T
+
+			return none, err
+		}
+
+		return work()
+	})
+}
+
+// holding runs work while it holds the lock of the phpv folder, and returns
+// what work returns. A release that fails joins its error to the one of
+// work. It moves nothing, for a command that only says what it would do.
+func holding[T any](ctx context.Context, s *Service, work func() (T, error)) (T, error) {
 	lock, err := s.home.Lock(ctx)
 	if err != nil {
 		var none T
@@ -148,7 +164,8 @@ func withLock[T any](ctx context.Context, s *Service, work func() (T, error)) (T
 
 // target returns the path of the layer that a change to version edits,
 // and the versions it affects: every installed one for the global layer,
-// "", and otherwise version alone, which must be installed.
+// "", and otherwise version alone, which must be installed: a damaged one is
+// a *home.DamagedError.
 func (s *Service) target(version string) (string, []build, error) {
 	installed, err := s.home.Installed()
 	if err != nil {
@@ -167,6 +184,10 @@ func (s *Service) target(version string) (string, []build, error) {
 	}
 
 	if !slices.Contains(installed, version) {
+		if err := s.home.CheckDamaged(version); err != nil {
+			return "", nil, err
+		}
+
 		return "", nil, &NotInstalledError{Version: version}
 	}
 
@@ -216,6 +237,18 @@ func (s *Service) CheckHandEdits(minors []string) error {
 	}
 
 	return checkHandEdits(versions)
+}
+
+// CheckReadOnly returns the *home.ReadOnlyError of the first php.ini of
+// minors, installed versions, that is read-only, for a command that replaces
+// the folder of a version.
+func (s *Service) CheckReadOnly(minors []string) error {
+	versions, err := s.folders(minors)
+	if err != nil {
+		return err
+	}
+
+	return checkReadOnly(nil, versions)
 }
 
 // checkHandEdits returns an *EditedError that names each of versions whose

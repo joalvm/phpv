@@ -22,6 +22,9 @@ const (
 	// NoticeBuiltIn is an extension that the global layer turns off and a
 	// version builds in: that version still loads it.
 	NoticeBuiltIn = "built_in"
+	// NoticeVersionDamaged is a change to the global layer while a version
+	// is damaged: that version takes it once it is repaired.
+	NoticeVersionDamaged = "version_damaged"
 )
 
 // globalLayerName is the layer of a Writing that is the global one.
@@ -76,10 +79,11 @@ type RegeneratedVersion struct {
 
 // Notice is something a writing command tells the user next to its result.
 type Notice struct {
-	// Code is NoticeDLLMissing or NoticeDirectiveUnknown, or a code of the
-	// command that prints the notice in its own document.
+	// Code is one of the codes above, or a code of the command that prints
+	// the notice in its own document.
 	Code string `json:"code"`
-	// Name is the extension or directive the notice is about.
+	// Name is the extension or directive the notice is about, or "" when it
+	// is about the version alone.
 	Name string `json:"name"`
 	// Version is the minor version the notice is about, or "" when it is
 	// about the global layer, as a notice of an unknown directive is.

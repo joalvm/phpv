@@ -26,8 +26,8 @@ const productVersionFile = "product-version.txt"
 
 // newFolder returns a phpv folder whose path has a space and non-ASCII
 // letters, with a version folder for each minor version of patches,
-// whose php.exe has that patch. An empty patch leaves the folder without
-// php.exe. The php.exe is a link to the fake PHP, never a text file that
+// whose php.exe has that patch. An empty patch gives the php.exe no patch
+// that can be read. The php.exe is a link to the fake PHP, never a text file that
 // Windows cannot start: a phpv update runs the active one.
 func newFolder(t *testing.T, patches map[string]string) home.Home {
 	t.Helper()
@@ -41,11 +41,11 @@ func newFolder(t *testing.T, patches map[string]string) home.Home {
 			t.Fatalf("create %s: %v", dir, err)
 		}
 
-		if patch != "" {
-			if err := os.Link(phpexectest.Build(t), filepath.Join(dir, "php.exe")); err != nil {
-				t.Fatalf("link the fake PHP as the php.exe of %s: %v", minor, err)
-			}
+		if err := os.Link(phpexectest.Build(t), filepath.Join(dir, "php.exe")); err != nil {
+			t.Fatalf("link the fake PHP as the php.exe of %s: %v", minor, err)
+		}
 
+		if patch != "" {
 			writeFile(t, filepath.Join(dir, productVersionFile), patch)
 		}
 	}
@@ -157,7 +157,7 @@ func TestList_APatchThatCannotBeReadIsEmpty(t *testing.T) {
 
 	got, err := New(h, Options{ProductVersion: readPatch}).list()
 	if diff := cmp.Diff([]installedVersion{{Minor: "8.5"}}, got); err != nil || diff != "" {
-		t.Errorf("list() of a version without php.exe error = %v, (-want +got):\n%s", err, diff)
+		t.Errorf("list() of a version whose patch cannot be read error = %v, (-want +got):\n%s", err, diff)
 	}
 }
 

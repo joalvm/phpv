@@ -8,6 +8,7 @@
   Lanzador de Composer ................................... el de este phpv BIEN
 
   Esta máquina
+  Versiones de PHP ........................................... 2 completas BIEN
   Visual C++ Redistributable ....................................... 14.50 BIEN
   Carpeta de phpv .............................. nadie más puede cambiarla BIEN
 
@@ -22,7 +23,6 @@
     del sistema requiere un administrador.
   → redis and xdebug vienen de PECL. Pon el php_<nombre>.dll de cada una en la
     carpeta ext de PHP 8.5 y actívalas en la pestaña Proyecto.
-
 
 
 

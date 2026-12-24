@@ -37,6 +37,10 @@ type Version struct {
 	Installed bool
 	Active    bool
 
+	// Damaged reports a folder without its php.exe, which has no patch until
+	// it is repaired.
+	Damaged bool
+
 	// Behind reports an installed patch older than Latest.
 	Behind bool
 
@@ -114,7 +118,7 @@ func merged(published []publishedVersion, installed []installedVersion) []Versio
 	for _, version := range published {
 		row := Version{
 			Minor: version.Minor, Patch: version.Patch, Latest: version.Patch, Support: version.Support,
-			Installed: version.installed, Active: version.active, Behind: version.outdated,
+			Installed: version.installed, Active: version.active, Behind: version.outdated, Damaged: version.Damaged,
 		}
 		if version.installed {
 			row.Patch = version.InstalledPatch
@@ -128,7 +132,7 @@ func merged(published []publishedVersion, installed []installedVersion) []Versio
 		if !known[version.Minor] {
 			versions = append(versions, Version{
 				Minor: version.Minor, Patch: version.Patch, Support: phpbuild.SupportUnknown,
-				Installed: true, Active: version.Active,
+				Installed: true, Active: version.Active, Damaged: version.Damaged,
 			})
 		}
 	}

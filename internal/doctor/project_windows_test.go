@@ -230,15 +230,3 @@ func TestProjectExtensions_IsAProblemWhenTheActivePHPDoesNotStart(t *testing.T) 
 		t.Errorf("project_extensions of a PHP that does not start (-want +got):\n%s", diff)
 	}
 }
-
-func TestProjectExtensions_FailsWhenThereIsNoPHPToRun(t *testing.T) {
-	t.Parallel()
-
-	f := newFixture(t)
-	f.activate(t, "8.5")
-	writeProject(t, f, "composer.json", `{"require": {"ext-redis": "*"}}`)
-
-	if got := projectCheck(t, f); got.Err == nil || got.Status != StatusProblem || got.Message.Key != "" {
-		t.Errorf("project_extensions of an active version with no php.exe = %+v, want a problem with the error that stopped it", got)
-	}
-}

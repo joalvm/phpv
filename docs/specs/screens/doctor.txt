@@ -8,6 +8,7 @@
   Lanzador de Composer ................................... el de este phpv BIEN
 
   Esta máquina
+  Versiones de PHP ........................................... 2 completas BIEN
   Visual C++ Redistributable ....................................... 14.50 BIEN
   Carpeta de phpv .............................. nadie más puede cambiarla BIEN
 
@@ -34,6 +35,7 @@
                        ................................... ff ff ffff ffff GGGG
 
   SSSS SSSSSSS
+                   ........................................... f fffffffff GGGG
                              ....................................... fffff GGGG
                   .............................. fffff fff fffff fffffffff GGGG
 

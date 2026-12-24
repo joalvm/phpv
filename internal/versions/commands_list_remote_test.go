@@ -175,9 +175,9 @@ func TestCommands_ListRemoteAsJSONIsTheSameWithAndWithoutAll(t *testing.T) {
 	service := remoteService(t, map[string]string{"8.4": "8.4.16", "8.5": "8.5.1"}, sourcesOf(server))
 
 	want := map[string]any{"versions": []any{
-		map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": "", "support": "eol"},
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "security"},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "supported"},
+		map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": "", "support": "eol", "damaged": false},
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "security", "damaged": false},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "supported", "damaged": false},
 	}}
 
 	for _, args := range [][]string{{"list", "--remote", "--json"}, {"list", "--remote", "--all", "--json"}} {
@@ -201,9 +201,9 @@ func TestCommands_ListRemoteAsJSONHasNoSupportWhenItCannotBeRead(t *testing.T) {
 	got := runCommand(t, i18n.English, remoteService(t, map[string]string{"8.4": "8.4.16"}, sourcesOf(server)), "list", "--remote", "--json")
 
 	want := map[string]any{"versions": []any{
-		map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": "", "support": "unknown"},
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "unknown"},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "", "support": "unknown"},
+		map[string]any{"minor": "7.4", "patch": "7.4.33", "installed_patch": "", "support": "unknown", "damaged": false},
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "unknown", "damaged": false},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "", "support": "unknown", "damaged": false},
 	}}
 	if diff := cmp.Diff(want, decodeJSON(t, got)); diff != "" || got.stderr != "" || got.code != 0 {
 		t.Errorf("phpv list --remote --json = exit %d, stderr %q, (-want +got):\n%s", got.code, got.stderr, diff)

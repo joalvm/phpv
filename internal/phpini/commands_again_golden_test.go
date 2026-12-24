@@ -14,7 +14,7 @@ func afterARenameScene(t *testing.T, minors ...string) scene {
 
 	h, s := afterAFailedRename(t, minors...)
 	if len(minors) == 1 {
-		withoutPHP(t, h, "8.5")
+		withBrokenPHP(t, h, "8.5")
 	}
 
 	return scene{service: s.WithClock(steppingClock()), names: map[string]string{h.Root(): "<home>"}}
@@ -105,7 +105,7 @@ func TestIniEdit_English(t *testing.T) {
 			t.Helper()
 
 			h, s := afterAFailedRename(t, "8.4")
-			withoutPHP(t, h, "8.5")
+			withBrokenPHP(t, h, "8.5")
 
 			editor := waitingEditor(platformtest.NewFakeEditor(t, platformtest.Keep))
 

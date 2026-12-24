@@ -50,11 +50,11 @@ func TestUpdate_AVersionWhosePHPNeverEndsFailsWithPHPTimeoutAndTheOthersUpdate(t
 		map[string]any{
 			"minor": "8.4", "from": "8.4.15", "to": "8.4.16", "status": "failed", "reason": "php_timeout",
 			"error":   map[string]any{"code": "php_timeout", "message": message, "hint": hint},
-			"notices": []any{}, "aside_later": "", "source": "",
+			"notices": []any{}, "repaired": false, "backup": nil, "aside_later": "", "source": "",
 		},
 		map[string]any{
 			"minor": "8.5", "from": "8.5.13", "to": "8.5.13", "status": "current", "reason": "", "error": nil,
-			"notices": []any{}, "aside_later": "", "source": "",
+			"notices": []any{}, "repaired": false, "backup": nil, "aside_later": "", "source": "",
 		},
 	}
 

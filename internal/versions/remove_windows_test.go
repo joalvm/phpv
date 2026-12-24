@@ -111,3 +111,26 @@ func isInUse(err error) bool {
 
 	return ok
 }
+
+func TestUninstall_SaysThatAProgramHoldsAVersionWithoutItsFolder(t *testing.T) {
+	t.Parallel()
+
+	h := newFolder(t, map[string]string{"8.5": "8.5.13"})
+
+	previous := filepath.Join(h.VersionsDir(), ".prev-8.4-AAAAAA")
+	if err := os.MkdirAll(previous, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	writeFile(t, filepath.Join(previous, "php.exe"), "")
+	openTerminal(t, previous)
+
+	_, err := New(h, Options{ProductVersion: readPatch}).uninstall(t.Context(), "8.4")
+	if !isInUse(err) {
+		t.Errorf("uninstall(8.4) while a program holds its only folder error = %v, want a *home.InUseError", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(previous, "php.exe")); err != nil {
+		t.Errorf("stat the php.exe of the held folder = %v, want it kept", err)
+	}
+}

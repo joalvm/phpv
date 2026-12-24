@@ -1,6 +1,7 @@
 package project
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -382,5 +383,31 @@ func TestAskerNames_SaysTheProjectAsItsOwnAndKeepsEveryPackageName(t *testing.T)
 				t.Errorf("AskerNames(%v) (-want +got):\n%s", tt.by, diff)
 			}
 		})
+	}
+}
+
+func TestSync_ReachesAVersionThatAnInterruptedUpdateSetAside(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, "8.4", laravelBuilds())
+
+	aside, err := m.home.SetAsidePrevious("8.5")
+	if err != nil {
+		t.Fatalf("SetAsidePrevious(8.5) error = %v", err)
+	}
+
+	manifest := composerWith("acme/shop-api", "^8.2", "curl")
+	dir := projectIn(t, "shop-api", manifest, "")
+
+	if got := m.run(t, english(), dir, "sync", "--dry-run", "--php", "8.5"); got.code == 0 {
+		t.Errorf("phpv sync --dry-run --php 8.5 ended with 0, want it to find no 8.5:\n%s", got.shown())
+	}
+
+	if _, err := os.Stat(aside.Path()); err != nil {
+		t.Errorf("stat %s after a dry run = %v, want it where it was", aside.Path(), err)
+	}
+
+	if got := m.run(t, english(), dir, "sync", "--php", "8.5"); got.code != 0 {
+		t.Errorf("phpv sync --php 8.5 ended with %d, want 0:\n%s", got.code, got.shown())
 	}
 }

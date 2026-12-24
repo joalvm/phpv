@@ -79,7 +79,7 @@ func TestImport_ANamedVersionWhosePHPIniMatchesTheLayersStartsNoPHPAndWritesNoth
 	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
 	// A PHP that starts would fail, so a pass shows that none did.
-	withoutPHP(t, h, "8.4")
+	withBrokenPHP(t, h, "8.4")
 
 	before := snapshot(t, h.Root())
 
