@@ -3,7 +3,7 @@
 # screen adds it. A title, a datum and a label have none either.
 
 doctor_short = "Busca lo que impide que PHP o Composer funcionen"
-doctor_long = "phpv doctor ejecuta sus comprobaciones e imprime una línea por cada una, en cuatro secciones: lo que revisa, un dato corto, y BIEN, PROBLEMA u OMITIDO. Debajo, cada problema dice qué encontró la comprobación y cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP y si un php.ini se editó a mano; qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga; y si otras cuentas del equipo pueden cambiar lo que contiene la carpeta de phpv. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso. Con --json imprime las comprobaciones, con su mensaje y su sugerencia, como un documento."
+doctor_long = "phpv doctor ejecuta sus comprobaciones e imprime una línea por cada una, en cuatro secciones: lo que revisa, un dato corto, y BIEN, PROBLEMA u OMITIDO. Debajo, cada problema dice qué encontró la comprobación y cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si alguna versión de PHP se quedó sin php.exe; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP y si un php.ini se editó a mano; qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga; y si otras cuentas del equipo pueden cambiar lo que contiene la carpeta de phpv. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso. Con --json imprime las comprobaciones, con su mensaje y su sugerencia, como un documento."
 
 # The opening block of the report.
 title = "Revisando PHP, Composer y tu proyecto"
@@ -19,6 +19,7 @@ section_project = "Proyecto"
 label_php_in_path = "PHP"
 label_composer_in_path = "Composer"
 label_launcher = "Lanzador de Composer"
+label_versions = "Versiones de PHP"
 label_vc_runtime = "Visual C++ Redistributable"
 label_home_access = "Carpeta de phpv"
 label_php_ini_read = "El que lee PHP"
@@ -129,6 +130,18 @@ launcher_missing = "El lanzador de Composer no existe: %s"
 # v0.2.0.
 launcher_stale = "El lanzador de Composer no es el de este phpv: %s contiene %q, y este phpv es %s"
 launcher_hint = "Ejecuta phpv setup, con Composer cerrado"
+
+# %s is the minor versions without their php.exe, like 8.3, 8.4, separated by
+# commas. The hint is for --json, and each version has its own step.
+versions_ok = "Todas las versiones de PHP tienen su php.exe"
+versions_damaged = "Estas versiones no tienen php.exe: %s"
+versions_damaged_hint = "Ejecuta phpv install con cada una"
+# The step that repairs a damaged version. Both %s are its minor version.
+versions_damaged_fix = "Repara PHP %s con `phpv install %s`"
+# %s is the active minor version, which has no php.exe.
+active_damaged = "A PHP %s le falta php.exe"
+php_ini_read_damaged = "PHP %s no puede leer su php.ini porque le falta php.exe"
+php_ini_read_damaged_hint = "Ejecuta phpv install %s"
 
 # %s is the VC++ runtime that Windows has, like 14.44, which serves every PHP.
 vc_runtime_ok = "El Visual C++ Redistributable %s sirve a todas las versiones de PHP instaladas"
@@ -273,6 +286,18 @@ vc_runtime_old_title = "El Visual C++ Redistributable es demasiado antiguo"
 vc_runtime_old_found = "Windows tiene el %s, y PHP necesita el %s o posterior en estas versiones: %s"
 # %s is the runtime that Windows has, like 14.38.
 vc_runtime_old_datum = "%s, muy antiguo"
+
+versions_damaged_title = "Hay versiones de PHP sin php.exe"
+versions_damaged_found = "Son %s"
+# The datum of the versions that are complete or damaged. %d is how many.
+versions_ok_count_one = "%d completa"
+versions_ok_count_many = "%d completas"
+versions_damaged_count_one = "%d incompleta"
+versions_damaged_count_many = "%d incompletas"
+php_ini_read_damaged_title = "Al PHP activo le falta php.exe"
+php_ini_read_damaged_found = "Es PHP %s"
+php_ini_read_damaged_datum = "le falta php.exe"
+active_damaged_datum = "le falta php.exe"
 
 php_ini_read_none_title = "PHP no lee ningún php.ini"
 php_ini_read_none_found = "El de phpv sería %s"

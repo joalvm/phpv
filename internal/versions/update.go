@@ -3,7 +3,6 @@ package versions
 import (
 	"context"
 	"errors"
-	"maps"
 	"path/filepath"
 	"slices"
 
@@ -237,18 +236,10 @@ func (s *Service) pendingUpdates(ctx context.Context, opts updateOptions) ([]pen
 // first: minor, which phpv must hold, or every installed or damaged version,
 // of which there must be one. It returns the damaged versions too.
 func (s *Service) updateTargets(minor string) ([]string, map[string]home.DamagedVersion, error) {
-	installed, err := s.home.Installed()
+	held, damaged, err := s.heldVersions()
 	if err != nil {
 		return nil, nil, err
 	}
-
-	damaged, err := s.damagedVersions()
-	if err != nil {
-		return nil, nil, err
-	}
-
-	held := slices.AppendSeq(installed, maps.Keys(damaged))
-	slices.SortFunc(held, home.CompareMinor)
 
 	switch {
 	case minor != "" && !slices.Contains(held, minor):

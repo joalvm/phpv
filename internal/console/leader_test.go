@@ -178,7 +178,7 @@ func TestLeader_ANameGoesTwoColumnsBeforeItsLabel(t *testing.T) {
 	}{
 		{name: "a_name_and_a_label", label: Value("8.5.13"), start: "  \x1b[1m8.5\x1b[0m  8.5.13 \x1b[2;90m.."},
 		{name: "a_label_in_a_tone", label: Value("8.5.13"), tone: ToneFaint, start: "  \x1b[1m8.5\x1b[0m  \x1b[90m8.5.13\x1b[0m \x1b[2;90m.."},
-		{name: "a_name_alone", start: "  \x1b[1m8.5\x1b[0m \x1b[2;90m.."},
+		{name: "a_name_alone", start: "  \x1b[1m8.5\x1b[0m  \x1b[2;90m.."},
 	}
 
 	for _, tc := range tests {

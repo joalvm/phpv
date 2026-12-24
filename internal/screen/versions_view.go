@@ -144,6 +144,12 @@ func (m Model) boxTexts() (title string, lines []string) {
 // versionBoxLines returns the two lines about a version: what it is or what
 // enter does to it, and what is worth knowing.
 func (m Model) versionBoxLines(v versions.Version) []string {
+	folder := m.paint(console.ToneFaint, m.text("screen.versions_box_folder")) + "  " + v.Folder
+
+	if v.Damaged {
+		return []string{m.text("screen.versions_box_damaged", v.Minor), folder}
+	}
+
 	if !v.Installed {
 		second := m.paint(console.ToneFaint, m.text("screen.versions_box_ready"))
 		if v.Support == phpbuild.SupportEOL {
@@ -158,7 +164,7 @@ func (m Model) versionBoxLines(v versions.Version) []string {
 		first = m.text("screen.versions_box_active")
 	}
 
-	second := m.paint(console.ToneFaint, m.text("screen.versions_box_folder")) + "  " + v.Folder
+	second := folder
 	if v.Behind {
 		second = m.paint(console.ToneWarning, m.text("screen.versions_box_update", v.Latest))
 	}

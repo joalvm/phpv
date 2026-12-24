@@ -62,8 +62,9 @@ func (c commands) printInstalled(ctx context.Context, s *Service) error {
 	return c.out.Document(versionsDocument[installedVersion]{Versions: versions})
 }
 
-// listInstalled prints the report of phpv list: the topic, a leader line per
-// version and the two hints, or the topic and the way to install one.
+// listInstalled prints the report of phpv list: the topic, which counts the
+// versions that run, a leader line per version, how to repair each damaged one
+// and the two hints, or the topic and the way to install one.
 func (c commands) listInstalled(versions []installedVersion, counts map[string]int) error {
 	if len(versions) == 0 {
 		if err := c.out.Topic(console.BadgePHP, "versions.list_none"); err != nil {
@@ -73,7 +74,8 @@ func (c commands) listInstalled(versions []installedVersion, counts map[string]i
 		return c.out.Next("versions.list_none_next")
 	}
 
-	if err := c.out.Topic(console.BadgePHP, c.texts.Plural("versions.list_installed", len(versions)), len(versions)); err != nil {
+	healthy := countHealthy(versions)
+	if err := c.out.Topic(console.BadgePHP, c.texts.Plural("versions.list_installed", healthy), healthy); err != nil {
 		return err
 	}
 
@@ -83,7 +85,40 @@ func (c commands) listInstalled(versions []installedVersion, counts map[string]i
 		}
 	}
 
+	if err := c.repairHints(versions); err != nil {
+		return err
+	}
+
 	return c.listHints(versions)
+}
+
+// countHealthy returns how many of versions are not damaged.
+func countHealthy(versions []installedVersion) int {
+	healthy := 0
+
+	for _, version := range versions {
+		if !version.Damaged {
+			healthy++
+		}
+	}
+
+	return healthy
+}
+
+// repairHints prints how to repair each damaged version of versions, the
+// newest first.
+func (c commands) repairHints(versions []installedVersion) error {
+	for _, version := range slices.Backward(versions) {
+		if !version.Damaged {
+			continue
+		}
+
+		if err := c.out.Next("versions.list_repair", version.Minor, version.Minor); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // installedLeader returns the line of an installed version: its minor
@@ -98,6 +133,10 @@ func (c commands) installedLeader(version installedVersion, counts map[string]in
 
 	if version.Active {
 		line.Name.Tone, line.State = console.ToneStrong, console.Active()
+	}
+
+	if version.Damaged {
+		line.Datum, line.State = []console.Piece{console.Faint("versions.list_damaged")}, console.Problem()
 	}
 
 	return line
@@ -117,7 +156,7 @@ func patchLabel(patch string) console.Text {
 // would switch to, when there is one, and phpv list --remote.
 func (c commands) listHints(versions []installedVersion) error {
 	for _, version := range slices.Backward(versions) {
-		if !version.Active {
+		if !version.Active && !version.Damaged {
 			return c.out.Detail("versions.list_switch", version.Minor)
 		}
 	}
@@ -227,7 +266,13 @@ func (c commands) publishedLeader(version publishedVersion) console.Leader {
 		line.Datum = append(line.Datum, console.Piece{Text: console.Value(version.InstalledPatch), Tone: console.ToneWarning})
 	}
 
+	if version.Damaged {
+		line.Datum = append(line.Datum, console.Faint("versions.list_damaged"))
+	}
+
 	switch {
+	case version.Damaged:
+		line.State = console.Problem()
 	case version.active:
 		line.State = console.Active()
 	case version.outdated:

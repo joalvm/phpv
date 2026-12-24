@@ -59,8 +59,8 @@ func TestList_PrintsTheInstalledVersionsAndMarksTheActiveOne(t *testing.T) {
 
 	assertJSON(t, none, list, 0, map[string]any{"versions": []any{}})
 	assertJSON(t, two, list, 0, map[string]any{"versions": []any{
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "active": true},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "active": false},
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "active": true, "damaged": false},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "active": false, "damaged": false},
 	}})
 }
 
@@ -93,7 +93,7 @@ func TestList_RemoteNamesTheUpdateOfAnOlderPatch(t *testing.T) {
 	}
 
 	assertJSON(t, m, remote, 0, map[string]any{"versions": []any{
-		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "security"},
-		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "supported"},
+		map[string]any{"minor": "8.4", "patch": "8.4.16", "installed_patch": "8.4.16", "support": "security", "damaged": false},
+		map[string]any{"minor": "8.5", "patch": "8.5.13", "installed_patch": "8.5.1", "support": "supported", "damaged": false},
 	}})
 }

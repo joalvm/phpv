@@ -8,6 +8,7 @@
   Lanzador de Composer ................................... el de este phpv BIEN
 
   Esta máquina
+  Versiones de PHP ........................................... 2 completas BIEN
   Visual C++ Redistributable ....................................... 14.50 BIEN
   Carpeta de phpv .............................. nadie más puede cambiarla BIEN
 
@@ -19,7 +20,6 @@
   Extensiones ............................... aquí no hay composer.json OMITIDO
 
   LISTO  Todo está bien.
-
 
 
 

@@ -152,7 +152,7 @@ func TestRun_RunsEveryCheckInTheOrderOfTheSpec(t *testing.T) {
 		ids = append(ids, check.ID)
 	}
 
-	want := []string{"php_in_path", "composer_in_path", "launcher", "vc_runtime", "php_ini_read", "php_ini_edited", "project_extensions", "home_access"}
+	want := []string{"php_in_path", "composer_in_path", "launcher", "versions", "vc_runtime", "php_ini_read", "php_ini_edited", "project_extensions", "home_access"}
 	if diff := cmp.Diff(want, ids); diff != "" {
 		t.Errorf("the ids of Run() (-want +got):\n%s", diff)
 	}
@@ -170,6 +170,7 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 		{ID: "php_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "composer_in_path", Status: StatusSkipped, Message: Text{Key: "doctor.no_launcher"}},
 		{ID: "launcher", Status: StatusSkipped, Message: Text{Key: "doctor.no_composer"}},
+		{ID: "versions", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 		{ID: "vc_runtime", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 		{ID: "php_ini_read", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "php_ini_edited", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},

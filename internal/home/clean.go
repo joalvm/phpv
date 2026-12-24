@@ -26,8 +26,7 @@ var errYoung = errors.New("too young to remove: another phpv may still be writin
 // .prev-<minor>-* folder back to versions\<minor> when the folder of that
 // version is missing or empty. A .prev- folder with a php.exe stays while
 // its version has none, so no run removes the only copy of a version. Then
-// it removes
-// each set-aside folder of versions, .old-* and .prev-*, the way
+// it removes each set-aside folder of versions, .old-* and .prev-*, the way
 // Aside.Remove does, and Composer set aside, as ComposerAside.Remove does:
 // each .old-composer-* of the phpv folder and each .old-composer.exe-* of
 // bin. It removes each entry whose name starts with .tmp-, like a staging

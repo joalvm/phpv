@@ -84,8 +84,8 @@ func (st updateSteps) ended(update versionUpdate) error {
 
 // updateLeader returns the leader line of a version of phpv update: the
 // patch that it moved from and to, the patch that a repair installed, or the
-// patch that it keeps. A patch that
-// cannot be read is never shown: the minor version stands for it.
+// patch that it keeps. A patch that cannot be read is never shown: the minor
+// version stands for it.
 func updateLeader(update versionUpdate) console.Leader {
 	line := console.Leader{Label: console.Text{Key: "versions.update_label", Args: []any{update.Minor}}}
 

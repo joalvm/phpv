@@ -7,6 +7,7 @@
   Composer launcher ....................................... out of date PROBLEM
 
   This machine
+  PHP versions ........................................... 2 incomplete PROBLEM
   Visual C++ Redistributable ........................... 14.38, too old PROBLEM
   phpv folder .................................... others can change it PROBLEM
 
@@ -17,7 +18,7 @@
   Project
   Extensions ........................... gd, intl and redis are missing PROBLEM
 
-  8 PROBLEMS
+  9 PROBLEMS
 
   The terminal finds another PHP first
   It is at C:\xampp\php\php.exe, so phpv use has no effect.
@@ -31,6 +32,11 @@
   C:\Users\ana\AppData\Local\phpv\bin\composer.version holds "v0.2.0", and this
   phpv is v0.3.0.
   → Run phpv setup, with Composer closed.
+
+  Some PHP versions have no php.exe
+  They are 8.3, 8.4.
+  → Repair PHP 8.3 with phpv install 8.3.
+  → Repair PHP 8.4 with phpv install 8.4.
 
   The Visual C++ Redistributable is too old
   Windows has 14.38, and PHP needs 14.40 or newer in these versions: 8.4, 8.5.

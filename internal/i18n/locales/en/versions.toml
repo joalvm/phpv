@@ -36,6 +36,11 @@ list_installed_many = "%d versions installed"
 list_extensions_one = "%d active extension"
 list_extensions_many = "%d active extensions"
 
+# What a damaged version lacks, on its line of phpv list, and the line that
+# says how to repair each one: %s is the minor version twice.
+list_damaged = "is missing php.exe"
+list_repair = "Repair PHP %s with `phpv install %s`"
+
 # The line that ends phpv list: list_switch, or list_published when no other
 # version is installed. Three spaces separate its two commands, and %s is the
 # newest installed version that is not active, like 8.4.

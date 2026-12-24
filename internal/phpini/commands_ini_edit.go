@@ -20,8 +20,8 @@ func (c commands) printEdit(result EditResult) error {
 		return c.printChanges(w, console.AlreadySo())
 	}
 
-	// A declined or unchanged edit that regenerated nothing may still have a
-	// damaged version to tell of.
+	// An unchanged edit that regenerated nothing may still have a damaged
+	// version to tell of. A declined one carries no notice.
 	if err := c.warnWriting(w); err != nil {
 		return err
 	}

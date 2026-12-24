@@ -158,6 +158,7 @@ func problemStems() []string {
 		"php_not_starting", "php_not_starting_code", "php_ini_edited",
 		"project_extensions_missing", "project_extensions_off", "project_extensions_not_loading",
 		"project_extensions_pecl", "project_extensions_both", "home_access_open",
+		"versions_damaged", "php_ini_read_damaged",
 	}
 }
 
@@ -166,12 +167,13 @@ func problemStems() []string {
 // and the results that carry no value of the machine.
 func datumStems() []string {
 	withDatum := slices.DeleteFunc(problemStems(), func(stem string) bool {
-		return stem == "php_ini_edited" || strings.HasPrefix(stem, "project_extensions_")
+		return stem == "php_ini_edited" || stem == "versions_damaged" || strings.HasPrefix(stem, "project_extensions_")
 	})
 
 	return append(withDatum,
 		"launcher_ok", "php_ini_edited_ok", "project_extensions_ok", "home_access_ok",
 		"no_active_version", "no_launcher", "no_composer", "no_versions", "no_project", "no_home", "not_a_release",
+		"active_damaged",
 	)
 }
 

@@ -141,7 +141,7 @@ matches internal/versions/update.go /json:"repaired"/
 contains internal/i18n/locales/es/versions.toml "repaired_backup"
 ```
 
-### [ ] Task 5: `phpv list`, la pantalla y `phpv doctor` la muestran
+### [x] Task 5: `phpv list`, la pantalla y `phpv doctor` la muestran
 
 - **Objetivo:** quien mira sus versiones ve cuál está dañada y qué orden la repara.
 - **Entrega:**
