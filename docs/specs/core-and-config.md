@@ -95,7 +95,7 @@ phpv installs its own `composer.phar` and starts it through `composer.exe`, a co
 - **Its global packages:** decided on 2026-12-19. They live in `%PHPV_HOME%\composer`: the launcher sets `COMPOSER_HOME` there, and `phpv setup` puts its `vendor\bin` in the user `PATH`, so the command of a global package, like `laravel`, runs with the active PHP in any terminal. The tab Composer of the full screen lists, adds, updates and removes them. See [Global packages](#global-packages), and [the research](../research/composer-global-packages.md).
 - **Why there:** one folder that phpv owns and removes whole, and a Composer-Setup installation left as it is. The command of a global package calls the `php` of the `PATH`, so it follows `phpv use` as `php` does.
 - **Discarded for them:** Composer's own home, `%APPDATA%\Composer`, which may be Composer-Setup's, so phpv could not remove it. One home per version, whose commands would vanish at each `phpv use` and need a second junction. `COMPOSER_BIN_DIR`, which moves the commands of every project too.
-- **Precisión propuesta el 2026-12-22, por aprobar:** cómo cambia la pestaña Composer los paquetes globales.
+- **Precisión del 2026-12-24:** cómo cambia la pestaña Composer los paquetes globales.
   - `u` lleva un paquete a la versión que anuncia su fila. Si cabe en lo que pide el `composer.json` global, corre `composer global update <paquete> --with-dependencies`. Si no cabe, como un salto de la 1 a la 2, pregunta antes y corre `composer global require <paquete> --with-dependencies`, que cambia lo que pide. `a` agrega con esa misma orden.
   - Un cambio de Composer no se corta a la mitad: salir de la pantalla espera a que termine. Matarlo deja `vendor` incompleto y `composer.json` ya cambiado.
   - Toda descarga de phpv se identifica como `phpv/<versión> (+https://github.com/joalvm/phpv)`, porque packagist.org pide saber a quién contactar. No lleva nada del usuario ni de su máquina.
@@ -224,7 +224,7 @@ Decided on 2026-12-17. A list of phpv, of versions, extensions, directives or Co
 - **Discarded:** `phpv list --remote --all`. The list of published versions is whole.
 - **Discarded:** a key with one meaning in one tab and another in the next, like space that marked in one tab and cycled three states in another.
 - **Review when:** users ask for a list cut to what changed.
-- **Precisión propuesta el 2026-12-22, por aprobar.** Para leer la rueda, la pantalla lee el mouse. Mientras está abierta, seleccionar o pegar texto con el mouse pide Mayús, en Windows Terminal y en la consola de Windows. La lista de teclas de `?` lo dice.
+- **Precisión del 2026-12-24.** Para leer la rueda, la pantalla lee el mouse. Mientras está abierta, seleccionar o pegar texto con el mouse pide Mayús, en Windows Terminal y en la consola de Windows. La lista de teclas de `?` lo dice.
 
 ### D20. Sections and descriptions from the PHP manual
 
@@ -233,7 +233,7 @@ Decided on 2026-12-17. phpv carries the section and a one-line description of ev
 - **Why:** a whole list of about 250 directives is usable only with sections, and with a line that says what each one does.
 - **Discarded:** descriptions written by hand. They age with each release of PHP.
 - **Review when:** the license or the sources of the manual change.
-- **Precisión propuesta el 2026-12-22, por aprobar:**
+- **Precisión del 2026-12-24:**
   - **La línea de una directiva** es la primera frase de su entrada en el manual que dice qué hace, al pie de la letra: nadie la acorta ni la reescribe. Se salta la frase que solo dice desde qué versión existe, cuál es su valor por defecto o que mire otra directiva, y la que termina en dos puntos.
   - **La línea de una extensión** es el título de su libro en el manual. Cuando ese título es una sola palabra, es la primera frase de su introducción, con la misma regla.
   - **En la pantalla** ocupa hasta dos renglones y termina en `…` cuando no cabe.
@@ -243,7 +243,7 @@ Decided on 2026-12-17. phpv carries the section and a one-line description of ev
 
 ### D21. Una versión está instalada cuando tiene su `php.exe`
 
-Propuesta el 2026-12-22, por aprobar. `versions\<minor>` es una versión **instalada** cuando dentro hay un `php.exe` que es un archivo, también a través de un enlace. Está **dañada** cuando la carpeta existe sin ese archivo, o cuando la carpeta falta y queda una `.prev-<minor>-*` que sí lo tiene, que es lo que deja una actualización cortada. Cuando Windows no deja mirar `php.exe`, la versión cuenta como instalada y su error sale al usarla.
+Decidida el 2026-12-24. `versions\<minor>` es una versión **instalada** cuando dentro hay un `php.exe` que es un archivo, también a través de un enlace. Está **dañada** cuando la carpeta existe sin ese archivo, o cuando la carpeta falta y queda una `.prev-<minor>-*` que sí lo tiene, que es lo que deja una actualización cortada. Cuando Windows no deja mirar `php.exe`, la versión cuenta como instalada y su error sale al usarla.
 
 - **Quien la pide lo sabe.** `phpv use`, `phpv current`, `--php`, `phpv sync` y el lanzador de Composer responden con el error `version_damaged` y salida 1: «A PHP 8.4 le falta php.exe.», con `phpv install 8.4` como arreglo.
 - **No detiene a las demás.** Una orden que cambia los ajustes de todas las versiones sigue con las sanas y avisa, también en `--json`, de que la dañada los toma al repararse. `phpv list` y `phpv doctor` la muestran con el estado PROBLEMA y la orden que la repara.
@@ -256,7 +256,7 @@ Propuesta el 2026-12-22, por aprobar. `versions\<minor>` es una versión **insta
 
 ### D22. Cada versión cuenta su resultado
 
-Propuesta el 2026-12-22, por aprobar. Una orden que escribe en varias versiones dice qué pasó en cada una, igual en texto, en `--json` y en la pantalla completa, aunque una falle.
+Decidida el 2026-12-24. Una orden que escribe en varias versiones dice qué pasó en cada una, igual en texto, en `--json` y en la pantalla completa, aunque una falle.
 
 - **El documento sale entero cuando algo se escribió.** `phpv ext enable|disable`, `phpv ini set|unset|edit|import`, `phpv sync` y `phpv setup` imprimen su documento `--json` aunque un `php.ini` no se haya podido reemplazar. Cada elemento de `versions` lleva `error`: `null`, o `code`, `message` y `hint` en la versión que falló, con `written: false`. La salida es 1. Un fallo anterior a la primera escritura sigue siendo el documento de error de [Common rules](#common-rules).
 - **La pantalla enseña lo que enseña la orden:** las filas de cada versión, los avisos y el error, juntos.
@@ -269,7 +269,7 @@ Propuesta el 2026-12-22, por aprobar. Una orden que escribe en varias versiones 
 
 ### D23. `--json` nunca acaba en texto
 
-Propuesta el 2026-12-22, por aprobar. Una orden que da datos acepta `--json`. Las que no los dan responden con el documento de error, `code` `usage` y salida 2: `phpv` a solas, `phpv ext` y `phpv ini` a solas, `phpv help` y `--help` de cualquier orden, y `phpv completion <shell>`.
+Decidida el 2026-12-24. Una orden que da datos acepta `--json`. Las que no los dan responden con el documento de error, `code` `usage` y salida 2: `phpv` a solas, `phpv ext` y `phpv ini` a solas, `phpv help` y `--help` de cualquier orden, y `phpv completion <shell>`.
 
 - **Por qué:** esas órdenes imprimían la ayuda o un script y salían con 0, y un programa que lee JSON fallaba lejos de la causa.
 - **Descartado:** un documento con la ayuda. Nadie lo pide, y sería un contrato más que mantener.
@@ -277,7 +277,7 @@ Propuesta el 2026-12-22, por aprobar. Una orden que da datos acepta `--json`. La
 
 ### D24. Quitar Composer conserva las credenciales
 
-Propuesta el 2026-12-22, por aprobar; precisa [D6](#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher). `phpv uninstall composer` quita Composer, su lanzador y los paquetes globales, y conserva `auth.json` y `config.json` de `phpv\composer`. Lo dice en el texto y en el campo `kept` de `--json`, y solo cuando alguno existe.
+Decidida el 2026-12-24; precisa [D6](#d6-phpv-manages-composer-and-starts-it-with-a-native-launcher). `phpv uninstall composer` quita Composer, su lanzador y los paquetes globales, y conserva `auth.json` y `config.json` de `phpv\composer`. Lo dice en el texto y en el campo `kept` de `--json`, y solo cuando alguno existe.
 
 - **Los dos archivos no se mueven nunca:** se aparta todo lo demás. Cuando Windows retiene algo, lo apartado vuelve y Composer queda entero.
 - **Composer está instalado cuando existe `composer.phar`.** Es la única definición, para todas las órdenes. `phpv uninstall composer` también quita lo que haya quedado sin él, y responde `composer_not_installed` cuando no queda nada que quitar.
@@ -289,7 +289,7 @@ Propuesta el 2026-12-22, por aprobar; precisa [D6](#d6-phpv-manages-composer-and
 
 ### D25. `phpv sync` le pregunta a Composer qué ve
 
-Propuesta el 2026-12-22, por aprobar. Lo que un proyecto pide se compara con lo que Composer ve en el PHP activo: `composer show --platform --format=json` da el nombre y la versión de cada extensión, biblioteca y API, sin red y en un cuarto de segundo. phpv compara con eso cada restricción, y no supone la versión de nada.
+Decidida el 2026-12-24. Lo que un proyecto pide se compara con lo que Composer ve en el PHP activo: `composer show --platform --format=json` da el nombre y la versión de cada extensión, biblioteca y API, sin red y en un cuarto de segundo. phpv compara con eso cada restricción, y no supone la versión de nada.
 
 - **Se lee lo mismo que lee `composer install`:** `php`, `ext-*`, `lib-*` y los paquetes de Composer mismo, de `require`, de `require-dev`, de `composer.lock` y de `config.platform`, donde `false` quita un paquete de la plataforma. La plataforma simulada es la que guardó `composer.lock`, que es la que usa `composer install`. Sin ese archivo, es la de `composer.json` o, cuando no dice ninguna, la del `config.json` de Composer.
 - **Una extensión activa fuera de su restricción no cumple,** y phpv no propone activarla ni apagarla, porque ningún ajuste lo arregla. La versión de una extensión apagada se sabe al activarla: `phpv sync` lo comprueba después de guardar.
@@ -304,7 +304,7 @@ Propuesta el 2026-12-22, por aprobar. Lo que un proyecto pide se compara con lo 
 
 ### D26. La pantalla pregunta antes de pisar un `php.ini` editado a mano
 
-Propuesta el 2026-12-22, por aprobar. Al guardar en la pantalla completa o en la ventana de `phpv sync`, un `php.ini` editado a mano abre una pregunta de sí o no que nombra el archivo y dice que `phpv ini import` conserva esos cambios. Con sí, phpv guarda una copia y escribe. Con no, no se escribe nada y los cambios siguen marcados.
+Decidida el 2026-12-24. Al guardar en la pantalla completa o en la ventana de `phpv sync`, un `php.ini` editado a mano abre una pregunta de sí o no que nombra el archivo y dice que `phpv ini import` conserva esos cambios. Con sí, phpv guarda una copia y escribe. Con no, no se escribe nada y los cambios siguen marcados.
 
 - **`--force` guarda la misma copia, en toda orden.** Antes de escribir encima de un `php.ini` editado a mano, phpv lo copia a su lado con los nombres de [Import](#import) y dice dónde quedó. `phpv update --force` deja la copia en la carpeta del parche nuevo.
 - **Por qué:** `phpv config` desaparece ([D5](#d5-one-full-screen-manages-php-in-any-folder)), y con él `phpv config --force`, que era la única forma de guardar desde la pantalla en ese caso. Y `--force` borraba la única copia de una edición hecha a mano.
