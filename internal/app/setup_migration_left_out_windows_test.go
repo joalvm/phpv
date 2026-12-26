@@ -30,13 +30,13 @@ func TestSetup_NamesEachEntryThatTheImportLeftOutButExtensionDirInEachLanguage(t
 
 	tests := map[string][]string{
 		"en": {
-			"WARNING Left out of the layer of PHP 8.4: memory_limit, in a [PATH] or [HOST] section, which a layer cannot hold.",
-			"WARNING Left out of the layer of PHP 8.5: missing, an extension whose DLL this version does not have.",
+			"WARNING Left out of your settings for PHP 8.4: memory_limit, in a [PATH] or [HOST] section, which your settings cannot hold.",
+			"WARNING Left out of your settings for PHP 8.5: missing, an extension whose DLL this version does not have.",
 			"DONE Open a new terminal to use phpv.",
 		},
 		"es": {
-			"AVISO Fuera de la capa de PHP 8.4: memory_limit, en una sección [PATH] o [HOST], que una capa no puede tener.",
-			"AVISO Fuera de la capa de PHP 8.5: missing, una extensión cuya DLL esta versión no tiene.",
+			"AVISO Fuera de tus ajustes de PHP 8.4: memory_limit, en una sección [PATH] o [HOST], que tus ajustes no pueden tener.",
+			"AVISO Fuera de tus ajustes de PHP 8.5: missing, una extensión cuya DLL esta versión no tiene.",
 			"LISTO Abre una terminal nueva para usar phpv.",
 		},
 	}

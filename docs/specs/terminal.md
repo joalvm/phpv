@@ -112,7 +112,6 @@ A state has one word and one tone, the same in every command:
 | `ACTIVE` | `ACTIVA` | Good | The PHP that a terminal runs, or an extension that is on |
 | `ACTIVE` | `ACTIVAS` | Good | Every extension that the project asks for is on |
 | `DONE` | `LISTO` | Good | A step ended |
-| `INHERITS` | `HEREDA` | Good | The layer gives way to the one below |
 | `MEETS` | `CUMPLE` | Good | The PHP is one that the project admits |
 | `OK` | `BIEN` | Good | A check found nothing wrong |
 | `TURNED OFF` | `DESACTIVADA` | Good | The command turned the extension off |
@@ -173,7 +172,7 @@ phpv uses no other symbol outside ASCII, and a spinner turns through `|`, `/`, `
 - **stdout** gets the report of the command in reading order, with its warnings and with the error of each part that failed while the command went on. Sent to a file or to another program, it holds the same words without color. A box and the line of progress never reach it.
 - **stderr** gets questions, boxes, the line of progress, and the error that ends the command.
 - **`--json`** prints one document on stdout and nothing else there, and asks nothing. Warnings are fields of the document.
-- **A value for a script.** `phpv current`, `phpv ini path` and `phpv --version` print their value alone, with no block: they exist to be read by another program.
+- **A value for a script.** `phpv current` and `phpv --version` print their value alone, with no block: they exist to be read by another program.
 
 ### Numbers
 

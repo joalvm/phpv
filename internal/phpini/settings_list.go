@@ -1,0 +1,92 @@
+package phpini
+
+import "context"
+
+// SettingList is the settings as the PHP of each version uses them, which
+// phpv ini list prints and its --json document is.
+type SettingList struct {
+	// Versions are the columns: the installed versions sorted as numbers, or
+	// the one version that was asked for.
+	Versions []string `json:"versions"`
+	// Settings are the rows, sorted by directive.
+	Settings []SettingValues `json:"settings"`
+	// Notices name the versions whose php.ini is late. phpv ini list fills
+	// them in.
+	Notices []Notice `json:"notices"`
+}
+
+// SettingValues is one directive in every version of a SettingList.
+type SettingValues struct {
+	// Directive is the name, like memory_limit.
+	Directive string `json:"directive"`
+	// Values is what the PHP of each column version uses, or nil when it does
+	// not know the directive.
+	Values map[string]*string `json:"values"`
+	// SetBy is SettingFromVersion, SettingFromGlobal or SettingFromBase, by
+	// column version.
+	SetBy map[string]string `json:"set_by"`
+}
+
+// SettingList returns the settings of the installed versions, or of version
+// alone when it is not empty, which must be installed: each directive that
+// the PHP of a column knows, or that the settings of a column set. It runs
+// the PHP of each column version once, with its php.ini, or with none when it
+// has none; a PHP that does not run is a *PHPError. With no version installed
+// it has no column and no row.
+func (s *Service) SettingList(ctx context.Context, version string) (SettingList, error) {
+	list := SettingList{Versions: []string{}, Settings: []SettingValues{}, Notices: []Notice{}}
+
+	_, builds, err := s.target(version)
+	if err != nil || len(builds) == 0 {
+		return list, err
+	}
+
+	global, err := ReadLayer(s.home.GlobalLayerPath())
+	if err != nil {
+		return list, err
+	}
+
+	columns := make([]settingColumn, 0, len(builds))
+
+	for _, b := range builds {
+		col, err := s.readSettingColumn(ctx, b)
+		if err != nil {
+			return list, err
+		}
+
+		columns = append(columns, col)
+		list.Versions = append(list.Versions, b.minor)
+	}
+
+	for _, name := range settingNames("", global, columns) {
+		list.Settings = append(list.Settings, settingValues(name, global, columns))
+	}
+
+	return list, nil
+}
+
+// settingValues returns the row of directive in columns, over the global
+// layer.
+func settingValues(directive string, global Layer, columns []settingColumn) SettingValues {
+	row := SettingValues{Directive: directive, Values: map[string]*string{}, SetBy: map[string]string{}}
+
+	for _, col := range columns {
+		row.Values[col.minor] = valueOf(col.php, directive)
+		row.SetBy[col.minor] = setBy(directive, col.layer, global)
+	}
+
+	return row
+}
+
+// setBy returns who sets directive in a version whose layer is version.
+func setBy(directive string, version, global Layer) string {
+	if _, set := version.Settings[directive]; set {
+		return SettingFromVersion
+	}
+
+	if _, set := global.Settings[directive]; set {
+		return SettingFromGlobal
+	}
+
+	return SettingFromBase
+}

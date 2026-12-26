@@ -1,0 +1,9 @@
+
+  [1;97;44m INFO [0m  Opening a copy of your settings for every version in your text
+          editor.
+
+  Check the copy [2;90m.........................................................[0m [1;32mDONE[0m
+  php.ini of 8.4 [2;90m..................................................[0m [90m100 ms[0m [1;32mDONE[0m
+  php.ini of 8.5 [2;90m..................................................[0m [90m100 ms[0m [1;32mDONE[0m
+
+  [1;38;5;16;42m DONE [0m  Your settings were applied to 2 versions.

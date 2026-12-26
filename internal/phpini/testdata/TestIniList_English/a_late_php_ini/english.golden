@@ -1,0 +1,14 @@
+
+  SETTINGS  1 of 27 directives has "memory" in the name
+
+  directive      8.4      8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  memory_limit   ■ 512M   ■ 512M
+
+  ■ you set it
+
+  WARNING  The php.ini of PHP 8.4 and 8.5 does not have your settings yet.
+
+  → Bring it up to date with phpv ini import
+
+  Change: phpv ini set memory_limit 256M

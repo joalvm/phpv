@@ -1,0 +1,10 @@
+
+  AJUSTES  1 de 28 directivas tiene «memory»
+
+  directiva      8.4      8.5
+  ───────────────────────────────────────────────
+  memory_limit   ■ 512M   ■ 512M
+
+  ■ lo fijaste tú
+
+  Cambiar: phpv ini set memory_limit 256M

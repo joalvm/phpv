@@ -166,35 +166,26 @@ func (c commands) changeLeader(changed ChangedName) console.Leader {
 		return line
 	}
 
-	line.Datum = c.valueMoved(changed.Old, changed.Value)
-
-	line.State = console.Done()
-	if changed.Value == nil {
-		line.State = console.Inherits()
-	}
+	line.Datum, line.State = c.valueMoved(changed.Old, changed.Value), console.Done()
 
 	return line
 }
 
 // extensionStateOf returns the state that a leader line says of an extension
-// that a layer now turns on, turns off or leaves to the layer below.
+// that a command turned on or off.
 func extensionStateOf(state ExtensionState) console.State {
-	switch state {
-	case ExtensionOn:
+	if state == ExtensionOn {
 		return console.TurnedOn()
-	case ExtensionOff:
-		return console.TurnedOff()
-	case ExtensionInherit:
 	}
 
-	return console.Inherits()
+	return console.TurnedOff()
 }
 
 // valueMoved returns the datum of a directive that changed: the value that
-// its layer had, if it had one, and the one it has now, or · when it has
-// none and so inherits.
+// your settings had for it, if they had one, and the one they have now, or
+// that it was removed from them.
 func (c commands) valueMoved(old, now *string) []console.Piece {
-	before, after := "", c.texts.Text("phpini.cell_inherit")
+	before, after := "", c.texts.Text("phpini.value_removed")
 	if now != nil {
 		after = shownValue(*now)
 	}

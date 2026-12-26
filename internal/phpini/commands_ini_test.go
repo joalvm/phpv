@@ -2,38 +2,61 @@ package phpini
 
 import (
 	"encoding/json"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
+	"github.com/joalvm/phpv/internal/i18n"
 )
 
-func TestIniCommands_PathPrintsEachPathWithItsName(t *testing.T) {
+func TestIniCommands_PathPrintsEachFileFromThePhpvFolder(t *testing.T) {
 	t.Parallel()
 
 	h, s := newTestService(t)
-	layer, err := h.LayerPath("8.5")
-	if err != nil {
-		t.Fatal(err)
+
+	tests := []struct {
+		name   string
+		args   []string
+		active string
+		lang   i18n.Lang
+		want   []string
+	}{
+		{name: "no_active_version", args: []string{"ini", "path"}, lang: i18n.English, want: []string{
+			"SETTINGS In " + filepath.ToSlash(h.Root()), "Your settings for every version config/global.toml",
+		}},
+		{name: "php_flag", args: []string{"ini", "path", "--php", "8.4"}, lang: i18n.English, want: []string{
+			"SETTINGS In " + filepath.ToSlash(h.Root()), "Your settings for every version config/global.toml",
+			"Your settings for PHP 8.4 config/8.4.toml", "php.ini that PHP 8.4 reads versions/8.4/php.ini",
+		}},
+		{name: "active_version_in_spanish", args: []string{"ini", "path"}, active: "8.5", lang: "es", want: []string{
+			"AJUSTES En " + filepath.ToSlash(h.Root()), "Tus ajustes de todas las versiones config/global.toml",
+			"Tus ajustes de PHP 8.5 config/8.5.toml", "php.ini que lee PHP 8.5 versions/8.5/php.ini",
+		}},
 	}
 
-	if got, want := runCommand(t, "en", s, "ini", "path"), ran("global layer: "+h.GlobalLayerPath()+"\n", ""); got != want {
-		t.Errorf("phpv ini path with no active version = %+v, want %+v", got, want)
-	}
+	for _, tc := range tests {
+		if tc.active != "" {
+			activate(t, h, tc.active)
+		}
 
-	en := "global layer: " + h.GlobalLayerPath() + "\nlayer of PHP 8.5: " + layer + "\nphp.ini of PHP 8.5: " + iniPath(t, h, "8.5") + "\n"
-	if got, want := runCommand(t, "en", s, "ini", "path", "--php", "8.5"), ran(en, ""); got != want {
-		t.Errorf("phpv ini path --php 8.5 = %+v, want %+v", got, want)
+		got := runCommand(t, tc.lang, s, tc.args...)
+		if diff := cmp.Diff(strings.Join(tc.want, " "), shownText(got.stdout)); diff != "" || got.code != 0 || got.stderr != "" {
+			t.Errorf("phpv %v (%s) = %+v (-want +got):\n%s", tc.args, tc.name, got, diff)
+		}
 	}
+}
 
-	activate(t, h, "8.5")
+// shownText returns what output shows as one line, so a path that wraps
+// reads the same: its words, without the dots of the leader lines, and every
+// path with the slashes of Linux.
+func shownText(output string) string {
+	words := strings.Fields(filepath.ToSlash(consoletest.Shown(output)))
 
-	es := "capa global: " + h.GlobalLayerPath() + "\ncapa de PHP 8.5: " + layer + "\nphp.ini de PHP 8.5: " + iniPath(t, h, "8.5") + "\n"
-	if got, want := runCommand(t, "es", s, "ini", "path"), ran(es, ""); got != want {
-		t.Errorf("phpv ini path with 8.5 active, in Spanish = %+v, want %+v", got, want)
-	}
+	return strings.Join(slices.DeleteFunc(words, func(word string) bool { return strings.Trim(word, ".") == "" }), " ")
 }
 
 // jsonOf runs phpv args --json and returns the document it prints as a T.
@@ -152,7 +175,7 @@ func TestIniCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			name: "extension_dir",
 			args: []string{"ini", "set", "extension_dir", "x"},
 			want: commandRun{
-				stderr: consoletest.ErrorBlock("extension_dir is set by phpv itself, so no layer can change it", "Each version loads its extensions from the ext folder beside its php.exe"),
+				stderr: consoletest.ErrorBlock("extension_dir is set by phpv itself, so your settings cannot change it", "Each version loads its extensions from the ext folder beside its php.exe"),
 				code:   1,
 			},
 		},
@@ -173,7 +196,7 @@ func TestIniCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			name: "get_a_directive_nobody_knows",
 			args: []string{"ini", "get", "nosuch.directive", "--php", "8.5"},
 			want: commandRun{
-				stderr: consoletest.ErrorBlock("No layer sets nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive"),
+				stderr: consoletest.ErrorBlock("You did not set nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive"),
 				code:   1,
 			},
 		},
@@ -256,7 +279,7 @@ func TestIniCommands_HelpListsTheCommandsAndTheirFlags(t *testing.T) {
 	_, s := newTestService(t)
 
 	group := runCommand(t, "en", s, "ini", "--help")
-	for _, want := range []string{"Print the value PHP uses for a directive", "Set a directive in a layer", "Take a directive out of a layer", "Print where the layers", "--php"} {
+	for _, want := range []string{"Print the value PHP uses for a directive", "Set a directive in your settings", "Take a directive out of your settings", "Print where your settings", "--php"} {
 		if !strings.Contains(group.stdout, want) {
 			t.Errorf("phpv ini --help = %q, want it to hold %q", group.stdout, want)
 		}
@@ -267,5 +290,28 @@ func TestIniCommands_HelpListsTheCommandsAndTheirFlags(t *testing.T) {
 		if !strings.Contains(command.stdout, want) {
 			t.Errorf("phpv ini set --help = %q, want it to hold %q", command.stdout, want)
 		}
+	}
+}
+
+func TestIniCommands_UnsetSaysTheValueThatLeftYourSettings(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	writeLayerFile(t, h, "8.5", "[settings]\nmemory_limit = \"512M\"\n")
+
+	assertInOrder(t, runCommand(t, "en", s, "ini", "unset", "memory_limit", "--php", "8.5"), "memory_limit 512M → removed DONE")
+	assertInOrder(t, runCommand(t, "en", s, "ini", "unset", "memory_limit", "--php", "8.5"), "memory_limit ALREADY SO")
+}
+
+func TestIniCommands_GetOfADirectiveThatNobodySetNamesNoFile(t *testing.T) {
+	t.Parallel()
+
+	_, s := newTestService(t)
+
+	got := runCommand(t, "en", s, "ini", "get", "memory_limit", "--php", "8.5")
+	assertInOrder(t, got, "Set by PHP 8.5 by default")
+
+	if strings.Contains(got.stdout, ".toml") {
+		t.Errorf("phpv ini get of a directive that nobody set = %q, want it to name no file", got.stdout)
 	}
 }

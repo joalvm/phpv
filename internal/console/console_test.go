@@ -143,6 +143,7 @@ func english() fakeTranslator {
 		"console.and_more":            "and more",
 		"fake.off":                    "Off:",
 		"fake.marks":                  "·  inherits      missing  no DLL",
+		"fake.marked":                 "%s you set it",
 		"console.badge_php":           "PHP",
 		"console.badge_phpv":          "PHPV",
 		"console.badge_info":          "INFO",

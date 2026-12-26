@@ -16,29 +16,30 @@
   [90mThe old PowerShell phpv is still in C:\Users\ana\phpv. phpv no longer uses[0m
   [90mit, and you can delete that folder.[0m
 
-  [1;38;5;16;43m WARNING [0m  Left out of the layer of PHP 8.4: auto_prepend_file, a directive
-             that the edit removed, which no layer can remove.
+  [1;38;5;16;43m WARNING [0m  Left out of your settings for PHP 8.4: auto_prepend_file, a
+             directive that the edit removed, which your settings cannot
+             remove.
 
-  [1;38;5;16;43m WARNING [0m  Left out of the layer of PHP 8.4: C:\php\ext\php_x.dll, an
-             extension given by its path, where a layer names extensions.
+  [1;38;5;16;43m WARNING [0m  Left out of your settings for PHP 8.4: C:\php\ext\php_x.dll, an
+             extension given by its path, where your settings name extensions.
 
-  [1;38;5;16;43m WARNING [0m  Left out of the layer of PHP 8.4: memory_limit, in a [PATH] or
-             [HOST] section, which a layer cannot hold.
+  [1;38;5;16;43m WARNING [0m  Left out of your settings for PHP 8.4: memory_limit, in a [PATH]
+             or [HOST] section, which your settings cannot hold.
 
-  [1;38;5;16;43m WARNING [0m  Left out of the layer of PHP 8.4: sendmail_path, whose value no
-             layer can hold: it has a double quote, a line break, a character
-             that is not UTF-8 or ${, or it mixes a text with an operator or a
-             constant of PHP.
+  [1;38;5;16;43m WARNING [0m  Left out of your settings for PHP 8.4: sendmail_path, whose value
+             your settings cannot hold: it has a double quote, a line break, a
+             character that is not UTF-8 or ${, or it mixes a text with an
+             operator or a constant of PHP.
 
-  [1;38;5;16;43m WARNING [0m  Left out of the layer of PHP 8.5: session.cookie_samesite, whose
-             value PHP reads as something else without its quotes, as a layer
-             writes it.
+  [1;38;5;16;43m WARNING [0m  Left out of your settings for PHP 8.5: session.cookie_samesite,
+             whose value PHP reads as something else without its quotes, as
+             your settings write it.
 
-  [1;38;5;16;43m WARNING [0m  Left out of the layer of PHP 8.5: my ext, whose name has something
-             other than letters, digits, _, . and -.
+  [1;38;5;16;43m WARNING [0m  Left out of your settings for PHP 8.5: my ext, whose name has
+             something other than letters, digits, _, . and -.
 
-  [1;38;5;16;43m WARNING [0m  Left out of the layer of PHP 8.5: xdebug, an extension whose DLL
-             this version does not have.
+  [1;38;5;16;43m WARNING [0m  Left out of your settings for PHP 8.5: xdebug, an extension whose
+             DLL this version does not have.
 
   [1;38;5;16;43m WARNING [0m  C:\xampp\php\php.exe is another PHP, and it runs before the PHP of
              phpv.

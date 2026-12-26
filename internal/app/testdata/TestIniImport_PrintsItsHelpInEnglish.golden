@@ -1,20 +1,20 @@
 
   phpv ini import reads the php.ini of every installed version that someone
   edited by hand, or, with --php 8.5, the one of that version, and compares it
-  with the php.ini that phpv renders now from the layers. A directive that is
-  new or has another value goes into the layer of that version with its value,
-  an extension that appears goes in as on, and one that disappears as off. phpv
-  keeps out extension_dir, which it sets itself, a directive that the edit
-  removed, an extension given by its path, an entry of a [PATH] or [HOST]
-  section, a value with a double quote, a line break or ${, a name that the
-  layer format refuses, and an extension whose DLL the version does not have,
+  with the php.ini that phpv renders now from your settings. A directive that
+  is new or has another value goes into your settings for that version with its
+  value, an extension that appears goes in as on, and one that disappears as
+  off. phpv keeps out extension_dir, which it sets itself, a directive that the
+  edit removed, an extension given by its path, an entry of a [PATH] or [HOST]
+  section, a value with a double quote, a line break or ${, a name that your
+  settings cannot have, and an extension whose DLL the version does not have,
   and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and
-  writes a new one from the layers, after PHP starts cleanly with every new
+  writes a new one from your settings, after PHP starts cleanly with every new
   php.ini. A php.ini that phpv wrote and nobody edited has nothing to import,
-  even when it is older than the layers: phpv imports nothing from it, and
-  regenerates it from the layers. Without --php it does so for every one that
-  is behind the settings or missing; with --php, for that one, when it differs
-  from them or is missing.
+  even when it is older than your settings: phpv imports nothing from it, and
+  writes it again from your settings. Without --php it does so for every one
+  that is behind your settings or missing; with --php, for that one, when it
+  differs from them or is missing.
 
   Usage
     phpv ini import [flags]

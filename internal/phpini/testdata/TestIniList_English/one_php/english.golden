@@ -1,8 +1,15 @@
 
-  SETTINGS  3 directives
+  SETTINGS  6 of 28 directives have "error" in the name
 
-  directive          all               8.4     effective 8.4
+  directive                8.5
   ─────────────────────────────────────────────────────────────────────────────
-  error_log          C:/José/php.log   ·       C:/José/php.log
-  memory_limit       512M              ·       512M
-  nosuch.directive   1                 ·       ·
+  display_errors           1
+  display_startup_errors   1
+  error_log                ■ ""
+  error_reporting          E_ALL
+  html_errors              0
+  log_errors               0
+
+  ■ you set it
+
+  Change: phpv ini set memory_limit 256M

@@ -144,7 +144,7 @@ func TestExt_ASkippedExtensionIsAWarningAndAZendOneLoadsAsZend(t *testing.T) {
 	m := extMachine(t)
 
 	enable := []string{"ext", "enable", "opcache"}
-	assertShowsWithStderr(t, enable, m.run(enable...), run{}, "opcache TURNED ON", "WARNING PHP 8.5 skips opcache, which the global layer turns on")
+	assertShowsWithStderr(t, enable, m.run(enable...), run{}, "opcache TURNED ON", "WARNING PHP 8.5 skips opcache, which your settings for every version turn on")
 
 	if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nzend_extension=php_opcache.dll\n") {
 		t.Errorf("the php.ini of 8.4 after phpv ext enable opcache = %q, want zend_extension=php_opcache.dll", ini)
@@ -240,7 +240,7 @@ func TestExt_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "dll_a_version_lacks",
 			args: []string{"ext", "enable", "opcache", "--php", "8.5"},
-			want: failed(1, consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version")),
+			want: failed(1, consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so your settings for that version cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version")),
 		},
 	}
 

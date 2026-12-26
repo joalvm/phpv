@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
 )
 
@@ -148,7 +149,125 @@ func TestIniCommands_ImportIsInTheHelpOfIni(t *testing.T) {
 	_, s := newTestService(t)
 
 	got := runCommand(t, "en", s, "ini", "--help")
-	if !strings.Contains(got.stdout, "import") || !strings.Contains(got.stdout, "Move the hand edits of php.ini into the layer") {
+	if !strings.Contains(got.stdout, "import") || !strings.Contains(got.stdout, "Move hand edits of php.ini into your settings") {
 		t.Errorf("phpv ini --help = %q, want the import command with its short text", got.stdout)
+	}
+}
+
+func TestIniCommands_ImportSaysWhatEachVersionGaveToYourSettings(t *testing.T) {
+	t.Parallel()
+
+	const (
+		searching = "INFO Looking for hand edits in each php.ini."
+		late      = "[settings]\nmemory_limit = \"256M\"\n"
+	)
+
+	gdOn := func(text string) string { return strings.Replace(text, ";extension=gd", "extension=gd", 1) }
+	edited := func(minor string, edit func(string) string) func(*testing.T, home.Home) {
+		return func(t *testing.T, h home.Home) {
+			t.Helper()
+			handEdit(t, h, minor, edit)
+		}
+	}
+	lateIn84 := func(t *testing.T, h home.Home) {
+		t.Helper()
+		writeLayerFile(t, h, "8.4", late)
+	}
+
+	tests := []struct {
+		name  string
+		setup func(*testing.T, home.Home)
+		args  []string
+		want  []string
+	}{
+		{
+			name:  "an_extension_moved",
+			setup: edited("8.4", gdOn),
+			want: []string{
+				searching, "PHP 8.4 gd DONE", "PHP 8.5 no hand edits SKIPPED",
+				"DONE 1 change moved into your settings for PHP 8.4.", "The old php.ini is saved as versions",
+			},
+		},
+		{
+			name:  "names_that_do_not_fit",
+			setup: edited("8.4", appendLines("display_errors = Off\nmax_execution_time = 90\nupload_max_filesize = 64M\npost_max_size = 64M\n")),
+			want:  []string{"PHP 8.4 4 changes DONE", "DONE 4 directives moved into your settings for PHP 8.4."},
+		},
+		{
+			name:  "only_entries_left_out",
+			setup: edited("8.4", appendLines("extension=C:\\php\\ext\\php_x.dll\n")),
+			want: []string{
+				"PHP 8.4 nothing moved into your settings DONE", "PHP 8.5 no hand edits SKIPPED",
+				"WARNING", "php_x.dll", "DONE Nothing moved into your settings.", "The old php.ini is saved as versions",
+			},
+		},
+		{
+			name: "no_hand_edits",
+			want: []string{
+				searching, "PHP 8.4 no hand edits SKIPPED", "PHP 8.5 no hand edits SKIPPED",
+				"DONE No php.ini has hand edits, so there is nothing to import.",
+			},
+		},
+		{
+			name:  "one_late_and_none_edited",
+			setup: lateIn84,
+			want: []string{
+				"PHP 8.4 up to date with your settings DONE", "PHP 8.5 no hand edits SKIPPED",
+				"DONE 1 php.ini file is up to date with your settings now.",
+			},
+		},
+		{
+			name: "one_late_and_one_edited",
+			setup: func(t *testing.T, h home.Home) {
+				t.Helper()
+				lateIn84(t, h)
+				handEdit(t, h, "8.5", gdOn)
+			},
+			want: []string{"PHP 8.4 up to date with your settings DONE", "PHP 8.5 gd DONE", "DONE 1 change moved into your settings for PHP 8.5."},
+		},
+		{
+			name: "one_version",
+			args: []string{"--php", "8.5"},
+			want: []string{"INFO Looking for hand edits in the php.ini of PHP 8.5.", "PHP 8.5 no hand edits SKIPPED", "DONE No php.ini has hand edits"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h, s := newTestService(t)
+			applyOK(t, s, memoryLimit(), ApplyOptions{})
+
+			if tc.setup != nil {
+				tc.setup(t, h)
+			}
+
+			got := runCommand(t, "en", s, append([]string{"ini", "import"}, tc.args...)...)
+			assertInOrder(t, got, tc.want...)
+
+			if tc.args != nil && strings.Contains(got.stdout, "PHP 8.4") {
+				t.Errorf("phpv ini import --php 8.5 = %q, want no row of another version", got.stdout)
+			}
+		})
+	}
+}
+
+// assertInOrder fails unless got ended well and its stdout says each of want,
+// in order.
+func assertInOrder(t *testing.T, got commandRun, want ...string) {
+	t.Helper()
+
+	rest := consoletest.Collapsed(got.stdout)
+
+	for _, text := range want {
+		at := strings.Index(rest, text)
+		if got.code != 0 || at < 0 {
+			t.Errorf("exit %d, stdout %q, stderr %q, want exit 0 and %q after the ones before it", got.code, got.stdout, got.stderr, text)
+
+			return
+		}
+
+		rest = rest[at+len(text):]
 	}
 }

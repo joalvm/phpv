@@ -1,2 +1,7 @@
 
+  INFO  Looking for hand edits in each php.ini.
+
+  PHP 8.4 ............................................... no hand edits SKIPPED
+  PHP 8.5 ............................................... no hand edits SKIPPED
+
   DONE  No php.ini has hand edits, so there is nothing to import.

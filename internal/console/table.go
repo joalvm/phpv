@@ -4,10 +4,33 @@ import (
 	"strings"
 )
 
-// Cell is one cell of a table: its text and its tone.
+// Cell is one cell of a table: its text and its tone, and the parts that
+// follow it, each in a tone of its own, like a value after its mark.
 type Cell struct {
 	Text string
 	Tone Tone
+	Rest []Toned
+}
+
+// width returns how many columns of a terminal the parts of the cell take.
+func (c Cell) width() int {
+	width := Width(c.Text)
+	for _, part := range c.Rest {
+		width += Width(part.Text)
+	}
+
+	return width
+}
+
+// paintCell returns the parts of cell, each painted in its tone when the
+// stream shows color.
+func (s *stream) paintCell(cell Cell) string {
+	painted := s.paintTone(cell.Tone, cell.Text)
+	for _, part := range cell.Rest {
+		painted += s.paintTone(part.Tone, part.Text)
+	}
+
+	return painted
 }
 
 // tableGap separates two columns of a table. The first column of a table
@@ -50,7 +73,7 @@ func columnWidths(rows [][]Cell) []int {
 				widths = append(widths, 0)
 			}
 
-			widths[i] = max(widths[i], Width(cell.Text))
+			widths[i] = max(widths[i], cell.width())
 		}
 	}
 
@@ -69,10 +92,10 @@ func (c *Console) tableLine(row []Cell, widths []int, gap string) string {
 			line.WriteString(gap)
 		}
 
-		line.WriteString(c.stdout.paintTone(cell.Tone, cell.Text))
+		line.WriteString(c.stdout.paintCell(cell))
 
 		if i < len(row)-1 {
-			line.WriteString(strings.Repeat(" ", widths[i]-Width(cell.Text)))
+			line.WriteString(strings.Repeat(" ", widths[i]-cell.width()))
 		}
 	}
 

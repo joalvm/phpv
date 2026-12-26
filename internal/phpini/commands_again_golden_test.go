@@ -3,6 +3,7 @@ package phpini
 import (
 	"testing"
 
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
@@ -81,7 +82,7 @@ func editedScene(t *testing.T, saved string) scene {
 	return scene{service: s.WithEditor(editor).WithClock(steppingClock()), names: map[string]string{h.Root(): "<home>"}}
 }
 
-func TestIniEdit_ShowsEachChangeTheUserSaved(t *testing.T) {
+func TestIniEdit_ShowsTheCheckAndHowManyVersionsTheSettingsReach(t *testing.T) {
 	t.Parallel()
 
 	saved := "[settings]\nmemory_limit = \"512M\"\npost_max_size = \"20M\"\n\n[extensions]\n"
@@ -110,6 +111,32 @@ func TestIniEdit_English(t *testing.T) {
 			editor := waitingEditor(platformtest.NewFakeEditor(t, platformtest.Keep))
 
 			return scene{service: s.WithEditor(editor).WithClock(steppingClock()), names: map[string]string{h.Root(): "<home>"}}
+		}, "ini", "edit")
+	})
+
+	t.Run("declined_in_notepad_for_one_version", func(t *testing.T) {
+		t.Parallel()
+
+		assertEnglish(t, func(t *testing.T) scene {
+			t.Helper()
+
+			h, s := newTestService(t)
+			editor := notepadEditor(platformtest.NewFakeEditor(t, platformtest.Keep))
+
+			return scene{service: s.WithEditor(editor), names: map[string]string{h.Root(): "<home>"}, typed: "n\n"}
+		}, "ini", "edit", "--php", "8.5")
+	})
+
+	t.Run("no_version_installed", func(t *testing.T) {
+		t.Parallel()
+
+		assertEnglish(t, func(t *testing.T) scene {
+			t.Helper()
+
+			h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
+			editor := waitingEditor(platformtest.NewFakeEditor(t, "[settings]\nmemory_limit = \"512M\"\n"))
+
+			return scene{service: New(h).WithEditor(editor), names: map[string]string{h.Root(): "<home>"}}
 		}, "ini", "edit")
 	})
 }

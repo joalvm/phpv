@@ -2,15 +2,11 @@ package phpini
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
 )
-
-// flagChanged keeps only the directives that a layer sets.
-const flagChanged = "changed"
 
 // directiveWriter changes one directive of a layer: SetDirective or
 // UnsetDirective.
@@ -85,58 +81,11 @@ func (c commands) writeDirective(cmd *cobra.Command, req DirectiveRequest, write
 	return c.printAfter(cmd.Context(), changing(), func(ctx context.Context) (Writing, error) { return write(s, ctx, req) })
 }
 
-// iniPaths returns phpv ini path, which prints where the layers and the
-// php.ini are.
-func (c commands) iniPaths() *cobra.Command {
-	return &cobra.Command{
-		Use:   "path",
-		Short: c.texts.Text("phpini.ini_path_short"),
-		Long:  c.texts.Text("phpini.ini_path_long"),
-		Args: func(cmd *cobra.Command, args []string) error {
-			return console.ExactArguments(cmd.CommandPath(), 0, len(args))
-		},
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			version, err := target(cmd)
-			if err != nil {
-				return err
-			}
-
-			s, err := c.service()
-			if err != nil {
-				return err
-			}
-
-			paths, err := s.Paths(version)
-			if err != nil {
-				return err
-			}
-
-			return c.out.Print(c.pathLines(paths), paths)
-		},
-	}
-}
-
-// pathLines returns paths as the lines that phpv ini path prints, each
-// path with its name.
-func (c commands) pathLines(paths Paths) string {
-	lines := []string{c.texts.Text("phpini.path_global_layer", paths.GlobalLayer)}
-
-	if paths.Version != nil && paths.VersionLayer != nil && paths.PHPIni != nil {
-		lines = append(lines,
-			c.texts.Text("phpini.path_version_layer", *paths.Version, *paths.VersionLayer),
-			c.texts.Text("phpini.path_php_ini", *paths.Version, *paths.PHPIni),
-		)
-	}
-
-	return strings.Join(lines, "\n")
-}
-
-// listSettings returns phpv ini list, which prints the matrix of settings
-// as a table, or as one document with --json.
+// listSettings returns phpv ini list, which prints the value that the PHP of
+// each version uses for each directive, as a table, or as one document with
+// --json.
 func (c commands) listSettings() *cobra.Command {
-	changed := new(bool)
-
-	cmd := &cobra.Command{
+	return &cobra.Command{
 		Use:   "list [text]",
 		Short: c.texts.Text("phpini.ini_list_short"),
 		Long:  c.texts.Text("phpini.ini_list_long"),
@@ -154,27 +103,23 @@ func (c commands) listSettings() *cobra.Command {
 				return err
 			}
 
-			req := SettingMatrixRequest{Version: version, Changed: *changed}
-			if len(args) > 0 {
-				req.Text = args[0]
-			}
-
-			matrix, err := s.SettingMatrix(cmd.Context(), req)
+			list, err := s.SettingList(cmd.Context(), version)
 			if err != nil {
 				return err
 			}
 
-			if matrix.Notices, err = s.StaleNotices(matrix.Versions); err != nil {
+			if list.Notices, err = s.StaleNotices(list.Versions); err != nil {
 				return err
 			}
 
-			return c.printSettings(matrix)
+			filter := ""
+			if len(args) > 0 {
+				filter = args[0]
+			}
+
+			return c.printSettings(list, filter)
 		},
 	}
-
-	console.AddSwitch(cmd.Flags(), changed, flagChanged, "", c.texts.Text("phpini.flag_changed"))
-
-	return cmd
 }
 
 // editLayer returns phpv ini edit, which opens a copy of a layer in the
@@ -241,7 +186,7 @@ func (c commands) importHandEdits() *cobra.Command {
 
 			DiagnoseImported(c.out, err, result.Versions)
 
-			return c.report(err, result, func() error { return c.printImport(result, version != "") })
+			return c.report(err, result, func() error { return c.printImport(result, s.home.Root(), version) })
 		},
 	}
 }

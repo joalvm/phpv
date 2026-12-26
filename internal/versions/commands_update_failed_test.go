@@ -19,7 +19,7 @@ import (
 // What phpv prints for a download that fails, in English.
 const (
 	downloadFailedHint = "Check the internet connection, and the proxy in HTTPS_PROXY, then try again"
-	startupFailedHint  = "Fix what PHP names in the global layer or in the layer of PHP 8.4, then run the command again"
+	startupFailedHint  = "Fix what PHP names in your settings for every version or for PHP 8.4, then run the command again"
 )
 
 // threeOutdated is a phpv folder where 8.3.20, 8.4.15 and 8.5.12 are

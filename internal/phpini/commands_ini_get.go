@@ -9,7 +9,7 @@ import (
 )
 
 // getSetting returns phpv ini get, which prints the value that PHP uses
-// for a directive and the layer that sets it.
+// for a directive and who sets it.
 func (c commands) getSetting() *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <directive>",
@@ -43,7 +43,8 @@ func (c commands) getSetting() *cobra.Command {
 	}
 }
 
-// printSetting prints the value of setting and who sets it, with its file,
+// printSetting prints the value of setting and who sets it, with the file of
+// your settings that does,
 // and, for a directive that PHP does not know, a warning.
 func (c commands) printSetting(setting Setting) error {
 	err := c.out.Leader(console.Leader{
@@ -71,9 +72,9 @@ func (c commands) printSetting(setting Setting) error {
 	return c.out.Document(setting)
 }
 
-// setterPieces returns the datum that says who sets setting: its layer and,
-// faint, the file of the layer inside the phpv folder, like
-// config\8.5.toml.
+// setterPieces returns the datum that says who sets setting: your settings
+// and, faint, their file inside the phpv folder, like config\8.5.toml, or
+// that the PHP of the version has that value by default.
 func (c commands) setterPieces(setting Setting) []console.Piece {
 	var who console.Piece
 
@@ -83,7 +84,7 @@ func (c commands) setterPieces(setting Setting) []console.Piece {
 	case SettingFromGlobal:
 		who = console.Plain("phpini.get_layer_global")
 	default:
-		who = console.Plain("phpini.get_layer_base")
+		who = console.Plain("phpini.get_by_default", setting.Version)
 	}
 
 	pieces := []console.Piece{who}

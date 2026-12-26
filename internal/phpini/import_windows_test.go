@@ -40,7 +40,7 @@ func TestImport_StopsWhenALayerCannotBeWritten(t *testing.T) {
 		t.Errorf("Import(everything) error = %v, want the error of the write of %s, not of a rename of a php.ini", err, layer)
 	}
 
-	if diff := cmp.Diff(ImportResult{}, result); diff != "" {
+	if diff := cmp.Diff(ImportResult{}, result, ignoreLooked()); diff != "" {
 		t.Errorf("Import(everything) result with the error (-want +got):\n%s", diff)
 	}
 
@@ -81,7 +81,7 @@ func TestImport_NamesTheVersionThatKeptItsPHPIniAndTheSameCommandFinishesIt(t *t
 		Written:  false,
 	}}}
 
-	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
+	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty(), ignoreLooked()); diff != "" {
 		t.Errorf("Import(everything) result with the failed rename (-want +got):\n%s", diff)
 	}
 
@@ -103,7 +103,7 @@ func TestImport_NamesTheVersionThatKeptItsPHPIniAndTheSameCommandFinishesIt(t *t
 	again := importOK(t, s, "")
 
 	wantAgain := ImportResult{Versions: []ImportedVersion{{Version: "8.4", Backup: &backup, Written: true}}}
-	if diff := cmp.Diff(wantAgain, again, cmpopts.EquateEmpty()); diff != "" {
+	if diff := cmp.Diff(wantAgain, again, cmpopts.EquateEmpty(), ignoreLooked()); diff != "" {
 		t.Errorf("Import(everything) again (-want +got):\n%s", diff)
 	}
 

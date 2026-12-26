@@ -299,6 +299,7 @@ func sortedWithoutCase(names []string) []string {
 // unless code has substituteFlag.
 func printSettings(out *strings.Builder, code string, cfg config, started started) {
 	settings := defaultSettings()
+	maps.Copy(settings, started.settings)
 
 	for _, module := range started.modules {
 		maps.Copy(settings, moduleSettings()[module])

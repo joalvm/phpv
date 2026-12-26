@@ -113,7 +113,7 @@ func TestConsoleDialogue_AgainShowsTheProblemThenAsksToOpenTheCopyAgain(t *testi
 
 	got, err := run.dialogue.Again(problem)
 
-	want := consoletest.Explained(`The layer global.toml cannot be used at "memory_limit": it is an array`) + consoletest.Question("Open the copy again to fix it?", "[yes/no]")
+	want := consoletest.Explained(`Your settings in global.toml cannot be used at "memory_limit": it is an array`) + consoletest.Question("Open the copy again to fix it?", "[yes/no]")
 	if err != nil || !got || run.stderr.String() != want {
 		t.Errorf("Again() = %t, %v after %q, want true after %q", got, err, run.stderr.String(), want)
 	}
@@ -231,7 +231,7 @@ func TestCommandIniEdit_WithoutAWaitingEditorAndNobodyToAskIsNoEditor(t *testing
 
 	got := runCommand(t, "en", s.WithEditor(notepadEditor(fake)), "ini", "edit")
 
-	if got.code != 1 || !strings.Contains(got.stderr, "There is no text editor to open the layer in.") || fake.Runs() != 0 {
+	if got.code != 1 || !strings.Contains(got.stderr, "There is no text editor to open your settings in.") || fake.Runs() != 0 {
 		t.Errorf("phpv ini edit = exit %d, stderr %q after %d runs, want exit 1, no_editor, and no run", got.code, got.stderr, fake.Runs())
 	}
 }
@@ -293,12 +293,44 @@ func TestCommandIniEdit_ACopyThatTurnsOnAMissingDLLIsAnErrorThatPrintsNoResult(t
 
 	got := runCommand(t, "en", s.WithEditor(waitingEditor(fake)), "ini", "edit", "--php", "8.5")
 
-	wantError := consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on",
+	wantError := consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so your settings for that version cannot turn that extension on",
 		"Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version. "+
 			"What you wrote is in "+fake.Opened(t, 1))
-	if got.code != 1 || got.stdout != "" || got.stderr != wantError {
-		t.Errorf("phpv ini edit --php 8.5 = exit %d, stdout %q, stderr %q, want exit 1, no result and stderr %q", got.code, got.stdout, got.stderr, wantError)
+	if got.code != 1 || !strings.HasSuffix(consoletest.Collapsed(got.stdout), "FAILED") || got.stderr != wantError {
+		t.Errorf("phpv ini edit --php 8.5 = exit %d, stdout %q, stderr %q, want exit 1, the check that failed as the last line and stderr %q",
+			got.code, got.stdout, got.stderr, wantError)
 	}
 
 	assertNothingWritten(t, h, before)
+}
+
+func TestCommandIniEdit_SaysWhereTheCopyOpensBeforeItOpens(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "every_version", args: []string{"ini", "edit"}, want: "Opening a copy of your settings for every version in your text editor."},
+		{name: "one_version", args: []string{"ini", "edit", "--php", "8.5"}, want: "Opening a copy of your settings for PHP 8.5 in your text editor."},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, s := newTestService(t)
+
+			var stdout, stderr bytes.Buffer
+
+			shown := ""
+			editor := handEditingEditor{Editor: waitingEditor(platformtest.NewFakeEditor(t, platformtest.Keep)), edit: func() { shown = stdout.String() }}
+
+			code := execute(t, "en", console.Options{Stdout: &stdout, Stderr: &stderr}, s.WithEditor(editor), tc.args...)
+			if code != 0 || !strings.Contains(consoletest.Collapsed(shown), tc.want) {
+				t.Errorf("phpv %v = exit %d, and %q was printed when the editor opened, want %q", tc.args, code, shown, tc.want)
+			}
+		})
+	}
 }

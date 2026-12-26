@@ -18,8 +18,7 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | — | — |
-| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 32 | — |
+| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | — | — |
 | [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | 34 | — |
 | [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | 35 | — |
 | [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | 36 | — |
@@ -326,15 +325,12 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Necesita:** 27. Puede construirse al lado de 29 y 30.
 - **Estado:** `done`
 
-### [ ] 32. Ajustes como los lee PHP
+### [x] 32. Ajustes como los lee PHP
 
 - **Entrega:** `phpv ini list [texto]` muestra el valor que cada PHP usa en cada directiva, marcado donde lo fijó el usuario, y `--changed` sale. `phpv ini path`, `ini edit` e `ini import` imprimen sus dibujos. Ningún texto de `phpv ini` ni de `phpv ext` habla de capas ([D18](../specs/core-and-config.md#d18-phpv-shows-what-php-loads-not-its-layers)).
 - **Para quien usa phpv:** lo que phpv dice de una directiva es lo que PHP hace con ella.
 - **Necesita:** nada pendiente. Puede construirse al lado de 33.
-- **Al abrir, el orquestador:** mueve a `docs/specs/screens` las pantallas `ini-list`, `ini-path`, `ini-edit` e `ini-import`.
-- **Al cerrar, el orquestador:** pone al día en la spec [Settings](../specs/core-and-config.md#settings) y el comentario del bloque de [Rendering php.ini](../specs/core-and-config.md#rendering-phpini); en [terminal.md](../specs/terminal.md#states), el estado `INHERITS`; y en los README, las órdenes de ajustes, sin `--changed`.
-- **Plan:** [32-settings-from-php.md](32-settings-from-php.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [x] 33. El proyecto como lo lee Composer
 
@@ -347,7 +343,7 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 
 - **Entrega:** salen `phpv config`, `phpv ext sync` y `phpv list --remote --all`. `phpv list --remote` muestra todas las versiones publicadas, con la fecha en que termina su soporte. La ayuda nombra todas las órdenes. `phpv doctor` revisa PHP, Composer y la máquina en cualquier carpeta, y no el proyecto. Escribir encima de un `php.ini` editado a mano guarda antes una copia, y la pantalla lo pregunta ([D26](../specs/core-and-config.md#d26-la-pantalla-pregunta-antes-de-pisar-un-phpini-editado-a-mano)). `phpv self-update`, `phpv current` y `phpv completion` imprimen sus dibujos.
 - **Para quien usa phpv:** cada tarea tiene una orden, la ayuda las dice todas, y ninguna borra lo que escribiste.
-- **Necesita:** 31, 32 y 33.
+- **Necesita:** nada pendiente.
 - **Al abrir, el orquestador:** deja en `docs/specs/screens` las pantallas `help`, `list-remote`, `doctor`, `completion`, `current` y `self-update`, y `screen-diagnosis` con el marco de hoy, sin la sección «Proyecto» y con «Nada que arreglar.».
 - **Al cerrar, el orquestador:** pone al día en la spec [Commands](../specs/core-and-config.md#commands) y sus secciones, `--force` en [Common rules](../specs/core-and-config.md#common-rules), [Import](../specs/core-and-config.md#import) y la tabla de `phpv doctor`; en `terminal.md`, [Every other command](../specs/terminal.md#every-other-command) y [Help](../specs/terminal.md#help); y en los README, `phpv config`, `--all`, `phpv doctor` y que `--force` guarda una copia.
 - **Plan:** [34-one-way-for-each-thing.md](34-one-way-for-each-thing.md)

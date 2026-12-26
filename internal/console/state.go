@@ -39,9 +39,6 @@ func ActiveAll() State { return State{name: "active_all", tone: ToneGood} }
 // Done is a step that ended.
 func Done() State { return State{name: "done", tone: ToneGood} }
 
-// Inherits is a layer that gives way to the one below.
-func Inherits() State { return State{name: "inherits", tone: ToneGood} }
-
 // Meets is a PHP that the project admits.
 func Meets() State { return State{name: "meets", tone: ToneGood} }
 
