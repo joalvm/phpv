@@ -106,24 +106,16 @@ func messagesOf(cmd tea.Cmd) []tea.Msg {
 	}
 }
 
-func TestUpdate_AFailedFirstReadTellsTheScreen(t *testing.T) {
+func TestUpdate_AFailedFirstReadIsWhatErrReturns(t *testing.T) {
 	t.Parallel()
 
 	boom := errors.New("the layers cannot be read")
 	m := New(context.Background(), Options{Translator: translator(t, i18n.English)})
 
-	_, cmd := m.Update(loadedMsg{err: boom})
+	got, _ := m.Update(loadedMsg{err: boom})
 
-	var failed []FailedMsg
-
-	for _, msg := range messagesOf(cmd) {
-		if f, ok := msg.(FailedMsg); ok {
-			failed = append(failed, f)
-		}
-	}
-
-	if len(failed) != 1 || !errors.Is(failed[0].Err, boom) {
-		t.Errorf("a failed first read sent %+v, want one FailedMsg with %v", failed, boom)
+	if !errors.Is(got.Err(), boom) {
+		t.Errorf("Err() after a failed first read = %v, want %v", got.Err(), boom)
 	}
 }
 

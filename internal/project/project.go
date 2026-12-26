@@ -72,9 +72,6 @@ type Report struct {
 	// version is the version that the request named, whose layer a sync of
 	// the project writes, or empty for the global one.
 	version string
-	// placed is the order of the names in the table, when it is not the one of
-	// its states: see Placed.
-	placed []string
 }
 
 // SyncRequest returns the sync that turns on the extensions of r that are

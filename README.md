@@ -223,25 +223,27 @@ In `phpv ini list`, a `■` marks what you set. Everything else is what PHP has 
 
 ### The full screen
 
-Run `phpv` with nothing after it:
+Run `phpv` with nothing after it, in any folder:
 
 ```text
-   PHPV   acme/shop-api                                       active PHP 8.5.13
+   PHPV                                                       active PHP 8.5.13
 
-  1 Project   2 Versions   3 Extensions   4 Settings   5 Diagnosis
-              ══════════
-      version    patch       PHP support            state
-  › ○ 8.6        8.6.0       full                   can be installed
-    ● 8.5        8.5.13      full                   ACTIVE
-    ● 8.4        8.4.28      full                   installed
-    ○ 8.3        8.3.37      security only          can be installed
+  1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
+  ══════════
+      version    patch       support                          state
+    ○ 8.6        8.6.0       full until 2028-12-31            can be installed
+    ● 8.5        8.5.13      full until 2027-12-31            ACTIVE
+  › ● 8.4        8.4.28      full until 2026-12-31            installed
+    ○ 8.3        8.3.37      security only until 2027-12-31   can be installed
+    ○ 8.2        8.2.36      security only until 2026-12-31   can be installed
 
-  Composer ......................................................... UP TO DATE
+  8.4: full support until 2026-12-31, and security fixes until 2028-12-31.
 
-  enter install  u update  x remove  tab next  ? help  q quit
+  ─────────────────────────────────────────────────────────────────────────────
+  enter use  u update  x remove  ? help  q quit
 ```
 
-`tab` goes to the next tab, the numbers go to one, and `?` shows every key. It opens on Project in the folder of a project, and on Versions anywhere else.
+`tab` goes to the next tab, the numbers go to one, and `?` shows every key. Lists move with the arrows and with the mouse wheel. To select text with the mouse, hold Shift.
 
 On Extensions and Settings, `·` means that the cell follows the layer below, and nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing. If someone edited a `php.ini` by hand, it asks before it replaces the file, and leaves a copy.
 

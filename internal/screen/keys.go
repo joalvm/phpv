@@ -17,6 +17,9 @@ type keyMap struct {
 	back     key.Binding
 	quit     key.Binding
 	quitNow  key.Binding
+
+	// scroll moves the list of keys when it does not fit.
+	scroll scrollKeys
 }
 
 // newKeyMap returns the keys that the spec gives the screen.
@@ -29,6 +32,7 @@ func newKeyMap() keyMap {
 		back:     key.NewBinding(key.WithKeys("esc")),
 		quit:     key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "screen.key_quit")),
 		quitNow:  key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "screen.key_quit_now")),
+		scroll:   newScrollKeys(),
 	}
 }
 
@@ -46,7 +50,11 @@ func numberTab(name string) Tab {
 // shared returns the keys of the list that ? opens that belong to the screen,
 // as hints.
 func (m Model) shared() []matrix.Hint {
-	bindings := m.keys.list()
+	return m.hintsOf(m.keys.list()...)
+}
+
+// hintsOf returns bindings as the list that ? opens shows them.
+func (m Model) hintsOf(bindings ...key.Binding) []matrix.Hint {
 	hints := make([]matrix.Hint, 0, len(bindings))
 
 	for _, binding := range bindings {

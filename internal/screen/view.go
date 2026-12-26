@@ -40,6 +40,8 @@ type layout struct {
 func (m Model) View() tea.View {
 	view := tea.NewView(strings.Join(m.frame(), "\n"))
 	view.AltScreen = true
+	// The mouse is read for its wheel, and the terminal gets it back on exit.
+	view.MouseMode = tea.MouseModeCellMotion
 
 	return view
 }
@@ -51,12 +53,15 @@ func (m Model) fit() Model {
 	return m.resized().resized()
 }
 
-// resized gives the tab the room that the frame, as it is now, leaves it.
+// resized gives the tab, or the list of keys, the room that the frame, as it
+// is now, leaves it.
 func (m Model) resized() Model {
 	room := m.layout().room
 	m.matrix = m.matrix.Resize(m.frameWidth(), m.matrixRoom(room))
 
-	return m.fitVersions(room).fitDiagnosis(m.frameWidth(), room).fitProject(room)
+	m = m.fitVersions(m.frameWidth(), room).fitComposer(m.frameWidth(), room).fitDiagnosis(m.frameWidth(), room)
+
+	return m.fitHelp(room)
 }
 
 // layout returns the frame at the size of the terminal. The notice goes
@@ -100,11 +105,21 @@ func (m Model) frame() []string {
 	return lines
 }
 
-// bodyLines returns the lines under the tabs: the list of keys when it is
-// open, and what the tab shows otherwise.
+// fitHelp gives the list of keys, when it is open, the room that the frame
+// leaves it.
+func (m Model) fitHelp(room int) Model {
+	if m.help {
+		m.helpScroll = m.helpScroll.fit(room, len(m.helpLines(m.frameWidth())))
+	}
+
+	return m
+}
+
+// bodyLines returns the lines under the tabs: the rows of the list of keys that
+// show when it is open, and what the tab shows otherwise.
 func (m Model) bodyLines(width int) []string {
 	if m.help {
-		return m.helpLines(width)
+		return m.helpScroll.shown(m.helpLines(width))
 	}
 
 	return m.body()
@@ -222,27 +237,37 @@ func (m Model) footerLines(width int) []string {
 
 // footerHints returns the keys of the footer: the ones of the tab, and the ones
 // of the screen, which are no use while a tab takes every key, when only ctrl+c
-// is left.
+// is left. The list of keys has the ones that scroll it, when it does not fit,
+// and the ones that close it and quit.
 func (m Model) footerHints() []matrix.Hint {
 	switch {
 	case m.help:
-		return []matrix.Hint{{Key: "?", Word: m.text("screen.word_close")}, {Key: "q", Word: m.text("screen.word_quit")}}
+		return m.helpHints()
 	case m.typing():
 		return append(m.hints(), matrix.Hint{Key: "ctrl+c", Word: m.text("screen.word_quit")})
 	}
 
 	return append(m.hints(),
-		matrix.Hint{Key: "tab", Word: m.text("screen.word_next")},
 		matrix.Hint{Key: "?", Word: m.text("screen.word_help")},
 		matrix.Hint{Key: "q", Word: m.text("screen.word_quit")},
 	)
+}
+
+// helpHints returns the keys of the footer while the list of keys is open.
+func (m Model) helpHints() []matrix.Hint {
+	hints := []matrix.Hint{{Key: "?", Word: m.text("screen.word_close")}, {Key: "q", Word: m.text("screen.word_quit")}}
+	if !m.helpScroll.hides(len(m.helpLines(m.frameWidth()))) {
+		return hints
+	}
+
+	return slices.Insert(hints, 0, matrix.Hint{Key: "↑↓", Word: m.text("screen.word_move")})
 }
 
 // helpLines returns the list of keys: its title, an empty row, and a row for
 // each key, with its label and what it does. A text that is longer than the
 // room it has goes on under itself.
 func (m Model) helpLines(width int) []string {
-	rows := slices.Concat(m.keysOfTab(), m.shared())
+	rows := slices.Concat(m.keysWithMouse(), m.shared())
 	labels := 0
 
 	for _, row := range rows {

@@ -1,14 +1,14 @@
-  PHPV  acme/shop-api                                         PHP activo 8.5.13
+  PHPV                                                        PHP activo 8.5.13
 
-  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
-                             ═════════════
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+                ═════════════
     extensión           todas       8.4         8.5
   › gd                  ·           ·           ·
     opcache             ·           ·           falta
     xdebug              ·           ·           ·
 
  ┌ gd ────────────────────────────────────────────────────────────────────────┐
- │ El proyecto no la pide.                                                    │
+ │ Ninguna capa la enciende.                                                  │
  └────────────────────────────────────────────────────────────────────────────┘
 
 
@@ -21,4 +21,4 @@
 
 
   ─────────────────────────────────────────────────────────────────────────────
-  espacio cambia  ctrl+s guarda  / busca  tab siguiente  ? ayuda  q salir
+  espacio cambia  ctrl+s guarda  / busca  ? ayuda  q salir

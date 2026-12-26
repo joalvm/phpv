@@ -1,20 +1,19 @@
-  PHPV  acme/tienda-api         active PHP 8.5.13
+  PHPV                          active PHP 8.5.13
 
-  1   2 Versions   3   4   5
-      ══════════
+  1 Versions   2   3   4   5
+  ══════════
   Keys
 
   ↑ ↓             move between rows
   pgup pgdown     move a page up or down
   home end        go to the first or the last row
+  wheel           move three rows at a time
+  shift+mouse     select text, as in the terminal
   enter           activate a version, or install
-                  it when it is missing, or
-                  install or update Composer
+                  it when it is missing
   u               update every version and
                   Composer
   x               remove a version, after asking
-  o               show or hide the versions that
-                  PHP no longer supports
   tab shift+tab   go to the next tab, or back to
                   the previous one
   1-5             go to a tab by its number
@@ -23,6 +22,7 @@
                   asks first
   ctrl+c          quit at once and drop the
                   pending changes
+
 
 
 

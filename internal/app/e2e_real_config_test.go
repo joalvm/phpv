@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/x/exp/teatest/v2"
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
@@ -112,14 +113,17 @@ func startRealScreen(t *testing.T, root string) *teatest.TestModel {
 	h := home.New(root, home.Options{})
 
 	model := screen.New(t.Context(), screen.Options{
-		Service:    phpini.New(h),
-		Versions:   versions.New(h, versions.Options{ProductVersion: platform.ReadProductVersion}),
+		Service: phpini.New(h),
+		Versions: versions.New(h, versions.Options{
+			ProductVersion: platform.ReadProductVersion,
+			Client:         download.New(download.Options{}),
+		}),
 		Translator: texts,
 		Errors:     phpini.ErrorTable(),
-		Open:       screen.Extensions,
 	})
 
 	tm := teatest.NewTestModel(t, model, teatest.WithInitialTermSize(200, 30))
+	tm.Send(tea.KeyPressMsg{Code: '2', Text: "2"})
 	waitRealOutput(t, tm, func(out []byte) bool { return bytes.Contains(out, []byte(texts.Text("screen.column_extension"))) })
 
 	return tm

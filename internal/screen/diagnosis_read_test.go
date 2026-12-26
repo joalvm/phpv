@@ -160,8 +160,8 @@ func TestDiagnosis_ReadsAgainWithRAndAfterAChangeButNotWhenTheTabOpensAgain(t *t
 		shows string
 	}{
 		{"the first time the tab opens", []string{"5"}, 1, "read 1"},
-		{"the tab opens again", []string{"3", "5"}, 1, "read 1"},
-		{"a change that writes a layer", []string{"3", "space", "ctrl+s", "5"}, 2, "read 2"},
+		{"the tab opens again", []string{"2", "5"}, 1, "read 1"},
+		{"a change that writes a layer", []string{"2", "space", "ctrl+s", "5"}, 2, "read 2"},
 		{"the tab opens again after it", []string{"1", "5"}, 2, "read 2"},
 		{"r", []string{"r"}, 3, "read 3"},
 	}
@@ -253,7 +253,7 @@ func TestDiagnosis_AReadThatTakesLongDoesNotHoldTheScreen(t *testing.T) {
 		t.Errorf("while the doctor runs the tab does not show the spinner:\n%s", got)
 	}
 
-	away := pressed(t, next, "3")
+	away := pressed(t, next, "2")
 	if got := text(away); !strings.Contains(got, "extension") || strings.Contains(got, "Checking this machine") {
 		t.Errorf("a screen that the read holds, on the tab of the extensions:\n%s", got)
 	}
@@ -270,7 +270,7 @@ func TestDiagnosis_AReadThatTakesLongDoesNotHoldTheScreen(t *testing.T) {
 		t.Errorf("once the read ends the tab shows:\n%s", got)
 	}
 
-	if again := pressed(t, pressed(t, done, "3"), "5"); !strings.Contains(text(again), "read 1") || slow.reads.Load() != 1 {
+	if again := pressed(t, pressed(t, done, "2"), "5"); !strings.Contains(text(again), "read 1") || slow.reads.Load() != 1 {
 		t.Errorf("a tab that opens again reads again: reads = %d", slow.reads.Load())
 	}
 }
@@ -281,7 +281,6 @@ func TestRun_QuittingTheScreenWhileTheDoctorRunsEndsItsRead(t *testing.T) {
 	slow := newSlowDoctor()
 	f := newFixture(t, i18n.English)
 	f.options.Doctor = slow
-	f.options.Open = Diagnosis
 
 	keys, typed := io.Pipe()
 
@@ -293,6 +292,8 @@ func TestRun_QuittingTheScreenWhileTheDoctorRunsEndsItsRead(t *testing.T) {
 	ended := make(chan error, 1)
 
 	go func() { ended <- Run(t.Context(), f.options) }()
+
+	go func() { _, _ = typed.Write([]byte("5")) }()
 
 	receive(t, slow.started)
 

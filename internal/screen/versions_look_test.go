@@ -55,7 +55,7 @@ func looksOf(t *testing.T, s scene, width, height int, keys []string) {
 		m := newMachine(t, look.Lang, s)
 		m.options.Color = look.Color
 
-		return onWindows(pressed(t, versionsOpen(t, m, width, height), keys...).View().Content)
+		return pressed(t, versionsOpen(t, m, width, height), keys...).View().Content
 	})
 }
 
@@ -69,10 +69,6 @@ func TestVersions_ShowsEveryKindOfMachine(t *testing.T) {
 	}{
 		{name: "nothing_installed", scene: emptyScene()},
 		{name: "one_to_update_and_one_nobody_supports", scene: mixedScene()},
-		{name: "the_others_with_o", scene: mixedScene(), keys: []string{"o"}},
-		{name: "composer_missing", scene: emptyScene(), keys: []string{"end"}},
-		{name: "composer_up_to_date", scene: approvedScene(), keys: []string{"end"}},
-		{name: "composer_behind", scene: behindScene(), keys: []string{"end"}},
 	}
 
 	for _, tt := range tests {
@@ -84,7 +80,7 @@ func TestVersions_ShowsEveryKindOfMachine(t *testing.T) {
 	}
 }
 
-func TestVersions_TheBoxSaysWhatTheRowUnderTheCursorDoes(t *testing.T) {
+func TestVersions_TheTextSaysWhatTheRowUnderTheCursorHas(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -93,7 +89,7 @@ func TestVersions_TheBoxSaysWhatTheRowUnderTheCursorDoes(t *testing.T) {
 		keys  []string
 	}{
 		{name: "not_installed", scene: approvedScene()},
-		{name: "not_installed_and_ended", scene: mixedScene(), keys: []string{"o", "end", "up"}},
+		{name: "not_installed_and_ended", scene: mixedScene(), keys: []string{"end", "up"}},
 		{name: "installed", scene: approvedScene(), keys: []string{"down", "down"}},
 		{name: "installed_and_behind", scene: behindScene(), keys: []string{"down", "down"}},
 		{name: "active", scene: approvedScene(), keys: []string{"down"}},
@@ -134,9 +130,7 @@ func TestVersions_FitsTheTerminalAtEveryWidth(t *testing.T) {
 	for _, width := range []int{50, 80, 160} {
 		for name, keys := range map[string][]string{
 			"the_list":             nil,
-			"the_others":           {"o"},
-			"a_version_box":        {"down", "down"},
-			"the_composer_box":     {"end"},
+			"a_version_row":        {"down", "down"},
 			"the_list_of_keys":     {"?"},
 			"a_question_to_remove": {"down", "down", "x"},
 		} {
@@ -160,8 +154,14 @@ func TestVersions_NoLineIsWiderThanTheTerminal(t *testing.T) {
 				m := newMachine(t, lang, mixedScene())
 				open := versionsOpen(t, m, width, 30)
 
-				for _, keys := range [][]string{nil, {"o"}, {"down"}, {"down", "down"}, {"end"}, {"o", "end", "up"}, {"x"}} {
-					assertFits(t, pressed(t, open, keys...), width, 30)
+				for _, keys := range [][]string{nil, {"down"}, {"down", "down"}, {"end"}, {"end", "up"}, {"x"}} {
+					got := pressed(t, open, keys...)
+
+					assertFits(t, got, width, 30)
+
+					if width >= 80 && strings.Contains(on(got), "…") {
+						t.Errorf("after %v something is cut at %d columns:\n%s", keys, width, on(got))
+					}
 				}
 			})
 		}
@@ -176,9 +176,9 @@ func TestVersions_FollowsTheTerminalWhileItIsOpen(t *testing.T) {
 			t.Parallel()
 
 			m := newMachine(t, spanish, mixedScene())
-			open := pressed(t, versionsOpen(t, m, 100, 30), "o", "down", "down")
+			open := pressed(t, versionsOpen(t, m, 100, 30), "down", "down")
 
-			fresh := pressed(t, versionsOpen(t, newMachine(t, spanish, mixedScene()), to, 30), "o", "down", "down")
+			fresh := pressed(t, versionsOpen(t, newMachine(t, spanish, mixedScene()), to, 30), "down", "down")
 
 			if got, want := resized(open, to, 30).View().Content, fresh.View().Content; got != want {
 				t.Errorf("the screen resized to %d columns differs from one opened there:\n%s\n--- opened there:\n%s", to, got, want)
@@ -220,8 +220,8 @@ func TestVersions_KeepsTheCursorInSightWithThirtyVersions(t *testing.T) {
 			t.Errorf("after %v the cursor is not in sight:\n%s", keys, got.View().Content)
 		}
 
-		// The footer takes a second row at 80 columns when it names the keys that
-		// scroll, so the rule is what holds the end of the screen.
+		// The footer may take a second row, so the rule is what holds the end of
+		// the screen.
 		if rule := ruleOf(lines); len(lines) != 24 || rule < 1 || lines[rule-1] != "" || lines[len(lines)-1] == "" {
 			t.Errorf("after %v the screen does not end with an empty row, the rule and the footer in 24 rows:\n%s", keys, got.View().Content)
 		}
@@ -237,4 +237,10 @@ func TestVersions_ListsWhatIsInstalledWhenTheIndexIsDown(t *testing.T) {
 	got := versionsOpen(t, m, 80, 24)
 
 	mustSay(t, got, "› ● 8.5", "ACTIVA", "● 8.4", "instalada", "No se pudo descargar", "Revisa la conexión a internet")
+
+	for _, unknown := range []string{"completo", "seguridad", "sin soporte", "8.5: "} {
+		if strings.Contains(on(got), unknown) {
+			t.Errorf("without the index the screen says %q, which it cannot know:\n%s", unknown, on(got))
+		}
+	}
 }

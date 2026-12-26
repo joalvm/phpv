@@ -15,7 +15,7 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 )
 
-// saving is one of the three tabs that save, as a test drives it: how it opens,
+// saving is one of the two tabs that save, as a test drives it: how it opens,
 // with the scene that it needs, and the keys that leave a change and save it.
 type saving struct {
 	name  string
@@ -26,12 +26,11 @@ type saving struct {
 	again []string
 }
 
-// savingTabs returns the three tabs that save.
+// savingTabs returns the two tabs that save.
 func savingTabs() []saving {
 	return []saving{
 		{name: "extensions", scene: boxScene, open: extensionsOpen, keys: []string{"down", "down", "space", "ctrl+s"}, again: []string{"ctrl+s"}},
 		{name: "settings", scene: boxScene, open: boxSettingsOpen, keys: []string{"enter", "1", "enter", "ctrl+s"}, again: []string{"ctrl+s"}},
-		{name: "project", scene: projectScene, open: projectOpen, keys: []string{"enter"}, again: []string{"enter"}},
 	}
 }
 
@@ -228,6 +227,80 @@ func TestSave_TheQuestionOverAHandEditedPHPIni(t *testing.T) {
 
 				return pressed(t, open, savingTabs()[0].keys...).View().Content
 			})
+		})
+	}
+}
+
+// updating returns a driver of the screen on Versions, after u over a machine
+// whose 8.4 and 8.5 are behind and with the php.ini of minors edited by hand,
+// once it asks, and the text of each php.ini.
+func updating(t *testing.T, minors []string) (*driver, machine, map[string]string) {
+	t.Helper()
+
+	s := behindScene()
+	s.installed["8.5"] = "8.5.12"
+	s.published[1].zip = true
+	s.global = []string{"gd"}
+
+	m := newMachine(t, spanish, s)
+	d := driven(t, versionsOpen(t, m, 300, 40), nil)
+	texts := editIni(t, m.home, "; mine\n", minors...)
+
+	d.press("u")
+	d.until(asking)
+
+	return d, m, texts
+}
+
+func TestVersions_UOverAHandEditedPHPIniAsksAndAYesUpdatesKeepingACopy(t *testing.T) {
+	t.Parallel()
+
+	for name, minors := range map[string][]string{"one_version": {"8.4"}, "two_versions": {"8.4", "8.5"}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			d, m, texts := updating(t, minors)
+
+			mustAsk(t, d.m, "phpv ini import conserva esos cambios", "a mano")
+
+			d.press("s")
+			said := consoletest.Collapsed(text(d.finish()))
+
+			if _, copies := iniAndCopies(t, m.home, minors); !cmp.Equal(copies, texts) {
+				t.Errorf("the copies = %v, want %v", copies, texts)
+			}
+
+			for _, minor := range minors {
+				kept := "Tu php.ini anterior está en " + filepath.Join(m.home.VersionsDir(), minor, "php.ini.phpv-bak")
+				if !strings.Contains(said, kept) {
+					t.Errorf("the screen does not say %q:\n%s", kept, said)
+				}
+			}
+		})
+	}
+}
+
+func TestVersions_UOverAHandEditedPHPIniWithANoOrEscChangesNothing(t *testing.T) {
+	t.Parallel()
+
+	for _, answer := range []string{"n", "esc"} {
+		t.Run(answer, func(t *testing.T) {
+			t.Parallel()
+
+			d, m, texts := updating(t, []string{"8.4"})
+			d.press(answer)
+			got := d.finish()
+
+			inis, copies := iniAndCopies(t, m.home, []string{"8.4"})
+			if diff := cmp.Diff(texts, inis); diff != "" || len(copies) != 0 {
+				t.Errorf("after %s the php.ini changed (-want +got):\n%s\nand the copies are %v", answer, diff, copies)
+			}
+
+			if got.asking() || got.working() {
+				t.Errorf("after %s the screen asks or works:\n%s", answer, text(got))
+			}
+
+			mustSay(t, got, "8.4.27", "8.4.28 ya salió")
 		})
 	}
 }

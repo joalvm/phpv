@@ -36,6 +36,11 @@ type SupportPeriod struct {
 	// gets those alone. It is empty for any other state, and when the
 	// document gives no day that phpv can read.
 	Until string
+
+	// SecurityUntil is the day that the security fixes end, or ended, as
+	// YYYY-MM-DD, whatever the State. It is empty when the document gives no
+	// day that phpv can read.
+	SecurityUntil string
 }
 
 // errNoBranches is the error of FetchSupport for sources that give no
@@ -97,13 +102,13 @@ func supportError(address string, err error) error {
 // periodOf returns the support that an entry of the document gives, with the
 // day that it ends.
 func periodOf(entry map[string]any) SupportPeriod {
-	period := SupportPeriod{State: supportOf(entry["state"])}
+	period := SupportPeriod{State: supportOf(entry["state"]), SecurityUntil: dayOf(entry["security_support_end"])}
 
 	switch period.State {
 	case SupportSupported:
 		period.Until = dayOf(entry["active_support_end"])
 	case SupportSecurity:
-		period.Until = dayOf(entry["security_support_end"])
+		period.Until = period.SecurityUntil
 	case SupportEOL, SupportUnknown:
 	}
 

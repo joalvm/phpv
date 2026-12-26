@@ -223,25 +223,27 @@ En `phpv ini list`, un `■` marca lo que fijaste tú. Lo demás es lo que PHP t
 
 ### La pantalla completa
 
-Corre `phpv`, sin nada más:
+Corre `phpv`, sin nada más, en cualquier carpeta:
 
 ```text
-   PHPV   acme/tienda-api                                     PHP activo 8.5.13
+   PHPV                                                       PHP activo 8.5.13
 
-  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
-               ═══════════
-      versión    parche      soporte de PHP         estado
-  › ○ 8.6        8.6.0       completo               se puede instalar
-    ● 8.5        8.5.13      completo               ACTIVA
-    ● 8.4        8.4.28      completo               instalada
-    ○ 8.3        8.3.37      solo seguridad         se puede instalar
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
+  ═══════════
+      versión    parche      soporte                          estado
+    ○ 8.6        8.6.0       completo hasta 2028-12-31        se puede instalar
+    ● 8.5        8.5.13      completo hasta 2027-12-31        ACTIVA
+  › ● 8.4        8.4.28      completo hasta 2026-12-31        instalada
+    ○ 8.3        8.3.37      solo seguridad hasta 2027-12-31  se puede instalar
+    ○ 8.2        8.2.36      solo seguridad hasta 2026-12-31  se puede instalar
 
-  Composer ............................................................. AL DÍA
+  8.4: soporte completo hasta el 2026-12-31 y de seguridad hasta el 2028-12-31.
 
-  enter instala  u actualiza  x elimina  tab siguiente  ? ayuda  q salir
+  ─────────────────────────────────────────────────────────────────────────────
+  enter usa  u actualiza  x elimina  ? ayuda  q salir
 ```
 
-`tab` pasa a la pestaña siguiente, los números van a una, y `?` muestra todas las teclas. Abre en Proyecto dentro de la carpeta de un proyecto, y en Versiones en cualquier otra.
+`tab` pasa a la pestaña siguiente, los números van a una, y `?` muestra todas las teclas. Las listas se recorren con las flechas y con la rueda del mouse. Para seleccionar texto con el mouse, mantén presionada la tecla Mayús.
 
 En Extensiones y en Ajustes, `·` quiere decir que la celda sigue a la capa de abajo, y nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada. Si alguien editó un `php.ini` a mano, te pregunta antes de reemplazarlo, y deja una copia.
 

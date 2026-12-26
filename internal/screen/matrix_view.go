@@ -13,8 +13,8 @@ import (
 const (
 	// noteRoom is how many rows the body of Extensions and Settings needs for
 	// the box below its rows: with fewer, the box goes first and the rows keep
-	// what there is. It is what the approved screen of Settings takes at 17 rows
-	// of terminal: its head and five rows, the empty row and the box.
+	// what there is. It is the head of the grid and five rows, the empty row and
+	// the box, which a terminal of 17 rows leaves to the body.
 	noteRoom = 10
 
 	// noteRows are the rows that the box takes from the matrix besides its text:
@@ -29,7 +29,7 @@ const (
 func (m Model) matrixRoom(room int) int {
 	switch {
 	case room >= noteRoom:
-		return room - noteRows - len(m.noteLines(m.matrix.Note(picker.Inside(m.frameWidth())), room))
+		return room - noteRows - len(m.noteLines(m.matrix.Note(), room))
 	case m.matrix.Pending() > 0:
 		return room - 1
 	}
@@ -51,7 +51,7 @@ func (m Model) matrixBody() []string {
 
 	if room := m.layout().room; room >= noteRoom {
 		width := m.frameWidth()
-		note := m.matrix.Note(picker.Inside(width))
+		note := m.matrix.Note()
 
 		return append(append(lines, ""), picker.Frame(m.opts.Color, width, note.Title, m.noteLines(note, room), count)...)
 	}

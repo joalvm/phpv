@@ -1,18 +1,12 @@
 package matrix
 
 import (
-	"context"
-	"errors"
-	"os"
-	"path/filepath"
 	"testing"
 
-	"github.com/charmbracelet/x/exp/teatest/v2"
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 )
 
 func TestScreen_ShowsTheExtensionsGridOnceItHasRead(t *testing.T) {
@@ -42,29 +36,8 @@ func TestScreen_HostQuitsOnlyWhenTheMatrixLetsGoOfTheKeys(t *testing.T) {
 	}
 
 	final := finish(t, tm)
-	if text := final.matrix.position().search.text(); text != "" || final.failed != nil {
-		t.Errorf("the filter when the host ended is %q and the error %v, want none of them", text, final.failed)
-	}
-}
-
-func TestScreen_AFailedFirstReadEndsTheHostWithItsError(t *testing.T) {
-	t.Parallel()
-
-	h, service := phpinitest.NewService(t)
-
-	if err := os.MkdirAll(h.ConfigDir(), 0o750); err != nil {
-		t.Fatalf("create the config folder: %v", err)
-	}
-
-	if err := os.WriteFile(filepath.Join(h.ConfigDir(), "global.toml"), []byte("[settings\n"), 0o600); err != nil {
-		t.Fatalf("break the global layer: %v", err)
-	}
-
-	tm := teatest.NewTestModel(t, host{matrix: New(context.Background(), options(t, service, i18n.English))}, teatest.WithInitialTermSize(80, 10))
-
-	var layer *phpini.LayerError
-	if err := finish(t, tm).failed; !errors.As(err, &layer) {
-		t.Fatalf("the error of a broken global layer = %v, want a *phpini.LayerError", err)
+	if text := final.matrix.position().search.text(); text != "" || final.matrix.Err() != nil {
+		t.Errorf("the filter when the host ended is %q and the error %v, want none of them", text, final.matrix.Err())
 	}
 }
 

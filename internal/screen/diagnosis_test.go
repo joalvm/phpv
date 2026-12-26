@@ -130,7 +130,6 @@ func TestDiagnosis_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {
 
 	f := newFixture(t, spanish)
 	f.options.Color = true
-	f.options.Dir = projectFolder(t, `{"name": "acme/tienda-api"}`)
 	f.options.Doctor = finding(soundReport())
 
 	// The drawing is 23 rows tall.

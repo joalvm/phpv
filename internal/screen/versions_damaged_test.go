@@ -15,13 +15,10 @@ func damagedMachine(t *testing.T) machine {
 	// 8.5 is behind, so u names the rows that it changes.
 	s := approvedScene()
 	s.installed = map[string]string{"8.5": "8.5.12", "8.4": "8.4.28"}
-	s.published = slices.Clone(s.published)
-	s.published[2] = release{patch: "8.4.28", state: "stable", zip: true}
+	s.published[2].zip = true
 
 	m := newMachine(t, spanish, s)
-	if err := os.Remove(filepath.Join(m.home.VersionsDir(), "8.4", "php.exe")); err != nil {
-		t.Fatal(err)
-	}
+	unpack(t, m, "8.4")
 
 	return m
 }
@@ -32,7 +29,7 @@ func TestVersions_ADamagedVersionSaysWhatItLacksAndOffersToRepairIt(t *testing.T
 	m := damagedMachine(t)
 	onIt := pressed(t, versionsOpen(t, m, 80, 24), "down", "down")
 
-	mustSay(t, onIt, "PROBLEMA, le falta php.exe", "A PHP 8.4 le falta php.exe. Enter la repara.", "enter repara", "○ 8.4")
+	mustSay(t, onIt, "› ! 8.4", "PROBLEMA", "A PHP 8.4 le falta php.exe. Enter la repara.", "enter repara")
 }
 
 func TestVersions_EnterRepairsTheDamagedVersion(t *testing.T) {
@@ -46,7 +43,7 @@ func TestVersions_EnterRepairsTheDamagedVersion(t *testing.T) {
 		t.Errorf("installed = %v and active = %q, want 8.4 repaired and 8.5 still active", installed, active)
 	}
 
-	mustSay(t, after, "● 8.4", "instalada")
+	mustSay(t, after, "› ● 8.4", "instalada")
 }
 
 func TestVersions_UUpdatesAndRepairsTheDamagedVersion(t *testing.T) {
