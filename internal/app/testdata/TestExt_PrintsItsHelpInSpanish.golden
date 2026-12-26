@@ -13,7 +13,7 @@
   Comandos
     disable           Desactiva extensiones
     enable            Activa extensiones
-    list              Lista cada extensión y su estado en cada PHP
+    list              Cada extensión, con su estado en cada versión instalada
 
   Opciones
         --php menor   Limita el comando a esta versión menor, como 8.5

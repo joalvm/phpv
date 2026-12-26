@@ -39,7 +39,7 @@ func brokenCopy(t *testing.T, stderr string) string {
 		t.Fatalf("stderr = %q, want it to name the global.toml of a phpv-edit folder", stderr)
 	}
 
-	return "The layer " + consoletest.Piece(path) + " cannot be used at \"memory_limit\": it is an array"
+	return "Your settings in " + consoletest.Piece(path) + " cannot be used at \"memory_limit\": it is an array"
 }
 
 func TestIniEdit_ChangesTheLayerAndRegeneratesEveryVersion(t *testing.T) {
@@ -258,7 +258,7 @@ func assertBrokenCopyEnds(t *testing.T, args []string, got run, before func(prob
 	t.Helper()
 
 	problem := brokenCopy(t, got.stderr)
-	want := before(problem) + consoletest.ErrorBlock(problem, "Fix the layer, or move it away, then run the command again. What you wrote is in "+kept)
+	want := before(problem) + consoletest.ErrorBlock(problem, "Fix the file, or move it away, then run the command again. What you wrote is in "+kept)
 
 	if got.code != 1 || !endsInFailedCheck(got.stdout) || got.stderr != want {
 		t.Errorf("phpv %v with a broken copy = %+v, want exit 1, %q", args, got, want)
@@ -367,13 +367,13 @@ func TestIniEdit_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			name:  "no_editor_without_a_terminal",
 			setup: noEditor,
 			args:  []string{"ini", "edit"},
-			want:  failed(1, consoletest.ErrorBlock("There is no text editor to open the layer in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes")),
+			want:  failed(1, consoletest.ErrorBlock("There is no text editor to open your settings in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes")),
 		},
 		{
 			name:  "no_editor_with_yes",
 			setup: func(m machine) machine { return withTyped(noEditor(m), "y\n") },
 			args:  []string{"ini", "edit", "--yes"},
-			want:  failed(1, consoletest.ErrorBlock("There is no text editor to open the layer in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes")),
+			want:  failed(1, consoletest.ErrorBlock("There is no text editor to open your settings in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes")),
 		},
 		{
 			name:  "editor_that_does_not_exist",
@@ -390,7 +390,7 @@ func TestIniEdit_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			name:  "no_editor_in_spanish",
 			setup: func(m machine) machine { return noEditor(m.in("es")) },
 			args:  []string{"ini", "edit"},
-			want:  failed(1, consoletest.ErrorBlock("No hay un editor de texto en el que abrir la capa", "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. "+"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes")),
+			want:  failed(1, consoletest.ErrorBlock("No hay un editor de texto en el que abrir tus ajustes", "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. "+"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes")),
 		},
 	}
 
@@ -411,7 +411,7 @@ func TestIniEdit_EachErrorHasItsExitCodeAndText(t *testing.T) {
 	}
 
 	jsonArgs := []string{"ini", "edit", "--json"}
-	assertJSON(t, noEditor(newMachine(t, nil)), jsonArgs[:2], 1, errorJSON("no_editor", "There is no text editor to open the layer in",
+	assertJSON(t, noEditor(newMachine(t, nil)), jsonArgs[:2], 1, errorJSON("no_editor", "There is no text editor to open your settings in",
 		"Set EDITOR to a program that waits until you close the file, like code --wait. "+
 			"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"))
 }

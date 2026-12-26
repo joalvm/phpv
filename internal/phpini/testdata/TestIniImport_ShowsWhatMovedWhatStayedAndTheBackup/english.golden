@@ -4,8 +4,8 @@
   PHP 8.4 ............................................... gd, memory_limit DONE
   PHP 8.5 ............................................... no hand edits SKIPPED
 
-  WARNING  Left out of the layer of PHP 8.4: C:/php/ext/php_x.dll, an extension
-           given by its path, where a layer names extensions.
+  WARNING  Left out of your settings for PHP 8.4: C:/php/ext/php_x.dll, an
+           extension given by its path, where your settings name extensions.
 
   DONE  2 changes moved into your settings for PHP 8.4.
 

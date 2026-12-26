@@ -26,7 +26,7 @@ func keptVersion(minor string) any {
 	return map[string]any{"version": minor, "written": false, "error": map[string]any{
 		"code":    "php_ini_not_renamed",
 		"message": "The php.ini of PHP " + minor + " could not be replaced, so it keeps its old content",
-		"hint":    "The layer already holds the change. Close the programs that use that PHP, then run the same command again to write the php.ini",
+		"hint":    "Your settings already hold the change. Close the programs that use that PHP, then run the same command again to write the php.ini",
 	}}
 }
 

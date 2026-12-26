@@ -175,7 +175,7 @@ func TestIniCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			name: "extension_dir",
 			args: []string{"ini", "set", "extension_dir", "x"},
 			want: commandRun{
-				stderr: consoletest.ErrorBlock("extension_dir is set by phpv itself, so no layer can change it", "Each version loads its extensions from the ext folder beside its php.exe"),
+				stderr: consoletest.ErrorBlock("extension_dir is set by phpv itself, so your settings cannot change it", "Each version loads its extensions from the ext folder beside its php.exe"),
 				code:   1,
 			},
 		},
@@ -196,7 +196,7 @@ func TestIniCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			name: "get_a_directive_nobody_knows",
 			args: []string{"ini", "get", "nosuch.directive", "--php", "8.5"},
 			want: commandRun{
-				stderr: consoletest.ErrorBlock("No layer sets nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive"),
+				stderr: consoletest.ErrorBlock("You did not set nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive"),
 				code:   1,
 			},
 		},
@@ -279,7 +279,7 @@ func TestIniCommands_HelpListsTheCommandsAndTheirFlags(t *testing.T) {
 	_, s := newTestService(t)
 
 	group := runCommand(t, "en", s, "ini", "--help")
-	for _, want := range []string{"Print the value PHP uses for a directive", "Set a directive in a layer", "Take a directive out of a layer", "Print where your settings", "--php"} {
+	for _, want := range []string{"Print the value PHP uses for a directive", "Set a directive in your settings", "Take a directive out of your settings", "Print where your settings", "--php"} {
 		if !strings.Contains(group.stdout, want) {
 			t.Errorf("phpv ini --help = %q, want it to hold %q", group.stdout, want)
 		}
@@ -290,5 +290,28 @@ func TestIniCommands_HelpListsTheCommandsAndTheirFlags(t *testing.T) {
 		if !strings.Contains(command.stdout, want) {
 			t.Errorf("phpv ini set --help = %q, want it to hold %q", command.stdout, want)
 		}
+	}
+}
+
+func TestIniCommands_UnsetSaysTheValueThatLeftYourSettings(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	writeLayerFile(t, h, "8.5", "[settings]\nmemory_limit = \"512M\"\n")
+
+	assertInOrder(t, runCommand(t, "en", s, "ini", "unset", "memory_limit", "--php", "8.5"), "memory_limit 512M → removed DONE")
+	assertInOrder(t, runCommand(t, "en", s, "ini", "unset", "memory_limit", "--php", "8.5"), "memory_limit ALREADY SO")
+}
+
+func TestIniCommands_GetOfADirectiveThatNobodySetNamesNoFile(t *testing.T) {
+	t.Parallel()
+
+	_, s := newTestService(t)
+
+	got := runCommand(t, "en", s, "ini", "get", "memory_limit", "--php", "8.5")
+	assertInOrder(t, got, "Set by PHP 8.5 by default")
+
+	if strings.Contains(got.stdout, ".toml") {
+		t.Errorf("phpv ini get of a directive that nobody set = %q, want it to name no file", got.stdout)
 	}
 }

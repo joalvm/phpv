@@ -4,5 +4,5 @@
   opcache .......................................................... TURNED OFF
   php.ini of 8.5 .................................................. 100 ms DONE
 
-  WARNING  PHP 8.5 has no php_opcache.dll: its layer turns the extension off
-           all the same.
+  WARNING  PHP 8.5 has no php_opcache.dll: your settings for that version turn
+           the extension off all the same.

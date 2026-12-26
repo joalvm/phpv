@@ -2,6 +2,7 @@ package phpini
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -95,7 +96,7 @@ func TestExtCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			name: "an_extension_every_version_builds_in",
 			args: []string{"ext", "disable", "json"},
 			want: commandRun{
-				stderr: consoletest.ErrorBlock("In PHP 8.4 and 8.5, json is built in, so no layer turns it off", "See what each PHP loads with `phpv ext list json`"),
+				stderr: consoletest.ErrorBlock("In PHP 8.4 and 8.5, json is built in, so your settings cannot turn it off", "See what each PHP loads with `phpv ext list json`"),
 				code:   1,
 			},
 		},
@@ -103,7 +104,7 @@ func TestExtCommands_ExitWithTheCodeOfTheirError(t *testing.T) {
 			name: "a_version_without_the_dll",
 			args: []string{"ext", "enable", "opcache", "--php", "8.5"},
 			want: commandRun{
-				stderr: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version"),
+				stderr: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so your settings for that version cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version"),
 				code:   1,
 			},
 		},
@@ -162,7 +163,7 @@ func TestExtCommands_ALayerThatBreaksARuleNamesTheFileTheKeyAndTheRule(t *testin
 	putLayer(t, h.GlobalLayerPath(), "[extensions]\ngd = \"yes\"\n")
 
 	want := commandRun{
-		stderr: consoletest.ErrorBlock("La capa "+h.GlobalLayerPath()+" no se puede usar en \"gd\": una extensión es true o false", "Corrige la capa, o muévela, y vuelve a ejecutar el comando"),
+		stderr: consoletest.ErrorBlock("Tus ajustes en "+h.GlobalLayerPath()+" no se pueden usar en \"gd\": una extensión es true o false", "Corrige el archivo, o muévelo, y vuelve a ejecutar el comando"),
 		code:   1,
 	}
 	if got := runCommand(t, "es", s, "ext", "enable", "gd"); got != want {
@@ -243,5 +244,32 @@ func TestExtCommands_AVersionLayerGivesTheExtensionBackToTheGlobalLayerAndSaysSo
 
 	if diff := cmp.Diff(map[string]bool{}, versionLayer(t, h, "8.4").Extensions, cmpopts.EquateEmpty()); diff != "" {
 		t.Errorf("layer of 8.4 after phpv ext enable gd --php 8.4 (-want +got):\n%s", diff)
+	}
+}
+
+func TestExtCommands_ANameThatLeavesTheSettingsOfAVersionSaysWhatWasAsked(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		verb, every, one, want string
+	}{
+		{verb: "enable", every: "true", one: "false", want: "gd TURNED ON"},
+		{verb: "disable", every: "false", one: "true", want: "gd TURNED OFF"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.verb, func(t *testing.T) {
+			t.Parallel()
+
+			h, s := newTestService(t)
+			writeLayerFile(t, h, "", "[extensions]\ngd = "+tc.every+"\n")
+			writeLayerFile(t, h, "8.5", "[extensions]\ngd = "+tc.one+"\n")
+
+			assertInOrder(t, runCommand(t, "en", s, "ext", tc.verb, "gd", "--php", "8.5"), tc.want)
+
+			if layer := string(readFile(t, filepath.Join(filepath.Dir(h.GlobalLayerPath()), "8.5.toml"))); strings.Contains(layer, "gd") {
+				t.Errorf("the settings of 8.5 = %q, want them without gd, which every version already gives", layer)
+			}
+		})
 	}
 }

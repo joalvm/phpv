@@ -85,7 +85,7 @@ func TestIni_SetAndUnsetInTheLayerOfOneVersion(t *testing.T) {
 	}
 
 	unset := []string{"ini", "unset", "memory_limit", "--php", "8.5"}
-	assertShows(t, unset, m.run(unset...), 0, "INFO Changing only PHP 8.5.", "memory_limit 1G → · INHERITS", "php.ini of 8.5", "DONE")
+	assertShows(t, unset, m.run(unset...), 0, "INFO Changing only PHP 8.5.", "memory_limit 1G → removed DONE", "php.ini of 8.5", "DONE")
 
 	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "memory_limit = 1G") {
 		t.Errorf("the php.ini of 8.5 after unset = %q, want the global value back", ini)
@@ -126,12 +126,12 @@ func TestIni_GetNamesTheLayerThatSetsTheValue(t *testing.T) {
 	}{
 		{[]string{"ini", "get", "post_max_size", "--php", "8.5"}, []string{"post_max_size 30M", "Set by PHP 8.5"}},
 		{[]string{"ini", "get", "memory_limit", "--php", "8.5"}, []string{"memory_limit -1", "Set by every version"}},
-		{[]string{"ini", "get", "post_max_size", "--php", "8.4"}, []string{"post_max_size 8M", "Set by the php.ini of the build"}},
+		{[]string{"ini", "get", "post_max_size", "--php", "8.4"}, []string{"post_max_size 8M", "Set by PHP 8.4 by default"}},
 		{
 			[]string{"ini", "get", "nosuch.directive", "--php", "8.4"},
 			[]string{
 				"nosuch.directive 1", "Set by every version",
-				"WARNING PHP 8.4 does not know nosuch.directive, which a layer sets: PHP does not use it until an extension that adds it is on.",
+				"WARNING PHP 8.4 does not know nosuch.directive, which your settings set: PHP does not use it until an extension that adds it is on.",
 			},
 		},
 	}
@@ -143,7 +143,7 @@ func TestIni_GetNamesTheLayerThatSetsTheValue(t *testing.T) {
 	m.activate(t, "8.4")
 
 	active := []string{"ini", "get", "post_max_size"}
-	assertShows(t, active, m.in("es").run(active...), 0, "post_max_size 8M", "Lo fija el php.ini de la compilación")
+	assertShows(t, active, m.in("es").run(active...), 0, "post_max_size 8M", "Lo fija PHP 8.4 de fábrica")
 }
 
 func TestIni_PathPrintsTheFilesOfTheActiveOrTheAskedVersion(t *testing.T) {
@@ -270,7 +270,7 @@ func TestIni_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "extension_dir",
 			args: []string{"ini", "set", "extension_dir", "x"},
-			want: failed(1, consoletest.ErrorBlock("extension_dir is set by phpv itself, so no layer can change it", "Each version loads its extensions from the ext folder beside its php.exe")),
+			want: failed(1, consoletest.ErrorBlock("extension_dir is set by phpv itself, so your settings cannot change it", "Each version loads its extensions from the ext folder beside its php.exe")),
 		},
 		{
 			name: "version_not_installed",
@@ -280,7 +280,7 @@ func TestIni_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		{
 			name: "directive_unknown",
 			args: []string{"ini", "get", "nosuch.directive", "--php", "8.5"},
-			want: failed(1, consoletest.ErrorBlock("No layer sets nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive")),
+			want: failed(1, consoletest.ErrorBlock("You did not set nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive")),
 		},
 	}
 
@@ -297,7 +297,7 @@ func TestIni_EachErrorHasItsExitCodeAndText(t *testing.T) {
 		failed(1, consoletest.ErrorBlock("No PHP version is active", "Choose one with phpv use, like phpv use 8.5, or name a version with --php")))
 
 	spanishArgs := []string{"ini", "set", "extension_dir", "x"}
-	assertOutput(t, spanishArgs, m.in("es").run(spanishArgs...), failed(1, consoletest.ErrorBlock("phpv fija extension_dir por su cuenta, "+"así que ninguna capa puede cambiarla", "Cada versión carga sus extensiones de la carpeta ext junto a su php.exe")))
+	assertOutput(t, spanishArgs, m.in("es").run(spanishArgs...), failed(1, consoletest.ErrorBlock("phpv fija extension_dir por su cuenta, "+"así que tus ajustes no pueden cambiarla", "Cada versión carga sus extensiones de la carpeta ext junto a su php.exe")))
 }
 
 func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
@@ -368,7 +368,7 @@ func TestIni_ImportMovesTheHandEditsIntoTheLayerAndSavesTheOldPHPIni(t *testing.
 	args := []string{"ini", "import"}
 	assertShows(t, args, m.run(args...), 0,
 		"INFO Looking for hand edits in each php.ini.", "PHP 8.4 gd, zip, memory_limit DONE", "PHP 8.5 no hand edits SKIPPED",
-		"WARNING Left out of the layer of PHP 8.4: C:\\php\\ext\\php_y.dll, an extension given by its path, where a layer names extensions.",
+		"WARNING Left out of your settings for PHP 8.4: C:\\php\\ext\\php_y.dll, an extension given by its path, where your settings name extensions.",
 		"DONE 3 changes moved into your settings for PHP 8.4.",
 		"The old php.ini is saved as "+filepath.Join("versions", "8.4", "php.ini.phpv-bak"))
 

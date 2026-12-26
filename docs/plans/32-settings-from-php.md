@@ -121,7 +121,7 @@ contains internal/i18n/locales/en/phpini.toml "path_global ="
 absent internal/i18n/locales/es/phpini.toml "path_global_layer"
 ```
 
-### [ ] Task 3: `phpv ini edit` imprime su pantalla
+### [x] Task 3: `phpv ini edit` imprime su pantalla
 
 - **Objetivo:** `phpv ini edit` dice dónde se abre la copia antes de abrirla, la comprueba en un paso y termina con cuántas versiones tomaron los ajustes, como la pantalla `ini-edit`.
 - **Entrega:**
@@ -178,7 +178,7 @@ contains internal/i18n/locales/es/phpini.toml "import_unedited"
 absent internal/i18n/locales/es/phpini.toml "import_not_edited"
 ```
 
-### [ ] Task 5: `phpv ini` y `phpv ext` hablan de tus ajustes
+### [x] Task 5: `phpv ini` y `phpv ext` hablan de tus ajustes
 
 - **Objetivo:** ninguna salida de `phpv ini` ni de `phpv ext`, con su ayuda, nombra una capa, la base o un valor heredado.
 - **Entrega:**

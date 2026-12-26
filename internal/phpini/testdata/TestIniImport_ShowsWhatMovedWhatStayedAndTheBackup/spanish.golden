@@ -4,8 +4,8 @@
   PHP 8.4 .............................................. gd, memory_limit LISTO
   PHP 8.5 ........................................ sin ediciones a mano OMITIDO
 
-  AVISO  Fuera de la capa de PHP 8.4: C:/php/ext/php_x.dll, una extensión dada
-         por su ruta, y una capa nombra las extensiones.
+  AVISO  Fuera de tus ajustes de PHP 8.4: C:/php/ext/php_x.dll, una extensión
+         dada por su ruta, y tus ajustes nombran las extensiones.
 
   LISTO  2 cambios pasaron a tus ajustes de PHP 8.4.
 

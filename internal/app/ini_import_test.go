@@ -64,7 +64,7 @@ func TestIniImport_PrintsItsTextsInSpanish(t *testing.T) {
 	args := []string{"ini", "import"}
 	assertShows(t, args, m.in("es").run(args...), 0,
 		"INFO Buscando ediciones a mano en cada php.ini.", "PHP 8.4 gd, zip, memory_limit LISTO", "PHP 8.5 sin ediciones a mano OMITIDO",
-		"AVISO Fuera de la capa de PHP 8.4: C:\\php\\ext\\php_y.dll, una extensión dada por su ruta, y una capa nombra las extensiones.",
+		"AVISO Fuera de tus ajustes de PHP 8.4: C:\\php\\ext\\php_y.dll, una extensión dada por su ruta, y tus ajustes nombran las extensiones.",
 		"LISTO 3 cambios pasaron a tus ajustes de PHP 8.4.", "El php.ini anterior se guardó como "+backup)
 
 	assertShows(t, args, m.in("es").run(args...), 0, "LISTO Ningún php.ini tiene ediciones a mano, así que no hay nada que importar.")
@@ -214,8 +214,8 @@ func TestIniImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 			name: "english",
 			lines: []string{
 				"PHP 8.5 display_errors DONE",
-				"WARNING Left out of the layer of PHP 8.5: nothing, an extension whose DLL this version does not have.",
-				"WARNING Left out of the layer of PHP 8.5: opcache, an extension whose DLL this version does not have.",
+				"WARNING Left out of your settings for PHP 8.5: nothing, an extension whose DLL this version does not have.",
+				"WARNING Left out of your settings for PHP 8.5: opcache, an extension whose DLL this version does not have.",
 			},
 		},
 		{
@@ -223,8 +223,8 @@ func TestIniImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 			lang: "es",
 			lines: []string{
 				"PHP 8.5 display_errors LISTO",
-				"AVISO Fuera de la capa de PHP 8.5: nothing, una extensión cuya DLL esta versión no tiene.",
-				"AVISO Fuera de la capa de PHP 8.5: opcache, una extensión cuya DLL esta versión no tiene.",
+				"AVISO Fuera de tus ajustes de PHP 8.5: nothing, una extensión cuya DLL esta versión no tiene.",
+				"AVISO Fuera de tus ajustes de PHP 8.5: opcache, una extensión cuya DLL esta versión no tiene.",
 			},
 		},
 	}

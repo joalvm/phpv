@@ -1,6 +1,6 @@
 
   memory_limit ........................................................... 128M
-  Set by ............................................. the php.ini of the build
+  Set by ................................................... PHP 8.5 by default
 
   WARNING  The php.ini of PHP 8.5 does not have your settings yet.
 
