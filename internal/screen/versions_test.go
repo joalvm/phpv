@@ -21,7 +21,9 @@ func TestVersions_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {
 	m := newMachine(t, spanish, approvedScene())
 	m.options.Color = true
 
-	consoletest.Screen(t, "screen-versions", versionsOpen(t, m, 80, 21).View().Content)
+	onIt := pressed(t, versionsOpen(t, m, 80, 21), "down", "down")
+
+	consoletest.Screen(t, "screen-versions", onIt.View().Content)
 }
 
 func TestVersions_ShowsTheVersionThatInstallsWithItsBar(t *testing.T) {
@@ -52,5 +54,21 @@ func TestVersions_AsksBeforeItRemovesAVersion(t *testing.T) {
 
 	asked := pressed(t, versionsOpen(t, m, 80, 22), "down", "down", "x")
 
-	consoletest.Screen(t, "screen-versions-remove", onWindows(asked.View().Content))
+	consoletest.Screen(t, "screen-versions-remove", asked.View().Content)
+}
+
+func TestVersions_ShowsTheVersionsBehindAndTheDamagedOne(t *testing.T) {
+	t.Parallel()
+
+	s := approvedScene()
+	s.installed = map[string]string{"8.5": "8.5.13", "8.4": "8.4.28", "8.3": "8.3.36"}
+	s.published[1].patch, s.published[2].patch = "8.5.14", "8.4.29"
+
+	m := newMachine(t, spanish, s)
+	m.options.Color = true
+	unpack(t, m, "8.4")
+
+	onIt := pressed(t, versionsOpen(t, m, 80, 21), "down", "down")
+
+	consoletest.Screen(t, "screen-versions-behind", onIt.View().Content)
 }

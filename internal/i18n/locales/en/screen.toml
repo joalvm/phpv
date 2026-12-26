@@ -139,47 +139,35 @@ loading_versions = "Reading the versions"
 # The heads of the columns of the Versions tab.
 versions_column_version = "version"
 versions_column_patch = "patch"
-versions_column_support = "PHP support"
+versions_column_support = "support"
 versions_column_state = "state"
 
-# How far PHP supports a version, in its column of support.
-versions_support_full = "full"
-versions_support_security = "security only"
+# How far PHP supports a version, in its column of support: %s is the day that
+# the support ends, as YYYY-MM-DD. The _undated ones are for a day that PHP does
+# not give.
+versions_support_full = "full until %s"
+versions_support_full_undated = "full"
+versions_support_security = "security only until %s"
+versions_support_security_undated = "security only"
 versions_support_none = "none"
+
+# The text under the list on the row of a version. The first %s is the minor
+# version, like 8.4, and the others are days: the end of the full support and of
+# the security fixes, the end of the security fixes, or the day that the support
+# ended.
+versions_line_full = "%s: full support until %s and security support until %s."
+versions_line_security = "%s: security support until %s."
+versions_line_none = "%s: its support ended on %s."
+# The text of a damaged version. %s is the minor version.
+versions_line_damaged = "PHP %s is missing php.exe. Enter repairs it."
 
 # The state of a version that is not the active one: it is on this machine,
 # or it can be installed. The state of the active one is ACTIVE, the word of
-# every command. versions_out follows a state after a comma when a newer patch
-# is published: %s is that patch, like 8.5.14.
+# every command. versions_out is the state of an installed version with a newer
+# patch, and follows ACTIVE after a comma: %s is that patch, like 8.5.14.
 versions_state_installed = "installed"
 versions_state_available = "can be installed"
-# What follows the state of a damaged version.
-versions_state_damaged = "is missing php.exe"
 versions_out = "%s is out"
-
-# The line of the versions that the tab does not show, which are those that
-# PHP no longer supports and that are not installed. %d is how many.
-versions_ended_one = "and %d more version, no longer supported"
-versions_ended_many = "and %d more versions, no longer supported"
-
-# The title of the box under the rows. %s is the minor version, like 8.5.
-versions_box_title = "PHP %s"
-
-# The two lines of the box under a version that is not installed. The second
-# one is versions_box_ended when PHP no longer supports the version.
-versions_box_download = "It is downloaded from php.net and checked before it is installed."
-versions_box_ready = "Your global php.ini is ready for it."
-versions_box_ended = "PHP no longer supports it: its security problems stay."
-
-# The first line of the box under a version that is installed, and under the
-# active one. The second line of both is versions_box_update when a newer patch
-# is published, and the folder otherwise: its label, then the folder.
-versions_box_installed = "Installed. Making it active changes every terminal, the IDE and Composer."
-versions_box_active = "Every terminal, the IDE and Composer run it."
-versions_box_update = "%s is out, and u installs it."
-versions_box_folder = "Folder"
-# The first line of the box of a damaged version. %s is the minor version.
-versions_box_damaged = "PHP %s is missing php.exe. Enter repairs it."
 
 # The question before a version is removed. %s is the minor version.
 versions_remove_question = "Remove PHP %s? Its settings are kept."
@@ -190,7 +178,7 @@ quit_working = "Quit and cancel the change that runs?"
 
 # The words of the footer of the Versions tab, each after the name of its key.
 word_install = "install"
-word_activate = "activate"
+word_activate = "use"
 word_repair = "repair"
 word_update = "update"
 word_remove = "remove"
@@ -199,7 +187,6 @@ word_remove = "remove"
 key_versions_enter = "activate a version, or install it when it is missing"
 key_versions_update = "update every version and Composer"
 key_versions_remove = "remove a version, after asking"
-key_versions_ended = "show or hide the versions that PHP no longer supports"
 
 # The line of the box below the rows of Extensions, about the row of the cursor.
 # %s is the versions that it says, like 8.4 and 8.5. It says them only of the

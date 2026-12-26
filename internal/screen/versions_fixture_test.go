@@ -37,6 +37,11 @@ type release struct {
 	// project: stable, security or eol.
 	state string
 
+	// active and security are the days that the full support of its minor
+	// version and its security fixes end, as the document writes them, or
+	// empty when it gives none.
+	active, security string
+
 	// zip makes the zip hold a PHP that installs. Any other holds only its
 	// product version, since no test downloads it.
 	zip bool
@@ -81,17 +86,17 @@ func approvedScene() scene {
 		installed: map[string]string{"8.5": "8.5.13", "8.4": "8.4.28"},
 		active:    "8.5",
 		published: []release{
-			{patch: "8.6.0", state: "stable", zip: true},
-			{patch: "8.5.13", state: "stable"},
-			{patch: "8.4.28", state: "stable"},
-			{patch: "8.3.37", state: "security"},
-			{patch: "8.2.36", state: "security"},
-			{patch: "8.1.34", state: "eol"},
-			{patch: "8.0.30", state: "eol"},
-			{patch: "7.4.33", state: "eol"},
-			{patch: "7.3.33", state: "eol"},
-			{patch: "7.2.34", state: "eol"},
-			{patch: "7.1.33", state: "eol"},
+			{patch: "8.6.0", state: "stable", active: "2028-12-31", security: "2030-12-31", zip: true},
+			{patch: "8.5.13", state: "stable", active: "2027-12-31", security: "2029-12-31"},
+			{patch: "8.4.28", state: "stable", active: "2026-12-31", security: "2028-12-31"},
+			{patch: "8.3.37", state: "security", security: "2027-12-31"},
+			{patch: "8.2.36", state: "security", security: "2026-12-31"},
+			{patch: "8.1.34", state: "eol", security: "2025-12-31"},
+			{patch: "8.0.30", state: "eol", security: "2023-11-26"},
+			{patch: "7.4.33", state: "eol", security: "2022-11-28"},
+			{patch: "7.3.33", state: "eol", security: "2021-12-06"},
+			{patch: "7.2.34", state: "eol", security: "2020-11-30"},
+			{patch: "7.1.33", state: "eol", security: "2019-12-01"},
 		},
 		composer: "2.11.4",
 		latest:   "2.11.4",
@@ -310,7 +315,7 @@ func publish(t *testing.T, s scene) *phpbuildtest.Server {
 	}
 
 	builds := make([]phpbuildtest.Build, 0, len(s.published))
-	support := make(map[string]string, len(s.published))
+	branches := make([]phpbuildtest.Branch, 0, len(s.published))
 
 	for _, one := range s.published {
 		files := map[string][]byte{productVersionFile: []byte(one.patch)}
@@ -322,13 +327,26 @@ func publish(t *testing.T, s scene) *phpbuildtest.Server {
 		}
 
 		builds = append(builds, phpbuildtest.Build{Version: one.patch, Compiler: "vs17", Files: files})
-		support[minorOf(one.patch)] = one.state
+		branches = append(branches, phpbuildtest.Branch{
+			Branch: minorOf(one.patch), State: one.state,
+			ActiveSupportEnd: dateOf(one.active), SecuritySupportEnd: dateOf(one.security),
+		})
 	}
 
 	server := phpbuildtest.NewServer(t, builds...)
-	server.SetSupport(t, support)
+	server.SetBranches(t, branches...)
 
 	return server
+}
+
+// dateOf returns the date that the support document writes for day, or ""
+// for no day.
+func dateOf(day string) string {
+	if day == "" {
+		return ""
+	}
+
+	return day + "T00:00:00+00:00"
 }
 
 // linkPHP makes fake, the fake PHP, the PHP of the build in dir.
@@ -392,13 +410,22 @@ func minorOf(patch string) string {
 	return patch[:strings.LastIndex(patch, ".")]
 }
 
+// unpack takes away the php.exe of the build of minor in the phpv folder of m,
+// which leaves that version damaged.
+func unpack(t *testing.T, m machine, minor string) {
+	t.Helper()
+
+	if err := os.Remove(filepath.Join(m.home.VersionsDir(), minor, "php.exe")); err != nil {
+		t.Fatalf("take php.exe away from %s: %v", minor, err)
+	}
+}
+
 // behindScene is the approved machine with 8.4 and Composer one release behind
 // what is published, which an update brings.
 func behindScene() scene {
 	s := approvedScene()
 	s.installed = map[string]string{"8.5": "8.5.13", "8.4": "8.4.27"}
-	s.published = slices.Clone(s.published)
-	s.published[2] = release{patch: "8.4.28", state: "stable", zip: true}
+	s.published[2].zip = true
 	s.composer = "2.10.1"
 
 	return s

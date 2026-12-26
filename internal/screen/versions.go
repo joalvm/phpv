@@ -8,7 +8,7 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/joalvm/phpv/internal/phpbuild"
+	"github.com/joalvm/phpv/internal/screen/list"
 	"github.com/joalvm/phpv/internal/screen/matrix"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -29,30 +29,22 @@ type versionsTab struct {
 
 	keys    versionsKeys
 	spinner spinner.Model
+	list    list.List
 
 	// overview is what the last read found, and loaded is true once there is
 	// one. Until then, err is why the last read failed.
 	overview versions.Overview
 	loaded   bool
 	err      error
-
-	// cursor is the row of the cursor among the rows that show. top is the first item, row or line of the hidden ones, that
-	// the tab shows when they do not all fit in room rows.
-	cursor, top, room int
-
-	// window is how many of the items show, and box tells whether the box fits
-	// under them.
-	window int
-	box    bool
-
-	// all shows the versions that PHP no longer supports and that are not
-	// installed.
-	all bool
 }
 
 // newVersionsTab returns the state of a tab that has read nothing.
-func newVersionsTab() versionsTab {
-	return versionsTab{keys: newVersionsKeys(), spinner: spinner.New()}
+func newVersionsTab(opts Options) versionsTab {
+	return versionsTab{
+		keys:    newVersionsKeys(),
+		spinner: spinner.New(),
+		list:    list.New(list.Options{Translator: opts.Translator, Color: opts.Color}),
+	}
 }
 
 // waiting reports whether the tab has nothing to show but the spinner: the
@@ -61,38 +53,19 @@ func (v versionsTab) waiting() bool {
 	return v.reading && !v.loaded
 }
 
-// shown returns the versions that the tab lists, newest first: the installed
-// ones, and the published ones that PHP still supports, or every one when the
-// user asked for them.
-func (v versionsTab) shown() []versions.Version {
-	return slices.DeleteFunc(slices.Clone(v.overview.Versions), func(version versions.Version) bool {
-		return !v.all && !version.Installed && version.Support == phpbuild.SupportEOL
-	})
-}
-
-// hidden returns how many versions the tab leaves out.
-func (v versionsTab) hidden() int {
-	return len(v.overview.Versions) - len(v.shown())
-}
-
-// items returns how many things scroll: the versions that show, and the line
-// of the hidden ones when there is one.
-func (v versionsTab) items() int {
-	if v.hidden() > 0 {
-		return len(v.shown()) + 1
-	}
-
-	return len(v.shown())
-}
-
 // current returns the version of the cursor, and false when there is none.
 func (v versionsTab) current() (versions.Version, bool) {
-	shown := v.shown()
-	if v.cursor < 0 || v.cursor >= len(shown) {
+	row, onRow := v.list.Current()
+	if !onRow {
 		return versions.Version{}, false
 	}
 
-	return shown[v.cursor], true
+	at := slices.IndexFunc(v.overview.Versions, func(version versions.Version) bool { return version.Minor == row.ID })
+	if at < 0 {
+		return versions.Version{}, false
+	}
+
+	return v.overview.Versions[at], true
 }
 
 // startVersions starts a read when the tab is open and due, in the
@@ -119,9 +92,9 @@ func (m Model) readVersions(ctx context.Context, read int) tea.Cmd {
 	}
 }
 
-// overviewed takes what a read found, unless the read was left behind. The
-// cursor stays on its version, whatever the new list is. When something could
-// not be read, a message says why, or the tab itself when it has no list yet.
+// overviewed takes what a read found, unless the read was left behind. When
+// something could not be read, a message says why, or the tab itself when it
+// has no list yet.
 func (m Model) overviewed(msg overviewMsg) Model {
 	v := m.versions
 	if !v.ends(msg.read) {
@@ -130,7 +103,8 @@ func (m Model) overviewed(msg overviewMsg) Model {
 
 	switch {
 	case msg.err == nil:
-		m.versions = v.took(msg.overview)
+		v.overview, v.loaded = msg.overview, true
+		m.versions = v
 
 		return m.explained(msg.overview.Unread)
 	case v.loaded:
@@ -156,32 +130,6 @@ func (m Model) explained(err error) Model {
 	return m
 }
 
-// took returns v with overview as what it lists, and the cursor on the version
-// that it was on.
-func (v versionsTab) took(overview versions.Overview) versionsTab {
-	version, onVersion := v.current()
-	v.overview, v.loaded = overview, true
-
-	if onVersion {
-		v = v.moveTo(version.Minor)
-	}
-
-	return v
-}
-
-// moveTo puts the cursor on the version minor, or on the last version that
-// shows when it does not.
-func (v versionsTab) moveTo(minor string) versionsTab {
-	shown := v.shown()
-
-	v.cursor = slices.IndexFunc(shown, func(version versions.Version) bool { return version.Minor == minor })
-	if v.cursor < 0 {
-		v.cursor = max(len(shown)-1, 0)
-	}
-
-	return v
-}
-
 // tickVersions turns the spinner of the tab while it has nothing else to show.
 func (m Model) tickVersions(msg spinner.TickMsg) (Model, tea.Cmd) {
 	if !m.versions.waiting() {
@@ -193,4 +141,34 @@ func (m Model) tickVersions(msg spinner.TickMsg) (Model, tea.Cmd) {
 	m.versions.spinner, cmd = m.versions.spinner.Update(msg)
 
 	return m, cmd
+}
+
+// fitVersions gives the list of the tab the room that the frame leaves it, and
+// its rows as they are now. A message takes the place of the text of the row.
+func (m Model) fitVersions(width, room int) Model {
+	if !m.versions.loaded {
+		return m
+	}
+
+	m.versions.list = m.versions.list.Resize(width, room).HideText(m.hidesText())
+	m.versions.list = m.versions.list.SetContent(m.versionsContent())
+
+	return m
+}
+
+// versionsBody returns the rows of the tab: the spinner while the first read
+// runs, its error when it failed, and the list otherwise.
+func (m Model) versionsBody() []string {
+	v := m.versions
+
+	switch {
+	case v.waiting():
+		return []string{indentation + v.spinner.View() + " " + m.text("screen.loading_versions")}
+	case v.err != nil:
+		return m.problemLines(v.err)
+	case !v.loaded:
+		return nil
+	}
+
+	return v.list.View()
 }

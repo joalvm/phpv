@@ -2,14 +2,14 @@
 
   1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
   ══════════
-      version    patch       PHP support            state                      
-  › ● 8.5        8.5.13                             ACTIVE                     
-    ● 8.4        8.5.13                             installed                  
+      version       patch         support                  state
+  › ● 8.5           8.5.13                                 ACTIVE
+    ● 8.4           8.5.13                                 installed
 
- ┌ PHP 8.5 ───────────────────────────────────────────────────────────────────┐
- │ Every terminal, the IDE and Composer run it.                               │
- │ Folder  versions\8.5                                                       │
- └────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
 
 
 

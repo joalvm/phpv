@@ -10,12 +10,12 @@
   [1menter[0m           activate a version, or install it when it is missing
   [1mu[0m               update every version and Composer
   [1mx[0m               remove a version, after asking
-  [1mo[0m               show or hide the versions that PHP no longer supports
   [1mtab shift+tab[0m   go to the next tab, or back to the previous one
   [1m1-5[0m             go to a tab by its number
   [1m?[0m               show or hide this list
   [1mq[0m               quit; with pending changes, it asks first
   [1mctrl+c[0m          quit at once and drop the pending changes
+
 
 
 

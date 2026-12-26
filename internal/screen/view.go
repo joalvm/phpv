@@ -56,7 +56,7 @@ func (m Model) resized() Model {
 	room := m.layout().room
 	m.matrix = m.matrix.Resize(m.frameWidth(), m.matrixRoom(room))
 
-	return m.fitVersions(room).fitComposer(m.frameWidth(), room).fitDiagnosis(m.frameWidth(), room)
+	return m.fitVersions(m.frameWidth(), room).fitComposer(m.frameWidth(), room).fitDiagnosis(m.frameWidth(), room)
 }
 
 // layout returns the frame at the size of the terminal. The notice goes

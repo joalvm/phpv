@@ -105,7 +105,7 @@ func (m Model) fitComposer(width, room int) Model {
 		return m
 	}
 
-	m.composer.list = m.composer.list.Resize(width, room).HideText(m.notice != nil)
+	m.composer.list = m.composer.list.Resize(width, room).HideText(m.hidesText())
 	m.composer.list = m.composer.list.SetContent(m.composerContent())
 
 	return m

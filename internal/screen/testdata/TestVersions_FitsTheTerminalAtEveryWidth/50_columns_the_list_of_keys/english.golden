@@ -12,8 +12,6 @@
   u               update every version and
                   Composer
   x               remove a version, after asking
-  o               show or hide the versions that
-                  PHP no longer supports
   tab shift+tab   go to the next tab, or back to
                   the previous one
   1-5             go to a tab by its number
@@ -22,6 +20,8 @@
                   asks first
   ctrl+c          quit at once and drop the
                   pending changes
+
+
 
 
 

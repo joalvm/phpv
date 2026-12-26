@@ -54,11 +54,21 @@ func (m Model) change() (Model, tea.Cmd) {
 
 // updateAll updates every version and Composer, as phpv update does. The rows
 // that show the change are the ones that are behind, or every installed one
-// when none is, since the command then has to look at each.
+// when none is, since the command then has to look at each. A php.ini edited
+// by hand stops it with the question that a save asks, and a yes updates over
+// it as phpv update --force does.
 func (m Model) updateAll() (Model, tea.Cmd) {
-	return m.start(m.updating(), func(ctx context.Context, out *console.Console) error {
+	m, cmd := m.start(m.updating(), func(ctx context.Context, out *console.Console) error {
 		return m.changer(out).UpdateAll(ctx)
 	})
+
+	m.work.again = func(m Model) (Model, tea.Cmd) {
+		return m.start(m.updating(), func(ctx context.Context, out *console.Console) error {
+			return m.changer(out).OverwriteAll(ctx)
+		})
+	}
+
+	return m, cmd
 }
 
 // updating returns the rows that an update changes.

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"path/filepath"
 	"slices"
 
 	"github.com/joalvm/phpv/internal/home"
@@ -19,16 +18,16 @@ type Version struct {
 
 	// Patch is the patch that the row shows: the installed one, which is empty
 	// when phpv cannot read it, and the newest published one for a version
-	// that is not installed.
+	// that is not installed or is damaged, whose repair puts it.
 	Patch string
 
 	// Latest is the newest patch that downloads.php.net publishes, or empty
 	// when it publishes no build of the version.
 	Latest string
 
-	// Support is how far the PHP project supports the version, or
-	// phpbuild.SupportUnknown when it does not say.
-	Support phpbuild.Support
+	// Support is how far the PHP project supports the version, and until
+	// when. Its state is phpbuild.SupportUnknown when the project does not say.
+	Support phpbuild.SupportPeriod
 
 	// Installed reports a folder of the version in the phpv folder, and Active
 	// that current points at it.
@@ -41,10 +40,6 @@ type Version struct {
 
 	// Behind reports an installed patch older than Latest.
 	Behind bool
-
-	// Folder is the folder of an installed version, relative to the phpv
-	// folder, like versions\8.5, and empty for any other.
-	Folder string
 }
 
 // Overview is what the tab of versions shows: every version newest first.
@@ -82,12 +77,6 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 
 	overview.Versions = merged(published, installed)
 
-	for i, version := range overview.Versions {
-		if version.Installed {
-			overview.Versions[i].Folder = filepath.Join(filepath.Base(s.home.VersionsDir()), version.Minor)
-		}
-	}
-
 	return overview, nil
 }
 
@@ -98,11 +87,17 @@ func merged(published []publishedVersion, installed []installedVersion) []Versio
 	known := make(map[string]bool, len(published))
 
 	for _, version := range published {
+		// The state is Support, which says unknown when the period was not read.
+		period := version.period
+		period.State = version.Support
+
 		row := Version{
-			Minor: version.Minor, Patch: version.Patch, Latest: version.Patch, Support: version.Support,
+			Minor: version.Minor, Patch: version.Patch, Latest: version.Patch, Support: period,
 			Installed: version.installed, Active: version.active, Behind: version.outdated, Damaged: version.Damaged,
 		}
-		if version.installed {
+		// A damaged version has no patch of its own: its row shows the one
+		// that the repair puts, which is the published one.
+		if version.installed && !version.Damaged {
 			row.Patch = version.InstalledPatch
 		}
 
@@ -113,7 +108,7 @@ func merged(published []publishedVersion, installed []installedVersion) []Versio
 	for _, version := range installed {
 		if !known[version.Minor] {
 			versions = append(versions, Version{
-				Minor: version.Minor, Patch: version.Patch, Support: phpbuild.SupportUnknown,
+				Minor: version.Minor, Patch: version.Patch, Support: phpbuild.SupportPeriod{State: phpbuild.SupportUnknown},
 				Installed: true, Active: version.Active, Damaged: version.Damaged,
 			})
 		}

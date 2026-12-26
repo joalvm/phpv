@@ -2,20 +2,20 @@
 
   1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
   ══════════
-      version    patch       PHP support            state                      
-  › ○ 8.6        8.6.0       full                   ███████░░░░░░░░░░░░░ 35 %  
-    ● 8.5        8.5.13      full                   ACTIVE                     
-    ● 8.4        8.4.28      full                   installed                  
-    ○ 8.3        8.3.37      security only          can be installed           
-    ○ 8.2        8.2.36      security only          can be installed           
-        and 6 more versions, no longer supported
+      version    patch       support                          state
+  › ○ 8.6        8.6.0       full until 2028-12-31            ████░░░░░░ 35 %
+    ● 8.5        8.5.13      full until 2027-12-31            ACTIVE
+    ● 8.4        8.4.28      full until 2026-12-31            installed
+    ○ 8.3        8.3.37      security only until 2027-12-31   can be installed
+    ○ 8.2        8.2.36      security only until 2026-12-31   can be installed
+    ○ 8.1        8.1.34      none                             can be installed
+    ○ 8.0        8.0.30      none                             can be installed
+    ○ 7.4        7.4.33      none                             can be installed
+    ○ 7.3        7.3.33      none                             can be installed
+    ○ 7.2        7.2.34      none                             can be installed
+    ○ 7.1        7.1.33      none                             can be installed
 
- ┌ PHP 8.6 ───────────────────────────────────────────────────────────────────┐
- │ It is downloaded from php.net and checked before it is installed.          │
- │ Your global php.ini is ready for it.                                       │
- └────────────────────────────────────────────────────────────────────────────┘
-
-
+  8.6: full support until 2028-12-31 and security support until 2030-12-31.
 
 
 

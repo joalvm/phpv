@@ -14,8 +14,6 @@
                   y Composer
   x               eliminar una versión, después
                   de preguntar
-  o               mostrar u ocultar las versiones
-                  que PHP ya no soporta
   tab shift+tab   ir a la pestaña siguiente, o
                   volver a la anterior
   1-5             ir a una pestaña por su número
@@ -24,6 +22,8 @@
                   pregunta primero
   ctrl+c          salir ya y descartar los
                   cambios pendientes
+
+
 
 
   ───────────────────────────────────────────────

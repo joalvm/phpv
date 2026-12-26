@@ -51,6 +51,12 @@ func (m Model) asking() bool {
 	return m.notice != nil && m.notice.question != nil
 }
 
+// hidesText reports whether what is above the footer takes the place of the
+// text of the row in a list: a message does, and a question goes below it.
+func (m Model) hidesText() bool {
+	return m.notice != nil && !m.asking()
+}
+
 // tell returns the screen with the message said above its footer, in the place
 // of the message that was there. It never takes the place of a question, whose
 // answer may be what a change waits for: the message then shows after it.

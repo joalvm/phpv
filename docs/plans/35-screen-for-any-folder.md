@@ -148,7 +148,7 @@ no-match internal/versions/overview.go /composer\.Status/
 absent internal/i18n/locales/es/screen.toml "versions_composer_missing"
 ```
 
-### [ ] Task 4: Todas las versiones, con sus fechas
+### [x] Task 4: Todas las versiones, con sus fechas
 
 - **Objetivo:** quien elige una versión ve todas las que existen y hasta cuándo tiene cada una arreglos de PHP.
 - **Entrega:**

@@ -140,7 +140,7 @@ func New(ctx context.Context, opts Options) Model {
 		width:     defaultWidth,
 		height:    defaultHeight,
 		diagnosis: newDiagnosis(),
-		versions:  newVersionsTab(),
+		versions:  newVersionsTab(opts),
 		composer:  newComposerTab(opts),
 		matrix: matrix.New(ctx, matrix.Options{
 			Service:    opts.Service,

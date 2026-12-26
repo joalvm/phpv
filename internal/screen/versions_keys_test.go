@@ -85,7 +85,7 @@ func TestVersions_EnterInstallsTheVersionThatIsNotInstalled(t *testing.T) {
 				t.Errorf("installed = %v and active = %q, want 8.6 installed and %s active", installed, active, tt.wantActive)
 			}
 
-			mustSay(t, after, tt.wantHeader, "● 8.6", "LISTO")
+			mustSay(t, after, tt.wantHeader, "› ● 8.6", "LISTO")
 		})
 	}
 }
@@ -158,7 +158,7 @@ func TestVersions_XRemovesAnotherVersionAfterAYes(t *testing.T) {
 		t.Errorf("installed = %v, want 8.4 gone", installed)
 	}
 
-	mustSay(t, after, "○ 8.4")
+	mustSay(t, after, "› ○ 8.4")
 }
 
 func TestVersions_XKeepsTheVersionAfterANoAndAfterEsc(t *testing.T) {
@@ -203,11 +203,11 @@ func TestVersions_UUpdatesWhatIsBehind(t *testing.T) {
 
 	m := newMachine(t, spanish, behindScene())
 	before := versionsOpen(t, m, 80, 24)
-	mustSay(t, before, "8.4.27", "instalada, 8.4.28 ya salió")
+	mustSay(t, before, "8.4.27", "8.4.28 ya salió")
 
-	after := changed(t, m, []string{"u"})
+	after := changed(t, m, []string{"down", "down", "u"})
 
-	mustSay(t, after, "8.4.28", "2 actualizaciones instaladas.")
+	mustSay(t, after, "› ● 8.4", "8.4.28", "2 actualizaciones instaladas.")
 
 	if strings.Contains(on(after), "ya salió") {
 		t.Errorf("the screen still says that something is out after the update:\n%s", on(after))
@@ -241,7 +241,7 @@ func TestVersions_UWithAVersionThatCannotBeUpdatedSaysWhyAndKeepsItsRow(t *testi
 		t.Errorf("the patch of 8.4 = %q, %v, want it as it was: 8.4.27", patch, err)
 	}
 
-	mustSay(t, after, "no coincide con su suma SHA-256.", "comprueba que ningún", "8.4.27", "instalada, 8.4.28 ya salió")
+	mustSay(t, after, "no coincide con su suma SHA-256.", "comprueba que ningún", "8.4.27", "8.4.28 ya salió")
 }
 
 func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *testing.T) {

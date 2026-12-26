@@ -1,7 +1,6 @@
 package versions
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -32,7 +31,11 @@ func TestOverview_ListsThePublishedAndTheInstalledVersionsNewestFirst(t *testing
 	t.Parallel()
 
 	server := remoteServer(t)
-	server.SetSupport(t, map[string]string{"7.4": "eol", "8.4": "security", "8.5": "stable"})
+	server.SetBranches(t,
+		phpbuildtest.Branch{Branch: "7.4", State: "eol", SecuritySupportEnd: "2022-11-28T00:00:00+00:00"},
+		phpbuildtest.Branch{Branch: "8.4", State: "security", SecuritySupportEnd: "2028-12-31T00:00:00+00:00"},
+		phpbuildtest.Branch{Branch: "8.5", State: "stable", ActiveSupportEnd: "2027-12-31T00:00:00+00:00"},
+	)
 
 	_, site := composerFolder(t)
 	s := overviewOf(t, map[string]string{"8.3": "8.3.9", "8.4": "8.4.15", "8.5": "8.5.13"}, "8.5", server, site)
@@ -43,10 +46,10 @@ func TestOverview_ListsThePublishedAndTheInstalledVersionsNewestFirst(t *testing
 	}
 
 	want := []Version{
-		{Minor: "8.5", Patch: "8.5.13", Latest: "8.5.13", Support: phpbuild.SupportSupported, Installed: true, Active: true, Folder: filepath.Join("versions", "8.5")},
-		{Minor: "8.4", Patch: "8.4.15", Latest: "8.4.16", Support: phpbuild.SupportSecurity, Installed: true, Behind: true, Folder: filepath.Join("versions", "8.4")},
-		{Minor: "8.3", Patch: "8.3.9", Support: phpbuild.SupportUnknown, Installed: true, Folder: filepath.Join("versions", "8.3")},
-		{Minor: "7.4", Patch: "7.4.33", Latest: "7.4.33", Support: phpbuild.SupportEOL},
+		{Minor: "8.5", Patch: "8.5.13", Latest: "8.5.13", Support: phpbuild.SupportPeriod{State: phpbuild.SupportSupported, Until: "2027-12-31"}, Installed: true, Active: true},
+		{Minor: "8.4", Patch: "8.4.15", Latest: "8.4.16", Support: phpbuild.SupportPeriod{State: phpbuild.SupportSecurity, Until: "2028-12-31", SecurityUntil: "2028-12-31"}, Installed: true, Behind: true},
+		{Minor: "8.3", Patch: "8.3.9", Support: phpbuild.SupportPeriod{State: phpbuild.SupportUnknown}, Installed: true},
+		{Minor: "7.4", Patch: "7.4.33", Latest: "7.4.33", Support: phpbuild.SupportPeriod{State: phpbuild.SupportEOL, SecurityUntil: "2022-11-28"}},
 	}
 
 	if diff := cmp.Diff(want, got.Versions); diff != "" || got.Unread != nil {
@@ -69,8 +72,8 @@ func TestOverview_WithoutTheIndexItHasTheInstalledVersionsAndSaysWhy(t *testing.
 	}
 
 	want := []Version{
-		{Minor: "8.5", Patch: "8.5.13", Support: phpbuild.SupportUnknown, Installed: true, Folder: filepath.Join("versions", "8.5")},
-		{Minor: "8.4", Patch: "8.4.15", Support: phpbuild.SupportUnknown, Installed: true, Active: true, Folder: filepath.Join("versions", "8.4")},
+		{Minor: "8.5", Patch: "8.5.13", Support: phpbuild.SupportPeriod{State: phpbuild.SupportUnknown}, Installed: true},
+		{Minor: "8.4", Patch: "8.4.15", Support: phpbuild.SupportPeriod{State: phpbuild.SupportUnknown}, Installed: true, Active: true},
 	}
 
 	if diff := cmp.Diff(want, got.Versions); diff != "" || got.Unread == nil {
@@ -93,7 +96,7 @@ func TestOverview_WithoutTheSupportDocumentTheSupportIsUnknown(t *testing.T) {
 	}
 
 	for _, version := range got.Versions {
-		if version.Support != phpbuild.SupportUnknown {
+		if version.Support != (phpbuild.SupportPeriod{State: phpbuild.SupportUnknown}) {
 			t.Errorf("support of %s = %v, want unknown", version.Minor, version.Support)
 		}
 	}

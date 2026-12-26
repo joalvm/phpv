@@ -255,9 +255,9 @@ type work struct {
 	// with none. It is nil for any other change, whose end the screen tells.
 	after func(err error) tea.Msg
 
-	// again is how a save runs again over the php.ini files that someone
-	// edited by hand, when a yes asks for it, or nil for a change that saves
-	// nothing.
+	// again is how a save or an update runs again over the php.ini files that
+	// someone edited by hand, when a yes asks for it, or nil for a change that
+	// writes none.
 	again againMsg
 
 	// progress is how far the download of the change is: with one row that
@@ -358,8 +358,8 @@ func (m Model) heard(msg tea.Msg) (Model, tea.Cmd) {
 // finished takes the end of the change: its last block is the message, or its
 // error when it failed, and every tab that shows what the change touches has to
 // read again. A change that was stopped says nothing, the matrix tells the end
-// of its own, and a save that stopped at a php.ini edited by hand asks about
-// it.
+// of its own, and a save or an update that stopped at a php.ini edited by
+// hand asks about it.
 func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 	if msg.job != m.work.job {
 		return m, nil
