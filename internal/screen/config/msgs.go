@@ -34,9 +34,3 @@ type NoticeMsg struct {
 	Text console.Text
 	Err  error
 }
-
-// FailedMsg is what the tabs tell the screen when the layers could not be read
-// and they have none to show. Err returns the same error until the next read.
-type FailedMsg struct {
-	Err error
-}

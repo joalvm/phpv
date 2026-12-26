@@ -136,8 +136,8 @@ func TestModel_ReadsAgainWhenTheUserComesBackAfterAFailure(t *testing.T) {
 
 	failure := errors.New("php.exe does not run")
 
-	m, _ := newModel(t, i18n.English).Update(loadedMsg{err: failure})
-	if !errors.Is(m.Err(), failure) || len(m.View()) != 0 {
+	m, told := newModel(t, i18n.English).Update(loadedMsg{err: failure})
+	if told != nil || !errors.Is(m.Err(), failure) || len(m.View()) != 0 {
 		t.Errorf("after a failed read Err() = %v and the tab shows %q", m.Err(), m.View())
 	}
 
@@ -174,8 +174,26 @@ func TestModel_KeepsWhatItShowsWhenAReadAfterAChangeFails(t *testing.T) {
 		t.Errorf("a failed read after a change dropped the rows: %v", failed.Err())
 	}
 
-	if _, cmd := failed.Show(Extensions).Start(); cmd == nil {
+}
+
+func TestModel_ReadsAgainOnceWhenTheUserComesBackAfterAFailedReload(t *testing.T) {
+	t.Parallel()
+
+	m := read(t, newModel(t, i18n.English), drawnExtensions(), drawnSettings())
+	failed, _ := m.Update(loadedMsg{err: errors.New("busy")})
+
+	// The screen calls Start after every message.
+	if _, cmd := failed.Start(); cmd != nil {
+		t.Error("a failed read is read again before the user comes back")
+	}
+
+	back, cmd := failed.Show(Extensions).Start()
+	if cmd == nil {
 		t.Error("coming back after a failed read does not read again")
+	}
+
+	if _, again := back.Show(Extensions).Start(); again != nil {
+		t.Error("coming back once more reads twice")
 	}
 }
 

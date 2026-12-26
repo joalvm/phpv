@@ -12,7 +12,7 @@ import (
 
 // Update applies a message: a key, a paste, a tick of the spinner or the
 // result of a read. What the user must be told comes back as a NoticeMsg in
-// the command, and a read that leaves the tabs with nothing as a FailedMsg.
+// the command.
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case spinner.TickMsg:
@@ -41,25 +41,25 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 	return m, cmd
 }
 
-// read takes what the layers gave. A failure with nothing to show is what the
-// tabs show in place of their rows; with rows to show it is a notice, and the
-// tabs read again when the user comes back. The chosen version stays while it
-// is installed.
+// read takes what the layers gave. A failure with nothing to show is what Err
+// returns, which the screen says in place of the rows; with rows to show it is
+// a notice. Either way the tabs read again when the user comes back. The chosen
+// version stays while it is installed.
 func (m Model) read(msg loadedMsg) (Model, tea.Cmd) {
 	switch {
 	case msg.err != nil && !m.loaded:
 		m.err = msg.err
 
-		return m, func() tea.Msg { return FailedMsg{Err: msg.err} }
+		return m, nil
 	case errors.Is(msg.err, context.Canceled):
 		return m, nil
 	case msg.err != nil:
-		m.due = true
+		m.stale = true
 
 		return m, func() tea.Msg { return NoticeMsg{Kind: Problem, Err: msg.err} }
 	}
 
-	m.loaded, m.err = true, nil
+	m.loaded, m.err, m.stale = true, nil, false
 	m.extensions, m.settings, m.manual = msg.extensions, msg.settings, msg.manual
 
 	if !slices.Contains(m.extensions.Versions, m.scope) {

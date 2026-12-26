@@ -61,9 +61,12 @@ type Model struct {
 	face Face
 
 	// loaded is true once the layers have been read. Until then, err is why
-	// the read failed. due is true when the tabs have to read again.
+	// the read failed. stale is true when a later read failed, so what shows
+	// may be old, and the tabs read again when the user comes back. due is
+	// true when Start has to read.
 	loaded bool
 	err    error
+	stale  bool
 	due    bool
 
 	extensions phpini.LoadedExtensions
@@ -101,14 +104,14 @@ func (m Model) Reload() tea.Cmd {
 	return m.load()
 }
 
-// Show returns the tabs on face. When the layers could not be read, they are
-// due for another read, which Start begins: the user may have just fixed what
-// stopped it.
+// Show returns the tabs on face, as the user comes to one. When the last read
+// failed, they are due for another, which Start begins: the user may have just
+// fixed what stopped it.
 func (m Model) Show(face Face) Model {
 	m.face = face
 
-	if m.err != nil {
-		m.err, m.due = nil, true
+	if m.err != nil || m.stale {
+		m.err, m.stale, m.due = nil, false, true
 	}
 
 	return m
