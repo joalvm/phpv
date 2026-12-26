@@ -2,41 +2,12 @@ package app
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	"github.com/spf13/cobra"
-
 	"github.com/joalvm/phpv/internal/composer"
-	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/screen"
 )
-
-// errNoTerminal is the error of the screen when stdin or stdout is not a
-// terminal.
-var errNoTerminal = errors.New("the screen needs a terminal on stdin and on stdout")
-
-// newConfigCommand returns phpv config, which opens the screen.
-func newConfigCommand(translator *i18n.Translator, deps Deps) *cobra.Command {
-	var force bool
-
-	cmd := &cobra.Command{
-		Use:   "config",
-		Short: translator.Text("app.config_short"),
-		Long:  translator.Text("app.config_long"),
-		Args:  noArgs,
-
-		Annotations: map[string]string{textOnly: ""},
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			return openScreen(cmd.Context(), translator, deps, screen.Extensions, force)
-		},
-	}
-
-	console.AddSwitch(cmd.Flags(), &force, "force", "", translator.Text("app.flag_force"))
-
-	return cmd
-}
 
 // screenAvailable reports whether the run can open the screen: a terminal
 // on stdin and on stdout, and no --json.
@@ -44,14 +15,9 @@ func screenAvailable(deps Deps) bool {
 	return deps.StdinIsTerminal && deps.StdoutIsTerminal && !readGlobalFlags(deps.Args).json
 }
 
-// openScreen opens the screen on the tab open, which returns when the user
-// quits, and returns errNoTerminal when the run cannot show it. force lets
-// a change overwrite a php.ini that someone edited by hand.
-func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps, open screen.Tab, force bool) error {
-	if !screenAvailable(deps) {
-		return errNoTerminal
-	}
-
+// openScreen opens the screen, which returns when the user quits. The run
+// must have it, as screenAvailable says.
+func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps) error {
 	// The screen owns the terminal, so this console has no --verbose: a line
 	// of detail would land in the middle of what the screen draws.
 	out := newConsole(deps, globalFlags{}, translator)
@@ -89,12 +55,11 @@ func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps, ope
 		Project:    projects,
 		Translator: translator,
 		Dir:        workingFolder(deps),
-		Open:       open,
+		Open:       startingTab(deps),
 		Errors:     errorTable(),
 		Stdin:      deps.Stdin,
 		Stdout:     deps.Stdout,
 		Color:      showColor(deps, readGlobalFlags(deps.Args)),
-		Force:      force,
 		Feed:       feed,
 	})
 	if err != nil {

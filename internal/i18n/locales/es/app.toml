@@ -35,15 +35,9 @@ version_damaged_hint = "Repara PHP %s con `phpv install %s`"
 interrupted = "Cancelaste la descarga"
 
 # --json on what only prints text or opens the screen, like the help or phpv
-# config. The %s is the command as the user typed it, like "phpv list
-# --help".
+# alone. The %s is the command as the user typed it, like "phpv list --help".
 no_json = "%s no da datos en JSON"
 no_json_hint = "Ejecútalo sin `--json`"
-
-# phpv config needs a terminal to draw on and to read keys from. Its hint
-# names the commands that print the same tables.
-no_terminal = "phpv config necesita una terminal en su entrada y en su salida"
-no_terminal_hint = "Ejecuta `phpv ext list` o `phpv ini list` para leer las mismas tablas"
 
 # A run of PHP that phpv started for itself did not end in time, like the
 # check of a new php.ini. The first %s is the path of php.exe, and %g the
@@ -60,13 +54,6 @@ file_read_only_hint = "Quita el atributo de solo lectura de ese archivo y vuelve
 # user may not write there, or another program holds the file.
 write_failed = "no se pudo escribir %s"
 write_failed_hint = "Revisa que el disco tenga espacio libre, que puedas escribir en esa carpeta y que ningún otro programa use ese archivo, y vuelve a ejecutar el comando"
-
-config_short = "Extensiones y ajustes en una pantalla"
-config_long = """
-Abre la pantalla completa en su pestaña Extensiones. Extensiones y Ajustes muestran la capa global y la capa de cada versión instalada una junto a otra, como las imprimen phpv ext list y phpv ini list: muévete con las flechas, cambia una celda y pulsa ctrl+s para aplicar todos los cambios de una vez. Cada versión afectada se comprueba una sola vez y no se escribe nada salvo que pasen todas las comprobaciones. Pulsa ? para ver todas las teclas.
-
-phpv a secas abre la misma pantalla, en Proyecto dentro de una carpeta que tiene composer.json o composer.lock, y en Versiones en cualquier otra. Necesita una terminal en su entrada y en su salida, y no --json."""
-flag_force = "Sobrescribe un php.ini editado a mano cuando se aplica un cambio"
 
 help_short = "Muestra la ayuda de cualquier comando"
 help_long = "phpv help <comando> muestra la ayuda de ese comando, igual que phpv <comando> --help."

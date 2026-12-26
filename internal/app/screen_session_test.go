@@ -68,7 +68,7 @@ func painted(text string) bool {
 	return false
 }
 
-// session is a screen of phpv config that a test types into, as its input
+// session is the full screen of phpv that a test types into, as its input
 // and its output are two terminals.
 type session struct {
 	t      *testing.T
@@ -149,6 +149,14 @@ func keyBytes(name string) string {
 	}
 
 	return name
+}
+
+// openExtensions goes to the Extensions tab, once the bar of the tabs shows.
+func (s *session) openExtensions() {
+	s.t.Helper()
+
+	s.waitFor("Extensions")
+	s.press("3")
 }
 
 // press types keys, one after the other.

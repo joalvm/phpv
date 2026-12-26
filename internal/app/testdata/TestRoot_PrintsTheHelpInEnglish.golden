@@ -12,7 +12,6 @@
     uninstall     Remove a version
 
   Configuration
-    config        Extensions and settings on one screen
     ext  ini      The same, with commands
 
   This machine

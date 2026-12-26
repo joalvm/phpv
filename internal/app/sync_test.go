@@ -4,7 +4,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -374,23 +373,6 @@ func TestSync_PrintsItsHelpInSpanish(t *testing.T) {
 	}
 
 	assertGolden(t, got.stdout)
-}
-
-func TestSync_IsTheSameUnderTheOldNameAndTheGroupExtDoesNotListIt(t *testing.T) {
-	t.Parallel()
-
-	m := extMachine(t)
-	m.writeProject(t, laravelLike())
-
-	dry := m.run("sync", "--dry-run")
-	if old := m.run("ext", "sync", "--dry-run"); old != dry || old.code != 0 {
-		t.Errorf("phpv ext sync --dry-run = %+v, want what phpv sync --dry-run prints: %+v", old, dry)
-	}
-
-	help := runPhpv(t, nil, "ext", "--help")
-	if listed := regexp.MustCompile(`(?m)^\s{4}sync\s{2,}`).MatchString(help.stdout); listed {
-		t.Errorf("phpv ext --help = %q, want its commands to leave the old name sync out", help.stdout)
-	}
 }
 
 // settingsOf returns the content of each settings file and php.ini of the

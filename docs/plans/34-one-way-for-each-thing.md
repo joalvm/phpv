@@ -79,7 +79,7 @@ absent internal/i18n/locales/es/versions.toml "list_hidden_many"
 no-match internal/versions /errFlagNeedsRemote/
 ```
 
-### [ ] Task 2: Salen `phpv config` y `phpv ext sync`
+### [x] Task 2: Salen `phpv config` y `phpv ext sync`
 
 - **Objetivo:** la pantalla tiene una puerta, `phpv`, y el proyecto otra, `phpv sync`.
 - **Entrega:**

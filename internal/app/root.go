@@ -39,7 +39,7 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 			}
 
 			if screenAvailable(deps) {
-				return openScreen(cmd.Context(), translator, deps, startingTab(deps), false)
+				return openScreen(cmd.Context(), translator, deps)
 			}
 
 			return cmd.Help()
@@ -55,7 +55,6 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	root.SetHelpFunc(showHelp(out, translator, deps.version()))
 	root.SetHelpCommand(newHelpCommand(translator))
 	root.AddCommand(newCompletionCommand(translator))
-	root.AddCommand(newConfigCommand(translator, deps))
 	root.AddCommand(versions.Commands(translator, out, versionsService(deps, out), errorTable())...)
 	root.AddCommand(phpini.Commands(translator, out, phpiniService(deps, out))...)
 	addProject(root, translator, out, deps)
@@ -81,22 +80,11 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 	return root
 }
 
-// addProject adds phpv sync to root, and phpv ext sync, which is its old name,
-// to the group ext, which phpini added before.
+// addProject adds phpv sync to root, which changes the PHP of the machine
+// through the versions feature.
 func addProject(root *cobra.Command, translator *i18n.Translator, out *console.Console, deps Deps) {
 	changer := versions.NewChanger(translator, out, versionsService(deps, out), errorTable())
 	root.AddCommand(project.Commands(translator, out, projectService(deps, out), changer, deps.Getwd)...)
-	addSyncAlias(root, project.ExtSync(translator, out, projectService(deps, out), changer, deps.Getwd))
-}
-
-// addSyncAlias adds phpv ext sync, which is phpv sync under its old name, to
-// the group ext of root.
-func addSyncAlias(root *cobra.Command, alias *cobra.Command) {
-	for _, group := range root.Commands() {
-		if group.Name() == "ext" {
-			group.AddCommand(alias)
-		}
-	}
 }
 
 type versionResult struct {

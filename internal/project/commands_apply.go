@@ -17,8 +17,7 @@ import (
 const noticeReleasesUnreadable = "releases_unreadable"
 
 // document is the document of phpv sync --json: what the project asks for,
-// and then what the sync did, which is the document that phpv ext sync always
-// printed.
+// and then what the sync did.
 type document struct {
 	Report
 	phpini.SyncResult

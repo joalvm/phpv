@@ -58,9 +58,9 @@ type Deps struct {
 	// test, which cannot make a terminal, sets it.
 	StdinIsTerminal bool
 
-	// StdoutIsTerminal reports that Stdout is a terminal, where the screen
-	// of phpv config can draw. cmd/phpv reads it with platform.IsTerminal;
-	// a test sets it.
+	// StdoutIsTerminal reports that Stdout is a terminal, where the full
+	// screen of phpv can draw. cmd/phpv reads it with platform.IsTerminal; a
+	// test sets it.
 	StdoutIsTerminal bool
 
 	// StderrIsTerminal reports that Stderr is a terminal, where a question
@@ -94,8 +94,8 @@ type Deps struct {
 	// means os.Environ.
 	Environ func() []string
 
-	// LockWait is how long install, update, use, uninstall, ext, ini and
-	// config wait for another phpv to release the lock of the phpv folder;
+	// LockWait is how long install, update, use, uninstall, ext, ini and the
+	// full screen wait for another phpv to release the lock of the phpv folder;
 	// zero is the wait that the home package defaults to, 10 seconds.
 	// cmd/phpv leaves it zero; a test sets it in milliseconds, so a lock
 	// held by another phpv does not cost seconds, or to minutes, so two runs
@@ -263,7 +263,6 @@ func errorTable() console.Table {
 	shared := console.Table{
 		console.Sentinel(home.ErrNoRoot, console.UserError{Code: "no_home", MessageKey: "app.no_home", HintKey: "app.no_home_hint"}),
 		console.Sentinel(download.ErrInterrupted, console.UserError{Code: "interrupted", MessageKey: "app.interrupted"}),
-		console.Sentinel(errNoTerminal, console.UserError{Code: "no_terminal", MessageKey: "app.no_terminal", HintKey: "app.no_terminal_hint"}),
 		console.Typed(func(e *phpexec.TimeoutError) console.UserError {
 			return console.UserError{Code: "php_timeout", MessageKey: "app.php_timeout", MessageArgs: []any{e.Exe, e.Wait.Seconds()}, HintKey: "app.php_timeout_hint"}
 		}),

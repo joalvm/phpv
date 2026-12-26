@@ -9,13 +9,14 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 )
 
-// changeOneCell opens the screen with args on the machine, waits for its
-// grid, and makes one change pending: the first extension, in the global
-// layer, turned off.
+// changeOneCell opens the screen with args on the machine, goes to its
+// Extensions tab, and makes one change pending: the first extension, in the
+// global layer, turned off.
 func changeOneCell(t *testing.T, m machine, args ...string) *session {
 	t.Helper()
 
 	s := m.openScreen(t, false, args...)
+	s.openExtensions()
 	s.waitFor("curl")
 	s.press("space")
 	s.waitFor("1 change not saved")
@@ -54,32 +55,12 @@ func TestSession_WaitForFindsAPhraseWhereverTheFooterWraps(t *testing.T) {
 	}
 }
 
-func TestConfig_WithForceCtrlSOverwritesAPHPIniThatSomeoneEditedByHand(t *testing.T) {
+func TestBarePhpv_CtrlSKeepsTheEditsAndShowsTheEditedHintOfTheScreen(t *testing.T) {
 	t.Parallel()
 
 	m, edited := handEditedMachine(t)
 
-	s := changeOneCell(t, m, "config", "--force")
-	s.press("ctrl+s")
-	s.waitFor("Applied. php.ini regenerated: 8.4, 8.5")
-
-	got := s.quit()
-	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv config --force = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-	}
-
-	ini := m.iniOf(t, "8.4")
-	if ini == edited || strings.Contains(ini, "php_y.dll") || strings.Contains(ini, "memory_limit = 512M") {
-		t.Errorf("the php.ini of 8.4 after ctrl+s with --force still holds the edits of the user:\n%s", ini)
-	}
-}
-
-func TestConfig_WithoutForceCtrlSKeepsTheEditsAndShowsTheEditedHintOfTheScreen(t *testing.T) {
-	t.Parallel()
-
-	m, edited := handEditedMachine(t)
-
-	s := changeOneCell(t, m, "config")
+	s := changeOneCell(t, m)
 	s.press("ctrl+s")
 
 	// The message is the one that the error table of app gives, and the
@@ -89,20 +70,20 @@ func TestConfig_WithoutForceCtrlSKeepsTheEditsAndShowsTheEditedHintOfTheScreen(t
 
 	got := s.quit()
 	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv config = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+		t.Errorf("phpv = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 	}
 
 	if ini := m.iniOf(t, "8.4"); ini != edited {
-		t.Errorf("the php.ini of 8.4 after ctrl+s without --force changed:\n%s", ini)
+		t.Errorf("the php.ini of 8.4 after ctrl+s changed:\n%s", ini)
 	}
 }
 
-func TestConfig_CtrlSWhileAnotherPhpvHoldsTheLockShowsItsMessageAndWorksOnceItEnds(t *testing.T) {
+func TestBarePhpv_CtrlSWhileAnotherPhpvHoldsTheLockShowsItsMessageAndWorksOnceItEnds(t *testing.T) {
 	t.Parallel()
 
 	m := extMachine(t)
 
-	s := changeOneCell(t, m, "config")
+	s := changeOneCell(t, m)
 
 	lock, err := home.New(m.root, home.Options{}).Lock(t.Context())
 	if err != nil {
@@ -134,7 +115,7 @@ func TestConfig_CtrlSWhileAnotherPhpvHoldsTheLockShowsItsMessageAndWorksOnceItEn
 	s.waitFor("Applied. php.ini regenerated: 8.4, 8.5")
 
 	if got := s.quit(); got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv config = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+		t.Errorf("phpv = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 	}
 }
 
@@ -142,7 +123,7 @@ func TestConfig_CtrlSWhileAnotherPhpvHoldsTheLockShowsItsMessageAndWorksOnceItEn
 // line that the screen shows green, with color forced on the program, as
 // no test has a terminal. It cannot run in parallel: it sets the
 // environment of the process, which the program of the screen reads.
-func TestConfig_PaintsOnlyWhenStdoutShowsColorAndNothingTurnsItOff(t *testing.T) {
+func TestBarePhpv_PaintsOnlyWhenStdoutShowsColorAndNothingTurnsItOff(t *testing.T) {
 	t.Setenv("TTY_FORCE", "1")
 	t.Setenv("TERM", "xterm-256color")
 	t.Setenv("COLORTERM", "truecolor")
@@ -155,11 +136,11 @@ func TestConfig_PaintsOnlyWhenStdoutShowsColorAndNothingTurnsItOff(t *testing.T)
 		env     map[string]string
 		painted bool
 	}{
-		{"stdout_with_color", true, []string{"config"}, nil, true},
-		{"stdout_without_color", false, []string{"config"}, nil, false},
-		{"no_color_flag", true, []string{"config", "--no-color"}, nil, false},
-		{"no_color_variable", true, []string{"config"}, map[string]string{"NO_COLOR": "1"}, false},
-		{"empty_no_color_variable", true, []string{"config"}, map[string]string{"NO_COLOR": ""}, true},
+		{"stdout_with_color", true, nil, nil, true},
+		{"stdout_without_color", false, nil, nil, false},
+		{"no_color_flag", true, []string{"--no-color"}, nil, false},
+		{"no_color_variable", true, nil, map[string]string{"NO_COLOR": "1"}, false},
+		{"empty_no_color_variable", true, nil, map[string]string{"NO_COLOR": ""}, true},
 	}
 
 	for _, test := range tests {
@@ -170,6 +151,7 @@ func TestConfig_PaintsOnlyWhenStdoutShowsColorAndNothingTurnsItOff(t *testing.T)
 			}
 
 			s := m.openScreen(t, test.color, test.args...)
+			s.openExtensions()
 			s.waitFor("extension")
 
 			// With nothing pending, an apply says so, in green.

@@ -37,7 +37,7 @@ func helpGroups() []helpGroup {
 			{names: []string{"update"}}, {names: []string{"uninstall"}},
 		}},
 		{titleKey: "app.group_configuration", entries: []helpEntry{
-			{names: []string{"config"}}, {names: []string{"ext", "ini"}, aboutKey: "app.help_ext_ini"},
+			{names: []string{"ext", "ini"}, aboutKey: "app.help_ext_ini"},
 		}},
 		{titleKey: "app.group_machine", entries: []helpEntry{
 			{names: []string{"doctor"}}, {names: []string{"setup"}}, {names: []string{"self-update"}},
