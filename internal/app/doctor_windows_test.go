@@ -275,10 +275,7 @@ func TestDoctor_TheStepForAMissingPhpIniWritesIt(t *testing.T) {
 
 	m := noIniDoctor(t)
 
-	// A real PHP has an ext folder, which writing its php.ini lists.
-	if err := os.MkdirAll(filepath.Join(m.root, "versions", "8.5", "ext"), 0o750); err != nil {
-		t.Fatal(err)
-	}
+	writeWhatAPhpIniReads(t, filepath.Join(m.root, "versions", "8.5"))
 
 	read := func(code int) (status, hint string) {
 		got := m.run("doctor", "--json")

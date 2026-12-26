@@ -141,12 +141,12 @@ func TestRun_MigratesAPowerShellPhpvInstallation(t *testing.T) {
 			{
 				Version:  "8.4",
 				Imported: []phpini.ChangedName{{Kind: phpini.KindSetting, Name: "date.timezone", Value: new("UTC")}},
-				LeftOut:  []phpini.LeftOut{reserved}, Backup: &backup84, Written: true,
+				LeftOut:  []phpini.LeftOut{reserved}, Backup: &backup84, BackupName: `versions\8.4\php.ini.phpv-bak`, Written: true,
 			},
 			{
 				Version:  "8.5",
 				Imported: []phpini.ChangedName{{Kind: phpini.KindSetting, Name: "date.timezone", Value: new("America/Lima")}},
-				LeftOut:  []phpini.LeftOut{reserved}, Backup: &backup85, Written: true,
+				LeftOut:  []phpini.LeftOut{reserved}, Backup: &backup85, BackupName: `versions\8.5\php.ini.phpv-bak`, Written: true,
 			},
 		},
 		Global: []phpini.ChangedName{

@@ -204,6 +204,20 @@ func noIniDoctor(t *testing.T) machine {
 	return m
 }
 
+// writeWhatAPhpIniReads gives the PHP in dir what a real one has and phpv reads
+// to write its php.ini: an ext folder and a base php.ini.
+func writeWhatAPhpIniReads(t *testing.T, dir string) {
+	t.Helper()
+
+	if err := os.MkdirAll(filepath.Join(dir, "ext"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "php.ini-development"), []byte("memory_limit = 128M\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // notStartingDoctor is a machine whose PHP does not start, and says why.
 func notStartingDoctor(t *testing.T) machine {
 	t.Helper()
