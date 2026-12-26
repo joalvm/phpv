@@ -166,7 +166,7 @@ contains internal/i18n/locales/es/project.toml "apply_not_on_windows"
 contains internal/i18n/locales/en/project.toml "unknown_extension"
 ```
 
-### [ ] Task 5: un PHP que no sirve no se toca sin quien elija
+### [x] Task 5: un PHP que no sirve no se toca sin quien elija
 
 - **Objetivo:** `phpv sync` en un script nunca cambia los ajustes de todas las versiones para un proyecto que no puede correr.
 - **Entrega:**

@@ -75,6 +75,18 @@ type SyncResult struct {
 	NotLoaded []NotLoadedExtension `json:"not_loaded"`
 }
 
+// Unsynced returns the result of a sync of the global layer that was not run:
+// nothing changed, and every list is empty. dryRun is the one of the run.
+func Unsynced(dryRun bool) SyncResult {
+	return SyncResult{
+		Writing: Writing{
+			Layer: globalLayerName, Changed: []ChangedName{}, Unchanged: []string{},
+			Versions: []RegeneratedVersion{}, Notices: []Notice{},
+		},
+		DryRun: dryRun, BuiltIn: []string{}, NeedsPECL: []NeedsPECL{}, NotLoaded: []NotLoadedExtension{},
+	}
+}
+
 // SyncExtensions turns on, in the layer of req.Version or in the global
 // layer, the extensions of req.Names that PHP does not build in and that
 // some target version has a DLL for, except the ones of req.Leave, as

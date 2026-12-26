@@ -174,7 +174,7 @@ phpv sync --dry-run       muestra lo que haría, sin cambiar nada
 phpv sync --php 8.4       activa las extensiones solo en 8.4
 ```
 
-En un script o una tubería, sync no pregunta: activa lo que falta, y cambia el PHP solo con `--yes`. Nombra las extensiones que ninguna build de PHP trae, que vienen de PECL. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
+En un script o una tubería, sync no pregunta: activa lo que falta, y cambia el PHP solo con `--yes`. Cuando tu PHP no cumple con el proyecto y nadie elige otro, no cambia nada y termina con el código 1. Nombra las extensiones que ninguna build de PHP trae, y dice cuáles de ellas vienen de PECL. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
 
 ### Versiones
 

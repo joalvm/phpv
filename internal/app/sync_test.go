@@ -1,11 +1,14 @@
 package app_test
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
@@ -387,5 +390,74 @@ func TestSync_IsTheSameUnderTheOldNameAndTheGroupExtDoesNotListIt(t *testing.T) 
 	help := runPhpv(t, nil, "ext", "--help")
 	if listed := regexp.MustCompile(`(?m)^\s{4}sync\s{2,}`).MatchString(help.stdout); listed {
 		t.Errorf("phpv ext --help = %q, want its commands to leave the old name sync out", help.stdout)
+	}
+}
+
+// settingsOf returns the content of each settings file and php.ini of the
+// machine, by path.
+func (m machine) settingsOf(t *testing.T) map[string]string {
+	t.Helper()
+
+	found := map[string]string{}
+
+	err := filepath.WalkDir(m.root, func(path string, entry fs.DirEntry, walked error) error {
+		if walked != nil || entry.IsDir() || filepath.Ext(path) != ".toml" && entry.Name() != "php.ini" {
+			return walked
+		}
+
+		content, err := os.ReadFile(path)
+		found[path] = string(content)
+
+		return err
+	})
+	if err != nil {
+		t.Fatalf("read the settings of the machine: %v", err)
+	}
+
+	return found
+}
+
+func TestSync_SyncWritesNothingWithAPHPThatDoesNotMeet(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		php  string
+		args []string
+	}{
+		{name: "without_a_terminal", php: "^8.5", args: []string{"sync"}},
+		{name: "a_dry_run", php: "^8.5", args: []string{"sync", "--dry-run", "--yes"}},
+		{name: "a_document", php: "^8.5", args: []string{"sync", "--json"}},
+		{name: "yes_with_no_version_that_meets", php: "^9.0", args: []string{"sync", "--yes"}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := extMachine(t)
+			m.writeProject(t, map[string]string{"composer.json": `{"name": "acme/app", "require": {"php": "` + tc.php + `", "ext-gd": "*"}}`})
+			before := m.settingsOf(t)
+
+			got := m.run(tc.args...)
+			said := consoletest.Collapsed(consoletest.Shown(got.stdout))
+
+			if got.code != 1 || strings.Contains(said, "TURNED ON") {
+				t.Errorf("phpv %v = exit %d, stdout %q, want exit 1 and nothing turned on", tc.args, got.code, got.stdout)
+			}
+
+			// With --json the document is the whole output.
+			if want := "Run phpv sync in a terminal to choose a PHP"; tc.name != "a_document" && !strings.Contains(said, want) {
+				t.Errorf("phpv %v showed %q, want %q", tc.args, said, want)
+			}
+
+			if tc.name == "a_document" {
+				assertGolden(t, got.stdout)
+			}
+
+			if diff := cmp.Diff(before, m.settingsOf(t)); diff != "" {
+				t.Errorf("phpv %v changed the settings (-before +after):\n%s", tc.args, diff)
+			}
+		})
 	}
 }

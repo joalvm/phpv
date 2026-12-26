@@ -9,6 +9,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -176,7 +177,8 @@ func (c commands) run(cmd *cobra.Command) error {
 
 // open reads the project, says what it asks for and how the PHP of the machine
 // stands to it, and offers the PHP that it can use when that one does not meet
-// it and the run may change it.
+// it and the run may change it. When the PHP does not meet it and nobody
+// chooses one, the run ends there, with nothing written.
 func (c commands) open(ctx context.Context, opts options) (*session, error) {
 	dir, err := c.getwd()
 	if err != nil {
@@ -216,11 +218,35 @@ func (c commands) open(ctx context.Context, opts options) (*session, error) {
 		return sess, nil
 	}
 
-	if !canChange {
-		return sess, c.out.Next("project.php_choose")
+	return sess, c.chooseOrStop(ctx, sess)
+}
+
+// chooseOrStop offers the PHP that the project can use, in a run that may
+// change it, and otherwise ends the run.
+func (c commands) chooseOrStop(ctx context.Context, sess *session) error {
+	if c.canChange(sess.opts) {
+		// Who leaves the box chooses the PHP that the machine has.
+		changed, err := c.settlePHP(ctx, sess, true)
+		if err != nil || changed || c.out.Interactive() {
+			return err
+		}
 	}
 
-	_, err = c.settlePHP(ctx, sess, true)
+	return c.stopUnchosen(sess)
+}
 
-	return sess, err
+// stopUnchosen ends a run whose PHP does not meet the project and for which
+// nobody chooses another: it says how to choose one, and nothing is written.
+// It returns console.ErrIncomplete, after the document of the run.
+func (c commands) stopUnchosen(sess *session) error {
+	if err := c.out.Next("project.php_choose"); err != nil {
+		return err
+	}
+
+	result := phpini.Unsynced(sess.opts.dryRun)
+	if sess.unread {
+		result.Notices = append(result.Notices, phpini.Notice{Code: noticeReleasesUnreadable})
+	}
+
+	return c.out.Incomplete(document{Report: sess.report, SyncResult: result}, console.ErrIncomplete)
 }
