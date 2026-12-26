@@ -244,9 +244,10 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 }
 
 // markSupport sets the support of each of versions to the state that the
-// PHP project gives its minor version, and the day that it ends. A version that the document does not
-// name stays unknown. With no version it asks nothing. A document that
-// cannot be read is the error, and leaves every version unknown.
+// PHP project gives its minor version, and the day that it ends. A version
+// that the document does not name stays unknown. With no version it asks
+// nothing. A document that cannot be read is the error, and leaves every
+// version unknown.
 func (s *Service) markSupport(ctx context.Context, versions []publishedVersion) error {
 	if len(versions) == 0 {
 		return nil
