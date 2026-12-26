@@ -30,7 +30,7 @@ func (s *Service) UpdateGlobal(ctx context.Context, state GlobalState, say func(
 		return "", "", err
 	}
 
-	before, err := s.onDisk(state.Name)
+	before, err := s.installedGlobal(state.Name)
 	if err != nil {
 		return "", "", err
 	}
@@ -40,7 +40,7 @@ func (s *Service) UpdateGlobal(ctx context.Context, state GlobalState, say func(
 		return "", "", err
 	}
 
-	return before.version, after.version, nil
+	return before.Version, after.Version, nil
 }
 
 // RemoveGlobal runs composer global remove of the package name. A package that
@@ -71,7 +71,7 @@ func (s *Service) AddGlobal(ctx context.Context, name string, say func(string)) 
 		return "", nil, err
 	}
 
-	return added.version, added.commands, nil
+	return added.Version, added.Commands, nil
 }
 
 // checkName returns a *GlobalError when name is no name of a package, so that
@@ -85,10 +85,10 @@ func (c globalCommand) checkName(name string) error {
 }
 
 // change runs c and returns what installed.json then holds of its package.
-func (s *Service) change(ctx context.Context, c globalCommand, say func(string)) (onDiskPackage, error) {
+func (s *Service) change(ctx context.Context, c globalCommand, say func(string)) (GlobalPackage, error) {
 	if _, err := s.runGlobal(ctx, c, say); err != nil {
-		return onDiskPackage{}, err
+		return GlobalPackage{}, err
 	}
 
-	return s.onDisk(c.pkg)
+	return s.installedGlobal(c.pkg)
 }

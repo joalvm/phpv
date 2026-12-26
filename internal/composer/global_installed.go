@@ -70,6 +70,22 @@ func (s *Service) GlobalInstalled() ([]GlobalPackage, error) {
 	return packages, err
 }
 
+// installedGlobal returns the global package name with what installed.json says
+// of it, or none when Composer did not install it.
+func (s *Service) installedGlobal(name string) (GlobalPackage, error) {
+	installed, err := s.installedPackages()
+	if err != nil {
+		return GlobalPackage{}, err
+	}
+
+	entry, found := installed[strings.ToLower(name)]
+	if !found {
+		return GlobalPackage{}, nil
+	}
+
+	return described(name, entry), nil
+}
+
 // installedPackages returns the packages that Composer installed in its global
 // folder, by their names in lower case, and none when it wrote no file.
 func (s *Service) installedPackages() (map[string]installedPackage, error) {

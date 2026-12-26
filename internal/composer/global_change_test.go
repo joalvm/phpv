@@ -9,25 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-
-	"github.com/joalvm/phpv/internal/home"
 )
-
-// writeInstalled writes packages as the list of the installed.json of the
-// global packages of h.
-func writeInstalled(t *testing.T, h home.Home, packages string) {
-	t.Helper()
-
-	dir := filepath.Join(h.ComposerDir(), "vendor", "composer")
-
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := os.WriteFile(filepath.Join(dir, "installed.json"), []byte(`{"packages": [`+packages+`]}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-}
 
 // ran returns the arguments that composer.phar got in lines, which a script
 // that prints them said, from the global one on.
@@ -84,11 +66,11 @@ func TestUpdateGlobal_ReturnsTheVersionBeforeAndAfter(t *testing.T) {
 			t.Parallel()
 
 			s, h := scripted(t, "stdout Upgrading a/b")
-			writeInstalled(t, h, `{"name": "a/b", "version": "v1.0.0"}`)
+			writeInstalled(t, h, `{"packages": [{"name": "a/b", "version": "v1.0.0"}]}`)
 
 			// Composer installs while it talks.
 			from, to, err := s.UpdateGlobal(t.Context(), GlobalState{Name: "A/b"}, func(string) {
-				writeInstalled(t, h, `{"name": "a/b", "version": "`+tc.after+`"}`)
+				writeInstalled(t, h, `{"packages": [{"name": "a/b", "version": "`+tc.after+`"}]}`)
 			})
 			if err != nil || from != tc.from || to != tc.to {
 				t.Errorf("UpdateGlobal = %q, %q, %v, want %q, %q", from, to, err, tc.from, tc.to)
@@ -136,7 +118,7 @@ func TestAddGlobal_ReturnsTheVersionAndTheCommandsOfThePackage(t *testing.T) {
 			version, commands, err := s.AddGlobal(t.Context(), "a/b", func(line string) {
 				said = append(said, line)
 
-				writeInstalled(t, h, `{"name": "other/one", "version": "9.0.0"}, {"name": "a/b", "version": "v5.1.0", "bin": `+tc.bin+`}`)
+				writeInstalled(t, h, `{"packages": [{"name": "other/one", "version": "9.0.0"}, {"name": "a/b", "version": "v5.1.0", "bin": `+tc.bin+`}]}`)
 			})
 			if err != nil || version != "5.1.0" || !slices.Equal(commands, tc.commands) {
 				t.Errorf("AddGlobal = %q, %q, %v, want 5.1.0 and %q", version, commands, err, tc.commands)

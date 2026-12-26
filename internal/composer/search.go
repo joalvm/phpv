@@ -8,7 +8,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/joalvm/phpv/internal/download"
 )
@@ -103,26 +102,8 @@ func readSearch(body string) ([]FoundPackage, error) {
 			continue
 		}
 
-		found = append(found, FoundPackage{Name: result.Name, Description: plainLine(result.Description), Downloads: result.Downloads})
+		found = append(found, FoundPackage{Name: result.Name, Description: oneLine(result.Description), Downloads: result.Downloads})
 	}
 
 	return found, nil
-}
-
-// plainLine returns text as one line that a terminal can print: its line
-// breaks, tabs and spaces in a row are one space, and what does not print is
-// gone. Its accents stay.
-func plainLine(text string) string {
-	kept := strings.Map(func(r rune) rune {
-		switch {
-		case r == '\n' || r == '\r' || r == '\t':
-			return ' '
-		case !unicode.IsPrint(r):
-			return -1
-		default:
-			return r
-		}
-	}, text)
-
-	return strings.Join(strings.Fields(kept), " ")
 }

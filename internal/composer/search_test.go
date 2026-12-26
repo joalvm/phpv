@@ -157,15 +157,15 @@ func TestSearchPackages_SaysWhyASearchFailed(t *testing.T) {
 			}
 
 			out := console.New(console.Options{Stdout: io.Discard, Stderr: io.Discard, Stdin: strings.NewReader(""), Translator: translator})
-			code, message, hint := out.Diagnose(err, ErrorTable())
+			failure := out.Diagnose(err, ErrorTable())
 
-			if found != nil || code != "packages_search_failed" || hint == "" ||
-				!strings.HasPrefix(message, "Could not search for packages on packagist.org: "+tc.want) {
-				t.Errorf("SearchPackages = %v, %s %q, %q, want packages_search_failed with %q", found, code, message, hint, tc.want)
+			if found != nil || failure.Code != "packages_search_failed" || failure.Hint == "" ||
+				!strings.HasPrefix(failure.Message, "Could not search for packages on packagist.org: "+tc.want) {
+				t.Errorf("SearchPackages = %v, %s %q, %q, want packages_search_failed with %q", found, failure.Code, failure.Message, failure.Hint, tc.want)
 			}
 
-			if strings.Contains(message, "secret") {
-				t.Errorf("message %q holds what was typed", message)
+			if strings.Contains(failure.Message, "secret") {
+				t.Errorf("message %q holds what was typed", failure.Message)
 			}
 		})
 	}

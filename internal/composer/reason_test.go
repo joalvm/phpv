@@ -47,7 +47,7 @@ func TestReason_OfPhpvReadsInTheLanguageOfTheUser(t *testing.T) {
 
 			out := console.New(console.Options{Stdout: io.Discard, Stderr: io.Discard, Stdin: strings.NewReader(""), Translator: translator})
 
-			if _, message, _ := out.Diagnose(tc.err, ErrorTable()); message != tc.want {
+			if message := out.Diagnose(tc.err, ErrorTable()).Message; message != tc.want {
 				t.Errorf("Diagnose of %v = %q, want %q", tc.err, message, tc.want)
 			}
 		})
