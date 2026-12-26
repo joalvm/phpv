@@ -181,7 +181,7 @@ contains internal/i18n/locales/en/project.toml "unknown_extension"
 matches internal/app /^func Test[A-Za-z_]*SyncWritesNothingWithAPHPThatDoesNotMeet/
 ```
 
-### [ ] Task 6: `phpv sync --check`
+### [x] Task 6: `phpv sync --check`
 
 - **Objetivo:** CI, o un usuario que solo mira, sabe con una orden si el proyecto puede correr.
 - **Entrega:**

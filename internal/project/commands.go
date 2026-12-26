@@ -23,6 +23,8 @@ const (
 	flagForce = "force"
 	// flagDryRun writes nothing and says what the command would change.
 	flagDryRun = "dry-run"
+	// flagCheck says whether the project can run, and changes nothing.
+	flagCheck = "check"
 )
 
 // commands builds the cobra commands of the feature.
@@ -82,6 +84,7 @@ func (c commands) sync() *cobra.Command {
 		},
 	}
 
+	console.AddSwitch(cmd.Flags(), new(bool), flagCheck, "", c.texts.Text("project.flag_check"))
 	console.AddSwitch(cmd.Flags(), new(bool), flagDryRun, "", c.texts.Text("project.flag_dry_run"))
 	console.AddSwitch(cmd.Flags(), new(bool), flagForce, "", c.texts.Text("project.flag_force"))
 
@@ -95,11 +98,12 @@ type options struct {
 	version string
 	dryRun  bool
 	force   bool
+	check   bool
 }
 
 // readOptions reads the flags of cmd. A --php that is not a minor version is
 // an error of the phpv folder rules, which versions.ErrorTable maps as bad
-// usage.
+// usage, and --check with a flag of a run that writes is bad usage too.
 func readOptions(cmd *cobra.Command) (options, error) {
 	version, err := cmd.Flags().GetString(flagPHP)
 	if err != nil {
@@ -122,7 +126,16 @@ func readOptions(cmd *cobra.Command) (options, error) {
 		return options{}, fmt.Errorf("read --%s: %w", flagForce, err)
 	}
 
-	return options{version: version, dryRun: dryRun, force: force}, nil
+	check, err := cmd.Flags().GetBool(flagCheck)
+	if err != nil {
+		return options{}, fmt.Errorf("read --%s: %w", flagCheck, err)
+	}
+
+	if check && (dryRun || force) {
+		return options{}, console.UsageError(cmd.CommandPath(), errCheckWrites, "project.check_alone")
+	}
+
+	return options{version: version, dryRun: dryRun, force: force, check: check}, nil
 }
 
 // session is a run of phpv sync: where the project is, what the run was
@@ -160,6 +173,10 @@ func (c commands) run(cmd *cobra.Command) error {
 	opts, err := readOptions(cmd)
 	if err != nil {
 		return err
+	}
+
+	if opts.check {
+		return c.check(cmd.Context(), opts)
 	}
 
 	sess, err := c.open(cmd.Context(), opts)

@@ -1,10 +1,42 @@
 # Texts of phpv sync: what a project asks for, and what phpv turns on for it.
 
 sync_short = "Prepara el PHP y las extensiones que pide composer.json"
-sync_long = "phpv sync lee composer.json y composer.lock de la carpeta actual y dice qué PHP pide el proyecto, qué extensiones, y cuáles le faltan al PHP activo. Después activa toda extensión para la que la compilación tiene un DLL y que ninguna capa activa, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión, después de que PHP arranque limpio con cada php.ini nuevo. Una extensión que PHP trae integrada no necesita nada. Una extensión para la que una compilación no tiene DLL necesita PECL, que phpv aún no instala: sync la nombra y el código de salida sigue en 0. Una extensión cuyo DLL PHP no puede cargar, como uno que necesita otro DLL que falta, queda fuera de la capa y de todo php.ini: sync activa las demás, imprime lo que dice PHP y el código de salida es 1. Con --dry-run no se escribe nada, y la salida dice qué cambiaría. Cuando el PHP activo no cumple lo que pide el proyecto, o no hay ninguno activo, phpv sync ofrece en una caja las versiones que sí lo cumplen, e instala, actualiza y activa la que elijas, como lo hacen phpv install, phpv update y phpv use; con v en la caja de extensiones puedes elegir otra en cualquier momento. Con --yes toma la versión donde empezaría el cursor. Con --php, con --dry-run o sin nadie a quien preguntar, nunca cambia el PHP activo. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. Con --json, el documento trae el proyecto, el PHP y cada extensión con su estado, seguidos del resultado del sync."
+sync_long = "phpv sync lee composer.json y composer.lock de la carpeta actual y dice qué PHP pide el proyecto, qué extensiones, y cuáles le faltan al PHP activo. Después activa toda extensión para la que la compilación tiene un DLL y que ninguna capa activa, como lo hace phpv ext enable: en la capa global, o, con --php 8.5, en la capa de esa versión, después de que PHP arranque limpio con cada php.ini nuevo. Una extensión que PHP trae integrada no necesita nada. Una extensión para la que una compilación no tiene DLL necesita PECL, que phpv aún no instala: sync la nombra y el código de salida sigue en 0. Una extensión cuyo DLL PHP no puede cargar, como uno que necesita otro DLL que falta, queda fuera de la capa y de todo php.ini: sync activa las demás, imprime lo que dice PHP y el código de salida es 1. Con --dry-run no se escribe nada, y la salida dice qué cambiaría. Cuando el PHP activo no cumple lo que pide el proyecto, o no hay ninguno activo, phpv sync ofrece en una caja las versiones que sí lo cumplen, e instala, actualiza y activa la que elijas, como lo hacen phpv install, phpv update y phpv use; con v en la caja de extensiones puedes elegir otra en cualquier momento. Con --yes toma la versión donde empezaría el cursor. Con --php, con --dry-run o sin nadie a quien preguntar, nunca cambia el PHP activo. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. Con --json, el documento trae el proyecto, el PHP y cada extensión con su estado, seguidos del resultado del sync. Con --check, para CI, no pregunta ni escribe nada: muestra cómo está cada requisito del proyecto y termina con el código 1 cuando PHP no los cumple; con --json, el documento trae ready en lugar del resultado."
 flag_php = "Limita el comando a esta versión `menor`, como 8.5"
 flag_force = "Sobrescribe un php.ini editado a mano"
 flag_dry_run = "No escribe nada: dice qué cambiaría el comando"
+flag_check = "Dice si el proyecto puede correr, sin cambiar nada"
+# The bad usage of --check with a flag of a run that writes.
+check_alone = "`--check` no se puede usar con `--dry-run` ni con `--force`"
+
+# What phpv sync --check says. header_composer is the line of the Composer that
+# answered. lacking_of is the datum of the line of the extensions: the first %s
+# is how many the project asks for and the second lacking, with %d as how many
+# PHP does not give. In column_in_php, %s is the minor version, like 8.5. In
+# cell_version, the first %s is the version that PHP has, like 8.5.13, and the
+# second the constraint, like ^7.4.
+header_composer = "Composer"
+lacking_of = "%s, %s"
+lacking_one = "falta %d"
+lacking_many = "faltan %d"
+column_in_php = "en PHP %s"
+cell_version = "%s, y pide %s"
+cell_not_on_windows = "no existe en Windows"
+cell_unknown = "desconocida"
+# How it ends when the project cannot run: %d is how many, and %s their names,
+# like gd, intl and redis, or each with its constraint, like PHP ^7.4.
+check_lacks_one = "Al proyecto le falta %d extensión: %s."
+check_lacks_many = "Al proyecto le faltan %d extensiones: %s."
+check_refuses_one = "Este PHP no cumple %d requisito del proyecto: %s."
+check_refuses_many = "Este PHP no cumple %d requisitos del proyecto: %s."
+# What to do about it. In check_next_enable, %s is the command, like phpv sync,
+# and in check_next_pecl the extensions. check_next_both joins two of them.
+check_next_php = "Elige otro PHP con `phpv sync`."
+check_next_enable_one = "Actívala con `%s`."
+check_next_enable_many = "Actívalas con `%s`."
+check_next_pecl_one = "%s viene de PECL."
+check_next_pecl_many = "%s vienen de PECL."
+check_next_both = "%s %s"
 
 # The labels of the header, and its words. header_php_named is the label of
 # the line of the PHP that --php names, with %s as its minor version, like

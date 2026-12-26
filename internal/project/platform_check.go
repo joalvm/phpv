@@ -43,6 +43,9 @@ type Check struct {
 	// state is what the machine says of the extension of Package, and empty
 	// for a package that is none.
 	state State
+	// awaits says that the extension is pending and the run has yet to turn it
+	// on.
+	awaits bool
 }
 
 // failed reports whether composer install refuses the requirement, or the real
@@ -52,9 +55,9 @@ func (c Check) failed() bool {
 }
 
 // unknown reports whether phpv could not check the requirement. The one of an
-// extension that is pending is known once it is turned on.
+// extension that awaits the run is known once it is turned on.
 func (c Check) unknown() bool {
-	return (c.Install == nil || c.Run == nil) && c.state != Pending
+	return (c.Install == nil || c.Run == nil) && !c.awaits
 }
 
 // simulated reports whether the simulated platform says something of the
@@ -134,6 +137,7 @@ func (f facts) check(r composer.Requirement) Check {
 
 	if name, found := extensionName(r.Package); found {
 		check.state, _ = f.loading.state(name)
+		check.awaits = check.state == Pending && !f.applied
 	}
 
 	present := f.real(r.Package, check.state)

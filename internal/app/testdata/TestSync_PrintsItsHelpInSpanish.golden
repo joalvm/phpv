@@ -19,12 +19,16 @@
   quien preguntar, nunca cambia el PHP activo. Un php.ini editado a mano
   detiene el cambio, salvo que --force lo sobrescriba. Con --json, el documento
   trae el proyecto, el PHP y cada extensión con su estado, seguidos del
-  resultado del sync.
+  resultado del sync. Con --check, para CI, no pregunta ni escribe nada:
+  muestra cómo está cada requisito del proyecto y termina con el código 1
+  cuando PHP no los cumple; con --json, el documento trae ready en lugar del
+  resultado.
 
   Uso
     phpv sync [flags]
 
   Opciones
+        --check       Dice si el proyecto puede correr, sin cambiar nada
         --dry-run     No escribe nada: dice qué cambiaría el comando
         --force       Sobrescribe un php.ini editado a mano
         --php menor   Limita el comando a esta versión menor, como 8.5

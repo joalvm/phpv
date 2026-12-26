@@ -171,10 +171,13 @@ Run `phpv sync` in the folder of a project that has a `composer.json`:
 phpv sync                 choose with the arrows
 phpv sync --yes           take what phpv marks, and ask nothing
 phpv sync --dry-run       show what it would do, and change nothing
+phpv sync --check         say whether the project can run, for CI
 phpv sync --php 8.4       turn the extensions on only in 8.4
 ```
 
 In a script or a pipe, sync asks nothing: it turns on what is missing, and changes the PHP only with `--yes`. When your PHP does not meet the project and nobody chooses another, it changes nothing and exits with code 1. It names the extensions that no PHP build has, and says which of them come from PECL. When PHP cannot load the DLL of one, sync turns on the rest, prints what PHP says about it, and exits with code 1.
+
+`--check` asks nothing and writes nothing. It shows what the project asks for and how the PHP stands to each requirement, and exits with code 1 when the project cannot run. With `--json`, `ready` is `true`, `false`, or `null` when something could not be checked.
 
 ### Versions
 
