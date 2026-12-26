@@ -86,3 +86,26 @@ func TestReflow_ErasesABoxThatANarrowerTerminalBroke(t *testing.T) {
 		t.Errorf("a narrower terminal before the box is drawn again wrote %q, want nothing", got)
 	}
 }
+
+func TestReflow_LeavesABoxWhoseLinesEndWithoutAReturn(t *testing.T) {
+	t.Parallel()
+
+	var out bytes.Buffer
+
+	opts := extensionsBox(t)
+	opts.Stdout = &out
+	m := newModel(opts, choiceSeveral)
+
+	// Bubble Tea ends the lines so when the keys come from no terminal, and may
+	// draw the box before it says the size.
+	drawn := m.View().Content
+	if _, err := m.trail.Write([]byte(drawn)); err != nil {
+		t.Fatal(err)
+	}
+
+	m.reflow(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+
+	if got := out.String(); got != drawn {
+		t.Errorf("a size that breaks no line wrote %q after the box, want nothing", strings.TrimPrefix(got, drawn))
+	}
+}
