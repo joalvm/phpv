@@ -44,6 +44,87 @@
       ]
     }
   ],
+  "composer": "",
+  "requirements": [
+    {
+      "package": "ext-ctype",
+      "constraint": "*",
+      "conflicts": false,
+      "required_by": [
+        "composer.lock"
+      ],
+      "version": "",
+      "simulated": "",
+      "hidden": false,
+      "install": true,
+      "run": true
+    },
+    {
+      "package": "ext-gd",
+      "constraint": "*",
+      "conflicts": false,
+      "required_by": [
+        "composer.json"
+      ],
+      "version": "",
+      "simulated": "",
+      "hidden": false,
+      "install": null,
+      "run": null
+    },
+    {
+      "package": "ext-intl",
+      "constraint": "*",
+      "conflicts": false,
+      "required_by": [
+        "a/b"
+      ],
+      "version": "",
+      "simulated": "",
+      "hidden": false,
+      "install": true,
+      "run": true
+    },
+    {
+      "package": "ext-json",
+      "constraint": "*",
+      "conflicts": false,
+      "required_by": [
+        "composer.json"
+      ],
+      "version": "",
+      "simulated": "",
+      "hidden": false,
+      "install": true,
+      "run": true
+    },
+    {
+      "package": "ext-redis",
+      "constraint": "*",
+      "conflicts": false,
+      "required_by": [
+        "composer.json"
+      ],
+      "version": "",
+      "simulated": "",
+      "hidden": false,
+      "install": false,
+      "run": false
+    },
+    {
+      "package": "php",
+      "constraint": "^8.2",
+      "conflicts": false,
+      "required_by": [
+        "composer.json"
+      ],
+      "version": "8.5.13",
+      "simulated": "",
+      "hidden": false,
+      "install": true,
+      "run": true
+    }
+  ],
   "layer": "8.5",
   "changed": [
     {

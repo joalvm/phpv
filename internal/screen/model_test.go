@@ -48,7 +48,7 @@ func newFixture(t *testing.T, lang i18n.Lang) fixture {
 	return fixture{home: h, options: Options{
 		Service:    service,
 		Versions:   newVersions(t, h),
-		Project:    project.New(projects, phpini.New(projects)),
+		Project:    project.New(projects, phpini.New(projects), composer.New(projects, download.New(download.Options{}), "")),
 		Translator: translator(t, lang),
 		Doctor:     finding(soundReport()),
 		Dir:        projectFolder(t, `{"name": "acme/shop-api"}`),

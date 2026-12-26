@@ -99,7 +99,7 @@ func (c commands) tableRow(row Extension, minor string) []console.Cell {
 		mark, name = markPending, console.ToneStrong
 	case Active:
 		mark = markActive
-	case OffInVersion, Missing, BuiltIn:
+	case OffInVersion, NotLoaded, Missing, BuiltIn:
 	}
 
 	first := console.Cell{Text: c.texts.Text("project.row", mark, row.Name), Tone: name}
@@ -126,6 +126,8 @@ func (c commands) applyCell(row Extension, minor string) console.Cell {
 		return console.Cell{Text: c.texts.Text("project.apply_active"), Tone: console.ToneFaint}
 	case OffInVersion:
 		return console.Cell{Text: c.texts.Text("project.apply_off_in", minor), Tone: console.ToneWarning}
+	case NotLoaded:
+		return console.Cell{Text: c.texts.Text("project.apply_not_loaded"), Tone: console.ToneWarning}
 	case Missing:
 		return console.Cell{Text: c.texts.Text("project.apply_pecl"), Tone: console.ToneWarning}
 	case BuiltIn:

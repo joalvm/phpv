@@ -182,7 +182,7 @@ func newMachineWith(t *testing.T, lang i18n.Lang, s scene, with stand) machine {
 	mach.fixture = fixture{home: h, options: Options{
 		Service:    phpini.New(h),
 		Versions:   versions.New(mach.versionsHome, service),
-		Project:    project.New(projects, phpini.New(projects)),
+		Project:    project.New(projects, phpini.New(projects), composer.New(projects, client, "")),
 		Translator: translator(t, lang),
 		Doctor:     finding(soundReport()),
 		Errors:     errorsOfScreen(),

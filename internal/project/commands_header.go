@@ -99,7 +99,7 @@ func (c commands) extensionsDatum(extensions []Extension) ([]console.Piece, cons
 			on++
 		case Active:
 			on++
-		case Pending, OffInVersion, Missing:
+		case Pending, OffInVersion, NotLoaded, Missing:
 		}
 	}
 
@@ -123,6 +123,16 @@ func activeState(total int) console.State {
 	}
 
 	return console.ActiveAll()
+}
+
+// warnProject prints why the PHP does not meet the project of report, and
+// then what it does not meet of the platform.
+func (c commands) warnProject(report Report) error {
+	if err := c.warnPHP(report.PHP); err != nil {
+		return err
+	}
+
+	return c.printChecks(report, report.Requirements)
 }
 
 // warnPHP prints why the PHP does not meet the project, when it does not. Of

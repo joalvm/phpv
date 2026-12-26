@@ -353,7 +353,7 @@ func projectService(deps Deps, out *console.Console) func() (*project.Service, e
 		h := home.New(root, home.Options{LockWait: deps.LockWait, ProductVersion: deps.ProductVersion, Left: traceLeft(out)})
 		ini := phpini.New(h).WithPHPWait(deps.PHPWait).WithClock(deps.Now)
 
-		return project.New(h, ini).WithPHPWait(deps.PHPWait), nil
+		return project.New(h, ini, newComposer(deps, h, newClient(deps))), nil
 	}
 }
 

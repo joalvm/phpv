@@ -85,6 +85,43 @@ off_in_version_next = "Turn it on with `phpv ext enable %s --php %s`"
 needs_pecl = "%s does not come in the PHP builds for Windows."
 needs_pecl_where = "Its DLL is downloaded from PECL and goes in the ext folder of PHP %s."
 
+# What the PHP does not meet of what the project asks of it besides its PHP:
+# one warning per package. The first %s is who asks, like acme/firma, the
+# second the package, like json or lib-openssl, the third its constraint, like
+# ^7.4, the fourth the minor version of PHP, like 8.5, and the last the version
+# that it has, like 8.5.13. requirement_more counts the others who ask, and
+# requirement_absent has no last one.
+requirement_version = "%s asks for %s %s, and PHP %s has %s."
+requirement_conflicts = "%s conflicts with %s %s, and PHP %s has %s."
+requirement_more_one = "%d more package does not admit it either."
+requirement_more_many = "%d more packages do not admit it either."
+requirement_fixed = "No setting of phpv changes that version."
+requirement_absent = "%s asks for %s %s, and PHP %s does not have it."
+# The first %s is who asks, the second the extension, and the third the minor
+# version.
+requirement_not_loaded = "%s asks for %s, and PHP %s does not load it."
+requirement_library = "A library that its DLL needs is usually missing."
+
+# What config.platform of composer.json makes Composer take for true. The first
+# %s is the package, like php or ext-json. In simulated_passes the second is the
+# version that Composer takes it to have; in simulated_refused, that version,
+# and the third who does not admit it; in simulated_hidden, who asks for it. In
+# simulated_run, %s is the real PHP, like 8.5.13.
+simulated_passes = "composer.json tells Composer that %s is %s, which does meet it."
+simulated_hidden_passes = "composer.json tells Composer that %s is not there, so composer install accepts it."
+simulated_run = "What runs later uses PHP %s."
+simulated_refused = "composer.json tells Composer that %s is %s, and %s does not admit it."
+simulated_hidden = "composer.json tells Composer that %s is not there, and %s asks for it."
+simulated_fix = "Change or remove config.platform in composer.json"
+
+# What phpv could not check. The %s of each is the requirements, like
+# lib-openssl ^1.1 and intl, and the first one of unchecked_failed the minor
+# version of PHP. In unchecked_next, %s is a command.
+unchecked_no_composer = "Without Composer, phpv could not check %s."
+unchecked_failed = "Composer did not say what platform PHP %s has, so phpv could not check %s."
+unchecked_unreadable = "phpv cannot compare %s."
+unchecked_next = "Run `%s` and try again"
+
 # An extension that PHP could not load. The first %s is the minor version,
 # like 8.5, and the second the extension. In php_says, %s is the words of
 # PHP, like Unable to load dynamic library 'php_gd.dll'.
@@ -99,6 +136,8 @@ done_turned_on_one = "%d extension turned on. %s"
 done_turned_on_many = "%d extensions turned on. %s"
 nothing_to_turn_on = "Nothing to turn on. %s"
 has_everything = "The project has everything it asks for."
+# The same, when nothing fails and something could not be checked.
+has_everything_checked = "The project has everything that phpv could check."
 # The same, when the active PHP does not meet the project.
 has_every_extension = "The project has every extension it asks for."
 # %s is the extensions that the project lacks, like redis and intl.
@@ -132,6 +171,7 @@ apply_active = "already active"
 # %s is the minor version, like 8.5, whose layer turns the extension off.
 apply_off_in = "off in %s"
 apply_pecl = "is in PECL"
+apply_not_loaded = "does not load"
 # The mark and the name of an extension, in the first column. The first %s is
 # the mark, which the screen draws, and the second the extension.
 row = "%s %s"

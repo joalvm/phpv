@@ -208,7 +208,7 @@ func (c commands) open(ctx context.Context, opts options) (*session, error) {
 		return nil, err
 	}
 
-	if err := c.warnPHP(sess.report.PHP); err != nil {
+	if err := c.warnProject(sess.report); err != nil {
 		return nil, err
 	}
 

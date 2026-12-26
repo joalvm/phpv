@@ -127,7 +127,7 @@ func TestSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
 
 	forced := []string{"sync", "--dry-run", "--force"}
 	assertShowsWithStderr(t, forced, m.run(forced...), run{},
-		"gd composer.json off turns on", "intl a/b on already active", "INFO Nothing changed. phpv sync turns on gd.")
+		"gd composer.json off turns on", "intl a/b on does not load", "INFO Nothing changed. phpv sync turns on gd.")
 
 	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
 		t.Errorf("the php.ini files after phpv sync --dry-run = %q, want them as they were: %q", after, before)
@@ -237,6 +237,15 @@ func TestSync_SaysWhatPHPCannotLoadInSpanish(t *testing.T) {
 		"ERROR PHP 8.4 no puede cargar gd.", "PHP dice: Unable to load dynamic library 'php_gd.dll'")
 }
 
+// requirementOf returns the entry of a requirement of any version of pkg in
+// composer.json, judged without Composer.
+func requirementOf(pkg string, met bool) map[string]any {
+	return map[string]any{
+		"package": pkg, "constraint": "*", "conflicts": false, "required_by": []any{"composer.json"},
+		"version": "", "simulated": "", "hidden": false, "install": met, "run": met,
+	}
+}
+
 func TestSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {
 	t.Parallel()
 
@@ -254,6 +263,10 @@ func TestSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {
 		"project":    "acme/app",
 		"php":        map[string]any{"requires": "", "platform": "", "version": "8.4.16", "meets": nil, "refused_by": []any{}},
 		"extensions": []any{pending("gd"), pending("intl")},
+		"composer":   "",
+		"requirements": []any{
+			requirementOf("ext-gd", false), requirementOf("ext-intl", true),
+		},
 		"layer":      "global",
 		"changed":    []any{map[string]any{"kind": "extension", "name": "intl", "value": "on"}},
 		"unchanged":  []any{},

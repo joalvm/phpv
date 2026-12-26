@@ -49,6 +49,27 @@ func changed(name string) map[string]any {
 	return map[string]any{"kind": "extension", "name": name, "value": "on"}
 }
 
+// requirement returns the entry of a requirement of composer.json, judged
+// without Composer, that composer install and PHP meet or do not.
+func requirement(pkg, constraint, version string, met bool) map[string]any {
+	return map[string]any{
+		"package": pkg, "constraint": constraint, "conflicts": false, "required_by": []any{"composer.json"},
+		"version": version, "simulated": "", "hidden": false, "install": met, "run": met,
+	}
+}
+
+// laravelRequirements returns the entries of the requirements of laravelLike
+// once phpv sync turned on what it could.
+func laravelRequirements() []any {
+	requirements := []any{}
+	for _, name := range []string{"ctype", "curl", "gd", "intl", "json"} {
+		requirements = append(requirements, requirement("ext-"+name, "*", "", true))
+	}
+
+	return append(requirements,
+		requirement("ext-redis", "*", "", false), requirement("php", "^8.2", "8.5.13", true))
+}
+
 func TestSync_PrintsTheResultAsADocument(t *testing.T) {
 	t.Parallel()
 
@@ -68,15 +89,17 @@ func TestSync_PrintsTheResultAsADocument(t *testing.T) {
 			extension("ctype", "built_in"), extension("curl", "pending"), extension("gd", "pending"),
 			extension("intl", "pending"), extension("json", "built_in"), extension("redis", "missing"),
 		},
-		"layer":      "global",
-		"changed":    []any{changed("curl"), changed("gd"), changed("intl")},
-		"unchanged":  []any{},
-		"versions":   []any{written("8.4"), written("8.5")},
-		"notices":    []any{},
-		"dry_run":    false,
-		"built_in":   names("ctype", "json"),
-		"needs_pecl": []any{map[string]any{"name": "redis", "versions": names("8.4", "8.5")}},
-		"not_loaded": []any{},
+		"composer":     "",
+		"requirements": laravelRequirements(),
+		"layer":        "global",
+		"changed":      []any{changed("curl"), changed("gd"), changed("intl")},
+		"unchanged":    []any{},
+		"versions":     []any{written("8.4"), written("8.5")},
+		"notices":      []any{},
+		"dry_run":      false,
+		"built_in":     names("ctype", "json"),
+		"needs_pecl":   []any{map[string]any{"name": "redis", "versions": names("8.4", "8.5")}},
+		"not_loaded":   []any{},
 	}
 
 	if document := decoded(t, got); !reflect.DeepEqual(document, want) {

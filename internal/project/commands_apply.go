@@ -51,6 +51,10 @@ func (c commands) apply(ctx context.Context, sess *session, chosen plan) error {
 		return err
 	}
 
+	if err := c.recheck(ctx, sess); err != nil {
+		return err
+	}
+
 	if ran != nil {
 		phpini.DiagnoseVersions(c.out, ran, result.Versions)
 
@@ -58,6 +62,20 @@ func (c commands) apply(ctx context.Context, sess *session, chosen plan) error {
 	}
 
 	return c.finish(sess, result)
+}
+
+// recheck reads again, into sess, what the PHP meets of the platform once the
+// run turned its extensions on, and prints what it could not say before.
+func (c commands) recheck(ctx context.Context, sess *session) error {
+	after, err := sess.s.recheck(ctx, sess.report)
+	if err != nil {
+		return err
+	}
+
+	checks := checksOfPending(sess.report.Requirements, after.Requirements)
+	sess.report = after
+
+	return c.printChecks(after, checks)
 }
 
 // finish prints the document and how the sync ends: the error of a name

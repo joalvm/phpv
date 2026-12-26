@@ -211,14 +211,16 @@ func TestSync_ADryRunAndARunTurnOnWhatTheTableMarksAndNothingElse(t *testing.T) 
 	}
 }
 
-func TestSync_AProjectThatComposerAcceptsWithoutAnExtensionLacksNothing(t *testing.T) {
+func TestSync_SaysThatPHPLacksWhatComposerInstallIsToldThatItHas(t *testing.T) {
 	t.Parallel()
 
 	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}})
 	manifest := `{"name": "acme/shop-api", "require": {"php": "^8.2", "ext-pcntl": "*"}, "config": {"platform": {"ext-pcntl": "8.0"}}}`
 
 	got := consoletest.Collapsed(show(t, m, english(), manifest, "sync"))
-	if want := "Extensions it asks for none DONE The project has everything it asks for."; !strings.HasSuffix(strings.TrimSpace(got), want) {
+	want := "Extensions it asks for none WARNING composer.json tells Composer that ext-pcntl is 8.0, which does meet it." +
+		" What runs later uses PHP 8.5.13. INFO Nothing to turn on. The project only lacks pcntl."
+	if !strings.HasSuffix(strings.TrimSpace(got), want) {
 		t.Errorf("phpv sync printed %q, want it to end with %q", got, want)
 	}
 }

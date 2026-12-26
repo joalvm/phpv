@@ -115,6 +115,12 @@ func versionsOf(h home.Home, sources phpbuild.Sources) *versions.Service {
 	})
 }
 
+// composerOf returns the Service of Composer in h, which downloads nothing: a
+// test that wants one writes the composer.phar.
+func composerOf(h home.Home) *composer.Service {
+	return composer.New(h, download.New(download.Options{}), "http://127.0.0.1:1")
+}
+
 // sourcesOf returns the sources of a fake downloads.php.net.
 func sourcesOf(server *phpbuildtest.Server) phpbuild.Sources {
 	return phpbuild.Sources{Downloads: server.URL, ReleasesJSON: server.ReleasesJSONURL(), Branches: server.BranchesURL()}
@@ -206,7 +212,7 @@ func newMachine(t *testing.T, active string, builds map[string]build) machine {
 	ini := phpini.New(h)
 
 	// Nothing is published until a test serves builds.
-	return machine{home: h, ini: ini, service: New(h, ini), versions: versionsOf(h, sourcesOf(phpbuildtest.NewServer(t)))}
+	return machine{home: h, ini: ini, service: New(h, ini, composerOf(h)), versions: versionsOf(h, sourcesOf(phpbuildtest.NewServer(t)))}
 }
 
 // install writes the fake build b in the folder of minor.

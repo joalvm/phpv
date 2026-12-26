@@ -36,7 +36,7 @@ func (p Panel) Header(report Report) error {
 		return err
 	}
 
-	return p.c.warnPHP(report.PHP)
+	return p.c.warnProject(report)
 }
 
 // Left is where the user left the box of extensions: the extension of the
@@ -134,7 +134,7 @@ func (p Panel) Apply(ctx context.Context, report Report, unmarked []string, forc
 		}
 	}
 
-	if printErr := p.printLeftOut(result); printErr != nil {
+	if printErr := p.printAfter(ctx, report, result); printErr != nil {
 		return printErr
 	}
 
@@ -143,6 +143,16 @@ func (p Panel) Apply(ctx context.Context, report Report, unmarked []string, forc
 	}
 
 	return err
+}
+
+// printAfter prints what the sync of result left undone, and then what the PHP
+// does not meet of the requirements of report that it could not judge before.
+func (p Panel) printAfter(ctx context.Context, report Report, result phpini.SyncResult) error {
+	if err := p.printLeftOut(result); err != nil {
+		return err
+	}
+
+	return p.c.recheck(ctx, &session{s: p.s, report: report})
 }
 
 // printLeftOut prints what the sync of result left undone: the extensions that

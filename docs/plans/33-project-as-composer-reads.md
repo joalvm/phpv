@@ -104,7 +104,7 @@ matches internal/composer /platform-overrides/
 matches internal/composer/project_platform.go /^type Requirement struct/
 ```
 
-### [ ] Task 3: `phpv sync` juzga cada requisito
+### [x] Task 3: `phpv sync` juzga cada requisito
 
 - **Objetivo:** `phpv sync` dice qué no cumple y por qué, y solo dice que el proyecto tiene todo cuando lo comprobó.
 - **Entrega:**
