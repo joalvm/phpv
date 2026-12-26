@@ -160,7 +160,7 @@ absent internal/i18n/locales/es/doctor.toml "project_extensions"
 absent internal/i18n/locales/es/doctor.toml "phpv config"
 ```
 
-### [ ] Task 6: Ningún texto de las órdenes habla de capas
+### [x] Task 6: Ningún texto de las órdenes habla de capas
 
 - **Objetivo:** quien usa phpv lee «tus ajustes», para todas las versiones o para una, y no cómo los guarda phpv.
 - **Entrega:**

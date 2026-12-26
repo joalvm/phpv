@@ -165,7 +165,7 @@ func (s *Service) settingsBlock(b build) (iniFile, error) {
 }
 
 // phpvBlock returns the block that phpv added to text, a php.ini that it
-// wrote: from the last blockMarker on.
+// wrote: from the last blockStart on.
 func phpvBlock(text []byte) []byte {
-	return text[max(bytes.LastIndex(text, []byte(blockMarker)), 0):]
+	return text[max(bytes.LastIndex(text, []byte(blockStart)), 0):]
 }

@@ -5,11 +5,11 @@
   PHPV_HOME ...................................................... D:\php LISTO
   Lanzador de Composer .............................................. YA ESTABA
 
-  El php.ini de PHP 8.4 ahora sale de las capas de phpv. El php.ini anterior se
+  El php.ini de PHP 8.4 ahora sale de tus ajustes. El php.ini anterior se
   guardó como D:\php\versions\8.4\php.ini.phpv-bak.
-  El php.ini de PHP 8.5 ahora sale de las capas de phpv. El php.ini anterior se
+  El php.ini de PHP 8.5 ahora sale de tus ajustes. El php.ini anterior se
   guardó como D:\php\versions\8.5\php.ini.phpv-bak.
-  Pasó a la capa global, para todas las versiones: gd, memory_limit.
+  Pasó a tus ajustes de todas las versiones: gd, memory_limit.
   Se quitó del PATH del usuario: C:\Users\ana\phpv\bin, %PHPV_HOME%\composer.
   Se borraron los lanzadores antiguos de Composer:
   D:\php\composer\composer.bat, D:\php\composer\composer.

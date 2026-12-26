@@ -1,7 +1,7 @@
 # Texts of phpv setup, the command that makes a machine ready for phpv.
 
 setup_short = "Prepara el PATH"
-setup_long = "phpv setup pone las carpetas bin y current de phpv, y la carpeta de los comandos de los paquetes globales de Composer, al frente del PATH del usuario, guarda PHPV_HOME, copia phpv como lanzador de Composer cuando Composer está instalado, migra una instalación del phpv de PowerShell que reconozca y avisa de cada otro PHP que el PATH encuentra. La migración pasa el php.ini de cada versión a las capas de phpv y guarda el anterior como php.ini.phpv-bak, quita del PATH del usuario el comando antiguo y la carpeta antigua de Composer, borra los lanzadores antiguos de Composer y nombra la carpeta del script antiguo, que phpv nunca toca. Cada paso cambia solo lo que falta, así que una segunda ejecución no cambia nada. Las terminales que estaban abiertas antes siguen con su PATH anterior."
+setup_long = "phpv setup pone las carpetas bin y current de phpv, y la carpeta de los comandos de los paquetes globales de Composer, al frente del PATH del usuario, guarda PHPV_HOME, copia phpv como lanzador de Composer cuando Composer está instalado, migra una instalación del phpv de PowerShell que reconozca y avisa de cada otro PHP que el PATH encuentra. La migración pasa el php.ini de cada versión a tus ajustes y guarda el anterior como php.ini.phpv-bak, quita del PATH del usuario el comando antiguo y la carpeta antigua de Composer, borra los lanzadores antiguos de Composer y nombra la carpeta del script antiguo, que phpv nunca toca. Cada paso cambia solo lo que falta, así que una segunda ejecución no cambia nada. Las terminales que estaban abiertas antes siguen con su PATH anterior."
 
 # The block that opens phpv setup, and the labels of its leader lines: the
 # user PATH, the user variable PHPV_HOME and the copy of phpv that starts
@@ -28,11 +28,11 @@ other_php_next = "Mira cómo quitarlo con `phpv doctor`"
 # The lines of the migration of a PowerShell phpv installation. The first %s
 # is the minor version, like 8.5, whose php.ini the PowerShell phpv wrote;
 # the second is the path of the file that keeps that old php.ini.
-migrated_version = "El php.ini de PHP %s ahora sale de las capas de phpv. El php.ini anterior se guardó como %s."
+migrated_version = "El php.ini de PHP %s ahora sale de tus ajustes. El php.ini anterior se guardó como %s."
 # %s is the names, separated by commas, of the extensions and settings that
 # went to the global layer because every migrated version had them with the
 # same value.
-migrated_global = "Pasó a la capa global, para todas las versiones: %s."
+migrated_global = "Pasó a tus ajustes de todas las versiones: %s."
 # %s is the entries that phpv took out of the user PATH, separated by commas:
 # the folder of the old command, and the composer folder.
 path_removed = "Se quitó del PATH del usuario: %s."

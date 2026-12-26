@@ -1,8 +1,8 @@
 
   phpv install 8.5 downloads the latest build of PHP 8.5 from
   downloads.php.net, checks its SHA-256 checksum, and generates its php.ini
-  from the layers: the global one, config\global.toml, and the one of the
-  version, config\8.5.toml. When no version is active, PHP 8.5 becomes the
+  from your settings: those for every version, config\global.toml, and those
+  for PHP 8.5, config\8.5.toml. When no version is active, PHP 8.5 becomes the
   active one. When Windows lacks the Visual C++ Redistributable that PHP needs,
   phpv offers to install it. When composer.phar is missing, phpv offers to
   install Composer too: --yes accepts, and without a terminal or with --json

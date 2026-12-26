@@ -154,16 +154,16 @@ func TestSetup_PrintsWhatItMigrated(t *testing.T) {
 
 	tests := map[string][]string{
 		"en": {
-			"The php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is saved as <root>/versions/8.4/php.ini.phpv-bak.",
-			"Moved to the global layer, for every version: curl, fileinfo, intl, mbstring, openssl, sodium, zip, memory_limit.",
+			"The php.ini of PHP 8.4 now comes from your settings. The old php.ini is saved as <root>/versions/8.4/php.ini.phpv-bak.",
+			"Moved to your settings for every version: curl, fileinfo, intl, mbstring, openssl, sodium, zip, memory_limit.",
 			"Removed from the user PATH: <tmp>/old phpv/bin, %PHPV_HOME%/composer.",
 			"Deleted the old Composer launchers: <root>/composer/composer.bat, <root>/composer/composer.",
 			"The old PowerShell phpv is still in <tmp>/old phpv. phpv no longer uses it, and you can delete that folder.",
 			"DONE Open a new terminal to use phpv.",
 		},
 		"es": {
-			"El php.ini de PHP 8.4 ahora sale de las capas de phpv. El php.ini anterior se guardó como <root>/versions/8.4/php.ini.phpv-bak.",
-			"Pasó a la capa global, para todas las versiones: curl, fileinfo, intl, mbstring, openssl, sodium, zip, memory_limit.",
+			"El php.ini de PHP 8.4 ahora sale de tus ajustes. El php.ini anterior se guardó como <root>/versions/8.4/php.ini.phpv-bak.",
+			"Pasó a tus ajustes de todas las versiones: curl, fileinfo, intl, mbstring, openssl, sodium, zip, memory_limit.",
 			"Se quitó del PATH del usuario: <tmp>/old phpv/bin, %PHPV_HOME%/composer.",
 			"Se borraron los lanzadores antiguos de Composer: <root>/composer/composer.bat, <root>/composer/composer.",
 			"El phpv de PowerShell sigue en <tmp>/old phpv. phpv ya no lo usa, y puedes borrar esa carpeta.",
