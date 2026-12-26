@@ -91,7 +91,7 @@ func TestInstall_FirstVersionTellsWhereItIsAndBecomesActive(t *testing.T) {
 	assertShows(t, install, got, 0,
 		"INFO Installing PHP 8.5.13 for Windows x64.",
 		"Download the zip", "Check its SHA-256 checksum", "Write and test php.ini",
-		"WARNING PHP 8.5 skips intl, which the global layer turns on: its build has no php_intl.dll.",
+		"WARNING PHP 8.5 skips intl, which your settings for every version turn on: its build has no php_intl.dll.",
 		"DONE PHP 8.5.13 installed.",
 		"DONE PHP 8.5.13 is the active version in every terminal.")
 

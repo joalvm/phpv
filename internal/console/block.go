@@ -298,12 +298,6 @@ func (c *Console) Detail(key string, args ...any) error {
 	return c.detail(&c.stdout, marked(c.render(key, args), ToneFaint))
 }
 
-// Rest prints a faint line about what the leader lines above it leave out, as
-// one more line of their block.
-func (c *Console) Rest(key string, args ...any) error {
-	return c.emit(&c.stdout, blockLeader, c.stdout.hanging(strings.Repeat(" ", indent), indent, marked(c.render(key, args), ToneFaint)))
-}
-
 // detail prints text on s as a block of detail lines.
 func (c *Console) detail(s *stream, text styledText) error {
 	return c.emit(s, blockDetail, s.hanging(strings.Repeat(" ", indent), indent, text))

@@ -1,5 +1,5 @@
 
-  DOCTOR  Checking PHP, Composer and your project
+  DOCTOR  Checking PHP, Composer and this machine
 
   Terminal
   PHP ........................................... phpv ñandú/current/php.exe OK
@@ -16,15 +16,12 @@
   Up to date with your settings ................................... 8.5 PROBLEM
   Hand edits .......................................................... none OK
 
-  Project
-  Extensions .................................... no composer.json here SKIPPED
-
   2 PROBLEMS
 
   PHP reads no php.ini
   The one of phpv would be
   <root>/versions/8.5/php.ini.
-  → Run phpv config and press ctrl+s: it writes the php.ini of every version.
+  → Run phpv ini import: it writes the missing php.ini.
 
   A php.ini does not have your settings
   It is the one of these versions: 8.5.

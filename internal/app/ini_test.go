@@ -353,7 +353,7 @@ func TestIni_AHandEditedPHPIniStopsTheCommandUntilForced(t *testing.T) {
 	}
 
 	set := []string{"ini", "set", "memory_limit", "512M"}
-	assertOutput(t, set, m.run(set...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
+	assertOutput(t, set, m.run(set...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it")))
 
 	forced := append(set, "--force")
 	assertShows(t, forced, m.run(forced...), 0, "memory_limit -1 → 512M DONE", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")

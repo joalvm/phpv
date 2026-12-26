@@ -71,7 +71,7 @@ func TestCommands_UpdateTellsWhatEachNewBuildSkips(t *testing.T) {
 
 	got := runCommand(t, i18n.English, installService(h, server), "update")
 	for _, minor := range []string{"8.4", "8.5"} {
-		if line := "WARNING PHP " + minor + " skips intl, which the global layer turns on: its build has no php_intl.dll."; !strings.Contains(collapsed(got.stdout), line) {
+		if line := "WARNING PHP " + minor + " skips intl, which your settings for every version turn on: its build has no php_intl.dll."; !strings.Contains(collapsed(got.stdout), line) {
 			t.Errorf("phpv update with intl on printed %q, want the warning %q", got.stdout, line)
 		}
 	}

@@ -13,7 +13,7 @@ type SyncRequest struct {
 	// installed version.
 	Version string
 	// Names are the extensions that the project asks for, as
-	// composer.Project.ExtensionNames gives them. Their case does not matter.
+	// composer.Extension names them. Their case does not matter.
 	Names []string
 	// Leave are the ones of Names that the run does not turn on. One that the
 	// layer turns on already stays on, and is in Unchanged.

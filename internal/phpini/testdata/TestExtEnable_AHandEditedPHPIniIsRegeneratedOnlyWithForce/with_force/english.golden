@@ -4,3 +4,5 @@
   gd ........................................................... ALREADY ACTIVE
   php.ini of 8.4 .................................................. 100 ms DONE
   php.ini of 8.5 .................................................. 100 ms DONE
+
+  The old php.ini is saved as versions/8.5/php.ini.phpv-bak

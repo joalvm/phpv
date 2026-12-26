@@ -80,6 +80,12 @@ type RegeneratedVersion struct {
 	// Skipped are the extensions that the global layer turns on and the
 	// version lacks.
 	Skipped []string `json:"skipped"`
+	// Backup is the file that keeps the php.ini edited by hand that the
+	// command replaced, or nil, which prints as null, when there was none.
+	Backup *string `json:"backup"`
+	// BackupName is Backup as a path from the phpv folder. The document does
+	// not hold it.
+	BackupName string `json:"-"`
 	// Error is why the version kept its old php.ini, and nil, which prints as
 	// null, when it was written. The command words it with DiagnoseVersions,
 	// in the language of the run.
@@ -129,6 +135,17 @@ func (w *Writing) addVersions(result ApplyResult) {
 
 		w.Versions = append(w.Versions, RegeneratedVersion{
 			Version: version.Version, Written: version.Written, Skipped: skipped, Took: version.Took,
+			Backup: pathOrNil(version.Backup), BackupName: version.BackupName,
 		})
 	}
+}
+
+// pathOrNil returns path, or nil for "", as a document prints a file that may
+// not be there.
+func pathOrNil(path string) *string {
+	if path == "" {
+		return nil
+	}
+
+	return &path
 }

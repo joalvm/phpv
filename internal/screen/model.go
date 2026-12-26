@@ -76,9 +76,6 @@ type Options struct {
 	// screen holds no color, and its marks stay.
 	Color bool
 
-	// Force lets a change overwrite a php.ini that someone edited by hand.
-	Force bool
-
 	// Dir is the folder whose project the header names: the current one.
 	Dir string
 
@@ -159,7 +156,6 @@ func New(ctx context.Context, opts Options) Model {
 			Service:    opts.Service,
 			Translator: opts.Translator,
 			Color:      opts.Color,
-			Force:      opts.Force,
 		}),
 	}
 

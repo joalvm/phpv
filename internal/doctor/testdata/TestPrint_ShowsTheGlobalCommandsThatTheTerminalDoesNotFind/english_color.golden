@@ -1,5 +1,5 @@
 
-  [1;97;48;5;24m DOCTOR [0m  Checking PHP, Composer and your project
+  [1;97;48;5;24m DOCTOR [0m  Checking PHP, Composer and this machine
 
   [1mTerminal[0m
   PHP [2;90m.................................................[0m [90mphpv\current\php.exe[0m [1;32mOK[0m
@@ -15,9 +15,6 @@
   The one PHP reads [2;90m...................................[0m [90mversions\8.5\php.ini[0m [1;32mOK[0m
   Up to date with your settings [2;90m........................................[0m [90myes[0m [1;32mOK[0m
   Hand edits [2;90m..........................................................[0m [90mnone[0m [1;32mOK[0m
-
-  [1mProject[0m
-  Extensions [2;90m....................................[0m [90mno composer.json here[0m [90mSKIPPED[0m
 
   [1;97;41m 1 PROBLEM [0m
 

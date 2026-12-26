@@ -1,6 +1,6 @@
 > phpv doctor
 
-   DOCTOR   Revisando PHP, Composer y tu proyecto
+   DOCTOR   Revisando PHP, Composer y esta máquina
 
   Terminal
   PHP ............................................ otro PHP va primero PROBLEMA
@@ -16,9 +16,6 @@
   El que lee PHP .................................... versions\8.5\php.ini BIEN
   Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ................................................. ninguno BIEN
-
-  Proyecto
-  Extensiones ............................... aquí no hay composer.json OMITIDO
 
    1 PROBLEMA
 
@@ -45,10 +42,7 @@
                          .............................................. ff GGGG
                  ................................................. fffffff GGGG
 
-  SSSSSSSS
-              ............................... ffff ff fff fffffffffffff fffffff
-
-  eeeeeeeeeeee
+  eeeeeeeeeee
 
   SS SSSSSSSS SSSSSSSSS SSSSS SSSS SSS
 

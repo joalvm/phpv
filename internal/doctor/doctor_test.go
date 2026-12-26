@@ -24,10 +24,6 @@ type fixture struct {
 	home    home.Home
 	env     map[string]string
 	options Options
-
-	// project is the working folder of the Service: an empty folder, where
-	// a test writes the files of a Composer project.
-	project string
 }
 
 // newFixture returns a fixture whose phpv folder has a space and non-ASCII
@@ -40,10 +36,9 @@ func newFixture(t *testing.T) fixture {
 	t.Helper()
 
 	h := home.New(filepath.Join(t.TempDir(), "phpv ñandú"), home.Options{})
-	f := fixture{home: h, env: map[string]string{}, project: t.TempDir()}
+	f := fixture{home: h, env: map[string]string{}}
 	f.options = Options{
 		Getenv:         func(name string) string { return f.env[name] },
-		Getwd:          func() (string, error) { return f.project, nil },
 		Environ:        func() []string { return []string{"PHPV_TESTING=1"} },
 		Version:        phpvVersion,
 		Composer:       composer.New(h, download.New(download.Options{}), ""),
@@ -159,7 +154,7 @@ func TestRun_RunsEveryCheckInTheOrderOfTheSpec(t *testing.T) {
 		ids = append(ids, check.ID)
 	}
 
-	want := []string{"php_in_path", "composer_in_path", "launcher", "versions", "vc_runtime", "php_ini_read", "php_ini_current", "php_ini_edited", "project_extensions", "home_access"}
+	want := []string{"php_in_path", "composer_in_path", "launcher", "versions", "vc_runtime", "php_ini_read", "php_ini_current", "php_ini_edited", "home_access"}
 	if diff := cmp.Diff(want, ids); diff != "" {
 		t.Errorf("the ids of Run() (-want +got):\n%s", diff)
 	}
@@ -182,7 +177,6 @@ func TestRun_ReportsAnEmptyPhpvFolder(t *testing.T) {
 		{ID: "php_ini_read", Status: StatusSkipped, Message: Text{Key: "doctor.no_active_version"}},
 		{ID: "php_ini_current", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
 		{ID: "php_ini_edited", Status: StatusSkipped, Message: Text{Key: "doctor.no_versions"}},
-		{ID: "project_extensions", Status: StatusSkipped, Message: Text{Key: "doctor.no_project"}},
 		{ID: "home_access", Status: StatusSkipped, Message: Text{Key: "doctor.no_home"}},
 	}
 	if diff := cmp.Diff(want, got.Checks, ignoringTheScreen()); diff != "" {

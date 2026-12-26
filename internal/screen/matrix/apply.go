@@ -79,14 +79,21 @@ func editOf(key cellKey, change pendingCell) phpini.Edit {
 	return phpini.RemoveExtension{Name: key.name}
 }
 
+// Overwrite applies the pending changes again, over the php.ini files that
+// someone edited by hand, which keeps a backup of each.
+func (m Model) Overwrite() (Model, tea.Cmd) {
+	return m.startApply(true)
+}
+
 // startApply asks the screen to apply every pending change of both tabs in one
-// step. Until it ends, behind the spinner, only the keys that move do anything.
-func (m Model) startApply() (Model, tea.Cmd) {
+// step, over the php.ini files edited by hand when force says so. Until it
+// ends, behind the spinner, only the keys that move do anything.
+func (m Model) startApply(force bool) (Model, tea.Cmd) {
 	m.applying = true
 	changes := m.changes()
 
 	run := func(ctx context.Context) AppliedMsg {
-		result, err := m.opts.Service.ApplyChanges(ctx, changes, phpini.ApplyOptions{Force: m.opts.Force})
+		result, err := m.opts.Service.ApplyChanges(ctx, changes, phpini.ApplyOptions{Force: force})
 
 		return AppliedMsg{Result: result, Err: err, wrote: len(changes) > 0}
 	}
@@ -138,13 +145,17 @@ func (m Model) success(result phpini.ApplyResult, wroteLayers bool) Model {
 		return m.say(Done, "screen.nothing_changed")
 	}
 
-	return m.say(Done, "screen.applied", writtenMinors(result))
+	m = m.say(Done, "screen.applied", writtenMinors(result))
+	m.notice.Backups = backupNames(result)
+
+	return m
 }
 
 // partial returns the matrix with the notice of an apply that could not replace
 // a php.ini: its error, after what it did write.
 func (m Model) partial(msg AppliedMsg) Model {
 	m = m.failure(msg.Err)
+	m.notice.Backups = backupNames(msg.Result)
 
 	switch written := writtenMinors(msg.Result); {
 	case len(written) > 0:
@@ -167,4 +178,15 @@ func writtenMinors(result phpini.ApplyResult) console.List {
 	}
 
 	return minors
+}
+
+// backupNames returns the backup of the old php.ini of each version of result,
+// "" for one that needed none.
+func backupNames(result phpini.ApplyResult) []string {
+	names := make([]string, len(result.Versions))
+	for i, version := range result.Versions {
+		names[i] = version.BackupName
+	}
+
+	return names
 }

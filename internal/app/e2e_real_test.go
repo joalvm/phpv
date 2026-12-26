@@ -184,7 +184,7 @@ func TestRealPHP_SettingsKeepTheCommentsAndOrderOfTheLayerFile(t *testing.T) {
 		"layer":     "8.4",
 		"changed":   []any{map[string]any{"kind": "setting", "name": "memory_limit", "value": "1G"}},
 		"unchanged": []any{},
-		"versions":  []any{map[string]any{"version": "8.4", "written": true, "skipped": []any{}, "error": nil}},
+		"versions":  []any{map[string]any{"version": "8.4", "written": true, "skipped": []any{}, "backup": nil, "error": nil}},
 		"notices":   []any{},
 	})
 
@@ -400,7 +400,7 @@ func writingOf(layer, state string, minors ...string) map[string]any {
 			notices = append(notices, map[string]any{"code": "dll_missing", "name": "gd", "version": minor})
 		}
 
-		written = append(written, map[string]any{"version": minor, "written": true, "skipped": skipped, "error": nil})
+		written = append(written, map[string]any{"version": minor, "written": true, "skipped": skipped, "backup": nil, "error": nil})
 	}
 
 	return map[string]any{

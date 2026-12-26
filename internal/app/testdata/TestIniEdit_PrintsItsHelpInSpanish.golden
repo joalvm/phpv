@@ -17,7 +17,7 @@
     phpv ini edit [flags]
 
   Opciones
-        --force       Sobrescribe un php.ini editado a mano
+        --force       Sobrescribe un php.ini editado a mano y guarda una copia
 
   Opciones globales
     -h, --help        Muestra la ayuda de un comando

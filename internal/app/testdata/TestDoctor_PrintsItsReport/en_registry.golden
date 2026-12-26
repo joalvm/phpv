@@ -1,5 +1,5 @@
 
-  DOCTOR  Checking PHP, Composer and your project
+  DOCTOR  Checking PHP, Composer and this machine
 
   Terminal
   PHP ........................................... phpv ñandú/current/php.exe OK
@@ -15,9 +15,6 @@
   The one PHP reads ................................... another php.ini PROBLEM
   Up to date with your settings ........................................ yes OK
   Hand edits .......................................................... none OK
-
-  Project
-  Extensions .................................... no composer.json here SKIPPED
 
   1 PROBLEM
 

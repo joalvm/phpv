@@ -24,8 +24,8 @@ func TestExtCommands_JSONPrintsTheWritingDocumentAndNoNoticeOnStderr(t *testing.
 		"changed":   []any{map[string]any{"kind": "extension", "name": "opcache", "value": "on"}},
 		"unchanged": []any{},
 		"versions": []any{
-			map[string]any{"version": "8.4", "written": true, "skipped": []any{}, "error": nil},
-			map[string]any{"version": "8.5", "written": true, "skipped": []any{"opcache"}, "error": nil},
+			map[string]any{"version": "8.4", "written": true, "skipped": []any{}, "backup": nil, "error": nil},
+			map[string]any{"version": "8.5", "written": true, "skipped": []any{"opcache"}, "backup": nil, "error": nil},
 		},
 		"notices": []any{map[string]any{"code": "dll_missing", "name": "opcache", "version": "8.5"}},
 	}
@@ -138,7 +138,7 @@ func TestExtCommands_AHandEditedPHPIniStopsThemUnlessForced(t *testing.T) {
 	got := runCommand(t, "en", s, "ext", "enable", "gd")
 
 	want := commandRun{
-		stderr: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them"),
+		stderr: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it"),
 		code:   1,
 	}
 	if got != want {

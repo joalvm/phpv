@@ -14,9 +14,6 @@
   Up to date with your settings [2;90m........................................[0m [90myes[0m [1;32mOK[0m
   Hand edits [2;90m.................................................[0m [90m8.4, 8.5[0m [1;91mPROBLEM[0m
 
-  [1mProject[0m
-  Extensions [2;90m...........................[0m [90mgd, intl and redis are missing[0m [1;91mPROBLEM[0m
-
   [36m→[0m Remove C:\xampp\php from the system PATH, or uninstall XAMPP.
   [36m→[0m Run phpv setup, then open a new terminal.
   [36m→[0m Run phpv setup, with Composer closed.
@@ -28,6 +25,5 @@
     to leave the folder as phpv creates it.
   [36m→[0m Something went wrong that phpv did not expect. Run [36mphpv doctor --verbose[0m,
     and report what it prints as an issue of phpv on GitHub.
-  [36m→[0m Run phpv ini import to keep the edits in a layer; the next change that
-    rewrites a php.ini needs --force, which discards them.
-  [36m→[0m Turn them on in the tab Project. redis comes from PECL.
+  [36m→[0m Run phpv ini import to keep the edits in your settings; --force replaces
+    the php.ini and keeps a copy of it.

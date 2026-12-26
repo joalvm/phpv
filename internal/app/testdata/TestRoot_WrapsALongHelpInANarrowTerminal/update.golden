@@ -1,0 +1,45 @@
+
+  phpv update 8.5 lleva PHP 8.5 al último parche
+  que publica downloads.php.net, y phpv update
+  solo lleva todas las versiones instaladas. El
+  parche nuevo recibe su php.ini a partir de tus
+  ajustes y conserva cada DLL que tiene la
+  carpeta ext del anterior y que falta en la
+  compilación nueva. Un php.ini editado a mano
+  detiene la actualización antes de cualquier
+  descarga, salvo que --force lo sobrescriba, y
+  uno de solo lectura la detiene siempre. Una
+  versión a la que le falta php.exe se instala
+  otra vez. Una versión cuya carpeta retiene una
+  terminal o un programa se queda en su parche,
+  una versión cuya actualización falla también,
+  con su error en el resultado, las demás siguen,
+  y el comando termina con el código de salida 1.
+  Cuando a Windows le falta el Visual C++
+  Redistributable que una versión necesita, phpv
+  ofrece instalarlo. Sin versión, phpv también
+  actualiza composer.phar cuando existe, a la
+  última versión de su línea, de modo que un
+  Composer 2.2 LTS se queda en 2.2; si esa
+  actualización falla, solo avisa.
+
+  Uso
+    phpv update [version] [flags]
+
+  Opciones
+        --force      Sobrescribe un php.ini
+                     editado a mano y guarda una
+                     copia
+
+  Opciones globales
+    -h, --help       Muestra la ayuda de un
+                     comando
+        --json       Imprime el resultado, o el
+                     error, como JSON en stdout
+        --no-color   Imprime sin color, igual que
+                     una variable NO_COLOR que no
+                     esté vacía
+        --verbose    Muestra la cadena completa
+                     de un error
+        --yes        Responde que sí a todas las
+                     preguntas

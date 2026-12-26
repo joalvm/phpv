@@ -57,13 +57,6 @@
       "items": []
     },
     {
-      "id": "project_extensions",
-      "status": "skipped",
-      "message": "The working folder has neither composer.json nor composer.lock",
-      "hint": "",
-      "items": []
-    },
-    {
       "id": "home_access",
       "status": "problem",
       "message": "Other accounts can change what the phpv folder <root> holds: Everyone (S-1-1-0), S-1-9-4242-9",

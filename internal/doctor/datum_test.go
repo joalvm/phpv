@@ -22,7 +22,7 @@ import (
 // same, whatever the types of their arguments.
 func ignoringTheScreen() cmp.Option {
 	return cmp.Options{
-		cmpopts.IgnoreFields(Result{}, "Datum", "Title", "Found", "Steps", "Short", "Ways"),
+		cmpopts.IgnoreFields(Result{}, "Datum", "Title", "Found", "Steps"),
 		cmp.Comparer(func(a, b Text) bool {
 			return a.Key == b.Key && fmt.Sprintf("%v", a.Args) == fmt.Sprintf("%v", b.Args)
 		}),
@@ -156,23 +156,22 @@ func problemStems() []string {
 		"launcher_missing", "launcher_stale", "vc_runtime_missing", "vc_runtime_old",
 		"php_ini_read_none", "php_ini_read_other", "php_ini_read_scan",
 		"php_not_starting", "php_not_starting_code", "php_ini_edited", "php_ini_current",
-		"project_extensions_missing", "project_extensions_off", "project_extensions_not_loading",
-		"project_extensions_pecl", "project_extensions_both", "home_access_open",
+		"home_access_open",
 		"versions_damaged", "php_ini_read_damaged",
 	}
 }
 
 // datumStems are the messages whose line has a datum of its own: the problems
-// but those that name a value of the machine or the extensions of the project,
-// and the results that carry no value of the machine.
+// but those that name a value of the machine, and the results that carry no
+// value of the machine.
 func datumStems() []string {
 	withDatum := slices.DeleteFunc(problemStems(), func(stem string) bool {
-		return stem == "php_ini_edited" || stem == "php_ini_current" || stem == "versions_damaged" || strings.HasPrefix(stem, "project_extensions_")
+		return stem == "php_ini_edited" || stem == "php_ini_current" || stem == "versions_damaged"
 	})
 
 	return append(withDatum,
-		"launcher_ok", "php_ini_edited_ok", "php_ini_current_ok", "project_extensions_ok", "home_access_ok",
-		"no_active_version", "no_launcher", "no_composer", "no_versions", "no_project", "no_home", "not_a_release",
+		"launcher_ok", "php_ini_edited_ok", "php_ini_current_ok", "home_access_ok",
+		"no_active_version", "no_launcher", "no_composer", "no_versions", "no_home", "not_a_release",
 		"active_damaged",
 	)
 }
@@ -223,22 +222,6 @@ func TestDoctorTexts_ADatumFitsItsColumnAndATitleHasNoPeriod(t *testing.T) {
 				if strings.HasSuffix(key, "_title") && strings.HasSuffix(text, ".") {
 					t.Errorf("%s = %q ends with a period, want a title without one", key, text)
 				}
-			}
-		})
-	}
-}
-
-func TestDoctorTexts_TheHintOfAnExtensionOffInItsVersionNamesTheCommandThatTurnsItOn(t *testing.T) {
-	t.Parallel()
-
-	for _, lang := range []string{"en", "es"} {
-		t.Run(lang, func(t *testing.T) {
-			t.Parallel()
-
-			hint := fmt.Sprintf(doctorTexts(t, lang)["project_extensions_off_hint"], "gd intl", "8.5")
-
-			if want := "phpv ext enable gd intl --php 8.5"; !strings.Contains(hint, want) {
-				t.Errorf("project_extensions_off_hint in %s = %q, want it to name %q", lang, hint, want)
 			}
 		})
 	}

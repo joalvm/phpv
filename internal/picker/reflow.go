@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 
@@ -128,6 +129,10 @@ func (t *trail) clear(columns int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	if !slices.ContainsFunc(t.drawn, func(line string) bool { return console.Width(line) > columns }) {
+		return
+	}
+
 	broken := 0
 	for i, line := range t.drawn {
 		if i < t.row {
@@ -135,9 +140,7 @@ func (t *trail) clear(columns int) {
 		}
 	}
 
-	if broken += t.col / columns; broken == 0 {
-		return
-	}
+	broken += t.col / columns
 
 	_, _ = io.WriteString(t.out, "\r"+ansi.CursorUp(broken+t.row)+ansi.EraseScreenBelow+strings.Repeat("\n", t.row))
 	t.drawn, t.col = nil, 0

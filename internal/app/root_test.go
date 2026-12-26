@@ -1,8 +1,12 @@
 package app_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
+
+	"github.com/joalvm/phpv/internal/app"
 )
 
 func TestRoot_PrintsTheHelpInEnglish(t *testing.T) {
@@ -48,6 +52,59 @@ func TestRoot_HelpFlagAndHelpCommandPrintTheSameHelp(t *testing.T) {
 		if got.code != 0 || got.stdout != bare.stdout {
 			t.Errorf("phpv %v = exit %d, stdout %q, want exit 0 and the help of phpv", args, got.code, got.stdout)
 		}
+	}
+}
+
+// The help of phpv follows the width of its terminal: its texts wrap under
+// themselves in a narrow one.
+func TestRoot_PrintsTheHelpAtTheWidthOfTheTerminal(t *testing.T) {
+	t.Parallel()
+
+	for _, columns := range []int{50, 80, 160} {
+		t.Run(fmt.Sprintf("%d_columns", columns), func(t *testing.T) {
+			t.Parallel()
+
+			env := spanish()
+			deps := app.Deps{Getenv: func(name string) string { return env[name] }, StdoutWidth: func() int { return columns }}
+
+			got := runDeps(deps)
+			if got.code != 0 {
+				t.Fatalf("phpv exit = %d, want 0; stderr %q", got.code, got.stderr)
+			}
+
+			assertGolden(t, got.stdout)
+		})
+	}
+}
+
+// The longest helps, the ones that say what becomes of your settings, wrap in
+// a narrow terminal too.
+func TestRoot_WrapsALongHelpInANarrowTerminal(t *testing.T) {
+	const columns = 50
+
+	for _, command := range []string{"sync", "install", "update", "uninstall"} {
+		t.Run(command, func(t *testing.T) {
+			t.Parallel()
+
+			env := spanish()
+			got := runDeps(app.Deps{
+				Args:        []string{command, "--help"},
+				Getenv:      func(name string) string { return env[name] },
+				StdoutWidth: func() int { return columns },
+			})
+
+			if got.code != 0 {
+				t.Fatalf("phpv %s --help exit = %d, want 0; stderr %q", command, got.code, got.stderr)
+			}
+
+			for line := range strings.SplitSeq(got.stdout, "\n") {
+				if utf8.RuneCountInString(line) > columns {
+					t.Errorf("phpv %s --help has a line wider than %d columns: %q", command, columns, line)
+				}
+			}
+
+			assertGolden(t, got.stdout)
+		})
 	}
 }
 

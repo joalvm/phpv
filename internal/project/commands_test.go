@@ -8,9 +8,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
-	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/versions"
 )
 
 // laravelLike is a project that asks for gd, intl and curl, which the builds
@@ -312,33 +310,6 @@ func TestSync_SaysNothingAboutAPHPThatItCannotJudge(t *testing.T) {
 
 			consoletest.Golden(t, show(t, m, english(), tc.manifest, "sync"))
 		})
-	}
-}
-
-func TestExtSync_IsPhpvSyncUnderItsOldNameAndHiddenFromEveryHelp(t *testing.T) {
-	t.Parallel()
-
-	for _, args := range [][]string{{"sync"}, {"sync", "--php", "8.4"}, {"sync", "--dry-run"}} {
-		old := append([]string{"ext"}, args...)
-
-		sync := newMachine(t, "8.5", laravelBuilds())
-		alias := newMachine(t, "8.5", laravelBuilds())
-
-		want := sync.run(t, english(), projectIn(t, "shop", laravelLike(), ""), args...)
-		got := alias.run(t, english(), projectIn(t, "shop", laravelLike(), ""), old...)
-
-		if got != want {
-			t.Errorf("phpv %v = %+v, want what phpv %v prints: %+v", old, got, args, want)
-		}
-	}
-
-	translator, err := i18n.New(i18n.English)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if alias := ExtSync(translator, nil, nil, versions.Changer{}, nil); !alias.Hidden {
-		t.Error("ExtSync() is listed by the help of its group, want it hidden")
 	}
 }
 

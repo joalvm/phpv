@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -64,8 +65,8 @@ func TestView_AnErrorShowsItsMessageAndItsHintOfTwoLines(t *testing.T) {
 		f.options.Errors = phpini.ErrorTable()
 
 		failed := &console.HintedError{
-			Err:  &phpini.EditedError{Files: []phpini.EditedFile{{Version: "8.5", Path: `versions\8.5\php.ini`}}},
-			Hint: console.Text{Key: "screen.hint_edited"},
+			Err:  &phpini.RenameError{Versions: []string{"8.5"}, Err: errors.New("busy")},
+			Hint: console.Text{Key: "screen.hint_not_renamed"},
 		}
 
 		return updated(f.opened(t, 80, 24), matrix.NoticeMsg{Kind: matrix.Problem, Err: failed}).View().Content

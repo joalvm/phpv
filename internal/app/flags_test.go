@@ -123,6 +123,7 @@ func TestUsage_ExitsTwoAndNamesTheBadPart(t *testing.T) {
 	}{
 		{name: "unknown_flag", args: []string{"--bogus"}, bad: "--bogus"},
 		{name: "unknown_flag_in_spanish", env: spanish(), args: []string{"--bogus"}, bad: "--bogus"},
+		{name: "list_has_no_flag_all", args: []string{"list", "--remote", "--all"}, bad: "--all"},
 		{name: "unknown_shorthand", args: []string{"-x"}, bad: "-x"},
 		{name: "unknown_command", args: []string{"nope"}, bad: "nope"},
 		{name: "unknown_help_topic", args: []string{"help", "nope"}, bad: "nope"},

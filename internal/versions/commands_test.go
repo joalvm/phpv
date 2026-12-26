@@ -202,7 +202,6 @@ func useFailures() []failure {
 		{name: "use_no_version", args: []string{"use"}, service: installed, code: "usage", exit: 2},
 		{name: "use_two_versions", args: []string{"use", "8.4", "8.5"}, service: installed, code: "usage", exit: 2},
 		{name: "list_an_argument", args: []string{"list", "8.4"}, service: installed, code: "usage", exit: 2},
-		{name: "list_all_without_remote", args: []string{"list", "--all"}, service: installed, code: "flag_needs_remote", exit: 2},
 		{name: "current_an_argument", args: []string{"current", "8.4"}, service: installed, code: "usage", exit: 2},
 		{name: "use_not_installed", args: []string{"use", "8.5"}, service: installed, code: "version_not_installed", exit: 1},
 		{name: "current_none", args: []string{"current"}, service: func(t *testing.T) func() (*Service, error) {

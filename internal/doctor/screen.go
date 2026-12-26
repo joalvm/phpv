@@ -20,7 +20,6 @@ func sections() []section {
 		{titleKey: "doctor.section_terminal", ids: []string{"php_in_path", "composer_in_path", "launcher"}},
 		{titleKey: "doctor.section_machine", ids: []string{"versions", "vc_runtime", "home_access"}},
 		{titleKey: "doctor.section_php_ini", ids: []string{"php_ini_read", "php_ini_current", "php_ini_edited"}},
-		{titleKey: "doctor.section_project", ids: []string{"project_extensions"}},
 	}
 }
 
@@ -44,8 +43,7 @@ func (c commands) screen(report Report) error {
 // Screen prints on out what the tab of diagnosis of the full screen shows of
 // report: the sections that phpv doctor prints, with the same lines, and
 // then a way out for each problem, or the block that says all is fine. A way
-// out names the tab that solves the problem, or the command that does, and
-// the tab fixes nothing itself.
+// out says what phpv doctor says to do, and the tab fixes nothing itself.
 func Screen(out *console.Console, texts *i18n.Translator, errors console.Table, report Report) error {
 	c := commands{texts: texts, out: out, errors: errors}
 
@@ -102,10 +100,10 @@ func (c commands) ways(problems []Result) error {
 	return nil
 }
 
-// wayOut returns what to do about a problem on the full screen: the ways that
-// the tabs give, or else its steps or its hint, as a command words them. A
-// check that could not run says the message and the hint of its error, and
-// one that phpv did not expect, the command that shows its cause.
+// wayOut returns what to do about a problem on the full screen: its steps or
+// its hint, as a command words them. A check that could not run says the
+// message and the hint of its error, and one that phpv did not expect, the
+// command that shows its cause.
 func (c commands) wayOut(r Result) []console.Text {
 	if r.Err != nil {
 		finding := c.failedFinding(r)
@@ -116,11 +114,7 @@ func (c commands) wayOut(r Result) []console.Text {
 		return append([]console.Text{finding.Found}, finding.Fix...)
 	}
 
-	steps := r.Ways
-	if len(steps) == 0 {
-		steps = r.Steps
-	}
-
+	steps := r.Steps
 	if len(steps) == 0 {
 		steps = []Text{r.Hint}
 	}
@@ -158,8 +152,7 @@ func (c commands) ending(problems []Result) error {
 }
 
 // leader returns the line of a check: its name, its datum in faint text, and
-// the state of its result. The datum that counts takes the place of the one
-// that names when the names do not fit in the line.
+// the state of its result.
 func (c commands) leader(r Result) console.Leader {
 	state := map[Status]console.State{
 		StatusOK:      console.OK(),
@@ -167,17 +160,11 @@ func (c commands) leader(r Result) console.Leader {
 		StatusSkipped: console.Skipped(),
 	}
 
-	line := console.Leader{
+	return console.Leader{
 		Label: console.Text{Key: "doctor.label_" + r.ID},
 		Datum: []console.Piece{{Text: c.shown(r.Datum), Tone: console.ToneFaint}},
 		State: state[r.Status],
 	}
-
-	if r.Short.Key != "" && !c.out.LeaderFits(line) {
-		line.Datum[0].Text = c.shown(r.Short)
-	}
-
-	return line
 }
 
 // finding returns what a terminal says of a problem: its title, what was

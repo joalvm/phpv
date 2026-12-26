@@ -77,8 +77,8 @@ func TestImport_NamesTheVersionThatKeptItsPHPIniAndTheSameCommandFinishesIt(t *t
 	want := ImportResult{Versions: []ImportedVersion{{
 		Version:  "8.4",
 		Imported: []ChangedName{{Kind: KindSetting, Name: "display_errors", Value: new("Off")}},
-		Backup:   &backup,
-		Written:  false,
+		Backup:   &backup, BackupName: backupNameOf("8.4"),
+		Written: false,
 	}}}
 
 	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty(), ignoreLooked()); diff != "" {
@@ -102,7 +102,7 @@ func TestImport_NamesTheVersionThatKeptItsPHPIniAndTheSameCommandFinishesIt(t *t
 
 	again := importOK(t, s, "")
 
-	wantAgain := ImportResult{Versions: []ImportedVersion{{Version: "8.4", Backup: &backup, Written: true}}}
+	wantAgain := ImportResult{Versions: []ImportedVersion{{Version: "8.4", Backup: &backup, BackupName: backupNameOf("8.4"), Written: true}}}
 	if diff := cmp.Diff(wantAgain, again, cmpopts.EquateEmpty(), ignoreLooked()); diff != "" {
 		t.Errorf("Import(everything) again (-want +got):\n%s", diff)
 	}

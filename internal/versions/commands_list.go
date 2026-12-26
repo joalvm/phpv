@@ -11,7 +11,7 @@ import (
 )
 
 func (c commands) list() *cobra.Command {
-	var remote, all bool
+	var remote bool
 
 	cmd := &cobra.Command{
 		Use:   "list",
@@ -19,23 +19,15 @@ func (c commands) list() *cobra.Command {
 		Long:  c.texts.Text("versions.list_long"),
 		Args:  noArguments,
 		RunE: c.run(func(ctx context.Context, s *Service, _ []string) error {
-			switch {
-			case all && !remote:
-				return errFlagNeedsRemote
-			case remote:
-				if all {
-					return c.printPublished(ctx, s, everyVersion)
-				}
-
-				return c.printPublished(ctx, s, shownAndLeft)
-			default:
-				return c.printInstalled(ctx, s)
+			if remote {
+				return c.printPublished(ctx, s)
 			}
+
+			return c.printInstalled(ctx, s)
 		}),
 	}
 
 	console.AddSwitch(cmd.Flags(), &remote, "remote", "", c.texts.Text("versions.flag_remote"))
-	console.AddSwitch(cmd.Flags(), &all, "all", "", c.texts.Text("versions.flag_all"))
 
 	return cmd
 }
@@ -164,11 +156,11 @@ func (c commands) listHints(versions []installedVersion) error {
 	return c.out.Detail("versions.list_published")
 }
 
-// printPublished prints the versions that downloads.php.net publishes, newest
-// first, with how far PHP supports each one. split says which ones have a line,
-// and which ones become a last one that says how many they are. A support that
-// cannot be read is a warning after the list, and leaves no version out.
-func (c commands) printPublished(ctx context.Context, s *Service, split func([]publishedVersion) (shown, left []publishedVersion)) error {
+// printPublished prints every version that downloads.php.net publishes,
+// newest first, with how far PHP supports each one, and then what to do: the
+// updates that bring a newer patch, and the install of one that is missing. A
+// support that cannot be read is a warning after the list.
+func (c commands) printPublished(ctx context.Context, s *Service) error {
 	versions, err := s.published(ctx)
 	if err != nil {
 		return err
@@ -181,8 +173,10 @@ func (c commands) printPublished(ctx context.Context, s *Service, split func([]p
 		c.out.Trace("%v", supportErr)
 	}
 
-	shown, left := split(versions)
-	if err := c.listPublished(shown, left); err != nil {
+	newest := slices.Clone(versions)
+	slices.Reverse(newest)
+
+	if err := c.listPublished(newest); err != nil {
 		return err
 	}
 
@@ -192,73 +186,44 @@ func (c commands) printPublished(ctx context.Context, s *Service, split func([]p
 		}
 	}
 
-	if err := c.suggestUpdates(shown); err != nil {
+	if err := c.suggestUpdates(newest); err != nil {
+		return err
+	}
+
+	if err := c.suggestInstall(newest); err != nil {
 		return err
 	}
 
 	return c.out.Document(versionsDocument[publishedVersion]{Versions: versions})
 }
 
-// everyVersion returns versions newest first, and leaves none out.
-func everyVersion(versions []publishedVersion) (shown, left []publishedVersion) {
-	shown = slices.Clone(versions)
-	slices.Reverse(shown)
-
-	return shown, nil
-}
-
-// shownAndLeft returns versions newest first, split into the ones that have a
-// line in phpv list --remote and the ones that it leaves out: the versions that
-// PHP no longer supports and that are not installed, but for the newest one
-// that PHP no longer supports, which shows where the support ends.
-func shownAndLeft(versions []publishedVersion) (shown, left []publishedVersion) {
-	ended := false
-
-	for _, version := range slices.Backward(versions) {
-		if ended && version.endedAndAbsent() {
-			left = append(left, version)
-		} else {
-			shown = append(shown, version)
-		}
-
-		ended = ended || version.Support == phpbuild.SupportEOL
-	}
-
-	return shown, left
-}
-
-// listPublished prints the topic and the lines of phpv list --remote: one for
-// each version of shown, and one that says how many versions left has.
-func (c commands) listPublished(shown, left []publishedVersion) error {
+// listPublished prints the topic of phpv list --remote and a line for each of
+// versions.
+func (c commands) listPublished(versions []publishedVersion) error {
 	if err := c.out.Topic(console.BadgePHP, "versions.remote_title"); err != nil {
 		return err
 	}
 
-	for _, version := range shown {
+	for _, version := range versions {
 		if err := c.out.Leader(c.publishedLeader(version)); err != nil {
 			return err
 		}
 	}
 
-	return c.sayLeftOut(left)
+	return nil
 }
 
 // publishedLeader returns the line of a published version: its minor version
 // and latest patch, its support when it is known, the patch installed when it
 // is an older one, and ACTIVE or INSTALLED when the version is on this
-// machine. The minor version is strong, unless PHP no longer supports it: then
-// the version and its patch are faint.
+// machine.
 func (c commands) publishedLeader(version publishedVersion) console.Leader {
 	line := console.Leader{
 		Name:  console.Piece{Text: console.Value(version.Minor), Tone: console.ToneStrong},
 		Label: patchLabel(version.Patch),
 	}
 
-	if version.Support == phpbuild.SupportEOL {
-		line.Name.Tone, line.LabelTone = console.ToneFaint, console.ToneFaint
-	}
-
-	if piece, known := c.supportPiece(version.Support); known {
+	if piece, known := supportPiece(version); known {
 		line.Datum = append(line.Datum, piece)
 	}
 
@@ -284,15 +249,25 @@ func (c commands) publishedLeader(version publishedVersion) console.Leader {
 	return line
 }
 
-// supportPiece returns how far PHP supports a version, as the datum of its
-// line: faint when it has full support or none, and a warning when it has
-// security fixes only. An unknown support has no piece.
-func (c commands) supportPiece(support phpbuild.Support) (console.Piece, bool) {
-	switch support {
+// supportPiece returns how far PHP supports version, and until when, as the
+// datum of its line: plain while it has full support, a warning when it has
+// security fixes only, and faint when it has none. An unknown support has no
+// piece.
+func supportPiece(version publishedVersion) (console.Piece, bool) {
+	switch version.Support {
 	case phpbuild.SupportSupported:
-		return console.Faint("versions.support_supported"), true
+		if until := version.SupportUntil; until != nil {
+			return console.Plain("versions.support_supported_until", *until), true
+		}
+
+		return console.Plain("versions.support_supported"), true
 	case phpbuild.SupportSecurity:
-		return console.Piece{Text: console.Text{Key: "versions.support_security"}, Tone: console.ToneWarning}, true
+		text := console.Text{Key: "versions.support_security"}
+		if until := version.SupportUntil; until != nil {
+			text = console.Text{Key: "versions.support_security_until", Args: []any{*until}}
+		}
+
+		return console.Piece{Text: text, Tone: console.ToneWarning}, true
 	case phpbuild.SupportEOL:
 		return console.Faint("versions.support_eol"), true
 	case phpbuild.SupportUnknown:
@@ -300,21 +275,6 @@ func (c commands) supportPiece(support phpbuild.Support) (console.Piece, bool) {
 	}
 
 	return console.Piece{}, false
-}
-
-// sayLeftOut prints, under the last version, the line that tells how many
-// versions with no support phpv list --remote left out, from which to which,
-// and the flag that shows them. left is newest first, and has nothing when no
-// version was left out.
-func (c commands) sayLeftOut(left []publishedVersion) error {
-	switch len(left) {
-	case 0:
-		return nil
-	case 1:
-		return c.out.Rest(c.texts.Plural("versions.list_hidden", 1), left[0].Minor)
-	default:
-		return c.out.Rest(c.texts.Plural("versions.list_hidden", len(left)), len(left), left[len(left)-1].Minor, left[0].Minor)
-	}
 }
 
 // suggestUpdates prints, for each version whose installed patch is older
@@ -331,4 +291,15 @@ func (c commands) suggestUpdates(versions []publishedVersion) error {
 	}
 
 	return nil
+}
+
+// suggestInstall ends phpv list --remote with the install of the first of
+// versions, newest first, that is worth installing, when there is one.
+func (c commands) suggestInstall(versions []publishedVersion) error {
+	i := slices.IndexFunc(versions, publishedVersion.worthInstalling)
+	if i < 0 {
+		return nil
+	}
+
+	return c.out.Detail("versions.remote_install", versions[i].Minor)
 }

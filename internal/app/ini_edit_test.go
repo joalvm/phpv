@@ -317,7 +317,7 @@ func TestIniEdit_AHandEditedPHPIniStopsTheCommandBeforeTheEditorOpensUnlessForce
 	}
 
 	edit := []string{"ini", "edit"}
-	assertOutput(t, edit, m.withEditor(fake).run(edit...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
+	assertOutput(t, edit, m.withEditor(fake).run(edit...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it")))
 
 	if fake.Runs() != 0 {
 		t.Errorf("the editor ran %d times, want 0: the user never edits in vain", fake.Runs())

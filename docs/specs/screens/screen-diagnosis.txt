@@ -19,10 +19,7 @@
   Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ................................................. ninguno BIEN
 
-  Proyecto
-  Extensiones ................................ faltan gd, intl y redis PROBLEMA
-
-  → Actívalas en la pestaña Proyecto. redis viene de PECL.
+   LISTO   Nada que arreglar.
 
   ─────────────────────────────────────────────────────────────────────────────
   r revisa otra vez  tab siguiente  ? ayuda  q salir
@@ -48,10 +45,7 @@
                          .............................................. ff GGGG
                  ................................................. fffffff GGGG
 
-  SSSSSSSS
-              ................................ ffffff fff ffff f fffff RRRRRRRR
-
-  c
+  ddddddd
 
   .............................................................................
   S ffffff ffff fff  SSS fffffffff  S fffff  S fffff

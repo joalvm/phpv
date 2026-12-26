@@ -35,15 +35,9 @@ version_damaged_hint = "Repair PHP %s with `phpv install %s`"
 interrupted = "You cancelled the download"
 
 # --json on what only prints text or opens the screen, like the help or phpv
-# config. The %s is the command as the user typed it, like "phpv list
-# --help".
+# alone. The %s is the command as the user typed it, like "phpv list --help".
 no_json = "%s does not give data as JSON"
 no_json_hint = "Run it without `--json`"
-
-# phpv config needs a terminal to draw on and to read keys from. Its hint
-# names the commands that print the same tables.
-no_terminal = "phpv config needs a terminal on its input and its output"
-no_terminal_hint = "Run `phpv ext list` or `phpv ini list` to read the same tables"
 
 # A run of PHP that phpv started for itself did not end in time, like the
 # check of a new php.ini. The first %s is the path of php.exe, and %g the
@@ -61,17 +55,10 @@ file_read_only_hint = "Clear the read-only attribute of that file, then run the 
 write_failed = "could not write %s"
 write_failed_hint = "Check that the disk has free space, that you may write in that folder and that no other program holds that file, then run the command again"
 
-config_short = "Extensions and settings on one screen"
-config_long = """
-Open the full screen on its Extensions tab. Extensions and Settings show the global layer and the layer of each installed version side by side, as phpv ext list and phpv ini list print them: move with the arrow keys, change a cell, and press ctrl+s to apply every change in one step. Each affected version is checked once, and nothing is written unless every check passes. Press ? to list every key.
-
-phpv alone opens the same screen, on Project in a folder that has a composer.json or a composer.lock, and on Versions in any other. It needs a terminal on its input and its output, and no --json."""
-flag_force = "Overwrite a php.ini that someone edited by hand when a change is applied"
-
 help_short = "Show the help of any command"
 help_long = "phpv help <command> shows the help of that command, the same as phpv <command> --help."
 
-completion_short = "Print the completion script of a shell"
+completion_short = "Autocomplete phpv in the terminal"
 # The indented lines are commands: keep them as they are.
 completion_long = """
 Print the script that completes the commands and flags of phpv in PowerShell, bash, zsh or fish.
@@ -95,14 +82,14 @@ global_flags_title = "Global flags"
 # %s is a command, like phpv sync. The words between backticks print as a
 # command that the user can run.
 more_help = "More about a command: `%s --help`"
-# The titles of the groups of commands in the help of phpv.
+# The line of phpv itself in its help, and the titles of the groups of its
+# commands. The line of a command is its short text.
+help_screen = "Open the PHP administration"
 group_project = "Your project"
 group_versions = "Versions"
-group_configuration = "Configuration"
+group_extensions = "Extensions"
+group_settings = "Settings"
 group_machine = "This machine"
-# The line of phpv sync in the help of phpv, and the one that ext and ini share.
-help_sync = "Set up the PHP and the extensions that composer.json asks for"
-help_ext_ini = "The same, with commands"
 
 # The text that a double click on phpv.exe shows for five seconds, in a
 # console that would close at once. It names the commands that help.

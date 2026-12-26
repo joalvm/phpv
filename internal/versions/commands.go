@@ -62,7 +62,6 @@ func ErrorTable() console.Table {
 			return userError("version_not_installed", []any{e.minor}, e.minor)
 		}),
 		console.Sentinel(errNoActiveVersion, userError("no_active_version", nil)),
-		console.Sentinel(errFlagNeedsRemote, flagNeedsRemote()),
 		console.Typed(func(e *platform.NotJunctionError) console.UserError {
 			return userError("current_not_junction", []any{e.Path})
 		}),
@@ -165,15 +164,6 @@ func notPublished(e *notPublishedError) console.UserError {
 // version: bad usage.
 func versionInvalid(value string) console.UserError {
 	user := userError("version_invalid", []any{value})
-	user.BadUsage = true
-
-	return user
-}
-
-// flagNeedsRemote is the user error of --all without --remote: bad usage,
-// and the hint gives the command that works.
-func flagNeedsRemote() console.UserError {
-	user := userError("flag_needs_remote", nil)
 	user.BadUsage = true
 
 	return user

@@ -19,9 +19,15 @@ func usageError(cmd *cobra.Command, cause error, messageKey string, messageArgs 
 
 // flagError turns the flag errors of pflag into usage errors. It names
 // the flag from the typed error, never from its English text, so the
-// message reads in the user's language.
+// message reads in the user's language. A word that is no command of a
+// group, typed before a flag that the group does not know, is what the user
+// got wrong: pflag stops at the flag, with that word read.
 func flagError(cmd *cobra.Command, err error) error {
 	if e, ok := errors.AsType[*pflag.NotExistError](err); ok {
+		if words := cmd.Flags().Args(); cmd.HasSubCommands() && len(words) > 0 {
+			return unknownCommand(cmd, words[0])
+		}
+
 		return usageError(cmd, err, "app.unknown_flag", dashed(e.GetSpecifiedName(), e.GetSpecifiedShortnames()))
 	}
 

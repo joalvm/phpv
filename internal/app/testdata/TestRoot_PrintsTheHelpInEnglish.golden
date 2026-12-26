@@ -1,23 +1,37 @@
 
   phpv (devel)   PHP on Windows: versions, extensions and Composer
 
+  phpv            Open the PHP administration
+
   Your project
-    sync          Set up the PHP and the extensions that composer.json asks for
+    sync          Give the project the PHP and the extensions it asks for
 
   Versions
     list          The installed ones, or the published ones with --remote
-    install       Install a version
+    install       Install a version, or Composer
     use           Switch the active version
     update        Move PHP and Composer to their latest patch
-    uninstall     Remove a version
+    uninstall     Remove a version, or Composer
+    current       Print the active version
 
-  Configuration
-    config        Extensions and settings on one screen
-    ext  ini      The same, with commands
+  Extensions
+    ext list      All of them, with their state in each version
+    ext enable    Turn extensions on
+    ext disable   Turn extensions off
+
+  Settings
+    ini list      Every directive, with its value in each version
+    ini get       The value of a directive and who sets it
+    ini set       Set a directive
+    ini unset     Take your value out of a directive
+    ini edit      Open your settings in an editor
+    ini import    Rescue what was edited by hand in a php.ini
+    ini path      Where your settings and each php.ini are
 
   This machine
     doctor        Find what keeps PHP and Composer from working
     setup         Set up the PATH
     self-update   Update phpv
+    completion    Autocomplete phpv in the terminal
 
   More about a command: phpv sync --help

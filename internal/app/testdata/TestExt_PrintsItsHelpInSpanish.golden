@@ -11,9 +11,9 @@
     phpv ext [command]
 
   Comandos
-    disable           Desactiva extensiones
+    disable           Apaga extensiones
     enable            Activa extensiones
-    list              Cada extensión, con su estado en cada versión instalada
+    list              Todas, con su estado en cada versión
 
   Opciones
         --php menor   Limita el comando a esta versión menor, como 8.5

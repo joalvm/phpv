@@ -46,7 +46,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.projected(msg)
 	case offerMsg:
 		return m.offered(msg), nil
-	case matrix.NoticeMsg, matrix.FailedMsg, matrix.ChangedMsg, matrix.ApplyMsg:
+	case matrix.NoticeMsg, matrix.FailedMsg, matrix.ChangedMsg, matrix.ApplyMsg, againMsg:
 		return m.fromMatrix(msg)
 	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg:
 		return m.changing(msg)
@@ -60,13 +60,16 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 // fromMatrix takes what the matrix tells the screen: a notice to show, changes
 // to apply, that it wrote a layer, which leaves the readings of Diagnosis and
 // Project behind, or that it could not read the layers. That ends a screen that
-// opened on them; any other shows it in their tabs, and the rest works.
+// opened on them; any other shows it in their tabs, and the rest works. It also
+// takes the yes that saves again over a php.ini edited by hand.
 func (m Model) fromMatrix(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case matrix.NoticeMsg:
 		return m.tell(&notice{say: msg}), nil
 	case matrix.ApplyMsg:
 		return m.apply(msg)
+	case againMsg:
+		return msg(m)
 	case matrix.FailedMsg:
 		if _, opened := m.opts.Open.face(); !opened {
 			return m, nil

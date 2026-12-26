@@ -149,7 +149,7 @@ func TestIniCommands_ImportIsInTheHelpOfIni(t *testing.T) {
 	_, s := newTestService(t)
 
 	got := runCommand(t, "en", s, "ini", "--help")
-	if !strings.Contains(got.stdout, "import") || !strings.Contains(got.stdout, "Move hand edits of php.ini into your settings") {
+	if !strings.Contains(got.stdout, "import") || !strings.Contains(got.stdout, "Rescue what was edited by hand in a php.ini") {
 		t.Errorf("phpv ini --help = %q, want the import command with its short text", got.stdout)
 	}
 }

@@ -57,19 +57,6 @@ func Commands(
 	return []*cobra.Command{cmd}
 }
 
-// ExtSync returns phpv ext sync, which is phpv sync under its old name: the
-// same command, hidden from every help. It reads --php from the group ext,
-// which has the flag for all its commands.
-func ExtSync(
-	texts *i18n.Translator, out *console.Console, service func() (*Service, error), changer versions.Changer,
-	getwd func() (string, error),
-) *cobra.Command {
-	cmd := commands{texts: texts, out: out, service: service, changer: changer, getwd: getwd}.sync()
-	cmd.Hidden = true
-
-	return cmd
-}
-
 // sync returns the command, without --php.
 func (c commands) sync() *cobra.Command {
 	cmd := &cobra.Command{

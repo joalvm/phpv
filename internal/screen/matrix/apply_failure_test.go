@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -315,44 +316,44 @@ func handEdited(t *testing.T) (home.Home, Model) {
 	return h, m
 }
 
-func TestApply_AHandEditedPHPIniStopsTheChangeUnlessForced(t *testing.T) {
+func TestApply_AHandEditedPHPIniStopsTheChangeAndOverwriteKeepsACopy(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name        string
-		force       bool
-		wantEdit    bool
-		wantPending int
-	}{
-		{"without_force", false, true, 1},
-		{"with_force", true, false, 0},
+	h, m := handEdited(t)
+	ini := filepath.Join(phpinitest.VersionFolder(t, h, "8.5"), "php.ini")
+
+	got, _ := playAndSettle(t, m, "ctrl+s")
+	if len(got.pending) != 1 || !holdsEdit(t, ini) {
+		t.Fatalf("ctrl+s over a hand edit left %d changes pending, want 1 and the edit in its php.ini", len(got.pending))
 	}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
+	got, cmd := got.Overwrite()
+	got, notes := settle(t, got, cmd)
 
-			h, m := handEdited(t)
-			m.opts.Force = test.force
-
-			got, notes := playAndSettle(t, m, "ctrl+s")
-
-			ini, err := os.ReadFile(filepath.Join(phpinitest.VersionFolder(t, h, "8.5"), "php.ini"))
-			if err != nil {
-				t.Fatalf("read the php.ini of 8.5: %v", err)
-			}
-
-			printed := said(t, i18n.English, notes)
-			if edited := strings.Contains(string(ini), "; mine"); edited != test.wantEdit || len(got.pending) != test.wantPending {
-				t.Errorf("force = %v: the hand edit stays = %v and %d changes are pending, want %v and %d; notice:\n%s",
-					test.force, edited, len(got.pending), test.wantEdit, test.wantPending, printed)
-			}
-
-			if hinted := strings.Contains(printed, "phpv config --force"); hinted == test.force {
-				t.Errorf("force = %v: the notice names phpv config --force = %v:\n%s", test.force, hinted, printed)
-			}
-		})
+	if len(got.pending) != 0 || holdsEdit(t, ini) {
+		t.Errorf("Overwrite left %d changes pending, want none and a new php.ini", len(got.pending))
 	}
+
+	if !holdsEdit(t, ini+".phpv-bak") {
+		t.Error("Overwrite kept a copy without the hand edit")
+	}
+
+	want := filepath.Join("versions", "8.5", "php.ini.phpv-bak")
+	if len(notes) == 0 || !slices.Contains(notes[len(notes)-1].Backups, want) {
+		t.Errorf("the notices of Overwrite = %+v, want the backup %q", notes, want)
+	}
+}
+
+// holdsEdit reports whether the file at path holds the hand edit of handEdited.
+func holdsEdit(t *testing.T, path string) bool {
+	t.Helper()
+
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+
+	return strings.Contains(string(text), "; mine")
 }
 
 func TestApply_AnotherPhpvHoldingTheLockStopsTheChange(t *testing.T) {

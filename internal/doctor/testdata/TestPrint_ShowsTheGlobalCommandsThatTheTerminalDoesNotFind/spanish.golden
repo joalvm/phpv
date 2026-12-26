@@ -1,5 +1,5 @@
 
-  DOCTOR  Revisando PHP, Composer y tu proyecto
+  DOCTOR  Revisando PHP, Composer y esta máquina
 
   Terminal
   PHP ............................................... phpv\current\php.exe BIEN
@@ -15,9 +15,6 @@
   El que lee PHP .................................... versions\8.5\php.ini BIEN
   Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ................................................. ninguno BIEN
-
-  Proyecto
-  Extensiones ............................... aquí no hay composer.json OMITIDO
 
   1 PROBLEMA
 

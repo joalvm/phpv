@@ -3,16 +3,15 @@
 # screen adds it. A title, a datum and a label have none either.
 
 doctor_short = "Busca lo que impide que PHP o Composer funcionen"
-doctor_long = "phpv doctor ejecuta sus comprobaciones e imprime una línea por cada una, en cuatro secciones: lo que revisa, un dato corto, y BIEN, PROBLEMA u OMITIDO. Debajo, cada problema dice qué encontró la comprobación y cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si alguna versión de PHP se quedó sin php.exe; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP, si cada php.ini tiene tus ajustes y si alguno se editó a mano; qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga; y si otras cuentas del equipo pueden cambiar lo que contiene la carpeta de phpv. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso. Con --json imprime las comprobaciones, con su mensaje y su sugerencia, como un documento."
+doctor_long = "phpv doctor ejecuta sus comprobaciones e imprime una línea por cada una, en tres secciones: lo que revisa, un dato corto, y BIEN, PROBLEMA u OMITIDO. Debajo, cada problema dice qué encontró la comprobación y cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si alguna versión de PHP se quedó sin php.exe; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP, si cada php.ini tiene tus ajustes y si alguno se editó a mano; y si otras cuentas del equipo pueden cambiar lo que contiene la carpeta de phpv. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso. Revisa esta máquina, así que dice lo mismo en cualquier carpeta; lo que un proyecto pide lo compara phpv sync --check. Con --json imprime las comprobaciones, con su mensaje y su sugerencia, como un documento."
 
 # The opening block of the report.
-title = "Revisando PHP, Composer y tu proyecto"
+title = "Revisando PHP, Composer y esta máquina"
 
 # The title of each section of the report.
 section_terminal = "Terminal"
 section_machine = "Esta máquina"
 section_php_ini = "php.ini"
-section_project = "Proyecto"
 
 # The name of each check, on the left of its line. The keys end with the id of
 # the check.
@@ -25,7 +24,6 @@ label_home_access = "Carpeta de phpv"
 label_php_ini_read = "El que lee PHP"
 label_php_ini_current = "Al día con tus ajustes"
 label_php_ini_edited = "Cambios a mano"
-label_project_extensions = "Extensiones"
 
 # The badge that counts the problems, in the colors of an error. %d is how
 # many.
@@ -33,23 +31,11 @@ problems_one = "%d PROBLEMA"
 problems_many = "%d PROBLEMAS"
 
 # The last block of a report with no problem.
-all_fine = "Todo está bien."
+all_fine = "Nada que arreglar."
 
 # The title of the problem of a check that could not run. %s is the name of
 # the check, as its line shows it.
 check_failed_title = "No se pudo ejecutar la comprobación: %s"
-
-# What the full screen says to do about a problem that one of its tabs fixes.
-# The ways of one problem follow each other on one line. A way that counts has
-# one text for one extension and one for many. %s of the first two is the name
-# of a tab, and of the last two, the first %s is a version of PHP and the
-# second is a tab.
-way_turn_on_one = "Actívala en la pestaña %s."
-way_turn_on_many = "Actívalas en la pestaña %s."
-way_pecl_one = "%s viene de PECL."
-way_pecl_many = "%s vienen de PECL."
-way_dll_one = "Pon su php_<nombre>.dll en la carpeta ext de PHP %s y actívala en la pestaña %s."
-way_dll_many = "Pon el php_<nombre>.dll de cada una en la carpeta ext de PHP %s y actívalas en la pestaña %s."
 
 # The way out, on the full screen, of a check that stopped on an error that
 # phpv did not expect.
@@ -60,7 +46,6 @@ no_active_version = "Ninguna versión de PHP está activa"
 no_launcher = "El lanzador de Composer no está instalado"
 no_composer = "Composer no está instalado"
 no_versions = "Ninguna versión de PHP está instalada"
-no_project = "La carpeta de trabajo no tiene composer.json ni composer.lock"
 no_home = "La carpeta de phpv no existe"
 # %s is the version of this phpv, like (devel).
 not_a_release = "La versión de este phpv, %s, no es un release, así que no se compara el lanzador"
@@ -168,7 +153,7 @@ php_ini_read_registry_hint = "PHPRC no está definida, así que el valor IniFile
 php_ini_read_cli_hint = "PHP lee un php-cli.ini en lugar de cualquier php.ini, en la carpeta donde lo encuentre: borra ese archivo o cámbiale el nombre"
 # %s is the php.ini of phpv for the active version, which does not exist.
 php_ini_read_none = "PHP no lee ningún php.ini; el de phpv sería %s"
-php_ini_read_none_hint = "Ejecuta phpv config y pulsa ctrl+s: escribe el php.ini de cada versión"
+php_ini_read_none_hint = "Ejecuta phpv ini import: escribe el php.ini que falta"
 # %s is the .ini files that PHP parses besides its php.ini, in the order it
 # reads them, separated by commas.
 php_ini_read_scan = "PHP también procesa estos archivos .ini: %s"
@@ -192,38 +177,7 @@ php_ini_edited_ok = "Ningún php.ini se editó a mano"
 # %s is the minor versions whose php.ini was edited by hand, like 8.4, 8.5,
 # separated by commas.
 php_ini_edited = "El php.ini de estas versiones se editó a mano: %s"
-php_ini_edited_hint = "Ejecuta phpv ini import para conservar los cambios en una capa; el siguiente cambio que reescriba un php.ini necesita --force, que los descarta"
-
-# %s is the active minor version, like 8.5. It also serves a project that asks
-# for no extension.
-project_extensions_ok = "PHP %s carga todas las extensiones que pide el proyecto"
-# The first %s is the active minor version, like 8.5, and the second the
-# extensions of the project that it does not load and has a DLL for, like
-# mbstring, separated by commas.
-project_extensions_missing = "PHP %s no carga estas extensiones del proyecto: %s"
-project_extensions_sync_hint = "Ejecuta phpv sync para activarlas"
-# The first %s is the active minor version, like 8.5, and the second the
-# extensions of the project that the layer of that version turns off, like gd,
-# separated by commas. The hint takes the same extensions, separated by spaces,
-# and the version.
-project_extensions_off = "PHP %s no carga estas extensiones del proyecto, que su propia capa desactiva: %s"
-project_extensions_off_hint = "Ejecuta phpv ext enable %s --php %s para activarlas en esa versión"
-# The first %s is the active minor version, like 8.5, and the second the
-# extensions of the project that are on in a php.ini and that PHP fails to
-# load, like pdo_firebird, separated by commas. The third is the lines that
-# PHP printed about them, separated by semicolons.
-project_extensions_not_loading = "PHP %s no logra cargar estas extensiones del proyecto: %s. PHP dice: %s"
-project_extensions_not_loading_hint = "Corrige lo que dice PHP, como una biblioteca que le falta al DLL, o desactiva la extensión con phpv ext disable"
-# The first %s is the active minor version, like 8.5, and the second the
-# extensions of the project that it does not load and has no DLL for, like
-# redis, separated by commas.
-project_extensions_pecl = "PHP %s no tiene DLL para estas extensiones del proyecto: %s"
-project_extensions_pecl_hint = "Necesitan PECL, que phpv aún no instala: pon el php_<nombre>.dll de cada una en la carpeta ext de esa versión y ejecuta phpv sync"
-# The first %s is the active minor version, like 8.5, the second the extensions
-# that it does not load and has a DLL for, and the third those that it does not
-# load and has no DLL for, each separated by commas.
-project_extensions_both = "PHP %s no carga estas extensiones del proyecto: %s; y no tiene DLL para estas: %s"
-project_extensions_both_hint = "Ejecuta phpv sync para activar las primeras; las otras necesitan PECL, que phpv aún no instala"
+php_ini_edited_hint = "Ejecuta phpv ini import para conservar los cambios en tus ajustes; --force reemplaza el php.ini y guarda una copia"
 
 home_access_ok = "Ninguna otra cuenta puede cambiar lo que contiene la carpeta de phpv"
 # The first %s is the phpv folder, and the second the accounts other than the
@@ -330,24 +284,6 @@ php_ini_edited_ok_datum = "ninguno"
 php_ini_edited_title = "Se editó un php.ini a mano"
 php_ini_edited_found = "Es el de estas versiones: %s"
 
-project_extensions_ok_datum = "todas cargadas"
-# The datum of a project that PHP does not load everything of: the names that
-# it does not load, or their count when the names do not fit.
-project_extensions_names_one = "falta %s"
-project_extensions_names_many = "faltan %s"
-project_extensions_count_one = "falta %d"
-project_extensions_count_many = "faltan %d"
-project_extensions_missing_title = "PHP no carga lo que pide el proyecto"
-project_extensions_missing_found = "PHP %s no carga estas extensiones: %s"
-project_extensions_off_title = "Una capa desactiva lo que pide el proyecto"
-project_extensions_off_found = "La capa de PHP %s desactiva estas extensiones: %s"
-project_extensions_not_loading_title = "PHP no logra cargar una extensión del proyecto"
-project_extensions_not_loading_found = "PHP %s no puede cargar %s, y dice: %s"
-project_extensions_pecl_title = "El proyecto pide extensiones que no tienen DLL"
-project_extensions_pecl_found = "PHP %s no tiene DLL para estas extensiones: %s"
-project_extensions_both_title = "El proyecto pide extensiones que PHP no tiene"
-project_extensions_both_found = "PHP %s no carga %s, y no tiene DLL para %s"
-
 home_access_ok_datum = "nadie más puede cambiarla"
 home_access_open_title = "Otras cuentas pueden cambiar la carpeta de phpv"
 home_access_open_found = "Es %s, y estas cuentas pueden escribir en ella: %s"
@@ -363,7 +299,6 @@ no_active_version_datum = "sin PHP activo"
 no_launcher_datum = "sin lanzador"
 no_composer_datum = "sin Composer"
 no_versions_datum = "sin PHP instalado"
-no_project_datum = "aquí no hay composer.json"
 no_home_datum = "sin carpeta de phpv"
 not_a_release_datum = "versión de desarrollo"
 could_not_check = "no se pudo comprobar"

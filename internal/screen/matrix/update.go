@@ -106,7 +106,7 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	case m.position().search.typing:
 		return m.pressInSearch(msg), nil
 	case key.Matches(msg, m.keys.apply):
-		return m.startApply()
+		return m.startApply(false)
 	}
 
 	return m.command(msg).fit(), nil

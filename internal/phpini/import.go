@@ -4,11 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"os"
 	"time"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/home"
 )
 
 // ImportRequest asks to move the hand edits of php.ini into layers.
@@ -48,6 +46,9 @@ type ImportedVersion struct {
 	// when the php.ini has no hand edits, which are the only php.ini that
 	// Import backs up.
 	Backup *string `json:"backup"`
+	// BackupName is Backup as a path from the phpv folder. The document does
+	// not hold it.
+	BackupName string `json:"-"`
 	// Written is false for a version whose php.ini was left as it was: a
 	// rename that failed, or a php.ini with no hand edits that already
 	// matches the layers. It is true for a php.ini with hand edits that
@@ -79,9 +80,6 @@ type versionImport struct {
 	// diff is what its php.ini says beyond the layers. Migrate takes out of
 	// imported the entries that go to the global layer.
 	diff iniDiff
-	// backup is the file that keeps its php.ini, once writeBackups wrote
-	// it, or nil for a php.ini with no hand edits, which needs none.
-	backup *string
 }
 
 // Import moves the hand edits of a php.ini into the layer of its version,
@@ -104,10 +102,10 @@ type versionImport struct {
 // replace and that is read-only stops it with a *home.ReadOnlyError, and
 // PHP must start cleanly with every new php.ini: one that does not stops it
 // with an *ImportCheckError. Both come before Import writes anything, so no
-// version changes, no backup included. Then it backs up each old php.ini,
-// writes the layers, and renames the new php.ini files over the old ones; a
-// failed rename returns the result with a *RenameError, as ApplyChanges
-// does.
+// version changes, no backup included. Then it backs up each old php.ini with
+// hand edits, writes the layers, and renames the new php.ini files over the
+// old ones; a failed rename returns the result with a *RenameError, as
+// ApplyChanges does.
 func (s *Service) Import(ctx context.Context, req ImportRequest) (ImportResult, error) {
 	return withLock(ctx, s, func() (ImportResult, error) { return s.importEdits(ctx, req) })
 }
@@ -124,10 +122,10 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 		return ImportResult{}, err
 	}
 
-	// Force passes the hand edits that the import takes, and writeBackups
-	// stops at any other.
+	// Force passes the hand edits that the import takes, which are kept in
+	// backups, and checkUnchanged stops at any other.
 	applied, err := s.applyThen(ctx, importChanges(versions), ApplyOptions{Force: true},
-		func() error { return writeBackups(s.home, versions) })
+		func() error { return checkUnchanged(versions) })
 	if failedWithoutWriting(err) {
 		return ImportResult{}, importFailure(err, targets...)
 	}
@@ -279,40 +277,9 @@ func importFailure(err error, targets ...importTarget) error {
 	return err
 }
 
-// writeBackups keeps the php.ini of each of versions that has hand edits in a
-// backup beside it, and notes the backup in the version. It stops with an
-// *EditedError at a php.ini that is not the one that the import read: what
-// someone wrote while PHP checked the new ones is in no layer. When it stops,
-// it removes the backups it wrote, so it leaves nothing behind.
-func writeBackups(h home.Home, versions []versionImport) error {
-	if err := checkUnchanged(versions); err != nil {
-		return err
-	}
-
-	var written []string
-
-	for i, v := range versions {
-		if !v.target.edited {
-			continue
-		}
-
-		kept, err := keepIni(h, v.target.build, v.target.text)
-		if err != nil {
-			return errors.Join(err, removeFiles(written))
-		}
-
-		if kept.created {
-			written = append(written, kept.path)
-		}
-
-		versions[i].backup = &kept.path
-	}
-
-	return nil
-}
-
 // checkUnchanged returns an *EditedError that names each of versions whose
-// php.ini is no longer the text that the import read.
+// php.ini is no longer the text that the import read: what someone wrote
+// while PHP checked the new ones is in no layer.
 func checkUnchanged(versions []versionImport) error {
 	var edited []EditedFile
 
@@ -334,17 +301,6 @@ func checkUnchanged(versions []versionImport) error {
 	return nil
 }
 
-// removeFiles removes each of paths, and joins the errors.
-func removeFiles(paths []string) error {
-	var errs []error
-
-	for _, path := range paths {
-		errs = append(errs, os.Remove(path))
-	}
-
-	return errors.Join(errs...)
-}
-
 // importedIn tells what an import did in each of versions, once the writes
 // gave applied.
 func importedIn(versions []versionImport, applied ApplyResult) []ImportedVersion {
@@ -352,29 +308,30 @@ func importedIn(versions []versionImport, applied ApplyResult) []ImportedVersion
 
 	for _, v := range versions {
 		minor := v.target.build.minor
-		written, took := writtenIn(applied, minor)
+		done := resultOf(applied, minor)
 
 		imported = append(imported, ImportedVersion{
-			Version:  minor,
-			Imported: v.diff.imported,
-			LeftOut:  v.diff.leftOut,
-			Backup:   v.backup,
-			Written:  written,
-			Took:     took,
+			Version:    minor,
+			Imported:   v.diff.imported,
+			LeftOut:    v.diff.leftOut,
+			Backup:     pathOrNil(done.Backup),
+			BackupName: done.BackupName,
+			Written:    done.Written,
+			Took:       done.Took,
 		})
 	}
 
 	return imported
 }
 
-// writtenIn reports whether applied says the php.ini of minor was written,
-// and how long PHP took to start cleanly with it.
-func writtenIn(applied ApplyResult, minor string) (bool, time.Duration) {
+// resultOf returns what applied says of the version minor, and nothing done
+// when it has none.
+func resultOf(applied ApplyResult, minor string) VersionResult {
 	for _, version := range applied.Versions {
 		if version.Version == minor {
-			return version.Written, version.Took
+			return version
 		}
 	}
 
-	return false, 0
+	return VersionResult{Version: minor}
 }
