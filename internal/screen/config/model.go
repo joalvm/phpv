@@ -78,12 +78,16 @@ type Model struct {
 
 	// lists holds the rows of each tab, with its cursor and its search.
 	lists [faces]list.List
+
+	// pending is what is not saved, and edit the value that is being typed.
+	pending map[changeKey]change
+	edit    editor
 }
 
 // New returns the tabs on Extensions. It reads the layers when the screen runs
 // its Init and, until then, shows a spinner.
 func New(ctx context.Context, opts Options) Model {
-	m := Model{ctx: ctx, opts: opts, keys: newKeyMap(), spinner: spinner.New()}
+	m := Model{ctx: ctx, opts: opts, keys: newKeyMap(), spinner: spinner.New(), edit: newEditor()}
 
 	for face := range m.lists {
 		m.lists[face] = list.New(list.Options{Translator: opts.Translator, Color: opts.Color, Search: true})
@@ -147,9 +151,10 @@ func (m Model) Resize(width, height int) Model {
 	return m
 }
 
-// Typing reports whether the user types in the search, which takes every key.
+// Typing reports whether the user types a value or the search, which take
+// every key.
 func (m Model) Typing() bool {
-	return m.lists[m.face].Typing()
+	return m.edit.open || m.lists[m.face].Typing()
 }
 
 // load reads the extensions and the settings of every installed version,

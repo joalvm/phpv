@@ -157,7 +157,7 @@ contains internal/i18n/locales/es/screen.toml "config_section_other"
 contains internal/i18n/locales/en/screen.toml "config_no_versions"
 ```
 
-### [ ] Task 4: Marcar, editar y quitar
+### [x] Task 4: Marcar, editar y quitar
 
 - **Objetivo:** el usuario cambia lo que quiera en las dos pestañas y ve cada cambio antes de guardarlo.
 - **Entrega:** los cambios sin guardar de `screen/config`. Son uno por alcance y fila, viven al cambiar de pestaña, de alcance o de búsqueda, y no escriben nada.

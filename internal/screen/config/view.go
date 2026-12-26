@@ -29,7 +29,12 @@ func (m Model) View() []string {
 		return m.fitted([]string{indentation + m.paint(console.ToneFaint, m.say("screen.config_no_versions"))})
 	}
 
-	return m.fitted(append([]string{m.scopeLine()}, m.lists[m.face].View()...))
+	rows := m.lists[m.face].View()
+	if m.edit.open {
+		rows = m.withEditor(rows)
+	}
+
+	return m.fitted(append([]string{m.scopeLine()}, rows...))
 }
 
 // fitted returns lines cut to the size of the tab.

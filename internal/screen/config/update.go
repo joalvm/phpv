@@ -20,9 +20,9 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	case loadedMsg:
 		return m.read(msg)
 	case tea.KeyPressMsg:
-		return m.press(msg), nil
+		return m.press(msg)
 	case tea.PasteMsg:
-		return m.paste(msg), nil
+		return m.paste(msg)
 	}
 
 	return m, nil
@@ -44,7 +44,8 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 // read takes what the layers gave. A failure with nothing to show is what Err
 // returns, which the screen says in place of the rows; with rows to show it is
 // a notice. Either way the tabs read again when the user comes back. The chosen
-// version stays while it is installed.
+// version stays while it is installed, and so does the value being typed while
+// its row is there. The changes that are saved already wait no more.
 func (m Model) read(msg loadedMsg) (Model, tea.Cmd) {
 	switch {
 	case msg.err != nil && !m.loaded:
@@ -66,7 +67,13 @@ func (m Model) read(msg loadedMsg) (Model, tea.Cmd) {
 		m.scope = ""
 	}
 
-	return m.refresh(), nil
+	m = m.prune().refresh()
+
+	if row, found := m.lists[Settings].Current(); m.edit.open && (!found || row.ID != m.edit.at.name || m.scope != m.edit.at.scope) {
+		m.edit = m.edit.end()
+	}
+
+	return m, nil
 }
 
 // shows reports whether the tabs have rows, which take keys.
@@ -74,34 +81,64 @@ func (m Model) shows() bool {
 	return m.loaded && m.err == nil && len(m.extensions.Versions) > 0
 }
 
-// press gives a key to the search while the user types, moves the scope with
-// the arrows and gives any other key to the list.
-func (m Model) press(msg tea.KeyPressMsg) Model {
-	if !m.shows() {
-		return m
-	}
-
-	if !m.Typing() {
-		switch {
-		case key.Matches(msg, m.keys.previous):
-			return m.choose(-1)
-		case key.Matches(msg, m.keys.next):
-			return m.choose(1)
+// press gives a key to the value or the search that the user types; else to
+// what the tab does with it, and last to the list. The esc that the list does
+// not take drops every change.
+func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
+	switch {
+	case !m.shows():
+		return m, nil
+	case m.edit.open:
+		return m.edited(msg)
+	case !m.Typing():
+		if next, cmd, taken := m.pressTab(msg); taken {
+			return next, cmd
 		}
 	}
 
-	m.lists[m.face], _ = m.lists[m.face].Press(msg)
+	var taken bool
 
-	return m
-}
+	m.lists[m.face], taken = m.lists[m.face].Press(msg)
 
-// paste gives a paste to the search of the tab.
-func (m Model) paste(msg tea.PasteMsg) Model {
-	if m.shows() {
-		m.lists[m.face] = m.lists[m.face].Paste(msg)
+	if !taken && key.Matches(msg, m.keys.discard) {
+		return m.dropAll(), nil
 	}
 
-	return m
+	return m, nil
+}
+
+// pressTab applies the keys of the tab, and reports whether msg is one.
+func (m Model) pressTab(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+	switch {
+	case key.Matches(msg, m.keys.previous):
+		return m.choose(-1), nil, true
+	case key.Matches(msg, m.keys.next):
+		return m.choose(1), nil, true
+	case m.face == Extensions && key.Matches(msg, m.keys.turn):
+		next, cmd := m.turn()
+
+		return next, cmd, true
+	case m.face == Settings && key.Matches(msg, m.keys.edit):
+		return m.openEditor(), nil, true
+	case m.face == Settings && key.Matches(msg, m.keys.remove):
+		return m.remove(), nil, true
+	}
+
+	return m, nil, false
+}
+
+// paste gives a paste to the value or the search that the user types.
+func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
+	switch {
+	case !m.shows():
+		return m, nil
+	case m.edit.open:
+		return m.pasteValue(msg)
+	}
+
+	m.lists[m.face] = m.lists[m.face].Paste(msg)
+
+	return m, nil
 }
 
 // refresh gives each list the rows of the chosen scope.

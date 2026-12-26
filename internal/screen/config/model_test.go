@@ -51,27 +51,70 @@ func read(t *testing.T, m Model, extensions phpini.LoadedExtensions, settings ph
 	return m
 }
 
-// press gives m the keys called names; any other name is typed.
-func press(m Model, names ...string) Model {
+// keyOf returns the press of the key called name, or of its first letter.
+func keyOf(name string) tea.KeyPressMsg {
 	codes := map[string]tea.Key{
 		"up": {Code: tea.KeyUp}, "down": {Code: tea.KeyDown},
 		"left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight},
 		"enter": {Code: tea.KeyEnter}, "esc": {Code: tea.KeyEscape},
+		"space": {Code: tea.KeySpace, Text: " "}, "delete": {Code: tea.KeyDelete},
+		"backspace": {Code: tea.KeyBackspace},
 	}
 
+	if pressed, known := codes[name]; known {
+		return tea.KeyPressMsg(pressed)
+	}
+
+	r := []rune(name)[0]
+
+	return tea.KeyPressMsg{Code: r, Text: string(r)}
+}
+
+// press gives m the keys called names; any other name is typed.
+func press(m Model, names ...string) Model {
 	for _, name := range names {
-		if pressed, known := codes[name]; known {
-			m, _ = m.Update(tea.KeyPressMsg(pressed))
+		if keyOf(name).Code != []rune(name)[0] {
+			m, _ = m.Update(keyOf(name))
 
 			continue
 		}
 
 		for _, r := range name {
-			m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+			m, _ = m.Update(keyOf(string(r)))
 		}
 	}
 
 	return m
+}
+
+// hints returns the keys of the footer of m, as the screen writes them.
+func hints(m Model) string {
+	words := make([]string, 0, len(m.Hints()))
+	for _, hint := range m.Hints() {
+		words = append(words, hint.Key+" "+hint.Word)
+	}
+
+	return strings.Join(words, "  ")
+}
+
+// told returns what the last key of names tells the screen, or "" when it
+// says nothing.
+func told(t *testing.T, m Model, names ...string) string {
+	t.Helper()
+
+	last := len(names) - 1
+	_, cmd := press(m, names[:last]...).Update(keyOf(names[last]))
+
+	if cmd == nil {
+		return ""
+	}
+
+	notice, ok := cmd().(NoticeMsg)
+	if !ok {
+		t.Fatalf("after %q the tabs send %#v", names, cmd())
+	}
+
+	return m.opts.Translator.Text(notice.Text.Key, notice.Text.Args...)
 }
 
 // shown returns the lines of m without color and without the blanks that end

@@ -39,7 +39,7 @@ func (m Model) settingContent() list.Content {
 
 	for _, section := range m.manual.Sections(names, m.say("screen.config_section_other")) {
 		for _, directive := range section.Directives {
-			row := m.settingRow(byName[directive])
+			row := m.changedRow(byName[directive])
 			row.Section = section.Title
 			rows = append(rows, row)
 		}
@@ -52,6 +52,29 @@ func (m Model) settingContent() list.Content {
 		Rows:     rows,
 		Total:    m.count("screen.config_directives", len(rows)),
 	}
+}
+
+// changedRow returns the row of a directive with the changes that wait: its
+// new value, or that what the user set goes.
+func (m Model) changedRow(setting phpini.SettingValues) list.Row {
+	after := m.changedSetting(setting)
+	row := m.settingRow(after)
+	what, waits := m.changeOf(Settings, setting.Directive, setting.SetBy[m.scope])
+
+	// A change of every version does not reach a PHP without the directive.
+	if !waits || (m.scope != "" && after.Values[m.scope] == nil) {
+		return row
+	}
+
+	value := console.Cell{Text: m.say("screen.config_removed")}
+	if what.value != nil {
+		value = m.valueCell(what.value)
+	}
+
+	value.Tone = console.ToneGood
+	row.Cells[1], row.Cells[2] = value, m.unsaved(row.Cells[2])
+
+	return row
 }
 
 // settingRow returns the row of a directive. In every version it says what a
@@ -73,9 +96,7 @@ func (m Model) settingRow(setting phpini.SettingValues) list.Row {
 		}
 
 		last = m.note(func(version string) (string, bool) {
-			own := setting.Values[version]
-
-			return m.valueCell(own).Text, own == nil || shown == nil || *own != *shown
+			return m.otherValue(setting, version, shown)
 		})
 	} else {
 		source := setting.SetBy[m.scope]
@@ -104,13 +125,29 @@ func (m Model) settingRow(setting phpini.SettingValues) list.Row {
 	}
 }
 
+// otherValue returns the value of version of setting, and whether it is
+// another one than shown.
+func (m Model) otherValue(setting phpini.SettingValues, version string, shown *string) (string, bool) {
+	own := setting.Values[version]
+	if own == nil {
+		return m.valueCell(own).Text, true
+	}
+
+	// Nobody knows yet the value of a version that goes back to the one of its
+	// PHP.
+	_, said := setting.SetBy[version]
+
+	return m.valueCell(own).Text, said && (shown == nil || *own != *shown)
+}
+
 // everyValue returns what a version without its own value of setting gets:
 // what the newest version that knows it, and does not set it for itself, gets;
 // and when each one does, what the user set for every version. It is nil when
 // nothing says it.
 func everyValue(setting phpini.SettingValues, versions []string) *string {
 	for _, version := range slices.Backward(versions) {
-		if value := setting.Values[version]; value != nil && setting.SetBy[version] != phpini.SettingFromVersion {
+		source, said := setting.SetBy[version]
+		if value := setting.Values[version]; value != nil && said && source != phpini.SettingFromVersion {
 			return value
 		}
 	}

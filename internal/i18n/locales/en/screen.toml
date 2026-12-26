@@ -278,3 +278,15 @@ config_directives_one = "%d directive"
 config_directives_many = "%d directives"
 config_section_other = "Other directives"
 config_no_versions = "No PHP is installed. Install a version in the Versions tab."
+
+# The changes of those tabs that are not saved. config_unsaved follows them in
+# their last column, and config_word_scope and config_word_delete follow the
+# names of their keys in the footer.
+config_turns_on = "turns on"
+config_turns_off = "turns off"
+config_removed = "removed"
+config_unsaved = "not saved"
+config_word_scope = "scope"
+config_word_delete = "remove"
+extension_built_in = "%s is built into PHP: it cannot be turned off."
+extension_absent = "%s does not exist in PHP %s."

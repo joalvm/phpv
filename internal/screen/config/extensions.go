@@ -20,7 +20,17 @@ func (m Model) extensionContent() list.Content {
 	rows := make([]list.Row, len(m.extensions.Extensions))
 
 	for i, extension := range m.extensions.Extensions {
-		rows[i] = m.extensionRow(extension)
+		rows[i] = m.extensionRow(m.turnedExtension(extension))
+
+		// A PHP that builds it in never changes, and turning off what a
+		// version does not have changes nothing there.
+		was := extension.States[m.scope]
+		what, waits := m.changeOf(Extensions, extension.Name, extension.SetBy[m.scope])
+
+		if waits && was != phpini.LoadBuiltIn && (what.on || was != phpini.LoadAbsent) {
+			rows[i].Cells[1] = console.Cell{Text: m.say(what.turnWord()), Tone: console.ToneGood}
+			rows[i].Cells[2] = m.unsaved(rows[i].Cells[2])
+		}
 	}
 
 	return list.Content{
@@ -29,6 +39,16 @@ func (m Model) extensionContent() list.Content {
 		Rows:     rows,
 		Total:    m.count("screen.config_extensions", len(rows)),
 	}
+}
+
+// turnWord returns the key of the word of an extension that waits to be turned
+// on or off.
+func (c change) turnWord() string {
+	if c.on {
+		return "screen.config_turns_on"
+	}
+
+	return "screen.config_turns_off"
 }
 
 // header returns the names of the columns: the one of the rows, what PHP uses
@@ -45,18 +65,15 @@ func (m Model) header(name string) []string {
 // a version without its own setting uses, and which give something else; in
 // one, what that version uses and who set it.
 func (m Model) extensionRow(extension phpini.LoadedRow) list.Row {
-	var (
-		state phpini.LoadState
-		last  console.Cell
-	)
+	var last console.Cell
+
+	state := m.stateIn(extension)
 
 	if m.scope == "" {
-		state = everyState(extension, m.extensions.Versions)
 		last = m.note(func(version string) (string, bool) {
 			return m.stateWord(extension.States[version]), extension.States[version] != state
 		})
 	} else {
-		state = extension.States[m.scope]
 		last = m.setBy(extension.SetBy[m.scope])
 	}
 
@@ -69,6 +86,15 @@ func (m Model) extensionRow(extension phpini.LoadedRow) list.Row {
 		Cells: []console.Cell{{Text: extension.Name}, {Text: m.stateWord(state), Tone: tone}, last},
 		Text:  described(extension.Name, m.manual.Extension(extension.Name)),
 	}
+}
+
+// stateIn returns what the chosen scope uses of extension.
+func (m Model) stateIn(extension phpini.LoadedRow) phpini.LoadState {
+	if m.scope == "" {
+		return everyState(extension, m.extensions.Versions)
+	}
+
+	return extension.States[m.scope]
 }
 
 // everyState returns what a version without its own setting of extension uses:
