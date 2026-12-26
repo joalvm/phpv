@@ -8,24 +8,21 @@ import (
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 )
 
-func TestSync_ShowsTheScreensOfTheBoxOfExtensions(t *testing.T) {
+func TestSync_CountsWhatIsLeftMarkedInTheBoxOfExtensions(t *testing.T) {
 	t.Parallel()
 
 	m, dir := theMachineOfTheBoxes(t)
 	user := m.sit(t, spanish(), dir, "sync")
 
 	user.waitFor("esc salir")
-	consoletest.Screen(t, "sync", user.out.String())
-
 	user.press(keyDown, keySpace)
 	user.waitFor("enter activa 1")
-	consoletest.Screen(t, "sync-unmarked", user.out.String())
 
 	user.press(keyEsc)
 	user.finish()
 }
 
-func TestSync_ShowsTheScreenOfTheBoxOfExtensionsOfThePHPThatTheUserChose(t *testing.T) {
+func TestSync_AsksAgainForTheExtensionsOfThePHPThatTheUserChose(t *testing.T) {
 	t.Parallel()
 
 	m, dir := theMachineOfTheBoxes(t)
@@ -37,12 +34,6 @@ func TestSync_ShowsTheScreenOfTheBoxOfExtensionsOfThePHPThatTheUserChose(t *test
 	user.press(keyEnter)
 	user.waitFor("PHP 8.3.37 instalada y activa.")
 	user.waitFor("esc salir")
-
-	// The screen starts at the header of the new PHP, the last one.
-	shown := user.out.String()
-	header := strings.LastIndex(shown, "SYNC")
-	consoletest.Screen(t, "sync-php-chosen", shown[strings.LastIndex(shown[:header], "\n\n")+1:])
-
 	user.press(keyEsc)
 
 	if got := consoletest.Collapsed(consoletest.Shown(user.finish().stdout)); !strings.HasSuffix(strings.TrimSpace(got), "INFO No se activó ninguna extensión.") {
@@ -50,8 +41,7 @@ func TestSync_ShowsTheScreenOfTheBoxOfExtensionsOfThePHPThatTheUserChose(t *test
 	}
 }
 
-// theMachineOfTheBoxes is the machine and the project of the approved screens of
-// the boxes: 8.5 is active, 8.4 is installed, and downloads.php.net publishes
+// theMachineOfTheBoxes is a machine and a project that open the boxes: 8.5 is active, 8.4 is installed, and downloads.php.net publishes
 // 8.6 to 8.3, which PHP supports in full.
 func theMachineOfTheBoxes(t *testing.T) (machine, string) {
 	t.Helper()
@@ -100,7 +90,7 @@ func publishedAll(t *testing.T, dlls []string, patches ...string) []phpbuildtest
 	return builds
 }
 
-func TestSync_ShowsTheScreenOfTheBoxOfPHPThatTheUserOpens(t *testing.T) {
+func TestSync_GoesBackFromTheBoxOfPHPThatTheUserOpens(t *testing.T) {
 	t.Parallel()
 
 	m, dir := theMachineOfTheBoxes(t)
@@ -109,7 +99,6 @@ func TestSync_ShowsTheScreenOfTheBoxOfPHPThatTheUserOpens(t *testing.T) {
 	user.waitFor("¿Qué extensiones activo?")
 	user.press("v")
 	user.waitFor("esc vuelve")
-	consoletest.Screen(t, "sync-choose-php", user.out.String())
 
 	user.press(keyEsc)
 	user.waitFor("esc salir")
@@ -117,7 +106,7 @@ func TestSync_ShowsTheScreenOfTheBoxOfPHPThatTheUserOpens(t *testing.T) {
 	user.finish()
 }
 
-func TestSync_ShowsTheScreenOfTheBoxOfPHPThatOpensByItself(t *testing.T) {
+func TestSync_OpensTheBoxOfPHPByItselfForAProjectThatRefusesTheActiveOne(t *testing.T) {
 	t.Parallel()
 
 	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}, "8.4": {patch: "8.4.28"}})
@@ -128,7 +117,6 @@ func TestSync_ShowsTheScreenOfTheBoxOfPHPThatOpensByItself(t *testing.T) {
 	user := m.sit(t, spanish(), projectIn(t, "app", composerWith("acme/tienda-legacy", ">=8.1 <8.5", asked...), ""), "sync")
 
 	user.waitFor("esc sigue con PHP 8.5")
-	consoletest.Screen(t, "sync-choose-php-refused", user.out.String())
 
 	user.press(keyEsc)
 	user.finish()

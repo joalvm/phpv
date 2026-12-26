@@ -15,7 +15,6 @@ type checkCase struct {
 	// machine returns the machine that the project is checked on.
 	machine  func(t *testing.T) machine
 	manifest string
-	args     []string
 	code     int
 	// ready is what the document says of it.
 	ready any
@@ -85,13 +84,12 @@ func checkCases() map[string]checkCase {
 			ready:    false,
 			says:     []string{"2, 1 missing", "The project lacks 1 extension: redis.", "→ redis comes from PECL."},
 		},
-		"one_is_off_in_the_named_version": {
+		"one_is_off": {
 			machine:  checkMachine,
 			manifest: composerWith("acme/app", "^8.3", "intl"),
-			args:     []string{"--php", "8.5"},
 			code:     1,
 			ready:    false,
-			says:     []string{"off", "Turn it on with phpv sync --php 8.5."},
+			says:     []string{"off", "Turn it on with phpv sync."},
 		},
 		"one_is_off_in_the_version_and_one_does_not_load": {
 			machine:  brokenMachine,
@@ -152,7 +150,7 @@ func TestSyncCheck_EndsAsTheProjectCanRun(t *testing.T) {
 
 			m := tc.machine(t)
 			dir := projectIn(t, "app", tc.manifest, "")
-			args := append([]string{"sync", "--check"}, tc.args...)
+			args := []string{"sync", "--check"}
 
 			got := m.run(t, english(), dir, args...)
 			said := consoletest.Collapsed(got.shown())

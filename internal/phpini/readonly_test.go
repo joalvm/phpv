@@ -146,41 +146,6 @@ func TestApplyChanges_ARunThatChangesNothingStopsAtAReadOnlyPHPIniItRegenerates(
 	assertNothingWritten(t, h, before)
 }
 
-func TestSyncExtensions_DryRunStopsAtAReadOnlyFileUnlessThereIsNothingToWrite(t *testing.T) {
-	t.Parallel()
-
-	both := syncBuild{dlls: []string{"gd", "redis"}}
-
-	tests := []struct {
-		name     string
-		readOnly string
-	}{
-		{name: "the_global_layer", readOnly: "global"},
-		{name: "the_php_ini_of_a_version", readOnly: "8.4"},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			h, s := newSyncService(t, map[string]syncBuild{"8.4": both, "8.5": both})
-			setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "gd"))
-
-			path := readOnlyFiles(t, h, []string{tc.readOnly})(tc.readOnly)
-			before := snapshot(t, h.Root())
-
-			_, err := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd", "redis"}, DryRun: true})
-
-			assertReadOnlyError(t, err, path)
-			assertNothingWritten(t, h, before)
-
-			if _, err := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}, DryRun: true}); err != nil {
-				t.Errorf("SyncExtensions(gd, dry run) with nothing to turn on error = %v, want none: it writes nothing", err)
-			}
-		})
-	}
-}
-
 func TestImport_StopsAtAReadOnlyFileBeforeWritingAnything(t *testing.T) {
 	t.Parallel()
 

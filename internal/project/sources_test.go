@@ -32,16 +32,18 @@ func TestSync_SaysWhereAnExtensionThatPHPLacksComesFrom(t *testing.T) {
 	tests := []struct {
 		name string
 		args []string
+		code int
 		// want are what phpv sync prints, and hidden what it must not.
 		want   []string
 		hidden []string
 	}{
 		{
-			name: "in_no_installed_version",
+			name: "after_a_run",
 			args: []string{"sync", "--yes"},
 			want: []string{
 				"redis does not come in the PHP builds for Windows.",
-				"Its DLL is downloaded from PECL and goes in the ext folder of PHP 8.4 and 8.5.",
+				"Its DLL is downloaded from PECL and goes in the ext folder of PHP 8.5:" +
+					" https://downloads.php.net/~windows/pecl/releases/redis/",
 				"pcntl does not exist on Windows.",
 				"phpv does not know the extension noexiste: check its name.",
 				"imap does not come in the builds of PHP 8.5 for Windows.",
@@ -49,15 +51,13 @@ func TestSync_SaysWhereAnExtensionThatPHPLacksComesFrom(t *testing.T) {
 			hidden: []string{"imap does not come in the PHP builds"},
 		},
 		{
-			name:   "in_another_installed_version",
-			args:   []string{"sync", "--yes", "--php", "8.5"},
-			want:   []string{"imap does not come in the builds of PHP 8.5 for Windows."},
-			hidden: []string{"imap does not come in the PHP builds"},
-		},
-		{
-			name: "in_the_table",
-			args: []string{"sync", "--dry-run"},
-			want: []string{"is in PECL", "not on Windows", "unknown"},
+			name: "in_a_check",
+			args: []string{"sync", "--check"},
+			code: 1,
+			want: []string{
+				"imap missing composer.json", "noexiste unknown composer.json", "pcntl not on Windows composer.json",
+				"redis missing composer.json", "imap and redis come from PECL.",
+			},
 		},
 	}
 
@@ -66,20 +66,32 @@ func TestSync_SaysWhereAnExtensionThatPHPLacksComesFrom(t *testing.T) {
 			t.Parallel()
 
 			got := lackingMachine(t).run(t, english(), projectIn(t, "shop", lackingProject(), ""), tc.args...)
-			said := consoletest.Collapsed(consoletest.Shown(got.stdout))
+			said := consoletest.Collapsed(consoletest.Shown(got.stdout + got.stderr))
 
-			for _, want := range tc.want {
-				if !strings.Contains(said, want) {
-					t.Errorf("phpv %v showed:\n%s\nwant %q", tc.args, said, want)
-				}
+			if got.code != tc.code {
+				t.Errorf("phpv %v exit code = %d, want %d", tc.args, got.code, tc.code)
 			}
 
-			for _, hidden := range tc.hidden {
-				if strings.Contains(said, hidden) {
-					t.Errorf("phpv %v showed:\n%s\nwant no %q", tc.args, said, hidden)
-				}
-			}
+			assertHoldsOnly(t, said, tc.want, tc.hidden)
 		})
+	}
+}
+
+// assertHoldsOnly fails the test unless said holds every one of want and none
+// of hidden.
+func assertHoldsOnly(t *testing.T, said string, want, hidden []string) {
+	t.Helper()
+
+	for _, line := range want {
+		if !strings.Contains(said, line) {
+			t.Errorf("phpv sync showed:\n%s\nwant %q", said, line)
+		}
+	}
+
+	for _, line := range hidden {
+		if strings.Contains(said, line) {
+			t.Errorf("phpv sync showed:\n%s\nwant no %q", said, line)
+		}
 	}
 }
 
@@ -87,7 +99,7 @@ func TestSync_PrintsWhereAnExtensionThatPHPLacksComesFromInItsDocument(t *testin
 	t.Parallel()
 
 	missing := func(name, source, url string) any {
-		return map[string]any{"name": name, "versions": []any{"8.4", "8.5"}, "source": source, "url": url}
+		return map[string]any{"name": name, "versions": []any{"8.5"}, "source": source, "url": url}
 	}
 	want := []any{
 		map[string]any{

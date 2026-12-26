@@ -83,11 +83,7 @@ func TestMarks_ATonedArgumentKeepsItsToneInATextOfAnother(t *testing.T) {
 		value Toned
 		want  string
 	}{
-		{name: "quote_without_color", value: Quote("Unable to load 'php_gd.dll'"), want: "\n  PHP says: Unable to load 'php_gd.dll'\n"},
-		{
-			name: "quote_with_color", color: true, value: Quote("Unable to load 'php_gd.dll'"),
-			want: "\n  \x1b[90mPHP says: \x1b[0mUnable to load 'php_gd.dll'\n",
-		},
+		{name: "name_without_color", value: Name("acme/shop"), want: "\n  PHP says: acme/shop\n"},
 		{
 			name: "name_with_color", color: true, value: Name("acme/shop"),
 			want: "\n  \x1b[90mPHP says: \x1b[0m\x1b[1macme/shop\x1b[0m\n",
@@ -120,13 +116,13 @@ func TestMarks_ATonedArgumentThatBringsMarksMarksNothing(t *testing.T) {
 	line := "to `php_gd.dll` \ue100\ue0ff\ue000"
 
 	c, stdout, _ := blocksConsole(Options{Translator: texts, Color: true})
-	if err := c.Detail("fake.says", Quote(line)); err != nil {
+	if err := c.Detail("fake.says", Name(line)); err != nil {
 		t.Fatalf("Detail() error = %v", err)
 	}
 
-	want := "\n  \x1b[90mPHP says: \x1b[0mto `php_gd.dll` \ufffd\ufffd\ufffd\n"
+	want := "\n  \x1b[90mPHP says: \x1b[0m\x1b[1mto `php_gd.dll` \ufffd\ufffd\ufffd\x1b[0m\n"
 	if stdout.String() != want {
-		t.Errorf("Detail(Quote(%q)) = %q, want %q", line, stdout.String(), want)
+		t.Errorf("Detail(Name(%q)) = %q, want %q", line, stdout.String(), want)
 	}
 }
 
@@ -139,12 +135,12 @@ func TestMarks_ATonedArgumentStaysWholeOnALineOfItsOwn(t *testing.T) {
 	long := "Unable to load dynamic library 'php_pdo_firebird.dll' (tried: ext/php_pdo_firebird.dll (The specified module could not be found))"
 
 	c, stdout, _ := blocksConsole(Options{Translator: texts})
-	if err := c.Detail("fake.says", Quote(long)); err != nil {
+	if err := c.Detail("fake.says", Name(long)); err != nil {
 		t.Fatalf("Detail() error = %v", err)
 	}
 
 	if want := "\n  PHP says:\n  " + long + "\n"; stdout.String() != want {
-		t.Errorf("Detail(Quote(long)) = %q, want %q", stdout.String(), want)
+		t.Errorf("Detail(Name(long)) = %q, want %q", stdout.String(), want)
 	}
 }
 

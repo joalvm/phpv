@@ -192,7 +192,7 @@ func withLock[T any](ctx context.Context, s *Service, work func() (T, error)) (T
 
 // holding runs work while it holds the lock of the phpv folder, and returns
 // what work returns. A release that fails joins its error to the one of
-// work. It moves nothing, for a command that only says what it would do.
+// work. It moves nothing.
 func holding[T any](ctx context.Context, s *Service, work func() (T, error)) (T, error) {
 	lock, err := s.home.Lock(ctx)
 	if err != nil {

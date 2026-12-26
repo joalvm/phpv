@@ -2,6 +2,7 @@ package project
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -61,6 +62,33 @@ func globalOn(t *testing.T, m machine) []string {
 			on = append(on, row.Name)
 		}
 	}
+
+	return on
+}
+
+// layerOn returns the extensions that the layer of minor turns on, sorted.
+func layerOn(t *testing.T, m machine, minor string) []string {
+	t.Helper()
+
+	path, err := m.home.LayerPath(minor)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	layer, err := phpini.ReadLayer(path)
+	if err != nil {
+		t.Fatalf("read the layer of %s: %v", minor, err)
+	}
+
+	var on []string
+
+	for name, state := range layer.Extensions {
+		if state {
+			on = append(on, name)
+		}
+	}
+
+	slices.Sort(on)
 
 	return on
 }
@@ -184,7 +212,7 @@ func TestSync_TurnsOnWhatTheUserMarkedAndTheLastBlockNamesTheRest(t *testing.T) 
 	shown := consoletest.Collapsed(consoletest.Shown(got.stdout))
 
 	for _, want := range []string{
-		"INFO Turning on in the global configuration.",
+		"INFO Turning on in PHP 8.5.",
 		"gd TURNED ON",
 		"DONE 1 extension turned on. The project only lacks intl.",
 	} {
@@ -193,8 +221,12 @@ func TestSync_TurnsOnWhatTheUserMarkedAndTheLastBlockNamesTheRest(t *testing.T) 
 		}
 	}
 
-	if on, want := globalOn(t, m), []string{"gd", "zip"}; !cmp.Equal(on, want) {
-		t.Errorf("the global layer turns on %v, want %v: gd was marked, intl was not", on, want)
+	if on, want := layerOn(t, m, "8.5"), []string{"gd"}; !cmp.Equal(on, want) {
+		t.Errorf("the layer of 8.5 turns on %v, want %v: gd was marked, intl was not", on, want)
+	}
+
+	if on, want := globalOn(t, m), []string{"zip"}; !cmp.Equal(on, want) {
+		t.Errorf("the global layer turns on %v, want %v: phpv sync writes it no more", on, want)
 	}
 
 	if strings.Contains(got.stdout, `"php"`) || got.code != 0 {
@@ -280,18 +312,18 @@ func TestSync_TheLineBelowTheBoxNamesAsManyAskersAsFit(t *testing.T) {
 	user.finish()
 }
 
-func TestSync_TheBoxOfOnePHPNamesItsColumnAndSaysWhatItsLayerGives(t *testing.T) {
+func TestSync_TheBoxNamesThePHPOfItsColumnAndWritesItsLayerAlone(t *testing.T) {
 	t.Parallel()
 
 	builds := map[string]build{
 		"8.4": {patch: "8.4.9", dlls: []string{"gd", "intl"}},
 		"8.5": {patch: "8.5.13", dlls: []string{"gd", "intl"}},
 	}
-	m := newMachine(t, "8.5", builds)
+	m := newMachine(t, "8.4", builds)
 	m.turnOn(t, "intl")
 
 	dir := projectIn(t, "app", composerWith("acme/shop-api", "^8.3", "gd", "intl"), "")
-	user := m.sit(t, english(), dir, "sync", "--php", "8.4")
+	user := m.sit(t, english(), dir, "sync")
 
 	user.waitFor(boxKeys)
 	consoletest.Golden(t, user.screen())
@@ -300,23 +332,17 @@ func TestSync_TheBoxOfOnePHPNamesItsColumnAndSaysWhatItsLayerGives(t *testing.T)
 
 	got := user.finish()
 
-	if !strings.Contains(consoletest.Collapsed(consoletest.Shown(got.stdout)), "INFO Turning on only in the configuration of PHP 8.4.") {
-		t.Errorf("phpv sync --php 8.4 showed:\n%s\nwant the INFO of one configuration", consoletest.Shown(got.stdout))
+	if !strings.Contains(consoletest.Collapsed(consoletest.Shown(got.stdout)), "INFO Turning on in PHP 8.4.") {
+		t.Errorf("phpv sync showed:\n%s\nwant the INFO of PHP 8.4", consoletest.Shown(got.stdout))
 	}
 
 	if on, want := globalOn(t, m), []string{"intl"}; !cmp.Equal(on, want) {
-		t.Errorf("the global layer after phpv sync --php 8.4 turns on %v, want %v", on, want)
+		t.Errorf("the global layer after phpv sync turns on %v, want %v", on, want)
 	}
 
 	// The version already gets intl from the global layer.
-	path, err := m.home.LayerPath("8.4")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	layer, err := phpini.ReadLayer(path)
-	if want := map[string]bool{"gd": true}; err != nil || !cmp.Equal(layer.Extensions, want) {
-		t.Errorf("the layer of 8.4 after phpv sync --php 8.4 = %v, %v, want %v", layer.Extensions, err, want)
+	if on, want := layerOn(t, m, "8.4"), []string{"gd"}; !cmp.Equal(on, want) {
+		t.Errorf("the layer of 8.4 after phpv sync turns on %v, want %v", on, want)
 	}
 }
 
@@ -349,7 +375,7 @@ func TestSync_AsksNoOneWhereNoOneCanAnswer(t *testing.T) {
 		{name: "json", args: []string{"sync", "--json"}, stdin: true, stderr: true},
 		{name: "stdin_is_no_terminal", args: []string{"sync"}, stderr: true},
 		{name: "stderr_is_no_terminal", args: []string{"sync"}, stdin: true},
-		{name: "a_dry_run", args: []string{"sync", "--dry-run"}, stdin: true, stderr: true},
+		{name: "a_check", args: []string{"sync", "--check"}, stdin: true, stderr: true},
 	}
 
 	for _, tc := range tests {
@@ -364,14 +390,19 @@ func TestSync_AsksNoOneWhereNoOneCanAnswer(t *testing.T) {
 			}, tc.args...)
 
 			got := user.finish()
-			dryRun := tc.name == "a_dry_run"
 
-			if strings.Contains(got.stdout, boxQuestion) || got.code != 0 {
-				t.Errorf("phpv %v exit code = %d and it showed:\n%s\nwant no box", tc.args, got.code, got.stdout)
+			// --check writes nothing, and fails because gd and intl are off.
+			code, want := 0, []string{"gd", "intl"}
+			if tc.name == "a_check" {
+				code, want = 1, nil
 			}
 
-			if on, want := globalOn(t, m), []string{"gd", "intl"}; !dryRun && !cmp.Equal(on, want) || dryRun && len(on) > 0 {
-				t.Errorf("the global layer after phpv %v turns on %v, want every pending extension, or none in a dry run", tc.args, on)
+			if strings.Contains(got.stdout, boxQuestion) || got.code != code {
+				t.Errorf("phpv %v exit code = %d and it showed:\n%s\nwant no box and %d", tc.args, got.code, got.stdout, code)
+			}
+
+			if on := layerOn(t, m, "8.5"); !cmp.Equal(on, want) {
+				t.Errorf("the layer of 8.5 after phpv %v turns on %v, want %v", tc.args, on, want)
 			}
 		})
 	}

@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strconv"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -49,7 +48,7 @@ func (r checked) group() int {
 // check prints how the PHP stands to the project, for CI and for who only
 // looks: it asks nothing, writes nothing and takes no lock. It returns
 // console.ErrIncomplete when the project cannot run.
-func (c commands) check(ctx context.Context, opts options) error {
+func (c commands) check(ctx context.Context) error {
 	dir, err := c.getwd()
 	if err != nil {
 		return fmt.Errorf("read the working folder: %w", err)
@@ -61,13 +60,13 @@ func (c commands) check(ctx context.Context, opts options) error {
 	}
 
 	// Nothing is turned on, so what is pending stays off.
-	report, err := s.Inspect(ctx, Request{Dir: dir, Version: opts.version, applied: true})
+	report, err := s.Inspect(ctx, Request{Dir: dir, applied: true})
 	if err != nil {
 		return err
 	}
 
 	rows := checkRows(report)
-	if err := c.printCheckHeader(report, rows, opts.version); err != nil {
+	if err := c.printHeader(report); err != nil {
 		return err
 	}
 
@@ -79,7 +78,7 @@ func (c commands) check(ctx context.Context, opts options) error {
 		return err
 	}
 
-	return c.finishCheck(report, rows, opts.version)
+	return c.finishCheck(report, rows)
 }
 
 // checkRows returns the rows of the table of report, each group by name.
@@ -106,6 +105,14 @@ func checkRows(report Report) []checked {
 	return rows
 }
 
+// misses reports whether check asks for the extension name and the PHP does not
+// give it: it does not now, or it waits for the run to turn it on.
+func misses(check Check, name string) bool {
+	asked, found := extensionName(check.Package)
+
+	return found && asked == name && !check.Conflicts && (isNo(check.Run) || check.awaits && check.Run == nil)
+}
+
 // unmetExtension returns the name of the extension that check asks for and PHP
 // does not give, and false for any other requirement.
 func unmetExtension(check Check) (string, bool) {
@@ -124,56 +131,6 @@ func unsaid(report Report) []Check {
 		return unmet && !check.simulated() &&
 			slices.ContainsFunc(report.Extensions, func(e Extension) bool { return e.Name == name })
 	})
-}
-
-// printCheckHeader prints the header of --check, which names the Composer that
-// answered and counts the extensions that are lacking.
-func (c commands) printCheckHeader(report Report, rows []checked, named string) error {
-	if err := c.out.Topic(console.BadgeSync, "console.value", console.Name(report.Project)); err != nil {
-		return err
-	}
-
-	phar := console.Leader{Label: console.Text{Key: "project.header_composer"}, State: console.None()}
-	if report.Composer != "" {
-		phar.Datum, phar.State = []console.Piece{{Text: console.Value(report.Composer)}}, console.State{}
-	}
-
-	datum, state := c.lackingDatum(rows, report.Extensions)
-	lines := []console.Leader{
-		{Label: console.Text{Key: "project.header_php_asks"}, Datum: c.asksDatum(report.PHP)},
-		c.activeLine(report.PHP, named),
-		phar,
-		{Label: console.Text{Key: "project.header_extensions"}, Datum: datum, State: state},
-	}
-
-	for _, line := range lines {
-		if err := c.out.Leader(line); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// lackingDatum returns the line of the extensions of --check: how many the
-// project asks for and how many PHP does not give, or, when it gives them all,
-// the line of a sync.
-func (c commands) lackingDatum(rows []checked, extensions []Extension) ([]console.Piece, console.State) {
-	lacking := 0
-
-	for _, row := range rows {
-		if row.unmet != nil {
-			lacking++
-		}
-	}
-
-	if lacking == 0 {
-		return c.extensionsDatum(extensions)
-	}
-
-	count := console.Toned{Text: c.texts.Text(c.texts.Plural("project.lacking", lacking), lacking), Tone: console.ToneWarning}
-
-	return []console.Piece{console.Plain("project.lacking_of", console.Name(strconv.Itoa(len(rows))), count)}, console.State{}
 }
 
 // printCheckTable prints every extension that the project asks for: its name,

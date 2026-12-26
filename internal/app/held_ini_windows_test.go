@@ -95,12 +95,6 @@ func writingCases() []writingCase {
 
 			return m
 		}},
-		{name: "sync", args: []string{"sync"}, prepare: func(t *testing.T, m machine) machine {
-			t.Helper()
-			m.writeProject(t, map[string]string{"composer.json": `{"name": "acme/app", "require": {"ext-gd": "*"}}`})
-
-			return m
-		}},
 	}
 }
 
@@ -134,6 +128,21 @@ func TestWriting_TheDocumentSaysWhichVersionKeptItsPHPIni(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestWriting_PhpvSyncOnlyNeedsThePHPIniOfTheActivePHP(t *testing.T) {
+	t.Parallel()
+
+	sync := writingCase{name: "sync", args: []string{"sync"}, prepare: func(t *testing.T, m machine) machine {
+		t.Helper()
+		m.writeProject(t, map[string]string{"composer.json": `{"name": "acme/app", "require": {"ext-gd": "*"}}`})
+
+		return m
+	}}
+
+	// The active PHP is 8.4: a php.ini of 8.5 that something holds is not one
+	// that phpv sync writes.
+	assertKept(t, sync, []string{"8.4", "8.5"}, []any{keptVersion("8.4")})
 }
 
 // assertKept runs command with --json while the php.ini of held is held

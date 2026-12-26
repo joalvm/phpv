@@ -137,14 +137,12 @@ func TestSyncCheck_ShowsTheScreenOfRequirementsThatThePHPDoesNotMeet(t *testing.
 func TestSyncCheck_IsBadUsageWithAFlagOfARunThatWrites(t *testing.T) {
 	t.Parallel()
 
-	for _, flag := range []string{"--dry-run", "--force"} {
-		m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}})
+	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}})
 
-		got := m.run(t, english(), projectIn(t, "app", composerWith("acme/app", "^8.3"), ""), "sync", "--check", flag)
+	got := m.run(t, english(), projectIn(t, "app", composerWith("acme/app", "^8.3"), ""), "sync", "--check", "--force")
 
-		if want := "--check cannot be used with --dry-run or --force"; got.code != 2 || !strings.Contains(consoletest.Collapsed(got.shown()), want) {
-			t.Errorf("phpv sync --check %s = exit %d, %q, want exit 2 and %q", flag, got.code, got.shown(), want)
-		}
+	if want := "--check cannot be used with --force"; got.code != 2 || !strings.Contains(consoletest.Collapsed(got.shown()), want) {
+		t.Errorf("phpv sync --check --force = exit %d, %q, want exit 2 and %q", got.code, got.shown(), want)
 	}
 }
 

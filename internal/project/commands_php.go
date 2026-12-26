@@ -150,7 +150,7 @@ func (c commands) changePHP(ctx context.Context, sess *session, row phpRow) erro
 		return err
 	}
 
-	if err := c.printHeader(sess.report, ""); err != nil {
+	if err := c.printHeader(sess.report); err != nil {
 		return err
 	}
 

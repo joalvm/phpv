@@ -41,102 +41,113 @@ func TestSync_TurnsOnWhatTheProjectRequiresAndSaysWhatNeedsPECL(t *testing.T) {
 	m := extMachine(t)
 	m.writeProject(t, laravelLike())
 
+	other := m.iniOf(t, "8.5")
+
 	sync := []string{"sync"}
 	assertShowsWithStderr(t, sync, m.run(sync...), run{},
-		"PHP it asks for ^8.2", "Active PHP 8.4.16 MEETS", "Extensions it asks for 5, and PHP already includes 2",
-		"INFO Turning on 1 extension in the global configuration.", "gd TURNED ON",
-		"PHP 8.4 starts with the new php.ini DONE", "PHP 8.5 starts with the new php.ini DONE",
+		"PHP it asks for ^8.2", "Active PHP 8.4.16 MEETS", "Composer NONE", "Extensions it asks for 5, 2 missing",
+		"INFO Turning on 1 extension in PHP 8.4.", "gd TURNED ON", "PHP starts with the new php.ini DONE",
 		"WARNING redis does not come in the PHP builds for Windows.",
+		"https://downloads.php.net/~windows/pecl/releases/redis/",
 		"DONE 1 extension turned on. The project only lacks redis.")
 
-	for _, minor := range []string{"8.4", "8.5"} {
-		if ini := m.iniOf(t, minor); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
-			t.Errorf("the php.ini of %s after phpv sync = %q, want gd on", minor, ini)
-		}
+	if ini := m.iniOf(t, "8.4"); !strings.Contains(ini, "\nextension=php_gd.dll\n") {
+		t.Errorf("the php.ini of 8.4 after phpv sync = %q, want gd on", ini)
+	}
+
+	if got := m.iniOf(t, "8.5"); got != other {
+		t.Errorf("the php.ini of 8.5 after phpv sync = %q, want it as it was: %q", got, other)
 	}
 
 	assertShowsWithStderr(t, sync, m.in("es").run(sync...), run{},
-		"PHP que pide ^8.2", "PHP activo 8.4.16 CUMPLE", "Extensiones que pide 5, y PHP ya integra 2",
+		"PHP que pide ^8.2", "PHP activo 8.4.16 CUMPLE", "Extensiones que pide 5, falta 1",
 		"AVISO redis no viene en las builds de PHP para Windows.",
 		"INFO Nada que activar. Al proyecto solo le falta redis.")
 }
 
-func TestSync_WithPHPSyncsTheLayerOfThatVersion(t *testing.T) {
+func TestSync_CheckSaysWhatPHPLacksAndWritesNothing(t *testing.T) {
 	t.Parallel()
 
 	m := extMachine(t)
-	m.writeProject(t, map[string]string{"composer.json": `{"require": {"ext-gd": "*", "ext-intl": "*"}}`})
+	m.writeProject(t, laravelLike())
+	before := m.settingsOf(t)
 
-	sync := []string{"sync", "--php", "8.4"}
-	assertShowsWithStderr(t, sync, m.run(sync...), run{},
-		"PHP 8.4 8.4.16", "INFO Turning on 1 extension only in the configuration of PHP 8.4.",
-		"gd TURNED ON", "PHP starts with the new php.ini DONE", "DONE 1 extension turned on.")
+	check := []string{"sync", "--check"}
+	assertShowsWithStderr(t, check, m.run(check...), run{code: 1},
+		"extension in PHP 8.4 asked for by", "gd off composer.json", "redis missing composer.json",
+		"intl active a/b", "ERROR The project lacks 2 extensions: gd and redis.")
 
-	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "\nextension=php_gd.dll\n") {
-		t.Errorf("the php.ini of 8.5 after phpv sync --php 8.4 = %q, want it as it was, with no gd", ini)
+	if diff := cmp.Diff(before, m.settingsOf(t)); diff != "" {
+		t.Errorf("phpv sync --check changed the settings (-before +after):\n%s", diff)
 	}
 }
 
-func TestSync_DryRunSaysWhatWouldChangeAndWritesNothing(t *testing.T) {
+func TestSync_OnlyAHandEditedPHPIniOfTheActivePHPStopsIt(t *testing.T) {
 	t.Parallel()
 
 	m := extMachine(t)
 	m.writeProject(t, laravelLike())
 
-	before := m.iniOf(t, "8.4") + m.iniOf(t, "8.5")
-	layer, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml"))
-	if err != nil {
-		t.Fatal(err)
+	edit := func(minor string) {
+		t.Helper()
+
+		ini := filepath.Join(m.version(minor), "php.ini")
+		if err := os.WriteFile(ini, []byte("; my own php.ini\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	sync := []string{"sync", "--dry-run"}
-	assertShowsWithStderr(t, sync, m.run(sync...), run{},
-		"extension asked for by global on apply", "gd composer.json off turns on", "intl a/b on already active",
-		"redis composer.json missing is in PECL", "INFO Nothing changed. phpv sync turns on gd.")
+	edit("8.4")
+	edit("8.5")
 
-	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
-		t.Errorf("the php.ini files after phpv sync --dry-run = %q, want them as they were: %q", after, before)
-	}
+	before := m.settingsOf(t)
+	sync := []string{"sync"}
+	stopped := consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it")
 
-	if after, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml")); err != nil || string(after) != string(layer) {
-		t.Errorf("the global layer after phpv sync --dry-run = %q, %v, want it as it was: %q", after, err, layer)
-	}
-}
-
-func TestSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
-	t.Parallel()
-
-	m := extMachine(t)
-	m.writeProject(t, laravelLike())
-
-	ini := filepath.Join(m.version("8.4"), "php.ini")
-	if err := os.WriteFile(ini, []byte("; my own php.ini\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	before := m.iniOf(t, "8.4") + m.iniOf(t, "8.5")
-	layer, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	dryRun := []string{"sync", "--dry-run"}
-	assertShowsWithStderr(t, dryRun, m.run(dryRun...),
-		run{code: 1, stderr: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it")},
-		"Extensions it asks for 5, and PHP already includes 2")
-	assertJSON(t, m, dryRun, 1, errorJSON("php_ini_edited", "Someone edited the php.ini of PHP 8.4 by hand",
+	assertShowsWithStderr(t, sync, m.run(sync...), run{code: 1, stderr: stopped}, "Extensions it asks for 5, 3 missing")
+	assertJSON(t, m, sync, 1, errorJSON("php_ini_edited", "Someone edited the php.ini of PHP 8.4 by hand",
 		"Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it"))
 
-	forced := []string{"sync", "--dry-run", "--force"}
-	assertShowsWithStderr(t, forced, m.run(forced...), run{},
-		"gd composer.json off turns on", "intl a/b on does not load", "INFO Nothing changed. phpv sync turns on gd.")
-
-	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
-		t.Errorf("the php.ini files after phpv sync --dry-run = %q, want them as they were: %q", after, before)
+	if diff := cmp.Diff(before, m.settingsOf(t)); diff != "" {
+		t.Errorf("phpv sync changed the settings (-before +after):\n%s", diff)
 	}
 
-	if after, err := os.ReadFile(filepath.Join(m.root, "config", "global.toml")); err != nil || string(after) != string(layer) {
-		t.Errorf("the global layer after phpv sync --dry-run = %q, %v, want it as it was: %q", after, err, layer)
+	m.succeed(t, "use", "8.5")
+	m.succeed(t, "use", "8.4")
+
+	forced := []string{"sync", "--force"}
+	assertShowsWithStderr(t, forced, m.run(forced...), run{}, "gd TURNED ON")
+
+	if got := m.iniOf(t, "8.5"); got != "; my own php.ini\n" {
+		t.Errorf("the php.ini of 8.5 after phpv sync --force = %q, want it as it was", got)
+	}
+}
+
+func TestSync_TheOptionsThatItNoLongerHasAreUnknown(t *testing.T) {
+	t.Parallel()
+
+	m := extMachine(t)
+	m.writeProject(t, laravelLike())
+	before := m.settingsOf(t)
+
+	tests := []struct {
+		args []string
+		flag string
+	}{
+		{args: []string{"sync", "--dry-run"}, flag: "--dry-run"},
+		{args: []string{"sync", "--php", "8.4"}, flag: "--php"},
+		{args: []string{"sync", "--check", "--dry-run"}, flag: "--dry-run"},
+		{args: []string{"sync", "--check", "--php", "8.4"}, flag: "--php"},
+	}
+
+	for _, tc := range tests {
+		message := "Unknown flag \"" + tc.flag + "\""
+		assertOutput(t, tc.args, m.run(tc.args...), failed(2, consoletest.ErrorBlock(message, "Run phpv sync --help")))
+		assertJSON(t, m, tc.args, 2, errorJSON("usage", message, "Run phpv sync --help"))
+	}
+
+	if diff := cmp.Diff(before, m.settingsOf(t)); diff != "" {
+		t.Errorf("phpv sync changed the settings (-before +after):\n%s", diff)
 	}
 }
 
@@ -170,20 +181,6 @@ func TestSync_PrintsTheResultAsADocument(t *testing.T) {
 	assertGolden(t, got.stdout)
 }
 
-func TestSync_ADryRunPrintsTheDocumentWithItsFlag(t *testing.T) {
-	t.Parallel()
-
-	m := extMachine(t)
-	m.writeProject(t, laravelLike())
-
-	got := m.run("sync", "--php", "8.5", "--dry-run", "--json")
-	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv sync --php 8.5 --dry-run --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-	}
-
-	assertGolden(t, got.stdout)
-}
-
 // notLoadedLine is the line that the fake PHP prints for the extension gd
 // whose DLL it cannot load, as the php.ini of phpv names it.
 func notLoadedLine() string {
@@ -194,9 +191,9 @@ func notLoadedLine() string {
 		") in Unknown on line 0"
 }
 
-// syncMachineThatCannotLoadGD returns a machine with 8.4 and 8.5 installed,
-// whose PHP 8.4 cannot load gd though it has the DLL, and a project that
-// requires gd and intl, which the global layer does not turn on yet.
+// syncMachineThatCannotLoadGD returns a machine whose active PHP 8.4 cannot
+// load gd though it has the DLL, and a project that requires gd and intl,
+// which the settings do not turn on yet.
 func syncMachineThatCannotLoadGD(t *testing.T) machine {
 	t.Helper()
 
@@ -215,13 +212,9 @@ func TestSync_LeavesOutWhatPHPCannotLoadAndFailsAfterTurningOnTheRest(t *testing
 
 	sync := []string{"sync"}
 	assertShowsWithStderr(t, sync, m.run(sync...), run{code: 1},
-		"INFO Turning on 2 extensions in the global configuration.", "gd DOES NOT LOAD", "intl TURNED ON",
-		"PHP 8.4 starts with the new php.ini DONE", "PHP 8.5 starts with the new php.ini DONE",
+		"INFO Turning on 2 extensions in PHP 8.4.", "gd DOES NOT LOAD", "intl TURNED ON",
+		"PHP starts with the new php.ini DONE",
 		"ERROR PHP 8.4 cannot load gd.", "PHP says: Unable to load dynamic library 'php_gd.dll'")
-
-	if ini := m.iniOf(t, "8.5"); strings.Contains(ini, "php_gd.dll") || !strings.Contains(ini, "\nextension=php_intl.dll\n") {
-		t.Errorf("the php.ini of 8.5 after phpv sync = %q, want intl on and no gd", ini)
-	}
 
 	if ini := m.iniOf(t, "8.4"); strings.Contains(ini, "php_gd.dll") || !strings.Contains(ini, "\nextension=php_intl.dll\n") {
 		t.Errorf("the php.ini of 8.4 after phpv sync = %q, want intl on and no gd", ini)
@@ -235,7 +228,7 @@ func TestSync_SaysWhatPHPCannotLoadInSpanish(t *testing.T) {
 
 	sync := []string{"sync"}
 	assertShowsWithStderr(t, sync, m.in("es").run(sync...), run{code: 1},
-		"INFO Activando 2 extensiones en la configuración global.", "gd NO CARGA", "intl ACTIVADA",
+		"INFO Activando 2 extensiones en PHP 8.4.", "gd NO CARGA", "intl ACTIVADA",
 		"ERROR PHP 8.4 no puede cargar gd.", "PHP dice: Unable to load dynamic library 'php_gd.dll'")
 }
 
@@ -269,12 +262,11 @@ func TestSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {
 		"requirements": []any{
 			requirementOf("ext-gd", false), requirementOf("ext-intl", true),
 		},
-		"layer":      "global",
+		"layer":      "8.4",
 		"changed":    []any{map[string]any{"kind": "extension", "name": "intl", "value": "on"}},
 		"unchanged":  []any{},
-		"versions":   []any{version("8.4"), version("8.5")},
+		"versions":   []any{version("8.4")},
 		"notices":    []any{},
-		"dry_run":    false,
 		"built_in":   []any{},
 		"needs_pecl": []any{},
 		"not_loaded": []any{map[string]any{"name": "gd", "version": "8.4", "reason": notLoadedLine()}},
@@ -320,12 +312,6 @@ func TestSync_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			machine: noVersion,
 			args:    []string{"sync"},
 			want:    failed(1, consoletest.ErrorBlock("No PHP version is installed", "Install one with phpv install, like phpv install 8.5")),
-		},
-		{
-			name:    "version_not_installed",
-			machine: installed,
-			args:    []string{"sync", "--php", "8.3"},
-			want:    failed(1, consoletest.ErrorBlock("PHP 8.3 is not installed", "Install it with phpv install 8.3")),
 		},
 		{
 			name:    "an_argument",
@@ -408,7 +394,7 @@ func TestSync_SyncWritesNothingWithAPHPThatDoesNotMeet(t *testing.T) {
 		args []string
 	}{
 		{name: "without_a_terminal", php: "^8.5", args: []string{"sync"}},
-		{name: "a_dry_run", php: "^8.5", args: []string{"sync", "--dry-run", "--yes"}},
+		{name: "a_check", php: "^8.5", args: []string{"sync", "--check", "--yes"}},
 		{name: "a_document", php: "^8.5", args: []string{"sync", "--json"}},
 		{name: "yes_with_no_version_that_meets", php: "^9.0", args: []string{"sync", "--yes"}},
 	}
@@ -430,7 +416,7 @@ func TestSync_SyncWritesNothingWithAPHPThatDoesNotMeet(t *testing.T) {
 
 			// With --json the document is the whole output, and with no version
 			// that meets the project there is none to choose.
-			choose, chooses := "Run phpv sync in a terminal to choose a PHP", tc.php == "^8.5" && tc.name != "a_document"
+			choose, chooses := "Run phpv sync in a terminal to choose a PHP", tc.name == "without_a_terminal"
 			if strings.Contains(said, choose) != chooses {
 				t.Errorf("phpv %v showed %q, and it holds %q: %t, want %t", tc.args, said, choose, !chooses, chooses)
 			}

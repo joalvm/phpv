@@ -273,45 +273,43 @@ func TestRealPHP_SyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL(t *test
 	needing := []string{"fileinfo", "mbstring", "openssl"}
 	assertListed(t, root, nil, needing)
 
-	// A dry run says what the sync would do, and writes nothing.
-	assertDocument(t, phpv, []string{"sync", "--dry-run"}, syncDocument(patch, syncOutcome{state: "pending", dryRun: true, changed: needing}))
+	// A check says that the project cannot run, and writes nothing.
+	if got := phpv("sync", "--check", "--json"); got.code != 1 {
+		t.Errorf("phpv sync --check --json = exit %d, stderr %q, want exit 1", got.code, got.stderr)
+	}
+
 	assertListed(t, root, nil, needing)
 
-	assertDocument(t, phpv, []string{"sync"}, syncDocument(patch, syncOutcome{state: "pending", changed: needing, written: []string{"8.4", "8.5"}}))
-	assertListed(t, root, needing, nil)
+	// The sync writes the settings of the active PHP, and of no other one.
+	assertDocument(t, phpv, []string{"sync"}, syncDocument(patch, syncOutcome{state: "pending", changed: needing, written: []string{"8.4"}}))
+	assertListedIn(t, root, "8.4", needing, nil)
+	assertListedIn(t, root, "8.5", nil, needing)
 
 	// The second run has nothing left to change, and writes no php.ini.
 	assertDocument(t, phpv, []string{"sync"}, syncDocument(patch, syncOutcome{state: "active", unchanged: needing}))
 }
 
 // syncOutcome is what a run of phpv sync did in the project of laravelProject:
-// where the extensions that need a DLL stood before it, whether it was a dry
-// run, the names that it turned on, those that stayed as they were, and the
-// versions whose php.ini it wrote.
+// where the extensions that need a DLL stood before it, the names that it
+// turned on, those that stayed as they were, and the versions whose php.ini it
+// wrote.
 type syncOutcome struct {
 	state     string
-	dryRun    bool
 	changed   []string
 	unchanged []string
 	written   []string
 }
 
 // syncDocument returns the document of phpv sync in the project of
-// laravelProject, with PHP 8.4, which is patch, and 8.5 installed, for what
-// the run did. Of the names that the project requires, three are built in,
-// and redis is in no build.
+// laravelProject, with PHP 8.4, which is patch and active, and 8.5 installed,
+// for what the run did. Of the names that the project requires, three are
+// built in, and redis is in no build.
 func syncDocument(patch string, did syncOutcome) map[string]any {
 	asked := func(name, state, by string) any {
 		return map[string]any{"name": name, "state": state, "required_by": []any{by}}
 	}
 
 	state := did.state
-
-	// What the dry run leaves off has no answer yet.
-	var answer any = true
-	if did.dryRun {
-		answer = nil
-	}
 
 	changes := []any{}
 	for _, name := range did.changed {
@@ -332,11 +330,11 @@ func syncDocument(patch string, did syncOutcome) map[string]any {
 			asked("openssl", state, "composer.json"), asked("redis", "missing", "predis/predis"),
 			asked("tokenizer", "built_in", "laravel/framework"),
 		},
-		"layer": "global", "changed": changes, "unchanged": toAny(did.unchanged), "versions": versions, "notices": []any{},
-		"dry_run": did.dryRun, "built_in": []any{"ctype", "json", "tokenizer"},
+		"layer": "8.4", "changed": changes, "unchanged": toAny(did.unchanged), "versions": versions, "notices": []any{},
+		"built_in": []any{"ctype", "json", "tokenizer"},
 		"needs_pecl": []any{map[string]any{
 			"name": "redis", "source": "pecl", "url": "https://downloads.php.net/~windows/pecl/releases/redis/",
-			"versions": []any{"8.4", "8.5"},
+			"versions": []any{"8.4"},
 		}},
 		"not_loaded": []any{},
 		// The test installs no Composer, so none says the version of an
@@ -344,10 +342,10 @@ func syncDocument(patch string, did syncOutcome) map[string]any {
 		"composer": "",
 		"requirements": []any{
 			requirement("ext-ctype", "*", "", true, "laravel/framework"),
-			requirement("ext-fileinfo", "*", "", answer, "composer.lock"),
+			requirement("ext-fileinfo", "*", "", true, "composer.lock"),
 			requirement("ext-json", "*", "", true, "laravel/framework"),
-			requirement("ext-mbstring", "*", "", answer, "composer.json"),
-			requirement("ext-openssl", "*", "", answer, "composer.json"),
+			requirement("ext-mbstring", "*", "", true, "composer.json"),
+			requirement("ext-openssl", "*", "", true, "composer.json"),
 			requirement("ext-redis", "*", "", false, "predis/predis"),
 			requirement("ext-tokenizer", "*", "", true, "laravel/framework"),
 			requirement("php", "^8.2", patch, true, "composer.json", "laravel/framework"),

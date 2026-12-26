@@ -48,8 +48,7 @@ func TestSync_ChangesThePHPWithoutAUserOnlyWhenYesAsksForIt(t *testing.T) {
 		{name: "yes_with_a_php_that_meets_the_project", php: "^8.3", args: []string{"sync", "--yes"}, active: "8.5"},
 		{name: "yes_with_a_php_that_does_not", php: "<8.5", args: []string{"sync", "--yes"}, active: "8.4", done: "DONE PHP 8.4.28 active."},
 		{name: "yes_and_json_with_a_php_that_does_not", php: "<8.5", args: []string{"sync", "--yes", "--json"}, active: "8.4"},
-		{name: "yes_and_dry_run", php: "<8.5", args: []string{"sync", "--yes", "--dry-run"}, active: "8.5"},
-		{name: "yes_and_the_version_of_the_flag", php: "<8.5", args: []string{"sync", "--yes", "--php", "8.4"}, active: "8.5"},
+		{name: "yes_and_check", php: "<8.5", args: []string{"sync", "--yes", "--check"}, active: "8.5"},
 		{name: "json_without_yes", php: "<8.5", args: []string{"sync", "--json"}, active: "8.5"},
 		{name: "no_one_to_ask", php: "<8.5", args: []string{"sync"}, active: "8.5"},
 	}
@@ -188,26 +187,6 @@ func TestSync_TheBoxOfPHPSaysNothingOfSupportWhenThePHPProjectDoesNotSayIt(t *te
 	user.waitFor(changePHPKeys)
 	user.press(keyEsc)
 	user.finish()
-}
-
-func TestSync_NeverOpensTheBoxOfPHPForAVersionThatTheFlagNames(t *testing.T) {
-	t.Parallel()
-
-	m, _ := keepFixture(t)
-	user := m.sit(t, english(), projectThatAsks(t, "^8.5"), "sync", "--php", "8.4")
-
-	user.waitFor(boxKeys)
-
-	if shown := user.screen(); strings.Contains(shown, "change PHP") {
-		t.Errorf("phpv sync --php 8.4 showed:\n%s\nwant no key that changes the PHP", shown)
-	}
-
-	user.press(keyEsc)
-	user.finish()
-
-	if _, active := installedAndActive(t, m); active != "8.5" {
-		t.Errorf("the active PHP after phpv sync --php 8.4 = %q, want 8.5", active)
-	}
 }
 
 func TestSync_AProjectThatAPackageRefusesOpensTheBoxOfPHPByItself(t *testing.T) {

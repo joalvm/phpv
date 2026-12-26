@@ -78,9 +78,9 @@ func leftKeyOf(sess *session) string {
 }
 
 // asksExtensions reports whether the user chooses the extensions in a box:
-// someone can be asked, the run writes, and some extension is pending.
+// someone can be asked and some extension is pending.
 func (c commands) asksExtensions(sess *session) bool {
-	return !sess.opts.dryRun && c.out.Interactive() && len(pendingNames(sess.report.Extensions)) > 0
+	return c.out.Interactive() && len(pendingNames(sess.report.Extensions)) > 0
 }
 
 // askExtensions opens the box of extensions of the project, with the cursor
@@ -117,10 +117,9 @@ func chosenPlan(report Report, result picker.Result) plan {
 
 // boxOptions returns the box of extensions of the project, over the rows of the
 // table, on the terminal of the user. The cursor and the marks are the ones
-// that left says, when it is not nil. A run that was not told which PHP to use
-// has the key that changes it.
+// that left says, when it is not nil.
 func (c commands) boxOptions(sess *session, left *picker.Result, terminal console.Terminal) picker.Options {
-	titles := c.columnTitles(sess.opts.version)
+	titles := c.columnTitles(sess.report.PHP.Minor)
 	header := make([]console.Cell, 0, len(titles))
 
 	for _, title := range titles {
@@ -149,10 +148,8 @@ func (c commands) boxOptions(sess *session, left *picker.Result, terminal consol
 		Stdout:     terminal.Out,
 		Color:      terminal.Color,
 		Translator: c.texts,
-	}
-
-	if sess.opts.version == "" {
-		opts.ExtraKey, opts.ExtraHint = "v", c.texts.Text("project.box_change_php")
+		ExtraKey:   "v",
+		ExtraHint:  c.texts.Text("project.box_change_php"),
 	}
 
 	if left != nil {

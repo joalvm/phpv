@@ -110,7 +110,7 @@ func assertSaid(t *testing.T, want chosenPHP, got result) {
 		t.Errorf("phpv sync after choosing %s showed:\n%s\nwant the header of the new PHP, %q", want.minor, consoletest.Shown(got.stdout), header)
 	}
 
-	if strings.Contains(shown, "Composer") {
+	if strings.Contains(shown, "Composer is not installed") {
 		t.Errorf("phpv sync after choosing %s offered Composer:\n%s", want.minor, consoletest.Shown(got.stdout))
 	}
 }

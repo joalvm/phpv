@@ -2,8 +2,6 @@ package project
 
 import (
 	"encoding/json"
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -91,15 +89,14 @@ func TestSync_PrintsTheResultAsADocument(t *testing.T) {
 		},
 		"composer":     "",
 		"requirements": laravelRequirements(),
-		"layer":        "global",
+		"layer":        "8.5",
 		"changed":      []any{changed("curl"), changed("gd"), changed("intl")},
 		"unchanged":    []any{},
-		"versions":     []any{written("8.4"), written("8.5")},
+		"versions":     []any{written("8.5")},
 		"notices":      []any{},
-		"dry_run":      false,
 		"built_in":     names("ctype", "json"),
 		"needs_pecl": []any{map[string]any{
-			"name": "redis", "versions": names("8.4", "8.5"), "source": "pecl",
+			"name": "redis", "versions": names("8.5"), "source": "pecl",
 			"url": "https://downloads.php.net/~windows/pecl/releases/redis/",
 		}},
 		"not_loaded": []any{},
@@ -110,48 +107,13 @@ func TestSync_PrintsTheResultAsADocument(t *testing.T) {
 	}
 }
 
-func TestSync_ADryRunPrintsTheDocumentWithItsFlagAndWritesNothing(t *testing.T) {
-	t.Parallel()
-
-	m := newMachine(t, "8.5", laravelBuilds())
-
-	got := m.run(t, english(), projectIn(t, "shop", laravelLike(), ""), "sync", "--php", "8.4", "--dry-run", "--json")
-	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv sync --php 8.4 --dry-run --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
-	}
-
-	document := decoded(t, got)
-
-	if document["dry_run"] != true || document["layer"] != "8.4" {
-		t.Errorf("document of a dry run for 8.4 has dry_run %v and layer %v, want true and 8.4", document["dry_run"], document["layer"])
-	}
-
-	if php, _ := document["php"].(map[string]any); php["version"] != "8.4.9" {
-		t.Errorf("document of a dry run for 8.4 has php %v, want the version 8.4.9", php)
-	}
-
-	if want := []any{changed("curl"), changed("gd"), changed("intl")}; !reflect.DeepEqual(document["changed"], want) {
-		t.Errorf("document of a dry run for 8.4 changed %v, want %v", document["changed"], want)
-	}
-
-	path, err := m.home.LayerPath("8.4")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	layer, err := os.ReadFile(path)
-	if !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("the layer of 8.4 after phpv sync --dry-run = %q, %v, want no file", layer, err)
-	}
-}
-
 func TestSync_LeavesOutWhatPHPCannotLoadAndFailsAfterTurningOnTheRest(t *testing.T) {
 	t.Parallel()
 
 	builds := laravelBuilds()
 	builds["8.4"] = build{patch: "8.4.9", dlls: []string{"gd", "intl", "curl"}, cannotLoad: []string{"gd"}}
 
-	m := newMachine(t, "8.5", builds)
+	m := newMachine(t, "8.4", builds)
 
 	got := m.run(t, english(), projectIn(t, "shop", composerWith("acme/shop-api", "^8.2", "gd", "intl"), ""), "sync", "--json")
 	if got.code != 1 || got.stderr != "" {
@@ -166,9 +128,7 @@ func TestSync_LeavesOutWhatPHPCannotLoadAndFailsAfterTurningOnTheRest(t *testing
 
 	assertNotLoaded(t, document["not_loaded"], "gd", "8.4")
 
-	for _, minor := range []string{"8.4", "8.5"} {
-		assertIntlWithoutGD(t, m, minor)
-	}
+	assertIntlWithoutGD(t, m, "8.4")
 }
 
 // assertNotLoaded fails the test unless left is the list of the one extension

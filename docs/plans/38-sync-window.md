@@ -102,7 +102,7 @@ no-file internal/screen/notice.go
 contains .golangci.yml "window-imports:"
 ```
 
-### [ ] Task 2: `phpv sync` guarda en el PHP activo
+### [x] Task 2: `phpv sync` guarda en el PHP activo
 
 - **Objetivo:** lo que `phpv sync` escribe llega solo al PHP que corre el proyecto, y ninguna otra versión lo estorba.
 - **Entrega:**

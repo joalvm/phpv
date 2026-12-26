@@ -8,10 +8,9 @@ import (
 )
 
 // addSources puts in each of missing, the extensions that a sync found that
-// some target versions lack, where it comes from, and whether an installed
-// version that does not lack it has it. global says that the targets are every
-// installed version.
-func (s *Service) addSources(missing []phpini.NeedsPECL, global bool) {
+// its PHP lacks, where it comes from, and whether another installed version
+// has it.
+func (s *Service) addSources(missing []phpini.NeedsPECL) {
 	if len(missing) == 0 {
 		return
 	}
@@ -23,16 +22,15 @@ func (s *Service) addSources(missing []phpini.NeedsPECL, global bool) {
 		missing[i].Source, missing[i].URL = string(source), source.URL(extension.Name)
 		// Without the matrix, the warning names the versions that lack it,
 		// which is true in any case.
-		missing[i].Elsewhere = err != nil || elsewhere(matrix, extension, global)
+		missing[i].Elsewhere = err != nil || elsewhere(matrix, extension)
 	}
 }
 
 // elsewhere reports whether a version of matrix that does not lack missing has
-// it: a target, which builds it in or has its DLL, or, without global, another
-// version that has its DLL.
-func elsewhere(matrix phpini.ExtensionMatrix, missing phpini.NeedsPECL, global bool) bool {
+// its DLL.
+func elsewhere(matrix phpini.ExtensionMatrix, missing phpini.NeedsPECL) bool {
 	return slices.ContainsFunc(matrix.Versions, func(version string) bool {
-		return !slices.Contains(missing.Versions, version) && (global || hasDLL(matrix, missing.Name, version))
+		return !slices.Contains(missing.Versions, version) && hasDLL(matrix, missing.Name, version)
 	})
 }
 

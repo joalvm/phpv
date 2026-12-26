@@ -1,9 +1,6 @@
 package phpini
 
 import (
-	"errors"
-	"io/fs"
-	"os"
 	"strings"
 	"testing"
 
@@ -79,7 +76,7 @@ func TestWriting_ReachesAVersionThatAnInterruptedUpdateSetAside(t *testing.T) {
 		}},
 		{name: "sync", want: "\nextension=php_gd.dll\n", run: func(t *testing.T, s *Service) error {
 			t.Helper()
-			_, err := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}})
+			_, err := s.SyncExtensions(t.Context(), SyncRequest{Version: "8.5", Names: []string{"gd"}})
 
 			return err
 		}},
@@ -106,24 +103,5 @@ func TestWriting_ReachesAVersionThatAnInterruptedUpdateSetAside(t *testing.T) {
 				t.Errorf("php.ini of 8.5 after %s = %q, want it to hold %q", tc.name, text, tc.want)
 			}
 		})
-	}
-}
-
-func TestSyncExtensions_ADryRunPutsNothingBack(t *testing.T) {
-	t.Parallel()
-
-	h, s := newTestService(t)
-	previous := interrupt(t, h, "8.5")
-
-	if _, err := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}, DryRun: true}); err != nil {
-		t.Fatalf("SyncExtensions(gd) dry run error = %v", err)
-	}
-
-	if _, err := os.Stat(previous); err != nil {
-		t.Errorf("stat %s after a dry run = %v, want it where it was", previous, err)
-	}
-
-	if _, err := os.Stat(versionFolder(t, h, "8.5")); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("stat the folder of 8.5 after a dry run = %v, want it still missing", err)
 	}
 }

@@ -3,13 +3,13 @@
 
   PHP it asks for ........................................................ ^8.2
   Active PHP ..................................................... 8.5.13 MEETS
-  Extensions it asks for ........................ 2, and PHP already includes 0
+  Composer ............................................................... NONE
+  Extensions it asks for ......................................... 2, 2 missing
 
-  INFO  Turning on 1 extension in the global configuration.
+  INFO  Turning on 1 extension in PHP 8.5.
 
   gd ................................................................ TURNED ON
-  PHP 8.4 starts with the new php.ini .................................... DONE
-  PHP 8.5 starts with the new php.ini .................................... DONE
+  PHP starts with the new php.ini ........................................ DONE
 
   WARNING  intl does not come in the builds of PHP 8.5 for Windows.
 

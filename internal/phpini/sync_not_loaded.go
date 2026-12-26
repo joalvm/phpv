@@ -1,26 +1,24 @@
 package phpini
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
-	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpexec"
 )
 
 // enableWhatLoads turns on the extensions names as setExtensions does, and
-// when the PHP of a version prints that it could not load some of the names
-// that this run turns on, it leaves those out and turns on the rest, until
-// no name is left to leave out. Each round starts every PHP once, so the
-// rounds are at most one more than the names that fail. It returns the
-// Writing of the last round, and what the rounds left out, with the line of
-// PHP for each version. When every name is left out, nothing is written.
-// Any other failure, like a warning that names no library or an extension
-// that was on before this run, is the error of setExtensions: that of the
-// round that finds it when no name is left to turn on, since a round that
-// turns on nothing starts no PHP, and would hide it.
+// when PHP prints that it could not load some of the names that this run
+// turns on, it leaves those out and turns on the rest, until no name is left
+// to leave out. Each round starts PHP once, so the rounds are at most one
+// more than the names that fail. It returns the Writing of the last round,
+// and what the rounds left out, with the line of PHP. When every name is left
+// out, nothing is written. Any other failure, like a warning that names no
+// library or an extension that was on before this run, is the error of
+// setExtensions: that of the round that finds it when no name is left to turn
+// on, since a round that turns on nothing starts no PHP, and would hide it.
 func (s *Service) enableWhatLoads(ctx context.Context, req ExtensionRequest, names []string) (Writing, []NotLoadedExtension, error) {
 	left := []NotLoadedExtension{}
 
@@ -94,11 +92,9 @@ func withoutNotLoaded(names []string, out []NotLoadedExtension) []string {
 	})
 }
 
-// sortNotLoaded sorts left by name, then by version as numbers.
+// sortNotLoaded sorts left by name.
 func sortNotLoaded(left []NotLoadedExtension) []NotLoadedExtension {
-	slices.SortFunc(left, func(a, b NotLoadedExtension) int {
-		return cmp.Or(cmp.Compare(a.Name, b.Name), home.CompareMinor(a.Version, b.Version))
-	})
+	slices.SortStableFunc(left, func(a, b NotLoadedExtension) int { return strings.Compare(a.Name, b.Name) })
 
 	return left
 }

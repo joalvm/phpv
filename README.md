@@ -151,14 +151,15 @@ Run `phpv sync` in the folder of a project that has a `composer.json`:
 
   PHP it asks for ........................................................ ^8.3
   Active PHP ..................................................... 8.5.13 MEETS
-  Extensions it asks for ...................... 24, and PHP already includes 16
+  Composer ............................................................. 2.11.4
+  Extensions it asks for ........................................ 24, 3 missing
 
  ┌ Which extensions do I turn on? ────────────────────────────────────────────┐
- │     extension     asked for by                     global   on apply       │
- │ › ■ gd            phpoffice/phpspreadsheet, +1     off      turns on       │
- │   ■ intl          composer.json                    off      turns on       │
- │   ● mbstring      laravel/framework, +6            on       already active │
- │   ! redis         composer.json                    missing  is in PECL     │
+ │     extension     asked for by                  in PHP 8.5  on apply       │
+ │ › ■ gd            phpoffice/phpspreadsheet, +1  off         turns on       │
+ │   ■ intl          composer.json                 off         turns on       │
+ │   ● mbstring      laravel/framework, +6         on          already active │
+ │   ! redis         composer.json                 missing     is in PECL     │
  └──────────────────────────────────────────────────────────────── 2 marked ──┘
   gd: phpoffice/phpspreadsheet and intervention/image ask for it
 
@@ -167,12 +168,12 @@ Run `phpv sync` in the folder of a project that has a `composer.json`:
 
 `v` shows the PHP versions that the project admits, installed or not. Enter installs the one you choose, if needed, and activates it. When your PHP does not meet the project, phpv asks that first.
 
+sync turns the extensions on in the settings of the active PHP, as `phpv ext enable --php` does, and leaves every other version as it was. An extension that those settings turn off stays off, and sync says how to turn it on.
+
 ```text
 phpv sync                 choose with the arrows
 phpv sync --yes           take what phpv marks, and ask nothing
-phpv sync --dry-run       show what it would do, and change nothing
 phpv sync --check         say whether the project can run: exit code 1 when it cannot
-phpv sync --php 8.4       turn the extensions on only in 8.4
 ```
 
 In a script or a pipe, sync asks nothing: it turns on what is missing, and changes the PHP only with `--yes`. When your PHP does not meet the project and nobody chose to go on, it changes nothing and exits with code 1. It asks Composer which versions it sees, so it accepts what `composer install` accepts, and it says where a missing extension comes from: PECL, or nowhere, because Windows does not have it. When PHP cannot load the DLL of one, sync turns on the rest, prints what PHP says about it, and exits with code 1.

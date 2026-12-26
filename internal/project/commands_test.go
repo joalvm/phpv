@@ -41,7 +41,7 @@ func TestSync_ShowsWhatItTurnedOnWhatNeedsPECLAndWhatPHPCannotLoad(t *testing.T)
 		t.Helper()
 
 		builds := laravelBuilds()
-		builds["8.4"] = build{patch: "8.4.9", dlls: []string{"gd", "intl", "curl"}, cannotLoad: []string{"gd"}}
+		builds["8.5"] = build{patch: "8.5.13", dlls: []string{"gd", "intl", "curl"}, cannotLoad: []string{"gd"}}
 
 		m := newMachine(t, "8.5", builds)
 		m.turnOn(t, "curl")
@@ -62,6 +62,8 @@ func TestSync_English(t *testing.T) {
 		onIn map[string][]string
 		// builds are the PHP builds of the machine, laravelBuilds when nil.
 		builds map[string]build
+		// active is the active PHP, 8.5 when "".
+		active string
 		args   []string
 	}{
 		{
@@ -73,7 +75,8 @@ func TestSync_English(t *testing.T) {
 		{
 			name:     "the_first_run_for_one_php",
 			manifest: composerWith("acme/shop-api", "^8.2", "gd", "intl"),
-			args:     []string{"sync", "--php", "8.4"},
+			active:   "8.4",
+			args:     []string{"sync"},
 		},
 		{
 			name:     "nothing_to_turn_on",
@@ -84,7 +87,8 @@ func TestSync_English(t *testing.T) {
 			name:     "nothing_to_turn_on_for_one_php",
 			manifest: composerWith("acme/shop-api", "^8.2", "gd", "redis"),
 			onIn:     map[string][]string{"8.4": {"gd"}},
-			args:     []string{"sync", "--php", "8.4"},
+			active:   "8.4",
+			args:     []string{"sync"},
 		},
 		{
 			name:     "a_project_that_asks_for_no_extension",
@@ -122,19 +126,20 @@ func TestSync_English(t *testing.T) {
 			args:     []string{"sync"},
 		},
 		{
-			name:     "a_dry_run",
+			name:     "a_check",
 			manifest: laravelLike(),
-			args:     []string{"sync", "--dry-run"},
+			args:     []string{"sync", "--check"},
 		},
 		{
-			name:     "a_dry_run_with_nothing_to_turn_on",
+			name:     "a_check_with_nothing_to_turn_on",
 			manifest: composerWith("acme/shop-api", "^8.2", "redis"),
-			args:     []string{"sync", "--dry-run"},
+			args:     []string{"sync", "--check"},
 		},
 		{
-			name:     "a_dry_run_for_one_php",
+			name:     "a_check_of_another_active_php",
 			manifest: laravelLike(),
-			args:     []string{"sync", "--dry-run", "--php", "8.4"},
+			active:   "8.4",
+			args:     []string{"sync", "--check"},
 		},
 	}
 
@@ -147,7 +152,12 @@ func TestSync_English(t *testing.T) {
 				builds = laravelBuilds()
 			}
 
-			m := newMachine(t, "8.5", builds)
+			active := tc.active
+			if active == "" {
+				active = "8.5"
+			}
+
+			m := newMachine(t, active, builds)
 			if len(tc.on) > 0 {
 				m.turnOn(t, tc.on...)
 			}
@@ -173,10 +183,10 @@ func TestSync_ShowsAnExtensionThatTheLayerOfTheVersionTurnsOff(t *testing.T) {
 	}
 
 	manifest := composerWith("acme/shop-api", "^8.2", "curl")
-	consoletest.Golden(t, show(t, m, english(), manifest, "sync", "--dry-run")+show(t, m, english(), manifest, "sync"))
+	consoletest.Golden(t, show(t, m, english(), manifest, "sync", "--check")+show(t, m, english(), manifest, "sync"))
 }
 
-func TestSync_ADryRunAndARunTurnOnWhatTheTableMarksAndNothingElse(t *testing.T) {
+func TestSync_TurnsOnWhatItCanInTheActivePHPAndNothingElse(t *testing.T) {
 	t.Parallel()
 
 	// opcache has a DLL in 8.4 alone, and the layer of 8.5 turns curl off.
@@ -189,13 +199,9 @@ func TestSync_ADryRunAndARunTurnOnWhatTheTableMarksAndNothingElse(t *testing.T) 
 
 	manifest := composerWith("acme/shop-api", "^8.2", "curl", "gd", "zend-opcache")
 
-	if got, want := show(t, m, english(), manifest, "sync", "--dry-run"), "Nothing changed. phpv sync turns on gd."; !strings.Contains(got, want) {
-		t.Errorf("phpv sync --dry-run printed:\n%s\nwant %q", got, want)
-	}
-
 	got := consoletest.Collapsed(show(t, m, english(), manifest, "sync"))
 	for _, want := range []string{
-		"INFO Turning on 1 extension in the global configuration.",
+		"INFO Turning on 1 extension in PHP 8.5.",
 		"→ Turn it on with phpv ext enable curl --php 8.5",
 		"DONE 1 extension turned on. The project only lacks curl.",
 	} {
@@ -204,8 +210,12 @@ func TestSync_ADryRunAndARunTurnOnWhatTheTableMarksAndNothingElse(t *testing.T) 
 		}
 	}
 
-	if on, want := globalOn(t, m), []string{"gd"}; !cmp.Equal(on, want) {
-		t.Errorf("the global layer after phpv sync turns on %v, want %v", on, want)
+	if on, want := layerOn(t, m, "8.5"), []string{"gd"}; !cmp.Equal(on, want) {
+		t.Errorf("the layer of 8.5 after phpv sync turns on %v, want %v", on, want)
+	}
+
+	if on := globalOn(t, m); len(on) > 0 {
+		t.Errorf("the global layer after phpv sync turns on %v, want nothing", on)
 	}
 }
 
@@ -361,42 +371,39 @@ func TestAskerNames_SaysTheProjectAsItsOwnAndKeepsEveryPackageName(t *testing.T)
 	}
 }
 
-func TestSync_ReachesAVersionThatAnInterruptedUpdateSetAside(t *testing.T) {
+func TestSync_BringsBackAVersionThatAnInterruptedUpdateSetAside(t *testing.T) {
 	t.Parallel()
 
-	m := newMachine(t, "8.4", laravelBuilds())
+	m := newMachine(t, "8.5", laravelBuilds())
 
 	aside, err := m.home.SetAsidePrevious("8.5")
 	if err != nil {
 		t.Fatalf("SetAsidePrevious(8.5) error = %v", err)
 	}
 
-	manifest := composerWith("acme/shop-api", "^8.2", "curl")
-	dir := projectIn(t, "shop-api", manifest, "")
+	dir := projectIn(t, "shop-api", composerWith("acme/shop-api", "^8.2", "curl"), "")
 
-	if got := m.run(t, english(), dir, "sync", "--dry-run", "--php", "8.5"); got.code == 0 {
-		t.Errorf("phpv sync --dry-run --php 8.5 ended with 0, want it to find no 8.5:\n%s", got.shown())
-	}
+	m.run(t, english(), dir, "sync", "--check")
 
 	if _, err := os.Stat(aside.Path()); err != nil {
-		t.Errorf("stat %s after a dry run = %v, want it where it was", aside.Path(), err)
+		t.Errorf("stat %s after --check = %v, want it where it was", aside.Path(), err)
 	}
 
-	if got := m.run(t, english(), dir, "sync", "--php", "8.5"); got.code != 0 {
-		t.Errorf("phpv sync --php 8.5 ended with %d, want 0:\n%s", got.code, got.shown())
+	if got := m.run(t, english(), dir, "sync"); got.code != 0 {
+		t.Errorf("phpv sync ended with %d, want 0:\n%s", got.code, got.shown())
 	}
 }
 
 func TestSync_SaysEachMissingDLLInOneWarning(t *testing.T) {
 	t.Parallel()
 
-	m := newMachine(t, "8.4", map[string]build{
+	m := newMachine(t, "8.5", map[string]build{
 		"8.4": {patch: "8.4.9", dlls: []string{"gd", "intl"}},
-		"8.5": {patch: "8.5.13"},
+		"8.5": {patch: "8.5.13", dlls: []string{"curl"}},
 	})
 	m.turnOn(t, "intl")
 
-	got := m.run(t, english(), projectIn(t, "shop", composerWith("acme/shop", "^8.2", "gd", "redis"), ""), "sync", "--yes")
+	got := m.run(t, english(), projectIn(t, "shop", composerWith("acme/shop", "^8.2", "curl", "gd", "redis"), ""), "sync", "--yes")
 	said := consoletest.Collapsed(consoletest.Shown(got.stdout))
 
 	// gd and redis need PECL, and only intl, which the project does not ask

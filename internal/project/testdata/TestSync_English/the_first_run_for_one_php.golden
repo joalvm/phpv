@@ -2,10 +2,11 @@
   SYNC  acme/shop-api
 
   PHP it asks for ........................................................ ^8.2
-  PHP 8.4 ......................................................... 8.4.9 MEETS
-  Extensions it asks for ........................ 2, and PHP already includes 0
+  Active PHP ...................................................... 8.4.9 MEETS
+  Composer ............................................................... NONE
+  Extensions it asks for ......................................... 2, 2 missing
 
-  INFO  Turning on 2 extensions only in the configuration of PHP 8.4.
+  INFO  Turning on 2 extensions in PHP 8.4.
 
   gd ................................................................ TURNED ON
   intl .............................................................. TURNED ON

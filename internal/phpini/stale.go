@@ -50,20 +50,6 @@ func (s *Service) StaleNotices(minors []string) ([]Notice, error) {
 	return notices, err
 }
 
-// noteStale adds to w, the Writing of a sync that only says what it would
-// do, a NoticeIniStale for each of targets whose php.ini is late.
-func (s *Service) noteStale(w Writing, targets []build) (Writing, error) {
-	minors := make([]string, 0, len(targets))
-	for _, b := range targets {
-		minors = append(minors, b.minor)
-	}
-
-	notices, err := s.StaleNotices(minors)
-	w.Notices = append(w.Notices, notices...)
-
-	return w, err
-}
-
 // WarnStale prints one warning for the versions that the NoticeIniStale of
 // notices name, and the command that brings their php.ini up to date. Without
 // one it prints nothing.

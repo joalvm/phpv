@@ -28,26 +28,18 @@ type document struct {
 func (c commands) apply(ctx context.Context, sess *session, chosen plan) error {
 	report, opts := sess.report, sess.opts
 	request := report.SyncRequest(chosen.unmarked)
-	request.DryRun, request.Force = true, opts.force
+	request.Force = opts.force
 
-	if !opts.dryRun {
-		if err := c.announce(ctx, sess.s, request, chosen); err != nil {
-			return err
-		}
+	if err := c.announce(report, chosen); err != nil {
+		return err
 	}
-
-	request.DryRun = opts.dryRun
 
 	result, ran := sess.s.ini.SyncExtensions(ctx, request)
 	if ran != nil && !renamed(ran) {
 		return ran
 	}
 
-	sess.s.addSources(result.NeedsPECL, request.Version == "")
-
-	if opts.dryRun {
-		return c.finishDryRun(report, result, opts)
-	}
+	sess.s.addSources(result.NeedsPECL)
 
 	if err := c.printApplied(report, result); err != nil {
 		return err
@@ -124,36 +116,29 @@ func pendingNames(extensions []Extension) []string {
 	return names
 }
 
-// announce prints the INFO that opens the work when there is some: in the
-// global configuration, or in that of the version that request names, and,
-// when the user did not choose in the box, how many extensions phpv turns on,
-// which a dry run of request says.
-func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncRequest, chosen plan) error {
-	version := request.Version
-
-	if chosen.asked && version == "" {
-		return c.out.Info("project.turning_on_chosen")
-	}
-
+// announce prints the INFO that opens the work when there is some, in the PHP
+// that report is compared with: how many extensions phpv turns on, or, after
+// the user chose them in the box, which says it already, only that it does.
+func (c commands) announce(report Report, chosen plan) error {
 	if chosen.asked {
-		return c.out.Info("project.turning_on_chosen_version", version)
+		return c.out.Info("project.turning_on_chosen", report.PHP.Minor)
 	}
 
-	preview, err := s.ini.SyncExtensions(ctx, request)
-	if err != nil {
-		return err
+	// An extension that the settings turn on already, whose php.ini is late, is
+	// pending and is not turned on again.
+	count := 0
+
+	for _, extension := range report.Extensions {
+		if extension.State == Pending && extension.Layer != phpini.ExtensionOn && !slices.Contains(chosen.unmarked, extension.Name) {
+			count++
+		}
 	}
 
-	count := len(turnedOn(preview))
 	if count == 0 {
 		return nil
 	}
 
-	if version == "" {
-		return c.out.Info(c.texts.Plural("project.turning_on", count), count)
-	}
-
-	return c.out.Info(c.texts.Plural("project.turning_on_version", count), count, version)
+	return c.out.Info(c.texts.Plural("project.turning_on", count), count, report.PHP.Minor)
 }
 
 // printApplied prints what the sync did: a leader line for each extension
@@ -168,14 +153,8 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 		}
 	}
 
-	label := console.Text{Key: "project.starts"}
-
 	for _, version := range result.Versions {
-		if len(result.Versions) > 1 {
-			label = console.Text{Key: "project.starts_version", Args: []any{version.Version}}
-		}
-
-		if err := c.out.Leader(startsLine(version, label)); err != nil {
+		if err := c.out.Leader(startsLine(version)); err != nil {
 			return err
 		}
 	}
@@ -201,27 +180,20 @@ func (c commands) warnSkipped(minor, name string) error {
 	return c.out.Warning("project.skipped", minor, name, name)
 }
 
-// printNotices prints a warning for each extension that a version skips and no
-// warning of PECL says, for each damaged version, which takes the extensions
-// of the global layer once it is repaired, and one for every php.ini that is
-// late, which only a dry run says.
+// printNotices prints a warning for each extension that the PHP skips and no
+// warning of PECL says.
 func (c commands) printNotices(result phpini.SyncResult) error {
 	for _, notice := range result.Notices {
-		var err error
-
-		switch notice.Code {
-		case phpini.NoticeDLLMissing:
-			err = c.warnSkipped(notice.Version, notice.Name)
-		case phpini.NoticeVersionDamaged:
-			err = phpini.WarnDamaged(c.out, notice.Version)
+		if notice.Code != phpini.NoticeDLLMissing {
+			continue
 		}
 
-		if err != nil {
+		if err := c.warnSkipped(notice.Version, notice.Name); err != nil {
 			return err
 		}
 	}
 
-	return phpini.WarnStale(c.out, result.Notices)
+	return nil
 }
 
 // printOffInVersion prints a warning for each extension of the project that
@@ -266,11 +238,10 @@ func extensionLines(result phpini.SyncResult) []console.Leader {
 	return lines
 }
 
-// startsLine returns the leader line of the php.ini of a version that the sync
-// regenerated, which label says: PHP starts with it, or the rename failed and
-// it did not.
-func startsLine(version phpini.RegeneratedVersion, label console.Text) console.Leader {
-	line := console.Leader{Label: label, State: console.Done()}
+// startsLine returns the leader line of the php.ini that the sync regenerated:
+// PHP starts with it, or the rename failed and it did not.
+func startsLine(version phpini.RegeneratedVersion) console.Leader {
+	line := console.Leader{Label: console.Text{Key: "project.starts"}, State: console.Done()}
 
 	if !version.Written {
 		line.State = console.NotWritten()
@@ -279,8 +250,8 @@ func startsLine(version phpini.RegeneratedVersion, label console.Text) console.L
 	return line
 }
 
-// printNeedsPECL prints a warning for each extension that some version has
-// no DLL for and does not build in, which says where it comes from.
+// printNeedsPECL prints a warning for each extension that the PHP has no DLL
+// for and does not build in, which says where it comes from.
 func (c commands) printNeedsPECL(missing []phpini.NeedsPECL) error {
 	for _, extension := range missing {
 		if err := c.warnMissing(extension); err != nil {
@@ -291,9 +262,9 @@ func (c commands) printNeedsPECL(missing []phpini.NeedsPECL) error {
 	return nil
 }
 
-// warnMissing prints the warning of missing, and the folders that its DLL goes
-// in when it comes from PECL. It names the versions that lack it when another
-// installed one has it.
+// warnMissing prints the warning of missing, and the folder that its DLL goes
+// in and where it is downloaded from when it comes from PECL. It names the
+// version that lacks it when another installed one has it.
 func (c commands) warnMissing(missing phpini.NeedsPECL) error {
 	source := phpbuild.Source(missing.Source)
 
@@ -314,7 +285,11 @@ func (c commands) warnMissing(missing phpini.NeedsPECL) error {
 		return err
 	}
 
-	return c.out.Aside("project.needs_pecl_where", console.Names(missing.Versions))
+	if err := c.out.Aside("project.needs_pecl_where", console.Names(missing.Versions)); err != nil {
+		return err
+	}
+
+	return c.out.Aside("project.needs_pecl_url", missing.URL)
 }
 
 // printNotLoaded prints an error for each extension that PHP could not load,
@@ -328,7 +303,7 @@ func (c commands) printNotLoaded(left []phpini.NotLoadedExtension) error {
 		// Reason is a line that phpexec.NotLoaded read, so it has a message.
 		message, _ := phpexec.NotLoadedMessage(extension.Reason)
 
-		if err := c.out.Detail("project.php_says", console.Quote(message)); err != nil {
+		if err := c.out.Detail("project.php_says", message); err != nil {
 			return err
 		}
 

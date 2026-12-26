@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
 // halfWritten returns a machine whose layers turn curl and gd on, and whose
@@ -40,21 +42,25 @@ func halfWritten(t *testing.T) machine {
 func TestSync_AnExtensionThatALatePHPIniDoesNotLoadIsPending(t *testing.T) {
 	t.Parallel()
 
-	m := halfWritten(t)
 	dir := projectIn(t, "shop", composerWith("acme/shop", "", "curl", "gd"), "")
 
 	for minor, gd := range map[string]string{"8.3": "active", "8.5": "pending"} {
-		document := decoded(t, m.run(t, english(), dir, "sync", "--dry-run", "--php", minor, "--json"))
+		m := halfWritten(t)
+		m.use(t, minor)
+
+		document := decoded(t, m.run(t, english(), dir, "sync", "--check", "--json"))
 
 		want := []any{extension("curl", "active"), extension("gd", gd)}
 		if diff := cmp.Diff(want, document["extensions"]); diff != "" {
-			t.Errorf("extensions of phpv sync --dry-run --php %s (-want +got):\n%s", minor, diff)
+			t.Errorf("extensions of phpv sync --check with %s active (-want +got):\n%s", minor, diff)
 		}
 	}
 
-	said := m.run(t, english(), dir, "sync", "--dry-run")
-	if want := "Nothing changed. phpv sync turns on gd."; said.code != 0 || !strings.Contains(said.stdout, want) {
-		t.Errorf("phpv sync --dry-run = %+v, want %q", said, want)
+	m := halfWritten(t)
+
+	said := m.run(t, english(), dir, "sync", "--check")
+	if want := "The project lacks 1 extension: gd."; said.code != 1 || !strings.Contains(consoletest.Collapsed(said.shown()), want) {
+		t.Errorf("phpv sync --check = %+v, want %q", said, want)
 	}
 
 	document := decoded(t, m.run(t, english(), dir, "sync", "--json"))

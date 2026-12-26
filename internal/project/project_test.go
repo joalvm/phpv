@@ -138,20 +138,20 @@ func TestInspect_ComparesThePHPWithTheProject(t *testing.T) {
 	}
 }
 
-func TestInspect_ComparesTheProjectWithTheVersionThatIsNamed(t *testing.T) {
+func TestInspect_ComparesTheProjectWithTheActiveVersion(t *testing.T) {
 	t.Parallel()
 
-	m := newMachine(t, "8.5", map[string]build{"8.4": {patch: "8.4.9"}, "8.5": {patch: "8.5.13"}})
+	m := newMachine(t, "8.4", map[string]build{"8.4": {patch: "8.4.9"}, "8.5": {patch: "8.5.13"}})
 	dir := projectIn(t, "app", composerWith("acme/app", "^8.5"), "")
 
-	report, err := m.service.Inspect(t.Context(), Request{Dir: dir, Version: "8.4"})
+	report, err := m.service.Inspect(t.Context(), Request{Dir: dir})
 	if err != nil {
-		t.Fatalf("Inspect(8.4) error = %v", err)
+		t.Fatalf("Inspect() error = %v", err)
 	}
 
 	want := PHP{Requires: "^8.5", Version: "8.4.9", Minor: "8.4", Meets: pointer(false), RefusedBy: []Refusal{}, Why: WhyOlder}
 	if !reflect.DeepEqual(report.PHP, want) {
-		t.Errorf("Inspect(8.4).PHP = %s, want %s", describe(report.PHP), describe(want))
+		t.Errorf("Inspect().PHP = %s, want %s", describe(report.PHP), describe(want))
 	}
 }
 
@@ -178,16 +178,14 @@ func TestInspect_FailsWhereThereIsNothingToCompare(t *testing.T) {
 	dir := projectIn(t, "app", composerWith("acme/app", "^8.3"), "")
 
 	tests := []struct {
-		name    string
-		active  string
-		builds  map[string]build
-		dir     string
-		version string
-		target  any
+		name   string
+		active string
+		builds map[string]build
+		dir    string
+		target any
 	}{
 		{name: "no_version_installed", builds: nil, dir: dir, target: new(*phpini.NoVersionsError)},
-		{name: "none_active", builds: one, dir: dir, target: new(*phpini.NoActiveVersionError)},
-		{name: "a_version_not_installed", active: "8.5", builds: one, dir: dir, version: "8.3", target: new(*phpini.NotInstalledError)},
+		{name: "none_active", builds: one, dir: dir, target: new(*NoActiveError)},
 		{name: "no_project", active: "8.5", builds: one, dir: t.TempDir(), target: new(*composer.ProjectMissingError)},
 	}
 
@@ -197,7 +195,7 @@ func TestInspect_FailsWhereThereIsNothingToCompare(t *testing.T) {
 
 			m := newMachine(t, tc.active, tc.builds)
 
-			_, err := m.service.Inspect(t.Context(), Request{Dir: tc.dir, Version: tc.version})
+			_, err := m.service.Inspect(t.Context(), Request{Dir: tc.dir})
 			if !errors.As(err, tc.target) {
 				t.Errorf("Inspect() error = %v, want %T", err, tc.target)
 			}

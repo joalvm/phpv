@@ -89,12 +89,12 @@ func TestSyncExtensions_NoticesEachSkippedExtensionThatNoNeedOfPECLSays(t *testi
 	t.Parallel()
 
 	_, s := newSyncService(t, map[string]syncBuild{
-		"8.4": {dlls: []string{"gd", "intl"}},
-		"8.5": {dlls: []string{}},
+		"8.4": {dlls: []string{"intl"}},
+		"8.5": {dlls: []string{"gd"}},
 	})
 	setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "intl"))
 
-	got := syncOK(t, s, SyncRequest{Names: []string{"gd", "redis"}})
+	got := syncOK(t, s, SyncRequest{Version: "8.5", Names: []string{"gd", "redis"}})
 
 	want := []Notice{{Code: NoticeDLLMissing, Name: "intl", Version: "8.5"}}
 	if diff := cmp.Diff(want, got.Notices); diff != "" {

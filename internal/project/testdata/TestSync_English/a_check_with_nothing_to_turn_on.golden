@@ -3,14 +3,13 @@
 
   PHP it asks for ........................................................ ^8.2
   Active PHP ..................................................... 8.5.13 MEETS
-  Extensions it asks for ........................ 1, and PHP already includes 0
+  Composer ............................................................... NONE
+  Extensions it asks for ......................................... 1, 1 missing
 
-    extension   asked for by    global    on apply
+  extension       in PHP 8.5    asked for by
   ─────────────────────────────────────────────────────────────────────────────
-  ! redis       composer.json   missing   is in PECL
+  redis           missing       composer.json
 
-  WARNING  The php.ini of PHP 8.4 and 8.5 does not have your settings yet.
+  ERROR  The project lacks 1 extension: redis.
 
-  → Bring it up to date with phpv ini import
-
-  INFO  Nothing changed.
+  → redis comes from PECL.
