@@ -191,7 +191,7 @@ contains internal/i18n/locales/es/screen.toml "config_unsaved"
   - **Un `php.ini` editado a mano** abre la pregunta de la parte 34, y sí guarda los mismos cambios con su copia.
   - **Un `php.ini` atrasado** que aparece en `Notices` al leer sale en un AVISO, `screen.config_stale_one|many`, que nombra sus versiones y dice que `ctrl+s` lo pone al día. Sale una vez por lectura.
   - Las cinco pantallas aprobadas se imprimen literales.
-  - Sale `internal/screen/matrix` entero, con su regla `matrix-imports`. En `phpini` salen `ExtensionMatrix`, `SettingMatrix`, `setting_order.go` y lo que solo la pantalla usaba de ellos, junto con `phpini.cell_inherit` y `phpini.header_global`. `git grep` no encuentra `screen/matrix` en el código.
+  - Sale `internal/screen/matrix` entero, con su regla `matrix-imports`. En `phpini` salen `SettingMatrix`, `SettingMatrixRequest`, `setting_order.go` y lo que solo la pantalla usaba de `matrix.go`; `ExtensionMatrix` se queda, porque `phpv sync` lee ahí qué versión tiene cada extensión. Se van también `phpini.cell_inherit` y `phpini.header_global`. `git grep` no encuentra `screen/matrix` en el código.
 - **Pruebas:** `consoletest.Screen` con las cinco pantallas; guardar cambios de los dos alcances y las dos pestañas en una llamada; un `php.ini` retenido por otro programa, uno de solo lectura y uno editado a mano; un valor que PHP rechaza al arrancar; otro phpv que tiene el candado; una versión desinstalada desde otra terminal entre marcar y guardar; `ctrl+s` sin cambios, con y sin atrasados; `q` con cambios; las e2e de `internal/app` que abren la pantalla, con las pestañas nuevas y sin perder ningún caso.
 - **No hacer:** cambiar los textos que hablan de capas (tarea 6); tocar la ventana de `phpv sync`.
 - **Cierre:** los controles de `./internal/screen/...`, `./internal/phpini/...` y `./internal/app/...`, el lint de `./...` y `go vet -tags e2e ./internal/app/...`.
@@ -201,7 +201,7 @@ file internal/screen/config/save.go
 tested internal/screen/config/save.go
 no-file internal/screen/matrix/model.go
 no-file internal/phpini/setting_order.go
-no-match internal/phpini /ExtensionMatrix|SettingMatrix/
+no-match internal/phpini /SettingMatrix/
 absent .golangci.yml "matrix-imports:"
 absent internal/i18n/locales/es/phpini.toml "cell_inherit"
 matches internal/screen /"screen-settings-edit"/
