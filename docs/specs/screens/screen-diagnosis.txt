@@ -1,8 +1,8 @@
 > phpv   (5)
 
-   PHPV   acme/tienda-api                                     PHP activo 8.5.13
+   PHPV                                                       PHP activo 8.5.13
 
-  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
                                                          ═════════════
   Terminal
   PHP ............................................... phpv\current\php.exe BIEN
@@ -19,19 +19,16 @@
   Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ................................................. ninguno BIEN
 
-  Proyecto
-  Extensiones ................................ faltan gd, intl y redis PROBLEMA
-
-  → Actívalas en la pestaña Proyecto. redis viene de PECL.
+   LISTO   Nada que arreglar.
 
   ─────────────────────────────────────────────────────────────────────────────
-  r revisa otra vez  tab siguiente  ? ayuda  q salir
+  r revisa otra vez  ? ayuda  q salir
 
 --- tones ---
 
-  tttttt  SSSSSSSSSSSSSSS                                     fff ffffff SSSSSS
+  tttttt                                                      fff ffffff SSSSSS
 
-  f ffffffff   f fffffffff   f fffffffffff   f fffffff   f SSSSSSSSSSS
+  f fffffffff   f fffffffffff   f fffffff   f ffffffff   f SSSSSSSSSSS
                                                          ccccccccccccc
   SSSSSSSS
       ............................................... ffffffffffffffffffff GGGG
@@ -48,10 +45,7 @@
                          .............................................. ff GGGG
                  ................................................. fffffff GGGG
 
-  SSSSSSSS
-              ................................ ffffff fff ffff f fffff RRRRRRRR
-
-  c
+  ddddddd
 
   .............................................................................
-  S ffffff ffff fff  SSS fffffffff  S fffff  S fffff
+  S ffffff ffff fff  S fffff  S fffff
