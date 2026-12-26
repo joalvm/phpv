@@ -106,7 +106,7 @@ file docs/assets/sync.en.svg
 file docs/assets/sync.es.svg
 ```
 
-### [ ] Task 3: El binario del release corre y pasa el antivirus
+### [x] Task 3: El binario del release corre y pasa el antivirus
 
 - **Objetivo:** un pull request que deja un `phpv.exe` que no arranca, o que Defender detiene, sale rojo antes de que exista una etiqueta.
 - **Primero, dos preguntas que contesta el executor,** con una corrida de la CI que pide al orquestador, y anota en `## Debts` con el enlace a esa corrida:
@@ -126,7 +126,7 @@ contains .github/workflows/ci.yml "windows-11-arm"
 matches .github/workflows/ci.yml /needs: .*release-windows/
 ```
 
-### [ ] Task 4: Un release publicado se instala en un Windows limpio
+### [x] Task 4: Un release publicado se instala en un Windows limpio
 
 - **Objetivo:** minutos después de publicar se sabe si un usuario puede instalar phpv, actualizarlo y usar PHP.
 - **Entrega:** `.github/workflows/release-verify.yml`, en `windows-latest`. Lo llama `release.yml` cuando el release ya está publicado; se corre a mano con una etiqueta, o con la del último release; y corre en un pull request que lo cambia, contra el último release. Tres trabajos, y ninguno detiene a otro:
@@ -191,6 +191,7 @@ Lo hacen el orquestador y el dueño, en este orden, con las tareas cerradas y fu
 | `phpv ext sync --php 8.4` | `phpv use 8.4` y `phpv sync` |
 | `phpv composer install` | `phpv install composer` |
 | `phpv composer update` | `phpv update` |
+| `phpv install`, al agregar Composer, no ponía la orden `composer`: hacía falta otro `phpv setup` | `composer` queda listo al terminar |
 | `phpv ini list --changed` | `phpv ini list`, que marca lo que fijaste |
 | `phpv ini list --json` y `phpv ext list --json` con `global`, `layers` y `effective` | `values` o `states` por versión, y `set_by` |
 | `phpv doctor` revisaba las extensiones del proyecto de la carpeta | `phpv sync --check` |
@@ -202,3 +203,9 @@ Lo hacen el orquestador y el dueño, en este orden, con las tareas cerradas y fu
 La izquierda sale del código de la etiqueta `v0.2.0`, leído el 2026-12-22. `phpv sync`, con sus `--dry-run` y `--php`, y `phpv list --remote --all` nunca se publicaron, así que las notas no los nombran. El orquestador compara la tabla con `git log v0.2.0..` antes de escribir las notas.
 
 ## Debts
+
+Ninguna. Las dos preguntas de la tarea 3, contestadas el 2026-12-24:
+
+- **`MpCmdRun.exe` revisa un archivo en los dos corredores.** `-SignatureUpdate` falla con `0x80070652` mientras Windows instala otra cosa, como le pasó a `windows-11-arm` [al arrancar](https://github.com/joalvm/phpv/actions/runs/51669170898/job/159717151348), así que el trabajo insiste cinco minutos.
+- **Los dos corredores están disponibles** para el repositorio, y [corrieron su binario](https://github.com/joalvm/phpv/actions/runs/51669496641).
+- **Las pruebas en rojo:** con [un `phpv.exe` cortado a la mitad](https://github.com/joalvm/phpv/actions/runs/51670024229) fallan los dos trabajos, y con [la etiqueta `v9.9.9`](https://github.com/joalvm/phpv/actions/runs/51670024210) falla el primer paso, que la nombra.

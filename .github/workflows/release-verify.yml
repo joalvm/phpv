@@ -1,0 +1,159 @@
+# A published release, tried as a user meets it, on a clean Windows: the
+# install script in Windows PowerShell 5.1 and in PowerShell 7, Scoop, and
+# the update from the release before. release.yml calls it once it published,
+# it runs on demand with a tag, or the latest one, and on a pull request that
+# changes it, against the latest release. No job waits for another. A red run
+# never rewrites a release: the fix is a newer one. The steps share
+# .github/scripts/release-verify.ps1.
+#
+# The runner is not a clean Windows in one thing: its image has a PHP and a
+# Composer of its own in the system PATH, which Use-NewTerminal leaves out.
+name: release-verify
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release to verify, like v0.3.0. Empty means the latest.
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to verify, like v0.3.0. Empty means the latest.
+        type: string
+  pull_request:
+    paths:
+      - .github/workflows/release-verify.yml
+      - .github/scripts/release-verify.ps1
+
+permissions:
+  contents: read
+
+env:
+  ASKED_TAG: ${{ inputs.tag }}
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  # The line of the READMEs installs the latest release, so an older tag
+  # installs from its zip, with what the script would do after it.
+  script:
+    name: install script (${{ matrix.shell }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the release
+        shell: pwsh
+        run: |
+          . .github/scripts/release-verify.ps1
+          Set-ReleaseUnderTest $env:ASKED_TAG
+      - name: Install phpv
+        run: |
+          . .github/scripts/release-verify.ps1
+          if ($env:PHPV_LATEST -eq 'true') {
+            irm https://github.com/joalvm/phpv/releases/latest/download/install.ps1 | iex
+          }
+          else {
+            $bin = Join-Path $env:LOCALAPPDATA 'phpv\bin'
+            Save-ReleaseZip $env:PHPV_TAG $bin
+            Invoke-Checked (Join-Path $bin 'phpv.exe') setup | Out-Null
+          }
+      # Before v0.3.0, phpv install adds Composer with no composer command,
+      # which the next phpv setup adds. From v0.3.0 on, install alone has to.
+      - name: Use PHP and Composer in a new terminal
+        run: |
+          . .github/scripts/release-verify.ps1
+          Use-NewTerminal
+          Expect-PhpvVersion $env:PHPV_TAG
+          Invoke-Checked phpv install '8.5' --yes | Out-Null
+          if ([version]$env:PHPV_TAG.Substring(1) -lt [version]'0.3.0') {
+            Invoke-Checked phpv setup | Out-Null
+          }
+          Expect-ActivePhp
+
+  scoop:
+    name: scoop
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the release
+        run: |
+          . .github/scripts/release-verify.ps1
+          Set-ReleaseUnderTest $env:ASKED_TAG
+      # The installer of https://scoop.sh. -RunAsAdmin, because the runner is
+      # an administrator, which the installer refuses without it.
+      - name: Install Scoop
+        run: iex "& {$(irm https://get.scoop.sh)} -RunAsAdmin"
+      - name: Install phpv with Scoop
+        run: |
+          . .github/scripts/release-verify.ps1
+          Use-NewTerminal
+          $manifest = "$releases/download/$env:PHPV_TAG/phpv.json"
+          if ($env:PHPV_LATEST -eq 'true') {
+            $manifest = "$releases/latest/download/phpv.json"
+          }
+          Invoke-Checked scoop install $manifest | Out-Null
+          Use-NewTerminal
+          Expect-PhpvVersion $env:PHPV_TAG
+          Expect-Match 'phpv self-update' (Invoke-Checked phpv self-update) 'scoop update phpv'
+
+  # phpv self-update reaches only the latest release, so an older tag has no
+  # update to try.
+  update:
+    name: update from the release before
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the release
+        run: |
+          . .github/scripts/release-verify.ps1
+          Set-ReleaseUnderTest $env:ASKED_TAG
+      - name: Not the latest release
+        if: env.PHPV_LATEST != 'true'
+        run: Write-Host "::notice::$env:PHPV_TAG is not the latest release, so phpv self-update cannot reach it."
+      # The second phpv setup adds the composer command, as a user of that
+      # release would have it.
+      - name: Use the release before
+        if: env.PHPV_LATEST == 'true'
+        run: |
+          . .github/scripts/release-verify.ps1
+          $previous = Get-PreviousTag $env:PHPV_TAG
+          $bin = Join-Path $env:LOCALAPPDATA 'phpv\bin'
+          Save-ReleaseZip $previous $bin
+          Invoke-Checked (Join-Path $bin 'phpv.exe') setup | Out-Null
+          Use-NewTerminal
+          Expect-PhpvVersion $previous
+          Invoke-Checked phpv install '8.5' --yes | Out-Null
+          Invoke-Checked phpv setup | Out-Null
+          Invoke-Checked phpv ini set memory_limit '1G' | Out-Null
+          Invoke-Checked phpv ext enable gd | Out-Null
+      - name: Update it with phpv self-update
+        if: env.PHPV_LATEST == 'true'
+        run: |
+          . .github/scripts/release-verify.ps1
+          Use-NewTerminal
+          Invoke-Checked phpv self-update | Out-Null
+          Expect-PhpvVersion $env:PHPV_TAG
+          Expect-ActivePhp
+          $php = Join-Path $env:PHPV_HOME 'current\php.exe'
+          Expect-Match 'memory_limit of the active PHP' (Invoke-Checked $php -r "echo ini_get('memory_limit');") '^1G$'
+          Expect-Match 'php -m of the active PHP' (Invoke-Checked $php -m) '(?m)^gd$'
+          Invoke-Checked phpv setup | Out-Null
