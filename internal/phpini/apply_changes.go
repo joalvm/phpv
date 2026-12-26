@@ -15,14 +15,14 @@ func (s *Service) apply(ctx context.Context, changes []Change, opts ApplyOptions
 }
 
 // applyThen is apply with a step, before, that runs once PHP started cleanly
-// with every new php.ini and before anything is written: an import backs up
-// the old php.ini files there, so a check that fails leaves no backup. An
-// error of before stops the call, and nothing is written. Without a step,
-// before is nil.
+// with every new php.ini and before anything is written: an import checks
+// there that each php.ini is still the one it read. An error of before stops
+// the call, and nothing is written. Without a step, before is nil.
 //
 // It stages the php.ini of each version from the layers as edited, checks
-// them, and only then writes the layers and renames the php.ini files in
-// place (Writing safely, steps 3 to 7).
+// them, and only then keeps the php.ini files that opts.Force lets it
+// replace, writes the layers and renames the new php.ini files in place
+// (Writing safely, steps 3 to 7). So a check that fails leaves no backup.
 func (s *Service) applyThen(ctx context.Context, changes []Change, opts ApplyOptions, before func() error) (ApplyResult, error) {
 	edited, versions, err := s.planChanges(changes, opts)
 	if err != nil || (len(versions) == 0 && !edited.changed()) {
@@ -38,11 +38,20 @@ func (s *Service) applyThen(ctx context.Context, changes []Change, opts ApplyOpt
 		return ApplyResult{}, errors.Join(err, removeStaged(staged))
 	}
 
+	var kept editedCopies
+	if opts.Force {
+		if kept, err = s.keepEdited(versions); err != nil {
+			return ApplyResult{}, errors.Join(err, removeStaged(staged))
+		}
+	}
+
 	if err := edited.write(s.home); err != nil {
 		return ApplyResult{}, errors.Join(err, removeStaged(staged))
 	}
 
-	return s.commit(staged)
+	result, err := s.commit(staged)
+
+	return kept.noted(result), err
 }
 
 // planChanges makes changes in memory, and returns the layers as edited and

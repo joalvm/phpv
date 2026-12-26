@@ -403,11 +403,6 @@ func (m machine) execute(translator *i18n.Translator, out *console.Console, dir 
 
 	root.AddCommand(Commands(translator, out, service, changer, getwd)...)
 
-	ext := &cobra.Command{Use: "ext"}
-	ext.PersistentFlags().String("php", "", "")
-	ext.AddCommand(ExtSync(translator, out, service, changer, getwd))
-	root.AddCommand(ext)
-
 	root.SetArgs(args)
 	root.SetOut(io.Discard)
 	root.SetErr(io.Discard)

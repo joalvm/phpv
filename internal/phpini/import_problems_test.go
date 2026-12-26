@@ -172,8 +172,8 @@ func TestImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 		Version:  "8.5",
 		Imported: []ChangedName{{Kind: KindSetting, Name: "display_errors", Value: new("Off")}},
 		LeftOut:  []LeftOut{{Name: "nothing", Reason: LeftOutDLLMissing}, {Name: "opcache", Reason: LeftOutDLLMissing}},
-		Backup:   &backup,
-		Written:  true,
+		Backup:   &backup, BackupName: backupNameOf("8.5"),
+		Written: true,
 	}}}
 
 	if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {

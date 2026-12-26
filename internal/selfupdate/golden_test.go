@@ -15,6 +15,19 @@ func TestMain(m *testing.M) {
 	m.Run()
 }
 
+// The screen of an update prints the version of the release and the one that
+// ran it.
+func TestScreen_SelfUpdate(t *testing.T) {
+	t.Parallel()
+
+	u := newUpdate(t, "v0.3.0", "v0.4.0").withLauncher(t, "v0.3.0")
+	service := func() (*Service, error) { return New(testClient(), u.opts), nil }
+
+	got := execute(t, "es", console.Options{Color: true, StderrColor: true}, service, "self-update")
+
+	consoletest.Screen(t, "self-update", got.stdout+got.stderr)
+}
+
 // assertLooks runs phpv with args on a new Service in each look, and compares
 // what it printed with the golden file of the look. The file holds stdout,
 // and after a line that says so, stderr when it printed something and the

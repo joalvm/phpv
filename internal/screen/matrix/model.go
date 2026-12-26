@@ -44,9 +44,6 @@ type Options struct {
 	// Color paints the cells in the tone of their state. Without it the
 	// matrix holds no color, and its marks stay.
 	Color bool
-
-	// Force lets a change overwrite a php.ini that someone edited by hand.
-	Force bool
 }
 
 // cellKey names one cell that the user changed: its tab, its layer, which

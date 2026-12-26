@@ -1,0 +1,13 @@
+
+  PHP  Published on downloads.php.net
+
+  8.5  8.5.13 .................................................... 8.5.1 ACTIVE
+  8.4  8.4.16 ....................................................... INSTALLED
+  7.4  7.4.33 .................................................................
+
+  WARNING  Could not read from php.net which versions PHP supports, so the list
+           shows no support.
+
+  → Update it with phpv update 8.5
+
+  Install: phpv install 7.4

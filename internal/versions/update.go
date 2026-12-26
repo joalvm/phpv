@@ -114,7 +114,8 @@ type versionUpdate struct {
 	AsideLater string `json:"aside_later"`
 
 	// Repaired reports a damaged version that the update installed over its
-	// folder, and Backup is the file that keeps the php.ini it had, or nil.
+	// folder, and Backup is the file that keeps the php.ini it had, edited by
+	// hand, that a repair or a forced update replaced, or nil.
 	Repaired bool    `json:"repaired"`
 	Backup   *string `json:"backup"`
 
@@ -415,8 +416,8 @@ func (s *Service) updateVersion(ctx context.Context, update pendingUpdate, opts 
 //
 // The download and the VC++ question leave time to edit the php.ini by hand
 // or to protect it, so swap looks at it again right before the old folder
-// goes: an edit stops it, without the force of opts, and a read-only file
-// stops it always.
+// goes: an edit stops it, without the force of opts, which keeps a backup of
+// it instead, and a read-only file stops it always.
 func (s *Service) swap(ctx context.Context, update pendingUpdate, staging home.Staging, opts updateOptions) (placedBuild, error) {
 	if update.damaged {
 		return s.place(ctx, opts.steps, update.Minor, staging)
@@ -442,6 +443,11 @@ func (s *Service) swap(ctx context.Context, update pendingUpdate, staging home.S
 		return placedBuild{}, err
 	}
 
+	backup, err := s.keepForced(dir, staging.Dir(), opts)
+	if err != nil {
+		return placedBuild{}, err
+	}
+
 	aside, err := s.home.SetAsidePrevious(minor)
 	if err != nil {
 		return placedBuild{}, err
@@ -451,10 +457,29 @@ func (s *Service) swap(ctx context.Context, update pendingUpdate, staging home.S
 		return placedBuild{}, errors.Join(err, s.home.Rename(aside.Path(), dir))
 	}
 
-	placed := placedBuild{generated: generated}
+	placed := placedBuild{generated: generated, backup: backup}
 	if !aside.Remove() {
 		placed.asideLater = aside.Path()
 	}
 
 	return placed, nil
+}
+
+// keepForced keeps the php.ini of the folder dir that a forced update
+// overwrites, when it was edited by hand, in the folder staging of the new
+// build, which takes the place of dir. It returns the path that the backup has
+// then, or nil when there was nothing to keep.
+func (s *Service) keepForced(dir, staging string, opts updateOptions) (*string, error) {
+	if !opts.force {
+		return nil, nil
+	}
+
+	kept, err := s.ini.KeepIni(dir, staging)
+	if err != nil || kept == "" {
+		return nil, err
+	}
+
+	path := filepath.Join(dir, kept)
+
+	return &path, nil
 }

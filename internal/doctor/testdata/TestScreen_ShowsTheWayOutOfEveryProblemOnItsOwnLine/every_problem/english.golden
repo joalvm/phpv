@@ -14,9 +14,6 @@
   Up to date with your settings ........................................ yes OK
   Hand edits ................................................. 8.4, 8.5 PROBLEM
 
-  Project
-  Extensions ........................... gd, intl and redis are missing PROBLEM
-
   → Remove C:\xampp\php from the system PATH, or uninstall XAMPP.
   → Run phpv setup, then open a new terminal.
   → Run phpv setup, with Composer closed.
@@ -28,6 +25,5 @@
     to leave the folder as phpv creates it.
   → Something went wrong that phpv did not expect. Run phpv doctor --verbose,
     and report what it prints as an issue of phpv on GitHub.
-  → Run phpv ini import to keep the edits in a layer; the next change that
-    rewrites a php.ini needs --force, which discards them.
-  → Turn them on in the tab Project. redis comes from PECL.
+  → Run phpv ini import to keep the edits in your settings; --force replaces
+    the php.ini and keeps a copy of it.

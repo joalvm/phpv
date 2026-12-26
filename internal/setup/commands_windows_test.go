@@ -198,9 +198,9 @@ func TestCommands_SetupTellsWhatItMigrated(t *testing.T) {
 
 	text := consoletest.Collapsed(got.stdout)
 	for _, want := range []string{
-		"The php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is saved as " + filepath.Join(m.home.Root(), "versions", "8.4", "php.ini.phpv-bak") + ".",
-		"The php.ini of PHP 8.5 now comes from the layers of phpv.",
-		"Moved to the global layer, for every version: gd, memory_limit.",
+		"The php.ini of PHP 8.4 now comes from your settings. The old php.ini is saved as " + filepath.Join(m.home.Root(), "versions", "8.4", "php.ini.phpv-bak") + ".",
+		"The php.ini of PHP 8.5 now comes from your settings.",
+		"Moved to your settings for every version: gd, memory_limit.",
 		"Removed from the user PATH: " + m.command + ", %PHPV_HOME%\\composer.",
 		"Deleted the old Composer launchers: " + filepath.Join(m.home.Root(), "composer", "composer.bat") + ", " + filepath.Join(m.home.Root(), "composer", "composer") + ".",
 		"The old PowerShell phpv is still in " + m.script + ". phpv no longer uses it, and you can delete that folder.",

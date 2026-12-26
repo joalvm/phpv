@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -29,47 +30,47 @@ func TestFetchSupport_ReadsTheStateOfEachBranch(t *testing.T) {
 	tests := []struct {
 		name     string
 		document string
-		want     map[string]Support
+		want     map[string]SupportPeriod
 	}{
 		{
 			name:     "the_sourced_document",
 			document: sourced,
-			want: map[string]Support{
-				"8.6": SupportSupported, "8.4": SupportSupported, "8.3": SupportSecurity, "8.1": SupportEOL, "7.4": SupportEOL,
+			want: map[string]SupportPeriod{
+				"8.6": {State: SupportSupported}, "8.4": {State: SupportSupported}, "8.3": {State: SupportSecurity}, "8.1": {State: SupportEOL}, "7.4": {State: SupportEOL},
 			},
 		},
 		{
 			name:     "a_state_that_php_adds_one_day",
 			document: `[{"branch":"8.7","state":"future"},{"branch":"8.5","state":"stable"}]`,
-			want:     map[string]Support{"8.7": SupportUnknown, "8.5": SupportSupported},
+			want:     map[string]SupportPeriod{"8.7": {State: SupportUnknown}, "8.5": {State: SupportSupported}},
 		},
 		{
 			name:     "a_state_in_other_capitals",
 			document: `[{"branch":"8.5","state":"Stable"}]`,
-			want:     map[string]Support{"8.5": SupportUnknown},
+			want:     map[string]SupportPeriod{"8.5": {State: SupportUnknown}},
 		},
 		{
 			name:     "a_null_state_and_a_state_that_is_no_string",
 			document: `[{"branch":"8.7","state":null},{"branch":"8.6","state":3},{"branch":"8.5"}]`,
-			want:     map[string]Support{"8.7": SupportUnknown, "8.6": SupportUnknown, "8.5": SupportUnknown},
+			want:     map[string]SupportPeriod{"8.7": {State: SupportUnknown}, "8.6": {State: SupportUnknown}, "8.5": {State: SupportUnknown}},
 		},
 		{
 			name: "a_branch_that_names_no_minor_version",
 			document: `[{"state":"stable"},{"branch":"banana","state":"stable"},{"branch":null,"state":"stable"},{"branch":8.5,"state":"stable"},` +
 				`{"branch":"8","state":"stable"},{"branch":"8.5.1","state":"stable"},{"branch":" 8.5","state":"stable"},{"branch":"8.4","state":"eol"}]`,
-			want: map[string]Support{"8.4": SupportEOL},
+			want: map[string]SupportPeriod{"8.4": {State: SupportEOL}},
 		},
 		{
 			name:     "fields_phpv_does_not_read",
 			document: `[{"branch":"8.5","state":"stable","released":"2025-11-20","tags":["a"]}]`,
-			want:     map[string]Support{"8.5": SupportSupported},
+			want:     map[string]SupportPeriod{"8.5": {State: SupportSupported}},
 		},
 		{
 			name:     "values_of_the_array_that_are_no_object",
 			document: `[1,"8.5",null,[],{"branch":"8.5","state":"security"}]`,
-			want:     map[string]Support{"8.5": SupportSecurity},
+			want:     map[string]SupportPeriod{"8.5": {State: SupportSecurity}},
 		},
-		{name: "no_branch_at_all", document: `[]`, want: map[string]Support{}},
+		{name: "no_branch_at_all", document: `[]`, want: map[string]SupportPeriod{}},
 	}
 
 	for _, tc := range tests {
@@ -88,6 +89,104 @@ func TestFetchSupport_ReadsTheStateOfEachBranch(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFetchSupport_GivesTheDayThatEachStateEnds(t *testing.T) {
+	t.Parallel()
+
+	const ends = `"active_support_end":"2027-12-31T00:00:00+00:00","security_support_end":"2029-12-31T00:00:00+00:00"`
+
+	tests := []struct {
+		name  string
+		entry string
+		want  SupportPeriod
+	}{
+		{name: "full_support", entry: `"state":"stable",` + ends, want: SupportPeriod{State: SupportSupported, Until: "2027-12-31"}},
+		{name: "security_fixes", entry: `"state":"security",` + ends, want: SupportPeriod{State: SupportSecurity, Until: "2029-12-31"}},
+		{name: "no_support", entry: `"state":"eol",` + ends, want: SupportPeriod{State: SupportEOL}},
+		{name: "a_state_that_is_unknown", entry: `"state":"future",` + ends, want: SupportPeriod{State: SupportUnknown}},
+		{
+			name:  "a_date_that_is_null",
+			entry: `"state":"stable","active_support_end":null,"security_support_end":"2029-12-31T00:00:00+00:00"`,
+			want:  SupportPeriod{State: SupportSupported},
+		},
+		{name: "a_date_that_is_empty", entry: `"state":"security","security_support_end":""`, want: SupportPeriod{State: SupportSecurity}},
+		{name: "a_date_that_is_absent", entry: `"state":"stable"`, want: SupportPeriod{State: SupportSupported}},
+		{name: "a_date_without_a_time", entry: `"state":"stable","active_support_end":"2027-12-31"`, want: SupportPeriod{State: SupportSupported}},
+		{name: "a_date_that_is_a_number", entry: `"state":"stable","active_support_end":20271231`, want: SupportPeriod{State: SupportSupported}},
+		{
+			name:  "a_zone_ahead_of_utc_gives_the_day_written_in_it",
+			entry: `"state":"stable","active_support_end":"2028-01-01T00:30:00+02:00"`,
+			want:  SupportPeriod{State: SupportSupported, Until: "2028-01-01"},
+		},
+		{
+			name:  "a_zone_behind_utc_gives_the_day_written_in_it",
+			entry: `"state":"security","security_support_end":"2027-12-31T23:30:00-05:00"`,
+			want:  SupportPeriod{State: SupportSecurity, Until: "2027-12-31"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := &fixtureClient{texts: map[string]string{branchesAt: `[{"branch":"8.5",` + tc.entry + `}]`}}
+
+			got, err := FetchSupport(t.Context(), client, Sources{Branches: branchesAt})
+			if err != nil {
+				t.Fatalf("FetchSupport() of %s error = %v", tc.entry, err)
+			}
+
+			if diff := cmp.Diff(tc.want, got["8.5"]); diff != "" {
+				t.Errorf("FetchSupport() of %s (-want +got):\n%s", tc.entry, diff)
+			}
+		})
+	}
+}
+
+// FuzzFetchSupport proves that whatever the document holds, a version that
+// phpv reads is a minor version, with a state that phpv knows and with no day
+// or a whole one that belongs to a support that goes on.
+func FuzzFetchSupport(f *testing.F) {
+	f.Add(sourced)
+	f.Add(`[{"branch":"8.5","state":"stable","active_support_end":"2027-12-31T00:00:00+00:00"}]`)
+	f.Add(`[{"branch":"8.5","state":"security","security_support_end":"9999-12-31T23:59:59-23:59"}]`)
+	f.Add(`[{"branch":"8.5","state":"stable","active_support_end":null},1,null]`)
+
+	f.Fuzz(func(t *testing.T, document string) {
+		client := &fixtureClient{texts: map[string]string{branchesAt: document}}
+
+		got, err := FetchSupport(t.Context(), client, Sources{Branches: branchesAt})
+		if err != nil {
+			return
+		}
+
+		for minor, period := range got {
+			if !minorPattern.MatchString(minor) {
+				t.Errorf("FetchSupport() of %q named %q, which is no minor version", document, minor)
+			}
+
+			if !isWholePeriod(period) {
+				t.Errorf("FetchSupport() of %q gave %s the support %+v", document, minor, period)
+			}
+		}
+	})
+}
+
+// isWholePeriod reports whether period has a state that phpv knows, and no day
+// or a whole one of a support that goes on.
+func isWholePeriod(period SupportPeriod) bool {
+	switch period.State {
+	case SupportSupported, SupportSecurity:
+	case SupportEOL, SupportUnknown:
+		return period.Until == ""
+	default:
+		return false
+	}
+
+	_, err := time.Parse(time.DateOnly, period.Until)
+
+	return period.Until == "" || err == nil
 }
 
 func TestFetchSupport_FailsNamingTheAddress(t *testing.T) {
@@ -159,15 +258,15 @@ func TestFetchSupport_ReadsTheStatesThatATestSetInTheFakeServer(t *testing.T) {
 	steps := []struct {
 		name   string
 		states map[string]string
-		want   map[string]Support
+		want   map[string]SupportPeriod
 	}{
-		{name: "before_the_test_sets_any", want: map[string]Support{}},
+		{name: "before_the_test_sets_any", want: map[string]SupportPeriod{}},
 		{
 			name:   "states_in_the_words_of_php",
 			states: map[string]string{"8.5": "stable", "8.3": "security", "7.4": "eol", "8.7": "future"},
-			want:   map[string]Support{"8.5": SupportSupported, "8.3": SupportSecurity, "7.4": SupportEOL, "8.7": SupportUnknown},
+			want:   map[string]SupportPeriod{"8.5": {State: SupportSupported}, "8.3": {State: SupportSecurity}, "7.4": {State: SupportEOL}, "8.7": {State: SupportUnknown}},
 		},
-		{name: "states_that_replace_the_others", states: map[string]string{"8.5": "eol"}, want: map[string]Support{"8.5": SupportEOL}},
+		{name: "states_that_replace_the_others", states: map[string]string{"8.5": "eol"}, want: map[string]SupportPeriod{"8.5": {State: SupportEOL}}},
 	}
 
 	for _, step := range steps {

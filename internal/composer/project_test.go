@@ -157,8 +157,8 @@ func TestReadProject_ReadsTheExtensionsOfEachFileOfTheProject(t *testing.T) {
 				t.Fatalf("ReadProject() error = %v, want none", err)
 			}
 
-			if diff := cmp.Diff(tc.want, project.ExtensionNames()); diff != "" {
-				t.Errorf("ReadProject().ExtensionNames() (-want +got):\n%s", diff)
+			if diff := cmp.Diff(tc.want, extensionNames(project)); diff != "" {
+				t.Errorf("the extensions of ReadProject() (-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -175,8 +175,8 @@ func TestReadProject_ExtensionNamesAreSortedWhateverTheOrderOfTheFiles(t *testin
 	project, err := ReadProject(dir, "")
 
 	want := []string{"apcu", "bcmath", "curl", "mbstring", "zip"}
-	if diff := cmp.Diff(want, project.ExtensionNames()); err != nil || diff != "" {
-		t.Errorf("ReadProject().ExtensionNames() = %v, %v, want the names sorted (-want +got):\n%s", project.ExtensionNames(), err, diff)
+	if diff := cmp.Diff(want, extensionNames(project)); err != nil || diff != "" {
+		t.Errorf("the extensions of ReadProject() = %v, %v, want the names sorted (-want +got):\n%s", extensionNames(project), err, diff)
 	}
 }
 
@@ -259,7 +259,7 @@ func FuzzReadProject(f *testing.F) {
 			return
 		}
 
-		names := project.ExtensionNames()
+		names := extensionNames(project)
 
 		if !slices.IsSorted(names) || len(slices.Compact(slices.Clone(names))) != len(names) {
 			t.Errorf("ReadProject(%q, %q) asks for the extensions %q, want the names sorted and without repeats", manifest, lock, names)
@@ -300,4 +300,15 @@ func TestHasProject_IsTrueForAFolderWithEitherFileWhateverTheyHold(t *testing.T)
 	if HasProject(filepath.Join(t.TempDir(), "gone")) {
 		t.Error("HasProject() of a folder that is not there = true, want false")
 	}
+}
+
+// extensionNames returns the names of the extensions of p, in its order.
+func extensionNames(p Project) []string {
+	names := make([]string, 0, len(p.Extensions))
+
+	for _, extension := range p.Extensions {
+		names = append(names, extension.Name)
+	}
+
+	return names
 }

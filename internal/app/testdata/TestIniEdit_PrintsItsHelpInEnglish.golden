@@ -16,7 +16,7 @@
     phpv ini edit [flags]
 
   Flags
-        --force       Overwrite a php.ini edited by hand
+        --force       Overwrite a php.ini edited by hand, keeping a copy
 
   Global flags
     -h, --help        Show the help of a command

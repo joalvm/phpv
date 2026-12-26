@@ -143,18 +143,6 @@ func ReadProject(dir, composerDir string) (Project, error) {
 	}, nil
 }
 
-// ExtensionNames returns the names of the extensions of p, sorted and
-// without repeats, and none, never nil, when it asks for none.
-func (p Project) ExtensionNames() []string {
-	names := make([]string, 0, len(p.Extensions))
-
-	for _, extension := range p.Extensions {
-		names = append(names, extension.Name)
-	}
-
-	return names
-}
-
 // projectName returns the name of composer.json when Composer allows it, and
 // the name of the folder otherwise, without the characters that the terminal
 // may not show: a folder may be named with any of them.

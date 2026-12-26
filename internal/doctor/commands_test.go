@@ -249,13 +249,6 @@ func TestCommands_PrintsTheDocumentInEnglishWhateverTheLanguage(t *testing.T) {
       "items": []
     },
     {
-      "id": "project_extensions",
-      "status": "skipped",
-      "message": "The working folder has neither composer.json nor composer.lock",
-      "hint": "",
-      "items": []
-    },
-    {
       "id": "home_access",
       "status": "ok",
       "message": "No other account can change what the phpv folder holds",

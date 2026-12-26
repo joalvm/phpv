@@ -1,0 +1,32 @@
+
+  phpv uninstall 8.4 elimina PHP 8.4, que no debe
+  ser la versión activa. Tus ajustes de PHP 8.4,
+  config\8.4.toml, se conservan, así que instalar
+  la versión de nuevo los usa. Un programa que
+  aún se ejecuta desde su carpeta conserva sus
+  archivos hasta que un comando posterior de phpv
+  los elimina. phpv uninstall composer elimina
+  Composer: la carpeta composer, con
+  composer.phar y los paquetes globales que
+  Composer instaló allí, y el lanzador
+  bin\composer.exe. Termina con el código de
+  salida 1 mientras Composer, o un comando de un
+  paquete global, se ejecuta, y deja el PATH, y
+  toda carpeta fuera de la carpeta de phpv, como
+  están.
+
+  Uso
+    phpv uninstall <version|composer> [flags]
+
+  Opciones globales
+    -h, --help       Muestra la ayuda de un
+                     comando
+        --json       Imprime el resultado, o el
+                     error, como JSON en stdout
+        --no-color   Imprime sin color, igual que
+                     una variable NO_COLOR que no
+                     esté vacía
+        --verbose    Muestra la cadena completa
+                     de un error
+        --yes        Responde que sí a todas las
+                     preguntas

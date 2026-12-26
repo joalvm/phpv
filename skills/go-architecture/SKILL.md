@@ -24,7 +24,7 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `setup` | feature | `phpv setup`: user `PATH`, `PHPV_HOME`, launcher copy, migration from the PowerShell phpv. |
 | `doctor` | feature | `phpv doctor` checks. |
 | `selfupdate` | feature | `phpv self-update`. |
-| `screen` | feature UI | The full screen of `phpv` and `phpv config`: its frame, what its tabs share, and the tabs Project, Versions and Diagnosis. |
+| `screen` | feature UI | The full screen of `phpv`: its frame, what its tabs share, and the tabs Project, Versions and Diagnosis. |
 | `screen/matrix` | feature UI | The tabs Extensions and Settings: the layers side by side, and the changes that wait to be applied. |
 | `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
 | `phpbuild` | base | The downloads.php.net index, the build of each patch, its checksum. |

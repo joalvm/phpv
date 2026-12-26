@@ -16,11 +16,11 @@
   Up to date with your settings [2;90m........................................[0m [90myes[0m [1;32mOK[0m
   Hand edits [2;90m..........................................................[0m [90mnone[0m [1;32mOK[0m
 
-  [1mProject[0m
-  Extensions [2;90m....................................[0m [90mno composer.json here[0m [90mSKIPPED[0m
-
   [36m→[0m Something went wrong that phpv did not expect. Run [36mphpv doctor --verbose[0m,
     and report what it prints as an issue of phpv on GitHub.
+
+
+
 
 
 

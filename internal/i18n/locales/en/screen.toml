@@ -72,6 +72,12 @@ key_quit_now = "quit at once and drop the pending changes"
 quit_pending_one = "Quit and drop %d change that is not saved?"
 quit_pending_many = "Quit and drop %d changes that are not saved?"
 
+# Asked above the footer when a save stopped at php.ini files that someone
+# edited by hand. %s is their versions, like 8.4 and 8.5. A yes writes them
+# again, keeping a backup of each. Keep the command names.
+edited_question_one = "The php.ini of PHP %s was edited by hand: a copy is kept, and phpv ini import keeps those changes. Write it again?"
+edited_question_many = "The php.ini files of PHP %s were edited by hand: a copy of each is kept, and phpv ini import keeps those changes. Write them again?"
+
 # Shown beside the spinner while ctrl+s applies the pending changes.
 applying = "Applying the changes"
 
@@ -88,14 +94,11 @@ nothing_changed = "Nothing regenerated: no php.ini is missing or behind the laye
 # The hints of the errors that an apply can return, in place of the ones of
 # the command line, which tell the user to run the command again or name
 # another command: the screen has none to run, and a user who leaves it
-# loses the pending changes. They name what to do in the screen. Only
-# hint_edited names commands, as the screen can neither keep the edits of a
-# php.ini nor overwrite them. Keep the key and command names. hint_check
-# takes the minor version, and hint_missing_dll the extension, the minor
-# version and the word that a cell shows when its version has no DLL, which
-# is cell_missing of phpini.toml. hint_retry is the hint of every other
-# error, which the screen follows with the error chain.
-hint_edited = "Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them"
+# loses the pending changes. They name what to do in the screen. Keep the key
+# names. hint_check takes the minor version, and hint_missing_dll the
+# extension, the minor version and the word that a cell shows when its version
+# has no DLL, which is cell_missing of phpini.toml. hint_retry is the hint of
+# every other error, which the screen follows with the error chain.
 hint_not_renamed = "The layer already holds the change. Close the programs that use that PHP, then press ctrl+s again to write the php.ini"
 hint_locked = "Wait until it ends, then press ctrl+s again"
 hint_check = "Change what PHP names in the global column or in the column of PHP %s, then press ctrl+s again"

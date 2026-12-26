@@ -279,7 +279,7 @@ func TestIniCommands_HelpListsTheCommandsAndTheirFlags(t *testing.T) {
 	_, s := newTestService(t)
 
 	group := runCommand(t, "en", s, "ini", "--help")
-	for _, want := range []string{"Print the value PHP uses for a directive", "Set a directive in your settings", "Take a directive out of your settings", "Print where your settings", "--php"} {
+	for _, want := range []string{"The value of a directive and who sets it", "Set a directive", "Take your value out of a directive", "Where your settings", "--php"} {
 		if !strings.Contains(group.stdout, want) {
 			t.Errorf("phpv ini --help = %q, want it to hold %q", group.stdout, want)
 		}

@@ -25,7 +25,8 @@ type HelpRow struct {
 	About string
 }
 
-// HelpSection is a title and the rows under it.
+// HelpSection is a title and the rows under it. A section with no title has
+// its rows where the titles start.
 type HelpSection struct {
 	Title string
 	Rows  []HelpRow
@@ -39,7 +40,7 @@ type Help struct {
 
 	// Lead is the text before the first section: its paragraphs are
 	// separated by line breaks, and a line that starts with a space is a
-	// command to copy, which stays as it is.
+	// command to copy, which stays as it is, in the accent tone.
 	Lead string
 
 	// Sections are the lists of the help. One with no rows prints nothing,
@@ -52,9 +53,9 @@ type Help struct {
 }
 
 // Help prints the help of a command on stdout, the one output of the run,
-// whatever the mode: titles in the warning tone and names in the good one.
-// The names of every section share one column, which the rows with no text,
-// like a line of usage, do not widen.
+// whatever the mode: titles and names in the strong tone. The texts of every
+// section share one column, which the rows with no text, like a line of usage,
+// do not widen, and which are plain.
 func (c *Console) Help(h Help) error {
 	c.ClearProgress()
 
@@ -77,10 +78,16 @@ func (c *Console) Help(h Help) error {
 			continue
 		}
 
-		lines = append(lines, "", strings.Repeat(" ", indent)+s.paintTone(ToneWarning, section.Title))
+		lines = append(lines, "")
+		lead := indent
+
+		if section.Title != "" {
+			lines = append(lines, strings.Repeat(" ", indent)+s.paintTone(ToneStrong, section.Title))
+			lead = rowIndent
+		}
 
 		for _, row := range section.Rows {
-			lines = append(lines, s.helpRow(row, width)...)
+			lines = append(lines, s.helpRow(row, lead, rowIndent+width)...)
 		}
 	}
 
@@ -125,7 +132,8 @@ func (s *stream) helpHead(spans []HelpSpan) string {
 
 // helpText returns the lines of text, which wraps between words at the width
 // of a line. A line break starts a line, an empty one is an empty line, and a
-// line that starts with a space is kept as it is.
+// line that starts with a space is a command, kept as it is in the accent
+// tone.
 func (s *stream) helpText(text string) []string {
 	var lines []string
 
@@ -134,7 +142,9 @@ func (s *stream) helpText(text string) []string {
 		case paragraph == "":
 			lines = append(lines, "")
 		case strings.HasPrefix(paragraph, " "):
-			lines = append(lines, strings.Repeat(" ", indent)+paragraph)
+			command := strings.TrimLeft(paragraph, " ")
+			lead := strings.Repeat(" ", indent) + paragraph[:len(paragraph)-len(command)]
+			lines = append(lines, lead+s.paintTone(ToneAccent, command))
 		default:
 			lines = append(lines, s.hanging(strings.Repeat(" ", indent), indent, literal(paragraph, TonePlain))...)
 		}
@@ -143,19 +153,20 @@ func (s *stream) helpText(text string) []string {
 	return lines
 }
 
-// helpRow returns the lines of row: its name in the good tone, padded to
-// width, and its text, which wraps under itself. The spaces that start a name
-// keep the names that have no shorthand under the ones that have.
-func (s *stream) helpRow(row HelpRow, width int) []string {
+// helpRow returns the lines of row, which starts at the column lead: its name,
+// strong when a text says what it is, and that text, which starts after the
+// column names and wraps under itself. The spaces that start a name keep the
+// names that have no shorthand under the ones that have.
+func (s *stream) helpRow(row HelpRow, lead, names int) []string {
 	name := strings.TrimLeft(row.Name, " ")
-	lead := strings.Repeat(" ", rowIndent) + row.Name[:len(row.Name)-len(name)]
-	painted := lead + s.paintTone(ToneGood, name)
+	painted := strings.Repeat(" ", lead) + row.Name[:len(row.Name)-len(name)]
 
 	if row.About == "" {
-		return []string{painted}
+		return []string{painted + name}
 	}
 
-	pad := strings.Repeat(" ", width-Width(row.Name)) + helpGap
+	painted += s.paintTone(ToneStrong, name)
+	pad := strings.Repeat(" ", names-lead-Width(row.Name)) + helpGap
 
-	return s.hanging(painted+pad, rowIndent+width+len(helpGap), literal(row.About, TonePlain))
+	return s.hanging(painted+pad, names+len(helpGap), literal(row.About, TonePlain))
 }

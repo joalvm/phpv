@@ -18,8 +18,7 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | — | — |
-| [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | 34 | — |
+| [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | — | — |
 | [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | 35 | — |
 | [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | 36 | — |
 | [38. La ventana de phpv sync](38-sync-window.md) | `feat/sync-window` | 6 | 37 | — |
@@ -339,21 +338,18 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Necesita:** nada pendiente. Puede construirse al lado de 32.
 - **Estado:** `done`
 
-### [ ] 34. Una sola forma de hacer cada cosa
+### [x] 34. Una sola forma de hacer cada cosa
 
 - **Entrega:** salen `phpv config`, `phpv ext sync` y `phpv list --remote --all`. `phpv list --remote` muestra todas las versiones publicadas, con la fecha en que termina su soporte. La ayuda nombra todas las órdenes. `phpv doctor` revisa PHP, Composer y la máquina en cualquier carpeta, y no el proyecto. Escribir encima de un `php.ini` editado a mano guarda antes una copia, y la pantalla lo pregunta ([D26](../specs/core-and-config.md#d26-la-pantalla-pregunta-antes-de-pisar-un-phpini-editado-a-mano)). `phpv self-update`, `phpv current` y `phpv completion` imprimen sus dibujos.
 - **Para quien usa phpv:** cada tarea tiene una orden, la ayuda las dice todas, y ninguna borra lo que escribiste.
 - **Necesita:** nada pendiente.
-- **Al abrir, el orquestador:** deja en `docs/specs/screens` las pantallas `help`, `list-remote`, `doctor`, `completion`, `current` y `self-update`, y `screen-diagnosis` con el marco de hoy, sin la sección «Proyecto» y con «Nada que arreglar.».
-- **Al cerrar, el orquestador:** pone al día en la spec [Commands](../specs/core-and-config.md#commands) y sus secciones, `--force` en [Common rules](../specs/core-and-config.md#common-rules), [Import](../specs/core-and-config.md#import) y la tabla de `phpv doctor`; en `terminal.md`, [Every other command](../specs/terminal.md#every-other-command) y [Help](../specs/terminal.md#help); y en los README, `phpv config`, `--all`, `phpv doctor` y que `--force` guarda una copia.
-- **Plan:** [34-one-way-for-each-thing.md](34-one-way-for-each-thing.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 35. La pantalla para cualquier carpeta
 
 - **Entrega:** la pantalla de [D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder): encabezado sin proyecto y cinco pestañas, Versiones, Extensiones, Ajustes, Composer y Diagnóstico. Una sola lista, con búsqueda a la vista y rueda del mouse, que comparten todas ([D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched)). Versiones las muestra todas, con el fin de su soporte. Composer dice si está al día y qué paquetes globales hay.
 - **Para quien usa phpv:** la misma pantalla en cualquier carpeta, con todo PHP a la vista.
-- **Necesita:** 34.
+- **Necesita:** nada pendiente.
 - **Al abrir, el orquestador:** reescribe [The full screen](../specs/terminal.md#the-full-screen) y la parte de [Terminal UI](../specs/core-and-config.md#terminal-ui) que le toca. Deja en `docs/specs/screens` `screen-versions`, `screen-versions-installing`, `screen-versions-remove`, `screen-versions-behind`, `screen-composer-missing` y `screen-diagnosis`, y quita las cuatro `screen-project*`, `screen-extensions`, `screen-extensions-changed` y `screen-settings`. Agrega `screen/list` al mapa de `go-architecture`.
 - **Al cerrar, el orquestador:** prueba la pantalla en Windows Terminal y en la consola de Windows, con la rueda. En los README, cambia «La pantalla completa» y dice que Mayús selecciona texto.
 - **Plan:** [35-screen-for-any-folder.md](35-screen-for-any-folder.md)

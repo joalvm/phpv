@@ -33,6 +33,12 @@ func TestScreen_Help(t *testing.T) {
 	assertScreen(t, "help", "help")
 }
 
+func TestScreen_Completion(t *testing.T) {
+	t.Parallel()
+
+	assertScreen(t, "completion", "completion", "--help")
+}
+
 func TestScreen_ErrorCommand(t *testing.T) {
 	t.Parallel()
 

@@ -114,7 +114,7 @@ func TestEdit_AnUnchangedCopyRegeneratesAMissingPHPIniAndAHandEditedOneOnlyWithF
 				t.Fatalf("Edit() of an unchanged copy error = %v", err)
 			}
 
-			if diff := cmp.Diff(unchangedEdit("", tc.wantMinor...), got); diff != "" {
+			if diff := cmp.Diff(unchangedEdit("", tc.wantMinor...), got, ignoreCopies()); diff != "" {
 				t.Errorf("Edit() of an unchanged copy (-want +got):\n%s", diff)
 			}
 

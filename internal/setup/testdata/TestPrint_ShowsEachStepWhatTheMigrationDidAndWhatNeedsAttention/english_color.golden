@@ -5,11 +5,11 @@
   PHPV_HOME [2;90m.......................................................[0m D:\php [1;32mDONE[0m
   Composer launcher [2;90m................................................[0m [90mALREADY SO[0m
 
-  [90mThe php.ini of PHP 8.4 now comes from the layers of phpv. The old php.ini is[0m
-  [90msaved as D:\php\versions\8.4\php.ini.phpv-bak.[0m
-  [90mThe php.ini of PHP 8.5 now comes from the layers of phpv. The old php.ini is[0m
-  [90msaved as D:\php\versions\8.5\php.ini.phpv-bak.[0m
-  [90mMoved to the global layer, for every version: gd, memory_limit.[0m
+  [90mThe php.ini of PHP 8.4 now comes from your settings. The old php.ini is saved[0m
+  [90mas D:\php\versions\8.4\php.ini.phpv-bak.[0m
+  [90mThe php.ini of PHP 8.5 now comes from your settings. The old php.ini is saved[0m
+  [90mas D:\php\versions\8.5\php.ini.phpv-bak.[0m
+  [90mMoved to your settings for every version: gd, memory_limit.[0m
   [90mRemoved from the user PATH: C:\Users\ana\phpv\bin, %PHPV_HOME%\composer.[0m
   [90mDeleted the old Composer launchers: D:\php\composer\composer.bat,[0m
   [90mD:\php\composer\composer.[0m

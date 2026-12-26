@@ -17,8 +17,7 @@ import (
 const noticeReleasesUnreadable = "releases_unreadable"
 
 // document is the document of phpv sync --json: what the project asks for,
-// and then what the sync did, which is the document that phpv ext sync always
-// printed.
+// and then what the sync did.
 type document struct {
 	Report
 	phpini.SyncResult
@@ -159,9 +158,9 @@ func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncR
 
 // printApplied prints what the sync did: a leader line for each extension
 // that it turned on, and for each that PHP could not load, and one for each
-// php.ini that it regenerated, then a warning for each notice, for each
-// extension that the layer of the version turns off, and for each that a
-// version lacks.
+// php.ini that it regenerated, the backups of those that were edited by hand,
+// then a warning for each notice, for each extension that the layer of the
+// version turns off, and for each that a version lacks.
 func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 	for _, left := range extensionLines(result) {
 		if err := c.out.Leader(left); err != nil {
@@ -179,6 +178,10 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 		if err := c.out.Leader(startsLine(version, label)); err != nil {
 			return err
 		}
+	}
+
+	if err := phpini.PrintBackups(c.out, result.BackupNames()); err != nil {
+		return err
 	}
 
 	if err := c.printNotices(result); err != nil {

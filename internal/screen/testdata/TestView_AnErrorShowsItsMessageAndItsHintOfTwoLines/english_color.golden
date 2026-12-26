@@ -14,11 +14,11 @@
 
 
 
+  [1;97;41m ERROR [0m  The php.ini of PHP 8.5 could not be replaced, so it keeps its old
+           content.
 
-  [1;97;41m ERROR [0m  Someone edited the php.ini of PHP 8.5 by hand.
-
-  [36m→[0m Keep the edits with phpv ini import, or open the screen again with phpv
-    config --force to overwrite them
+  [36m→[0m The layer already holds the change. Close the programs that use that PHP,
+    then press ctrl+s again to write the php.ini
 
   [2;90m─────────────────────────────────────────────────────────────────────────────[0m
   [1mspace[0m [90mchange[0m  [1mctrl+s[0m [90msave[0m  [1m/[0m [90msearch[0m  [1mtab[0m [90mnext[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m

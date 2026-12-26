@@ -118,8 +118,6 @@ func TestRun_ACommandThatPrintsOnlyTextRefusesJSON(t *testing.T) {
 		asked string
 	}{
 		{args: nil, asked: "phpv"},
-		{args: []string{"config"}, asked: "phpv config"},
-		{args: []string{"config", "--force"}, asked: "phpv config"},
 		{args: []string{"ext"}, asked: "phpv ext"},
 		{args: []string{"ini"}, asked: "phpv ini"},
 		{args: []string{"help"}, asked: "phpv help"},

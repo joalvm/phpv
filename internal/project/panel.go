@@ -128,10 +128,8 @@ func (p Panel) Apply(ctx context.Context, report Report, unmarked []string, forc
 		return err
 	}
 
-	if len(turnedOn(result)) > 0 || err == nil && len(result.NotLoaded) == 0 {
-		if printErr := p.printTurnedOn(report, result); printErr != nil {
-			return printErr
-		}
+	if printErr := p.printWritten(report, result, err); printErr != nil {
+		return printErr
 	}
 
 	if printErr := p.printAfter(ctx, report, result); printErr != nil {
@@ -143,6 +141,19 @@ func (p Panel) Apply(ctx context.Context, report Report, unmarked []string, forc
 	}
 
 	return err
+}
+
+// printWritten prints what the sync of result wrote, which failed tells apart
+// from a sync that only loaded nothing: the extensions that it turned on, and
+// where it kept the php.ini that it replaced.
+func (p Panel) printWritten(report Report, result phpini.SyncResult, failed error) error {
+	if len(turnedOn(result)) > 0 || failed == nil && len(result.NotLoaded) == 0 {
+		if err := p.printTurnedOn(report, result); err != nil {
+			return err
+		}
+	}
+
+	return phpini.PrintBackups(p.c.out, result.BackupNames())
 }
 
 // printAfter prints what the sync of result left undone, and then what the PHP

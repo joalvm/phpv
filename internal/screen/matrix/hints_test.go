@@ -32,12 +32,6 @@ type hintCase struct {
 func hintCases() []hintCase {
 	return []hintCase{
 		{
-			"hint_edited",
-			&phpini.EditedError{Files: []phpini.EditedFile{{Version: "8.5"}}},
-			[]string{"PHP 8.5 by hand", "phpv ini import", "phpv config --force"},
-			[]string{"phpv ini import", "phpv config --force"},
-		},
-		{
 			"hint_not_renamed",
 			&phpini.RenameError{Versions: []string{"8.4"}, Err: errors.New("busy")},
 			[]string{"PHP 8.4 could not be replaced", "Close the programs that use that PHP, then press ctrl+s again"},
@@ -182,16 +176,10 @@ func hintTexts(t *testing.T, lang string) map[string]string {
 
 // hintProblem returns what is wrong with the text of the hint key, or an
 // empty string. A hint names what to do in the screen, and ends in ctrl+s.
-// Only hint_edited names commands: the screen cannot keep the edits of a
-// php.ini or overwrite them, so the hint says how to leave it for that.
 func hintProblem(key, text string) string {
 	command := regexp.MustCompile(`(?i)\bphpv (ext|ini|config|use|install|uninstall|update|list|current|composer|doctor|setup)\b|\s--\w|\b(command|comando)\b`)
 
 	switch {
-	case key == "hint_edited" && (!strings.Contains(text, "phpv ini import") || !strings.Contains(text, "phpv config --force")):
-		return "does not name phpv ini import and phpv config --force, the only ways out"
-	case key == "hint_edited":
-		return ""
 	case command.MatchString(text):
 		return "names a command, and not what to do in the screen"
 	case !strings.Contains(text, "ctrl+s"):

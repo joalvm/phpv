@@ -167,12 +167,6 @@ func TestCommands_ListOfVersionsWithNoneActiveNamesTheNewestToSwitchTo(t *testin
 	assertLooks(t, setup, "list")
 }
 
-func TestCommands_ListAllWithoutRemoteIsBadUsageThatNamesTheCommandThatWorks(t *testing.T) {
-	t.Parallel()
-
-	assertLooks(t, listScene(map[string]string{"8.5": "8.5.13"}, "8.5", nil), "list", "--all")
-}
-
 // brokenLayerFolder returns the phpv folder of listFolder where the layer of
 // 8.5 is no TOML, and the path of that layer.
 func brokenLayerFolder(t *testing.T) (home.Home, string) {

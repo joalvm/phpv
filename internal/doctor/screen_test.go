@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"slices"
@@ -11,18 +10,15 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/home"
-	"github.com/joalvm/phpv/internal/i18n"
 )
 
 // folderOf returns the phpv folder of the machine that the reports of these
 // tests stand for.
 const folderOf = `C:\Users\ana\AppData\Local\phpv`
 
-// soundReport is a machine where every check passes but the project one,
-// which has nothing to read.
+// soundReport is a machine where every check passes.
 func soundReport() Report {
 	return Report{Checks: []Result{
 		pass("php_in_path", say("php_in_path_ok", folderOf+`\current\php.exe`)).withDatum(value(`phpv\current\php.exe`)),
@@ -32,7 +28,6 @@ func soundReport() Report {
 		pass("php_ini_read", say("php_ini_read_ok", folderOf+`\versions\8.5\php.ini`)).withDatum(value(`versions\8.5\php.ini`)),
 		pass("php_ini_current", say("php_ini_current_ok")),
 		pass("php_ini_edited", say("php_ini_edited_ok")),
-		skip("project_extensions", say("no_project")),
 		pass("home_access", say("home_access_ok")),
 		pass("versions", say("versions_ok")).withDatum(counted("versions_ok_count", 2, 2)),
 	}}
@@ -56,24 +51,14 @@ func brokenReport() Report {
 		withDatum(say("vc_runtime_old_datum", "14.38"))
 	report.Checks[4] = failed("php_ini_read", errors.New("the registry is unreadable"))
 	report.Checks[6] = problem("php_ini_edited", say("php_ini_edited", "8.4, 8.5"), say("php_ini_edited_hint"), nil).withDatum(value("8.4, 8.5"))
-	report.Checks[7] = judgeExtensions("project_extensions", "8.5", []string{"gd", "intl"}, []string{"redis"})
-	report.Checks[8] = problem("home_access", say("home_access_open", folderOf, "Everyone (S-1-1-0)"), say("home_access_open_hint", folderOf, folderOf, "S-1-5-21-1"), nil).
+	report.Checks[7] = problem("home_access", say("home_access_open", folderOf, "Everyone (S-1-1-0)"), say("home_access_open_hint", folderOf, folderOf, "S-1-5-21-1"), nil).
 		withSteps(say("home_access_open_reset", folderOf), say("home_access_open_inherit", folderOf, "S-1-5-21-1"))
-	report.Checks[9] = damagedVersions("versions", []home.DamagedVersion{{Minor: "8.3"}, {Minor: "8.4"}})
+	report.Checks[8] = damagedVersions("versions", []home.DamagedVersion{{Minor: "8.3"}, {Minor: "8.4"}})
 
 	return report
 }
 
-// peclReport is soundReport with a project that asks for two extensions that
-// have no DLL.
-func peclReport() Report {
-	report := soundReport()
-	report.Checks[7] = judgeExtensions("project_extensions", "8.5", nil, []string{"redis", "xdebug"})
-
-	return report
-}
-
-// skippedReport is a machine with no PHP, no launcher and no project.
+// skippedReport is a machine with no PHP and no launcher.
 func skippedReport() Report {
 	return Report{Checks: []Result{
 		skip("php_in_path", say("no_active_version")),
@@ -83,7 +68,6 @@ func skippedReport() Report {
 		skip("php_ini_read", say("no_active_version")),
 		skip("php_ini_current", say("no_versions")),
 		skip("php_ini_edited", say("no_versions")),
-		skip("project_extensions", say("no_project")),
 		skip("home_access", say("no_home")),
 		skip("versions", say("no_versions")),
 	}}
@@ -236,7 +220,6 @@ func TestScreen_ShowsTheWayOutOfEveryProblemOnItsOwnLine(t *testing.T) {
 
 	tests := map[string]Report{
 		"every_problem":                  brokenReport(),
-		"extensions_that_have_no_dll":    peclReport(),
 		"one_problem_a_command_fixes":    otherPHPReport(),
 		"no_problem_and_a_skipped_check": skippedReport(),
 	}
@@ -291,53 +274,5 @@ func assertSameBlocks(t *testing.T, l consoletest.Look, report Report) {
 
 	if report.Problems() == 0 && command[len(command)-1] != onScreen[len(onScreen)-1] {
 		t.Errorf("the last block with no problem in %s: the screen has %q, phpv doctor %q", l.Name, onScreen[len(onScreen)-1], command[len(command)-1])
-	}
-}
-
-func TestLeader_NamesTheExtensionsThatPHPDoesNotLoadOrCountsThemWhenTheLineHasNoRoom(t *testing.T) {
-	t.Parallel()
-
-	names := []string{"redis", "gd", "intl"}
-
-	tests := []struct {
-		name    string
-		names   []string
-		columns int
-		en      string
-		es      string
-	}{
-		{name: "one", names: names[:1], columns: 80, en: "redis is missing PROBLEM", es: "falta redis PROBLEMA"},
-		{name: "in_the_order_of_their_names", names: names, columns: 80, en: "gd, intl and redis are missing PROBLEM", es: "faltan gd, intl y redis PROBLEMA"},
-		{name: "in_a_narrow_terminal", names: names, columns: 44, en: "3 missing PROBLEM", es: "faltan 3 PROBLEMA"},
-		{name: "too_many_for_80_columns", names: slices.Repeat(names, 4), columns: 80, en: "12 missing PROBLEM", es: "faltan 12 PROBLEMA"},
-		{
-			name: "that_a_wide_terminal_holds", names: slices.Repeat(names, 4), columns: 120,
-			en: "gd, gd, gd, gd, intl, intl, intl, intl, redis, redis, redis and redis are missing PROBLEM",
-			es: "faltan gd, gd, gd, gd, intl, intl, intl, intl, redis, redis, redis y redis PROBLEMA",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			for lang, want := range map[i18n.Lang]string{i18n.English: tc.en, "es": tc.es} {
-				c, _, _ := commandsIn(t, consoletest.Look{Lang: lang})
-
-				var stdout bytes.Buffer
-
-				c.out = console.New(console.Options{Stdout: &stdout, Translator: c.texts, Width: func() int { return tc.columns }})
-
-				result := Result{ID: "project_extensions", Status: StatusProblem}.naming(tc.names)
-				if err := c.out.Leader(c.leader(result)); err != nil {
-					t.Fatal(err)
-				}
-
-				line := strings.Trim(stdout.String(), "\n")
-				if !strings.HasSuffix(line, ". "+want) || console.Width(line) != tc.columns-1 {
-					t.Errorf("the line in a terminal of %d columns in %s = %q, want %d columns that end in %q", tc.columns, lang, line, tc.columns-1, want)
-				}
-			}
-		})
 	}
 }

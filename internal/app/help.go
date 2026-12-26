@@ -11,37 +11,29 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 )
 
-// helpEntry is a line of the help of phpv: the commands it names, side by
-// side, and its text.
-type helpEntry struct {
-	names []string
+// noOptions is the annotation of a command whose help lists no option: none
+// changes what it prints.
+const noOptions = "phpv:no-options"
 
-	// aboutKey is the text of the line, when it is not the short text of the
-	// first command.
-	aboutKey string
-}
-
-// helpGroup is a title of the help of phpv and the lines under it.
+// helpGroup is a title of the help of phpv and the commands under it, each
+// named by its path from phpv, "" for phpv itself.
 type helpGroup struct {
 	titleKey string
-	entries  []helpEntry
+	commands []string
 }
 
 // helpGroups returns the groups of the help of phpv, in the order it prints
-// them.
+// them. The first one, phpv itself, has no title.
 func helpGroups() []helpGroup {
 	return []helpGroup{
-		{titleKey: "app.group_project", entries: []helpEntry{{names: []string{"sync"}, aboutKey: "app.help_sync"}}},
-		{titleKey: "app.group_versions", entries: []helpEntry{
-			{names: []string{"list"}}, {names: []string{"install"}}, {names: []string{"use"}},
-			{names: []string{"update"}}, {names: []string{"uninstall"}},
+		{commands: []string{""}},
+		{titleKey: "app.group_project", commands: []string{"sync"}},
+		{titleKey: "app.group_versions", commands: []string{"list", "install", "use", "update", "uninstall", "current"}},
+		{titleKey: "app.group_extensions", commands: []string{"ext list", "ext enable", "ext disable"}},
+		{titleKey: "app.group_settings", commands: []string{
+			"ini list", "ini get", "ini set", "ini unset", "ini edit", "ini import", "ini path",
 		}},
-		{titleKey: "app.group_configuration", entries: []helpEntry{
-			{names: []string{"config"}}, {names: []string{"ext", "ini"}, aboutKey: "app.help_ext_ini"},
-		}},
-		{titleKey: "app.group_machine", entries: []helpEntry{
-			{names: []string{"doctor"}}, {names: []string{"setup"}}, {names: []string{"self-update"}},
-		}},
+		{titleKey: "app.group_machine", commands: []string{"doctor", "setup", "self-update", "completion"}},
 	}
 }
 
@@ -56,7 +48,8 @@ func showHelp(out *console.Console, texts *i18n.Translator, version string) func
 
 // helpFor returns the help of cmd: for phpv, what it is and its commands by
 // group; for any other command, its long text, its usage, its commands and its
-// flags, and the flags that every command takes.
+// flags, and the flags that every command takes, unless it says that none
+// changes it.
 func helpFor(cmd *cobra.Command, texts *i18n.Translator, version string) console.Help {
 	if !cmd.HasParent() {
 		return rootHelp(cmd, texts, version)
@@ -70,6 +63,10 @@ func helpFor(cmd *cobra.Command, texts *i18n.Translator, version string) console
 	if rows := commandRows(cmd.Commands()); len(rows) > 0 {
 		help.Sections = append(help.Sections, console.HelpSection{Title: texts.Text("app.commands_title"), Rows: rows})
 		help.Foot = texts.Text("app.more_help", cmd.CommandPath()+" "+cmd.Commands()[0].Name())
+	}
+
+	if _, plain := cmd.Annotations[noOptions]; plain {
+		return help
 	}
 
 	return flagged(help, cmd, texts)
@@ -86,40 +83,51 @@ func flagged(help console.Help, cmd *cobra.Command, texts *i18n.Translator) cons
 }
 
 // rootHelp returns the help of phpv: its name, its version and what it is on
-// one line, and its commands in the groups of helpGroups.
+// one line, and its commands in the groups of helpGroups, each with its short
+// text.
 func rootHelp(root *cobra.Command, texts *i18n.Translator, version string) console.Help {
-	commands := make(map[string]string)
-
-	for _, cmd := range root.Commands() {
-		commands[cmd.Name()] = cmd.Short
-	}
-
 	help := console.Help{
 		Head: []console.HelpSpan{
 			{Text: root.Name(), Tone: console.ToneStrong},
 			{Text: " "},
-			{Text: version, Tone: console.ToneGood},
-			{Text: "   " + root.Short},
+			{Text: version, Tone: console.ToneStrong},
+			{Text: "   "},
+			{Text: root.Short, Tone: console.ToneFaint},
 		},
 		Foot: texts.Text("app.more_help", root.Name()+" sync"),
 	}
 
 	for _, group := range helpGroups() {
-		section := console.HelpSection{Title: texts.Text(group.titleKey)}
+		var section console.HelpSection
+		if group.titleKey != "" {
+			section.Title = texts.Text(group.titleKey)
+		}
 
-		for _, entry := range group.entries {
-			about := commands[entry.names[0]]
-			if entry.aboutKey != "" {
-				about = texts.Text(entry.aboutKey)
-			}
-
-			section.Rows = append(section.Rows, console.HelpRow{Name: strings.Join(entry.names, "  "), About: about})
+		for _, path := range group.commands {
+			section.Rows = append(section.Rows, rootRow(root, texts, path))
 		}
 
 		help.Sections = append(help.Sections, section)
 	}
 
 	return help
+}
+
+// rootRow returns the line of the help of phpv for the command at path, "" for
+// phpv itself, whose short text is the head line.
+func rootRow(root *cobra.Command, texts *i18n.Translator, path string) console.HelpRow {
+	if path == "" {
+		return console.HelpRow{Name: root.Name(), About: texts.Text("app.help_screen")}
+	}
+
+	// A path that names no command leaves its line with no text, which the
+	// tests of the groups find.
+	cmd, _, err := root.Find(strings.Fields(path))
+	if err != nil {
+		return console.HelpRow{Name: path}
+	}
+
+	return console.HelpRow{Name: path, About: cmd.Short}
 }
 
 // usageOf returns the usage lines of cmd: how to run it, when it runs, and

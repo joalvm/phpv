@@ -6,9 +6,9 @@
 ext_short = "List extensions and turn them on or off"
 ext_long = "phpv ext list shows every extension with what each installed PHP does with it: built in, active, off, or one that does not load. phpv ext enable and phpv ext disable turn extensions on or off in every version or, with --php, in one. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it. phpv sync turns on what the Composer files of a project require."
 flag_php = "Limit the command to this `minor` version, like 8.5"
-flag_force = "Overwrite a php.ini edited by hand"
+flag_force = "Overwrite a php.ini edited by hand, keeping a copy"
 
-ext_list_short = "Every extension, with its state in each installed version"
+ext_list_short = "All of them, with their state in each version"
 ext_list_long = "phpv ext list prints one row for each extension that an installed PHP has built in, loads or has a DLL for, or that was turned on for it, with what each PHP does with it: built in, active, does not load, off, missing or does not exist. A text, like phpv ext list pdo, keeps the rows whose name holds it, in any case. With --php 8.5, it shows that version alone. With --json, it prints the same table as one document, with how many extensions each version loads."
 
 # The headers of the tables of phpv ext list and phpv ini list.
@@ -26,24 +26,24 @@ cell_missing = "missing"
 ini_short = "Read, change, edit and import PHP settings"
 ini_long = "phpv ini reads the settings of PHP and changes your settings for every version, in config\\global.toml, or, with --php, your settings for one version, like config\\8.5.toml. phpv ini get prints the value that PHP uses for a directive, phpv ini list prints every directive with its value in each version, and phpv ini path says where your settings and each php.ini are. phpv ini set and phpv ini unset change one directive, and phpv ini edit opens your settings in a text editor. phpv ini import moves the edits that someone made by hand in a php.ini into your settings for its version. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it or phpv ini import keeps its edits."
 
-ini_get_short = "Print the value PHP uses for a directive, and who sets it"
+ini_get_short = "The value of a directive and who sets it"
 ini_get_long = "phpv ini get memory_limit asks PHP, in the active version or, with --php, in that version, which value it uses, and says who sets it: your settings for that version, your settings for every version or, where neither does, what that PHP has by default. A directive that you did not set and that PHP does not know stops with exit code 1."
 
-ini_set_short = "Set a directive in your settings"
+ini_set_short = "Set a directive"
 ini_set_long = "phpv ini set memory_limit 512M gives memory_limit that value in your settings for every version. With --php 8.5, it changes your settings for PHP 8.5 alone. The value is written as typed, the empty one included, and it cannot hold a line break or a double quote. phpv sets extension_dir itself. A directive that no PHP knows is written all the same, with a notice, as an extension that is not on yet may add it."
 
-ini_unset_short = "Take a directive out of your settings"
+ini_unset_short = "Take your value out of a directive"
 ini_unset_long = "phpv ini unset memory_limit takes the directive out of your settings for every version, so each PHP uses what it has by default, unless your settings for that version set it. With --php 8.5, it takes it out of your settings for PHP 8.5, so that PHP uses your settings for every version or, where they do not set it, what it has by default."
 
-ini_path_short = "Print where your settings and each php.ini are"
+ini_path_short = "Where your settings and each php.ini are"
 ini_path_long = "phpv ini path prints the file of your settings for every version and, for the active version or, with --php, for that version, the file of your settings for that version and the php.ini that its PHP reads."
 
-ini_list_short = "Every directive, with its value in each installed version"
+ini_list_short = "Every directive, with its value in each version"
 ini_list_long = "phpv ini list prints each directive that an installed PHP knows, or that your settings set, with the value that the PHP of each version uses, marked with ■ where you set it. A text, like phpv ini list memory, keeps the directives whose name holds it, in any case. With --php 8.5, it shows that version alone. With --json, it prints the same table as one document."
 
-ini_edit_short = "Open your settings in $EDITOR, or Notepad; check and apply on close"
+ini_edit_short = "Open your settings in an editor"
 ini_edit_long = "phpv ini edit opens a copy of your settings for every version, config\\global.toml, or, with --php 8.5, of your settings for PHP 8.5, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the format, that stops PHP or, in your settings for one version, turns on an extension that the version lacks, changes nothing: phpv shows why and offers to open it again. A copy left as it was does not write your settings. phpv still writes again each php.ini that is behind, or that a version lacks, so run phpv ini edit again after a run that could not replace a php.ini. A php.ini edited by hand is written again only with --force. phpv holds its lock until the command ends, so no other phpv command writes meanwhile."
-ini_import_short = "Move hand edits of php.ini into your settings"
+ini_import_short = "Rescue what was edited by hand in a php.ini"
 ini_import_long = "phpv ini import reads the php.ini of every installed version that someone edited by hand, or, with --php 8.5, the one of that version, and compares it with the php.ini that phpv renders now from your settings. A directive that is new or has another value goes into your settings for that version with its value, an extension that appears goes in as on, and one that disappears as off. phpv keeps out extension_dir, which it sets itself, a directive that the edit removed, an extension given by its path, an entry of a [PATH] or [HOST] section, a value with a double quote, a line break or ${, a name that your settings cannot have, and an extension whose DLL the version does not have, and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and writes a new one from your settings, after PHP starts cleanly with every new php.ini. A php.ini that phpv wrote and nobody edited has nothing to import, even when it is older than your settings: phpv imports nothing from it, and writes it again from your settings. Without --php it does so for every one that is behind your settings or missing; with --php, for that one, when it differs from them or is missing."
 
 ext_enable_short = "Turn extensions on"
@@ -277,7 +277,7 @@ built_in_hint = "See what each PHP loads with `phpv ext list %s`"
 
 # %s is each minor version whose php.ini was edited, like 8.4, 8.5.
 php_ini_edited = "Someone edited the php.ini of PHP %s by hand"
-php_ini_edited_hint = "Keep the edits with `phpv ini import`, or run the command again with --force to overwrite them"
+php_ini_edited_hint = "Keep the edits with `phpv ini import`, or run the command again with --force, which replaces the php.ini and keeps a copy of it"
 
 # %s is each minor version that kept its old php.ini, like 8.4, 8.5.
 php_ini_not_renamed = "The php.ini of PHP %s could not be replaced, so it keeps its old content"

@@ -114,7 +114,7 @@ func (c commands) report(result Result) error {
 
 	if err := c.out.Leader(console.Leader{
 		Label: console.Text{Key: "selfupdate.step_download", Args: []any{*result.Latest}},
-		Datum: []console.Piece{console.Faint("selfupdate.step_download_datum", c.out.Megabytes(result.size), c.out.Elapsed(result.took))},
+		Datum: []console.Piece{console.Plain("selfupdate.step_download_datum", c.out.Megabytes(result.size), c.out.Elapsed(result.took))},
 		State: console.Done(),
 	}); err != nil {
 		return err

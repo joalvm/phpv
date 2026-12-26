@@ -132,7 +132,7 @@ func TestSync_ADryRunWritesNothingAndAHandEditedPHPIniStopsItUnlessForced(t *tes
 
 	stopped := m.run(t, english(), project, "sync", "--dry-run")
 	want := consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand",
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them")
+		"Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it")
 
 	if stopped.code != 1 || !strings.HasSuffix(stopped.stderr, want) {
 		t.Errorf("phpv sync --dry-run over a hand-edited php.ini = exit %d, stderr %q, want exit 1 and %q", stopped.code, stopped.stderr, want)
@@ -144,6 +144,29 @@ func TestSync_ADryRunWritesNothingAndAHandEditedPHPIniStopsItUnlessForced(t *tes
 
 	if after := snapshot(t, m, global); after != before {
 		t.Errorf("the files after phpv sync --dry-run = %q, want them as they were: %q", after, before)
+	}
+}
+
+func TestSync_ForceSaysWhereItKeptTheHandEditedPHPIni(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, "8.5", laravelBuilds())
+	m.turnOn(t, "curl")
+
+	dir, err := m.home.VersionPath("8.4")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "php.ini"), []byte("; my own php.ini\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got := m.run(t, english(), projectIn(t, "shop", laravelLike(), ""), "sync", "--force")
+
+	want := "The old php.ini is saved as " + filepath.Join("versions", "8.4", "php.ini.phpv-bak")
+	if got.code != 0 || !strings.Contains(consoletest.Collapsed(got.shown()), want) {
+		t.Errorf("phpv sync --force over a hand-edited php.ini = exit %d, %q, want exit 0 and %q", got.code, got.shown(), want)
 	}
 }
 

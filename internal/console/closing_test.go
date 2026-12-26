@@ -17,7 +17,6 @@ func TestClosing_KeepsTheBlocksAfterTheLastRow(t *testing.T) {
 	warning := func(c *Console) error { return c.Warning("fake.off") }
 	explain := func(c *Console) error { return c.Explain(errNotInstalled, testTable()) }
 	dots := func(c *Console) error { return c.Done("console.value", "a ...... b") }
-	rest := func(c *Console) error { return c.Rest("fake.off") }
 
 	tests := []struct {
 		name  string
@@ -39,8 +38,6 @@ func TestClosing_KeepsTheBlocksAfterTheLastRow(t *testing.T) {
 			want:  []string{"  WARNING  Off:", "", "  ERROR  PHP 8.4 is not installed.", "", "  DONE  Off:"},
 		},
 		{name: "a_run_of_dots_that_is_no_row", steps: []func(c *Console) error{row, dots}, want: []string{"  DONE  a ...... b"}},
-		{name: "a_line_of_what_the_rows_leave_out_is_one_of_them", steps: []func(c *Console) error{row, rest, done}, want: []string{"  DONE  Off:"}},
-		{name: "a_line_after_the_rest_of_the_rows", steps: []func(c *Console) error{row, rest}},
 	}
 
 	for _, tc := range tests {

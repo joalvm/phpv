@@ -75,10 +75,6 @@ func TestRun_ReportsADamagedActiveVersionAndExpectsEveryError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(f.project, "composer.json"), []byte(`{"require": {"ext-gd": "*"}}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
 	report := f.service().Run(t.Context())
 
 	want := Result{
@@ -94,11 +90,6 @@ func TestRun_ReportsADamagedActiveVersionAndExpectsEveryError(t *testing.T) {
 
 	if diff := cmp.Diff([]Text{say("versions_damaged_fix", "8.4", "8.4")}, read.Steps); diff != "" {
 		t.Errorf("the steps of php_ini_read (-want +got):\n%s", diff)
-	}
-
-	project := result(t, report, "project_extensions")
-	if project.Status != StatusSkipped || project.Message.Key != "doctor.active_damaged" {
-		t.Errorf("project_extensions = %q %q, want it skipped for the damaged version", project.Status, project.Message.Key)
 	}
 
 	for _, check := range report.Checks {

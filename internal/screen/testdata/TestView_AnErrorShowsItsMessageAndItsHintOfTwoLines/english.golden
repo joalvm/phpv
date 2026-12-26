@@ -14,11 +14,11 @@
 
 
 
+  ERROR  The php.ini of PHP 8.5 could not be replaced, so it keeps its old
+         content.
 
-  ERROR  Someone edited the php.ini of PHP 8.5 by hand.
-
-  → Keep the edits with phpv ini import, or open the screen again with phpv
-    config --force to overwrite them
+  → The layer already holds the change. Close the programs that use that PHP,
+    then press ctrl+s again to write the php.ini
 
   ─────────────────────────────────────────────────────────────────────────────
   space change  ctrl+s save  / search  tab next  ? help  q quit

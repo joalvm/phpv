@@ -103,7 +103,7 @@ Pick Herd or Laragon when you want something that serves your sites too. They ca
 **Composer and diagnostics**
 
 - **Composer, done right.** phpv installs and updates Composer, and runs it with the active PHP in cmd, PowerShell and Git Bash.
-- **`phpv doctor`.** Finds a competing PHP or Composer in your `PATH`, a `PATH` entry that pins one version, a missing VC++ runtime, a hand-edited `php.ini`, a stale launcher, a phpv folder that other accounts can change, or an extension your project needs, and says what to do.
+- **`phpv doctor`.** Finds a competing PHP or Composer in your `PATH`, a `PATH` entry that pins one version, a missing VC++ runtime, a hand-edited `php.ini`, a stale launcher, or a phpv folder that other accounts can change, and says what to do.
 
 **Built to trust**
 
@@ -183,8 +183,7 @@ In a script or a pipe, sync asks nothing: it turns on what is missing, and chang
 phpv install 8.4          install the latest 8.4 patch
 phpv use 8.4              switch every terminal, the IDE and Composer to 8.4
 phpv list                 installed versions, how many extensions each one loads, and which one is active
-phpv list --remote        versions you can install, which ones have a new patch, and how far PHP supports them
-phpv list --remote --all  the same, with every version without support
+phpv list --remote        versions you can install, which ones have a new patch, and until when PHP supports them
 phpv current              the active patch, like 8.4.16
 phpv update               update every installed version, and Composer
 phpv update 8.4           update only 8.4
@@ -193,7 +192,7 @@ phpv uninstall 8.4        remove a version that is not active
 
 Versions are minor versions, like `8.4`. phpv always installs the latest patch of each one, and `update` replaces it in the same folder, so paths never change. When one version cannot be updated, `phpv update` goes on with the rest, and names it at the end.
 
-`phpv list --remote` says which versions get fixes, which get only security fixes, and which get none, from the [support dates](https://www.php.net/supported-versions.php) that php.net publishes. A download that takes a while shows its progress in the terminal.
+`phpv list --remote` shows every published version, and says which ones get fixes, which get only security fixes, until which day, and which get none, from the [support dates](https://www.php.net/supported-versions.php) that php.net publishes. A download that takes a while shows its progress in the terminal.
 
 ### Extensions
 
@@ -244,7 +243,7 @@ Run `phpv` with nothing after it:
 
 `tab` goes to the next tab, the numbers go to one, and `?` shows every key. It opens on Project in the folder of a project, and on Versions anywhere else.
 
-`phpv config` opens the same screen on Extensions. There, `·` means that the cell follows the layer below, and nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing. To overwrite a `php.ini` that someone edited by hand, open it with `phpv config --force`.
+On Extensions and Settings, `·` means that the cell follows the layer below, and nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing. If someone edited a `php.ini` by hand, it asks before it replaces the file, and leaves a copy.
 
 ### Composer
 
@@ -326,7 +325,7 @@ memory_limit = "-1"
 
 Commands change the global layer unless you add `--php <version>`. You can edit the layer files by hand too, and phpv keeps your comments. `phpv ini edit` opens your settings for you, or the ones of a version with `--php`, and checks them before it saves.
 
-Edited `php.ini` directly? phpv notices and does not overwrite your changes. Run `phpv ini import` to move them into your settings, or add `--force` to a command to overwrite them.
+Edited `php.ini` directly? phpv notices and does not overwrite your changes. Run `phpv ini import` to move them into your settings, or add `--force` to a command to replace the file: phpv leaves a copy of it, and says where.
 
 ## Set up your IDE
 

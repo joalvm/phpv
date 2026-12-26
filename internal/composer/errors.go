@@ -98,8 +98,8 @@ func (e *releasesError) Error() string {
 
 // ProjectMissingError reports a folder with neither composer.json nor
 // composer.lock, which names the extensions of a project. It is exported so
-// that phpv doctor can tell a folder that is no project from a project that
-// cannot be read.
+// that a caller can tell a folder that is no project from one that cannot be
+// read.
 type ProjectMissingError struct {
 	dir string
 }

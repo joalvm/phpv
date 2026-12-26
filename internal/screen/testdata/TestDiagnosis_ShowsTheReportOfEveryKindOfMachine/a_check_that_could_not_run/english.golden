@@ -16,11 +16,11 @@
   Up to date with your settings ........................................ yes OK
   Hand edits .......................................................... none OK
 
-  Project
-  Extensions .................................... no composer.json here SKIPPED
-
   → Something went wrong that phpv did not expect. Run phpv doctor --verbose,
     and report what it prints as an issue of phpv on GitHub.
+
+
+
 
 
 

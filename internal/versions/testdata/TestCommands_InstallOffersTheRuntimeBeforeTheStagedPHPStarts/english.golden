@@ -10,8 +10,8 @@
   Check the Visual C++ Redistributable ........................ 14.50 INSTALLED
   Write and test php.ini .......................................... 100 ms DONE
 
-  WARNING  PHP 8.5 skips intl, which the global layer turns on: its build has
-           no php_intl.dll.
+  WARNING  PHP 8.5 skips intl, which your settings for every version turn on:
+           its build has no php_intl.dll.
 
   DONE  PHP 8.5.13 installed.
 

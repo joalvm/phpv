@@ -50,12 +50,15 @@ const (
 // the hint of the matrix, when the failure comes from a use case, and has Text
 // when the matrix refused the key itself. A notice with both says in Text what
 // was done before the error. Chain asks to show the chain of Err too, as the
-// hint of an error that phpv did not expect sends the user to it.
+// hint of an error that phpv did not expect sends the user to it. Backups are
+// the files that keep the php.ini that an apply replaced, which the notice
+// says after what was done.
 type NoticeMsg struct {
-	Kind  NoticeKind
-	Text  console.Text
-	Err   error
-	Chain bool
+	Kind    NoticeKind
+	Text    console.Text
+	Err     error
+	Chain   bool
+	Backups []string
 }
 
 // ChangedMsg is what the matrix tells the screen after an apply that wrote
