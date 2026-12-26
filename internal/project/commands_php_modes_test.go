@@ -73,7 +73,7 @@ func TestSync_ChangesThePHPWithoutAUserOnlyWhenYesAsksForIt(t *testing.T) {
 	}
 }
 
-func TestSync_GoesOnWithTheActivePHPWhenNoVersionMeetsTheProject(t *testing.T) {
+func TestSync_StopsWhenNoVersionMeetsTheProject(t *testing.T) {
 	t.Parallel()
 
 	for _, php := range []string{">=9.0", "<7.0"} {
@@ -85,8 +85,8 @@ func TestSync_GoesOnWithTheActivePHPWhenNoVersionMeetsTheProject(t *testing.T) {
 			_, active := installedAndActive(t, m)
 			shown := consoletest.Collapsed(got.shown())
 
-			if want := "WARNING No PHP version meets " + php + "."; got.code != 0 || active != "8.5" || !strings.Contains(shown, want) {
-				t.Errorf("phpv sync --yes for php %s: exit code %d, active %q, showed:\n%s\nwant 0, 8.5 and %q", php, got.code, active, consoletest.Shown(got.shown()), want)
+			if want := "WARNING No PHP version meets " + php + "."; got.code != 1 || active != "8.5" || !strings.Contains(shown, want) {
+				t.Errorf("phpv sync --yes for php %s: exit code %d, active %q, showed:\n%s\nwant 1, 8.5 and %q", php, got.code, active, consoletest.Shown(got.shown()), want)
 			}
 		})
 	}
@@ -128,7 +128,7 @@ func TestSync_OffersTheInstalledVersionsWhenTheIndexCannotBeRead(t *testing.T) {
 		says   string
 	}{
 		{name: "an_installed_version_meets_the_project", php: "<8.5", active: "8.4", says: unread + "so only the installed ones are offered."},
-		{name: "no_version_is_a_row_and_one_is_active", php: ">=9.0", active: "8.5", says: unread + "and no installed one meets the project."},
+		{name: "no_version_is_a_row_and_one_is_active", php: ">=9.0", code: 1, active: "8.5", says: unread + "and no installed one meets the project."},
 		{name: "no_version_is_installed", empty: true, php: "^8.3", code: 1, says: "ERROR"},
 	}
 
@@ -154,12 +154,12 @@ func TestSync_OffersTheInstalledVersionsWhenTheIndexCannotBeRead(t *testing.T) {
 				t.Errorf("phpv sync --yes with the index down: exit code %d, active %q, showed:\n%s\nwant %d, %q and %q", got.code, active, consoletest.Shown(got.shown()), tc.code, tc.active, tc.says)
 			}
 
-			if tc.code != 0 {
+			if tc.empty {
 				return
 			}
 
-			// The document says it too. The PHP already changed, so the project
-			// asks for one that no version meets.
+			// The document says it too. The PHP may have changed already, so the
+			// project asks for one that no version meets.
 			document := decoded(t, m.run(t, english(), projectThatAsks(t, ">=9.0"), "sync", "--yes", "--json"))
 			if want := []any{map[string]any{"code": "releases_unreadable", "name": "", "version": ""}}; !cmp.Equal(document["notices"], want) {
 				t.Errorf("notices of phpv sync --yes --json with the index down = %v, want %v", document["notices"], want)

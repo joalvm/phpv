@@ -20,6 +20,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/app"
+	"github.com/joalvm/phpv/internal/composer"
+	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpexec"
 )
 
@@ -160,6 +163,53 @@ func assertComposerRunsWith(t *testing.T, composer func(args ...string) run, pat
 	}
 }
 
+// TestRealPHP_ComposerListsThePlatformOfAVersionAndNoProject does not call
+// t.Parallel, for the reason of the tests above. A composer.json above the
+// phpv folder simulates another PHP, and use-parent-dir makes Composer look
+// for it: the list must be the one of the real PHP all the same.
+func TestRealPHP_ComposerListsThePlatformOfAVersionAndNoProject(t *testing.T) {
+	above := t.TempDir()
+	root := filepath.Join(above, "phpv ñandú")
+	writeRealLayer(t, root)
+
+	phpv := realPHPV(t, root, startZipCache(t))
+	patch := installReal(t, phpv, root, "8.5", true)
+	installed, _ := runJSON(t, phpv, "install", "composer")["version"].(string)
+
+	writeFile(t, filepath.Join(above, "composer.json"), `{"config": {"platform": {"php": "5.0.0"}}}`)
+	writeFile(t, filepath.Join(root, "composer", "config.json"), `{"config": {"use-parent-dir": true}}`)
+
+	h := home.New(root, home.Options{})
+
+	got, err := composer.New(h, download.New(download.Options{}), "").Platform(t.Context(), "8.5")
+	if err != nil {
+		t.Fatalf("Platform(8.5) error = %v, want none", err)
+	}
+
+	versions := map[string]string{}
+
+	// The layer does not turn gd on, so PHP does not load it.
+	for _, name := range []string{"composer", "php", "php-64bit", "ext-gd", "ext-openssl"} {
+		if v, ok := got.Version(name); ok {
+			versions[name] = v.String()
+		}
+	}
+
+	want := map[string]string{"composer": installed, "php": patch, "php-64bit": patch, "ext-openssl": patch}
+	if diff := cmp.Diff(want, versions); diff != "" || got.Composer != installed {
+		t.Errorf("Platform(8.5) Composer = %q, want %q; versions (-want +got):\n%s", got.Composer, installed, diff)
+	}
+}
+
+// writeFile writes content to the file at path.
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // readPhar returns the content of the composer.phar at path, which must be
 // a Composer: a PHP script that is big enough.
 func readPhar(t *testing.T, path string) []byte {
@@ -257,6 +307,12 @@ func syncDocument(patch string, did syncOutcome) map[string]any {
 
 	state := did.state
 
+	// What the dry run leaves off has no answer yet.
+	var answer any = true
+	if did.dryRun {
+		answer = nil
+	}
+
 	changes := []any{}
 	for _, name := range did.changed {
 		changes = append(changes, map[string]any{"kind": "extension", "name": name, "value": "on"})
@@ -278,8 +334,34 @@ func syncDocument(patch string, did syncOutcome) map[string]any {
 		},
 		"layer": "global", "changed": changes, "unchanged": toAny(did.unchanged), "versions": versions, "notices": []any{},
 		"dry_run": did.dryRun, "built_in": []any{"ctype", "json", "tokenizer"},
-		"needs_pecl": []any{map[string]any{"name": "redis", "versions": []any{"8.4", "8.5"}}},
+		"needs_pecl": []any{map[string]any{
+			"name": "redis", "source": "pecl", "url": "https://downloads.php.net/~windows/pecl/releases/redis/",
+			"versions": []any{"8.4", "8.5"},
+		}},
 		"not_loaded": []any{},
+		// The test installs no Composer, so none says the version of an
+		// extension.
+		"composer": "",
+		"requirements": []any{
+			requirement("ext-ctype", "*", "", true, "laravel/framework"),
+			requirement("ext-fileinfo", "*", "", answer, "composer.lock"),
+			requirement("ext-json", "*", "", true, "laravel/framework"),
+			requirement("ext-mbstring", "*", "", answer, "composer.json"),
+			requirement("ext-openssl", "*", "", answer, "composer.json"),
+			requirement("ext-redis", "*", "", false, "predis/predis"),
+			requirement("ext-tokenizer", "*", "", true, "laravel/framework"),
+			requirement("php", "^8.2", patch, true, "composer.json", "laravel/framework"),
+		},
+	}
+}
+
+// requirement returns one of the requirements of the document of phpv sync, in
+// a project that simulates no platform: the package, its constraint, the
+// version that PHP has, whether it is met, and who asks.
+func requirement(pkg, constraint, version string, met any, by ...string) any {
+	return map[string]any{
+		"package": pkg, "constraint": constraint, "conflicts": false, "required_by": toAny(by),
+		"version": version, "simulated": "", "hidden": false, "install": met, "run": met,
 	}
 }
 

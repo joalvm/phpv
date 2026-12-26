@@ -171,10 +171,11 @@ Run `phpv sync` in the folder of a project that has a `composer.json`:
 phpv sync                 choose with the arrows
 phpv sync --yes           take what phpv marks, and ask nothing
 phpv sync --dry-run       show what it would do, and change nothing
+phpv sync --check         say whether the project can run: exit code 1 when it cannot
 phpv sync --php 8.4       turn the extensions on only in 8.4
 ```
 
-In a script or a pipe, sync asks nothing: it turns on what is missing, and changes the PHP only with `--yes`. It names the extensions that no PHP build has, which come from PECL. When PHP cannot load the DLL of one, sync turns on the rest, prints what PHP says about it, and exits with code 1.
+In a script or a pipe, sync asks nothing: it turns on what is missing, and changes the PHP only with `--yes`. When your PHP does not meet the project and nobody chose to go on, it changes nothing and exits with code 1. It asks Composer which versions it sees, so it accepts what `composer install` accepts, and it says where a missing extension comes from: PECL, or nowhere, because Windows does not have it. When PHP cannot load the DLL of one, sync turns on the rest, prints what PHP says about it, and exits with code 1.
 
 ### Versions
 

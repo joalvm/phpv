@@ -1,6 +1,14 @@
 package project
 
-import "github.com/joalvm/phpv/internal/console"
+import (
+	"errors"
+
+	"github.com/joalvm/phpv/internal/console"
+)
+
+// errCheckWrites is the detail of the bad usage of --check with a flag of a run
+// that writes.
+var errCheckWrites = errors.New("project: --check writes nothing, so it takes no --dry-run and no --force")
 
 // codeNoPHP is the code of a project that no version of PHP meets, when no PHP
 // is active to go on with.

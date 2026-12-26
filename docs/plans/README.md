@@ -18,9 +18,8 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | — | 33 |
-| [33. El proyecto como lo lee Composer](33-project-as-composer-reads.md) | `fix/project-as-composer-reads` | 6 | — | 32 |
-| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 32 y 33 | — |
+| [32. Ajustes como los lee PHP](32-settings-from-php.md) | `feat/settings-as-php-reads` | 5 | — | — |
+| [34. Una sola forma de hacer cada cosa](34-one-way-for-each-thing.md) | `feat/one-way-for-each-thing` | 6 | 32 | — |
 | [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | 34 | — |
 | [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | 35 | — |
 | [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | 36 | — |
@@ -337,15 +336,12 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Plan:** [32-settings-from-php.md](32-settings-from-php.md)
 - **Estado:** `planned`
 
-### [ ] 33. El proyecto como lo lee Composer
+### [x] 33. El proyecto como lo lee Composer
 
 - **Entrega:** `phpv sync` acepta y rechaza lo mismo que `composer install`, porque le pregunta a Composer qué ve ([D25](../specs/core-and-config.md#d25-phpv-sync-le-pregunta-a-composer-qué-ve)): versiones de extensiones, `lib-*`, `require-dev` y `config.platform`. `phpv sync --check` no escribe nada y sale con 1 cuando falta algo. Un PHP que no cumple, sin nadie que elija otro, no cambia nada y sale con 1. phpv dice si una extensión que falta existe para Windows, está en PECL o no se sabe.
 - **Para quien usa phpv:** «todo listo» quiere decir que `composer install` va a pasar, también en CI.
 - **Necesita:** nada pendiente. Puede construirse al lado de 32.
-- **Al abrir, el orquestador:** mueve a `docs/specs/screens` las pantallas `sync-check` y `sync-check-refused`.
-- **Al cerrar, el orquestador:** pone al día en la spec [phpv sync](../specs/core-and-config.md#phpv-sync) y [The project](../specs/core-and-config.md#the-project); en `terminal.md`, [What the project asks for](../specs/terminal.md#what-the-project-asks-for) y [Constraints](../specs/terminal.md#constraints); y en los README, la promesa de leer el proyecto como Composer y el uso de `--check`.
-- **Plan:** [33-project-as-composer-reads.md](33-project-as-composer-reads.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 34. Una sola forma de hacer cada cosa
 
