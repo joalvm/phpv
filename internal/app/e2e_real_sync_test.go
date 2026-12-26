@@ -83,8 +83,13 @@ func TestRealPHP_SyncTurnsOnWhatLoadsAndReportsAnExtensionWhoseDLLExportsNothing
 		"notices":    []any{},
 		"dry_run":    false,
 		"built_in":   []any{},
-		"needs_pecl": []any{map[string]any{"name": "fileinfo", "versions": []any{"8.5"}}},
+		"needs_pecl": []any{map[string]any{"name": "fileinfo", "source": "unknown", "url": "", "versions": []any{"8.5"}}},
 		"not_loaded": []any{},
+		"composer":   "",
+		"requirements": []any{
+			requirement("ext-curl", "*", "", true, "composer.json"),
+			requirement("ext-fileinfo", "*", "", false, "composer.json"),
+		},
 	})
 
 	assertListedIn(t, root, "8.5", []string{"curl", "mbstring"}, []string{"fileinfo"})

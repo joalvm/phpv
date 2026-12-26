@@ -307,6 +307,12 @@ func syncDocument(patch string, did syncOutcome) map[string]any {
 
 	state := did.state
 
+	// What the dry run leaves off has no answer yet.
+	var answer any = true
+	if did.dryRun {
+		answer = nil
+	}
+
 	changes := []any{}
 	for _, name := range did.changed {
 		changes = append(changes, map[string]any{"kind": "extension", "name": name, "value": "on"})
@@ -328,8 +334,34 @@ func syncDocument(patch string, did syncOutcome) map[string]any {
 		},
 		"layer": "global", "changed": changes, "unchanged": toAny(did.unchanged), "versions": versions, "notices": []any{},
 		"dry_run": did.dryRun, "built_in": []any{"ctype", "json", "tokenizer"},
-		"needs_pecl": []any{map[string]any{"name": "redis", "versions": []any{"8.4", "8.5"}}},
+		"needs_pecl": []any{map[string]any{
+			"name": "redis", "source": "pecl", "url": "https://downloads.php.net/~windows/pecl/releases/redis/",
+			"versions": []any{"8.4", "8.5"},
+		}},
 		"not_loaded": []any{},
+		// The test installs no Composer, so none says the version of an
+		// extension.
+		"composer": "",
+		"requirements": []any{
+			requirement("ext-ctype", "*", "", true, "laravel/framework"),
+			requirement("ext-fileinfo", "*", "", answer, "composer.lock"),
+			requirement("ext-json", "*", "", true, "laravel/framework"),
+			requirement("ext-mbstring", "*", "", answer, "composer.json"),
+			requirement("ext-openssl", "*", "", answer, "composer.json"),
+			requirement("ext-redis", "*", "", false, "predis/predis"),
+			requirement("ext-tokenizer", "*", "", true, "laravel/framework"),
+			requirement("php", "^8.2", patch, true, "composer.json", "laravel/framework"),
+		},
+	}
+}
+
+// requirement returns one of the requirements of the document of phpv sync, in
+// a project that simulates no platform: the package, its constraint, the
+// version that PHP has, whether it is met, and who asks.
+func requirement(pkg, constraint, version string, met any, by ...string) any {
+	return map[string]any{
+		"package": pkg, "constraint": constraint, "conflicts": false, "required_by": toAny(by),
+		"version": version, "simulated": "", "hidden": false, "install": met, "run": met,
 	}
 }
 
