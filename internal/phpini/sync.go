@@ -26,12 +26,19 @@ type SyncRequest struct {
 }
 
 // NeedsPECL is an extension that some target versions lack: it is neither
-// built into their PHP nor has a DLL in their build, so only PECL has it.
+// built into their PHP nor has a DLL in their build.
 type NeedsPECL struct {
 	// Name is the extension, like redis.
 	Name string `json:"name"`
 	// Versions are the target versions that lack it, sorted as numbers.
 	Versions []string `json:"versions"`
+	// Source says where it comes from, like pecl, and URL is where it is
+	// downloaded from, or "" when phpv does not know. Elsewhere reports
+	// that an installed version that is not in Versions has it. phpv sync
+	// fills in the three.
+	Source    string `json:"source"`
+	URL       string `json:"url"`
+	Elsewhere bool   `json:"-"`
 }
 
 // NotLoadedExtension is an extension that a version has a DLL for and its

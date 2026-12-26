@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
 )
@@ -42,6 +43,8 @@ func (c commands) apply(ctx context.Context, sess *session, chosen plan) error {
 	if ran != nil && !renamed(ran) {
 		return ran
 	}
+
+	sess.s.addSources(result.NeedsPECL, request.Version == "")
 
 	if opts.dryRun {
 		return c.finishDryRun(report, result, opts)
@@ -157,8 +160,8 @@ func (c commands) announce(ctx context.Context, s *Service, request phpini.SyncR
 // printApplied prints what the sync did: a leader line for each extension
 // that it turned on, and for each that PHP could not load, and one for each
 // php.ini that it regenerated, then a warning for each notice, for each
-// extension that the layer of the version turns off, and for each that needs
-// PECL.
+// extension that the layer of the version turns off, and for each that a
+// version lacks.
 func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 	for _, left := range extensionLines(result) {
 		if err := c.out.Leader(left); err != nil {
@@ -289,19 +292,41 @@ func startsLine(version phpini.RegeneratedVersion, label console.Text) console.L
 }
 
 // printNeedsPECL prints a warning for each extension that some version has
-// no DLL for, with the folders that its DLL goes in.
+// no DLL for and does not build in, which says where it comes from.
 func (c commands) printNeedsPECL(missing []phpini.NeedsPECL) error {
-	for _, pecl := range missing {
-		if err := c.out.Warning("project.needs_pecl", pecl.Name); err != nil {
-			return err
-		}
-
-		if err := c.out.Aside("project.needs_pecl_where", console.Names(pecl.Versions)); err != nil {
+	for _, extension := range missing {
+		if err := c.warnMissing(extension); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// warnMissing prints the warning of missing, and the folders that its DLL goes
+// in when it comes from PECL. It names the versions that lack it when another
+// installed one has it.
+func (c commands) warnMissing(missing phpini.NeedsPECL) error {
+	source := phpbuild.Source(missing.Source)
+
+	var err error
+
+	switch {
+	case source == phpbuild.SourceNotOnWindows:
+		return c.out.Warning("project.not_on_windows", missing.Name)
+	case missing.Elsewhere:
+		err = c.out.Warning("project.needs_pecl_in", missing.Name, console.Names(missing.Versions))
+	case source == phpbuild.SourceUnknown:
+		return c.out.Warning("project.unknown_extension", missing.Name)
+	default:
+		err = c.out.Warning("project.needs_pecl", missing.Name)
+	}
+
+	if err != nil || source != phpbuild.SourcePECL {
+		return err
+	}
+
+	return c.out.Aside("project.needs_pecl_where", console.Names(missing.Versions))
 }
 
 // printNotLoaded prints an error for each extension that PHP could not load,

@@ -162,7 +162,9 @@
       "versions": [
         "8.4",
         "8.5"
-      ]
+      ],
+      "source": "pecl",
+      "url": "https://downloads.php.net/~windows/pecl/releases/redis/"
     }
   ],
   "not_loaded": []

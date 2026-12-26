@@ -147,7 +147,7 @@ contains internal/i18n/locales/en/project.toml "simulated_refused"
 matches internal/app/e2e_real_platform_test.go /^func TestRealPHP_SyncAnswersAsComposerInstall/
 ```
 
-### [ ] Task 4: phpv dice de dónde sale una extensión que falta
+### [x] Task 4: phpv dice de dónde sale una extensión que falta
 
 - **Objetivo:** nadie busca en PECL una extensión que no está ahí.
 - **Entrega:**

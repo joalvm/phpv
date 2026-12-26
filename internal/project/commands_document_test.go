@@ -98,8 +98,11 @@ func TestSync_PrintsTheResultAsADocument(t *testing.T) {
 		"notices":      []any{},
 		"dry_run":      false,
 		"built_in":     names("ctype", "json"),
-		"needs_pecl":   []any{map[string]any{"name": "redis", "versions": names("8.4", "8.5")}},
-		"not_loaded":   []any{},
+		"needs_pecl": []any{map[string]any{
+			"name": "redis", "versions": names("8.4", "8.5"), "source": "pecl",
+			"url": "https://downloads.php.net/~windows/pecl/releases/redis/",
+		}},
+		"not_loaded": []any{},
 	}
 
 	if document := decoded(t, got); !reflect.DeepEqual(document, want) {

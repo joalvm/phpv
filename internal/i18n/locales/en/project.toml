@@ -84,6 +84,11 @@ off_in_version_next = "Turn it on with `phpv ext enable %s --php %s`"
 # DLL, like 8.5, or 8.4 and 8.5.
 needs_pecl = "%s does not come in the PHP builds for Windows."
 needs_pecl_where = "Its DLL is downloaded from PECL and goes in the ext folder of PHP %s."
+# An extension that another installed version has: the second %s is the minor
+# versions of the PHP that lack it, like 8.5, or 8.4 and 8.5.
+needs_pecl_in = "%s does not come in the builds of PHP %s for Windows."
+not_on_windows = "%s does not exist on Windows."
+unknown_extension = "phpv does not know the extension %s: check its name."
 
 # What the PHP does not meet of what the project asks of it besides its PHP:
 # one warning per package. The first %s is who asks, like acme/firma, the
@@ -171,6 +176,8 @@ apply_active = "already active"
 # %s is the minor version, like 8.5, whose layer turns the extension off.
 apply_off_in = "off in %s"
 apply_pecl = "is in PECL"
+apply_not_on_windows = "not on Windows"
+apply_unknown = "unknown"
 apply_not_loaded = "does not load"
 # The mark and the name of an extension, in the first column. The first %s is
 # the mark, which the screen draws, and the second the extension.
