@@ -1,5 +1,5 @@
 
-  DOCTOR  Checking PHP, Composer and your project
+  DOCTOR  Checking PHP, Composer and this machine
 
   Terminal
   PHP ............................................... another PHP first PROBLEM
@@ -16,10 +16,7 @@
   Up to date with your settings ........................................ yes OK
   Hand edits ................................................. 8.4, 8.5 PROBLEM
 
-  Project
-  Extensions ........................... gd, intl and redis are missing PROBLEM
-
-  9 PROBLEMS
+  8 PROBLEMS
 
   The terminal finds another PHP first
   It is at C:\xampp\php\php.exe, so phpv use has no effect.
@@ -61,8 +58,3 @@
   It is the one of these versions: 8.4, 8.5.
   → Run phpv ini import to keep the edits in your settings; --force replaces
     the php.ini and keeps a copy of it.
-
-  The project asks for extensions that PHP lacks
-  PHP 8.5 does not load gd and intl, and has no DLL for redis.
-  → Run phpv sync to turn on the first ones; the others need PECL, which phpv
-    does not install yet.

@@ -1,5 +1,5 @@
 
-  DOCTOR  Checking PHP, Composer and your project
+  DOCTOR  Checking PHP, Composer and this machine
 
   Terminal
   PHP ................................................... no active PHP SKIPPED
@@ -16,7 +16,4 @@
   Up to date with your settings ...................... no PHP installed SKIPPED
   Hand edits ......................................... no PHP installed SKIPPED
 
-  Project
-  Extensions .................................... no composer.json here SKIPPED
-
-  DONE  Everything is fine.
+  DONE  Nothing to fix.

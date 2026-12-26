@@ -14,7 +14,4 @@
   Up to date with your settings [2;90m......................[0m [90mno PHP installed[0m [90mSKIPPED[0m
   Hand edits [2;90m.........................................[0m [90mno PHP installed[0m [90mSKIPPED[0m
 
-  [1mProject[0m
-  Extensions [2;90m....................................[0m [90mno composer.json here[0m [90mSKIPPED[0m
-
-  [1;38;5;16;42m DONE [0m  Everything is fine.
+  [1;38;5;16;42m DONE [0m  Nothing to fix.

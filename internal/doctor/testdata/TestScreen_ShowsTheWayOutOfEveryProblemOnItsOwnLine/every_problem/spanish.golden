@@ -14,9 +14,6 @@
   Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ............................................ 8.4, 8.5 PROBLEMA
 
-  Proyecto
-  Extensiones ................................ faltan gd, intl y redis PROBLEMA
-
   → Quita C:\xampp\php del PATH del sistema, o desinstala XAMPP.
   → Ejecuta phpv setup y abre una terminal nueva.
   → Ejecuta phpv setup, con Composer cerrado.
@@ -30,4 +27,3 @@
     reporta lo que muestre como un issue de phpv en GitHub.
   → Ejecuta phpv ini import para conservar los cambios en tus ajustes; --force
     reemplaza el php.ini y guarda una copia.
-  → Actívalas en la pestaña Proyecto. redis viene de PECL.

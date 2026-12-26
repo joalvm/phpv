@@ -129,16 +129,3 @@ func TestReadProject_SaysWhichExtensionsComposerTakesAsThere(t *testing.T) {
 		t.Errorf("the extensions that ReadProject() says are provided (-want +got):\n%s", diff)
 	}
 }
-
-func TestReadProject_ExtensionNamesNeverNil(t *testing.T) {
-	t.Parallel()
-
-	project, err := ReadProject(writeProject(t, map[string]string{"composer.json": `{}`}), "")
-	if err != nil {
-		t.Fatalf("ReadProject() error = %v, want none", err)
-	}
-
-	if names := project.ExtensionNames(); names == nil || len(names) != 0 {
-		t.Errorf("ReadProject(a project with no extension).ExtensionNames() = %#v, want an empty list that is not nil", names)
-	}
-}

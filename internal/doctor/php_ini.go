@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -16,13 +17,13 @@ import (
 
 // phpIniRead checks that the php.ini that PHP reads when a terminal runs it
 // is the one of phpv for the active version, and that PHP parses no other
-// .ini file. It reads the start of the active version that started returns,
-// which runs as a shell runs PHP, with the environment of this process, so
-// PHPRC, PHP_INI_SCAN_DIR and the registry change what it reads, as they do
-// for the user. It is skipped when no version is active, and then it starts
-// nothing. A damaged active version is a problem with the step that repairs
-// it, and a PHP that does not start is a problem of its own.
-func (s *Service) phpIniRead(started func() (phpexec.Report, error)) Result {
+// .ini file. It starts the active version as a shell runs PHP, with the
+// environment of this process, so PHPRC, PHP_INI_SCAN_DIR and the registry
+// change what it reads, as they do for the user. ctx stops that PHP. It is
+// skipped when no version is active, and then it starts nothing. A damaged
+// active version is a problem with the step that repairs it, and a PHP that
+// does not start is a problem of its own.
+func (s *Service) phpIniRead(ctx context.Context) Result {
 	const id = "php_ini_read"
 
 	active, err := s.home.Active()
@@ -48,7 +49,7 @@ func (s *Service) phpIniRead(started func() (phpexec.Report, error)) Result {
 		return failed(id, err)
 	}
 
-	report, err := started()
+	report, err := s.php(filepath.Join(s.home.CurrentPath(), "php.exe")).Report(ctx)
 	if startup, ok := errors.AsType[*phpexec.StartupError](err); ok {
 		return notStarting(id, active, startup)
 	}

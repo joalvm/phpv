@@ -1,5 +1,5 @@
 
-  DOCTOR  Revisando PHP, Composer y tu proyecto
+  DOCTOR  Revisando PHP, Composer y esta máquina
 
   Terminal
   PHP ............................................ otro PHP va primero PROBLEMA
@@ -16,10 +16,7 @@
   Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ............................................ 8.4, 8.5 PROBLEMA
 
-  Proyecto
-  Extensiones ................................ faltan gd, intl y redis PROBLEMA
-
-  9 PROBLEMAS
+  8 PROBLEMAS
 
   La terminal encuentra antes otro PHP
   Está en C:\xampp\php\php.exe, y por eso phpv use no tiene efecto.
@@ -62,8 +59,3 @@
   Es el de estas versiones: 8.4, 8.5.
   → Ejecuta phpv ini import para conservar los cambios en tus ajustes; --force
     reemplaza el php.ini y guarda una copia.
-
-  El proyecto pide extensiones que PHP no tiene
-  PHP 8.5 no carga gd e intl, y no tiene DLL para redis.
-  → Ejecuta phpv sync para activar las primeras; las otras necesitan PECL, que
-    phpv aún no instala.

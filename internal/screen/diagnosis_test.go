@@ -56,9 +56,8 @@ func passed(id string, datum doctor.Text) doctor.Result {
 	return doctor.Result{ID: id, Status: doctor.StatusOK, Datum: datum}
 }
 
-// reportWith returns the report of a machine where every check passes but the
-// project one, which is project.
-func reportWith(project doctor.Result) doctor.Report {
+// soundReport is a machine where every check passes.
+func soundReport() doctor.Report {
 	return doctor.Report{Checks: []doctor.Result{
 		passed("php_in_path", valueOf(`phpv\current\php.exe`)),
 		passed("composer_in_path", valueOf(`phpv\bin\composer.exe`)),
@@ -68,43 +67,22 @@ func reportWith(project doctor.Result) doctor.Report {
 		passed("php_ini_read", valueOf(`versions\8.5\php.ini`)),
 		passed("php_ini_current", said("php_ini_current_ok_datum")),
 		passed("php_ini_edited", said("php_ini_edited_ok_datum")),
-		project,
 		passed("home_access", said("home_access_ok_datum")),
 	}}
 }
 
-// soundReport is a machine with no problem, in a folder with no project.
-func soundReport() doctor.Report {
-	return reportWith(doctor.Result{ID: "project_extensions", Status: doctor.StatusSkipped, Datum: said("no_project_datum")})
-}
-
-// missingExtensions is the check of a project that asks for gd, intl and
-// redis, where redis has no DLL.
-func missingExtensions() doctor.Result {
-	project := console.Text{Key: "screen.tab_project"}
-
-	return doctor.Result{
-		ID: "project_extensions", Status: doctor.StatusProblem,
-		Datum: counting("project_extensions_names", 3, console.Names([]string{"gd", "intl", "redis"})),
-		Short: counting("project_extensions_count", 3, 3),
-		Ways:  []doctor.Text{counting("way_turn_on", 2, project), counting("way_pecl", 1, "redis")},
-	}
-}
-
 // brokenReport has two problems whose way out wraps in 79 columns.
 func brokenReport() doctor.Report {
-	project := console.Text{Key: "screen.tab_project"}
-	report := reportWith(doctor.Result{
-		ID: "project_extensions", Status: doctor.StatusProblem,
-		Datum: counting("project_extensions_names", 2, console.Names([]string{"redis", "xdebug"})),
-		Short: counting("project_extensions_count", 2, 2),
-		Ways:  []doctor.Text{counting("way_pecl", 2, "redis and xdebug"), counting("way_dll", 2, "8.5", project)},
-	})
-
+	report := soundReport()
 	report.Checks[0] = doctor.Result{
 		ID: "php_in_path", Status: doctor.StatusProblem,
 		Datum: said("php_in_path_other_datum"),
 		Hint:  said("php_in_path_other_hint"),
+	}
+	report.Checks[7] = doctor.Result{
+		ID: "php_ini_edited", Status: doctor.StatusProblem,
+		Datum: valueOf("8.5"),
+		Hint:  said("php_ini_edited_hint"),
 	}
 
 	return report
@@ -153,7 +131,7 @@ func TestDiagnosis_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {
 	f := newFixture(t, spanish)
 	f.options.Color = true
 	f.options.Dir = projectFolder(t, `{"name": "acme/tienda-api"}`)
-	f.options.Doctor = finding(reportWith(missingExtensions()))
+	f.options.Doctor = finding(soundReport())
 
 	// The drawing is 26 rows tall.
 	consoletest.Screen(t, "screen-diagnosis", pressed(t, f.opened(t, 80, 26), "5").View().Content)

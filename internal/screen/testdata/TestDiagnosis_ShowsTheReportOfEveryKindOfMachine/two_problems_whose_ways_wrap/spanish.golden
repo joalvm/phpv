@@ -15,15 +15,15 @@
   php.ini
   El que lee PHP .................................... versions\8.5\php.ini BIEN
   Al día con tus ajustes .............................................. sí BIEN
-  Cambios a mano ................................................. ninguno BIEN
-
-  Proyecto
-  Extensiones .................................. faltan redis y xdebug PROBLEMA
+  Cambios a mano ................................................. 8.5 PROBLEMA
 
   → Quita la carpeta de ese PHP del PATH, o desinstala ese PHP; cambiar el PATH
     del sistema requiere un administrador.
-  → redis and xdebug vienen de PECL. Pon el php_<nombre>.dll de cada una en la
-    carpeta ext de PHP 8.5 y actívalas en la pestaña Proyecto.
+  → Ejecuta phpv ini import para conservar los cambios en tus ajustes; --force
+    reemplaza el php.ini y guarda una copia.
+
+
+
 
 
 

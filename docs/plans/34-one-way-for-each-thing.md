@@ -142,7 +142,7 @@ matches internal/versions /Screen\(t, "current"/
 contains internal/i18n/locales/es/app.toml "group_settings"
 ```
 
-### [ ] Task 5: `phpv doctor` revisa esta máquina, y nada más
+### [x] Task 5: `phpv doctor` revisa esta máquina, y nada más
 
 - **Objetivo:** `phpv doctor` dice lo mismo en cualquier carpeta.
 - **Entrega:**

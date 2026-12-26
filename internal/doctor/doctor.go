@@ -1,9 +1,9 @@
 // Package doctor reports why PHP or Composer may not run as phpv sets them
 // up: what runs before them in the PATH of a terminal, the Composer
 // launcher, a version without its php.exe, the VC++ runtime, the php.ini
-// that PHP reads, the extensions that the project in the working folder asks
-// for, and the accounts that can change the phpv folder. It only reads. Its
-// use case never prints: commands.go turns its report into the lines and the
+// that PHP reads, and the accounts that can change the phpv folder. It reads
+// only this machine, whatever the working folder, and writes nothing. Its use
+// case never prints: commands.go turns its report into the lines and the
 // document that the user reads.
 package doctor
 
@@ -11,8 +11,6 @@ import (
 	"cmp"
 	"context"
 	"os"
-	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/joalvm/phpv/internal/composer"
@@ -33,11 +31,6 @@ type Options struct {
 	// checks read PHPRC and PHP_INI_SCAN_DIR: os.Environ in production. Nil
 	// means os.Environ.
 	Environ func() []string
-
-	// Getwd returns the working folder, where the check of the project's
-	// extensions reads composer.json and composer.lock: os.Getwd in
-	// production. Nil means os.Getwd.
-	Getwd func() (string, error)
 
 	// UserEnvKey is the registry key, below HKEY_CURRENT_USER, that holds the
 	// user environment: platform.UserEnvironmentKey in production, a
@@ -84,10 +77,6 @@ func New(h home.Home, opts Options) *Service {
 		opts.Environ = os.Environ
 	}
 
-	if opts.Getwd == nil {
-		opts.Getwd = os.Getwd
-	}
-
 	if opts.FolderAccess == nil {
 		opts.FolderAccess = platform.ReadFolderAccess
 	}
@@ -97,36 +86,21 @@ func New(h home.Home, opts Options) *Service {
 
 // Run runs every check, in the order of the spec, and returns their report.
 // A check that cannot run is a problem of the report, never an error, so one
-// broken check hides none of the others. ctx stops the PHP that the checks
-// start: php_ini_read and project_extensions share one start of it. Run
-// changes nothing: it takes no lock and writes no file.
+// broken check hides none of the others. ctx stops the PHP that php_ini_read
+// starts, the only check that runs it. Run changes nothing: it takes no lock
+// and writes no file.
 func (s *Service) Run(ctx context.Context) Report {
-	started := s.startPHP(ctx)
-
 	return Report{Checks: []Result{
 		s.phpInPath(),
 		s.composerInPath(),
 		s.launcher(),
 		s.versionFolders(),
 		s.vcRuntime(),
-		s.phpIniRead(started),
+		s.phpIniRead(ctx),
 		s.phpIniCurrent(),
 		s.phpIniEdited(),
-		s.projectExtensions(started),
 		s.homeAccess(),
 	}}
-}
-
-// startPHP returns the one start of the active PHP that the checks which read
-// it share, as a shell starts it. PHP starts on the first call, and every
-// call after returns what that start gave, whether a report or an error, so
-// a run starts PHP once, or never when no check asks.
-func (s *Service) startPHP(ctx context.Context) func() (phpexec.Report, error) {
-	exe := filepath.Join(s.home.CurrentPath(), "php.exe")
-
-	return sync.OnceValues(func() (phpexec.Report, error) {
-		return s.php(exe).Report(ctx)
-	})
 }
 
 // php returns the PHP at exe, which starts from the environment of the run
