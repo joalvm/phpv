@@ -24,7 +24,7 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `setup` | feature | `phpv setup`: user `PATH`, `PHPV_HOME`, launcher copy, migration from the PowerShell phpv. |
 | `doctor` | feature | `phpv doctor` checks. |
 | `selfupdate` | feature | `phpv self-update`. |
-| `screen` | feature UI | The full screen of `phpv`: its frame, what its tabs share, and the tabs Project, Versions and Diagnosis. |
+| `screen` | feature UI | The full screen of `phpv`: its frame, what its tabs share, and the tabs Versions, Composer and Diagnosis. |
 | `screen/matrix` | feature UI | The tabs Extensions and Settings: the layers side by side, and the changes that wait to be applied. |
 | `screen/list` | feature UI | The list that the tabs share: rows in sections, the cursor, the scrolling, the search and the text of the row. |
 | `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
@@ -56,7 +56,7 @@ Imports point down, never sideways at random, never up.
    | `doctor` | `versions`, `phpini`, `composer` |
    | `selfupdate` | `composer` (refresh the launcher) |
 
-3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer`, `project` and `doctor`, `screen/matrix`, `screen/list` and base packages. `screen/matrix` imports `phpini` and base packages, and `screen/list` only `console`, `i18n` and `picker`. No feature imports any of them.
+3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer` and `doctor`, `screen/matrix`, `screen/list` and base packages. `screen/matrix` imports `phpini` and base packages, and `screen/list` only `console`, `i18n` and `picker`. No feature imports any of them.
 4. **`app`** imports every feature, `screen` and base packages. No package imports `app`.
 
 ### Capabilities with one home
