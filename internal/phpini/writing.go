@@ -1,6 +1,10 @@
 package phpini
 
-import "time"
+import (
+	"time"
+
+	"github.com/joalvm/phpv/internal/console"
+)
 
 // The kinds of what a writing command changes.
 const (
@@ -12,8 +16,9 @@ const (
 
 // The codes of the notices of a Writing.
 const (
-	// NoticeDLLMissing is an extension turned off in the layer of a
-	// version whose build has no DLL for it.
+	// NoticeDLLMissing is an extension that a version has no DLL for, and
+	// that a command turns off in its layer, turns on in every version, or
+	// finds turned on there in a sync.
 	NoticeDLLMissing = "dll_missing"
 	// NoticeDirectiveUnknown is a directive set in a layer that no PHP the
 	// change reaches knows. The layer gets it all the same, as an
@@ -25,6 +30,9 @@ const (
 	// NoticeVersionDamaged is a change to the global layer while a version
 	// is damaged: that version takes it once it is repaired.
 	NoticeVersionDamaged = "version_damaged"
+	// NoticeIniStale is a version whose php.ini does not have the settings
+	// yet (see Service.Stale). It has no name.
+	NoticeIniStale = "php_ini_stale"
 )
 
 // globalLayerName is the layer of a Writing that is the global one.
@@ -72,6 +80,10 @@ type RegeneratedVersion struct {
 	// Skipped are the extensions that the global layer turns on and the
 	// version lacks.
 	Skipped []string `json:"skipped"`
+	// Error is why the version kept its old php.ini, and nil, which prints as
+	// null, when it was written. The command words it with DiagnoseVersions,
+	// in the language of the run.
+	Error *console.Failure `json:"error"`
 	// Took is how long PHP took to start cleanly with the new php.ini. The
 	// document does not hold it.
 	Took time.Duration `json:"-"`

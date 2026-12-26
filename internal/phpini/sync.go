@@ -91,11 +91,12 @@ type SyncResult struct {
 // The targets are req.Version, which must be installed, or every installed
 // version; with none installed it returns a *NoVersionsError. A PHP that
 // does not run is a *PHPError. With req.DryRun, nothing is written: the
-// result holds the changes that SetExtensions would make, and no version,
-// and what stops the real run before it starts a PHP with a new php.ini stops
-// it too, as a php.ini that someone edited by hand does, unless req.Force.
-// A failed rename returns the result, with Written false for the versions
-// that kept their old php.ini, and the *RenameError.
+// result holds the changes that SetExtensions would make, no version, and a
+// NoticeIniStale for each target whose php.ini is late, and what stops the
+// real run before it starts a PHP with a new php.ini stops it too, as a
+// php.ini that someone edited by hand does, unless req.Force. A failed
+// rename returns the result, with Written false for the versions that kept
+// their old php.ini, and the *RenameError.
 func (s *Service) SyncExtensions(ctx context.Context, req SyncRequest) (SyncResult, error) {
 	run := withLock[SyncResult]
 	if req.DryRun {
@@ -122,7 +123,12 @@ func (s *Service) syncExtensions(ctx context.Context, req SyncRequest) (SyncResu
 	}
 
 	writing, notLoaded, err := s.syncWriting(ctx, req, path, plan.enable)
+	writing.Notices = omittedNotices(writing, plan.needsPECL)
 	writing, err = s.noteDamaged(writing, err)
+
+	if req.DryRun && err == nil {
+		writing, err = s.noteStale(writing, targets)
+	}
 
 	return SyncResult{
 		Writing:   writing,

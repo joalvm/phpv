@@ -30,6 +30,9 @@ type Setting struct {
 	Layer string `json:"layer"`
 	// Known reports whether that PHP knows the directive.
 	Known bool `json:"known"`
+	// Notices name the version when its php.ini is late. phpv ini get fills
+	// them in.
+	Notices []Notice `json:"notices"`
 	// File is the layer file that sets the directive, and "" when the base
 	// php.ini of the build does. The document does not hold it.
 	File string `json:"-"`
@@ -106,7 +109,7 @@ func (s *Service) settingFile(layer, versionPath string) string {
 // whose layer is version, from the global layer and from php, the settings
 // that its PHP knows.
 func lookupSetting(directive, minor string, version, global Layer, php map[string]string) (Setting, error) {
-	setting := Setting{Directive: directive, Version: minor, Layer: SettingFromBase}
+	setting := Setting{Directive: directive, Version: minor, Layer: SettingFromBase, Notices: []Notice{}}
 
 	layerValue, inLayer := version.Settings[directive]
 

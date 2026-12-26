@@ -80,6 +80,7 @@ func TestIniCommands_ListPrintsTheMatrixAsTheDocument(t *testing.T) {
 			"layers":    map[string]any{"8.4": nil, "8.5": nil},
 			"effective": "512M",
 		}},
+		"notices": []any{},
 	}
 
 	if diff := cmp.Diff(want, document); diff != "" {

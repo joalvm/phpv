@@ -30,6 +30,7 @@ func soundReport() Report {
 		pass("launcher", say("launcher_ok", "v0.3.0")),
 		pass("vc_runtime", say("vc_runtime_ok", "14.50")).withDatum(value("14.50")),
 		pass("php_ini_read", say("php_ini_read_ok", folderOf+`\versions\8.5\php.ini`)).withDatum(value(`versions\8.5\php.ini`)),
+		pass("php_ini_current", say("php_ini_current_ok")),
 		pass("php_ini_edited", say("php_ini_edited_ok")),
 		skip("project_extensions", say("no_project")),
 		pass("home_access", say("home_access_ok")),
@@ -54,11 +55,11 @@ func brokenReport() Report {
 	report.Checks[3] = problem("vc_runtime", say("vc_runtime_old", "14.38", "14.40", "8.4, 8.5"), say("vc_runtime_hint", "https://aka.ms/vs/17/release/vc_redist.x64.exe"), nil).
 		withDatum(say("vc_runtime_old_datum", "14.38"))
 	report.Checks[4] = failed("php_ini_read", errors.New("the registry is unreadable"))
-	report.Checks[5] = problem("php_ini_edited", say("php_ini_edited", "8.4, 8.5"), say("php_ini_edited_hint"), nil).withDatum(value("8.4, 8.5"))
-	report.Checks[6] = judgeExtensions("project_extensions", "8.5", []string{"gd", "intl"}, []string{"redis"})
-	report.Checks[7] = problem("home_access", say("home_access_open", folderOf, "Everyone (S-1-1-0)"), say("home_access_open_hint", folderOf, folderOf, "S-1-5-21-1"), nil).
+	report.Checks[6] = problem("php_ini_edited", say("php_ini_edited", "8.4, 8.5"), say("php_ini_edited_hint"), nil).withDatum(value("8.4, 8.5"))
+	report.Checks[7] = judgeExtensions("project_extensions", "8.5", []string{"gd", "intl"}, []string{"redis"})
+	report.Checks[8] = problem("home_access", say("home_access_open", folderOf, "Everyone (S-1-1-0)"), say("home_access_open_hint", folderOf, folderOf, "S-1-5-21-1"), nil).
 		withSteps(say("home_access_open_reset", folderOf), say("home_access_open_inherit", folderOf, "S-1-5-21-1"))
-	report.Checks[8] = damagedVersions("versions", []home.DamagedVersion{{Minor: "8.3"}, {Minor: "8.4"}})
+	report.Checks[9] = damagedVersions("versions", []home.DamagedVersion{{Minor: "8.3"}, {Minor: "8.4"}})
 
 	return report
 }
@@ -67,7 +68,7 @@ func brokenReport() Report {
 // have no DLL.
 func peclReport() Report {
 	report := soundReport()
-	report.Checks[6] = judgeExtensions("project_extensions", "8.5", nil, []string{"redis", "xdebug"})
+	report.Checks[7] = judgeExtensions("project_extensions", "8.5", nil, []string{"redis", "xdebug"})
 
 	return report
 }
@@ -80,6 +81,7 @@ func skippedReport() Report {
 		skip("launcher", say("not_a_release", "(devel)")),
 		skip("vc_runtime", say("no_versions")),
 		skip("php_ini_read", say("no_active_version")),
+		skip("php_ini_current", say("no_versions")),
 		skip("php_ini_edited", say("no_versions")),
 		skip("project_extensions", say("no_project")),
 		skip("home_access", say("no_home")),

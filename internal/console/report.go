@@ -22,10 +22,14 @@ const CodeUnexpected = "unexpected"
 var ErrIncomplete = errors.New("the command could not do all it was asked")
 
 type errorDocument struct {
-	Error errorBody `json:"error"`
+	Error Failure `json:"error"`
 }
 
-type errorBody struct {
+// Failure is an error said as data: the body of the document of an error,
+// and what a result holds for a part that failed, like a version whose
+// php.ini could not be replaced.
+type Failure struct {
+	// Code is stable and English: a script decides by it.
 	Code    string `json:"code"`
 	Message string `json:"message"`
 	Hint    string `json:"hint"`
@@ -64,8 +68,7 @@ func (c *Console) Report(err error, table Table) int {
 	user := userError(err, table)
 
 	if c.opts.JSON {
-		message, hint := c.describe(user)
-		_ = c.writeJSON(errorDocument{Error: errorBody{Code: user.Code, Message: message, Hint: hint}})
+		_ = c.writeJSON(errorDocument{Error: c.failure(user)})
 	} else {
 		_ = c.errorBlock(&c.stderr, user)
 	}
@@ -115,15 +118,35 @@ func (c *Console) Describe(err error, table Table) (message, hint string) {
 	return c.describe(userError(err, table))
 }
 
-// Diagnose returns the code, the message and the hint of err, as Report
-// words them in the user's language and finds them, without printing
-// them: for a result that holds an error among its data, like a version
-// that phpv update could not update. Describe returns the last two.
-func (c *Console) Diagnose(err error, table Table) (code, message, hint string) {
-	user := userError(err, table)
-	message, hint = c.describe(user)
+// Incomplete ends a command that could not do all it was asked and whose
+// document says why: with --json it prints document and returns ErrIncomplete,
+// so no error document follows it. Without it, it returns err, which Report
+// prints.
+func (c *Console) Incomplete(document any, err error) error {
+	if !c.opts.JSON {
+		return err
+	}
 
-	return user.Code, message, hint
+	if printErr := c.Document(document); printErr != nil {
+		return printErr
+	}
+
+	return ErrIncomplete
+}
+
+// Diagnose returns err as data, as Report words it in the user's language
+// and finds it, without printing it: for a result that holds an error among
+// its data, like a version that phpv update could not update. Describe
+// returns its message and its hint alone.
+func (c *Console) Diagnose(err error, table Table) Failure {
+	return c.failure(userError(err, table))
+}
+
+// failure returns user as data, in the user's language.
+func (c *Console) failure(user *UserError) Failure {
+	message, hint := c.describe(user)
+
+	return Failure{Code: user.Code, Message: message, Hint: hint}
 }
 
 // describe returns the message and the hint of user in the user's

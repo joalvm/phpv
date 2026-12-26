@@ -24,7 +24,8 @@
           }
         ],
         "backup": "<root>/versions/8.4/php.ini.phpv-bak",
-        "written": true
+        "written": true,
+        "error": null
       },
       {
         "version": "8.5",
@@ -36,7 +37,8 @@
           }
         ],
         "backup": "<root>/versions/8.5/php.ini.phpv-bak",
-        "written": true
+        "written": true,
+        "error": null
       }
     ],
     "global": [

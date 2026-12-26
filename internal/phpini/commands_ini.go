@@ -164,6 +164,10 @@ func (c commands) listSettings() *cobra.Command {
 				return err
 			}
 
+			if matrix.Notices, err = s.StaleNotices(matrix.Versions); err != nil {
+				return err
+			}
+
 			return c.printSettings(matrix)
 		},
 	}
@@ -201,6 +205,8 @@ func (c commands) editLayer() *cobra.Command {
 				return &console.NotedError{Err: err, Note: console.Text{Key: "phpini.edit_kept", Args: []any{result.Kept}}}
 			}
 
+			DiagnoseVersions(c.out, err, result.Writing.Versions)
+
 			return c.report(err, result.Writing, func() error { return c.printEdit(result) })
 		},
 	}
@@ -233,7 +239,9 @@ func (c commands) importHandEdits() *cobra.Command {
 
 			result, err := s.Import(cmd.Context(), ImportRequest{Version: version})
 
-			return c.report(err, result, func() error { return c.printImport(result) })
+			DiagnoseImported(c.out, err, result.Versions)
+
+			return c.report(err, result, func() error { return c.printImport(result, version != "") })
 		},
 	}
 }

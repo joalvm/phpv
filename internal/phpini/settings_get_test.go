@@ -61,19 +61,19 @@ func TestGetSetting_NamesTheLayerThatSetsTheDirective(t *testing.T) {
 	}{
 		{
 			name: "the_layer_of_the_version", version: "8.5", args: "post_max_size",
-			want: Setting{Directive: "post_max_size", Version: "8.5", Value: "30M", Layer: SettingFromVersion, Known: true, File: layerFile(t, h, "8.5")},
+			want: Setting{Directive: "post_max_size", Version: "8.5", Value: "30M", Layer: SettingFromVersion, Known: true, File: layerFile(t, h, "8.5"), Notices: []Notice{}},
 		},
 		{
 			name: "the_global_layer", version: "8.5", args: "memory_limit",
-			want: Setting{Directive: "memory_limit", Version: "8.5", Value: "512M", Layer: SettingFromGlobal, Known: true, File: h.GlobalLayerPath()},
+			want: Setting{Directive: "memory_limit", Version: "8.5", Value: "512M", Layer: SettingFromGlobal, Known: true, File: h.GlobalLayerPath(), Notices: []Notice{}},
 		},
 		{
 			name: "the_global_layer_when_the_version_layer_lacks_it", version: "8.4", args: "post_max_size",
-			want: Setting{Directive: "post_max_size", Version: "8.4", Value: "20M", Layer: SettingFromGlobal, Known: true, File: h.GlobalLayerPath()},
+			want: Setting{Directive: "post_max_size", Version: "8.4", Value: "20M", Layer: SettingFromGlobal, Known: true, File: h.GlobalLayerPath(), Notices: []Notice{}},
 		},
 		{
 			name: "the_base", version: "8.4", args: "upload_max_filesize",
-			want: Setting{Directive: "upload_max_filesize", Version: "8.4", Value: "2M", Layer: SettingFromBase, Known: true},
+			want: Setting{Directive: "upload_max_filesize", Version: "8.4", Value: "2M", Layer: SettingFromBase, Known: true, Notices: []Notice{}},
 		},
 	}
 
@@ -97,7 +97,7 @@ func TestGetSetting_TakesTheActiveVersionWithoutAVersion(t *testing.T) {
 
 	got := getOK(t, s, "", "memory_limit")
 
-	want := Setting{Directive: "memory_limit", Version: "8.4", Value: "1G", Layer: SettingFromVersion, Known: true, File: layerFile(t, h, "8.4")}
+	want := Setting{Directive: "memory_limit", Version: "8.4", Value: "1G", Layer: SettingFromVersion, Known: true, File: layerFile(t, h, "8.4"), Notices: []Notice{}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("GetSetting(\"\", memory_limit) with 8.4 active (-want +got):\n%s", diff)
 	}
@@ -117,7 +117,7 @@ func TestGetSetting_ReadsPHPWithNoPHPIniWhenTheVersionHasNone(t *testing.T) {
 
 	want := Setting{
 		Directive: "memory_limit", Version: "8.5", Value: "128M", Layer: SettingFromGlobal, Known: true,
-		File: h.GlobalLayerPath(),
+		File: h.GlobalLayerPath(), Notices: []Notice{},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("GetSetting(8.5, memory_limit) before any php.ini (-want +got):\n%s", diff)
@@ -134,7 +134,7 @@ func TestGetSetting_ADirectiveALayerSetsAndPHPDoesNotKnowGivesTheLayersValue(t *
 
 	want := Setting{
 		Directive: "nosuch.directive", Version: "8.5", Value: "yes please", Layer: SettingFromGlobal, Known: false,
-		File: h.GlobalLayerPath(),
+		File: h.GlobalLayerPath(), Notices: []Notice{},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("GetSetting(8.5, nosuch.directive) (-want +got):\n%s", diff)
@@ -214,9 +214,9 @@ func TestGetSetting_ABrokenLayerIsALayerError(t *testing.T) {
 func TestSetting_MarshalsToTheDocumentOfIniGet(t *testing.T) {
 	t.Parallel()
 
-	got, err := json.Marshal(Setting{Directive: "memory_limit", Version: "8.5", Value: "-1", Layer: SettingFromGlobal, Known: true})
+	got, err := json.Marshal(Setting{Directive: "memory_limit", Version: "8.5", Value: "-1", Layer: SettingFromGlobal, Known: true, Notices: []Notice{}})
 
-	want := `{"directive":"memory_limit","version":"8.5","value":"-1","layer":"global","known":true}`
+	want := `{"directive":"memory_limit","version":"8.5","value":"-1","layer":"global","known":true,"notices":[]}`
 	if err != nil || string(got) != want {
 		t.Errorf("json.Marshal(Setting) = %s, %v, want %s", got, err, want)
 	}

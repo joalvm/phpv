@@ -62,7 +62,9 @@ func (s *Service) migrate(ctx context.Context, env platform.UserEnv, result *Res
 		return &editedError{edited: edited}
 	}
 
-	if err != nil {
+	// A php.ini that could not be replaced leaves the layers moved, so the
+	// result says what each version got.
+	if _, renamed := errors.AsType[*phpini.RenameError](err); err != nil && !renamed {
 		return err
 	}
 
@@ -71,6 +73,10 @@ func (s *Service) migrate(ctx context.Context, env platform.UserEnv, result *Res
 
 	if found.script != "" {
 		result.Migration.OldScript = &found.script
+	}
+
+	if err != nil {
+		return err
 	}
 
 	if err := s.leavePath(env, entries, found, result); err != nil {

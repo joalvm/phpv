@@ -6,7 +6,8 @@
     {
       "version": "8.4",
       "written": true,
-      "skipped": []
+      "skipped": [],
+      "error": null
     }
   ],
   "notices": []

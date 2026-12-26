@@ -61,13 +61,16 @@ func (m Model) resized() Model {
 
 // layout returns the frame at the size of the terminal. The notice goes
 // before the body: the body shrinks, and the notice is cut only when it takes
-// more rows than the frame leaves.
+// more rows than the frame leaves. The blocks of what was done are cut first,
+// from the top, so an error and its hint stay.
 func (m Model) layout() layout {
 	width := m.frameWidth()
 	frame := layout{head: m.head(width), foot: m.foot(width)}
 
 	left := max(m.height-len(frame.head)-len(frame.foot), 0)
-	notice := m.noticeLines(width)
+	done, rest := m.noticeLines(width)
+	gone := min(max(len(done)+len(rest)-left, 0), len(done))
+	notice := slices.Concat(done[gone:], rest)
 
 	frame.notice = notice[:min(len(notice), left)]
 	frame.room = left - len(frame.notice)

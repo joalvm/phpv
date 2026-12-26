@@ -435,3 +435,33 @@ func TestReport_TheNextBlockAfterAnErrorStartsAfterAnEmptyLine(t *testing.T) {
 		t.Errorf("two reports printed %q, want %q", stderr.String(), want)
 	}
 }
+
+func TestIncomplete_PrintsTheDocumentOnlyWithJSON(t *testing.T) {
+	t.Parallel()
+
+	failure := errors.New("kept the old file")
+
+	tests := map[string]struct {
+		json   bool
+		stdout string
+		want   error
+	}{
+		"text": {want: failure},
+		"json": {json: true, stdout: "{\n  \"written\": false\n}\n", want: ErrIncomplete},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var stdout bytes.Buffer
+			c := New(Options{Stdout: &stdout, JSON: tc.json})
+
+			err := c.Incomplete(map[string]bool{"written": false}, failure)
+
+			if !errors.Is(err, tc.want) || stdout.String() != tc.stdout {
+				t.Errorf("Incomplete() = %v, stdout %q, want %v and %q", err, stdout.String(), tc.want, tc.stdout)
+			}
+		})
+	}
+}

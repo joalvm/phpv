@@ -12,4 +12,8 @@
   ■ intl        composer.json   off       turns on
   ! redis       composer.json   missing   is in PECL
 
+  WARNING  The php.ini of PHP 8.4 does not have your settings yet.
+
+  → Bring it up to date with phpv ini import
+
   INFO  Nothing changed. phpv sync --php 8.4 turns on curl, gd and intl.

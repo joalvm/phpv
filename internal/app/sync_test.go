@@ -243,7 +243,7 @@ func TestSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {
 	m := syncMachineThatCannotLoadGD(t)
 
 	version := func(minor string) any {
-		return map[string]any{"version": minor, "written": true, "skipped": []any{}}
+		return map[string]any{"version": minor, "written": true, "skipped": []any{}, "error": nil}
 	}
 
 	pending := func(name string) any {

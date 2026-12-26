@@ -184,7 +184,11 @@ func TestImport_ComparesAPHPIniWithoutHashAgainstTheBase(t *testing.T) {
 	got := importOK(t, s, "")
 
 	backup := backupOf(t, h, "8.5")
+	// 8.4 has no php.ini, which is late: it gets one, and nothing is
+	// imported.
 	want := ImportResult{Versions: []ImportedVersion{{
+		Version: "8.4", Imported: []ChangedName{}, LeftOut: []LeftOut{}, Written: true,
+	}, {
 		Version: "8.5",
 		Imported: []ChangedName{
 			{Kind: KindExtension, Name: "gd", Value: new("on")},
@@ -405,9 +409,10 @@ func TestImport_ResultIsAValueWithNoNilList(t *testing.T) {
 	t.Parallel()
 
 	_, s := newTestService(t)
+	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
 	got := importOK(t, s, "")
 	if diff := cmp.Diff(ImportResult{Versions: []ImportedVersion{}}, got, cmpopts.EquateEmpty()); diff != "" || got.Versions == nil {
-		t.Errorf("Import(everything) with no php.ini = %#v, want an empty list that is not nil", got)
+		t.Errorf("Import(everything) with every php.ini current = %#v, want an empty list that is not nil", got)
 	}
 }

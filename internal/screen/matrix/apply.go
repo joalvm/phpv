@@ -108,7 +108,7 @@ func (m Model) applied(msg AppliedMsg) (Model, tea.Cmd) {
 		m = m.success(msg.Result, msg.wrote)
 		m.changed = msg.wrote || len(msg.Result.Versions) > 0
 	case renamed:
-		m = m.failure(msg.Err)
+		m = m.partial(msg)
 		m.changed = true
 	default:
 		m.applying = false
@@ -138,10 +138,33 @@ func (m Model) success(result phpini.ApplyResult, wroteLayers bool) Model {
 		return m.say(Done, "screen.nothing_changed")
 	}
 
-	minors := make(console.List, 0, len(result.Versions))
-	for _, version := range result.Versions {
-		minors = append(minors, version.Version)
+	return m.say(Done, "screen.applied", writtenMinors(result))
+}
+
+// partial returns the matrix with the notice of an apply that could not replace
+// a php.ini: its error, after what it did write.
+func (m Model) partial(msg AppliedMsg) Model {
+	m = m.failure(msg.Err)
+
+	switch written := writtenMinors(msg.Result); {
+	case len(written) > 0:
+		m.notice.Text = console.Text{Key: "screen.applied", Args: []any{written}}
+	case msg.wrote:
+		m.notice.Text = console.Text{Key: "screen.applied_to_layers"}
 	}
 
-	return m.say(Done, "screen.applied", minors)
+	return m
+}
+
+// writtenMinors returns the versions of result whose php.ini was written.
+func writtenMinors(result phpini.ApplyResult) console.List {
+	var minors console.List
+
+	for _, version := range result.Versions {
+		if version.Written {
+			minors = append(minors, version.Version)
+		}
+	}
+
+	return minors
 }

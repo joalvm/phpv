@@ -1,12 +1,14 @@
 package setup
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 )
 
 // commands builds the cobra commands of the feature.
@@ -74,10 +76,23 @@ func (c commands) setup() *cobra.Command {
 			}
 
 			if err != nil {
-				return err
+				return c.failed(result, err)
 			}
 
 			return c.print(result)
 		},
 	}
+}
+
+// failed ends a run that err stopped. A migration that left a php.ini
+// unreplaced still has its result, so with --json the document says why for
+// each version of it.
+func (c commands) failed(result Result, err error) error {
+	if _, renamed := errors.AsType[*phpini.RenameError](err); !renamed || result.Migration == nil {
+		return err
+	}
+
+	phpini.DiagnoseImported(c.out, err, result.Migration.Versions)
+
+	return c.out.Incomplete(result, err)
 }

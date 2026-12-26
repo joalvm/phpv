@@ -17,15 +17,23 @@
     {
       "version": "8.4",
       "written": true,
-      "skipped": []
+      "skipped": [],
+      "error": null
     },
     {
       "version": "8.5",
       "written": true,
       "skipped": [
         "opcache"
-      ]
+      ],
+      "error": null
     }
   ],
-  "notices": []
+  "notices": [
+    {
+      "code": "dll_missing",
+      "name": "opcache",
+      "version": "8.5"
+    }
+  ]
 }

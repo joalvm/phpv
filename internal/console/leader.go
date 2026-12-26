@@ -1,10 +1,6 @@
 package console
 
-import (
-	"strings"
-
-	"github.com/charmbracelet/x/ansi"
-)
+import "strings"
 
 // minDots is how few dots separate a label from what is on its right.
 const minDots = 2
@@ -174,18 +170,4 @@ func (c *Console) leaderText(t Text) string {
 	}
 
 	return c.text(t.Key, t.Args)
-}
-
-// IsLeader reports whether line is a leader line, as Leader prints it, with
-// color or without: a word made of dots, as many as minDots at least, which
-// no other line of a console has. The full screen tells the lines of the
-// steps of a change from the ones of its result by it.
-func IsLeader(line string) bool {
-	for _, word := range strings.Fields(ansi.Strip(line)) {
-		if len(word) >= minDots && strings.Trim(word, ".") == "" {
-			return true
-		}
-	}
-
-	return false
 }

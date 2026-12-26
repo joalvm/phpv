@@ -38,7 +38,7 @@ func TestWriting_PrintsEveryListAndANullValueAsJSON(t *testing.T) {
 				Notices:   []Notice{{Code: NoticeDLLMissing, Name: "xdebug", Version: "8.4"}},
 			},
 			want: `{"layer":"global","changed":[{"kind":"extension","name":"gd","value":"on"}],"unchanged":["zip"],` +
-				`"versions":[{"version":"8.5","written":true,"skipped":["opcache"]}],` +
+				`"versions":[{"version":"8.5","written":true,"skipped":["opcache"],"error":null}],` +
 				`"notices":[{"code":"dll_missing","name":"xdebug","version":"8.4"}]}`,
 		},
 	}

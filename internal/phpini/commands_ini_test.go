@@ -88,7 +88,7 @@ func TestIniCommands_GetAndPathPrintTheirDocuments(t *testing.T) {
 	h, s := newTestService(t)
 	setOK(t, s, directive("", "nosuch.directive", "1"))
 
-	wantGet := map[string]any{"directive": "nosuch.directive", "version": "8.5", "value": "1", "layer": "global", "known": false}
+	wantGet := map[string]any{"directive": "nosuch.directive", "version": "8.5", "value": "1", "layer": "global", "known": false, "notices": []any{}}
 	if diff := cmp.Diff(wantGet, jsonOf[map[string]any](t, s, "ini", "get", "nosuch.directive", "--php", "8.5")); diff != "" {
 		t.Errorf("phpv ini get --json (-want +got):\n%s", diff)
 	}

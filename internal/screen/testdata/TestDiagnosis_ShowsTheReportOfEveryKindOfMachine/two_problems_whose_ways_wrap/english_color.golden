@@ -14,6 +14,7 @@
 
   [1mphp.ini[0m
   The one PHP reads [2;90m...................................[0m [90mversions\8.5\php.ini[0m [1;32mOK[0m
+  Up to date with your settings [2;90m........................................[0m [90myes[0m [1;32mOK[0m
   Hand edits [2;90m..........................................................[0m [90mnone[0m [1;32mOK[0m
 
   [1mProject[0m
@@ -23,7 +24,6 @@
     system PATH needs an administrator to change it.
   [36m→[0m redis and xdebug come from PECL. Put the php_<name>.dll of each in the ext
     folder of PHP 8.5, and turn them on in the tab Project.
-
 
 
 

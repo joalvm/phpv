@@ -49,6 +49,7 @@ func TestIniCommands_ImportPrintsItsDocument(t *testing.T) {
 		"left_out": []any{map[string]any{"name": `C:\php\ext\php_x.dll`, "reason": "path"}},
 		"backup":   backup,
 		"written":  true,
+		"error":    nil,
 	}}}
 
 	var document map[string]any
@@ -65,6 +66,7 @@ func TestIniCommands_ImportPrintsNoVersionsAsAnEmptyList(t *testing.T) {
 	t.Parallel()
 
 	_, s := newTestService(t)
+	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
 	got := runCommand(t, "en", s, "ini", "import", "--json")
 
@@ -74,7 +76,7 @@ func TestIniCommands_ImportPrintsNoVersionsAsAnEmptyList(t *testing.T) {
 	}
 
 	if diff := cmp.Diff(map[string]any{"versions": []any{}}, document); diff != "" {
-		t.Errorf("phpv ini import --json document with no php.ini (-want +got):\n%s", diff)
+		t.Errorf("phpv ini import --json document with every php.ini current (-want +got):\n%s", diff)
 	}
 }
 
@@ -92,7 +94,7 @@ func TestIniCommands_ImportPrintsAnUntouchedVersionWithNoBackup(t *testing.T) {
 	}
 
 	want := map[string]any{"versions": []any{map[string]any{
-		"version": "8.5", "imported": []any{}, "left_out": []any{}, "backup": nil, "written": false,
+		"version": "8.5", "imported": []any{}, "left_out": []any{}, "backup": nil, "written": false, "error": nil,
 	}}}
 	if diff := cmp.Diff(want, document); diff != "" {
 		t.Errorf("phpv ini import --php 8.5 --json document (-want +got):\n%s", diff)

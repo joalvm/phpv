@@ -45,6 +45,15 @@
       ]
     },
     {
+      "id": "php_ini_current",
+      "status": "problem",
+      "message": "The php.ini of these versions does not have your settings yet: 8.5",
+      "hint": "Run phpv ini import to bring them up to date",
+      "items": [
+        "<root>/versions/8.5/php.ini"
+      ]
+    },
+    {
       "id": "php_ini_edited",
       "status": "ok",
       "message": "No php.ini was edited by hand",
@@ -66,5 +75,5 @@
       "items": []
     }
   ],
-  "problems": 1
+  "problems": 2
 }
