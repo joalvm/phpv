@@ -122,7 +122,7 @@ matches internal/screen /"screen-composer-updating"/
 matches internal/screen /"screen-composer-remove"/
 ```
 
-### [ ] Task 3: Buscar en packagist.org
+### [x] Task 3: Buscar en packagist.org
 
 - **Objetivo:** el usuario encuentra un paquete escribiendo parte de su nombre, sin salir de la pantalla.
 - **Entrega:**

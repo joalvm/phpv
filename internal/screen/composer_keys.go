@@ -49,11 +49,23 @@ func (m Model) pressInComposer(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case m.working() || !m.composer.loaded:
 		return m, nil
-	case key.Matches(msg, m.composer.keys.enter) && !m.composer.status.Installed:
+	case m.composer.status.Installed:
+		return m.pressInInstalled(msg)
+	case key.Matches(msg, m.composer.keys.enter):
 		return m.changeComposer()
-	case key.Matches(msg, m.composer.keys.update) && m.composer.status.Installed:
+	}
+
+	return m, nil
+}
+
+// pressInInstalled applies a key that changes what an installed Composer has.
+func (m Model) pressInInstalled(msg tea.KeyPressMsg) (Model, tea.Cmd) {
+	switch {
+	case key.Matches(msg, m.composer.keys.add):
+		return m.openAdd()
+	case key.Matches(msg, m.composer.keys.update):
 		return m.updateRow()
-	case key.Matches(msg, m.composer.keys.remove) && m.composer.status.Installed:
+	case key.Matches(msg, m.composer.keys.remove):
 		return m.removeRow()
 	}
 

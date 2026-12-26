@@ -24,6 +24,9 @@ const (
 	// a space, the mark and a space.
 	rowMargin = 6
 
+	// markColumns is what of it goes in a list with no marks.
+	markColumns = 2
+
 	// mostTextLines is how many lines the text of a row takes at most.
 	mostTextLines = 2
 )
@@ -47,7 +50,7 @@ func (l List) View() []string {
 	}
 
 	if shares.header {
-		lines = append(lines, strings.Repeat(" ", rowMargin)+layout.Line(l.header(), l.paintCell))
+		lines = append(lines, strings.Repeat(" ", l.margin())+layout.Line(l.header(), l.paintCell))
 	}
 
 	lines = slices.Concat(lines, l.body(items, shares.window, layout), l.textBelow(shares.text))
@@ -63,13 +66,17 @@ func (l List) View() []string {
 // body returns the titles and rows of the window, or that nothing matches the
 // search.
 func (l List) body(items []item, window int, layout picker.Layout) []string {
-	if l.query() != "" && len(l.found()) == 0 {
+	if !l.opts.Delivers && l.query() != "" && len(l.found()) == 0 {
 		text := l.say("screen.list_no_match", l.query())
 
 		return []string{strings.Repeat(" ", rowMargin) + l.paint(console.ToneFaint, text)}
 	}
 
 	current, _ := l.Current()
+	if l.blurred {
+		current = Row{}
+	}
+
 	lines := make([]string, 0, window)
 
 	for _, it := range items[l.top:min(l.top+window, len(items))] {
@@ -82,7 +89,7 @@ func (l List) body(items []item, window int, layout picker.Layout) []string {
 		row := l.content.Rows[it.row]
 
 		if row.Empty != "" {
-			lines = append(lines, strings.Repeat(" ", rowMargin)+l.paint(console.ToneFaint, row.Empty))
+			lines = append(lines, strings.Repeat(" ", l.margin())+l.paint(console.ToneFaint, row.Empty))
 
 			continue
 		}
@@ -112,7 +119,21 @@ func (l List) rowLine(layout picker.Layout, row Row, current string) string {
 		mark = l.paintCell(row.Mark)
 	}
 
-	return indentation + cursor + " " + mark + " " + layout.Line(cells, l.paintCell)
+	before := indentation + cursor + " "
+	if !l.opts.Unmarked {
+		before += mark + " "
+	}
+
+	return before + layout.Line(cells, l.paintCell)
+}
+
+// margin returns how many columns a row has before its cells.
+func (l List) margin() int {
+	if l.opts.Unmarked {
+		return rowMargin - markColumns
+	}
+
+	return rowMargin
 }
 
 // header returns the cells of the line that names the columns.
@@ -135,7 +156,7 @@ func (l List) layout() picker.Layout {
 		rows = append(rows, picker.Row{Cells: row.Cells})
 	}
 
-	header, minimums, area := l.header(), l.content.Minimums, max(l.width-rowMargin, 0)
+	header, minimums, area := l.header(), l.content.Minimums, max(l.width-l.margin(), 0)
 
 	if l.content.Yield > 0 {
 		rows, minimums = yielded(header, rows, minimums, l.content.Yield, area)

@@ -49,6 +49,9 @@ type composerTab struct {
 	// it.
 	states composerStates
 	under  []string
+
+	// add is the box that adds a global package.
+	add composerAdd
 }
 
 // newComposerTab returns the state of a tab that has read nothing.
@@ -113,7 +116,7 @@ func (m Model) gotComposer(msg composerMsg) Model {
 // or while Composer looks for new versions.
 func (m Model) tickComposer(msg spinner.TickMsg) (Model, tea.Cmd) {
 	first := m.composer.reading && !m.composer.loaded
-	if !first && !m.composer.states.reading {
+	if !first && !m.composer.states.reading && !m.composer.add.pending {
 		return m, nil
 	}
 
@@ -127,10 +130,14 @@ func (m Model) tickComposer(msg spinner.TickMsg) (Model, tea.Cmd) {
 // fitComposer gives the list of the tab the room that the frame leaves it, and
 // its rows as they are now. A message takes the place of the text of the row,
 // and so do what Composer does and the warning of an old PHP, which go when the
-// list would have no room left.
+// list would have no room left. The box of a new global package goes under the
+// list instead of all that.
 func (m Model) fitComposer(width, room int) Model {
-	if !m.composer.loaded {
+	switch {
+	case !m.composer.loaded:
 		return m
+	case m.composer.add.open:
+		return m.fitAdd(width, room)
 	}
 
 	under := m.workingLines()
@@ -144,7 +151,7 @@ func (m Model) fitComposer(width, room int) Model {
 
 	m.composer.under = under
 	hidden := m.hidesText() || len(under) > 0
-	m.composer.list = m.composer.list.Resize(width, room-len(under)).HideText(hidden)
+	m.composer.list = m.composer.list.Resize(width, room-len(under)).HideText(hidden).Blur(false)
 	m.composer.list = m.composer.list.SetContent(m.composerContent())
 
 	return m

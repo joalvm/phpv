@@ -81,6 +81,15 @@ type Options struct {
 
 	// Search puts the line of the search over the list, which / starts.
 	Search bool
+
+	// Delivers makes that line one that only keeps its text, for a tab that
+	// asks for the rows elsewhere: the user types from the start, no row is
+	// filtered, the arrows move the cursor, every other key is text, and Total
+	// stays at the right of the line.
+	Delivers bool
+
+	// Unmarked drops the mark of the rows, whose cells start where it would be.
+	Unmarked bool
 }
 
 // List is a list of a tab. It is a value: each method that changes it returns
@@ -98,6 +107,9 @@ type List struct {
 	// row.
 	width, height int
 	quiet         bool
+
+	// blurred hides the cursor, while another thing takes the keys.
+	blurred bool
 
 	// cursor is the place of the cursor among the rows that show, and top the
 	// first of the lines of the window.
@@ -122,7 +134,25 @@ type split struct {
 
 // New returns a list with no rows.
 func New(opts Options) List {
-	return List{opts: opts, input: newInput()}
+	l := List{opts: opts, input: newInput()}
+	if opts.Delivers {
+		return l.open()
+	}
+
+	return l
+}
+
+// Blur returns the list without its cursor when blurred says so, while another
+// thing takes the keys.
+func (l List) Blur(blurred bool) List {
+	l.blurred = blurred
+
+	return l
+}
+
+// Query returns the text of the search.
+func (l List) Query() string {
+	return l.query()
 }
 
 // SetContent returns the list with content. The cursor stays on its row, by its
@@ -185,6 +215,10 @@ func (l List) Press(msg tea.KeyPressMsg) (List, bool) {
 
 // step returns how many rows the key called name moves the cursor.
 func (l List) step(name string) (int, bool) {
+	if l.opts.Delivers && name != "up" && name != "down" {
+		return 0, false
+	}
+
 	page := max(l.split(len(l.items())).window-1, 1)
 	all := len(l.content.Rows)
 

@@ -187,6 +187,13 @@ composer_column_package = "paquete"
 composer_column_version = "versión"
 composer_column_state = "estado"
 composer_globals = "Paquetes globales"
+composer_add_title = "Agregar un paquete global"
+packages_site = "en packagist.org"
+packages_column_downloads = "descargas"
+packages_column_description = "descripción"
+packages_searching = "Buscando en packagist.org"
+packages_here = "ya está entre tus globales"
+packages_none = "Ningún paquete de packagist.org coincide con \"%s\"."
 composer_none = "ninguno todavía"
 
 # At the right of the search of the Composer tab. %d is how many global

@@ -46,6 +46,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.fromConfig(msg)
 	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg, composerLineMsg:
 		return m.changing(msg)
+	case searchDueMsg, foundMsg:
+		return m.searched(msg)
 	case spinner.TickMsg:
 		return m.tick(msg)
 	case tea.PasteMsg:
@@ -158,6 +160,8 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	m.notice = nil
 
 	switch {
+	case m.adding():
+		return m.pressInAdd(msg)
 	case m.typing():
 		return m.typeInTab(msg)
 	case m.help:

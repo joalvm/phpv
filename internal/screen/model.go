@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -81,6 +82,10 @@ type Options struct {
 	// screen has one of its own when there is none, and then its rows show the
 	// spinner and no bar.
 	Feed *Feed
+
+	// Pause returns msg once d has passed, for what waits until the user stops
+	// typing. The screen waits with a timer when there is none.
+	Pause func(d time.Duration, msg tea.Msg) tea.Cmd
 }
 
 // Model is the state of the screen. Bubble Tea passes it by value, so each
@@ -135,6 +140,10 @@ type Model struct {
 func New(ctx context.Context, opts Options) Model {
 	if opts.Feed == nil {
 		opts.Feed = &Feed{}
+	}
+
+	if opts.Pause == nil {
+		opts.Pause = wait
 	}
 
 	m := Model{

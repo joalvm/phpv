@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console"
 )
@@ -229,5 +230,36 @@ func TestTyped_ShowsTheTextAroundTheCaret(t *testing.T) {
 		if before, after := Typed(input, room); before != want[0] || after != want[1] {
 			t.Errorf("Typed(%d) = %q and %q, want %q and %q", room, before, after, want[0], want[1])
 		}
+	}
+}
+
+func TestList_DeliversWhatIsTyped(t *testing.T) {
+	t.Parallel()
+
+	l := newList(t, Options{Search: true, Delivers: true, Unmarked: true}).Resize(40, 10)
+	l = l.SetContent(Content{Header: []string{"name"}, Rows: []Row{
+		{ID: "a", Name: "a/one", Cells: []console.Cell{{Text: "a/one"}}},
+		{ID: "b", Name: "b/two", Cells: []console.Cell{{Text: "b/two"}}},
+	}, Total: "elsewhere"})
+
+	// q, / and the keys that jump are text, and no row is filtered.
+	l = press(t, l, "q", "/", "home", "z")
+	want := []string{"  / zq/                        elsewhere", "    name", "  › a/one", "    b/two"}
+	if diff := cmp.Diff(want[1:], plainView(l)[1:]); diff != "" || l.Query() != "zq/" {
+		t.Errorf("Query() = %q, view (-want +got):\n%s", l.Query(), diff)
+	}
+
+	// The caret shows while it is not after all of the text.
+	if got := plainView(l)[0]; !strings.HasPrefix(got, "  / z_q/") || !strings.HasSuffix(got, "elsewhere") {
+		t.Errorf("the line of the search = %q, want the caret after z and the total", got)
+	}
+
+	l = press(t, l, "end", "down")
+	if got := plainView(l); got[0] != want[0] || got[3] != "  › b/two" {
+		t.Errorf("view = %q, want no caret and the cursor on b/two", got)
+	}
+
+	if got := plainView(l.Blur(true))[3]; got != "    b/two" {
+		t.Errorf("the row of a blurred list = %q, want no cursor", got)
 	}
 }
