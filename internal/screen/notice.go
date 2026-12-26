@@ -166,6 +166,10 @@ func (m Model) noticeLines(width int) (done, rest []string) {
 	return done, m.fitted(m.messageLines(say, width), width)
 }
 
+// noBreak is the space between the key of an answer and its word, where a
+// question does not wrap.
+const noBreak = "\u00a0"
+
 // questionLines returns the line of a question, with the key of each answer
 // strong and its word faint. In a terminal too narrow for it, the line goes on
 // under its first word.
@@ -174,14 +178,14 @@ func (m Model) questionLines(q *question, width int) []string {
 
 	if yes, no := m.words("console.yes_words"), m.words("console.no_words"); len(yes) > 0 && len(no) > 0 {
 		line += "   " +
-			m.paint(console.ToneStrong, yes[0]) + " " + m.paint(console.ToneFaint, m.text("console.yes")) + "   " +
-			m.paint(console.ToneStrong, no[0]) + " " + m.paint(console.ToneFaint, m.text("console.no"))
+			m.paint(console.ToneStrong, yes[0]) + noBreak + m.paint(console.ToneFaint, m.text("console.yes")) + "   " +
+			m.paint(console.ToneStrong, no[0]) + noBreak + m.paint(console.ToneFaint, m.text("console.no"))
 	}
 
 	var lines []string
 
 	for part := range strings.SplitSeq(ansi.Wrap(line, max(width-len(indentation), 1), " "), "\n") {
-		lines = append(lines, indentation+part)
+		lines = append(lines, indentation+strings.ReplaceAll(part, noBreak, " "))
 	}
 
 	return lines

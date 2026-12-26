@@ -133,8 +133,8 @@ func TestDiagnosis_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {
 	f.options.Dir = projectFolder(t, `{"name": "acme/tienda-api"}`)
 	f.options.Doctor = finding(soundReport())
 
-	// The drawing is 26 rows tall.
-	consoletest.Screen(t, "screen-diagnosis", pressed(t, f.opened(t, 80, 26), "5").View().Content)
+	// The drawing is 23 rows tall.
+	consoletest.Screen(t, "screen-diagnosis", pressed(t, f.opened(t, 80, 23), "5").View().Content)
 }
 
 func TestDiagnosis_ShowsTheReportOfEveryKindOfMachine(t *testing.T) {

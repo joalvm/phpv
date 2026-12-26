@@ -76,7 +76,7 @@ quit_pending_many = "Quit and drop %d changes that are not saved?"
 # edited by hand. %s is their versions, like 8.4 and 8.5. A yes writes them
 # again, keeping a backup of each. Keep the command names.
 edited_question_one = "The php.ini of PHP %s was edited by hand: a copy is kept, and phpv ini import keeps those changes. Write it again?"
-edited_question_many = "The php.ini of PHP %s were edited by hand: a copy of each is kept, and phpv ini import keeps those changes. Write them again?"
+edited_question_many = "The php.ini files of PHP %s were edited by hand: a copy of each is kept, and phpv ini import keeps those changes. Write them again?"
 
 # Shown beside the spinner while ctrl+s applies the pending changes.
 applying = "Applying the changes"

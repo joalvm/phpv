@@ -12,13 +12,13 @@
     pdo_pgsql           ·           missing     ·
     soap                ·           ·           on
     xdebug              ·           missing     on
-    zip                 on          ·           ·
 
  ┌ gd ────────────────────────────────────────────────────────────────────────┐
  │ phpoffice/phpspreadsheet asks for it. PHP 8.4 has it off.                  │
  └────────────────────────────────────────────────────── 1 change not saved ──┘
-  The php.ini of PHP 8.4 and 8.5 were edited by hand: a copy of each is kept,
-  and phpv ini import keeps those changes. Write them again?   y yes   n no
+  The php.ini files of PHP 8.4 and 8.5 were edited by hand: a copy of each is
+  kept, and phpv ini import keeps those changes. Write them again?   y yes
+  n no
 
   ─────────────────────────────────────────────────────────────────────────────
   space change  ctrl+s save  / search  tab next  ? help  q quit

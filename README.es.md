@@ -103,7 +103,7 @@ Elige Herd o Laragon cuando quieras algo que también sirva tus sitios. Pueden c
 **Composer y diagnóstico**
 
 - **Composer, bien hecho.** phpv instala y actualiza Composer, y lo corre con el PHP activo en cmd, PowerShell y Git Bash.
-- **`phpv doctor`.** Encuentra otro PHP u otro Composer que compite en tu `PATH`, una entrada del `PATH` que fija una sola versión, el runtime de VC++ que falta, un `php.ini` editado a mano, un lanzador desactualizado, una carpeta de phpv que otras cuentas pueden cambiar o una extensión que tu proyecto necesita, y te dice qué hacer.
+- **`phpv doctor`.** Encuentra otro PHP u otro Composer que compite en tu `PATH`, una entrada del `PATH` que fija una sola versión, el runtime de VC++ que falta, un `php.ini` editado a mano, un lanzador desactualizado o una carpeta de phpv que otras cuentas pueden cambiar, y te dice qué hacer.
 
 **Hecho para confiar**
 
@@ -243,7 +243,7 @@ Corre `phpv`, sin nada más:
 
 `tab` pasa a la pestaña siguiente, los números van a una, y `?` muestra todas las teclas. Abre en Proyecto dentro de la carpeta de un proyecto, y en Versiones en cualquier otra.
 
-`phpv config` abre la misma pantalla en Extensiones. Ahí, `·` quiere decir que la celda sigue a la capa de abajo, y nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada. Para sobrescribir un `php.ini` que alguien editó a mano, ábrela con `phpv config --force`.
+En Extensiones y en Ajustes, `·` quiere decir que la celda sigue a la capa de abajo, y nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada. Si alguien editó un `php.ini` a mano, te pregunta antes de reemplazarlo, y deja una copia.
 
 ### Composer
 
@@ -325,7 +325,7 @@ memory_limit = "-1"
 
 Los comandos cambian la capa global, salvo que agregues `--php <versión>`. También puedes editar las capas a mano, y phpv conserva tus comentarios. `phpv ini edit` te abre tus ajustes, o los de una versión con `--php`, y los revisa antes de guardarlos.
 
-¿Editaste `php.ini` directamente? phpv lo nota y no pisa tus cambios. Corre `phpv ini import` para pasarlos a tus ajustes, o agrega `--force` a un comando para pisarlos.
+¿Editaste `php.ini` directamente? phpv lo nota y no pisa tus cambios. Corre `phpv ini import` para pasarlos a tus ajustes, o agrega `--force` a un comando para reemplazar el archivo: phpv deja una copia y te dice dónde.
 
 ## Configura tu IDE
 

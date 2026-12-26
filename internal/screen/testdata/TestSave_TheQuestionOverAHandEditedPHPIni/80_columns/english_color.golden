@@ -12,13 +12,13 @@
     pdo_pgsql           [90m·[0m           [33mmissing[0m     [90m·[0m
     soap                [90m·[0m           [90m·[0m           [32mon[0m
     xdebug              [90m·[0m           [33mmissing[0m     [32mon[0m
-    zip                 [32mon[0m          [90m·[0m           [90m·[0m
 
  [36m┌[0m gd [36m────────────────────────────────────────────────────────────────────────┐[0m
  [36m│[0m phpoffice/phpspreadsheet asks for it. PHP 8.4 has it off.                  [36m│[0m
  [36m└──────────────────────────────────────────────────────[0m [90m1 change not saved[0m [36m──┘[0m
-  The php.ini of PHP 8.4 and 8.5 were edited by hand: a copy of each is kept,
-  and phpv ini import keeps those changes. Write them again?   [1my[0m [90myes[0m   [1mn[0m [90mno[0m
+  The php.ini files of PHP 8.4 and 8.5 were edited by hand: a copy of each is
+  kept, and phpv ini import keeps those changes. Write them again?   [1my[0m [90myes[0m
+  [1mn[0m [90mno[0m
 
   [2;90m─────────────────────────────────────────────────────────────────────────────[0m
   [1mspace[0m [90mchange[0m  [1mctrl+s[0m [90msave[0m  [1m/[0m [90msearch[0m  [1mtab[0m [90mnext[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m
