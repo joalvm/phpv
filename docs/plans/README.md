@@ -326,15 +326,12 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Necesita:** 27. Puede construirse al lado de 29 y 30.
 - **Estado:** `done`
 
-### [ ] 32. Ajustes como los lee PHP
+### [x] 32. Ajustes como los lee PHP
 
 - **Entrega:** `phpv ini list [texto]` muestra el valor que cada PHP usa en cada directiva, marcado donde lo fijó el usuario, y `--changed` sale. `phpv ini path`, `ini edit` e `ini import` imprimen sus dibujos. Ningún texto de `phpv ini` ni de `phpv ext` habla de capas ([D18](../specs/core-and-config.md#d18-phpv-shows-what-php-loads-not-its-layers)).
 - **Para quien usa phpv:** lo que phpv dice de una directiva es lo que PHP hace con ella.
 - **Necesita:** nada pendiente. Puede construirse al lado de 33.
-- **Al abrir, el orquestador:** mueve a `docs/specs/screens` las pantallas `ini-list`, `ini-path`, `ini-edit` e `ini-import`.
-- **Al cerrar, el orquestador:** pone al día en la spec [Settings](../specs/core-and-config.md#settings) y el comentario del bloque de [Rendering php.ini](../specs/core-and-config.md#rendering-phpini); en [terminal.md](../specs/terminal.md#states), el estado `INHERITS`; y en los README, las órdenes de ajustes, sin `--changed`.
-- **Plan:** [32-settings-from-php.md](32-settings-from-php.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [x] 33. El proyecto como lo lee Composer
 

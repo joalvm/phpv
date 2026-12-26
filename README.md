@@ -209,16 +209,18 @@ A version layer keeps only what differs from the global layer: when the global l
 ### Settings
 
 ```text
-phpv ini get memory_limit                       the effective value, and which layer sets it
+phpv ini get memory_limit                       the value that PHP uses, and who set it
 phpv ini set memory_limit 512M                  in every version
 phpv ini set max_execution_time 120 --php 8.5   only in 8.5
-phpv ini unset max_execution_time --php 8.5     let 8.5 follow the global layer again
-phpv ini list                                   what each PHP uses, ■ where you set it
+phpv ini unset max_execution_time --php 8.5     let 8.5 follow the other versions again
+phpv ini list                                   every setting, with the value each PHP uses
 phpv ini list memory                            the settings whose name holds "memory"
 phpv ini edit                                   open your settings in $EDITOR, or Notepad
 phpv ini import                                 move hand edits of php.ini into your settings
 phpv ini path                                   where your settings and php.ini are
 ```
+
+In `phpv ini list`, a `■` marks what you set. Everything else is what PHP has by default.
 
 ### The full screen
 
@@ -322,7 +324,7 @@ pdo_mysql = false
 memory_limit = "-1"
 ```
 
-Commands change the global layer unless you add `--php <version>`. You can edit the layer files by hand too, and phpv keeps your comments. `phpv ini edit` opens one for you, and checks it before it saves.
+Commands change the global layer unless you add `--php <version>`. You can edit the layer files by hand too, and phpv keeps your comments. `phpv ini edit` opens your settings for you, or the ones of a version with `--php`, and checks them before it saves.
 
 Edited `php.ini` directly? phpv notices and does not overwrite your changes. Run `phpv ini import` to move them into your settings, or add `--force` to a command to overwrite them.
 
