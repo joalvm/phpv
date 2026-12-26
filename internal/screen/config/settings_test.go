@@ -13,7 +13,9 @@ import (
 // settingOf returns the row of directive with the values of versions in their
 // order, which nobody set. A nil value is a PHP that does not know it.
 func settingOf(directive string, versions []string, values ...*string) phpini.SettingValues {
-	row := phpini.SettingValues{Directive: directive, Values: map[string]*string{}, SetBy: map[string]string{}}
+	row := phpini.SettingValues{
+		Directive: directive, Values: map[string]*string{}, SetBy: map[string]string{}, Layers: map[string]*string{},
+	}
 
 	for i, version := range versions {
 		row.Values[version], row.SetBy[version] = values[i], phpini.SettingFromBase

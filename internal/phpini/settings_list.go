@@ -28,6 +28,11 @@ type SettingValues struct {
 	// Global is the value that the user set for every version, as they wrote
 	// it, or nil when they set none.
 	Global *string `json:"global"`
+	// Layers is the value that the user set for each column version alone, as
+	// they wrote it, or nil when they set none. It is what a screen compares a
+	// change with, for PHP gives back another text, like 1 for On. The document
+	// does not hold it.
+	Layers map[string]*string `json:"-"`
 }
 
 // SettingList returns the settings of the installed versions, or of version
@@ -71,11 +76,18 @@ func (s *Service) SettingList(ctx context.Context, version string) (SettingList,
 // settingValues returns the row of directive in columns, over the global
 // layer.
 func settingValues(directive string, global Layer, columns []settingColumn) SettingValues {
-	row := SettingValues{Directive: directive, Values: map[string]*string{}, SetBy: map[string]string{}, Global: global.setting(directive)}
+	row := SettingValues{
+		Directive: directive,
+		Values:    map[string]*string{},
+		SetBy:     map[string]string{},
+		Global:    global.setting(directive),
+		Layers:    map[string]*string{},
+	}
 
 	for _, col := range columns {
 		row.Values[col.minor] = valueOf(col.php, directive)
 		row.SetBy[col.minor] = setBy(directive, col.layer.Settings, global.Settings)
+		row.Layers[col.minor] = valueOf(col.layer.Settings, directive)
 	}
 
 	return row

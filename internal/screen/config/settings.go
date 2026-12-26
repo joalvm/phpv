@@ -57,12 +57,12 @@ func (m Model) settingContent() list.Content {
 // changedRow returns the row of a directive with the changes that wait: its
 // new value, or that what the user set goes.
 func (m Model) changedRow(setting phpini.SettingValues) list.Row {
-	after := m.changedSetting(setting)
-	row := m.settingRow(after)
+	row := m.settingRow(m.changedSetting(setting))
 	what, waits := m.changeOf(Settings, setting.Directive, setting.SetBy[m.scope])
+	_, own := m.pending[changeKey{face: Settings, scope: m.scope, name: setting.Directive}]
 
 	// A change of every version does not reach a PHP without the directive.
-	if !waits || (m.scope != "" && after.Values[m.scope] == nil) {
+	if !waits || (!own && m.scope != "" && setting.Values[m.scope] == nil) {
 		return row
 	}
 

@@ -92,16 +92,19 @@ func (m Model) changedSetting(setting phpini.SettingValues) phpini.SettingValues
 	return setting
 }
 
-// inherit gives version the value of every version. With none, it gets the
-// one of its PHP, which was not read: nobody says it then.
+// inherit leaves version with the value of every version. With none, it gets
+// the one of its PHP, which was not read: nobody says it then. A PHP that does
+// not know the directive still has no value.
 func inherit(setting phpini.SettingValues, version string) {
-	switch {
-	case setting.Values[version] == nil:
-		return
-	case setting.Global == nil:
+	if setting.Global == nil {
 		delete(setting.SetBy, version)
-	default:
-		setting.Values[version], setting.SetBy[version] = setting.Global, phpini.SettingFromGlobal
+
+		return
+	}
+
+	setting.SetBy[version] = phpini.SettingFromGlobal
+	if setting.Values[version] != nil {
+		setting.Values[version] = setting.Global
 	}
 }
 

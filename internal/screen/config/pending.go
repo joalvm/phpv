@@ -138,7 +138,9 @@ func (m Model) setting(name string) (phpini.SettingValues, bool) {
 }
 
 // stored returns the value that the layer of the scope of at holds for its
-// directive, or nil when the user did not set it there.
+// directive, as the user wrote it, or nil when they did not set it there. What
+// PHP gives back may be another text, and nothing for a directive that it does
+// not know.
 func (m Model) stored(at changeKey) *string {
 	setting, found := m.setting(at.name)
 
@@ -147,11 +149,9 @@ func (m Model) stored(at changeKey) *string {
 		return nil
 	case at.scope == "":
 		return setting.Global
-	case setting.SetBy[at.scope] == phpini.SettingFromVersion:
-		return setting.Values[at.scope]
 	}
 
-	return nil
+	return setting.Layers[at.scope]
 }
 
 // prune returns the tabs without the changes that a read says are saved, and

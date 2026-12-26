@@ -56,6 +56,7 @@ func limitSettings() phpini.SettingList {
 	limit := &list.Settings[1]
 	limit.Global = new("-1")
 	limit.SetBy["8.4"], limit.SetBy["8.5"] = phpini.SettingFromGlobal, phpini.SettingFromVersion
+	limit.Layers["8.5"] = new("512M")
 
 	for i := range 251 - len(rows) {
 		list.Settings = append(list.Settings, settingOf(fmt.Sprintf("zz.filler_%03d", i), drawnVersions(), new("1"), new("1")))
@@ -287,5 +288,56 @@ func TestPending_AReadDropsTheChangesAlreadySavedAndOfRemovedVersions(t *testing
 	failed, _ := m.Update(loadedMsg{err: errors.New("busy")})
 	if failed.Pending() != 4 {
 		t.Errorf("a failed read drops %d changes", 4-failed.Pending())
+	}
+}
+
+// ownSettings returns what phpini reads once the user set, for 8.5 alone,
+// display_errors as On, which PHP gives back as 1, and xdebug.mode, which no
+// PHP knows.
+func ownSettings() phpini.SettingList {
+	on := settingOf("display_errors", drawnVersions(), new(""), new("1"))
+	on.SetBy["8.5"], on.Layers["8.5"] = phpini.SettingFromVersion, new("On")
+
+	unknown := settingOf("xdebug.mode", drawnVersions(), nil, nil)
+	unknown.SetBy["8.5"], unknown.Layers["8.5"] = phpini.SettingFromVersion, new("debug")
+
+	return phpini.SettingList{Versions: drawnVersions(), Settings: []phpini.SettingValues{on, unknown}}
+}
+
+func TestPending_AValueThatPHPGivesBackInAnotherWayIsSaved(t *testing.T) {
+	t.Parallel()
+
+	before := ownSettings()
+	before.Settings[0] = settingOf("display_errors", drawnVersions(), new(""), new(""))
+
+	m := read(t, newModel(t, i18n.English), sqlExtensions(), before).Show(Settings)
+	m = press(m, "right", "right", "/", "display", "enter", "enter", "backspace", "backspace", "On", "enter")
+
+	saved := read(t, m, sqlExtensions(), ownSettings())
+	if got := saved.Pending(); got != 0 {
+		t.Errorf("after On is saved %d changes wait", got)
+	}
+
+	// The editor opens with what the user wrote, not with what PHP gives.
+	if got := rowOf(press(saved, "enter"), "display_errors"); !strings.HasPrefix(got, "■ display_errors On_") {
+		t.Errorf("the editor shows %q, want On", got)
+	}
+}
+
+func TestPending_DeleteRemovesADirectiveThatThePHPDoesNotKnow(t *testing.T) {
+	t.Parallel()
+
+	m := read(t, newModel(t, i18n.English), sqlExtensions(), ownSettings()).Show(Settings)
+	removed := press(m, "right", "right", "/", "xdebug", "enter", "delete")
+
+	if got, want := rowOf(removed, "xdebug.mode"), "xdebug.mode removed not saved"; got != want || removed.Pending() != 1 {
+		t.Errorf("delete gives %q with %d changes, want %q", got, removed.Pending(), want)
+	}
+
+	after := ownSettings()
+	after.Settings[1] = settingOf("xdebug.mode", drawnVersions(), nil, nil)
+
+	if got := read(t, removed, sqlExtensions(), after).Pending(); got != 0 {
+		t.Errorf("after the removal is saved %d changes wait", got)
 	}
 }
