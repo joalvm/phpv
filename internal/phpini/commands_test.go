@@ -38,33 +38,51 @@ func runCommand(t *testing.T, lang i18n.Lang, s *Service, args ...string) comman
 func runLook(t *testing.T, l consoletest.Look, s *Service, args ...string) commandRun {
 	t.Helper()
 
-	translator, err := i18n.New(l.Lang)
+	return runTyped(t, l, "", s, args...)
+}
+
+// runTyped is runLook in a terminal where the user types typed at the
+// questions, when typed is not empty.
+func runTyped(t *testing.T, l consoletest.Look, typed string, s *Service, args ...string) commandRun {
+	t.Helper()
+
+	var stdout, stderr bytes.Buffer
+
+	options := console.Options{
+		Stdout:      &stdout,
+		Stderr:      &stderr,
+		Stdin:       strings.NewReader(typed),
+		Color:       l.Color,
+		StderrColor: l.Color,
+	}
+	options.StdinIsTerminal, options.StderrIsTerminal = typed != "", typed != ""
+
+	code := execute(t, l.Lang, options, s, args...)
+
+	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
+}
+
+// execute runs phpv args on the commands of s, with a console of options in
+// lang, and returns the exit code.
+func execute(t *testing.T, lang i18n.Lang, options console.Options, s *Service, args ...string) int {
+	t.Helper()
+
+	translator, err := i18n.New(lang)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	var stdout, stderr bytes.Buffer
-
-	out := console.New(console.Options{
-		Stdout:      &stdout,
-		Stderr:      &stderr,
-		Stdin:       strings.NewReader(""),
-		Translator:  translator,
-		JSON:        slices.Contains(args, "--json"),
-		Color:       l.Color,
-		StderrColor: l.Color,
-	})
+	options.Translator, options.JSON = translator, slices.Contains(args, "--json")
+	out := console.New(options)
 
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
 	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil })...)
 	root.SetArgs(args)
-	root.SetOut(&stdout)
-	root.SetErr(&stderr)
+	root.SetOut(options.Stdout)
+	root.SetErr(options.Stderr)
 
-	code := out.Report(root.Execute(), ErrorTable())
-
-	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
+	return out.Report(root.Execute(), ErrorTable())
 }
 
 // reportError reports err through ErrorTable the way app does, in lang,
@@ -123,15 +141,15 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "layer_invalid_with_a_key",
 			err:  &LayerError{Path: `C:\phpv\config\global.toml`, Key: "memory_limit", Err: ErrDoubleQuote},
 			code: "layer_invalid", exit: 1,
-			en: consoletest.ErrorBlock("The layer C:\\phpv\\config\\global.toml cannot be used at \"memory_limit\": a value cannot hold a double quote", "Fix the layer, or move it away, then run the command again"),
-			es: consoletest.ErrorBlock("La capa C:\\phpv\\config\\global.toml no se puede usar en \"memory_limit\": un valor no puede tener comillas dobles", "Corrige la capa, o muévela, y vuelve a ejecutar el comando"),
+			en: consoletest.ErrorBlock("Your settings in C:\\phpv\\config\\global.toml cannot be used at \"memory_limit\": a value cannot hold a double quote", "Fix the file, or move it away, then run the command again"),
+			es: consoletest.ErrorBlock("Tus ajustes en C:\\phpv\\config\\global.toml no se pueden usar en \"memory_limit\": un valor no puede tener comillas dobles", "Corrige el archivo, o muévelo, y vuelve a ejecutar el comando"),
 		},
 		{
 			name: "layer_invalid_without_a_key",
 			err:  &LayerError{Path: `C:\phpv\config\8.5.toml`, Err: ErrSyntax},
 			code: "layer_invalid", exit: 1,
-			en: consoletest.ErrorBlock("The layer C:\\phpv\\config\\8.5.toml cannot be used: it is not valid TOML", "Fix the layer, or move it away, then run the command again"),
-			es: consoletest.ErrorBlock("La capa C:\\phpv\\config\\8.5.toml no se puede usar: no es TOML válido", "Corrige la capa, o muévela, y vuelve a ejecutar el comando"),
+			en: consoletest.ErrorBlock("Your settings in C:\\phpv\\config\\8.5.toml cannot be used: it is not valid TOML", "Fix the file, or move it away, then run the command again"),
+			es: consoletest.ErrorBlock("Tus ajustes en C:\\phpv\\config\\8.5.toml no se pueden usar: no es TOML válido", "Corrige el archivo, o muévelo, y vuelve a ejecutar el comando"),
 		},
 		{
 			name: "php_startup_failed",
@@ -139,22 +157,22 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			code: "php_startup_failed", exit: 1,
 			// The line of PHP is one piece: when it does not fit, it goes whole to the next line.
 			en: "\n  ERROR  PHP 8.5 does not start with its new php.ini:\n         Warning: PHP Startup: broken.\n\n" +
-				"  → Fix what PHP names in the global layer or in the layer of PHP 8.5, then run\n    the command again\n",
-			es: consoletest.ErrorBlock("PHP 8.5 no arranca con su php.ini nuevo: Warning: PHP Startup: broken", "Corrige lo que PHP indica en la capa global o en la capa de PHP 8.5 y vuelve a ejecutar el comando"),
+				"  → Fix what PHP names in your settings for every version or for PHP 8.5, then\n    run the command again\n",
+			es: consoletest.ErrorBlock("PHP 8.5 no arranca con su php.ini nuevo: Warning: PHP Startup: broken", "Corrige lo que PHP indica en tus ajustes de todas las versiones o en los de PHP 8.5 y vuelve a ejecutar el comando"),
 		},
 		{
 			name: "php_startup_failed_in_an_import",
 			err:  &ImportCheckError{Path: `C:\phpv\versions\8.5\php.ini`, Check: &CheckError{Version: "8.5", Err: startup}},
 			code: "php_startup_failed", exit: 1,
-			en: consoletest.ErrorBlock("PHP 8.5 does not start with its new php.ini: "+consoletest.Piece("Warning: PHP Startup: broken"), "Fix what PHP names in C:\\phpv\\versions\\8.5\\php.ini, which phpv imports, or in the layers, then run the command again"),
-			es: consoletest.ErrorBlock("PHP 8.5 no arranca con su php.ini nuevo: "+consoletest.Piece("Warning: PHP Startup: broken"), "Corrige lo que PHP indica en C:\\phpv\\versions\\8.5\\php.ini, que phpv importa, o en las capas, y vuelve a ejecutar el comando"),
+			en: consoletest.ErrorBlock("PHP 8.5 does not start with its new php.ini: "+consoletest.Piece("Warning: PHP Startup: broken"), "Fix what PHP names in C:\\phpv\\versions\\8.5\\php.ini, which phpv imports, or in your settings, then run the command again"),
+			es: consoletest.ErrorBlock("PHP 8.5 no arranca con su php.ini nuevo: "+consoletest.Piece("Warning: PHP Startup: broken"), "Corrige lo que PHP indica en C:\\phpv\\versions\\8.5\\php.ini, que phpv importa, o en tus ajustes, y vuelve a ejecutar el comando"),
 		},
 		{
 			name: "missing_dll",
 			err:  &MissingDLLError{Version: "8.5", Extension: "opcache"},
 			code: "missing_dll", exit: 1,
-			en: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version"),
-			es: consoletest.ErrorBlock("PHP 8.5 no tiene php_opcache.dll, así que su capa no puede activar esa extensión", "Elige una versión que tenga php_opcache.dll, o ejecuta `phpv ext disable opcache --php 8.5` para desactivarla en esa versión"),
+			en: consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so your settings for that version cannot turn that extension on", "Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version"),
+			es: consoletest.ErrorBlock("PHP 8.5 no tiene php_opcache.dll, así que tus ajustes de esa versión no pueden activar esa extensión", "Elige una versión que tenga php_opcache.dll, o ejecuta `phpv ext disable opcache --php 8.5` para desactivarla en esa versión"),
 		},
 		{
 			name: "php_ini_edited",
@@ -167,8 +185,8 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "php_ini_not_renamed",
 			err:  &RenameError{Versions: []string{"8.4", "8.5"}, Err: errors.New("access denied")},
 			code: "php_ini_not_renamed", exit: 1,
-			en: consoletest.ErrorBlock("The php.ini of PHP 8.4, 8.5 could not be replaced, so it keeps its old content", "The layer already holds the change. Close the programs that use that PHP, then run the same command again to write the php.ini"),
-			es: consoletest.ErrorBlock("El php.ini de PHP 8.4, 8.5 no se pudo reemplazar, así que conserva su contenido anterior", "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y ejecuta el mismo comando de nuevo para escribir el php.ini"),
+			en: consoletest.ErrorBlock("The php.ini of PHP 8.4, 8.5 could not be replaced, so it keeps its old content", "Your settings already hold the change. Close the programs that use that PHP, then run the same command again to write the php.ini"),
+			es: consoletest.ErrorBlock("El php.ini de PHP 8.4, 8.5 no se pudo reemplazar, así que conserva su contenido anterior", "Tus ajustes ya tienen el cambio. Cierra los programas que usan ese PHP y ejecuta el mismo comando de nuevo para escribir el php.ini"),
 		},
 		{
 			name: "value_invalid",
@@ -181,15 +199,15 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "extension_dir_reserved",
 			err:  &ReservedError{Directive: "extension_dir"},
 			code: "extension_dir_reserved", exit: 1,
-			en: consoletest.ErrorBlock("extension_dir is set by phpv itself, so no layer can change it", "Each version loads its extensions from the ext folder beside its php.exe"),
-			es: consoletest.ErrorBlock("phpv fija extension_dir por su cuenta, así que ninguna capa puede cambiarla", "Cada versión carga sus extensiones de la carpeta ext junto a su php.exe"),
+			en: consoletest.ErrorBlock("extension_dir is set by phpv itself, so your settings cannot change it", "Each version loads its extensions from the ext folder beside its php.exe"),
+			es: consoletest.ErrorBlock("phpv fija extension_dir por su cuenta, así que tus ajustes no pueden cambiarla", "Cada versión carga sus extensiones de la carpeta ext junto a su php.exe"),
 		},
 		{
 			name: "extension_directive",
 			err:  &ExtensionDirectiveError{Directive: "zend_extension"},
 			code: "extension_directive", exit: 1,
-			en: consoletest.ErrorBlock("zend_extension loads an extension, so it is no setting of a layer", "Turn the extension on with phpv ext enable and its name, like `phpv ext enable gd` or `phpv ext enable xdebug`"),
-			es: consoletest.ErrorBlock("zend_extension carga una extensión, así que no es un ajuste de una capa", "Activa la extensión con phpv ext enable y su nombre, como `phpv ext enable gd` o `phpv ext enable xdebug`"),
+			en: consoletest.ErrorBlock("zend_extension loads an extension, so it is not a directive that you can set", "Turn the extension on with phpv ext enable and its name, like `phpv ext enable gd` or `phpv ext enable xdebug`"),
+			es: consoletest.ErrorBlock("zend_extension carga una extensión, así que no es una directiva que puedas fijar", "Activa la extensión con phpv ext enable y su nombre, como `phpv ext enable gd` o `phpv ext enable xdebug`"),
 		},
 		{
 			name: "no_active_version",
@@ -202,8 +220,8 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "directive_unknown",
 			err:  &UnknownDirectiveError{Directive: "nosuch.directive", Version: "8.5"},
 			code: "directive_unknown", exit: 1,
-			en: consoletest.ErrorBlock("No layer sets nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive"),
-			es: consoletest.ErrorBlock("Ninguna capa fija nosuch.directive y PHP 8.5 no la conoce", "Revisa la ortografía, o activa la extensión que añade la directiva"),
+			en: consoletest.ErrorBlock("You did not set nosuch.directive and PHP 8.5 does not know it", "Check the spelling, or turn on the extension that adds the directive"),
+			es: consoletest.ErrorBlock("No fijaste nosuch.directive y PHP 8.5 no la conoce", "Revisa la ortografía, o activa la extensión que añade la directiva"),
 		},
 		{
 			name: "php_failed",
@@ -216,8 +234,8 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "no_editor",
 			err:  platform.ErrNoEditor,
 			code: "no_editor", exit: 1,
-			en: consoletest.ErrorBlock("There is no text editor to open the layer in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"),
-			es: consoletest.ErrorBlock("No hay un editor de texto en el que abrir la capa", "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. "+"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes"),
+			en: consoletest.ErrorBlock("There is no text editor to open your settings in", "Set EDITOR to a program that waits until you close the file, like code --wait. "+"Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"),
+			es: consoletest.ErrorBlock("No hay un editor de texto en el que abrir tus ajustes", "Define EDITOR con un programa que espere hasta que cierres el archivo, como code --wait. "+"Sin EDITOR, phpv abre el Bloc de notas, en una terminal y sin --json ni --yes"),
 		},
 		{
 			name: "editor_failed",
@@ -275,7 +293,7 @@ func TestErrorTable_NamesTheRuleOfEverySentinelInTheUsersLanguage(t *testing.T) 
 		{ErrDoubleQuote, "a value cannot hold a double quote", "un valor no puede tener comillas dobles"},
 		{ErrUnsafeEdit, "phpv cannot change this line without touching more than its key",
 			"phpv no puede cambiar esta línea sin tocar más que su clave"},
-		{errors.New("a rule from the future"), "a rule from the future", "a rule from the future"},
+		{errors.New("a rule from the future"), consoletest.Piece("a rule from the future"), consoletest.Piece("a rule from the future")},
 	}
 
 	for _, tc := range tests {
@@ -285,8 +303,8 @@ func TestErrorTable_NamesTheRuleOfEverySentinelInTheUsersLanguage(t *testing.T) 
 			err := &LayerError{Path: "global.toml", Key: "gd", Err: tc.rule}
 
 			wants := map[i18n.Lang]string{
-				"en": consoletest.ErrorBlock(`The layer global.toml cannot be used at "gd": `+tc.en, "Fix the layer, or move it away, then run the command again"),
-				"es": consoletest.ErrorBlock(`La capa global.toml no se puede usar en "gd": `+tc.es, "Corrige la capa, o muévela, y vuelve a ejecutar el comando"),
+				"en": consoletest.ErrorBlock(`Your settings in global.toml cannot be used at "gd": `+tc.en, "Fix the file, or move it away, then run the command again"),
+				"es": consoletest.ErrorBlock(`Tus ajustes en global.toml no se pueden usar en "gd": `+tc.es, "Corrige el archivo, o muévelo, y vuelve a ejecutar el comando"),
 			}
 
 			for lang, want := range wants {

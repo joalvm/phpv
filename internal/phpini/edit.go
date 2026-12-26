@@ -32,9 +32,18 @@ type Dialogue interface {
 	// Interactive reports whether a question reaches the user. It is false
 	// with --yes, with --json and without a terminal on stdin.
 	Interactive() bool
+	// Opening says that the copy of the layer of version, or of the global
+	// layer when version is "", opens in editor. Edit calls it once, before
+	// the first round.
+	Opening(version string, editor Editor) error
 	// Saved asks whether the user saved the copy in a text editor that
 	// does not wait, so Edit can apply it.
 	Saved() (bool, error)
+	// Checked says whether the saved copy passed every check that comes
+	// before anything is written: problem is nil when it did. Edit does
+	// not call it for a copy left as it was, nor when something else than
+	// the copy stops it.
+	Checked(problem error) error
 	// Again shows why the copy cannot be applied and asks whether to open
 	// it again. It answers no when no question reaches the user.
 	Again(problem error) (bool, error)
@@ -271,6 +280,10 @@ func startingText(path, version string, installed int) ([]byte, error) {
 // editRounds opens the copy, round after round, until the user is done:
 // a round ends the edit, or finds a problem that the user may fix.
 func (s *Service) editRounds(ctx context.Context, req EditRequest, c editCopy) (EditResult, error) {
+	if err := req.Dialogue.Opening(req.Version, s.editor); err != nil {
+		return EditResult{}, err
+	}
+
 	for {
 		round, err := s.editRound(ctx, req, c)
 		if err != nil {
@@ -279,6 +292,10 @@ func (s *Service) editRounds(ctx context.Context, req EditRequest, c editCopy) (
 
 		if round.problem == nil {
 			return round.result, nil
+		}
+
+		if err := req.Dialogue.Checked(round.problem); err != nil {
+			return EditResult{}, err
 		}
 
 		again, err := req.Dialogue.Again(round.problem)
@@ -349,7 +366,10 @@ func (s *Service) editRound(ctx context.Context, req EditRequest, c editCopy) (r
 func (s *Service) applyCopy(ctx context.Context, req EditRequest, c editCopy, text []byte, layer Layer) (roundOutcome, error) {
 	change := Change{Version: req.Version, Edits: []Edit{replaceText(text)}}
 
-	applied, err := s.apply(ctx, []Change{change}, ApplyOptions{Force: req.Force})
+	// The copy passed its checks once nothing is left to do but write.
+	passed := func() error { return req.Dialogue.Checked(nil) }
+
+	applied, err := s.applyThen(ctx, []Change{change}, ApplyOptions{Force: req.Force}, passed)
 	if isCopyProblem(err, req.Version) {
 		return problemOutcome(err)
 	}

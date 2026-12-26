@@ -118,19 +118,6 @@ func TestSettingMatrix_HasARowForEachLayerDirectiveAndEachOneAPHPKnows(t *testin
 	}
 }
 
-func TestSettingMatrix_ChangedKeepsTheDirectivesOfTheLayersAlone(t *testing.T) {
-	t.Parallel()
-
-	_, s := newTestService(t)
-	layeredSettings(t, s)
-
-	got := matrixOfSettings(t, s, SettingMatrixRequest{Changed: true})
-
-	if want := []string{"memory_limit", "nosuch.directive", "post_max_size"}; !slices.Equal(directives(got), want) {
-		t.Errorf("SettingMatrix(changed) rows = %v, want %v", directives(got), want)
-	}
-}
-
 func TestSettingMatrix_TextKeepsTheNamesThatHoldItInAnyCase(t *testing.T) {
 	t.Parallel()
 
@@ -145,7 +132,7 @@ func TestSettingMatrix_TextKeepsTheNamesThatHoldItInAnyCase(t *testing.T) {
 		{text: "MEMORY", want: []string{"memory_limit"}},
 		{text: "Opcache.EN", want: []string{"opcache.enable", "opcache.enable_cli"}},
 		{text: "SUCH", want: []string{"nosuch.directive"}},
-		{text: "max", req: SettingMatrixRequest{Changed: true}, want: []string{"post_max_size"}},
+		{text: "post_max", req: SettingMatrixRequest{Version: "8.5"}, want: []string{"post_max_size"}},
 		{text: "no such directive", want: []string{}},
 	}
 
@@ -180,10 +167,6 @@ func TestSettingMatrix_ADirectiveOneVersionKnowsHasARowAndAnEffectiveValueWhereI
 			t.Errorf("gd.jpeg_ignore_warning row of %s active has Known = false, want true: the PHP of 8.4 knows it", minor)
 		}
 	}
-
-	if names := directives(matrixOfSettings(t, s, SettingMatrixRequest{Changed: true})); slices.Contains(names, "gd.jpeg_ignore_warning") {
-		t.Errorf("SettingMatrix(changed) rows = %v, want no directive that no layer sets", names)
-	}
 }
 
 func TestSettingMatrix_PHPKeepsTheGlobalLayerAndThatVersionAlongWithItsEffectiveValue(t *testing.T) {
@@ -193,20 +176,25 @@ func TestSettingMatrix_PHPKeepsTheGlobalLayerAndThatVersionAlongWithItsEffective
 	layeredSettings(t, s)
 	activate(t, h, "8.5")
 
-	got := matrixOfSettings(t, s, SettingMatrixRequest{Version: "8.4", Changed: true})
+	got := matrixOfSettings(t, s, SettingMatrixRequest{Version: "8.4"})
 
-	want := SettingMatrix{
-		Versions:         []string{"8.4"},
-		EffectiveVersion: new("8.4"),
-		Settings: []SettingRow{
-			{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil}, Effective: new("512M"), Known: true, Order: 0},
-			{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{"8.4": nil}, Order: 1},
-		},
-		Notices: []Notice{},
+	if !slices.Equal(got.Versions, []string{"8.4"}) || got.EffectiveVersion == nil || *got.EffectiveVersion != "8.4" {
+		t.Errorf("SettingMatrix(8.4) versions = %v and effective version %v, want 8.4 alone with 8.5 active", got.Versions, got.EffectiveVersion)
 	}
 
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("SettingMatrix(8.4, changed) with 8.5 active (-want +got):\n%s", diff)
+	want := []SettingRow{
+		{Directive: "memory_limit", Global: new("512M"), Layers: map[string]*string{"8.4": nil}, Effective: new("512M"), Known: true, Order: 0},
+		{Directive: "nosuch.directive", Global: new("1"), Layers: map[string]*string{"8.4": nil}, Order: 1},
+	}
+
+	for _, row := range want {
+		if diff := cmp.Diff(row, settingRowOf(t, got, row.Directive)); diff != "" {
+			t.Errorf("SettingMatrix(8.4) row %s (-want +got):\n%s", row.Directive, diff)
+		}
+	}
+
+	if names := directives(got); slices.Contains(names, "post_max_size") && settingRowOf(t, got, "post_max_size").Layers["8.4"] != nil {
+		t.Errorf("SettingMatrix(8.4) takes post_max_size from the layer of 8.5")
 	}
 }
 
@@ -266,9 +254,9 @@ func TestSettingMatrix_AValueWithLettersBeyondASCIIReachesTheRow(t *testing.T) {
 	_, s := newTestService(t)
 	setOK(t, s, directive("", "error_log", `C:\Users\José\php.log`))
 
-	row := settingRowOf(t, matrixOfSettings(t, s, SettingMatrixRequest{Changed: true}), "error_log")
+	row := settingRowOf(t, matrixOfSettings(t, s, SettingMatrixRequest{}), "error_log")
 	if row.Global == nil || *row.Global != `C:\Users\José\php.log` {
-		t.Errorf("SettingMatrix(changed) row error_log = %+v, want the value as typed", row)
+		t.Errorf("SettingMatrix(all) row error_log = %+v, want the value as typed", row)
 	}
 }
 
@@ -278,7 +266,7 @@ func TestSettingMatrix_APHPThatDoesNotRunIsAPHPError(t *testing.T) {
 	h, s := newTestService(t)
 	breakPHP(t, h, "8.4")
 
-	for _, req := range []SettingMatrixRequest{{}, {Changed: true}, {Version: "8.4"}} {
+	for _, req := range []SettingMatrixRequest{{}, {Version: "8.4"}} {
 		_, err := s.SettingMatrix(t.Context(), req)
 
 		if failed, ok := errors.AsType[*PHPError](err); !ok || failed.Version != "8.4" {
@@ -319,7 +307,7 @@ func TestSettingMatrix_ReportsAVersionThatIsNotInstalledOrNotAVersionOrABrokenLa
 	}
 }
 
-func TestSettingMatrix_MarshalsToTheDocumentOfIniList(t *testing.T) {
+func TestSettingMatrix_MarshalsToItsDocument(t *testing.T) {
 	t.Parallel()
 
 	got := SettingMatrix{
@@ -392,7 +380,7 @@ func TestSettingMatrix_OrderIsThatOfTheFilesTheGlobalLayerFirstAndThenEachVersio
 	}
 
 	if names := directives(got); !slices.IsSorted(names) {
-		t.Errorf("SettingMatrix(all) rows = %v, want them sorted by name still, which phpv ini list prints", names)
+		t.Errorf("SettingMatrix(all) rows = %v, want them sorted by name still, which the full screen shows", names)
 	}
 }
 
@@ -418,14 +406,10 @@ func TestSettingMatrix_AKeyTheLineReaderMissesStillHasItsRowAfterTheOthers(t *te
 	writeLayerFile(t, h, "", "settings = { zeta = \"1\", alpha = \"2\" }\n")
 	writeLayerFile(t, h, "8.5", "[settings]\nmemory_limit = \"512M\"\n")
 
-	got := matrixOfSettings(t, s, SettingMatrixRequest{Changed: true})
-
-	if want := []string{"alpha", "memory_limit", "zeta"}; !slices.Equal(directives(got), want) {
-		t.Fatalf("SettingMatrix(changed) rows = %v, want %v: no row is lost", directives(got), want)
-	}
+	got := matrixOfSettings(t, s, SettingMatrixRequest{})
 
 	if places, want := orderOf(t, got, "memory_limit", "alpha", "zeta"), []int{0, 1, 1}; !slices.Equal(places, want) {
-		t.Errorf("SettingMatrix(changed) Order of memory_limit, alpha and zeta = %v, want %v: the keys of the inline table come after the ones the reader lists, by name", places, want)
+		t.Errorf("SettingMatrix(all) Order of memory_limit, alpha and zeta = %v, want %v: the keys of the inline table come after the ones the reader lists, by name", places, want)
 	}
 }
 
@@ -436,9 +420,9 @@ func TestSettingMatrix_OrderReadsPastTheByteOrderMarkTheLineEndingsAndAnyHeaderO
 	writeLayerFile(t, h, "", "\ufeff[settings]\n\"date.timezone\" = \"America/Lima\"\n\n[extensions]\nmemory_limit = true\n")
 	writeLayerFile(t, h, "8.5", "[extensions]\r\nxdebug = false\r\n\r\n[settings]\r\nmemory_limit = \"512M\"\r\n")
 
-	got := matrixOfSettings(t, s, SettingMatrixRequest{Changed: true})
+	got := matrixOfSettings(t, s, SettingMatrixRequest{})
 
 	if places, want := orderOf(t, got, "date.timezone", "memory_limit"), []int{0, 1}; !slices.Equal(places, want) {
-		t.Errorf("SettingMatrix(changed) Order of date.timezone and memory_limit = %v, want %v: a key of the table of extensions is no directive", places, want)
+		t.Errorf("SettingMatrix(all) Order of date.timezone and memory_limit = %v, want %v: a key of the table of extensions is no directive", places, want)
 	}
 }

@@ -32,8 +32,6 @@ state_active = "ACTIVA"
 state_active_all = "ACTIVAS"
 # A step ended.
 state_done = "LISTO"
-# The layer gives way to the one below.
-state_inherits = "HEREDA"
 # The PHP is one that the project admits.
 state_meets = "CUMPLE"
 # A check found nothing wrong.

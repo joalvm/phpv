@@ -176,7 +176,7 @@ func TestImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 		Written:  true,
 	}}}
 
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {
 		t.Errorf("Import(everything) result (-want +got):\n%s", diff)
 	}
 

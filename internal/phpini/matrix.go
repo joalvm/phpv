@@ -181,8 +181,8 @@ func layersTurnOn(own, global ExtensionState) bool {
 	return own == ExtensionOn || (own == ExtensionInherit && global == ExtensionOn)
 }
 
-// SettingMatrix is the settings against the layers, which phpv ini list
-// prints and its --json document is.
+// SettingMatrix is the settings against the layers, which the settings tab of
+// the full screen shows.
 type SettingMatrix struct {
 	// Versions are the columns after the global layer: the installed
 	// versions sorted as numbers, or the one version that was asked for.
@@ -193,7 +193,7 @@ type SettingMatrix struct {
 	EffectiveVersion *string `json:"effective_version"`
 	// Settings are the rows, sorted by directive.
 	Settings []SettingRow `json:"settings"`
-	// Notices name the versions whose php.ini is late. phpv ini list fills
+	// Notices name the versions whose php.ini is late, when the caller fills
 	// them in.
 	Notices []Notice `json:"notices"`
 }
@@ -211,12 +211,12 @@ type SettingRow struct {
 	// or nil when it does not know the directive.
 	Effective *string `json:"effective"`
 	// Known is true when the PHP of at least one column version knows the
-	// directive. It is left out of the document of phpv ini list.
+	// directive. It is left out of the document.
 	Known bool `json:"-"`
 	// Order is the place of the directive in the files of the layers: the
 	// ones of the global layer first, then what each column version adds. The
 	// directives that no file lists share the place after the last. The rows
-	// are sorted by name, and the document of phpv ini list does not hold it.
+	// are sorted by name, and the document does not hold it.
 	Order int `json:"-"`
 }
 
@@ -225,9 +225,6 @@ type SettingMatrixRequest struct {
 	// Version is the one installed version to put in the columns, or ""
 	// for every installed version.
 	Version string
-	// Changed keeps only the directives that a layer sets, and not the
-	// ones that a PHP knows.
-	Changed bool
 	// Text keeps the directives whose name holds it, in any case.
 	Text string
 }
@@ -324,7 +321,7 @@ func (s *Service) effectiveIndex(version string, columns []settingColumn) (int, 
 func settingRows(req SettingMatrixRequest, global Layer, columns []settingColumn, effective *settingColumn, order map[string]int) []SettingRow {
 	rows := []SettingRow{}
 
-	for _, name := range settingNames(req, global, columns) {
+	for _, name := range settingNames(req.Text, global, columns) {
 		row := SettingRow{Directive: name, Global: valueOf(global.Settings, name), Layers: map[string]*string{}, Order: placeOf(order, name)}
 
 		for _, col := range columns {
@@ -347,10 +344,9 @@ func settingRows(req SettingMatrixRequest, global Layer, columns []settingColumn
 	return rows
 }
 
-// settingNames returns, sorted, the directives that req keeps: those that
-// a layer sets and, unless req.Changed, those that the PHP of a column
-// knows, filtered by req.Text.
-func settingNames(req SettingMatrixRequest, global Layer, columns []settingColumn) []string {
+// settingNames returns, sorted, the directives whose name holds filter, in any
+// case: those that a layer sets and those that the PHP of a column knows.
+func settingNames(filter string, global Layer, columns []settingColumn) []string {
 	names := map[string]bool{}
 
 	for name := range global.Settings {
@@ -362,14 +358,12 @@ func settingNames(req SettingMatrixRequest, global Layer, columns []settingColum
 			names[name] = true
 		}
 
-		if !req.Changed {
-			for name := range col.php {
-				names[name] = true
-			}
+		for name := range col.php {
+			names[name] = true
 		}
 	}
 
-	text := strings.ToLower(req.Text)
+	text := strings.ToLower(filter)
 
 	return slices.DeleteFunc(slices.Sorted(maps.Keys(names)), func(name string) bool {
 		return !strings.Contains(strings.ToLower(name), text)

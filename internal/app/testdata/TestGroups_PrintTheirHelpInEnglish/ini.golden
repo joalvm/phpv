@@ -1,26 +1,28 @@
 
-  phpv ini reads the settings of PHP and changes them, in the global layer,
-  config\global.toml, or, with --php, in the layer of one version, like
-  config\8.5.toml. phpv ini get prints the value that PHP uses for a directive,
-  phpv ini list prints every setting by layer, and phpv ini path says where the
-  layers and the php.ini are. phpv ini set and phpv ini unset change one
-  directive, and phpv ini edit opens a layer in a text editor. phpv ini import
-  moves the edits that someone made by hand in a php.ini into the layer of its
-  version. Each change regenerates the php.ini of every version it reaches. A
-  php.ini edited by hand stops the change, unless --force overwrites it or phpv
-  ini import keeps its edits.
+  phpv ini reads the settings of PHP and changes your settings for every
+  version, in config\global.toml, or, with --php, your settings for one
+  version, like config\8.5.toml. phpv ini get prints the value that PHP uses
+  for a directive, phpv ini list prints every directive with its value in each
+  version, and phpv ini path says where your settings and each php.ini are.
+  phpv ini set and phpv ini unset change one directive, and phpv ini edit opens
+  your settings in a text editor. phpv ini import moves the edits that someone
+  made by hand in a php.ini into your settings for its version. Each change
+  regenerates the php.ini of every version it reaches. A php.ini edited by hand
+  stops the change, unless --force overwrites it or phpv ini import keeps its
+  edits.
 
   Usage
     phpv ini [command]
 
   Commands
-    edit              Edit a layer in a text editor
-    get               Print the value PHP uses for a directive
-    import            Move the hand edits of php.ini into the layer
-    list              Print the matrix of settings
-    path              Print where the layers and the php.ini are
-    set               Set a directive in a layer
-    unset             Take a directive out of a layer
+    edit              Open your settings in $EDITOR, or Notepad; check and
+                      apply on close
+    get               Print the value PHP uses for a directive, and who sets it
+    import            Move hand edits of php.ini into your settings
+    list              Every directive, with its value in each installed version
+    path              Print where your settings and each php.ini are
+    set               Set a directive in your settings
+    unset             Take a directive out of your settings
 
   Flags
         --php minor   Limit the command to this minor version, like 8.5

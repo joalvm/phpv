@@ -1,0 +1,317 @@
+{
+  "versions": [
+    "8.4",
+    "8.5"
+  ],
+  "settings": [
+    {
+      "directive": "allow_url_fopen",
+      "values": {
+        "8.4": "1",
+        "8.5": "1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "date.timezone",
+      "values": {
+        "8.4": "UTC",
+        "8.5": "UTC"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "default_charset",
+      "values": {
+        "8.4": "UTF-8",
+        "8.5": "UTF-8"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "disable_functions",
+      "values": {
+        "8.4": "",
+        "8.5": ""
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "display_errors",
+      "values": {
+        "8.4": "1",
+        "8.5": "1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "display_startup_errors",
+      "values": {
+        "8.4": "1",
+        "8.5": "1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "error_log",
+      "values": {
+        "8.4": "",
+        "8.5": ""
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "error_reporting",
+      "values": {
+        "8.4": "",
+        "8.5": ""
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "extension_dir",
+      "values": {
+        "8.4": "ext",
+        "8.5": "ext"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "file_uploads",
+      "values": {
+        "8.4": "1",
+        "8.5": "1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "html_errors",
+      "values": {
+        "8.4": "0",
+        "8.5": "0"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "implicit_flush",
+      "values": {
+        "8.4": "1",
+        "8.5": "1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "include_path",
+      "values": {
+        "8.4": ".;C:\\php\\pear",
+        "8.5": ".;C:\\php\\pear"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "log_errors",
+      "values": {
+        "8.4": "0",
+        "8.5": "0"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "max_execution_time",
+      "values": {
+        "8.4": "0",
+        "8.5": "0"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "max_input_time",
+      "values": {
+        "8.4": "-1",
+        "8.5": "-1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "max_input_vars",
+      "values": {
+        "8.4": "1000",
+        "8.5": "1000"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "memory_limit",
+      "values": {
+        "8.4": "512M",
+        "8.5": "512M"
+      },
+      "set_by": {
+        "8.4": "global",
+        "8.5": "global"
+      }
+    },
+    {
+      "directive": "nosuch.directive",
+      "values": {
+        "8.4": null,
+        "8.5": null
+      },
+      "set_by": {
+        "8.4": "global",
+        "8.5": "global"
+      }
+    },
+    {
+      "directive": "opcache.enable",
+      "values": {
+        "8.4": "1",
+        "8.5": "1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "opcache.enable_cli",
+      "values": {
+        "8.4": "0",
+        "8.5": "0"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "opcache.jit",
+      "values": {
+        "8.4": "disable",
+        "8.5": "disable"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "output_buffering",
+      "values": {
+        "8.4": "0",
+        "8.5": "0"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "post_max_size",
+      "values": {
+        "8.4": "8M",
+        "8.5": "30M"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "version"
+      }
+    },
+    {
+      "directive": "precision",
+      "values": {
+        "8.4": "14",
+        "8.5": "14"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "short_open_tag",
+      "values": {
+        "8.4": "1",
+        "8.5": "1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "upload_max_filesize",
+      "values": {
+        "8.4": "2M",
+        "8.5": "2M"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    },
+    {
+      "directive": "zend.assertions",
+      "values": {
+        "8.4": "1",
+        "8.5": "1"
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      }
+    }
+  ],
+  "notices": []
+}

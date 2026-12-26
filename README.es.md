@@ -209,16 +209,18 @@ La capa de una versión guarda solo lo que difiere de la capa global: cuando la 
 ### Ajustes
 
 ```text
-phpv ini get memory_limit                       el valor efectivo, y qué capa lo fija
+phpv ini get memory_limit                       el valor que usa PHP, y quién lo fijó
 phpv ini set memory_limit 512M                  en todas las versiones
 phpv ini set max_execution_time 120 --php 8.5   solo en 8.5
-phpv ini unset max_execution_time --php 8.5     8.5 vuelve a seguir a la capa global
-phpv ini list --changed                         cada ajuste que cambia una capa
+phpv ini unset max_execution_time --php 8.5     8.5 vuelve a seguir a las demás
+phpv ini list                                   cada ajuste, con el valor que usa cada PHP
 phpv ini list memory                            los ajustes cuyo nombre contiene "memory"
-phpv ini edit                                   abre la capa global en $EDITOR, o en el Bloc de notas
-phpv ini import                                 pasa a una capa lo editado a mano en php.ini
-phpv ini path                                   dónde están las capas y el php.ini
+phpv ini edit                                   abre tus ajustes en $EDITOR, o en el Bloc de notas
+phpv ini import                                 pasa a tus ajustes lo editado a mano en php.ini
+phpv ini path                                   dónde están tus ajustes y el php.ini
 ```
+
+En `phpv ini list`, un `■` marca lo que fijaste tú. Lo demás es lo que PHP trae de fábrica.
 
 ### La pantalla completa
 
@@ -322,9 +324,9 @@ pdo_mysql = false
 memory_limit = "-1"
 ```
 
-Los comandos cambian la capa global, salvo que agregues `--php <versión>`. También puedes editar las capas a mano, y phpv conserva tus comentarios. `phpv ini edit` te abre una, y la revisa antes de guardarla.
+Los comandos cambian la capa global, salvo que agregues `--php <versión>`. También puedes editar las capas a mano, y phpv conserva tus comentarios. `phpv ini edit` te abre tus ajustes, o los de una versión con `--php`, y los revisa antes de guardarlos.
 
-¿Editaste `php.ini` directamente? phpv lo nota y no pisa tus cambios. Corre `phpv ini import` para pasarlos a una capa, o agrega `--force` a un comando para pisarlos.
+¿Editaste `php.ini` directamente? phpv lo nota y no pisa tus cambios. Corre `phpv ini import` para pasarlos a tus ajustes, o agrega `--force` a un comando para pisarlos.
 
 ## Configura tu IDE
 

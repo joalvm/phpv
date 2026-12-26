@@ -1,8 +1,8 @@
 
-  phpv ext enable gd turns gd on in the global layer, so every installed
-  version that has php_gd.dll loads it. With --php 8.5, it turns gd on in the
-  layer of that version, which must have php_gd.dll. A name that no installed
-  version has as a DLL stops the command before it writes anything.
+  phpv ext enable gd turns gd on in your settings for every version, so every
+  installed version that has php_gd.dll loads it. With --php 8.5, it turns gd
+  on in your settings for PHP 8.5, which must have php_gd.dll. A name that no
+  installed version has as a DLL stops the command before it writes anything.
 
   Usage
     phpv ext enable <extension>... [flags]

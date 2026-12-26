@@ -35,12 +35,18 @@ const leftOutFile = "fakephp-left-out.txt"
 // folder, as a DLL does when one that it needs is missing.
 const cannotLoadFile = "fakephp-cannot-load.txt"
 
+// knowsFile is the name of the file beside php.exe whose lines are the
+// settings that a test makes that PHP know besides its own, as name=value.
+const knowsFile = "fakephp-settings.txt"
+
 // started is what PHP has once it starts: the modules it loaded and the
 // errors it raised on the way.
 type started struct {
 	modules     []string
 	zendModules []string
 	messages    []message
+	// settings are those of knowsFile.
+	settings map[string]any
 }
 
 // display is where display_errors sends an error.
@@ -63,6 +69,7 @@ func (c config) startup(proc process) started {
 	s := started{
 		modules:     append(without(builtinModules(), leftOut), readModules(phpDir, builtInFile)...),
 		zendModules: without(builtinZendModules(), leftOut),
+		settings:    readSettings(phpDir, knowsFile),
 	}
 	extDir := c.value("extension_dir")
 	cannotLoad := readModules(phpDir, cannotLoadFile)
@@ -300,4 +307,17 @@ func readModules(phpDir, name string) []string {
 	}
 
 	return modules
+}
+
+// readSettings returns the settings that the file called name in phpDir
+// lists, one as name=value on each line, and none when the file is missing.
+func readSettings(phpDir, name string) map[string]any {
+	settings := map[string]any{}
+
+	for _, line := range readModules(phpDir, name) {
+		directive, value, _ := strings.Cut(line, "=")
+		settings[directive] = value
+	}
+
+	return settings
 }

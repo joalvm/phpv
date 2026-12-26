@@ -2,5 +2,5 @@
   nosuch.directive .......................................................... 1
   Lo fija ............................................. PHP 8.5 config/8.5.toml
 
-  AVISO  PHP 8.5 no conoce nosuch.directive, que una capa fija: PHP no la usa
-         hasta que se active una extensión que la añada.
+  AVISO  PHP 8.5 no conoce nosuch.directive, que tus ajustes fijan: PHP no la
+         usa hasta que se active una extensión que la añada.

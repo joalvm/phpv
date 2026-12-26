@@ -7,54 +7,50 @@ ext_short = "List extensions and turn them on or off"
 ext_long = "phpv ext list shows every extension with what each installed PHP does with it: built in, active, off, or one that does not load. phpv ext enable and phpv ext disable turn extensions on or off in every version or, with --php, in one. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it. phpv sync turns on what the Composer files of a project require."
 flag_php = "Limit the command to this `minor` version, like 8.5"
 flag_force = "Overwrite a php.ini edited by hand"
-flag_changed = "Only the directives that a layer sets"
 
-ext_list_short = "List every extension and its state in each PHP"
+ext_list_short = "Every extension, with its state in each installed version"
 ext_list_long = "phpv ext list prints one row for each extension that an installed PHP has built in, loads or has a DLL for, or that was turned on for it, with what each PHP does with it: built in, active, does not load, off, missing or does not exist. A text, like phpv ext list pdo, keeps the rows whose name holds it, in any case. With --php 8.5, it shows that version alone. With --json, it prints the same table as one document, with how many extensions each version loads."
 
-# The headers of the tables of phpv ext list and phpv ini list. The %s of
-# header_effective is the minor version, like 8.5.
+# The headers of the tables of phpv ext list and phpv ini list.
 header_extension = "extension"
-header_global = "all"
 header_directive = "directive"
-header_effective = "effective %s"
-# The cells of the tables: what a layer says of an extension, and a version
-# that has no DLL for it. cell_inherit is also the cell of a directive that a
-# layer does not set, or that the PHP of a version does not know. Keep · as
-# it is.
+# The cells of the tables of the full screen: what a layer says of an
+# extension, and a version that has no DLL for it. cell_inherit is also the
+# cell of a directive that a layer does not set, or that the PHP of a version
+# does not know. Keep · as it is.
 cell_on = "on"
 cell_off = "off"
 cell_inherit = "·"
 cell_missing = "missing"
 
 ini_short = "Read, change, edit and import PHP settings"
-ini_long = "phpv ini reads the settings of PHP and changes them, in the global layer, config\\global.toml, or, with --php, in the layer of one version, like config\\8.5.toml. phpv ini get prints the value that PHP uses for a directive, phpv ini list prints every setting by layer, and phpv ini path says where the layers and the php.ini are. phpv ini set and phpv ini unset change one directive, and phpv ini edit opens a layer in a text editor. phpv ini import moves the edits that someone made by hand in a php.ini into the layer of its version. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it or phpv ini import keeps its edits."
+ini_long = "phpv ini reads the settings of PHP and changes your settings for every version, in config\\global.toml, or, with --php, your settings for one version, like config\\8.5.toml. phpv ini get prints the value that PHP uses for a directive, phpv ini list prints every directive with its value in each version, and phpv ini path says where your settings and each php.ini are. phpv ini set and phpv ini unset change one directive, and phpv ini edit opens your settings in a text editor. phpv ini import moves the edits that someone made by hand in a php.ini into your settings for its version. Each change regenerates the php.ini of every version it reaches. A php.ini edited by hand stops the change, unless --force overwrites it or phpv ini import keeps its edits."
 
-ini_get_short = "Print the value PHP uses for a directive"
-ini_get_long = "phpv ini get memory_limit asks PHP, in the active version or, with --php, in that version, which value it uses, and tells which layer sets it: the layer of that version, the global layer, or the base, which is the php.ini-development of the build. A directive that no layer sets and PHP does not know stops with exit code 1."
+ini_get_short = "Print the value PHP uses for a directive, and who sets it"
+ini_get_long = "phpv ini get memory_limit asks PHP, in the active version or, with --php, in that version, which value it uses, and says who sets it: your settings for that version, your settings for every version or, where neither does, what that PHP has by default. A directive that you did not set and that PHP does not know stops with exit code 1."
 
-ini_set_short = "Set a directive in a layer"
-ini_set_long = "phpv ini set memory_limit 512M gives memory_limit that value in the global layer. With --php 8.5, it changes the layer of that version alone. The value is written as typed, the empty one included, and it cannot hold a line break or a double quote. phpv sets extension_dir itself. A directive that no PHP knows is written all the same, with a notice, as an extension that is not on yet may add it."
+ini_set_short = "Set a directive in your settings"
+ini_set_long = "phpv ini set memory_limit 512M gives memory_limit that value in your settings for every version. With --php 8.5, it changes your settings for PHP 8.5 alone. The value is written as typed, the empty one included, and it cannot hold a line break or a double quote. phpv sets extension_dir itself. A directive that no PHP knows is written all the same, with a notice, as an extension that is not on yet may add it."
 
-ini_unset_short = "Take a directive out of a layer"
-ini_unset_long = "phpv ini unset memory_limit takes the directive out of the global layer, so it follows the base. With --php 8.5, it takes it out of the layer of that version, so it follows the global layer."
+ini_unset_short = "Take a directive out of your settings"
+ini_unset_long = "phpv ini unset memory_limit takes the directive out of your settings for every version, so each PHP uses what it has by default, unless your settings for that version set it. With --php 8.5, it takes it out of your settings for PHP 8.5, so that PHP uses your settings for every version or, where they do not set it, what it has by default."
 
-ini_path_short = "Print where the layers and the php.ini are"
-ini_path_long = "phpv ini path prints the path of the global layer and, for the active version or, with --php, for that version, the paths of its layer and of its php.ini."
+ini_path_short = "Print where your settings and each php.ini are"
+ini_path_long = "phpv ini path prints the file of your settings for every version and, for the active version or, with --php, for that version, the file of your settings for that version and the php.ini that its PHP reads."
 
-ini_list_short = "Print the matrix of settings"
-ini_list_long = "phpv ini list prints each directive that the global layer or the layer of an installed version sets, with the value each layer gives, or · when it inherits. Without --changed it prints every directive that a PHP knows too. With --php 8.5, the columns are the global layer and that version. A text keeps the directives whose name holds it, in any case. The last column, effective, shows the value that PHP uses in the active version or, with --php, in that version, or · when that PHP does not know the directive."
+ini_list_short = "Every directive, with its value in each installed version"
+ini_list_long = "phpv ini list prints each directive that an installed PHP knows, or that your settings set, with the value that the PHP of each version uses, marked with ■ where you set it. A text, like phpv ini list memory, keeps the directives whose name holds it, in any case. With --php 8.5, it shows that version alone. With --json, it prints the same table as one document."
 
-ini_edit_short = "Edit a layer in a text editor"
-ini_edit_long = "phpv ini edit opens a copy of the global layer, config\\global.toml, or, with --php 8.5, of the layer of that version, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the layer format, that stops PHP, or, in the layer of a version, turns on an extension that the version lacks, changes nothing: phpv shows why and offers to open it again. A copy left as it was does not write the layer. phpv still regenerates each php.ini that the layers render differently, or that a version lacks, so run phpv ini edit again after a run that could not replace a php.ini. A php.ini edited by hand is regenerated only with --force. phpv holds its lock until the command ends, so no other phpv command writes meanwhile."
-ini_import_short = "Move the hand edits of php.ini into the layer"
-ini_import_long = "phpv ini import reads the php.ini of every installed version that someone edited by hand, or, with --php 8.5, the one of that version, and compares it with the php.ini that phpv renders now from the layers. A directive that is new or has another value goes into the layer of that version with its value, an extension that appears goes in as on, and one that disappears as off. phpv keeps out extension_dir, which it sets itself, a directive that the edit removed, an extension given by its path, an entry of a [PATH] or [HOST] section, a value with a double quote, a line break or ${, a name that the layer format refuses, and an extension whose DLL the version does not have, and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and writes a new one from the layers, after PHP starts cleanly with every new php.ini. A php.ini that phpv wrote and nobody edited has nothing to import, even when it is older than the layers: phpv imports nothing from it, and regenerates it from the layers. Without --php it does so for every one that is behind the settings or missing; with --php, for that one, when it differs from them or is missing."
+ini_edit_short = "Open your settings in $EDITOR, or Notepad; check and apply on close"
+ini_edit_long = "phpv ini edit opens a copy of your settings for every version, config\\global.toml, or, with --php 8.5, of your settings for PHP 8.5, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the format, that stops PHP or, in your settings for one version, turns on an extension that the version lacks, changes nothing: phpv shows why and offers to open it again. A copy left as it was does not write your settings. phpv still writes again each php.ini that is behind, or that a version lacks, so run phpv ini edit again after a run that could not replace a php.ini. A php.ini edited by hand is written again only with --force. phpv holds its lock until the command ends, so no other phpv command writes meanwhile."
+ini_import_short = "Move hand edits of php.ini into your settings"
+ini_import_long = "phpv ini import reads the php.ini of every installed version that someone edited by hand, or, with --php 8.5, the one of that version, and compares it with the php.ini that phpv renders now from your settings. A directive that is new or has another value goes into your settings for that version with its value, an extension that appears goes in as on, and one that disappears as off. phpv keeps out extension_dir, which it sets itself, a directive that the edit removed, an extension given by its path, an entry of a [PATH] or [HOST] section, a value with a double quote, a line break or ${, a name that your settings cannot have, and an extension whose DLL the version does not have, and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and writes a new one from your settings, after PHP starts cleanly with every new php.ini. A php.ini that phpv wrote and nobody edited has nothing to import, even when it is older than your settings: phpv imports nothing from it, and writes it again from your settings. Without --php it does so for every one that is behind your settings or missing; with --php, for that one, when it differs from them or is missing."
 
 ext_enable_short = "Turn extensions on"
-ext_enable_long = "phpv ext enable gd turns gd on in the global layer, so every installed version that has php_gd.dll loads it. With --php 8.5, it turns gd on in the layer of that version, which must have php_gd.dll. A name that no installed version has as a DLL stops the command before it writes anything."
+ext_enable_long = "phpv ext enable gd turns gd on in your settings for every version, so every installed version that has php_gd.dll loads it. With --php 8.5, it turns gd on in your settings for PHP 8.5, which must have php_gd.dll. A name that no installed version has as a DLL stops the command before it writes anything."
 
 ext_disable_short = "Turn extensions off"
-ext_disable_long = "phpv ext disable gd turns gd off in the global layer. With --php 8.5, it turns gd off in the layer of that version alone, which has the last word."
+ext_disable_long = "phpv ext disable gd turns gd off in your settings for every version. With --php 8.5, it turns gd off in your settings for PHP 8.5 alone, which have the last word."
 
 # The first block of a command that changes a layer: every version, for the
 # global layer, or only one. %s is the minor version, like 8.5.
@@ -64,6 +60,9 @@ turning_on_every = "Turning on in every version."
 turning_on_only = "Turning on only in PHP %s."
 turning_off_every = "Turning off in every version."
 turning_off_only = "Turning off only in PHP %s."
+
+# What phpv ini unset says in place of the new value of a directive.
+value_removed = "removed"
 
 # The label of the line of a php.ini that a command regenerated, with the
 # time PHP took to start with it. %s is the minor version, like 8.5.
@@ -82,7 +81,8 @@ ext_list_matching = "%d of %d with \"%s\" in the name"
 ext_list_empty = "There is no extension to list"
 
 # The state of an extension in a version, in a cell of the table of phpv ext
-# list.
+# list. load_absent is also the cell of phpv ini list for a directive that the
+# PHP of a version does not know.
 load_built_in = "built in"
 load_active = "active"
 load_not_loaded = "does not load"
@@ -98,12 +98,21 @@ ext_list_not_loaded_many = "PHP %s do not load %s: a DLL is missing."
 ext_list_not_loaded_next = "Turn it off with `phpv ext disable %s`"
 ext_list_change = "Filter: `phpv ext list pdo`   Change: `phpv ext enable soap`"
 
-# The topic of phpv ini list: how many directives it lists.
+# The topic of phpv ini list: how many directives it lists. With a text,
+# ini_list_matching takes its place: how many hold it, of how many, and the
+# text. ini_list_empty is the topic when no version is installed.
+# ini_list_marked says what the mark %s of a value means, and ini_list_change
+# is the faint line that ends the report.
 ini_list_title_one = "%d directive"
 ini_list_title_many = "%d directives"
+ini_list_matching_one = "%d of %d directives has \"%s\" in the name"
+ini_list_matching_many = "%d of %d directives have \"%s\" in the name"
+ini_list_empty = "There is no directive to list"
+ini_list_marked = "%s you set it"
+ini_list_change = "Change: `phpv ini set memory_limit 256M`"
 
-# The base of a directive that no layer sets.
-get_layer_base = "the php.ini of the build"
+# Who sets a directive that your settings do not set; %s is the minor version.
+get_by_default = "PHP %s by default"
 # Who sets the directive that phpv ini get prints, as the datum of its second
 # line. The label is get_set_by, and the file of the layer follows. %s is the
 # minor version, like 8.5.
@@ -111,25 +120,27 @@ get_set_by = "Set by"
 get_layer_global = "every version"
 get_layer_version = "PHP %s"
 
-# Each path with its name. In path_version_layer and path_php_ini, the
-# first %s is the minor version, like 8.5, and the second the path.
-path_global_layer = "global layer: %s"
-path_version_layer = "layer of PHP %s: %s"
-path_php_ini = "php.ini of PHP %s: %s"
+# The topic of phpv ini path, with the phpv folder, and the label of each of
+# its files. %s of path_version and path_php_ini is the minor version, like
+# 8.5.
+ini_path_title = "In %s"
+path_global = "Your settings for every version"
+path_version = "Your settings for PHP %s"
+path_php_ini = "php.ini that PHP %s reads"
 
 # The first %s is the minor version, like 8.5, and the other two the
 # extension, like opcache.
-notice_skipped = "PHP %s skips %s, which the global layer turns on: its build has no php_%s.dll."
+notice_skipped = "PHP %s skips %s, which your settings for every version turn on: its build has no php_%s.dll."
 # The first %s is the minor version, like 8.5, and the second the
 # extension, like opcache.
-notice_dll_missing = "PHP %s has no php_%s.dll: its layer turns the extension off all the same."
+notice_dll_missing = "PHP %s has no php_%s.dll: your settings for that version turn the extension off all the same."
 # The first %s is the minor version, like 8.5, and the second the
 # extension, like opcache, which that PHP builds in.
 notice_built_in = "In PHP %s, %s is built in: it stays active."
 
 # The first %s is the minor version, like 8.5, and the second the directive,
 # like memory_limit, which a layer sets and that PHP does not know.
-notice_unknown_to_php = "PHP %s does not know %s, which a layer sets: PHP does not use it until an extension that adds it is on."
+notice_unknown_to_php = "PHP %s does not know %s, which your settings set: PHP does not use it until an extension that adds it is on."
 # %s is the directive. No PHP that the change reaches knows it.
 notice_directive_unknown = "No PHP that this change reaches knows %s: phpv writes it all the same, as an extension that is not on yet may add it."
 
@@ -142,41 +153,68 @@ notice_version_damaged_next = "Repair PHP %s with `phpv install %s`"
 notice_php_ini_stale = "The php.ini of PHP %s does not have your settings yet."
 notice_php_ini_stale_next = "Bring it up to date with `phpv ini import`"
 
-# The questions of phpv ini edit, and what it says when it writes nothing.
-# edit_apply comes after Notepad opens: the user saves the copy and answers.
-# edit_again comes after the reason why the copy cannot be applied. The
-# last two are the whole result: the copy did not change, and the user chose
-# not to apply it.
+# The blocks of phpv ini edit. edit_opening_* say, before the editor opens,
+# which of your settings open and where; %s of _only is the minor version,
+# like 8.5. edit_step_check is the step that checks the saved copy.
+# edit_applied ends an edit that wrote php.ini files, %d of them; edit_saved,
+# one with no version installed. edit_apply comes after Notepad opens: the
+# user saves the copy and answers. edit_again comes after the reason why the
+# copy cannot be applied. edit_unchanged_written ends an edit that left the
+# copy as it was and wrote the php.ini that were behind; edit_unchanged, one
+# that wrote nothing.
+edit_opening_notepad_every = "Opening a copy of your settings for every version in Notepad."
+edit_opening_notepad_only = "Opening a copy of your settings for PHP %s in Notepad."
+edit_opening_editor_every = "Opening a copy of your settings for every version in your text editor."
+edit_opening_editor_only = "Opening a copy of your settings for PHP %s in your text editor."
+edit_step_check = "Check the copy"
+edit_applied_one = "Your settings were applied to %d version."
+edit_applied_many = "Your settings were applied to %d versions."
+edit_saved = "Your settings were saved."
+edit_unchanged_written = "Your settings did not change, and the php.ini above were written again."
 edit_apply = "Save the copy in the editor, then apply it?"
 edit_again = "Open the copy again to fix it?"
 edit_unchanged = "The copy did not change, so nothing was written."
 edit_declined = "The copy was not applied, so nothing was written."
-# The first block of the result when the copy did not change but a php.ini
-# that the layers render differently was regenerated all the same; the lines
-# below say which versions.
-edit_unchanged_layer = "The copy did not change, so the layer was not written."
 # What follows the hint of an error that stopped the edit. %s is the path of
 # the copy, which phpv keeps because it holds what the user wrote.
 edit_kept = "What you wrote is in %s"
 
 # The result of phpv ini import, whose left_out texts phpv setup prints too
-# for a migration. In each left_out text, the first %s is the
-# minor version, like 8.5, and the second the directive, the extension or the
-# path that stays out; each says why, as a warning. import_backup has the
-# path of the file that keeps the old php.ini. import_not_edited is the first
-# block of a version whose php.ini nobody edited; its php.ini line may follow
-# it. import_none is the whole result when no php.ini has hand edits.
-left_out_reserved = "Left out of the layer of PHP %s: %s, which phpv sets itself."
-left_out_removed = "Left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove."
-left_out_path = "Left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions."
-left_out_section = "Left out of the layer of PHP %s: %s, in a [PATH] or [HOST] section, which a layer cannot hold."
-left_out_value = "Left out of the layer of PHP %s: %s, whose value no layer can hold: it has a double quote, a line break, a character that is not UTF-8 or ${, or it mixes a text with an operator or a constant of PHP."
-left_out_quoted = "Left out of the layer of PHP %s: %s, whose value PHP reads as something else without its quotes, as a layer writes it."
-left_out_name = "Left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -."
-left_out_dll_missing = "Left out of the layer of PHP %s: %s, an extension whose DLL this version does not have."
+# for a migration. import_searching_* say which php.ini files are read; %s of
+# _only is the minor version, like 8.5. Each version has a row, labelled
+# import_version: the names that moved into its settings, import_moved when
+# they do not fit, import_nothing_moved, import_refreshed for a late php.ini
+# with no hand edits, or import_unedited. In each left_out text, the first %s
+# is the minor version and the second the directive, the extension or the path
+# that stays out; each says why, as a warning. import_done_* end an import
+# that did something: how many entries moved and into the settings of which
+# versions, none, or how many late php.ini files are up to date; import_none,
+# one that found nothing to do. import_backup has the path, from the phpv
+# folder, of the file that keeps an old php.ini.
+left_out_reserved = "Left out of your settings for PHP %s: %s, which phpv sets itself."
+left_out_removed = "Left out of your settings for PHP %s: %s, a directive that the edit removed, which your settings cannot remove."
+left_out_path = "Left out of your settings for PHP %s: %s, an extension given by its path, where your settings name extensions."
+left_out_section = "Left out of your settings for PHP %s: %s, in a [PATH] or [HOST] section, which your settings cannot hold."
+left_out_value = "Left out of your settings for PHP %s: %s, whose value your settings cannot hold: it has a double quote, a line break, a character that is not UTF-8 or ${, or it mixes a text with an operator or a constant of PHP."
+left_out_quoted = "Left out of your settings for PHP %s: %s, whose value PHP reads as something else without its quotes, as your settings write it."
+left_out_name = "Left out of your settings for PHP %s: %s, whose name has something other than letters, digits, _, . and -."
+left_out_dll_missing = "Left out of your settings for PHP %s: %s, an extension whose DLL this version does not have."
 import_backup = "The old php.ini is saved as %s"
-import_not_edited = "The php.ini of PHP %s has no hand edits, so nothing was imported from it."
-import_refreshed = "The php.ini of PHP %s is up to date with your settings now."
+import_searching_every = "Looking for hand edits in each php.ini."
+import_searching_only = "Looking for hand edits in the php.ini of PHP %s."
+import_version = "PHP %s"
+import_moved_one = "%d change"
+import_moved_many = "%d changes"
+import_nothing_moved = "nothing moved into your settings"
+import_refreshed = "up to date with your settings"
+import_unedited = "no hand edits"
+import_done_directives_one = "%d directive moved into your settings for PHP %s."
+import_done_directives_many = "%d directives moved into your settings for PHP %s."
+import_done_changes_one = "%d change moved into your settings for PHP %s."
+import_done_changes_many = "%d changes moved into your settings for PHP %s."
+import_done_nothing = "Nothing moved into your settings."
+import_done_refreshed_one = "%d php.ini file is up to date with your settings now."
+import_done_refreshed_many = "%d php.ini files are up to date with your settings now."
 import_none = "No php.ini has hand edits, so there is nothing to import."
 
 # What a layer file breaks, as the end of layer_invalid. Each one reads
@@ -216,25 +254,25 @@ extension_unknown_hint = "See the extensions that each version has with `phpv ex
 # The first %s is the layer file, the second the key that breaks the rule
 # and the third the rule, as a rule_ text says it. Without a key, as when
 # the file is not TOML at all, layer_invalid_file has no second text.
-layer_invalid = "The layer %s cannot be used at %q: %s"
-layer_invalid_file = "The layer %s cannot be used: %s"
-layer_invalid_hint = "Fix the layer, or move it away, then run the command again"
+layer_invalid = "Your settings in %s cannot be used at %q: %s"
+layer_invalid_file = "Your settings in %s cannot be used: %s"
+layer_invalid_hint = "Fix the file, or move it away, then run the command again"
 
 # The first %s is the minor version, like 8.5, and the second the lines
 # that PHP printed about the problem. The hint takes the minor version.
 php_startup_failed = "PHP %s does not start with its new php.ini: %s"
-php_startup_failed_hint = "Fix what PHP names in the global layer or in the layer of PHP %s, then run the command again"
+php_startup_failed_hint = "Fix what PHP names in your settings for every version or for PHP %s, then run the command again"
 # The hint of an import takes the path of the php.ini that is imported.
-php_startup_failed_import_hint = "Fix what PHP names in %s, which phpv imports, or in the layers, then run the command again"
+php_startup_failed_import_hint = "Fix what PHP names in %s, which phpv imports, or in your settings, then run the command again"
 
 # The message takes the minor version, like 8.5, and the extension, like
 # xdebug; the hint, the extension twice and the minor version.
-missing_dll = "PHP %s has no php_%s.dll, so its layer cannot turn that extension on"
+missing_dll = "PHP %s has no php_%s.dll, so your settings for that version cannot turn that extension on"
 missing_dll_hint = "Choose a version that has php_%s.dll, or run `phpv ext disable %s --php %s` to turn it off in that version"
 
 # The message takes the minor versions that build the extension in, like
 # 8.4 and 8.5, and the extension, like opcache; the hint, the extension.
-built_in = "In PHP %s, %s is built in, so no layer turns it off"
+built_in = "In PHP %s, %s is built in, so your settings cannot turn it off"
 built_in_hint = "See what each PHP loads with `phpv ext list %s`"
 
 # %s is each minor version whose php.ini was edited, like 8.4, 8.5.
@@ -243,7 +281,7 @@ php_ini_edited_hint = "Keep the edits with `phpv ini import`, or run the command
 
 # %s is each minor version that kept its old php.ini, like 8.4, 8.5.
 php_ini_not_renamed = "The php.ini of PHP %s could not be replaced, so it keeps its old content"
-php_ini_not_renamed_hint = "The layer already holds the change. Close the programs that use that PHP, then run the same command again to write the php.ini"
+php_ini_not_renamed_hint = "Your settings already hold the change. Close the programs that use that PHP, then run the same command again to write the php.ini"
 
 # The first %s is the directive, like memory_limit, and the second the rule
 # the value breaks, as a rule_ text says it.
@@ -251,11 +289,11 @@ value_invalid = "The value of %s cannot be used: %s"
 value_invalid_hint = "Give the value on one line, without a double quote"
 
 # %s is the directive, like extension_dir.
-extension_dir_reserved = "%s is set by phpv itself, so no layer can change it"
+extension_dir_reserved = "%s is set by phpv itself, so your settings cannot change it"
 extension_dir_reserved_hint = "Each version loads its extensions from the ext folder beside its php.exe"
 
 # %s is the directive as typed, like extension or zend_extension.
-extension_directive = "%s loads an extension, so it is no setting of a layer"
+extension_directive = "%s loads an extension, so it is not a directive that you can set"
 extension_directive_hint = "Turn the extension on with `phpv ext enable` and its name, like `phpv ext enable gd` or `phpv ext enable xdebug`"
 
 no_active_version = "No PHP version is active"
@@ -266,14 +304,14 @@ no_versions_hint = "Install one with `phpv install`, like `phpv install 8.5`"
 
 # The first %s is the directive, like memory_limit, and the second the
 # minor version, like 8.5, whose PHP does not know it.
-directive_unknown = "No layer sets %s and PHP %s does not know it"
+directive_unknown = "You did not set %s and PHP %s does not know it"
 directive_unknown_hint = "Check the spelling, or turn on the extension that adds the directive"
 
 # %s is the minor version, like 8.5.
 php_failed = "PHP %s did not run to read its modules and settings"
 php_failed_hint = "Run the php.exe of that version by hand to see what it prints, or install the version again"
 
-no_editor = "There is no text editor to open the layer in"
+no_editor = "There is no text editor to open your settings in"
 no_editor_hint = "Set EDITOR to a program that waits until you close the file, like code --wait. Without EDITOR, phpv opens Notepad, in a terminal and without --json and --yes"
 
 # %s is the program of the text editor, as EDITOR names it.

@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -23,12 +24,12 @@ func settingsMachine(t *testing.T) machine {
 	return m
 }
 
-func TestIniList_PrintsTheMatrixAsADocument(t *testing.T) {
+func TestIniList_PrintsWhatEachPHPUsesAsADocument(t *testing.T) {
 	t.Parallel()
 
-	got := settingsMachine(t).run("ini", "list", "--changed", "--json")
+	got := settingsMachine(t).run("ini", "list", "--json")
 	if got.code != 0 || got.stderr != "" {
-		t.Errorf("phpv ini list --changed --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
+		t.Errorf("phpv ini list --json = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 	}
 
 	assertGolden(t, got.stdout)
@@ -43,4 +44,13 @@ func TestIniList_PrintsItsHelpInSpanish(t *testing.T) {
 	}
 
 	assertGolden(t, got.stdout)
+}
+
+func TestIniList_HasNoChangedFlag(t *testing.T) {
+	t.Parallel()
+
+	got := settingsMachine(t).run("ini", "list", "--changed")
+	if got.code != 2 || got.stdout != "" || !strings.Contains(got.stderr, "--changed") {
+		t.Errorf("phpv ini list --changed = exit %d, stdout %q, stderr %q, want exit 2 and the flag on stderr", got.code, got.stdout, got.stderr)
+	}
 }

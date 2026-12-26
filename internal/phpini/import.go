@@ -27,6 +27,11 @@ type ImportResult struct {
 	// Versions are the versions it took, sorted as numbers, and none when
 	// no php.ini has hand edits or is late.
 	Versions []ImportedVersion `json:"versions"`
+	// Looked are the minor versions whose php.ini it looked at, oldest
+	// first: the version that the request names, or every installed one.
+	// Versions holds none for one that had nothing to take. The document
+	// does not hold it.
+	Looked []string `json:"-"`
 }
 
 // ImportedVersion is what Import did in one version.
@@ -109,9 +114,9 @@ func (s *Service) Import(ctx context.Context, req ImportRequest) (ImportResult, 
 
 // importEdits is Import with the lock held.
 func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportResult, error) {
-	targets, err := s.importTargets(req.Version)
+	targets, looked, err := s.importTargets(req.Version)
 	if err != nil || len(targets) == 0 {
-		return ImportResult{Versions: []ImportedVersion{}}, err
+		return ImportResult{Versions: []ImportedVersion{}, Looked: looked}, err
 	}
 
 	versions, err := s.diffTargets(targets)
@@ -127,32 +132,37 @@ func (s *Service) importEdits(ctx context.Context, req ImportRequest) (ImportRes
 		return ImportResult{}, importFailure(err, targets...)
 	}
 
-	return ImportResult{Versions: importedIn(versions, applied)}, err
+	return ImportResult{Versions: importedIn(versions, applied), Looked: looked}, err
 }
 
 // importTargets returns the versions that Import takes: version, which
 // must be installed, or else every installed version whose php.ini was
-// edited by hand or is late.
-func (s *Service) importTargets(version string) ([]importTarget, error) {
+// edited by hand or is late. It returns too the minor versions whose php.ini
+// it looked at.
+func (s *Service) importTargets(version string) ([]importTarget, []string, error) {
 	_, builds, err := s.target(version)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	var targets []importTarget
 
+	looked := make([]string, 0, len(builds))
+
 	for _, b := range builds {
 		target, taken, err := s.importTargetOf(b, version)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
+
+		looked = append(looked, b.minor)
 
 		if taken {
 			targets = append(targets, target)
 		}
 	}
 
-	return targets, nil
+	return targets, looked, nil
 }
 
 // importTargetOf returns b with its php.ini, and whether Import takes it:

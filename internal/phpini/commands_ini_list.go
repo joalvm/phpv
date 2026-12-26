@@ -1,58 +1,107 @@
 package phpini
 
-import "github.com/joalvm/phpv/internal/console"
+import (
+	"slices"
+	"strings"
 
-// printSettings prints how many directives matrix lists and their table, or
-// matrix as its document with --json. A matrix with no directive prints the
-// topic alone.
-func (c commands) printSettings(matrix SettingMatrix) error {
-	count := len(matrix.Settings)
+	"github.com/joalvm/phpv/internal/console"
+)
 
-	if err := c.out.Topic(console.BadgeSettings, c.texts.Plural("phpini.ini_list_title", count), count); err != nil {
+// markSet is the mark before a value that the user set.
+const markSet = "■"
+
+// printSettings prints what phpv ini list says of list: the rows whose name
+// holds filter, in any case, or list with those rows as its document with
+// --json.
+func (c commands) printSettings(list SettingList, filter string) error {
+	if len(list.Versions) == 0 {
+		if err := c.out.Topic(console.BadgeSettings, "phpini.ini_list_empty"); err != nil {
+			return err
+		}
+
+		return c.out.Document(list)
+	}
+
+	total := len(list.Settings)
+	lower := strings.ToLower(filter)
+	list.Settings = slices.DeleteFunc(list.Settings, func(row SettingValues) bool {
+		return !strings.Contains(strings.ToLower(row.Directive), lower)
+	})
+
+	if err := c.settingsTitle(len(list.Settings), total, filter); err != nil {
 		return err
 	}
 
-	if count > 0 {
-		if err := c.out.Table(c.settingRows(matrix)); err != nil {
-			return err
+	if err := c.settingsTable(list); err != nil {
+		return err
+	}
+
+	if err := c.warnNotices(list.Notices); err != nil {
+		return err
+	}
+
+	if err := c.out.Detail("phpini.ini_list_change"); err != nil {
+		return err
+	}
+
+	return c.out.Document(list)
+}
+
+// settingsTitle prints the topic of phpv ini list: how many rows it lists,
+// or, with a filter, how many of total hold it.
+func (c commands) settingsTitle(count, total int, filter string) error {
+	if filter == "" {
+		return c.out.Topic(console.BadgeSettings, c.texts.Plural("phpini.ini_list_title", count), count)
+	}
+
+	return c.out.Topic(console.BadgeSettings, c.texts.Plural("phpini.ini_list_matching", count), count, total, filter)
+}
+
+// settingsTable prints the table of the rows of list, when it has any, and
+// what its mark means when one shows.
+func (c commands) settingsTable(list SettingList) error {
+	if len(list.Settings) == 0 {
+		return nil
+	}
+
+	if err := c.out.Table(c.settingRows(list)); err != nil {
+		return err
+	}
+
+	if !slices.ContainsFunc(list.Settings, setByTheUser) {
+		return nil
+	}
+
+	return c.out.Legend("phpini.ini_list_marked", console.Toned{Text: markSet, Tone: console.ToneAccent})
+}
+
+// setByTheUser reports whether the user set the directive of row in one of
+// its versions.
+func setByTheUser(row SettingValues) bool {
+	for _, by := range row.SetBy {
+		if by != SettingFromBase {
+			return true
 		}
 	}
 
-	if err := c.warnNotices(matrix.Notices); err != nil {
-		return err
-	}
-
-	return c.out.Document(matrix)
+	return false
 }
 
-// settingRows returns matrix as the table that phpv ini list prints: the
-// header, then a row for each directive, with a column for the global
-// layer, one for each version and, when a version gives the effective
-// value, one for it.
-func (c commands) settingRows(matrix SettingMatrix) [][]console.Cell {
-	titles := []string{c.texts.Text("phpini.header_directive"), c.texts.Text("phpini.header_global")}
-	titles = append(titles, matrix.Versions...)
-
-	if matrix.EffectiveVersion != nil {
-		titles = append(titles, c.texts.Text("phpini.header_effective", *matrix.EffectiveVersion))
-	}
-
-	header := make([]console.Cell, 0, len(titles))
-	for _, title := range titles {
-		header = append(header, console.Cell{Text: title})
+// settingRows returns list as the table that phpv ini list prints: the
+// header, then a row for each directive, with a column for each version.
+func (c commands) settingRows(list SettingList) [][]console.Cell {
+	header := []console.Cell{{Text: c.texts.Text("phpini.header_directive")}}
+	for _, version := range list.Versions {
+		header = append(header, console.Cell{Text: version})
 	}
 
 	rows := [][]console.Cell{header}
 
-	for _, row := range matrix.Settings {
-		cells := []console.Cell{{Text: row.Directive}, c.valueCell(row.Global)}
+	for _, row := range list.Settings {
+		cells := []console.Cell{{Text: row.Directive}}
 
-		for _, version := range matrix.Versions {
-			cells = append(cells, c.valueCell(row.Layers[version]))
-		}
-
-		if matrix.EffectiveVersion != nil {
-			cells = append(cells, c.valueCell(row.Effective))
+		for _, version := range list.Versions {
+			cells = append(cells, c.valueCell(row.Values[version], row.SetBy[version]))
 		}
 
 		rows = append(rows, cells)
@@ -61,16 +110,28 @@ func (c commands) settingRows(matrix SettingMatrix) [][]console.Cell {
 	return rows
 }
 
-// valueCell returns the cell of a value, which is nil when the layer
-// inherits or the PHP does not know the directive. The empty value reads
-// as "".
-func (c commands) valueCell(value *string) console.Cell {
+// valueCell returns the cell of value, which is nil when the PHP does not
+// know the directive, and setBy says who set it. The empty value reads as "",
+// faint. A value that the user set follows the mark, in strong text.
+func (c commands) valueCell(value *string, setBy string) console.Cell {
+	text, tone := "", console.TonePlain
+
 	switch {
 	case value == nil:
-		return console.Cell{Text: c.texts.Text("phpini.cell_inherit"), Tone: console.ToneFaint}
+		text, tone = c.texts.Text("phpini.load_absent"), console.ToneFaint
 	case *value == "":
-		return console.Cell{Text: `""`}
+		text, tone = `""`, console.ToneFaint
+	default:
+		text = *value
 	}
 
-	return console.Cell{Text: *value}
+	if setBy == SettingFromBase {
+		return console.Cell{Text: text, Tone: tone}
+	}
+
+	if value != nil {
+		tone = console.ToneStrong
+	}
+
+	return console.Cell{Text: markSet, Tone: console.ToneAccent, Rest: []console.Toned{{Text: " "}, {Text: text, Tone: tone}}}
 }

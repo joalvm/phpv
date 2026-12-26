@@ -1,0 +1,37 @@
+
+  [1;97;48;5;24m SETTINGS [0m  28 directives
+
+  [90mdirective[0m                [90m8.4[0m                 [90m8.5[0m
+  [2;90m─────────────────────────────────────────────────────────────────────────────[0m
+  allow_url_fopen          1                   1
+  date.timezone            UTC                 UTC
+  default_charset          UTF-8               UTF-8
+  disable_functions        [90m""[0m                  [90m""[0m
+  display_errors           1                   1
+  display_startup_errors   1                   1
+  error_log                [36m■[0m [1mC:/José/php.log[0m   [36m■[0m [1m""[0m
+  error_reporting          E_ALL               E_ALL
+  extension_dir            ext                 ext
+  file_uploads             1                   1
+  html_errors              0                   0
+  implicit_flush           1                   1
+  include_path             .;C:/php/pear       .;C:/php/pear
+  log_errors               0                   0
+  max_execution_time       0                   0
+  max_input_time           -1                  -1
+  max_input_vars           1000                1000
+  memory_limit             [36m■[0m [1m512M[0m              [36m■[0m [1m512M[0m
+  nosuch.directive         [36m■[0m [90mdoes not exist[0m    [36m■[0m [90mdoes not exist[0m
+  opcache.enable           1                   1
+  opcache.enable_cli       0                   0
+  opcache.jit              disable             disable
+  output_buffering         0                   0
+  post_max_size            8M                  8M
+  precision                14                  14
+  short_open_tag           1                   1
+  upload_max_filesize      2M                  2M
+  zend.assertions          1                   1
+
+  [36m■[0m[90m you set it[0m
+
+  [90mChange: [0m[36mphpv ini set memory_limit 256M[0m

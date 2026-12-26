@@ -1,5 +1,5 @@
 
   INFO  Changing only PHP 8.5.
 
-  memory_limit ................................................ 1G → · INHERITS
+  memory_limit .............................................. 1G → removed DONE
   php.ini of 8.5 .................................................. 100 ms DONE

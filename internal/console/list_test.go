@@ -79,3 +79,14 @@ func TestLegend_IsABlockThatTheDetailAfterItDoesNotJoin(t *testing.T) {
 		t.Errorf("Legend() then Detail() = %q, want %q twice", got, line)
 	}
 }
+
+func TestLegend_PaintsAMarkInItsToneInsideTheFaintLine(t *testing.T) {
+	t.Parallel()
+
+	c, stdout, _ := blocksConsole(Options{Color: true})
+	if err := c.Legend("fake.marked", Toned{Text: "■", Tone: ToneAccent}); err != nil {
+		t.Fatalf("Legend() error = %v", err)
+	}
+
+	assertGolden(t, stdout.Bytes())
+}

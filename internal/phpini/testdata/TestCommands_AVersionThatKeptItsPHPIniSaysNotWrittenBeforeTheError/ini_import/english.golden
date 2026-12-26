@@ -1,16 +1,15 @@
 
-  INFO  Changing only PHP 8.4.
+  INFO  Looking for hand edits in each php.ini.
 
-  display_errors ..................................................... Off DONE
-  php.ini of 8.4 .................................................. NOT WRITTEN
+  PHP 8.4 .......................................... display_errors NOT WRITTEN
+  PHP 8.5 ............................................... no hand edits SKIPPED
 
-  The old php.ini is saved as
-  <home>/versions/8.4/php.ini.phpv-bak
+  The old php.ini is saved as versions/8.4/php.ini.phpv-bak
 --- stderr ---
 
   ERROR  The php.ini of PHP 8.4 could not be replaced, so it keeps its old
          content.
 
-  → The layer already holds the change. Close the programs that use that PHP,
-    then run the same command again to write the php.ini
+  → Your settings already hold the change. Close the programs that use that
+    PHP, then run the same command again to write the php.ini
 --- exit code 1 ---

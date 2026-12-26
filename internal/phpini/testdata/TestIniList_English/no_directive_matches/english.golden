@@ -1,2 +1,4 @@
 
-  SETTINGS  0 directives
+  SETTINGS  0 of 28 directives have "zzz" in the name
+
+  Change: phpv ini set memory_limit 256M
