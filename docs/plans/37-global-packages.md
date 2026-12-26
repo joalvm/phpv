@@ -70,7 +70,7 @@ Comprobados el 2026-12-22 con Composer 2.11.4 y PHP 8.5 en una carpeta propia, c
 
 ## Tareas
 
-### [ ] Task 1: Qué paquete tiene una versión nueva
+### [x] Task 1: Qué paquete tiene una versión nueva
 
 - **Objetivo:** la pestaña dice si cada paquete global está al día, y avisa cuando el PHP activo es más viejo que el que piden.
 - **Entrega:**

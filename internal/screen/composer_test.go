@@ -25,7 +25,8 @@ const threeInstalled = `{"packages": [
 ]}`
 
 // writeGlobals writes manifest as the composer.json of the global folder of m,
-// and installed, when there is one, as its installed.json.
+// and installed, when there is one, as its installed.json. Composer then says
+// that no package has a new version.
 func writeGlobals(t *testing.T, m machine, manifest, installed string) {
 	t.Helper()
 
@@ -39,6 +40,8 @@ func writeGlobals(t *testing.T, m machine, manifest, installed string) {
 	if installed != "" {
 		writeText(t, filepath.Join(dir, "installed.json"), installed)
 	}
+
+	answers(t, m, "stdout "+threeCurrent)
 }
 
 // composerOpen returns the screen of m on the tab Composer, once it has read
@@ -99,7 +102,7 @@ func TestComposer_TellsTheStateOfComposer(t *testing.T) {
 	}{
 		{
 			name: "up_to_date", scene: approvedScene(),
-			want: []string{"● composer/composer           2.11.4     al día", "Composer 2.11.4 corre con PHP 8.5.13, la versión activa", "u actualiza"},
+			want: []string{"● composer/composer           2.11.4     al día", `Composer 2.11.4 en phpv\composer, con PHP 8.5.13.`, "u actualiza"},
 		},
 		{
 			name: "behind", scene: behind,
@@ -159,11 +162,7 @@ func TestComposer_ShowsEachGlobalPackageWithItsTextUnderTheCursor(t *testing.T) 
 	} {
 		open = pressed(t, open, "down")
 		mustSay(t, open, want)
-
-		// The row of a package has no key of its own.
-		if strings.Contains(on(open), "u actualiza") {
-			t.Errorf("the footer offers u on a package:\n%s", on(open))
-		}
+		mustSay(t, open, "a agrega  u actualiza  x elimina")
 	}
 }
 
@@ -276,7 +275,7 @@ func TestComposer_ReadsAgainAfterTheActivePHPChanges(t *testing.T) {
 	d.press("down", "down", "enter")
 	after := d.finish()
 
-	mustSay(t, pressed(t, after, "4"), "corre con PHP 8.4.28")
+	mustSay(t, pressed(t, after, "4"), "con PHP 8.4.28")
 }
 
 func TestComposer_TheSearchTakesEveryKeyAndAPaste(t *testing.T) {

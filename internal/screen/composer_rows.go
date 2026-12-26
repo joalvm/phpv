@@ -123,7 +123,7 @@ func (m Model) packageRow(section string, global composer.GlobalPackage) list.Ro
 		Section: section,
 		Name:    global.Name,
 		Mark:    installedMarks()[global.Installed],
-		Cells:   []console.Cell{{Text: global.Name}, {Text: global.Version}, {}},
+		Cells:   []console.Cell{{Text: global.Name}, {Text: global.Version}, m.packageState(global.Name)},
 		Text:    m.packageText(global),
 	}
 }

@@ -200,10 +200,23 @@ composer_state_current = "al día"
 composer_state_out = "%s disponible"
 composer_state_available = "se puede instalar"
 
+# The words of the footer of the Composer tab that the Versions tab has not.
+word_add = "agrega"
+
+# Said once above the footer when Composer cannot tell whether the global
+# packages have a new version. %s is why, a whole sentence.
+composer_states_unknown = "No se pudo saber si tus paquetes globales tienen una versión nueva: %s"
+
+# Said in the place of the text of every row while the active PHP is older than
+# the one that the global packages ask for. Both %s are versions, like 8.5 and
+# 8.4. %s of the hint is the active one.
+composer_platform = "Tus paquetes globales piden PHP %s y la activa es %s."
+composer_platform_hint = "Llévalos a versiones para PHP %s con `composer global update`"
+
 # The text under the list on the row of Composer. The first %s is Composer with
 # its release, like Composer 2.11.4, and %s of composer_line_installed after it
 # the active PHP, like 8.5.13. composer_line_missing has two lines.
-composer_line_installed = "%s corre con PHP %s, la versión activa, en cualquier terminal."
+composer_line_installed = "%s en phpv\\composer, con PHP %s."
 composer_line_no_php = "%s está instalado, pero ninguna versión de PHP está activa. Elige una en Versiones."
 composer_line_missing = "Composer no está instalado. Se descarga de getcomposer.org y se comprueba.\nCorre con la versión activa de PHP, en cualquier terminal."
 
@@ -218,7 +231,9 @@ composer_current = "Composer %s ya está al día."
 
 # What each key of the Composer tab does, in the list that ? opens.
 key_composer_enter = "instalar Composer cuando falta"
-key_composer_update = "actualizar Composer"
+key_composer_add = "agregar un paquete global"
+key_composer_update = "actualizar Composer o un paquete"
+key_composer_remove = "eliminar un paquete, o Composer con sus paquetes"
 
 # The tabs Extensions and Settings by scope: every version or one.
 config_scope = "Alcance"

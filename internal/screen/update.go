@@ -40,7 +40,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, tea.Quit
 	case tea.KeyPressMsg:
 		return m.press(msg)
-	case headerMsg, reportMsg, overviewMsg, composerMsg:
+	case headerMsg, reportMsg, overviewMsg, composerMsg, statesMsg:
 		return m.read(msg), nil
 	case config.NoticeMsg, config.ChangedMsg, config.SaveMsg, againMsg:
 		return m.fromConfig(msg)
@@ -91,6 +91,8 @@ func (m Model) read(msg tea.Msg) Model {
 		return m.overviewed(msg)
 	case composerMsg:
 		return m.gotComposer(msg)
+	case statesMsg:
+		return m.gotStates(msg)
 	}
 
 	return m
