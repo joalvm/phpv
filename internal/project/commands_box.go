@@ -181,7 +181,7 @@ func (c commands) boxRow(row Extension, minor string) picker.Row {
 		boxRow.Unmarked = console.Cell{Text: c.texts.Text("project.apply_stays"), Tone: console.ToneFaint}
 	case Active:
 		boxRow.Mark = picker.MarkThere
-	case OffInVersion, Missing, BuiltIn:
+	case OffInVersion, NotLoaded, Missing, BuiltIn:
 		boxRow.Mark = picker.MarkWarning
 	}
 

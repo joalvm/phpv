@@ -9,6 +9,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -22,6 +23,8 @@ const (
 	flagForce = "force"
 	// flagDryRun writes nothing and says what the command would change.
 	flagDryRun = "dry-run"
+	// flagCheck says whether the project can run, and changes nothing.
+	flagCheck = "check"
 )
 
 // commands builds the cobra commands of the feature.
@@ -81,6 +84,7 @@ func (c commands) sync() *cobra.Command {
 		},
 	}
 
+	console.AddSwitch(cmd.Flags(), new(bool), flagCheck, "", c.texts.Text("project.flag_check"))
 	console.AddSwitch(cmd.Flags(), new(bool), flagDryRun, "", c.texts.Text("project.flag_dry_run"))
 	console.AddSwitch(cmd.Flags(), new(bool), flagForce, "", c.texts.Text("project.flag_force"))
 
@@ -94,11 +98,12 @@ type options struct {
 	version string
 	dryRun  bool
 	force   bool
+	check   bool
 }
 
 // readOptions reads the flags of cmd. A --php that is not a minor version is
 // an error of the phpv folder rules, which versions.ErrorTable maps as bad
-// usage.
+// usage, and --check with a flag of a run that writes is bad usage too.
 func readOptions(cmd *cobra.Command) (options, error) {
 	version, err := cmd.Flags().GetString(flagPHP)
 	if err != nil {
@@ -121,7 +126,16 @@ func readOptions(cmd *cobra.Command) (options, error) {
 		return options{}, fmt.Errorf("read --%s: %w", flagForce, err)
 	}
 
-	return options{version: version, dryRun: dryRun, force: force}, nil
+	check, err := cmd.Flags().GetBool(flagCheck)
+	if err != nil {
+		return options{}, fmt.Errorf("read --%s: %w", flagCheck, err)
+	}
+
+	if check && (dryRun || force) {
+		return options{}, console.UsageError(cmd.CommandPath(), errCheckWrites, "project.check_alone")
+	}
+
+	return options{version: version, dryRun: dryRun, force: force, check: check}, nil
 }
 
 // session is a run of phpv sync: where the project is, what the run was
@@ -161,6 +175,10 @@ func (c commands) run(cmd *cobra.Command) error {
 		return err
 	}
 
+	if opts.check {
+		return c.check(cmd.Context(), opts)
+	}
+
 	sess, err := c.open(cmd.Context(), opts)
 	if err != nil {
 		return err
@@ -176,7 +194,8 @@ func (c commands) run(cmd *cobra.Command) error {
 
 // open reads the project, says what it asks for and how the PHP of the machine
 // stands to it, and offers the PHP that it can use when that one does not meet
-// it and the run may change it.
+// it and the run may change it. When the PHP does not meet it and nobody
+// chooses one, the run ends there, with nothing written.
 func (c commands) open(ctx context.Context, opts options) (*session, error) {
 	dir, err := c.getwd()
 	if err != nil {
@@ -208,7 +227,7 @@ func (c commands) open(ctx context.Context, opts options) (*session, error) {
 		return nil, err
 	}
 
-	if err := c.warnPHP(sess.report.PHP); err != nil {
+	if err := c.warnProject(sess.report); err != nil {
 		return nil, err
 	}
 
@@ -216,11 +235,39 @@ func (c commands) open(ctx context.Context, opts options) (*session, error) {
 		return sess, nil
 	}
 
-	if !canChange {
-		return sess, c.out.Next("project.php_choose")
+	return sess, c.chooseOrStop(ctx, sess)
+}
+
+// chooseOrStop offers the PHP that the project can use, in a run that may
+// change it, and otherwise ends the run.
+func (c commands) chooseOrStop(ctx context.Context, sess *session) error {
+	if c.canChange(sess.opts) {
+		// Who leaves the box chooses the PHP that the machine has.
+		changed, err := c.settlePHP(ctx, sess, true)
+		if err != nil || changed || c.out.Interactive() {
+			return err
+		}
 	}
 
-	_, err = c.settlePHP(ctx, sess, true)
+	return c.stopUnchosen(sess)
+}
 
-	return sess, err
+// stopUnchosen ends a run whose PHP does not meet the project and for which
+// nobody chooses another: it says how to choose one, unless the run could and
+// found none, and nothing is written.
+// It returns console.ErrIncomplete, after the document of the run.
+func (c commands) stopUnchosen(sess *session) error {
+	// Without a version that meets the project, choosing one changes nothing.
+	if !c.canChange(sess.opts) {
+		if err := c.out.Next("project.php_choose"); err != nil {
+			return err
+		}
+	}
+
+	result := phpini.Unsynced(sess.opts.dryRun)
+	if sess.unread {
+		result.Notices = append(result.Notices, phpini.Notice{Code: noticeReleasesUnreadable})
+	}
+
+	return c.out.Incomplete(document{Report: sess.report, SyncResult: result}, console.ErrIncomplete)
 }

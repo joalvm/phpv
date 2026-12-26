@@ -49,7 +49,7 @@ func TestReadProject_TheNameIsTheOneComposerAllows(t *testing.T) {
 
 			dir := writeProject(t, map[string]string{"composer.json": `{"name": ` + tc.json + `}`})
 
-			project, err := ReadProject(dir)
+			project, err := ReadProject(dir, "")
 			if err != nil {
 				t.Fatalf("ReadProject() error = %v, want none", err)
 			}
@@ -81,7 +81,7 @@ func TestReadProject_AProjectWithNoNameOfItsOwnTakesTheNameOfTheFolder(t *testin
 
 			dir := writeProject(t, files)
 
-			project, err := ReadProject(dir)
+			project, err := ReadProject(dir, "")
 			if err != nil {
 				t.Fatalf("ReadProject() error = %v, want none", err)
 			}

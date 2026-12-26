@@ -34,7 +34,7 @@ func (s *Service) projectExtensions(started func() (phpexec.Report, error)) Resu
 		return failed(id, fmt.Errorf("read the working folder: %w", err))
 	}
 
-	project, err := composer.ReadProject(dir)
+	project, err := composer.ReadProject(dir, s.home.ComposerDir())
 	if _, none := errors.AsType[*composer.ProjectMissingError](err); none {
 		return skip(id, say("no_project"))
 	}

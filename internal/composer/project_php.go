@@ -105,23 +105,16 @@ func phpConstraints(requirements map[string]any) []string {
 	return constraints
 }
 
-// platformVersion returns the version of config.platform.php of manifest, of
-// one to three numbers where a missing one is 0, and nil for any other value.
-func platformVersion(manifest map[string]any) *phpbuild.Version {
-	platform := section(section(manifest, "config"), "platform")
-
-	for _, value := range valuesOf(platform, "php") {
-		text, ok := value.(string)
-		if !ok {
-			continue
-		}
-
-		if version, ok := parsePlatform(text); ok {
-			return &version
-		}
+// platformVersion returns the version of PHP that simulated sets, of one to
+// three numbers where a missing one is 0, and nil for any other value.
+func platformVersion(simulated map[string]Simulated) *phpbuild.Version {
+	// A package that is hidden, or not there, has no version to parse.
+	version, ok := parsePlatform(simulated["php"].Version)
+	if !ok {
+		return nil
 	}
 
-	return nil
+	return &version
 }
 
 // parsePlatform reads text as a version of one to three numbers.

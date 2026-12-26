@@ -1,0 +1,57 @@
+{
+  "project": "acme/app",
+  "php": {
+    "requires": "^8.5",
+    "platform": "",
+    "version": "8.4.16",
+    "meets": false,
+    "refused_by": []
+  },
+  "extensions": [
+    {
+      "name": "gd",
+      "state": "pending",
+      "required_by": [
+        "composer.json"
+      ]
+    }
+  ],
+  "composer": "",
+  "requirements": [
+    {
+      "package": "ext-gd",
+      "constraint": "*",
+      "conflicts": false,
+      "required_by": [
+        "composer.json"
+      ],
+      "version": "",
+      "simulated": "",
+      "hidden": false,
+      "install": null,
+      "run": null
+    },
+    {
+      "package": "php",
+      "constraint": "^8.5",
+      "conflicts": false,
+      "required_by": [
+        "composer.json"
+      ],
+      "version": "8.4.16",
+      "simulated": "",
+      "hidden": false,
+      "install": false,
+      "run": false
+    }
+  ],
+  "layer": "global",
+  "changed": [],
+  "unchanged": [],
+  "versions": [],
+  "notices": [],
+  "dry_run": false,
+  "built_in": [],
+  "needs_pecl": [],
+  "not_loaded": []
+}

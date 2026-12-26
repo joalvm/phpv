@@ -211,14 +211,16 @@ func TestSync_ADryRunAndARunTurnOnWhatTheTableMarksAndNothingElse(t *testing.T) 
 	}
 }
 
-func TestSync_AProjectThatComposerAcceptsWithoutAnExtensionLacksNothing(t *testing.T) {
+func TestSync_SaysThatPHPLacksWhatComposerInstallIsToldThatItHas(t *testing.T) {
 	t.Parallel()
 
 	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}})
 	manifest := `{"name": "acme/shop-api", "require": {"php": "^8.2", "ext-pcntl": "*"}, "config": {"platform": {"ext-pcntl": "8.0"}}}`
 
 	got := consoletest.Collapsed(show(t, m, english(), manifest, "sync"))
-	if want := "Extensions it asks for none DONE The project has everything it asks for."; !strings.HasSuffix(strings.TrimSpace(got), want) {
+	want := "Extensions it asks for none WARNING composer.json tells Composer that ext-pcntl is 8.0, which does meet it." +
+		" What runs later uses PHP 8.5.13. INFO Nothing to turn on. The project only lacks pcntl."
+	if !strings.HasSuffix(strings.TrimSpace(got), want) {
 		t.Errorf("phpv sync printed %q, want it to end with %q", got, want)
 	}
 }
@@ -270,14 +272,16 @@ func TestSync_WarnsWhyThePHPDoesNotMeetTheProject(t *testing.T) {
 			m := newMachine(t, "8.5", laravelBuilds())
 			dir := projectIn(t, "shop", tc.manifest, tc.lock)
 
-			got := consoletest.Collapsed(m.run(t, english(), dir, "sync").shown())
+			result := m.run(t, english(), dir, "sync")
+			got := consoletest.Collapsed(result.shown())
+
 			if want := "WARNING " + tc.want; !strings.Contains(got, want) {
 				t.Errorf("phpv sync printed %q, want it to hold the warning %q", got, want)
 			}
 
 			next := "→ Run phpv sync in a terminal to choose a PHP that meets it, or with --yes to let phpv choose"
-			if end := "DONE The project has every extension it asks for."; !strings.Contains(got, next) || !strings.Contains(got, end) {
-				t.Errorf("phpv sync printed %q, want it to say %q, and to end with %q", got, next, end)
+			if result.code != 1 || !strings.HasSuffix(strings.TrimSpace(got), next) {
+				t.Errorf("phpv sync ended with %d and printed %q, want 1 and it to end with %q", result.code, got, next)
 			}
 
 			if strings.Contains(got, "CUMPLE") || !strings.Contains(got, "DOES NOT MEET") {

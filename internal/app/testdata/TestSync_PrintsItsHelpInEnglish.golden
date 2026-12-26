@@ -18,12 +18,16 @@
   --dry-run, or with no one to ask, it never changes the active PHP. A php.ini
   edited by hand stops the change, unless --force overwrites it. With --json,
   the document holds the project, the PHP, and each extension with its state,
-  followed by the result of the sync.
+  followed by the result of the sync. With --check, for CI, it asks nothing and
+  writes nothing: it shows how each requirement of the project stands and exits
+  with code 1 when PHP does not meet them; with --json, the document holds
+  ready instead of the result.
 
   Usage
     phpv sync [flags]
 
   Flags
+        --check       Say whether the project can run, and change nothing
         --dry-run     Write nothing: say what the command would change
         --force       Overwrite a php.ini edited by hand
         --php minor   Limit the command to this minor version, like 8.5

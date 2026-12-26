@@ -3,11 +3,9 @@ package project
 import (
 	"cmp"
 	"context"
-	"path/filepath"
 	"slices"
 
 	"github.com/joalvm/phpv/internal/composer"
-	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
 )
 
@@ -30,13 +28,16 @@ const (
 	// OffInVersion is an extension that the global layer turns on, or would,
 	// and the layer of the version turns off.
 	OffInVersion State = "off_in_version"
+	// NotLoaded is an extension that the settings turn on, or the php.ini
+	// asks for, whose DLL the build has and that PHP does not load.
+	NotLoaded State = "not_loaded"
 	// Missing is an extension that the build has no DLL for.
 	Missing State = "missing"
 )
 
 // rank orders the states of the table of extensions.
 func (s State) rank() int {
-	return slices.Index([]State{Pending, Active, OffInVersion, Missing}, s)
+	return slices.Index([]State{Pending, Active, OffInVersion, NotLoaded, Missing}, s)
 }
 
 // Extension is an extension that the project asks for.
@@ -54,42 +55,104 @@ type Extension struct {
 	Layer phpini.ExtensionState `json:"-"`
 }
 
-// extensions returns what the PHP of minor says of each extension that p
-// asks for, sorted by name, and none, never nil, when it asks for none. One
-// that the build has no DLL for is left out when Composer accepts the project
-// without it: it lacks nothing.
-// decide says where an extension that the build has a DLL for stands, by the
-// layer that the run writes: stateOf for the global one, stateInLayer for the
-// layer of minor.
-func (s *Service) extensions(ctx context.Context, p composer.Project, minor string, decide stater) ([]Extension, error) {
+// loading is what the PHP of a version does with each extension, and where the
+// layers leave it.
+type loading struct {
+	minor string
+	// loaded is what PHP does with each extension that it has a trace of.
+	loaded map[string]phpini.LoadState
+	// rows are the extensions of the matrix of the layers.
+	rows map[string]phpini.ExtensionRow
+	// unwritten are the extensions that the settings turn on and the php.ini,
+	// late, does not load yet.
+	unwritten map[string]bool
+	// decide says where an extension that the build has a DLL for stands, by
+	// the layer that the run writes: stateOf for the global one, stateInLayer
+	// for the layer of minor.
+	decide stater
+}
+
+// loading reads what the PHP of minor does with the extensions, by running it
+// with and without its php.ini, and where the layers leave them. A PHP that
+// does not run is a *phpini.PHPError.
+func (s *Service) loading(ctx context.Context, minor string, decide stater) (loading, error) {
+	found := loading{minor: minor, loaded: map[string]phpini.LoadState{}, decide: decide}
+
+	loaded, err := s.ini.LoadedExtensions(ctx, minor)
+	if err != nil {
+		return found, err
+	}
+
+	for _, row := range loaded.Extensions {
+		found.loaded[row.Name] = row.States[minor]
+	}
+
+	if found.rows, err = s.rows(minor); err != nil {
+		return found, err
+	}
+
+	found.unwritten, err = s.ini.Unwritten(minor)
+
+	return found, err
+}
+
+// extensions returns what l says of each extension that p asks for, sorted by
+// name, and none, never nil, when it asks for none. One that the build has no
+// DLL for is left out when Composer accepts the project without it: it lacks
+// nothing.
+func (l loading) extensions(p composer.Project) []Extension {
 	extensions := make([]Extension, 0, len(p.Extensions))
-	if len(p.Extensions) == 0 {
-		return extensions, nil
-	}
-
-	builtIn, err := s.builtIn(ctx, minor)
-	if err != nil {
-		return nil, err
-	}
-
-	rows, err := s.rows(minor)
-	if err != nil {
-		return nil, err
-	}
-
-	decide, err = s.pendingWhenUnwritten(minor, decide)
-	if err != nil {
-		return nil, err
-	}
 
 	for _, asked := range p.Extensions {
-		extension := extensionOf(asked, builtIn, rows, minor, decide)
-		if extension.State != Missing || !asked.Provided {
-			extensions = append(extensions, extension)
+		state, layer := l.state(asked.Name)
+		if state != Missing || !asked.Provided {
+			extensions = append(extensions, Extension{Name: asked.Name, State: state, RequiredBy: asked.RequiredBy, Layer: layer})
 		}
 	}
 
-	return extensions, nil
+	return extensions
+}
+
+// state returns where the extension name stands, and what the layer that the
+// run writes says of it. What PHP loads wins over what the settings say.
+func (l loading) state(name string) (State, phpini.ExtensionState) {
+	var state State
+
+	var layer phpini.ExtensionState
+
+	if row, found := l.rows[name]; found && row.Effective[l.minor] != phpini.EffectiveMissing {
+		state, layer = l.decide(row, l.minor)
+	}
+
+	switch l.loaded[name] {
+	case phpini.LoadBuiltIn:
+		return BuiltIn, ""
+	case phpini.LoadActive:
+		return Active, layer
+	case phpini.LoadNotLoaded:
+		if !l.unwritten[name] {
+			return NotLoaded, layer
+		}
+	case phpini.LoadOff, phpini.LoadMissing, phpini.LoadAbsent:
+	}
+
+	return unloaded(state, l.unwritten[name]), layer
+}
+
+// unloaded returns the state of an extension that PHP does not load, which
+// state says by the layers, or "" for one that has no DLL. unwritten says that
+// the settings turn it on and the php.ini, late, does not yet.
+func unloaded(state State, unwritten bool) State {
+	switch {
+	case state == "":
+		return Missing
+	case state != Active:
+		return state
+	case unwritten:
+		return Pending
+	default:
+		return NotLoaded
+	}
 }
 
 // rows returns the row of each extension of the matrix of minor, by its name.
@@ -110,36 +173,6 @@ func (s *Service) rows(minor string) (map[string]phpini.ExtensionRow, error) {
 // stater returns the state of an extension that the build of minor has a DLL
 // for, and what the layer that the run writes says of it.
 type stater func(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState)
-
-// extensionOf returns what the PHP of minor, which builds in builtIn and has
-// the rows of its matrix, says of the extension that asked names.
-func extensionOf(asked composer.Extension, builtIn map[string]bool, rows map[string]phpini.ExtensionRow, minor string, decide stater) Extension {
-	extension := Extension{Name: asked.Name, State: Missing, RequiredBy: asked.RequiredBy}
-
-	if builtIn[asked.Name] {
-		extension.State = BuiltIn
-	} else if row, found := rows[asked.Name]; found && row.Effective[minor] != phpini.EffectiveMissing {
-		extension.State, extension.Layer = decide(row, minor)
-	}
-
-	return extension
-}
-
-// pendingWhenUnwritten returns decide, which holds as Pending an extension
-// that the layers turn on and that the php.ini of minor, late, does not load
-// yet: the run writes it.
-func (s *Service) pendingWhenUnwritten(minor string, decide stater) (stater, error) {
-	unwritten, err := s.ini.Unwritten(minor)
-
-	return func(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState) {
-		state, layer := decide(row, minor)
-		if state == Active && unwritten[row.Name] {
-			state = Pending
-		}
-
-		return state, layer
-	}, err
-}
 
 // stateInLayer returns the state of an extension that the build of minor has
 // a DLL for, in a run for the version that was named. The run writes the layer
@@ -167,22 +200,6 @@ func stateOf(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionStat
 	default:
 		return Pending, row.Global
 	}
-}
-
-// builtIn returns the names, by their DLL, of the extensions that the PHP of
-// minor builds in. A PHP that does not run is a *phpini.PHPError.
-func (s *Service) builtIn(ctx context.Context, minor string) (map[string]bool, error) {
-	dir, err := s.home.VersionPath(minor)
-	if err != nil {
-		return nil, err
-	}
-
-	modules, err := phpexec.New(filepath.Join(dir, "php.exe")).WithWait(s.wait).Modules(ctx, "")
-	if err != nil {
-		return nil, &phpini.PHPError{Version: minor, Err: err}
-	}
-
-	return phpexec.ExtensionNames(modules), nil
 }
 
 // rowsOf returns the extensions that the table lists: the ones that the PHP

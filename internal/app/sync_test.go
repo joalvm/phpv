@@ -1,11 +1,14 @@
 package app_test
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
@@ -127,7 +130,7 @@ func TestSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
 
 	forced := []string{"sync", "--dry-run", "--force"}
 	assertShowsWithStderr(t, forced, m.run(forced...), run{},
-		"gd composer.json off turns on", "intl a/b on already active", "INFO Nothing changed. phpv sync turns on gd.")
+		"gd composer.json off turns on", "intl a/b on does not load", "INFO Nothing changed. phpv sync turns on gd.")
 
 	if after := m.iniOf(t, "8.4") + m.iniOf(t, "8.5"); after != before {
 		t.Errorf("the php.ini files after phpv sync --dry-run = %q, want them as they were: %q", after, before)
@@ -237,6 +240,15 @@ func TestSync_SaysWhatPHPCannotLoadInSpanish(t *testing.T) {
 		"ERROR PHP 8.4 no puede cargar gd.", "PHP dice: Unable to load dynamic library 'php_gd.dll'")
 }
 
+// requirementOf returns the entry of a requirement of any version of pkg in
+// composer.json, judged without Composer.
+func requirementOf(pkg string, met bool) map[string]any {
+	return map[string]any{
+		"package": pkg, "constraint": "*", "conflicts": false, "required_by": []any{"composer.json"},
+		"version": "", "simulated": "", "hidden": false, "install": met, "run": met,
+	}
+}
+
 func TestSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {
 	t.Parallel()
 
@@ -254,6 +266,10 @@ func TestSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {
 		"project":    "acme/app",
 		"php":        map[string]any{"requires": "", "platform": "", "version": "8.4.16", "meets": nil, "refused_by": []any{}},
 		"extensions": []any{pending("gd"), pending("intl")},
+		"composer":   "",
+		"requirements": []any{
+			requirementOf("ext-gd", false), requirementOf("ext-intl", true),
+		},
 		"layer":      "global",
 		"changed":    []any{map[string]any{"kind": "extension", "name": "intl", "value": "on"}},
 		"unchanged":  []any{},
@@ -374,5 +390,76 @@ func TestSync_IsTheSameUnderTheOldNameAndTheGroupExtDoesNotListIt(t *testing.T) 
 	help := runPhpv(t, nil, "ext", "--help")
 	if listed := regexp.MustCompile(`(?m)^\s{4}sync\s{2,}`).MatchString(help.stdout); listed {
 		t.Errorf("phpv ext --help = %q, want its commands to leave the old name sync out", help.stdout)
+	}
+}
+
+// settingsOf returns the content of each settings file and php.ini of the
+// machine, by path.
+func (m machine) settingsOf(t *testing.T) map[string]string {
+	t.Helper()
+
+	found := map[string]string{}
+
+	err := filepath.WalkDir(m.root, func(path string, entry fs.DirEntry, walked error) error {
+		if walked != nil || entry.IsDir() || filepath.Ext(path) != ".toml" && entry.Name() != "php.ini" {
+			return walked
+		}
+
+		content, err := os.ReadFile(path)
+		found[path] = string(content)
+
+		return err
+	})
+	if err != nil {
+		t.Fatalf("read the settings of the machine: %v", err)
+	}
+
+	return found
+}
+
+func TestSync_SyncWritesNothingWithAPHPThatDoesNotMeet(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		php  string
+		args []string
+	}{
+		{name: "without_a_terminal", php: "^8.5", args: []string{"sync"}},
+		{name: "a_dry_run", php: "^8.5", args: []string{"sync", "--dry-run", "--yes"}},
+		{name: "a_document", php: "^8.5", args: []string{"sync", "--json"}},
+		{name: "yes_with_no_version_that_meets", php: "^9.0", args: []string{"sync", "--yes"}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := extMachine(t)
+			m.writeProject(t, map[string]string{"composer.json": `{"name": "acme/app", "require": {"php": "` + tc.php + `", "ext-gd": "*"}}`})
+			before := m.settingsOf(t)
+
+			got := m.run(tc.args...)
+			said := consoletest.Collapsed(consoletest.Shown(got.stdout))
+
+			if got.code != 1 || strings.Contains(said, "TURNED ON") {
+				t.Errorf("phpv %v = exit %d, stdout %q, want exit 1 and nothing turned on", tc.args, got.code, got.stdout)
+			}
+
+			// With --json the document is the whole output, and with no version
+			// that meets the project there is none to choose.
+			choose, chooses := "Run phpv sync in a terminal to choose a PHP", tc.php == "^8.5" && tc.name != "a_document"
+			if strings.Contains(said, choose) != chooses {
+				t.Errorf("phpv %v showed %q, and it holds %q: %t, want %t", tc.args, said, choose, !chooses, chooses)
+			}
+
+			if tc.name == "a_document" {
+				assertGolden(t, got.stdout)
+			}
+
+			if diff := cmp.Diff(before, m.settingsOf(t)); diff != "" {
+				t.Errorf("phpv %v changed the settings (-before +after):\n%s", tc.args, diff)
+			}
+		})
 	}
 }
