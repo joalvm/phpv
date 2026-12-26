@@ -9,15 +9,13 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/screen/list"
 )
 
 const (
 	// extensionDirective is the directive that phpv sets itself: no layer can
 	// hold it, as phpini says.
 	extensionDirective = "extension_dir"
-
-	// caret marks where the next character that the user types goes.
-	caret = "_"
 
 	// valueOffset is what a row has before the column of its value, beside the
 	// column of its name: the indentation, the cursor and the mark of the list,
@@ -178,30 +176,11 @@ func (m Model) withEditor(lines []string) []string {
 	return lines
 }
 
-// typed returns the text of the editor with its caret, in room columns: a
-// longer text shows the part around the caret, half of the room after it at
-// most, with … where it goes on.
+// typed returns the text of the editor with its caret, in room columns, as the
+// search of a list shows its own.
 func (m Model) typed(room int) string {
-	text := []rune(m.edit.input.Value())
-	at := min(m.edit.input.Position(), len(text))
-	before, after := string(text[:at]), string(text[at:])
-	room = max(room-len(caret), 0)
+	before, after := list.Typed(m.edit.input, room)
 
-	if console.Width(before)+console.Width(after) > room {
-		after = ansi.Truncate(after, max(room/2, room-console.Width(before)), ellipsis)
-		before = lastOf(before, room-console.Width(after))
-	}
-
-	return m.paint(console.ToneStrong, before) + m.paint(console.ToneAccent, caret) +
+	return m.paint(console.ToneStrong, before) + m.paint(console.ToneAccent, list.Caret) +
 		m.paint(console.ToneStrong, after)
-}
-
-// lastOf returns text in room columns: all of it, or its end with … before it.
-func lastOf(text string, room int) string {
-	over := console.Width(text) - room
-	if over <= 0 {
-		return text
-	}
-
-	return ansi.TruncateLeft(text, over+console.Width(ellipsis), ellipsis)
 }

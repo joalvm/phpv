@@ -217,3 +217,17 @@ func TestSearch_ShowsTheEndOfATextLongerThanItsLine(t *testing.T) {
 		t.Errorf("the line of the search is %q, want its end and the caret in 24 columns", line)
 	}
 }
+
+func TestTyped_ShowsTheTextAroundTheCaret(t *testing.T) {
+	t.Parallel()
+
+	input := newInput()
+	input.SetValue("abcdefghij")
+	input.SetCursor(5)
+
+	for room, want := range map[int][2]string{11: {"abcde", "fghij"}, 5: {"…e", "f…"}} {
+		if before, after := Typed(input, room); before != want[0] || after != want[1] {
+			t.Errorf("Typed(%d) = %q and %q, want %q and %q", room, before, after, want[0], want[1])
+		}
+	}
+}

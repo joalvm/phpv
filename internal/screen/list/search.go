@@ -16,8 +16,8 @@ const (
 	// searchKey opens the search, and starts its line.
 	searchKey = "/"
 
-	// caret marks where the next character that the user types goes.
-	caret = "_"
+	// Caret marks where the next character that the user types goes.
+	Caret = "_"
 
 	// ellipsis stands for what a text has and its place does not show.
 	ellipsis = "…"
@@ -194,7 +194,9 @@ func (l List) searchText(room int) string {
 
 	switch {
 	case l.typing:
-		return mark + l.paint(console.ToneStrong, typed(l.input, room))
+		before, after := Typed(l.input, room)
+
+		return mark + l.paint(console.ToneStrong, before+Caret+after)
 	case l.query() != "":
 		return mark + l.paint(console.ToneStrong, ansi.Truncate(l.query(), room, ellipsis))
 	}
@@ -220,21 +222,21 @@ func (l List) searchCount() string {
 		l.paint(console.ToneStrong, "esc") + " " + l.paint(console.ToneFaint, l.say("screen.list_clear"))
 }
 
-// typed returns the text of input with the caret where it stands, in room
-// columns: a longer text shows the part around the caret, half of the room after
-// it at most, with … where it goes on.
-func typed(input textinput.Model, room int) string {
+// Typed returns the text of input before and after its caret, in room columns
+// with one for the caret: a longer text shows the part around the caret, half of
+// the room after it at most, with … where it goes on.
+func Typed(input textinput.Model, room int) (before, after string) {
 	text := []rune(input.Value())
 	at := min(input.Position(), len(text))
-	before, after := string(text[:at]), string(text[at:])
-	room = max(room-len(caret), 0)
+	before, after = string(text[:at]), string(text[at:])
+	room = max(room-len(Caret), 0)
 
 	if console.Width(before)+console.Width(after) > room {
 		after = ansi.Truncate(after, max(room/2, room-console.Width(before)), ellipsis)
 		before = lastOf(before, room-console.Width(after))
 	}
 
-	return before + caret + after
+	return before, after
 }
 
 // lastOf returns text in room columns: all of it, or its end with … before it.
