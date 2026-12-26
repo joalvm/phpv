@@ -22,7 +22,6 @@ import (
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
-	"github.com/joalvm/phpv/internal/project"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -72,11 +71,6 @@ type scene struct {
 	offIn      map[string][]string
 	onIn       map[string][]string
 	lacking    map[string][]string
-
-	// manifest and lock are the composer.json and the composer.lock of the
-	// project in the current folder. Without a manifest the folder holds one that
-	// asks for nothing.
-	manifest, lock string
 }
 
 // approvedScene is the machine of the screens that the owner approved: 8.5
@@ -177,17 +171,12 @@ func newMachineWith(t *testing.T, lang i18n.Lang, s scene, with stand) machine {
 		with.options(&service)
 	}
 
-	projects := home.New(h.Root(), home.Options{LockWait: phpinitest.LockWait, ProductVersion: readPatchOf})
-
-	mach.fixture = fixture{home: h, options: Options{
+	mach.fixture = fixture{home: h, openOn: Extensions, options: Options{
 		Service:    phpini.New(h),
 		Versions:   versions.New(mach.versionsHome, service),
-		Project:    project.New(projects, phpini.New(projects), composer.New(projects, client, "")),
 		Translator: translator(t, lang),
 		Doctor:     finding(soundReport()),
 		Errors:     errorsOfScreen(),
-		Dir:        projectOf(t, s),
-		Open:       Extensions,
 		Feed:       mach.feed,
 	}}
 
@@ -207,7 +196,7 @@ func newMachineWith(t *testing.T, lang i18n.Lang, s scene, with stand) machine {
 // errorsOfScreen returns the table that maps the errors of every feature
 // that the screen calls, as the table of the command line does.
 func errorsOfScreen() console.Table {
-	return slices.Concat(versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), project.ErrorTable())
+	return slices.Concat(versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
 }
 
 // steppingNow returns a clock that moves a second at each call, so the steps
@@ -382,23 +371,6 @@ func dllsOf(s scene, fallback ...string) []string {
 	}
 
 	return fallback
-}
-
-// projectOf returns the folder of the project of s: the one that its manifest and
-// its lock describe, or one named acme/tienda-api that asks for nothing.
-func projectOf(t *testing.T, s scene) string {
-	t.Helper()
-
-	if s.manifest == "" {
-		return projectFolder(t, `{"name": "acme/tienda-api"}`)
-	}
-
-	dir := projectFolder(t, s.manifest)
-	if s.lock != "" {
-		writeText(t, filepath.Join(dir, "composer.lock"), s.lock)
-	}
-
-	return dir
 }
 
 // turnOn turns the extensions on in the global layer, as phpv ext enable does.

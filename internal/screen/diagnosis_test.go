@@ -130,11 +130,10 @@ func TestDiagnosis_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {
 
 	f := newFixture(t, spanish)
 	f.options.Color = true
-	f.options.Dir = projectFolder(t, `{"name": "acme/tienda-api"}`)
 	f.options.Doctor = finding(soundReport())
 
 	// The drawing is 23 rows tall.
-	consoletest.Screen(t, "screen-diagnosis", pressed(t, f.opened(t, 80, 23), "5").View().Content)
+	consoletest.Screen(t, "screen-diagnosis", pressed(t, f.opened(t, 80, 23), "4").View().Content)
 }
 
 func TestDiagnosis_ShowsTheReportOfEveryKindOfMachine(t *testing.T) {
@@ -157,7 +156,7 @@ func TestDiagnosis_ShowsTheReportOfEveryKindOfMachine(t *testing.T) {
 				f.options.Color = look.Color
 				f.options.Doctor = finding(report)
 
-				return pressed(t, f.opened(t, 80, 40), "5").View().Content
+				return pressed(t, f.opened(t, 80, 40), "4").View().Content
 			})
 		})
 	}
@@ -209,7 +208,7 @@ func TestDiagnosis_TheBodyHasTheLinesThatDoctorScreenPrints(t *testing.T) {
 				want[i] = strings.TrimRight(line, " ")
 			}
 
-			if diff := cmp.Diff(want, reportOf(pressed(t, f.opened(t, tc.columns, 60), "5"))); diff != "" {
+			if diff := cmp.Diff(want, reportOf(pressed(t, f.opened(t, tc.columns, 60), "4"))); diff != "" {
 				t.Errorf("the tab differs from what doctor.Screen prints (-want +got):\n%s", diff)
 			}
 		})
@@ -228,8 +227,8 @@ func TestDiagnosis_EveryRowCanBeReachedAndNoRowIsDrawnOverTheFooter(t *testing.T
 			f := newFixture(t, i18n.English)
 			f.options.Doctor = finding(brokenReport())
 
-			want := reportOf(pressed(t, f.opened(t, width, 200), "5"))
-			m := pressed(t, f.opened(t, width, height), "5")
+			want := reportOf(pressed(t, f.opened(t, width, 200), "4"))
+			m := pressed(t, f.opened(t, width, height), "4")
 			got := bodyOf(m)
 			room := len(got)
 
@@ -277,7 +276,7 @@ func TestDiagnosis_TheKeysOfScrollingGoToTheTopTheBottomAndAPage(t *testing.T) {
 	f := newFixture(t, i18n.English)
 	f.options.Doctor = finding(brokenReport())
 
-	want := reportOf(pressed(t, f.opened(t, 80, 200), "5"))
+	want := reportOf(pressed(t, f.opened(t, 80, 200), "4"))
 	room := height - 4 - 3
 	last := len(want) - room
 	page := room - 1
@@ -301,7 +300,7 @@ func TestDiagnosis_TheKeysOfScrollingGoToTheTopTheBottomAndAPage(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			m := pressed(t, f.opened(t, 80, height), append([]string{"5"}, test.keys...)...)
+			m := pressed(t, f.opened(t, 80, height), append([]string{"4"}, test.keys...)...)
 			if diff := cmp.Diff(want[test.top:test.top+room], bodyOf(m)); diff != "" {
 				t.Errorf("after %v the rows differ from those from row %d (-want +got):\n%s", test.keys, test.top, diff)
 			}
@@ -314,7 +313,7 @@ func TestDiagnosis_NoKeyOfTheTabReachesTheMatrix(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	m := pressed(t, f.on(t, Extensions), "space", "5", "space", "ctrl+s", "down", "enter")
+	m := pressed(t, f.on(t, Extensions), "space", "4", "space", "ctrl+s", "down", "enter")
 	if got := m.pending(); got != 1 || m.working() {
 		t.Errorf("after space, 5, space, ctrl+s, down and enter: pending = %d, busy = %v, want 1 and false", got, m.working())
 	}

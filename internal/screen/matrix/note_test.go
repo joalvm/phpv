@@ -20,46 +20,39 @@ func noteRow(name string, global phpini.ExtensionState, v84, v85 phpini.Effectiv
 	}
 }
 
-// noteScreen returns a screen in lang with the cursor on the row of name,
-// that has read the rows, and knows project.
-func noteScreen(t *testing.T, lang i18n.Lang, project Project, rows ...phpini.ExtensionRow) Model {
+// noteScreen returns a screen in lang with the cursor on the first of rows, that
+// has read them.
+func noteScreen(t *testing.T, lang i18n.Lang, rows ...phpini.ExtensionRow) Model {
 	t.Helper()
 
 	matrix := phpini.ExtensionMatrix{Versions: []string{"8.4", "8.5"}, Extensions: rows}
 
-	return screenOf(t, Options{Translator: translator(t, lang)}, matrix, 100, 20).Know(project)
+	return screenOf(t, Options{Translator: translator(t, lang)}, matrix, 100, 20)
 }
 
-func TestNote_AnExtensionSaysWhoAsksForItAndWhatTheVersionsDoInAnotherWay(t *testing.T) {
+func TestNote_AnExtensionSaysWhatTheVersionsDoInAnotherWayThanTheGlobalLayer(t *testing.T) {
 	t.Parallel()
 
-	asked := Project{Present: true, Asked: map[string][]string{"gd": {"phpoffice/phpspreadsheet"}, "curl": {"laravel/framework", "guzzlehttp/guzzle"}}}
-
 	tests := []struct {
-		name    string
-		lang    i18n.Lang
-		project Project
-		row     phpini.ExtensionRow
-		want    string
+		name string
+		lang i18n.Lang
+		row  phpini.ExtensionRow
+		want string
 	}{
-		{"one_asker_and_a_version_that_turns_it_off", i18n.English, asked, noteRow("gd", on, phpini.EffectiveOff, phpini.EffectiveOn), "phpoffice/phpspreadsheet asks for it. PHP 8.4 has it off."},
-		{"two_askers_name_both", i18n.English, asked, noteRow("curl", on, phpini.EffectiveOn, phpini.EffectiveOn), "laravel/framework and guzzlehttp/guzzle ask for it."},
-		{"two_askers_in_spanish", "es", asked, noteRow("curl", on, phpini.EffectiveOn, phpini.EffectiveOn), "La piden laravel/framework y guzzlehttp/guzzle."},
-		{"one_asker_in_spanish_and_a_version_that_turns_it_off", "es", asked, noteRow("gd", on, phpini.EffectiveOff, phpini.EffectiveOn), "La pide phpoffice/phpspreadsheet. PHP 8.4 la tiene apagada."},
-		{"nobody_asks_for_it", i18n.English, asked, noteRow("soap", inherit, phpini.EffectiveOff, phpini.EffectiveOff), "The project does not ask for it."},
-		{"a_version_turns_on_what_the_global_layer_does_not", i18n.English, Project{Present: true}, noteRow("xdebug", inherit, phpini.EffectiveMissing, phpini.EffectiveOn), "The project does not ask for it. PHP 8.5 has it on. PHP 8.4 has no DLL of it."},
-		{"every_version_that_differs_is_named_together", i18n.English, Project{}, noteRow("gd", on, phpini.EffectiveOff, phpini.EffectiveOff), "PHP 8.4 and 8.5 have it off."},
-		{"every_version_that_differs_is_named_together_in_spanish", "es", Project{}, noteRow("gd", on, phpini.EffectiveOff, phpini.EffectiveOff), "PHP 8.4 y 8.5 la tienen apagada."},
-		{"no_project_and_no_difference_says_the_global_layer_does_it", i18n.English, Project{}, noteRow("curl", on, phpini.EffectiveOn, phpini.EffectiveOn), "On in the global configuration."},
-		{"no_project_and_no_layer_that_turns_it_on", i18n.English, Project{}, noteRow("soap", inherit, phpini.EffectiveOff, phpini.EffectiveOff), "No layer turns it on."},
-		{"no_layer_turns_it_on_in_spanish", "es", Project{}, noteRow("soap", inherit, phpini.EffectiveOff, phpini.EffectiveOff), "Ninguna capa la enciende."},
+		{"one_version_turns_it_off", i18n.English, noteRow("gd", on, phpini.EffectiveOff, phpini.EffectiveOn), "PHP 8.4 has it off."},
+		{"a_version_turns_on_what_the_global_layer_does_not", i18n.English, noteRow("xdebug", inherit, phpini.EffectiveMissing, phpini.EffectiveOn), "PHP 8.5 has it on. PHP 8.4 has no DLL of it."},
+		{"every_version_that_differs_is_named_together", i18n.English, noteRow("gd", on, phpini.EffectiveOff, phpini.EffectiveOff), "PHP 8.4 and 8.5 have it off."},
+		{"every_version_that_differs_is_named_together_in_spanish", "es", noteRow("gd", on, phpini.EffectiveOff, phpini.EffectiveOff), "PHP 8.4 y 8.5 la tienen apagada."},
+		{"no_difference_says_the_global_layer_does_it", i18n.English, noteRow("curl", on, phpini.EffectiveOn, phpini.EffectiveOn), "On in the global configuration."},
+		{"no_layer_that_turns_it_on", i18n.English, noteRow("soap", inherit, phpini.EffectiveOff, phpini.EffectiveOff), "No layer turns it on."},
+		{"no_layer_turns_it_on_in_spanish", "es", noteRow("soap", inherit, phpini.EffectiveOff, phpini.EffectiveOff), "Ninguna capa la enciende."},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := noteScreen(t, test.lang, test.project, test.row).Note(100)
+			got := noteScreen(t, test.lang, test.row).Note()
 
 			want := Note{Title: test.row.Name, Line: test.want}
 			if diff := cmp.Diff(want, got); diff != "" {
@@ -69,40 +62,13 @@ func TestNote_AnExtensionSaysWhoAsksForItAndWhatTheVersionsDoInAnotherWay(t *tes
 	}
 }
 
-func TestNote_NamesAsManyAskersAsTheBoxHasRoomFor(t *testing.T) {
-	t.Parallel()
-
-	asked := Project{Present: true, Asked: map[string][]string{"gd": {"acme/images", "acme/reports", "acme/mailer"}}}
-	got := noteScreen(t, i18n.English, asked, noteRow("gd", on, phpini.EffectiveOff, phpini.EffectiveOn))
-
-	tests := []struct {
-		name string
-		room int
-		want string
-	}{
-		{"all_of_them_when_they_fit", 73, "acme/images, acme/reports and acme/mailer ask for it. PHP 8.4 has it off."},
-		{"the_first_ones_and_that_there_are_more", 72, "acme/images, acme/reports and more ask for it. PHP 8.4 has it off."},
-		{"one_when_not_even_two_fit", 10, "acme/images and more ask for it. PHP 8.4 has it off."},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-
-			if line := got.Note(test.room).Line; line != test.want {
-				t.Errorf("Note(%d) says %q, want %q", test.room, line, test.want)
-			}
-		})
-	}
-}
-
 func TestNote_FollowsTheRowOfTheCursor(t *testing.T) {
 	t.Parallel()
 
-	got := play(t, noteScreen(t, i18n.English, Project{}, noteRow("curl", on, phpini.EffectiveOn, phpini.EffectiveOn), noteRow("soap", inherit, phpini.EffectiveOff, phpini.EffectiveOff)), "down")
+	got := play(t, noteScreen(t, i18n.English, noteRow("curl", on, phpini.EffectiveOn, phpini.EffectiveOn), noteRow("soap", inherit, phpini.EffectiveOff, phpini.EffectiveOff)), "down")
 
 	want := Note{Title: "soap", Line: "No layer turns it on."}
-	if diff := cmp.Diff(want, got.Note(100)); diff != "" {
+	if diff := cmp.Diff(want, got.Note()); diff != "" {
 		t.Errorf("the note after down (-want +got):\n%s", diff)
 	}
 }
@@ -110,13 +76,13 @@ func TestNote_FollowsTheRowOfTheCursor(t *testing.T) {
 func TestNote_DescribesTheSavedLayersAndNotTheChangesThatWait(t *testing.T) {
 	t.Parallel()
 
-	got := play(t, noteScreen(t, i18n.English, Project{}, noteRow("curl", on, phpini.EffectiveOn, phpini.EffectiveOn)), "space")
+	got := play(t, noteScreen(t, i18n.English, noteRow("curl", on, phpini.EffectiveOn, phpini.EffectiveOn)), "space")
 
 	if got.Pending() != 1 {
 		t.Fatalf("there are %d changes waiting, want the one that space made", got.Pending())
 	}
 
-	if line := got.Note(100).Line; line != "On in the global configuration." {
+	if line := got.Note().Line; line != "On in the global configuration." {
 		t.Errorf("the note with curl waiting to go off is %q, want what the saved layers say", line)
 	}
 }
@@ -125,7 +91,7 @@ func TestNote_IsEmptyWhereThereIsNoRowToSpeakOf(t *testing.T) {
 	t.Parallel()
 
 	empty := New(t.Context(), english(t))
-	loaded := noteScreen(t, i18n.English, Project{})
+	loaded := noteScreen(t, i18n.English)
 
 	tests := []struct {
 		name  string
@@ -139,8 +105,8 @@ func TestNote_IsEmptyWhereThereIsNoRowToSpeakOf(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := test.model.Note(100); got != (Note{}) {
-				t.Errorf("Note(100) = %+v, want none", got)
+			if got := test.model.Note(); got != (Note{}) {
+				t.Errorf("Note() = %+v, want none", got)
 			}
 		})
 	}
@@ -188,7 +154,7 @@ func TestNote_ASettingSaysWhatItDoesOrWhereItsValueComesFrom(t *testing.T) {
 				keys[i] = "down"
 			}
 
-			if diff := cmp.Diff(test.want, play(t, got, keys...).Note(100)); diff != "" {
+			if diff := cmp.Diff(test.want, play(t, got, keys...).Note()); diff != "" {
 				t.Errorf("the note after %d downs (-want +got):\n%s", test.down, diff)
 			}
 		})
@@ -209,7 +175,7 @@ func TestNote_ADirectiveThatNoLayerSetsSaysSo(t *testing.T) {
 	got := play(t, settingsScreen(t, english(t), settings, 100, 20).Show(Settings), "/", "u", "p", "l", "enter")
 
 	want := Note{Title: "upload_max_filesize", Line: "No layer sets it."}
-	if diff := cmp.Diff(want, got.Note(100)); diff != "" {
+	if diff := cmp.Diff(want, got.Note()); diff != "" {
 		t.Errorf("the note of a directive that the search added (-want +got):\n%s", diff)
 	}
 }
@@ -239,7 +205,7 @@ func TestNote_WithNoActiveVersionEveryVersionThatSetsAValueIsNamed(t *testing.T)
 
 			got := settingsScreen(t, Options{Translator: translator(t, test.lang)}, settings, 100, 20).Show(Settings)
 
-			if line := got.Note(100).Line; line != test.want {
+			if line := got.Note().Line; line != test.want {
 				t.Errorf("the note is %q, want %q", line, test.want)
 			}
 		})

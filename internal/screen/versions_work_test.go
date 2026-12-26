@@ -121,7 +121,7 @@ func TestVersions_KeysThatChangeSomethingDoNothingWhileAChangeRuns(t *testing.T)
 	d, _ := installing(t)
 	rows := d.m.work.rows
 
-	for _, tab := range []string{"2", "3", "4", "5"} {
+	for _, tab := range []string{"1", "2", "3", "4"} {
 		d.press(tab)
 
 		for _, name := range []string{"enter", "u", "x", "space", "delete", "ctrl+s", "/", "a"} {
@@ -143,7 +143,7 @@ func TestVersions_KeysThatMoveWorkWhileAChangeRuns(t *testing.T) {
 
 	d, _ := installing(t)
 
-	for _, tab := range []string{"2", "3"} {
+	for _, tab := range []string{"1", "2"} {
 		d.press(tab)
 		before := on(d.m)
 
@@ -221,7 +221,7 @@ func TestVersions_ANoAfterTheStopReadsTheMachineAgain(t *testing.T) {
 
 	with, arrived := stalledDownloads(t)
 	m := newMachineWith(t, spanish, approvedScene(), with)
-	d := driven(t, pressed(t, versionsOpen(t, m, 80, 24), "3", "space", "2"), nil)
+	d := driven(t, pressed(t, versionsOpen(t, m, 80, 24), "2", "space", "1"), nil)
 
 	d.press("enter")
 	<-arrived
@@ -234,7 +234,7 @@ func TestVersions_ANoAfterTheStopReadsTheMachineAgain(t *testing.T) {
 
 	mustSay(t, d.m, "cambio sin guardar?")
 
-	d.press("n", "3")
+	d.press("n", "2")
 
 	got := d.until(func(m Model) bool { return refreshed(m) && strings.Contains(on(m), "xdebug              on") })
 	if got.pending() != 1 {

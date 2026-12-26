@@ -13,8 +13,6 @@ import (
 // key returns the key of the name of the tab in screen.toml.
 func (t Tab) key() string {
 	switch t {
-	case Project:
-		return "screen.tab_project"
 	case Versions:
 		return "screen.tab_versions"
 	case Extensions:
@@ -45,7 +43,7 @@ func (t Tab) face() (matrix.Face, bool) {
 		return matrix.Extensions, true
 	case Settings:
 		return matrix.Settings, true
-	case Project, Versions, Diagnosis:
+	case Versions, Diagnosis:
 		return 0, false
 	}
 
@@ -62,7 +60,6 @@ func (m Model) show(t Tab) Model {
 	}
 
 	m.versions.stale = m.versions.stale || (t == Versions && m.versions.err != nil)
-	m.project.stale = m.project.stale || (t == Project && m.project.err != nil)
 
 	return m
 }
@@ -87,8 +84,6 @@ func (m Model) body() []string {
 		return m.diagnosisBody()
 	case Versions:
 		return m.versionsBody()
-	case Project:
-		return m.projectBody()
 	case Extensions, Settings:
 		return nil
 	}
@@ -107,8 +102,6 @@ func (m Model) hints() []matrix.Hint {
 		return m.diagnosisHints()
 	case Versions:
 		return m.versionsHints()
-	case Project:
-		return m.projectHints()
 	case Extensions, Settings:
 		return nil
 	}
@@ -127,8 +120,6 @@ func (m Model) keysOfTab() []matrix.Hint {
 		return m.diagnosisKeysList()
 	case Versions:
 		return m.versionsKeysList()
-	case Project:
-		return m.projectKeysList()
 	case Extensions, Settings:
 		return nil
 	}
@@ -153,8 +144,6 @@ func (m Model) pressInTab(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.pressInDiagnosis(msg), nil
 	case Versions:
 		return m.pressInVersions(msg)
-	case Project:
-		return m.pressInProject(msg)
 	case Extensions, Settings:
 		return m, nil
 	}

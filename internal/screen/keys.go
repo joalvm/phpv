@@ -24,7 +24,7 @@ func newKeyMap() keyMap {
 	return keyMap{
 		next:     key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab shift+tab", "screen.key_tabs")),
 		previous: key.NewBinding(key.WithKeys("shift+tab")),
-		numbers:  key.NewBinding(key.WithKeys("1", "2", "3", "4", "5"), key.WithHelp("1-5", "screen.key_numbers")),
+		numbers:  key.NewBinding(key.WithKeys("1", "2", "3", "4"), key.WithHelp("1-4", "screen.key_numbers")),
 		help:     key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "screen.key_help")),
 		back:     key.NewBinding(key.WithKeys("esc")),
 		quit:     key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "screen.key_quit")),

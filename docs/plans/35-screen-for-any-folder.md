@@ -69,7 +69,7 @@ Leídos en el código de `main` y en las bibliotecas, el 2026-12-22:
 
 ## Tareas
 
-### [ ] Task 1: La pantalla deja de mirar la carpeta
+### [x] Task 1: La pantalla deja de mirar la carpeta
 
 - **Objetivo:** `phpv` muestra lo mismo en un proyecto, en el escritorio o en una carpeta que ya no existe.
 - **Entrega:**

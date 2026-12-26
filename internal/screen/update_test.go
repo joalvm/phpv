@@ -2,7 +2,6 @@ package screen
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -11,14 +10,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/i18n"
-	"github.com/joalvm/phpv/internal/screen/matrix"
 )
 
 // on returns the screen of f opened on tab.
 func (f fixture) on(t *testing.T, tab Tab) Model {
 	t.Helper()
 
-	f.options.Open = tab
+	f.openOn = tab
 
 	return f.opened(t, 80, 24)
 }
@@ -50,11 +48,10 @@ func TestUpdate_TabAndShiftTabGoAroundBothEnds(t *testing.T) {
 		from           Tab
 		next, previous Tab
 	}{
-		{Project, Versions, Diagnosis},
-		{Versions, Extensions, Project},
+		{Versions, Extensions, Diagnosis},
 		{Extensions, Settings, Versions},
 		{Settings, Diagnosis, Extensions},
-		{Diagnosis, Project, Settings},
+		{Diagnosis, Versions, Settings},
 	}
 
 	for _, test := range tests {
@@ -79,8 +76,8 @@ func TestUpdate_ANumberGoesToItsTabAndNoOtherNumberDoesAnything(t *testing.T) {
 		key  string
 		want Tab
 	}{
-		{"1", Project}, {"2", Versions}, {"3", Extensions}, {"4", Settings}, {"5", Diagnosis},
-		{"6", Settings}, {"0", Settings},
+		{"1", Versions}, {"2", Extensions}, {"3", Settings}, {"4", Diagnosis},
+		{"5", Settings}, {"0", Settings},
 	} {
 		t.Run(test.key, func(t *testing.T) {
 			t.Parallel()
@@ -117,7 +114,7 @@ func TestUpdate_WhileTypingEveryKeyGoesToTheText(t *testing.T) {
 				t.Fatalf("%v did not start the typing", test.starts)
 			}
 
-			for _, name := range []string{"5", "q", "?", "tab"} {
+			for _, name := range []string{"4", "q", "?", "tab"} {
 				next, cmd := m.step(press(name))
 				m = next
 
@@ -126,8 +123,8 @@ func TestUpdate_WhileTypingEveryKeyGoesToTheText(t *testing.T) {
 				}
 			}
 
-			if got := text(m); !strings.Contains(got, "5q?") {
-				t.Errorf("the typed 5, q and ? are not in the text:\n%s", got)
+			if got := text(m); !strings.Contains(got, "4q?") {
+				t.Errorf("the typed 4, q and ? are not in the text:\n%s", got)
 			}
 		})
 	}
@@ -169,7 +166,7 @@ func TestHelp_OnlyItsKeysAndQDoAnythingWhileItIsOpen(t *testing.T) {
 		t.Fatal("? did not open the list of keys")
 	}
 
-	if got := pressed(t, m, "5", "tab", "space", "x"); !got.help || got.tab != Extensions || got.pending() != 0 {
+	if got := pressed(t, m, "4", "tab", "space", "x"); !got.help || got.tab != Extensions || got.pending() != 0 {
 		t.Errorf("a key changed what the list hides: help = %v, tab = %d, pending = %d", got.help, got.tab, got.pending())
 	}
 
@@ -189,7 +186,7 @@ func TestApply_CtrlSAppliesThePendingChangesOfBothTabsInOneStep(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	m := pressed(t, f.on(t, Extensions), "space", "4", "ctrl+s")
+	m := pressed(t, f.on(t, Extensions), "space", "3", "ctrl+s")
 	if got := m.pending(); got != 0 {
 		t.Errorf("ctrl+s on the other tab left %d changes pending, want 0", got)
 	}
@@ -209,7 +206,7 @@ func TestApply_WhileTheChangesAreAppliedOnlyTheKeysThatMoveDoAnything(t *testing
 		t.Fatal("ctrl+s did not start to apply")
 	}
 
-	if after, _ := m.step(press("5")); after.tab != Diagnosis {
+	if after, _ := m.step(press("4")); after.tab != Diagnosis {
 		t.Error("5 while applying did not open Diagnosis")
 	}
 
@@ -227,17 +224,6 @@ func TestApply_WhileTheChangesAreAppliedOnlyTheKeysThatMoveDoAnything(t *testing
 
 	if done := settled(t, m, cmd); done.working() || done.pending() != 0 {
 		t.Errorf("the apply did not end: working = %v, pending = %d", done.working(), done.pending())
-	}
-}
-
-func TestUpdate_AFailedReadEndsTheScreenWithItsError(t *testing.T) {
-	t.Parallel()
-
-	failure := fmt.Errorf("read: %w", os.ErrNotExist)
-
-	next, cmd := newFixture(t, i18n.English).on(t, Extensions).step(matrix.FailedMsg{Err: failure})
-	if !quits(cmd) || !errors.Is(next.err, failure) {
-		t.Errorf("a failed read: quits = %v, error = %v, want a quit with %v", quits(cmd), next.err, failure)
 	}
 }
 

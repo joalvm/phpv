@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/screen"
 )
@@ -43,19 +42,11 @@ func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps) err
 		return err
 	}
 
-	projects, err := projectService(deps, out)()
-	if err != nil {
-		return err
-	}
-
 	err = screen.Run(ctx, screen.Options{
 		Service:    service,
 		Versions:   installed,
 		Doctor:     checker,
-		Project:    projects,
 		Translator: translator,
-		Dir:        workingFolder(deps),
-		Open:       startingTab(deps),
 		Errors:     errorTable(),
 		Stdin:      deps.Stdin,
 		Stdout:     deps.Stdout,
@@ -67,27 +58,4 @@ func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps) err
 	}
 
 	return nil
-}
-
-// startingTab returns the tab that phpv opens the screen on: Project inside a
-// project, where the user comes to turn on what it asks for, and Versions
-// anywhere else.
-func startingTab(deps Deps) screen.Tab {
-	if dir := workingFolder(deps); dir != "" && composer.HasProject(dir) {
-		return screen.Project
-	}
-
-	return screen.Versions
-}
-
-// workingFolder returns the folder that phpv runs in, or "" when it cannot
-// say: the screen names the project of that folder in its header, and a header
-// with no project is what a folder with none gets.
-func workingFolder(deps Deps) string {
-	dir, err := deps.Getwd()
-	if err != nil {
-		return ""
-	}
-
-	return dir
 }

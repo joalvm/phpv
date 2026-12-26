@@ -1,7 +1,7 @@
-  PHPV  acme/tienda-api         active PHP 8.5.13
+  PHPV                          active PHP 8.5.13
 
-  1   2 Versions   3   4   5
-      ══════════
+  1 Versions   2   3   4
+  ══════════
       version  patch   PHP support   state       
     ○ 8.6      8.6.0   full          can be inst…
     ● 8.5      8.5.13  full          ACTIVE      
@@ -26,5 +26,5 @@
   n no
 
   ───────────────────────────────────────────────
-  enter activate  u update  x remove  tab next
-  ? help  q quit
+  enter activate  u update  x remove  ? help
+  q quit

@@ -2,7 +2,6 @@ package screen
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,39 +19,34 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
-	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
-	"github.com/joalvm/phpv/internal/project"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
 // activePatch is the patch version that the fake builds report.
 const activePatch = "8.5.13"
 
-// fixture is what a screen under test reads: a phpv folder with two fake
-// builds, and a folder with a Composer project.
+// fixture is what a screen under test reads, a phpv folder with two fake
+// builds, and the tab that the test opens it on.
 type fixture struct {
 	home    home.Home
 	options Options
+	openOn  Tab
 }
 
 // newFixture returns the options of a screen in lang with color off, open on
-// Extensions, over the phpv folder of phpinitest, a project called
-// acme/shop-api and a machine where every check passes.
+// Extensions, over the phpv folder of phpinitest and a machine where every check
+// passes.
 func newFixture(t *testing.T, lang i18n.Lang) fixture {
 	t.Helper()
 
 	h, service := phpinitest.NewService(t)
-	projects := home.New(h.Root(), home.Options{LockWait: phpinitest.LockWait, ProductVersion: readPatchOf})
 
-	return fixture{home: h, options: Options{
+	return fixture{home: h, openOn: Extensions, options: Options{
 		Service:    service,
 		Versions:   newVersions(t, h),
-		Project:    project.New(projects, phpini.New(projects), composer.New(projects, download.New(download.Options{}), "")),
 		Translator: translator(t, lang),
 		Doctor:     finding(soundReport()),
-		Dir:        projectFolder(t, `{"name": "acme/shop-api"}`),
-		Open:       Extensions,
 	}}
 }
 
@@ -102,7 +96,7 @@ func projectFolder(t *testing.T, manifest string) string {
 func (f fixture) opened(t *testing.T, width, height int) Model {
 	t.Helper()
 
-	m := New(t.Context(), f.options)
+	m := New(t.Context(), f.options).show(f.openOn)
 	sized, read := m.step(tea.WindowSizeMsg{Width: width, Height: height})
 
 	return settled(t, sized, tea.Batch(m.Init(), read))
@@ -234,13 +228,14 @@ func TestProgram_ReadsTheHeaderAndTheLayersAndLeavesWithQ(t *testing.T) {
 
 	tm := teatest.NewTestModel(t, New(t.Context(), f.options), teatest.WithInitialTermSize(80, 24))
 
-	// The header says the project and the active PHP once they are read,
-	// and the grid shows when the layers are read.
+	// The header says the active PHP once it is read, and the grid shows when
+	// the layers are read.
+	tm.Send(press("2"))
 	teatest.WaitFor(t, tm.Output(), func(out []byte) bool {
-		return bytes.Contains(out, []byte("acme/shop-api")) && bytes.Contains(out, []byte("active PHP 8.5.13")) && bytes.Contains(out, []byte("extension"))
+		return bytes.Contains(out, []byte("active PHP 8.5.13")) && bytes.Contains(out, []byte("extension"))
 	}, teatest.WithDuration(testWait))
 
-	for _, name := range []string{"tab", "5", "shift+tab", "q"} {
+	for _, name := range []string{"tab", "4", "shift+tab", "q"} {
 		tm.Send(press(name))
 	}
 
@@ -249,40 +244,7 @@ func TestProgram_ReadsTheHeaderAndTheLayersAndLeavesWithQ(t *testing.T) {
 		t.Fatal("the final model is not the model of the screen")
 	}
 
-	if final.tab != Settings || final.err != nil {
-		t.Errorf("after tab, 5 and shift+tab the screen ends on tab %d with error %v, want tab %d and none", final.tab, final.err, Settings)
-	}
-}
-
-func TestProgram_AFirstReadThatFailsEndsTheScreenWithItsError(t *testing.T) {
-	t.Parallel()
-
-	h, service := phpinitest.NewService(t)
-
-	if err := os.MkdirAll(h.ConfigDir(), 0o750); err != nil {
-		t.Fatalf("create the config folder: %v", err)
-	}
-
-	if err := os.WriteFile(filepath.Join(h.ConfigDir(), "global.toml"), []byte("[settings\n"), 0o600); err != nil {
-		t.Fatalf("break the global layer: %v", err)
-	}
-
-	opts := Options{
-		Service:    service,
-		Versions:   newVersions(t, h),
-		Translator: translator(t, i18n.English),
-		Open:       Extensions,
-	}
-
-	tm := teatest.NewTestModel(t, New(t.Context(), opts), teatest.WithInitialTermSize(80, 24))
-
-	final, ok := tm.FinalModel(t, teatest.WithFinalTimeout(testWait)).(Model)
-	if !ok {
-		t.Fatal("the final model is not the model of the screen")
-	}
-
-	var layer *phpini.LayerError
-	if !errors.As(final.err, &layer) {
-		t.Errorf("the error of a broken global layer = %v, want a *phpini.LayerError", final.err)
+	if final.tab != Settings {
+		t.Errorf("after 2, tab, 4 and shift+tab the screen ends on tab %d, want tab %d", final.tab, Settings)
 	}
 }

@@ -2,6 +2,7 @@ package screen
 
 import (
 	"bytes"
+	"io"
 	"slices"
 	"strings"
 
@@ -224,6 +225,32 @@ func (m Model) messageLines(msg matrix.NoticeMsg, width int) []string {
 		}
 
 		return c.Chain(msg.Err)
+	})
+}
+
+// withoutBlankTop returns lines without the empty line that a block of a command
+// starts with.
+func withoutBlankTop(lines []string) []string {
+	if len(lines) > 0 && lines[0] == "" {
+		return lines[1:]
+	}
+
+	return lines
+}
+
+// consoleOn returns a console of the screen that prints on out, as wide as the
+// terminal.
+func (m Model) consoleOn(out io.Writer) *console.Console {
+	width := func() int { return m.width }
+
+	return console.New(console.Options{
+		Stdout:      out,
+		Stderr:      io.Discard,
+		Translator:  m.opts.Translator,
+		Color:       m.opts.Color,
+		StderrColor: m.opts.Color,
+		Width:       width,
+		StderrWidth: width,
 	})
 }
 

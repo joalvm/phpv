@@ -1,6 +1,9 @@
 package screen
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -11,93 +14,99 @@ import (
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 )
 
-func TestHeader_NamesTheProjectAndTheActivePHP(t *testing.T) {
+func TestHeader_HasTheBadgeAndTheActivePHPAtEveryWidth(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name   string
-		lang   i18n.Lang
-		prefix string
-		suffix string
-	}{
-		{"english", i18n.English, "  PHPV  acme/shop-api", "active PHP 8.5.13"},
-		{"spanish", "es", "  PHPV  acme/shop-api", "PHP activo 8.5.13"},
-	}
+	for lang, active := range map[i18n.Lang]string{i18n.English: "active PHP 8.5.13", spanish: "PHP activo 8.5.13"} {
+		for _, width := range []int{20, 50, 80, 160} {
+			t.Run(fmt.Sprintf("%s_%d_columns", lang, width), func(t *testing.T) {
+				t.Parallel()
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
+				got := shown(newFixture(t, lang).opened(t, width, 24))[0]
+				if !strings.HasPrefix(got, "  PHPV ") || console.Width(got) >= width {
+					t.Fatalf("the header in %d columns = %q, want the badge of phpv first and the last column free", width, got)
+				}
 
-			got := shown(newFixture(t, test.lang).opened(t, 80, 24))[0]
-			if !strings.HasPrefix(got, test.prefix) || !strings.HasSuffix(got, test.suffix) || console.Width(got) != 79 {
-				t.Errorf("the header = %q, want it to start with %q, end with %q at column 79", got, test.prefix, test.suffix)
-			}
-		})
-	}
-}
-
-func TestHeader_ALongNameIsCutWithAnEllipsisAndTheActivePHPStays(t *testing.T) {
-	t.Parallel()
-
-	f := newFixture(t, i18n.English)
-	name := strings.Repeat("a", 30) + "/" + strings.Repeat("b", 29)
-
-	got := shown(updated(f.opened(t, 80, 24), headerMsg{project: name, active: activePatch, read: true}))[0]
-	if !strings.Contains(got, "…") || !strings.HasSuffix(got, "active PHP 8.5.13") || console.Width(got) != 79 {
-		t.Errorf("the header of a name of 60 characters = %q, want the name cut with an ellipsis and the active PHP at column 79", got)
-	}
-}
-
-func TestHeader_NothingThatATerminalWouldTakeForACommandReachesTheOutput(t *testing.T) {
-	t.Parallel()
-
-	for _, name := range []string{"\x1b[31mevil\x1b[0m/shop", "evil\x1b]0;title\x07/shop", "evil\x07\r/shop"} {
-		t.Run(strconv.Quote(name), func(t *testing.T) {
-			t.Parallel()
-
-			f := newFixture(t, i18n.English)
-			f.options.Dir = projectFolder(t, `{"name": `+strconv.Quote(name)+`}`)
-
-			if got := f.opened(t, 80, 24).View().Content; strings.ContainsAny(got, "\x1b\x07\r") {
-				t.Errorf("the screen of a project file with the name %q wrote a control character:\n%q", name, got)
-			}
-		})
-	}
-}
-
-func TestHeader_AFolderWithNoProjectHasOnlyTheActivePHP(t *testing.T) {
-	t.Parallel()
-
-	f := newFixture(t, i18n.English)
-	f.options.Dir = t.TempDir()
-
-	got := shown(f.opened(t, 80, 24))[0]
-	if want := []string{"PHPV", "active", "PHP", "8.5.13"}; !slices.Equal(strings.Fields(got), want) {
-		t.Errorf("the header of a folder with no project = %q, want only %q", got, want)
+				switch {
+				case width >= 50 && (!strings.HasSuffix(got, active) || console.Width(got) != console.LineWidth(width)):
+					t.Errorf("the header in %d columns = %q, want %q at the right edge", width, got, active)
+				case width < 50 && !strings.HasSuffix(got, "…"):
+					t.Errorf("the header in %d columns = %q, want it cut with an ellipsis", width, got)
+				}
+			})
+		}
 	}
 }
 
 func TestHeader_NoActiveVersionSaysSo(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		lang i18n.Lang
-		want string
-	}{
-		{i18n.English, "no active PHP"},
-		{"es", "ningún PHP activo"},
-	}
-
-	for _, test := range tests {
-		t.Run(string(test.lang), func(t *testing.T) {
+	for lang, want := range map[i18n.Lang]string{i18n.English: "no active PHP", spanish: "ningún PHP activo"} {
+		t.Run(string(lang), func(t *testing.T) {
 			t.Parallel()
 
-			f := newFixture(t, test.lang)
+			f := newFixture(t, lang)
 			f.options.Versions = newVersions(t, phpinitest.NewHome(t))
 
-			if got := shown(f.opened(t, 80, 24))[0]; !strings.HasSuffix(got, test.want) {
-				t.Errorf("the header with no active version = %q, want it to end with %q", got, test.want)
+			if got := shown(f.opened(t, 80, 24))[0]; !strings.HasSuffix(got, want) {
+				t.Errorf("the header with no active version = %q, want it to end with %q", got, want)
 			}
 		})
+	}
+}
+
+func TestHeader_ADamagedActiveVersionShowsItsMinorVersion(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, spanish, approvedScene())
+	if err := os.Remove(filepath.Join(phpinitest.VersionFolder(t, m.home, "8.5"), "php.exe")); err != nil {
+		t.Fatalf("remove the php.exe of 8.5: %v", err)
+	}
+
+	got := shown(m.opened(t, 80, 24))[0]
+	if want := []string{"PHPV", "PHP", "activo", "8.5"}; !slices.Equal(strings.Fields(got), want) {
+		t.Errorf("the header with a damaged active version = %q, want %q", got, want)
+	}
+}
+
+// The screen reads no folder, so it shows the same in a project, in any other
+// folder and in one that is gone, and nothing that the files of a project say.
+// It changes the folder of the process, so it does not run in parallel.
+func TestScreen_ShowsTheSameInAnyFolder(t *testing.T) {
+	f := newFixture(t, i18n.English)
+
+	hostile := "evil\x1b]0;title\x07/shop"
+	folders := map[string]string{
+		"a_project":         projectFolder(t, `{"name": `+strconv.Quote(hostile)+`, "require": {"ext-gd": "*"}}`),
+		"a_folder_of_files": t.TempDir(),
+		"a_folder_gone":     t.TempDir(),
+	}
+
+	screens := map[string][]string{}
+
+	for name, folder := range folders {
+		t.Run(name, func(t *testing.T) {
+			t.Chdir(folder)
+
+			if name == "a_folder_gone" {
+				// Windows keeps a folder that is the current one of a process.
+				_ = os.Remove(folder)
+			}
+
+			open := f.opened(t, 80, 24)
+			for _, tab := range []string{"1", "2", "3", "4"} {
+				screens[name] = append(screens[name], text(pressed(t, open, tab)))
+			}
+		})
+	}
+
+	for name, got := range screens {
+		if !slices.Equal(got, screens["a_folder_of_files"]) {
+			t.Errorf("the screen in %s differs from the one in a folder of files:\n%s", name, strings.Join(got, "\n"))
+		}
+
+		if all := strings.Join(got, "\n"); strings.Contains(all, "evil") {
+			t.Errorf("the screen in %s shows a text of a project file:\n%s", name, all)
+		}
 	}
 }

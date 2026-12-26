@@ -66,12 +66,6 @@ type NoticeMsg struct {
 // out of date from then on.
 type ChangedMsg struct{}
 
-// FailedMsg is what the matrix tells the screen when the layers could not be
-// read and it has none to show. Err returns the same error until the next read.
-type FailedMsg struct {
-	Err error
-}
-
 // say returns the matrix with a notice for the screen, which the next Update
 // sends.
 func (m Model) say(kind NoticeKind, key string, args ...any) Model {

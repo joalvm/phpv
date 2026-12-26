@@ -1,9 +1,10 @@
 // Package screen is the full screen of phpv: one terminal screen with a tab
-// for each thing that phpv does, a header that says which project and which
-// PHP it is about, and a footer with the keys of the tab. It draws the frame
-// and owns the keys that every tab shares, and each tab is a child model
-// that it gives its room and its keys. It calls the use cases of each
-// feature and never writes a file itself.
+// for each thing that phpv does, a header that says which PHP is active, and a
+// footer with the keys of the tab. It draws the frame and owns the keys that
+// every tab shares, and each tab is a child model that it gives its room and
+// its keys. It calls the use cases of each feature and never writes a file
+// itself. It reads nothing of the folder that it runs in, so it is the same in
+// every one.
 package screen
 
 import (
@@ -17,19 +18,17 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/project"
 	"github.com/joalvm/phpv/internal/screen/matrix"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
 // Tab is one of the tabs of the screen, in the order that the screen draws
-// them and that the numbers 1 to 5 open them.
+// them and that the numbers 1 to 4 open them.
 type Tab int
 
 // The tabs of the screen.
 const (
-	Project Tab = iota
-	Versions
+	Versions Tab = iota
 	Extensions
 	Settings
 	Diagnosis
@@ -53,10 +52,6 @@ type Options struct {
 	// Versions tells the header which PHP is active.
 	Versions *versions.Service
 
-	// Project reads the project of Dir and turns on the extensions that it asks
-	// for, for the tab Project.
-	Project *project.Service
-
 	// Doctor checks the machine for the tab of diagnosis.
 	Doctor Doctor
 
@@ -75,12 +70,6 @@ type Options struct {
 	// Color paints the screen in the tones of its states. Without it the
 	// screen holds no color, and its marks stay.
 	Color bool
-
-	// Dir is the folder whose project the header names: the current one.
-	Dir string
-
-	// Open is the tab that the screen opens on.
-	Open Tab
 
 	// Feed carries the progress of the downloads to the row that a change runs
 	// on. The services report to it, and the screen takes it from there; the
@@ -113,10 +102,6 @@ type Model struct {
 	// versions is the body of Versions, and holds the versions that it read.
 	versions versionsTab
 
-	// project is the body of Project, and holds what the project asks for and
-	// the choice of PHP.
-	project projectTab
-
 	// work is the change that runs in the background, if one does.
 	work work
 
@@ -131,12 +116,9 @@ type Model struct {
 	// leaving is true when the user said to quit and the screen waits for the
 	// change that runs to end.
 	leaving bool
-
-	// err is the error that ended the screen, which Run returns.
-	err error
 }
 
-// New returns the model of the screen, open on opts.Open. It reads what its
+// New returns the model of the screen, open on Versions. It reads what its
 // tabs and its header show when it starts.
 func New(ctx context.Context, opts Options) Model {
 	if opts.Feed == nil {
@@ -151,7 +133,6 @@ func New(ctx context.Context, opts Options) Model {
 		height:    defaultHeight,
 		diagnosis: newDiagnosis(),
 		versions:  newVersionsTab(),
-		project:   newProjectTab(),
 		matrix: matrix.New(ctx, matrix.Options{
 			Service:    opts.Service,
 			Translator: opts.Translator,
@@ -159,7 +140,7 @@ func New(ctx context.Context, opts Options) Model {
 		}),
 	}
 
-	return m.show(opts.Open).fit()
+	return m.fit()
 }
 
 // Init reads the layers and the header.
@@ -167,10 +148,10 @@ func (m Model) Init() tea.Cmd {
 	return tea.Batch(m.matrix.Init(), m.readHeader())
 }
 
-// Run opens the screen on opts.Stdout and returns when the user quits, or
-// when ctx ends. On a screen that opens on Extensions or Settings, an error while
-// reading the layers ends it and is what Run returns. A read of the doctor that
-// still runs then is ended too, and a change that runs is stopped and waited for.
+// Run opens the screen on opts.Stdout and returns when the user quits, or when
+// ctx ends. A read of the doctor that still runs then is ended too, and a change
+// that runs is stopped and waited for. Run returns only the error of the
+// terminal program: what the screen cannot read, its tabs say.
 func Run(ctx context.Context, opts Options) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -197,7 +178,7 @@ func Run(ctx context.Context, opts Options) error {
 		return fmt.Errorf("run the screen: the last model is a %T", final)
 	}
 
-	return last.err
+	return nil
 }
 
 // frameWidth is how many columns the frame fills, which are those of a line

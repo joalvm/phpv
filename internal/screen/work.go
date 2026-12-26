@@ -379,7 +379,6 @@ func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 
 	m.diagnosis = m.diagnosis.abandon()
 	m.versions = m.versions.abandon()
-	m.project = m.project.abandon()
 
 	return m, tea.Batch(m.readHeader(), m.matrix.Reload())
 }

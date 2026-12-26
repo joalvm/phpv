@@ -56,7 +56,7 @@ func (m Model) resized() Model {
 	room := m.layout().room
 	m.matrix = m.matrix.Resize(m.frameWidth(), m.matrixRoom(room))
 
-	return m.fitVersions(room).fitDiagnosis(m.frameWidth(), room).fitProject(room)
+	return m.fitVersions(room).fitDiagnosis(m.frameWidth(), room)
 }
 
 // layout returns the frame at the size of the terminal. The notice goes
@@ -232,7 +232,6 @@ func (m Model) footerHints() []matrix.Hint {
 	}
 
 	return append(m.hints(),
-		matrix.Hint{Key: "tab", Word: m.text("screen.word_next")},
 		matrix.Hint{Key: "?", Word: m.text("screen.word_help")},
 		matrix.Hint{Key: "q", Word: m.text("screen.word_quit")},
 	)

@@ -1,7 +1,7 @@
-  PHPV  acme/tienda-api         PHP activo 8.5.13
+  PHPV                          PHP activo 8.5.13
 
-  1   2 Versiones   3   4   5
-      ═══════════
+  1 Versiones   2   3   4
+  ═══════════
       versión  parche  soporte de …  estado      
     ○ 8.6      8.6.0   completo      se puede in…
     ● 8.5      8.5.13  completo      ACTIVA      
@@ -26,5 +26,5 @@
   s sí   n no
 
   ───────────────────────────────────────────────
-  enter activa  u actualiza  x elimina
-  tab siguiente  ? ayuda  q salir
+  enter activa  u actualiza  x elimina  ? ayuda
+  q salir

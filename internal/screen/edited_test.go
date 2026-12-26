@@ -15,7 +15,7 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 )
 
-// saving is one of the three tabs that save, as a test drives it: how it opens,
+// saving is one of the two tabs that save, as a test drives it: how it opens,
 // with the scene that it needs, and the keys that leave a change and save it.
 type saving struct {
 	name  string
@@ -26,12 +26,11 @@ type saving struct {
 	again []string
 }
 
-// savingTabs returns the three tabs that save.
+// savingTabs returns the two tabs that save.
 func savingTabs() []saving {
 	return []saving{
 		{name: "extensions", scene: boxScene, open: extensionsOpen, keys: []string{"down", "down", "space", "ctrl+s"}, again: []string{"ctrl+s"}},
 		{name: "settings", scene: boxScene, open: boxSettingsOpen, keys: []string{"enter", "1", "enter", "ctrl+s"}, again: []string{"ctrl+s"}},
-		{name: "project", scene: projectScene, open: projectOpen, keys: []string{"enter"}, again: []string{"enter"}},
 	}
 }
 

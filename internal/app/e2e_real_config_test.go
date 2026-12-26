@@ -116,10 +116,10 @@ func startRealScreen(t *testing.T, root string) *teatest.TestModel {
 		Versions:   versions.New(h, versions.Options{ProductVersion: platform.ReadProductVersion}),
 		Translator: texts,
 		Errors:     phpini.ErrorTable(),
-		Open:       screen.Extensions,
 	})
 
 	tm := teatest.NewTestModel(t, model, teatest.WithInitialTermSize(200, 30))
+	tm.Send(tea.KeyPressMsg{Code: '2', Text: "2"})
 	waitRealOutput(t, tm, func(out []byte) bool { return bytes.Contains(out, []byte(texts.Text("screen.column_extension"))) })
 
 	return tm

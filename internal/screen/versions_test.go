@@ -12,7 +12,7 @@ import (
 func versionsOpen(t *testing.T, m machine, width, height int) Model {
 	t.Helper()
 
-	return pressed(t, m.opened(t, width, height), "2")
+	return pressed(t, m.opened(t, width, height), "1")
 }
 
 func TestVersions_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {

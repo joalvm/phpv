@@ -8,7 +8,6 @@ active = "PHP activo"
 active_none = "ningún PHP activo"
 
 # The names of the tabs. A number before each one opens it.
-tab_project = "Proyecto"
 tab_versions = "Versiones"
 tab_extensions = "Extensiones"
 tab_settings = "Ajustes"
@@ -40,8 +39,8 @@ list_clear = "limpia"
 list_no_match = "nada coincide con \"%s\""
 
 # The words of the footer, each after the name of its key. The name of the
-# space key is the one on the keyboard in the language of the user. word_next,
-# word_close, word_help and word_quit belong to every tab.
+# space key is the one on the keyboard in the language of the user. word_close,
+# word_help and word_quit belong to every tab.
 name_space = "espacio"
 word_change = "cambia"
 word_edit = "edita"
@@ -52,7 +51,6 @@ word_drop = "descarta"
 word_clear = "borra"
 word_check = "revisa otra vez"
 word_move = "mueve"
-word_next = "siguiente"
 word_close = "cierra"
 word_help = "ayuda"
 word_quit = "salir"
@@ -214,38 +212,10 @@ key_versions_update = "actualizar todas las versiones y Composer"
 key_versions_remove = "eliminar una versión, después de preguntar"
 key_versions_ended = "mostrar u ocultar las versiones que PHP ya no soporta"
 
-# Shown beside the spinner while the Project tab reads the project and the
-# PHP that it is compared with, and while it reads the published versions of
-# PHP to offer the choice of one.
-loading_project = "Leyendo el proyecto y su PHP"
-loading_releases = "Leyendo las versiones publicadas de PHP"
-
-# What the Project tab says when the current folder has no composer.json and
-# no composer.lock, which are the two files that make a project.
-project_none = "Esta carpeta no es un proyecto: no tiene composer.json ni composer.lock."
-
-# The word of the footer of the Project tab after the name of the space key.
-# The rest of its footer is said by the box of the project.
-word_mark = "marca"
-
-# What each key of the Project tab does, in the list that ? opens.
-key_project_mark = "marcar o desmarcar una extensión para activarla"
-key_project_all = "marcar todas las extensiones que se pueden activar, o desmarcarlas todas"
-key_project_enter = "activar las extensiones marcadas, o instalar y usar el PHP de la elección"
-key_project_php = "elegir el PHP con el que trabaja este proyecto"
-key_project_back = "volver de la elección de PHP a las extensiones"
-
 # The line of the box below the rows of Extensions, about the row of the cursor.
-# %s of note_asked is who asks for the extension in the project, like
-# laravel/framework and guzzlehttp/guzzle, and note_asker_project is the project
-# itself there, always the first one. %s of the others is the versions
-# that it says, like 8.4 and 8.5. They say it only of the layers that are saved.
-# note_on_global and note_nowhere are what it says when there is no project and no
-# version does it in another way than the global layer.
-note_asker_project = "tu composer.json"
-note_asked_one = "La pide %s."
-note_asked_many = "La piden %s."
-note_not_asked = "El proyecto no la pide."
+# %s is the versions that it says, like 8.4 and 8.5. It says them only of the
+# layers that are saved. note_on_global and note_nowhere are what it says when
+# no version does it in another way than the global layer.
 note_off_one = "PHP %s la tiene apagada."
 note_off_many = "PHP %s la tienen apagada."
 note_on_one = "PHP %s la tiene encendida."

@@ -8,14 +8,6 @@ import (
 	"github.com/joalvm/phpv/internal/phpini"
 )
 
-// Project is what the matrix knows of the project of the folder that phpv runs
-// in, which the screen reads and gives it: whether there is one, and who asks
-// for each extension, by the names that a sentence says.
-type Project struct {
-	Present bool
-	Asked   map[string][]string
-}
-
 // Note is what the box below the grid says of the row of the cursor: the name
 // of the row, and one line about it. A grid with no row has none of them.
 type Note struct {
@@ -23,17 +15,8 @@ type Note struct {
 	Line  string
 }
 
-// Know returns the matrix that knows project, from the next time it draws.
-func (m Model) Know(project Project) Model {
-	m.project = project
-
-	return m
-}
-
-// Note returns what the box says of the row of the cursor, in a line of room
-// columns when its words let it: it names as many of the packages that ask for an
-// extension as fit there, and says that there are more.
-func (m Model) Note(room int) Note {
+// Note returns what the box says of the row of the cursor.
+func (m Model) Note() Note {
 	data := m.data(m.face)
 	if !m.loaded || len(data.visible) == 0 {
 		return Note{}
@@ -44,7 +27,7 @@ func (m Model) Note(room int) Note {
 		return Note{Title: name, Line: m.settingNote(name)}
 	}
 
-	return Note{Title: name, Line: m.extensionNote(name, room)}
+	return Note{Title: name, Line: m.extensionNote(name)}
 }
 
 // PendingText says how many changes wait for ctrl+s, and is empty when none do.
@@ -57,22 +40,19 @@ func (m Model) PendingText() string {
 	return m.text(m.opts.Translator.Plural("screen.pending", count), count)
 }
 
-// extensionNote says who asks for the extension name in the project, and what
-// the versions do in another way than the global layer, as the layers say it
-// now, with the changes that wait for ctrl+s left out. When there is nothing of
-// both to say, it says what the global layer does.
-func (m Model) extensionNote(name string, room int) string {
+// extensionNote says what the versions do with the extension name in another
+// way than the global layer, as the layers say it now, with the changes that
+// wait for ctrl+s left out. When they do nothing else, it says what the global
+// layer does.
+func (m Model) extensionNote(name string) string {
 	i := slices.IndexFunc(m.extensions.Extensions, func(row phpini.ExtensionRow) bool { return row.Name == name })
 	if i < 0 {
 		return ""
 	}
 
 	row := m.extensions.Extensions[i]
-	versions := strings.Join(m.versionNotes(row), " ")
 
-	switch {
-	case m.project.Present:
-		return m.askedNote(m.project.Asked[name], versions, room)
+	switch versions := strings.Join(m.versionNotes(row), " "); {
 	case versions != "":
 		return versions
 	case row.Global == phpini.ExtensionOn:
@@ -80,25 +60,6 @@ func (m Model) extensionNote(name string, room int) string {
 	}
 
 	return m.text("screen.note_nowhere")
-}
-
-// askedNote says which askers the extension has in the project, and then what
-// versions says. It names as many of them as room columns let it, and one at least.
-func (m Model) askedNote(askers []string, versions string, room int) string {
-	if len(askers) == 0 {
-		return strings.TrimSpace(m.text("screen.note_not_asked") + " " + versions)
-	}
-
-	key := m.opts.Translator.Plural("screen.note_asked", len(askers))
-
-	for shown := len(askers); ; shown-- {
-		asked := m.text(key, console.Names(askers).FirstIn(m.opts.Translator, shown))
-
-		line := strings.TrimSpace(asked + " " + versions)
-		if shown == 1 || console.Width(line) <= room {
-			return line
-		}
-	}
 }
 
 // versionNotes says which versions have the extension off, which have it on and

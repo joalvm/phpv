@@ -18,18 +18,19 @@ const brokenLayer = "[extensions\n"
 func TestFailedRead_OfTheLayersLeavesTheOtherTabsWorking(t *testing.T) {
 	t.Parallel()
 
-	for _, tab := range []Tab{Project, Versions, Diagnosis} {
+	for _, tab := range []Tab{Versions, Extensions, Settings, Diagnosis} {
 		m := newMachine(t, spanish, approvedScene())
 		writeLayer(t, m.home.GlobalLayerPath(), brokenLayer)
 
-		m.options.Open = tab
+		m.openOn = tab
 
 		open := m.opened(t, 80, 24)
-		if open.err != nil {
-			t.Fatalf("the screen that opens on tab %d ended with %v, want it open", tab, open.err)
+		if _, cmd := open.step(press("q")); !quits(cmd) {
+			t.Fatalf("the screen that opens on tab %d does not quit with q", tab)
 		}
 
-		mustSay(t, pressed(t, open, "2"), "● 8.5")
+		mustSay(t, pressed(t, open, "1"), "● 8.5")
+		mustSay(t, pressed(t, open, "4"), "Terminal")
 	}
 }
 
@@ -39,21 +40,21 @@ func TestFailedRead_OfTheLayersIsInTheirTabsUntilTheyCanBeRead(t *testing.T) {
 	m := newMachine(t, spanish, approvedScene())
 	writeLayer(t, m.home.GlobalLayerPath(), brokenLayer)
 
-	m.options.Open = Versions
+	m.openOn = Versions
 	open := m.opened(t, 80, 24)
 
+	mustSay(t, pressed(t, open, "2"), "ERROR", "global.toml")
 	mustSay(t, pressed(t, open, "3"), "ERROR", "global.toml")
-	mustSay(t, pressed(t, open, "4"), "ERROR", "global.toml")
 
 	// No key that changes does anything, and the screen quits with no question.
-	if got := pressed(t, open, "3", "space", "ctrl+s"); got.working() || got.pending() != 0 {
+	if got := pressed(t, open, "2", "space", "ctrl+s"); got.working() || got.pending() != 0 {
 		t.Errorf("working = %v and pending = %d with no layers, want nothing", got.working(), got.pending())
 	}
 
-	failed := pressed(t, open, "3")
+	failed := pressed(t, open, "2")
 	writeLayer(t, m.home.GlobalLayerPath(), "[extensions]\nxdebug = true\n")
 
-	mustSay(t, pressed(t, failed, "2", "3"), "xdebug", "todas")
+	mustSay(t, pressed(t, failed, "1", "2"), "xdebug", "todas")
 }
 
 func TestFailedRead_OfTheVersionsIsInItsTabUntilTheyCanBeRead(t *testing.T) {
@@ -61,11 +62,11 @@ func TestFailedRead_OfTheVersionsIsInItsTabUntilTheyCanBeRead(t *testing.T) {
 
 	m := newMachine(t, spanish, approvedScene())
 
-	reading, _ := m.opened(t, 80, 24).step(press("2"))
+	reading, _ := m.opened(t, 80, 24).step(press("1"))
 	failed := updated(reading, overviewMsg{read: reading.versions.read, err: &phpini.LayerError{Path: "global.toml", Err: phpini.ErrSyntax}})
 
 	mustSay(t, failed, "ERROR", "global.toml")
-	mustSay(t, pressed(t, failed, "1", "2"), "● 8.5")
+	mustSay(t, pressed(t, failed, "2", "1"), "● 8.5")
 }
 
 func TestFailedRead_OfThePublishedVersionsIsSaidAfterTheResultOfTheChange(t *testing.T) {

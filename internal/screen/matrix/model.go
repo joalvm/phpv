@@ -77,9 +77,6 @@ type Model struct {
 	extensions phpini.ExtensionMatrix
 	settings   phpini.SettingMatrix
 
-	// project is what the screen told of the project of the folder.
-	project Project
-
 	// positions holds the cursor and the scroll of each tab, by tab.
 	positions [2]position
 

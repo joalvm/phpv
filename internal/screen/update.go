@@ -23,10 +23,9 @@ func (m Model) step(msg tea.Msg) (Model, tea.Cmd) {
 	next, left := next.leave()
 	next, read := next.relay().startRead()
 	next, versionsRead := next.startVersions()
-	next, projectRead := next.startProject()
 	next, matrixRead := next.startMatrix()
 
-	return next.fit(), tea.Batch(cmd, left, read, versionsRead, projectRead, matrixRead)
+	return next.fit(), tea.Batch(cmd, left, read, versionsRead, matrixRead)
 }
 
 func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
@@ -42,11 +41,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.press(msg)
 	case headerMsg, reportMsg, overviewMsg:
 		return m.read(msg), nil
-	case projectMsg:
-		return m.projected(msg)
-	case offerMsg:
-		return m.offered(msg), nil
-	case matrix.NoticeMsg, matrix.FailedMsg, matrix.ChangedMsg, matrix.ApplyMsg, againMsg:
+	case matrix.NoticeMsg, matrix.ChangedMsg, matrix.ApplyMsg, againMsg:
 		return m.fromMatrix(msg)
 	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg:
 		return m.changing(msg)
@@ -58,10 +53,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 }
 
 // fromMatrix takes what the matrix tells the screen: a notice to show, changes
-// to apply, that it wrote a layer, which leaves the readings of Diagnosis and
-// Project behind, or that it could not read the layers. That ends a screen that
-// opened on them; any other shows it in their tabs, and the rest works. It also
-// takes the yes that saves again over a php.ini edited by hand.
+// to apply, or that it wrote a layer, which leaves the reading of Diagnosis
+// behind. It also takes the yes that saves again over a php.ini edited by hand.
 func (m Model) fromMatrix(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case matrix.NoticeMsg:
@@ -70,30 +63,18 @@ func (m Model) fromMatrix(msg tea.Msg) (Model, tea.Cmd) {
 		return m.apply(msg)
 	case againMsg:
 		return msg(m)
-	case matrix.FailedMsg:
-		if _, opened := m.opts.Open.face(); !opened {
-			return m, nil
-		}
-
-		m.err = msg.Err
-
-		return m, tea.Quit
 	case matrix.ChangedMsg:
 		m.diagnosis = m.diagnosis.abandon()
-		m.project = m.project.abandon()
 	}
 
 	return m, nil
 }
 
-// read takes what a read of the header, of Diagnosis or of Versions found. What
-// the header read of the project goes to the matrix, which says in its box who
-// asks for each extension.
+// read takes what a read of the header, of Diagnosis or of Versions found.
 func (m Model) read(msg tea.Msg) Model {
 	switch msg := msg.(type) {
 	case headerMsg:
 		m.header = msg
-		m.matrix = m.matrix.Know(matrix.Project{Present: msg.present, Asked: msg.asked})
 	case reportMsg:
 		return m.reported(msg)
 	case overviewMsg:
@@ -137,10 +118,9 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 	forwarded, matrixCmd := m.forward(msg)
 	diagnosed, diagnosisCmd := forwarded.tickDiagnosis(msg)
 	read, versionsCmd := diagnosed.tickVersions(msg)
-	projected, projectCmd := read.tickProject(msg)
-	next, workCmd := projected.tickWork(msg)
+	next, workCmd := read.tickWork(msg)
 
-	return next, tea.Batch(matrixCmd, diagnosisCmd, versionsCmd, projectCmd, workCmd)
+	return next, tea.Batch(matrixCmd, diagnosisCmd, versionsCmd, workCmd)
 }
 
 // press applies a key. ctrl+c quits at once. A question takes its answers and

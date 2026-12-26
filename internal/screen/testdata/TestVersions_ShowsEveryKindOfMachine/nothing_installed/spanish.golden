@@ -1,7 +1,7 @@
-  PHPV  acme/tienda-api                                       ningún PHP activo
+  PHPV                                                        ningún PHP activo
 
-  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
-               ═══════════
+  1 Versiones   2 Extensiones   3 Ajustes   4 Diagnóstico
+  ═══════════
       versión    parche      soporte de PHP         estado                     
   › ○ 8.6        8.6.0       completo               se puede instalar          
     ○ 8.5        8.5.13      completo               se puede instalar          
@@ -27,4 +27,4 @@
 
 
   ─────────────────────────────────────────────────────────────────────────────
-  enter instala  u actualiza  x elimina  tab siguiente  ? ayuda  q salir
+  enter instala  u actualiza  x elimina  ? ayuda  q salir

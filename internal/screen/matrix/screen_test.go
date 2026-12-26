@@ -56,7 +56,6 @@ func (m Model) View() tea.View {
 type host struct {
 	matrix  Model
 	notices []NoticeMsg
-	failed  error
 }
 
 // Init starts the matrix.
@@ -80,10 +79,6 @@ func (h host) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		h.notices = append(slices.Clone(h.notices), msg)
 
 		return h, nil
-	case FailedMsg:
-		h.failed = msg.Err
-
-		return h, tea.Quit
 	case ApplyMsg:
 		return h, func() tea.Msg { return msg.Run(context.Background()) }
 	}

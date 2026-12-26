@@ -308,7 +308,7 @@ func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *tes
 		t.Fatalf("pending changes = %d, want 3", got)
 	}
 
-	d := driven(t, pressed(t, waiting, "2", "down", "down"), nil)
+	d := driven(t, pressed(t, waiting, "1", "down", "down"), nil)
 	d.press("x")
 	d.until(asking)
 	d.press("s")
@@ -317,7 +317,7 @@ func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *tes
 		t.Errorf("pending changes after 8.4 was removed = %d, want the 2 of the global layer and 8.5", got)
 	}
 
-	mustSay(t, pressed(t, d.m, "3"), "todas              8.5", "2 cambios sin guardar")
+	mustSay(t, pressed(t, d.m, "2"), "todas              8.5", "2 cambios sin guardar")
 }
 
 func TestVersions_XAsksTheMachineAndNotAListThatAnotherTerminalLeftBehind(t *testing.T) {

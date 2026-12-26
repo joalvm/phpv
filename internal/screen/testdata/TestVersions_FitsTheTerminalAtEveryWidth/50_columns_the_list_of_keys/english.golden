@@ -1,7 +1,7 @@
-  PHPV  acme/tienda-api         active PHP 8.5.13
+  PHPV                          active PHP 8.5.13
 
-  1   2 Versions   3   4   5
-      ══════════
+  1 Versions   2   3   4
+  ══════════
   Keys
 
   ↑ ↓             move between rows
@@ -17,7 +17,7 @@
                   PHP no longer supports
   tab shift+tab   go to the next tab, or back to
                   the previous one
-  1-5             go to a tab by its number
+  1-4             go to a tab by its number
   ?               show or hide this list
   q               quit; with pending changes, it
                   asks first

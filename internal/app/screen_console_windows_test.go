@@ -74,24 +74,21 @@ func racesOf(t *testing.T, dir string) []string {
 	return races
 }
 
-func TestConsole_TheScreenGoesThroughItsFiveTabsAndLeavesWithQ(t *testing.T) {
+func TestConsole_TheScreenGoesThroughItsFourTabsAndLeavesWithQ(t *testing.T) {
 	t.Parallel()
 
 	m := extMachine(t)
 	composerServer := composertest.NewServer(t, composertest.Release{Version: "2.11.4"})
 
-	// phpv alone, in a folder that is no project, opens on Versions.
+	// phpv alone opens on Versions.
 	userEnv := platformtest.NewUserEnvKey(t)
 	races := t.TempDir()
 	console := platformtest.StartInConsole(t, consoleChild(t, m, composerServer.URL, userEnv.Subkey, races), 80, 24)
 	console.WaitFor("installed")
 
-	console.Type("1")
-	console.WaitFor("composer.lock")
-
 	// The cursor starts on the global column, where gd is off: filter to it,
 	// turn it on, and apply it with ctrl+s.
-	console.Type("3")
+	console.Type("2")
 	console.WaitFor("extension")
 	console.Type("/gd\r ")
 	console.WaitFor("saved")
@@ -102,10 +99,10 @@ func TestConsole_TheScreenGoesThroughItsFiveTabsAndLeavesWithQ(t *testing.T) {
 	// again.
 	console.WaitFor("configuration.")
 
-	console.Type("4")
+	console.Type("3")
 	console.WaitFor("setting")
 
-	console.Type("5")
+	console.Type("4")
 	console.WaitFor("Terminal")
 
 	console.Type("q")
