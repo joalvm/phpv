@@ -18,8 +18,7 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [35. La pantalla para cualquier carpeta](35-screen-for-any-folder.md) | `feat/screen-for-any-folder` | 5 | — | — |
-| [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | 35 | — |
+| [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | — | — |
 | [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | 36 | — |
 | [38. La ventana de phpv sync](38-sync-window.md) | `feat/sync-window` | 6 | 37 | — |
 | [39. Publicar v0.3.0](39-release-v0.3.0.md) | `build/release-v0.3.0` | 5 | 38 | — |
@@ -345,21 +344,18 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Necesita:** nada pendiente.
 - **Estado:** `done`
 
-### [ ] 35. La pantalla para cualquier carpeta
+### [x] 35. La pantalla para cualquier carpeta
 
 - **Entrega:** la pantalla de [D5](../specs/core-and-config.md#d5-one-full-screen-manages-php-in-any-folder): encabezado sin proyecto y cinco pestañas, Versiones, Extensiones, Ajustes, Composer y Diagnóstico. Una sola lista, con búsqueda a la vista y rueda del mouse, que comparten todas ([D19](../specs/core-and-config.md#d19-every-list-is-whole-and-can-be-searched)). Versiones las muestra todas, con el fin de su soporte. Composer dice si está al día y qué paquetes globales hay.
 - **Para quien usa phpv:** la misma pantalla en cualquier carpeta, con todo PHP a la vista.
 - **Necesita:** nada pendiente.
-- **Al abrir, el orquestador:** reescribe [The full screen](../specs/terminal.md#the-full-screen) y la parte de [Terminal UI](../specs/core-and-config.md#terminal-ui) que le toca. Deja en `docs/specs/screens` `screen-versions`, `screen-versions-installing`, `screen-versions-remove`, `screen-versions-behind`, `screen-composer-missing` y `screen-diagnosis`, y quita las cuatro `screen-project*`, `screen-extensions`, `screen-extensions-changed` y `screen-settings`. Agrega `screen/list` al mapa de `go-architecture`.
-- **Al cerrar, el orquestador:** prueba la pantalla en Windows Terminal y en la consola de Windows, con la rueda. En los README, cambia «La pantalla completa» y dice que Mayús selecciona texto.
-- **Plan:** [35-screen-for-any-folder.md](35-screen-for-any-folder.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 36. Extensiones y Ajustes con el manual
 
 - **Entrega:** las dos pestañas muestran todo lo que tiene cada PHP, con el valor que usa, la sección y una línea del manual de PHP, en inglés y en español ([D20](../specs/core-and-config.md#d20-sections-and-descriptions-from-the-php-manual)). Un alcance elige entre todas las versiones y una sola, sin nombrar capas. Los cambios se marcan, se editan y se guardan juntos.
 - **Para quien usa phpv:** cada directiva y cada extensión dice qué es, y se cambia ahí mismo.
-- **Necesita:** 35.
+- **Necesita:** nada pendiente.
 - **Al abrir, el orquestador:** deja en `docs/specs/screens` `screen-extensions`, `screen-extensions-changed`, `screen-settings`, `screen-settings-changed` y `screen-settings-edit`. Pone al día [Extensions and Settings](../specs/terminal.md#extensions-and-settings) y [Terminal UI](../specs/core-and-config.md#terminal-ui). En `go-architecture`, agrega `phpmanual` y `screen/config`, y quita `screen/matrix`.
 - **Antes de fusionar:** entra en `NOTICE`, con el texto que aprobó el dueño, el crédito del manual de PHP, bajo Creative Commons Attribution 3.0.
 - **Al cerrar, el orquestador:** quita de los README lo que habla de capas en la pantalla.
