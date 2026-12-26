@@ -171,13 +171,11 @@ Corre `phpv sync` en la carpeta de un proyecto que tiene un `composer.json`:
 phpv sync                 elige con las flechas
 phpv sync --yes           toma lo que phpv marca, sin preguntar
 phpv sync --dry-run       muestra lo que haría, sin cambiar nada
-phpv sync --check         dice si el proyecto puede correr, para CI
+phpv sync --check         dice si el proyecto puede correr: código 1 cuando no
 phpv sync --php 8.4       activa las extensiones solo en 8.4
 ```
 
-En un script o una tubería, sync no pregunta: activa lo que falta, y cambia el PHP solo con `--yes`. Cuando tu PHP no cumple con el proyecto y nadie elige otro, no cambia nada y termina con el código 1. Nombra las extensiones que ninguna build de PHP trae, y dice cuáles de ellas vienen de PECL. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
-
-`--check` no pregunta ni escribe nada. Muestra lo que pide el proyecto y cómo está el PHP con cada requisito, y termina con el código 1 cuando el proyecto no puede correr. Con `--json`, `ready` es `true`, `false`, o `null` cuando algo quedó sin comprobar.
+En un script o una tubería, sync no pregunta: activa lo que falta, y cambia el PHP solo con `--yes`. Cuando tu PHP no cumple con el proyecto y nadie eligió seguir, no cambia nada y termina con el código 1. Le pregunta a Composer qué versiones ve, así que acepta lo que acepta `composer install`, y dice de dónde sale una extensión que falta: de PECL, o de ningún lado, porque Windows no la tiene. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
 
 ### Versiones
 
