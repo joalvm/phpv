@@ -1,6 +1,7 @@
 package phpini
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -28,6 +29,10 @@ type scriptedDialogue struct {
 	problems []error
 	// asked counts the calls of Saved.
 	asked int
+	// opened counts the calls of Opening, and checked holds the problem of
+	// each call of Checked, in order.
+	opened  int
+	checked []error
 }
 
 func (d *scriptedDialogue) Interactive() bool { return d.interactive }
@@ -36,6 +41,18 @@ func (d *scriptedDialogue) Saved() (bool, error) {
 	d.asked++
 
 	return takeAnswer(&d.saved), nil
+}
+
+func (d *scriptedDialogue) Opening(string, Editor) error {
+	d.opened++
+
+	return nil
+}
+
+func (d *scriptedDialogue) Checked(problem error) error {
+	d.checked = append(d.checked, problem)
+
+	return nil
 }
 
 func (d *scriptedDialogue) Again(problem error) (bool, error) {
@@ -395,4 +412,48 @@ func TestEdit_ALayerWithAByteOrderMarkAndCRLFKeepsBothWhenTheCopyIsApplied(t *te
 	if layer := string(readFile(t, layerPath)); layer != saved {
 		t.Errorf("layer of 8.4 = %q, want the saved copy with its byte order mark and CRLF: %q", layer, saved)
 	}
+}
+
+func TestEdit_SaysOnceThatTheCopyOpensAndHowEachRoundChecked(t *testing.T) {
+	t.Parallel()
+
+	_, s := newTestService(t)
+	fake := platformtest.NewFakeEditor(t, brokenCopy, "[settings]\nmemory_limit = \"512M\"\n")
+	user := asksAgain(true)
+
+	editOK(t, s, waitingEditor(fake), "", user)
+
+	if user.opened != 1 || len(user.checked) != 2 || !errors.Is(user.checked[0], ErrArray) || user.checked[1] != nil {
+		t.Errorf("Edit() said opening %d times and checked %v, want once, the problem of the first round and nil", user.opened, user.checked)
+	}
+}
+
+func TestEdit_DoesNotCheckTheCopyWhenAnotherReasonStopsIt(t *testing.T) {
+	t.Parallel()
+
+	h, s := newTestService(t)
+	withGeneratedLayers(t, h, s, handLayer)
+
+	fake := platformtest.NewFakeEditor(t, "[settings]\nmemory_limit = \"512M\"\n")
+	editor := handEditingEditor{Editor: waitingEditor(fake), edit: func() { handEdit(t, h, "8.4", appendLines("; mine\n")) }}
+	user := noUser()
+
+	_, err := s.WithEditor(editor).Edit(t.Context(), EditRequest{Dialogue: user})
+	if _, ok := errors.AsType[*EditedError](err); !ok || len(user.checked) != 0 {
+		t.Errorf("Edit() of a php.ini edited meanwhile = %v after checks %v, want an *EditedError and no check", err, user.checked)
+	}
+}
+
+// handEditingEditor is an Editor during whose edit something else changes the
+// machine, with edit.
+type handEditingEditor struct {
+	Editor
+
+	edit func()
+}
+
+func (e handEditingEditor) Open(ctx context.Context, path string) error {
+	e.edit()
+
+	return e.Editor.Open(ctx, path)
 }

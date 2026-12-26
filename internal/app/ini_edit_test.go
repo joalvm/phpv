@@ -50,7 +50,8 @@ func TestIniEdit_ChangesTheLayerAndRegeneratesEveryVersion(t *testing.T) {
 
 	edit := []string{"ini", "edit"}
 	assertShows(t, edit, m.withEditor(fake).run(edit...), 0,
-		"INFO Changing every version.", "gd TURNED OFF", "memory_limit -1 → 512M DONE", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
+		openingCopy, "Check the copy", "DONE", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE",
+		"DONE Your settings were applied to 2 versions.")
 
 	if layer := m.layerText(t, ""); layer != savedLayer {
 		t.Errorf("the global layer after phpv ini edit = %q, want the saved copy: %q", layer, savedLayer)
@@ -88,7 +89,9 @@ func TestIniEdit_OfOneVersionWritesItsLayerInSpanish(t *testing.T) {
 	fake := platformtest.NewFakeEditor(t, "[extensions]\n\n[settings]\npost_max_size = \"20M\"\n")
 
 	edit := []string{"ini", "edit", "--php", "8.5"}
-	assertShows(t, edit, m.withEditor(fake).run(edit...), 0, "INFO Cambiando solo PHP 8.5.", "post_max_size", "20M LISTO", "php.ini de 8.5", "LISTO")
+	assertShows(t, edit, m.withEditor(fake).run(edit...), 0,
+		"INFO Abriendo una copia de tus ajustes de PHP 8.5 en tu editor de texto.", "Comprobar la copia", "LISTO",
+		"php.ini de 8.5", "LISTO", "LISTO Tus ajustes se aplicaron a 1 versión.")
 
 	if layer := m.layerText(t, "8.5"); !strings.Contains(layer, "post_max_size") {
 		t.Errorf("the layer of 8.5 after phpv ini edit --php 8.5 = %q, want post_max_size", layer)
@@ -137,8 +140,13 @@ func TestIniEdit_AnUnchangedCopyRegeneratesAPHPIniThatTheLayerLeftBehind(t *test
 		name, lang string
 		lines      []string
 	}{
-		{name: "english", lang: "en", lines: []string{"INFO The copy did not change, so the layer was not written.", "php.ini of 8.4", "ms DONE"}},
-		{name: "spanish", lang: "es", lines: []string{"INFO La copia no cambió, así que la capa no se escribió.", "php.ini de 8.4", "ms LISTO"}},
+		{name: "english", lang: "en", lines: []string{
+			openingCopy, "php.ini of 8.4", "ms DONE", "DONE Your settings did not change, and the php.ini above were written again.",
+		}},
+		{name: "spanish", lang: "es", lines: []string{
+			"INFO Abriendo una copia de tus ajustes en tu editor de texto.",
+			"php.ini de 8.4", "ms LISTO", "LISTO Tus ajustes no cambiaron, y los php.ini de arriba se escribieron de nuevo.",
+		}},
 	}
 
 	for _, tc := range tests {
@@ -182,7 +190,7 @@ func TestIniEdit_ABrokenCopyAnsweredYesIsOpenedAgain(t *testing.T) {
 	got := m.withEditor(fake).run("ini", "edit")
 
 	wantErr := consoletest.Explained(brokenCopy(t, got.stderr)) + reopenQuestion()
-	assertShowsWithStderr(t, []string{"ini", "edit"}, got, run{stderr: wantErr}, "INFO Changing every version.", "gd TURNED OFF")
+	assertShowsWithStderr(t, []string{"ini", "edit"}, got, run{stderr: wantErr}, openingCopy, "Check the copy", "FAILED", "Check the copy", "DONE", "2 versions.")
 
 	if fake.Runs() != 2 || fake.Saw(t, 2) != brokenLayer {
 		t.Errorf("the editor ran %d times and saw %q the second time, want 2 runs and the same broken copy", fake.Runs(), fake.Saw(t, 2))
@@ -243,8 +251,8 @@ func askedToOpenAgain(problem string) string {
 }
 
 // assertBrokenCopyEnds fails unless got is the end of a phpv ini edit whose
-// copy stays broken: exit 1, nothing on stdout, and the layer_invalid error on
-// stderr, after what before prints for the problem, with the note of where the
+// copy stays broken: exit 1, a failed check as the last line of stdout, and
+// the layer_invalid error on stderr, after what before prints for the problem, with the note of where the
 // copy is kept.
 func assertBrokenCopyEnds(t *testing.T, args []string, got run, before func(problem string) string, kept string) {
 	t.Helper()
@@ -252,9 +260,19 @@ func assertBrokenCopyEnds(t *testing.T, args []string, got run, before func(prob
 	problem := brokenCopy(t, got.stderr)
 	want := before(problem) + consoletest.ErrorBlock(problem, "Fix the layer, or move it away, then run the command again. What you wrote is in "+kept)
 
-	if got.code != 1 || got.stdout != "" || got.stderr != want {
+	if got.code != 1 || !endsInFailedCheck(got.stdout) || got.stderr != want {
 		t.Errorf("phpv %v with a broken copy = %+v, want exit 1, %q", args, got, want)
 	}
+}
+
+// openingCopy is what phpv says before a text editor that waits opens the
+// copy of the settings for every version.
+const openingCopy = "INFO Opening a copy of your settings for every version in your text editor."
+
+// endsInFailedCheck reports whether stdout ends in the step that says the copy
+// did not pass its checks, so no result follows it.
+func endsInFailedCheck(stdout string) bool {
+	return strings.HasSuffix(consoletest.Collapsed(stdout), "Check the copy FAILED")
 }
 
 // withTyped returns the machine whose stdin is a terminal where the user
@@ -275,7 +293,7 @@ func TestIniEdit_APHPThatDoesNotStartWithTheCopyChangesNothing(t *testing.T) {
 
 	got := m.withEditor(fake).run("ini", "edit")
 
-	if got.code != 1 || got.stdout != "" || got.stderr != startupFailedAfterEdit("8.4", fake.Opened(t, 1)) {
+	if got.code != 1 || !endsInFailedCheck(got.stdout) || got.stderr != startupFailedAfterEdit("8.4", fake.Opened(t, 1)) {
 		t.Errorf("phpv ini edit with a copy that stops PHP = %+v, want exit 1 and PHP's line", got)
 	}
 
@@ -306,7 +324,7 @@ func TestIniEdit_AHandEditedPHPIniStopsTheCommandBeforeTheEditorOpensUnlessForce
 	}
 
 	forced := append(edit, "--force")
-	assertShows(t, forced, m.withEditor(fake).run(forced...), 0, "gd TURNED OFF", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
+	assertShows(t, forced, m.withEditor(fake).run(forced...), 0, "Check the copy", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")
 }
 
 // TestIniEdit_EachErrorHasItsExitCodeAndText runs each command on a machine
@@ -361,7 +379,12 @@ func TestIniEdit_EachErrorHasItsExitCodeAndText(t *testing.T) {
 			name:  "editor_that_does_not_exist",
 			setup: func(m machine) machine { return m.withEnv("EDITOR", "phpv-no-such-editor") },
 			args:  []string{"ini", "edit"},
-			want:  failed(1, consoletest.ErrorBlock("The text editor phpv-no-such-editor did not start or ended with an error", "Check the EDITOR environment variable, or unset it to use Notepad")),
+			// phpv says where the copy opens before it runs the editor.
+			want: run{
+				code:   1,
+				stdout: "\n  INFO  Opening a copy of your settings for every version in your text editor.\n",
+				stderr: consoletest.ErrorBlock("The text editor phpv-no-such-editor did not start or ended with an error", "Check the EDITOR environment variable, or unset it to use Notepad"),
+			},
 		},
 		{
 			name:  "no_editor_in_spanish",

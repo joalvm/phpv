@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
+	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
 func TestScreens_ExtList(t *testing.T) {
@@ -109,4 +110,17 @@ func TestScreens_IniList(t *testing.T) {
 
 		return serviceScene(h, s)
 	}, "ini", "list", "memory")
+}
+
+func TestScreens_IniEdit(t *testing.T) {
+	t.Parallel()
+
+	assertScreen(t, "ini-edit", func(t *testing.T) scene {
+		t.Helper()
+
+		_, s := newSyncService(t, map[string]syncBuild{"8.4": {}, "8.5": {}})
+		editor := notepadEditor(platformtest.NewFakeEditor(t, "[extensions]\n\n[settings]\nmemory_limit = \"512M\"\n"))
+
+		return scene{service: s.WithEditor(editor).WithClock(steppingClock()), typed: "sí\n"}
+	}, "ini", "edit")
 }

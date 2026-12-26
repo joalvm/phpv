@@ -38,33 +38,51 @@ func runCommand(t *testing.T, lang i18n.Lang, s *Service, args ...string) comman
 func runLook(t *testing.T, l consoletest.Look, s *Service, args ...string) commandRun {
 	t.Helper()
 
-	translator, err := i18n.New(l.Lang)
+	return runTyped(t, l, "", s, args...)
+}
+
+// runTyped is runLook in a terminal where the user types typed at the
+// questions, when typed is not empty.
+func runTyped(t *testing.T, l consoletest.Look, typed string, s *Service, args ...string) commandRun {
+	t.Helper()
+
+	var stdout, stderr bytes.Buffer
+
+	options := console.Options{
+		Stdout:      &stdout,
+		Stderr:      &stderr,
+		Stdin:       strings.NewReader(typed),
+		Color:       l.Color,
+		StderrColor: l.Color,
+	}
+	options.StdinIsTerminal, options.StderrIsTerminal = typed != "", typed != ""
+
+	code := execute(t, l.Lang, options, s, args...)
+
+	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
+}
+
+// execute runs phpv args on the commands of s, with a console of options in
+// lang, and returns the exit code.
+func execute(t *testing.T, lang i18n.Lang, options console.Options, s *Service, args ...string) int {
+	t.Helper()
+
+	translator, err := i18n.New(lang)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	var stdout, stderr bytes.Buffer
-
-	out := console.New(console.Options{
-		Stdout:      &stdout,
-		Stderr:      &stderr,
-		Stdin:       strings.NewReader(""),
-		Translator:  translator,
-		JSON:        slices.Contains(args, "--json"),
-		Color:       l.Color,
-		StderrColor: l.Color,
-	})
+	options.Translator, options.JSON = translator, slices.Contains(args, "--json")
+	out := console.New(options)
 
 	root := &cobra.Command{Use: "phpv", SilenceErrors: true, SilenceUsage: true}
 	root.PersistentFlags().Bool("json", false, "")
 	root.AddCommand(Commands(translator, out, func() (*Service, error) { return s, nil })...)
 	root.SetArgs(args)
-	root.SetOut(&stdout)
-	root.SetErr(&stderr)
+	root.SetOut(options.Stdout)
+	root.SetErr(options.Stderr)
 
-	code := out.Report(root.Execute(), ErrorTable())
-
-	return commandRun{stdout: stdout.String(), stderr: stderr.String(), code: code}
+	return out.Report(root.Execute(), ErrorTable())
 }
 
 // reportError reports err through ErrorTable the way app does, in lang,

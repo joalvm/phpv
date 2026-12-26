@@ -1,4 +1,6 @@
 
-  INFO  The copy did not change, so the layer was not written.
+  INFO  Opening a copy of your settings for every version in your text editor.
 
   php.ini of 8.4 .................................................. 100 ms DONE
+
+  DONE  Your settings did not change, and the php.ini above were written again.

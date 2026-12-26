@@ -296,9 +296,41 @@ func TestCommandIniEdit_ACopyThatTurnsOnAMissingDLLIsAnErrorThatPrintsNoResult(t
 	wantError := consoletest.ErrorBlock("PHP 8.5 has no php_opcache.dll, so its layer cannot turn that extension on",
 		"Choose a version that has php_opcache.dll, or run `phpv ext disable opcache --php 8.5` to turn it off in that version. "+
 			"What you wrote is in "+fake.Opened(t, 1))
-	if got.code != 1 || got.stdout != "" || got.stderr != wantError {
-		t.Errorf("phpv ini edit --php 8.5 = exit %d, stdout %q, stderr %q, want exit 1, no result and stderr %q", got.code, got.stdout, got.stderr, wantError)
+	if got.code != 1 || !strings.HasSuffix(consoletest.Collapsed(got.stdout), "FAILED") || got.stderr != wantError {
+		t.Errorf("phpv ini edit --php 8.5 = exit %d, stdout %q, stderr %q, want exit 1, the check that failed as the last line and stderr %q",
+			got.code, got.stdout, got.stderr, wantError)
 	}
 
 	assertNothingWritten(t, h, before)
+}
+
+func TestCommandIniEdit_SaysWhereTheCopyOpensBeforeItOpens(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "every_version", args: []string{"ini", "edit"}, want: "Opening a copy of your settings for every version in your text editor."},
+		{name: "one_version", args: []string{"ini", "edit", "--php", "8.5"}, want: "Opening a copy of your settings for PHP 8.5 in your text editor."},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, s := newTestService(t)
+
+			var stdout, stderr bytes.Buffer
+
+			shown := ""
+			editor := handEditingEditor{Editor: waitingEditor(platformtest.NewFakeEditor(t, platformtest.Keep)), edit: func() { shown = stdout.String() }}
+
+			code := execute(t, "en", console.Options{Stdout: &stdout, Stderr: &stderr}, s.WithEditor(editor), tc.args...)
+			if code != 0 || !strings.Contains(consoletest.Collapsed(shown), tc.want) {
+				t.Errorf("phpv %v = exit %d, and %q was printed when the editor opened, want %q", tc.args, code, shown, tc.want)
+			}
+		})
+	}
 }

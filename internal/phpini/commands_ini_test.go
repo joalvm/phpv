@@ -26,11 +26,11 @@ func TestIniCommands_PathPrintsEachFileFromThePhpvFolder(t *testing.T) {
 		want   []string
 	}{
 		{name: "no_active_version", args: []string{"ini", "path"}, lang: i18n.English, want: []string{
-			"SETTINGS In " + filepath.ToSlash(h.Root()), "Your settings for all versions config/global.toml",
+			"SETTINGS In " + filepath.ToSlash(h.Root()), "Your settings for every version config/global.toml",
 		}},
 		{name: "php_flag", args: []string{"ini", "path", "--php", "8.4"}, lang: i18n.English, want: []string{
-			"SETTINGS In " + filepath.ToSlash(h.Root()), "Your settings for all versions config/global.toml",
-			"Your settings of PHP 8.4 config/8.4.toml", "php.ini that PHP 8.4 reads versions/8.4/php.ini",
+			"SETTINGS In " + filepath.ToSlash(h.Root()), "Your settings for every version config/global.toml",
+			"Your settings for PHP 8.4 config/8.4.toml", "php.ini that PHP 8.4 reads versions/8.4/php.ini",
 		}},
 		{name: "active_version_in_spanish", args: []string{"ini", "path"}, active: "8.5", lang: "es", want: []string{
 			"AJUSTES En " + filepath.ToSlash(h.Root()), "Tus ajustes de todas las versiones config/global.toml",

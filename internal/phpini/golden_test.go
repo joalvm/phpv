@@ -1,10 +1,12 @@
 package phpini
 
 import (
+	"bytes"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
@@ -15,6 +17,10 @@ type scene struct {
 	// names maps what the output holds and changes with each run, like a
 	// temporary folder, to the text that a golden file holds in its place.
 	names map[string]string
+
+	// typed is what the user types at the questions, in a terminal. It is
+	// empty where no question reaches the user.
+	typed string
 }
 
 // steppedScene returns a scene on the service of newTestService whose php.ini
@@ -61,7 +67,7 @@ func assertIn(t *testing.T, in []consoletest.Look, setup func(t *testing.T) scen
 
 		machine := setup(t)
 
-		return printed(runLook(t, l, machine.service, args...), machine.names)
+		return printed(runTyped(t, l, machine.typed, machine.service, args...), machine.names)
 	})
 }
 
@@ -72,10 +78,20 @@ func assertScreen(t *testing.T, name string, setup func(t *testing.T) scene, arg
 	t.Helper()
 
 	machine := setup(t)
-	got := runLook(t, consoletest.Look{Lang: "es", Color: true}, machine.service, args...)
+
+	// A screen has what the user types between what phpv prints.
+	var screen bytes.Buffer
+
+	options := console.Options{Stdout: &screen, Stderr: &screen, Color: true, StderrColor: true}
+	if machine.typed != "" {
+		options.Stdin = consoletest.Keyboard(&screen, machine.typed)
+		options.StdinIsTerminal, options.StderrIsTerminal = true, true
+	}
+
+	execute(t, "es", options, machine.service, args...)
 
 	// A screen has the path of a layer as Windows writes it.
-	consoletest.Screen(t, name, strings.ReplaceAll(got.stdout+got.stderr, "config/", `config\`))
+	consoletest.Screen(t, name, strings.ReplaceAll(screen.String(), "config/", `config\`))
 }
 
 // printed returns what a run printed as a golden file holds it, with names

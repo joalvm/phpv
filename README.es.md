@@ -215,7 +215,7 @@ phpv ini set max_execution_time 120 --php 8.5   solo en 8.5
 phpv ini unset max_execution_time --php 8.5     8.5 vuelve a seguir a la capa global
 phpv ini list                                   lo que usa cada PHP, ■ donde lo fijaste tú
 phpv ini list memory                            los ajustes cuyo nombre contiene "memory"
-phpv ini edit                                   abre la capa global en $EDITOR, o en el Bloc de notas
+phpv ini edit                                   abre tus ajustes en $EDITOR, o en el Bloc de notas
 phpv ini import                                 pasa a una capa lo editado a mano en php.ini
 phpv ini path                                   dónde están tus ajustes y el php.ini
 ```

@@ -14,11 +14,12 @@
     phpv ini [command]
 
   Commands
-    edit              Edit a layer in a text editor
+    edit              Open your settings in $EDITOR, or Notepad; check and
+                      apply on close
     get               Print the value PHP uses for a directive
     import            Move the hand edits of php.ini into the layer
-    list              List the settings that each PHP uses
-    path              Print where your settings and the php.ini are
+    list              Every directive, with its value in each installed version
+    path              Print where your settings and each php.ini are
     set               Set a directive in a layer
     unset             Take a directive out of a layer
 

@@ -35,14 +35,14 @@ ini_set_long = "phpv ini set memory_limit 512M gives memory_limit that value in 
 ini_unset_short = "Take a directive out of a layer"
 ini_unset_long = "phpv ini unset memory_limit takes the directive out of the global layer, so it follows the base. With --php 8.5, it takes it out of the layer of that version, so it follows the global layer."
 
-ini_path_short = "Print where your settings and the php.ini are"
-ini_path_long = "phpv ini path prints the file of your settings for all versions and, for the active version or, with --php, for that version, the file of your settings of that version and the php.ini that its PHP reads."
+ini_path_short = "Print where your settings and each php.ini are"
+ini_path_long = "phpv ini path prints the file of your settings for every version and, for the active version or, with --php, for that version, the file of your settings for that version and the php.ini that its PHP reads."
 
-ini_list_short = "List the settings that each PHP uses"
+ini_list_short = "Every directive, with its value in each installed version"
 ini_list_long = "phpv ini list prints each directive that an installed PHP knows, or that your settings set, with the value that the PHP of each version uses, marked with ■ where you set it. A text, like phpv ini list memory, keeps the directives whose name holds it, in any case. With --php 8.5, it shows that version alone. With --json, it prints the same table as one document."
 
-ini_edit_short = "Edit a layer in a text editor"
-ini_edit_long = "phpv ini edit opens a copy of the global layer, config\\global.toml, or, with --php 8.5, of the layer of that version, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the layer format, that stops PHP, or, in the layer of a version, turns on an extension that the version lacks, changes nothing: phpv shows why and offers to open it again. A copy left as it was does not write the layer. phpv still regenerates each php.ini that the layers render differently, or that a version lacks, so run phpv ini edit again after a run that could not replace a php.ini. A php.ini edited by hand is regenerated only with --force. phpv holds its lock until the command ends, so no other phpv command writes meanwhile."
+ini_edit_short = "Open your settings in $EDITOR, or Notepad; check and apply on close"
+ini_edit_long = "phpv ini edit opens a copy of your settings for every version, config\\global.toml, or, with --php 8.5, of your settings for PHP 8.5, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the format, that stops PHP or, in your settings for one version, turns on an extension that the version lacks, changes nothing: phpv shows why and offers to open it again. A copy left as it was does not write your settings. phpv still writes again each php.ini that is behind, or that a version lacks, so run phpv ini edit again after a run that could not replace a php.ini. A php.ini edited by hand is written again only with --force. phpv holds its lock until the command ends, so no other phpv command writes meanwhile."
 ini_import_short = "Move the hand edits of php.ini into the layer"
 ini_import_long = "phpv ini import reads the php.ini of every installed version that someone edited by hand, or, with --php 8.5, the one of that version, and compares it with the php.ini that phpv renders now from the layers. A directive that is new or has another value goes into the layer of that version with its value, an extension that appears goes in as on, and one that disappears as off. phpv keeps out extension_dir, which it sets itself, a directive that the edit removed, an extension given by its path, an entry of a [PATH] or [HOST] section, a value with a double quote, a line break or ${, a name that the layer format refuses, and an extension whose DLL the version does not have, and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and writes a new one from the layers, after PHP starts cleanly with every new php.ini. A php.ini that phpv wrote and nobody edited has nothing to import, even when it is older than the layers: phpv imports nothing from it, and regenerates it from the layers. Without --php it does so for every one that is behind the settings or missing; with --php, for that one, when it differs from them or is missing."
 
@@ -121,8 +121,8 @@ get_layer_version = "PHP %s"
 # its files. %s of path_version and path_php_ini is the minor version, like
 # 8.5.
 ini_path_title = "In %s"
-path_global = "Your settings for all versions"
-path_version = "Your settings of PHP %s"
+path_global = "Your settings for every version"
+path_version = "Your settings for PHP %s"
 path_php_ini = "php.ini that PHP %s reads"
 
 # The first %s is the minor version, like 8.5, and the other two the
@@ -150,19 +150,28 @@ notice_version_damaged_next = "Repair PHP %s with `phpv install %s`"
 notice_php_ini_stale = "The php.ini of PHP %s does not have your settings yet."
 notice_php_ini_stale_next = "Bring it up to date with `phpv ini import`"
 
-# The questions of phpv ini edit, and what it says when it writes nothing.
-# edit_apply comes after Notepad opens: the user saves the copy and answers.
-# edit_again comes after the reason why the copy cannot be applied. The
-# last two are the whole result: the copy did not change, and the user chose
-# not to apply it.
+# The blocks of phpv ini edit. edit_opening_* say, before the editor opens,
+# which of your settings open and where; %s of _only is the minor version,
+# like 8.5. edit_step_check is the step that checks the saved copy.
+# edit_applied ends an edit that wrote php.ini files, %d of them; edit_saved,
+# one with no version installed. edit_apply comes after Notepad opens: the
+# user saves the copy and answers. edit_again comes after the reason why the
+# copy cannot be applied. edit_unchanged_written ends an edit that left the
+# copy as it was and wrote the php.ini that were behind; edit_unchanged, one
+# that wrote nothing.
+edit_opening_notepad_every = "Opening a copy of your settings for every version in Notepad."
+edit_opening_notepad_only = "Opening a copy of your settings for PHP %s in Notepad."
+edit_opening_editor_every = "Opening a copy of your settings for every version in your text editor."
+edit_opening_editor_only = "Opening a copy of your settings for PHP %s in your text editor."
+edit_step_check = "Check the copy"
+edit_applied_one = "Your settings were applied to %d version."
+edit_applied_many = "Your settings were applied to %d versions."
+edit_saved = "Your settings were saved."
+edit_unchanged_written = "Your settings did not change, and the php.ini above were written again."
 edit_apply = "Save the copy in the editor, then apply it?"
 edit_again = "Open the copy again to fix it?"
 edit_unchanged = "The copy did not change, so nothing was written."
 edit_declined = "The copy was not applied, so nothing was written."
-# The first block of the result when the copy did not change but a php.ini
-# that the layers render differently was regenerated all the same; the lines
-# below say which versions.
-edit_unchanged_layer = "The copy did not change, so the layer was not written."
 # What follows the hint of an error that stopped the edit. %s is the path of
 # the copy, which phpv keeps because it holds what the user wrote.
 edit_kept = "What you wrote is in %s"

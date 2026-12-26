@@ -14,11 +14,12 @@
     phpv ini [command]
 
   Comandos
-    edit              Edita una capa en un editor de texto
+    edit              Abre tus ajustes en $EDITOR, o en el Bloc de notas; al
+                      cerrar, los comprueba y aplica
     get               Imprime el valor que PHP usa para una directiva
     import            Mueve las ediciones a mano de php.ini a la capa
-    list              Lista los ajustes que usa cada PHP
-    path              Imprime dónde están tus ajustes y el php.ini
+    list              Cada directiva, con su valor en cada versión instalada
+    path              Imprime dónde están tus ajustes y cada php.ini
     set               Fija una directiva en una capa
     unset             Quita una directiva de una capa
 

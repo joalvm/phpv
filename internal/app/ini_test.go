@@ -153,13 +153,13 @@ func TestIni_PathPrintsTheFilesOfTheActiveOrTheAskedVersion(t *testing.T) {
 	global := filepath.Join("config", "global.toml")
 
 	none := []string{"ini", "path"}
-	assertShows(t, none, empty.run(none...), 0, "SETTINGS In", "Your settings for all versions", global)
+	assertShows(t, none, empty.run(none...), 0, "SETTINGS In", "Your settings for every version", global)
 
 	m := extMachine(t)
 	files := func(minor string) []string {
 		return []string{
-			"Your settings for all versions", global,
-			"Your settings of PHP " + minor, filepath.Join("config", minor+".toml"),
+			"Your settings for every version", global,
+			"Your settings for PHP " + minor, filepath.Join("config", minor+".toml"),
 			"php.ini that PHP " + minor + " reads", filepath.Join("versions", minor, "php.ini"),
 		}
 	}
