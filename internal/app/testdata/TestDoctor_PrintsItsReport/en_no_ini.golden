@@ -13,14 +13,19 @@
 
   php.ini
   The one PHP reads ........................................ no php.ini PROBLEM
+  Up to date with your settings ................................... 8.5 PROBLEM
   Hand edits .......................................................... none OK
 
   Project
   Extensions .................................... no composer.json here SKIPPED
 
-  1 PROBLEM
+  2 PROBLEMS
 
   PHP reads no php.ini
   The one of phpv would be
   <root>/versions/8.5/php.ini.
   → Run phpv config and press ctrl+s: it writes the php.ini of every version.
+
+  A php.ini does not have your settings
+  It is the one of these versions: 8.5.
+  → Run phpv ini import to bring them up to date.

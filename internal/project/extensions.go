@@ -22,7 +22,8 @@ const (
 	// BuiltIn is an extension that the PHP builds in: it needs no DLL.
 	BuiltIn State = "built_in"
 	// Pending is an extension that the build has a DLL for and no layer
-	// turns on.
+	// turns on, or that the layers turn on and the php.ini of the version,
+	// late, does not load yet.
 	Pending State = "pending"
 	// Active is an extension that the layers turn on.
 	Active State = "active"
@@ -76,15 +77,13 @@ func (s *Service) extensions(ctx context.Context, p composer.Project, minor stri
 		return nil, err
 	}
 
+	decide, err = s.pendingWhenUnwritten(minor, decide)
+	if err != nil {
+		return nil, err
+	}
+
 	for _, asked := range p.Extensions {
-		extension := Extension{Name: asked.Name, State: Missing, RequiredBy: asked.RequiredBy}
-
-		if builtIn[asked.Name] {
-			extension.State = BuiltIn
-		} else if row, found := rows[asked.Name]; found && row.Effective[minor] != phpini.EffectiveMissing {
-			extension.State, extension.Layer = decide(row, minor)
-		}
-
+		extension := extensionOf(asked, builtIn, rows, minor, decide)
 		if extension.State != Missing || !asked.Provided {
 			extensions = append(extensions, extension)
 		}
@@ -111,6 +110,36 @@ func (s *Service) rows(minor string) (map[string]phpini.ExtensionRow, error) {
 // stater returns the state of an extension that the build of minor has a DLL
 // for, and what the layer that the run writes says of it.
 type stater func(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState)
+
+// extensionOf returns what the PHP of minor, which builds in builtIn and has
+// the rows of its matrix, says of the extension that asked names.
+func extensionOf(asked composer.Extension, builtIn map[string]bool, rows map[string]phpini.ExtensionRow, minor string, decide stater) Extension {
+	extension := Extension{Name: asked.Name, State: Missing, RequiredBy: asked.RequiredBy}
+
+	if builtIn[asked.Name] {
+		extension.State = BuiltIn
+	} else if row, found := rows[asked.Name]; found && row.Effective[minor] != phpini.EffectiveMissing {
+		extension.State, extension.Layer = decide(row, minor)
+	}
+
+	return extension
+}
+
+// pendingWhenUnwritten returns decide, which holds as Pending an extension
+// that the layers turn on and that the php.ini of minor, late, does not load
+// yet: the run writes it.
+func (s *Service) pendingWhenUnwritten(minor string, decide stater) (stater, error) {
+	unwritten, err := s.ini.Unwritten(minor)
+
+	return func(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState) {
+		state, layer := decide(row, minor)
+		if state == Active && unwritten[row.Name] {
+			state = Pending
+		}
+
+		return state, layer
+	}, err
+}
 
 // stateInLayer returns the state of an extension that the build of minor has
 // a DLL for, in a run for the version that was named. The run writes the layer

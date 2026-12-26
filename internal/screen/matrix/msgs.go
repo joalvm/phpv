@@ -48,8 +48,9 @@ const (
 // result of an apply, or why a key was refused. The screen shows it until the
 // next key. A notice of the kind Problem has the error behind it in Err, with
 // the hint of the matrix, when the failure comes from a use case, and has Text
-// when the matrix refused the key itself. Chain asks to show the chain of Err
-// too, as the hint of an error that phpv did not expect sends the user to it.
+// when the matrix refused the key itself. A notice with both says in Text what
+// was done before the error. Chain asks to show the chain of Err too, as the
+// hint of an error that phpv did not expect sends the user to it.
 type NoticeMsg struct {
 	Kind  NoticeKind
 	Text  console.Text

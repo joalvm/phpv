@@ -13,6 +13,7 @@
 
   php.ini
   El que lee PHP ................................ no se pudo comprobar PROBLEMA
+  Al día con tus ajustes .............................................. sí BIEN
   Cambios a mano ................................................. ninguno BIEN
 
   Proyecto
@@ -20,7 +21,6 @@
 
   → Algo salió mal y phpv no lo esperaba. Ejecuta phpv doctor --verbose y
     reporta lo que muestre como un issue de phpv en GitHub.
-
 
 
 

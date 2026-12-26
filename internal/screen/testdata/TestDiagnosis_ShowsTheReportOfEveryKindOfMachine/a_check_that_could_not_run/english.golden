@@ -13,6 +13,7 @@
 
   php.ini
   The one PHP reads ................................... could not check PROBLEM
+  Up to date with your settings ........................................ yes OK
   Hand edits .......................................................... none OK
 
   Project
@@ -20,7 +21,6 @@
 
   → Something went wrong that phpv did not expect. Run phpv doctor --verbose,
     and report what it prints as an issue of phpv on GitHub.
-
 
 
 

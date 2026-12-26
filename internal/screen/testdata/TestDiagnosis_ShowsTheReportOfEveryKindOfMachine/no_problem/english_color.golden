@@ -14,13 +14,13 @@
 
   [1mphp.ini[0m
   The one PHP reads [2;90m...................................[0m [90mversions\8.5\php.ini[0m [1;32mOK[0m
+  Up to date with your settings [2;90m........................................[0m [90myes[0m [1;32mOK[0m
   Hand edits [2;90m..........................................................[0m [90mnone[0m [1;32mOK[0m
 
   [1mProject[0m
   Extensions [2;90m....................................[0m [90mno composer.json here[0m [90mSKIPPED[0m
 
   [1;38;5;16;42m DONE [0m  Everything is fine.
-
 
 
 

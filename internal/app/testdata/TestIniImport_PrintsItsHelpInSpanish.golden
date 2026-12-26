@@ -11,8 +11,9 @@
   anterior como php.ini.phpv-bak a su lado y escribe uno nuevo desde las capas,
   después de que PHP arranque sin avisos con cada php.ini nuevo. Un php.ini que
   phpv escribió y nadie editó no tiene nada que importar, aunque sea más viejo
-  que las capas: con --php, phpv no importa nada de él y lo regenera desde las
-  capas solo cuando difiere de ellas o falta.
+  que las capas: phpv no importa nada de él y lo regenera desde las capas. Sin
+  --php lo hace con cada uno que esté atrasado respecto a los ajustes o falte;
+  con --php, con ese, cuando difiere de ellas o falta.
 
   Uso
     phpv ini import [flags]

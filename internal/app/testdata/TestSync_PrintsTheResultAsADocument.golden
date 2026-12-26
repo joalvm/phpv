@@ -59,12 +59,14 @@
     {
       "version": "8.4",
       "written": true,
-      "skipped": []
+      "skipped": [],
+      "error": null
     },
     {
       "version": "8.5",
       "written": true,
-      "skipped": []
+      "skipped": [],
+      "error": null
     }
   ],
   "notices": [],

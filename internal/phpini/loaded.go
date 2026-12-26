@@ -20,10 +20,12 @@ const (
 	// LoadActive is an extension that php -m lists with the php.ini of the
 	// version, and the build does not hold.
 	LoadActive LoadState = "active"
-	// LoadNotLoaded is an extension that the layers turn on and whose DLL
-	// the build has, which PHP does not load.
+	// LoadNotLoaded is an extension that the php.ini of the version asks for
+	// and whose DLL the build has, which PHP does not load.
 	LoadNotLoaded LoadState = "not_loaded"
-	// LoadOff is an extension whose DLL the build has, and nothing turns on.
+	// LoadOff is an extension whose DLL the build has, and that its php.ini
+	// does not ask for, even when the layers turn it on and the php.ini is
+	// late (see Service.Stale).
 	LoadOff LoadState = "off"
 	// LoadMissing is an extension that the layers turn on and the build has
 	// no DLL for.
@@ -43,6 +45,9 @@ type LoadedExtensions struct {
 	Loaded map[string]int `json:"loaded"`
 	// Extensions are the rows, sorted by name.
 	Extensions []LoadedRow `json:"extensions"`
+	// Notices name the versions whose php.ini is late. phpv ext list fills
+	// them in.
+	Notices []Notice `json:"notices"`
 }
 
 // LoadedRow is one extension in every version.
@@ -63,6 +68,8 @@ type reading struct {
 	// loads are the modules that php -m lists with the php.ini of the
 	// version. It has none when the version has no php.ini.
 	loads map[string]bool
+	// asks are the extensions that the php.ini of the version loads by name.
+	asks map[string]bool
 }
 
 // LoadedExtensions returns what the PHP of each installed version does with
@@ -103,7 +110,7 @@ func (s *Service) LoadedExtensions(ctx context.Context, version string) (LoadedE
 // emptyLoaded returns the document of no version: JSON prints its three
 // members as an empty array, object and array.
 func emptyLoaded() LoadedExtensions {
-	return LoadedExtensions{Versions: []string{}, Loaded: map[string]int{}, Extensions: []LoadedRow{}}
+	return LoadedExtensions{Versions: []string{}, Loaded: map[string]int{}, Extensions: []LoadedRow{}, Notices: []Notice{}}
 }
 
 // readLoading reads the layer and the DLLs of the version b, and runs its PHP
@@ -126,6 +133,12 @@ func (s *Service) readLoading(ctx context.Context, b build) (reading, error) {
 		return r, err
 	}
 
+	text, _, err := b.currentIni()
+	if err != nil {
+		return reading{}, err
+	}
+
+	r.asks = readIni(text).extensions
 	r.loads, err = modulesOf(ctx, b, ini)
 
 	return r, err
@@ -211,7 +224,7 @@ func (r reading) state(name string, global Layer) LoadState {
 		return LoadBuiltIn
 	case r.loads[name]:
 		return LoadActive
-	case hasDLL && turnedOn:
+	case hasDLL && r.asks[name]:
 		return LoadNotLoaded
 	case hasDLL:
 		return LoadOff

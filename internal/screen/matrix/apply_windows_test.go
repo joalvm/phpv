@@ -49,3 +49,51 @@ func TestApply_AFailedRenameClearsTheChangesAndCtrlSAgainFinishesIt(t *testing.T
 		t.Errorf("the php.ini of 8.4 = %q, %v; want gd on", text, err)
 	}
 }
+
+func TestApply_AFailedRenameSaysWhatWasWrittenBeforeItsError(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		pending func() (cellKey, pendingCell)
+		held    []string
+		done    string
+	}{
+		{"an_extension_with_one_held", gdOnGlobally, []string{"8.4"}, "Applied. php.ini regenerated: 8.5"},
+		{
+			"a_setting_with_one_held",
+			func() (cellKey, pendingCell) { return memoryLimitIn(globalLayer, "1G") },
+			[]string{"8.4"}, "Applied. php.ini regenerated: 8.5",
+		},
+		{"an_extension_with_both_held", gdOnGlobally, []string{"8.4", "8.5"}, "Applied to the layers. No php.ini was regenerated"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			h, m := applyFixture(t)
+			m, _ = playAndSettle(t, m, "ctrl+s")
+
+			for _, minor := range test.held {
+				platformtest.HoldOpen(t, filepath.Join(phpinitest.VersionFolder(t, h, minor), "php.ini"))
+			}
+
+			key, change := test.pending()
+			m.pending[key] = change
+
+			m, notes := playAndSettle(t, m, "ctrl+s")
+
+			printed := said(t, i18n.English, notes)
+			done, problem := strings.Index(printed, test.done), strings.Index(printed, "ERROR")
+
+			if done < 0 || problem < done || !strings.Contains(printed, "could not be replaced") {
+				t.Errorf("the notice of a failed rename = %q, want %q before the error", printed, test.done)
+			}
+
+			if len(m.pending) != 0 {
+				t.Errorf("after the failed rename %d changes are pending, want none: the layers hold them", len(m.pending))
+			}
+		})
+	}
+}

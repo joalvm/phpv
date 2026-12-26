@@ -159,22 +159,6 @@ func TestImport_ANamedVersionThatPHPCannotStartStopsBeforeWritingAnything(t *tes
 	assertNothingWritten(t, h, before)
 }
 
-func TestImport_WithoutAVersionLeavesAStalePHPIniAlone(t *testing.T) {
-	t.Parallel()
-
-	h, s, _ := staleLayerOf8_4(t)
-
-	before := snapshot(t, h.Root())
-
-	got := importOK(t, s, "")
-
-	if len(got.Versions) != 0 {
-		t.Errorf("Import(everything) over a stale php.ini that nobody edited = %+v, want no version", got)
-	}
-
-	assertNothingWritten(t, h, before)
-}
-
 // mustLayerPath returns the path of the version layer of minor in h.
 func mustLayerPath(t *testing.T, h home.Home, minor string) string {
 	t.Helper()

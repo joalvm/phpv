@@ -6,6 +6,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/picker"
 	"github.com/joalvm/phpv/internal/versions"
 )
@@ -112,36 +113,44 @@ func (p Panel) ChangeHint() string {
 
 // Apply turns on the pending extensions of report in the global configuration,
 // except the ones of unmarked, as phpv sync does with force as --force says, and
-// prints what it did: the extensions that a version skips, the extensions that
-// it turned on, and the ones that PHP could not load, which the others do not
-// wait for. When PHP loads none, those are all that it prints of them. It returns
-// console.ErrIncomplete after the last ones, as the command does.
+// prints what it did, in this order: the extensions that it turned on, the ones
+// that a version skips, and the ones that PHP could not load, which the others
+// do not wait for. When PHP loads none, those are all that it prints of them,
+// and it returns console.ErrIncomplete after them, as the command does. A
+// php.ini that could not be replaced is returned after what was done is
+// printed.
 func (p Panel) Apply(ctx context.Context, report Report, unmarked []string, force bool) error {
 	request := report.SyncRequest(unmarked)
 	request.Force = force
 
 	result, err := p.s.ini.SyncExtensions(ctx, request)
-	if err != nil {
+	if err != nil && !renamed(err) {
 		return err
 	}
 
+	if len(turnedOn(result)) > 0 || err == nil && len(result.NotLoaded) == 0 {
+		if printErr := p.printTurnedOn(report, result); printErr != nil {
+			return printErr
+		}
+	}
+
+	if printErr := p.printLeftOut(result); printErr != nil {
+		return printErr
+	}
+
+	if err == nil && len(result.NotLoaded) > 0 {
+		return console.ErrIncomplete
+	}
+
+	return err
+}
+
+// printLeftOut prints what the sync of result left undone: the extensions that
+// a version skips, and the ones that PHP could not load.
+func (p Panel) printLeftOut(result phpini.SyncResult) error {
 	if err := p.c.printSkipped(result); err != nil {
 		return err
 	}
 
-	if len(result.NotLoaded) == 0 {
-		return p.printTurnedOn(report, result)
-	}
-
-	if len(turnedOn(result)) > 0 {
-		if err := p.printTurnedOn(report, result); err != nil {
-			return err
-		}
-	}
-
-	if err := p.c.printNotLoaded(result.NotLoaded); err != nil {
-		return err
-	}
-
-	return console.ErrIncomplete
+	return p.c.printNotLoaded(result.NotLoaded)
 }

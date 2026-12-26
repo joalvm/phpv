@@ -42,7 +42,7 @@ func TestExtList_WithNoVersionInstalledSaysThereIsNothingToList(t *testing.T) {
 	list := []string{"ext", "list"}
 	assertShows(t, list, m.run(list...), 0, "EXTENSIONS There is no extension to list")
 	assertShows(t, list, m.in("es").run(list...), 0, "EXTENSIONES No hay extensiones que listar")
-	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "loaded": map[string]any{}, "extensions": []any{}})
+	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "loaded": map[string]any{}, "extensions": []any{}, "notices": []any{}})
 }
 
 func TestExtList_PaintsOnlyWhereStdoutShowsColorAndTheRunAllowsIt(t *testing.T) {

@@ -437,7 +437,7 @@ Topic `DOCTOR`. One leader line per check, below the title of its section, with 
 |---|---|
 | Terminal | `php_in_path` PHP, `composer_in_path` Composer, `launcher` Composer's launcher |
 | This machine | `versions` the versions of PHP, `vc_runtime` Visual C++ Redistributable, `home_access` the phpv folder |
-| php.ini | `php_ini_read` the one PHP reads, `php_ini_edited` hand edits |
+| php.ini | `php_ini_read` the one PHP reads, `php_ini_current` up to date with your settings, `php_ini_edited` hand edits |
 | Project | `project_extensions` extensions |
 
 The datum says in a few words what the check found, like `phpv\current\php.exe` or `another PHP first`. For a skipped check it says why. Its words take 30 columns at most, a path aside. The names of the extensions take what the line has, and their count takes their place when they do not fit: `11 missing`.

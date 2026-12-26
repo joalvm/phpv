@@ -46,9 +46,12 @@ type ExtensionRequest struct {
 // Turning an extension on, while a version is installed, needs a DLL for
 // it in some installed version, or SetExtensions returns an
 // *UnknownExtensionError. With no version installed, any name is
-// written. For the layer of a version, SetExtensions refuses an extension
-// that version lacks with a *MissingDLLError, while turning one off still
-// writes, with a notice.
+// written. A version that neither has its DLL nor builds it in has a
+// dll_missing notice in a change to the global layer, whether or not the
+// layer changes. For the layer of a version, SetExtensions refuses such an
+// extension with a *MissingDLLError and writes nothing, also when the
+// settings turn it on already, while turning one off still writes, with a
+// notice.
 //
 // The layer of a version holds only what differs from the global layer. A
 // name that the version already has as asked, by its own key or by the
@@ -106,13 +109,12 @@ func (s *Service) setExtensions(ctx context.Context, req ExtensionRequest, names
 	}
 
 	writing := plan.writing
+	if writing.Notices, err = extensionNotices(ctx, req, names, targets, plan); err != nil {
+		return Writing{}, err
+	}
 
 	if len(plan.edits) == 0 {
 		return s.refreshed(ctx, writing, req.Version, req.Force)
-	}
-
-	if writing.Notices, err = changeNotices(req, targets, plan.in, writing.Changed); err != nil {
-		return Writing{}, err
 	}
 
 	result, err := s.apply(ctx, []Change{{Version: req.Version, Edits: plan.edits}}, ApplyOptions{Force: req.Force})
@@ -366,42 +368,24 @@ func changeNotices(req ExtensionRequest, targets []build, in builtIns, changed [
 }
 
 // versionNotices returns the notices of a change of state to the layer of
-// the version of b, whose names changed. Turning on refuses with a
-// *MissingDLLError the first name that b lacks a DLL for, whether the layer
-// gets the key or loses it, and has no notice. Turning off has a dll_missing
-// notice for each name that b lacks a DLL for.
+// the version of b, whose names changed: turning off has a dll_missing notice
+// for each name that b lacks a DLL for.
 func versionNotices(state ExtensionState, b build, changed []ChangedName) ([]Notice, error) {
-	switch state {
-	case ExtensionOn:
-		return []Notice{}, refuseMissingDLLs(b, changed)
-	case ExtensionOff:
-		return missingDLLNotices(b, changed)
-	case ExtensionInherit:
+	if state != ExtensionOff {
+		return []Notice{}, nil
 	}
 
-	return []Notice{}, nil
-}
-
-// refuseMissingDLLs returns a *MissingDLLError for the first of changed
-// that the build b lacks a DLL for.
-func refuseMissingDLLs(b build, changed []ChangedName) error {
-	dlls, err := readDLLs(b.extDir())
-	if err != nil {
-		return err
-	}
-
+	names := make([]string, 0, len(changed))
 	for _, name := range changed {
-		if _, present := dlls[name.Name]; !present {
-			return &MissingDLLError{Version: b.minor, Extension: name.Name}
-		}
+		names = append(names, name.Name)
 	}
 
-	return nil
+	return missingDLLNotices(b, names)
 }
 
-// missingDLLNotices returns a dll_missing notice for each of changed that
-// the build b lacks a DLL for.
-func missingDLLNotices(b build, changed []ChangedName) ([]Notice, error) {
+// missingDLLNotices returns a dll_missing notice for each of names that the
+// build b lacks a DLL for.
+func missingDLLNotices(b build, names []string) ([]Notice, error) {
 	dlls, err := readDLLs(b.extDir())
 	if err != nil {
 		return nil, err
@@ -409,9 +393,9 @@ func missingDLLNotices(b build, changed []ChangedName) ([]Notice, error) {
 
 	notices := []Notice{}
 
-	for _, name := range changed {
-		if _, present := dlls[name.Name]; !present {
-			notices = append(notices, Notice{Code: NoticeDLLMissing, Name: name.Name, Version: b.minor})
+	for _, name := range names {
+		if _, present := dlls[name]; !present {
+			notices = append(notices, Notice{Code: NoticeDLLMissing, Name: name, Version: b.minor})
 		}
 	}
 

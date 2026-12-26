@@ -11,9 +11,10 @@
   and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and
   writes a new one from the layers, after PHP starts cleanly with every new
   php.ini. A php.ini that phpv wrote and nobody edited has nothing to import,
-  even when it is older than the layers: with --php, phpv imports nothing from
-  it, and regenerates it from the layers only when it differs from them or is
-  missing.
+  even when it is older than the layers: phpv imports nothing from it, and
+  regenerates it from the layers. Without --php it does so for every one that
+  is behind the settings or missing; with --php, for that one, when it differs
+  from them or is missing.
 
   Usage
     phpv ini import [flags]

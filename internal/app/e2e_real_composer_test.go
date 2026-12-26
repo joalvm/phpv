@@ -264,7 +264,7 @@ func syncDocument(patch string, did syncOutcome) map[string]any {
 
 	versions := []any{}
 	for _, minor := range did.written {
-		versions = append(versions, map[string]any{"version": minor, "written": true, "skipped": []any{}})
+		versions = append(versions, map[string]any{"version": minor, "written": true, "skipped": []any{}, "error": nil})
 	}
 
 	return map[string]any{

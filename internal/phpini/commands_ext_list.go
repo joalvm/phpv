@@ -36,6 +36,10 @@ func (c commands) listExtensions() *cobra.Command {
 				return err
 			}
 
+			if loaded.Notices, err = s.StaleNotices(loaded.Versions); err != nil {
+				return err
+			}
+
 			return c.printLoaded(loaded, strings.Join(args, ""))
 		},
 	}
@@ -72,11 +76,17 @@ func (c commands) printLoaded(loaded LoadedExtensions, text string) error {
 		}
 	}
 
+	if err := c.warnNotices(loaded.Notices); err != nil {
+		return err
+	}
+
 	if err := c.out.Detail("phpini.ext_list_change"); err != nil {
 		return err
 	}
 
-	return c.out.Document(LoadedExtensions{Versions: loaded.Versions, Loaded: loaded.Loaded, Extensions: rows})
+	loaded.Extensions = rows
+
+	return c.out.Document(loaded)
 }
 
 // loadedTitle returns the key and the arguments of the topic of phpv ext list,

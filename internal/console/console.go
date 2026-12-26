@@ -74,6 +74,13 @@ type Console struct {
 	stdout stream
 	stderr stream
 
+	// closing holds the lines of the blocks printed since the last row of a
+	// step, which Closing returns.
+	closing []string
+
+	// outcome is set by a DONE or a WARNING block in closing.
+	outcome bool
+
 	// progressWidth is how many characters the line of progress that shows
 	// has, or 0 when none shows.
 	progressWidth int

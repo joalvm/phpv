@@ -110,6 +110,7 @@ func (s *Service) Run(ctx context.Context) Report {
 		s.versionFolders(),
 		s.vcRuntime(),
 		s.phpIniRead(started),
+		s.phpIniCurrent(),
 		s.phpIniEdited(),
 		s.projectExtensions(started),
 		s.homeAccess(),

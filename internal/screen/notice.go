@@ -136,20 +136,33 @@ func (m Model) words(listKey string) []string {
 	return letters
 }
 
-// noticeLines returns the lines of the notice at the width of the frame: a
-// message as the block that its command prints, with the empty line that every
-// block has before it, and a question as one line with its two answers after it.
-func (m Model) noticeLines(width int) []string {
+// noticeLines returns the lines of the notice at the width of the frame, in two
+// parts: done holds the blocks that tell what was done, which are the first to
+// go when the frame has no room for all, and rest the others. A message is the
+// block that its command prints, with the empty line that every block has
+// before it, and a question is one line with its two answers after it.
+func (m Model) noticeLines(width int) (done, rest []string) {
 	switch {
 	case m.notice == nil:
-		return nil
+		return nil, nil
 	case m.notice.question != nil:
-		return m.questionLines(m.notice.question, width)
-	case len(m.notice.printed) > 0:
-		return m.fitted(append([]string{""}, m.notice.printed...), width)
+		return nil, m.questionLines(m.notice.question, width)
 	}
 
-	return m.fitted(m.messageLines(m.notice.say, width), width)
+	say := m.notice.say
+
+	switch {
+	case len(m.notice.printed) > 0:
+		done = m.fitted(append([]string{""}, m.notice.printed...), width)
+		if say.Err == nil {
+			return done, nil
+		}
+	case say.Err != nil && say.Text.Key != "":
+		before := matrix.NoticeMsg{Kind: matrix.Done, Text: say.Text}
+		done = m.fitted(m.messageLines(before, width), width)
+	}
+
+	return done, m.fitted(m.messageLines(say, width), width)
 }
 
 // questionLines returns the line of a question, with the key of each answer

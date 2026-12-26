@@ -28,10 +28,10 @@ func TestExtCommands_JSONPrintsTheWritingDocumentAndNoNoticeOnStderr(t *testing.
 		"changed":   []any{map[string]any{"kind": "extension", "name": "opcache", "value": "on"}},
 		"unchanged": []any{},
 		"versions": []any{
-			map[string]any{"version": "8.4", "written": true, "skipped": []any{}},
-			map[string]any{"version": "8.5", "written": true, "skipped": []any{"opcache"}},
+			map[string]any{"version": "8.4", "written": true, "skipped": []any{}, "error": nil},
+			map[string]any{"version": "8.5", "written": true, "skipped": []any{"opcache"}, "error": nil},
 		},
-		"notices": []any{},
+		"notices": []any{map[string]any{"code": "dll_missing", "name": "opcache", "version": "8.5"}},
 	}
 
 	var document map[string]any

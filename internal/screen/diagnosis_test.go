@@ -66,6 +66,7 @@ func reportWith(project doctor.Result) doctor.Report {
 		passed("versions", counting("versions_ok_count", 2, 2)),
 		passed("vc_runtime", valueOf("14.50")),
 		passed("php_ini_read", valueOf(`versions\8.5\php.ini`)),
+		passed("php_ini_current", said("php_ini_current_ok_datum")),
 		passed("php_ini_edited", said("php_ini_edited_ok_datum")),
 		project,
 		passed("home_access", said("home_access_ok_datum")),
@@ -154,8 +155,8 @@ func TestDiagnosis_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {
 	f.options.Dir = projectFolder(t, `{"name": "acme/tienda-api"}`)
 	f.options.Doctor = finding(reportWith(missingExtensions()))
 
-	// The drawing is 25 rows tall.
-	consoletest.Screen(t, "screen-diagnosis", pressed(t, f.opened(t, 80, 25), "5").View().Content)
+	// The drawing is 26 rows tall.
+	consoletest.Screen(t, "screen-diagnosis", pressed(t, f.opened(t, 80, 26), "5").View().Content)
 }
 
 func TestDiagnosis_ShowsTheReportOfEveryKindOfMachine(t *testing.T) {

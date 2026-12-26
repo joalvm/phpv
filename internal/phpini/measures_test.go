@@ -70,7 +70,7 @@ func TestWriting_TheDocumentHoldsNeitherTheOldValueNorTheTime(t *testing.T) {
 	}
 
 	want := `{"layer":"8.5","changed":[{"kind":"setting","name":"memory_limit","value":"1G"}],` +
-		`"unchanged":[],"versions":[{"version":"8.5","written":true,"skipped":[]}],"notices":[]}`
+		`"unchanged":[],"versions":[{"version":"8.5","written":true,"skipped":[],"error":null}],"notices":[]}`
 	if string(document) != want {
 		t.Errorf("document of SetDirective(8.5 memory_limit) = %s, want %s", document, want)
 	}

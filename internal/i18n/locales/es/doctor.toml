@@ -3,7 +3,7 @@
 # screen adds it. A title, a datum and a label have none either.
 
 doctor_short = "Busca lo que impide que PHP o Composer funcionen"
-doctor_long = "phpv doctor ejecuta sus comprobaciones e imprime una línea por cada una, en cuatro secciones: lo que revisa, un dato corto, y BIEN, PROBLEMA u OMITIDO. Debajo, cada problema dice qué encontró la comprobación y cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si alguna versión de PHP se quedó sin php.exe; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP y si un php.ini se editó a mano; qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga; y si otras cuentas del equipo pueden cambiar lo que contiene la carpeta de phpv. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso. Con --json imprime las comprobaciones, con su mensaje y su sugerencia, como un documento."
+doctor_long = "phpv doctor ejecuta sus comprobaciones e imprime una línea por cada una, en cuatro secciones: lo que revisa, un dato corto, y BIEN, PROBLEMA u OMITIDO. Debajo, cada problema dice qué encontró la comprobación y cómo arreglarlo. Las comprobaciones dicen qué php y qué composer ejecuta una terminal y nombran los que se ejecutan antes que los de phpv; si el lanzador de Composer está y está al día; si alguna versión de PHP se quedó sin php.exe; si las versiones instaladas tienen el runtime de VC++ que necesitan; qué php.ini lee PHP, si cada php.ini tiene tus ajustes y si alguno se editó a mano; qué extensiones pide el composer.json o el composer.lock de la carpeta actual que PHP no carga; y si otras cuentas del equipo pueden cambiar lo que contiene la carpeta de phpv. phpv doctor solo lee: no cambia nada y no arregla nada, pero nombra el comando que lo hace. Termina con el código 1 cuando una comprobación encuentra un problema, y con 0 en otro caso. Con --json imprime las comprobaciones, con su mensaje y su sugerencia, como un documento."
 
 # The opening block of the report.
 title = "Revisando PHP, Composer y tu proyecto"
@@ -23,6 +23,7 @@ label_versions = "Versiones de PHP"
 label_vc_runtime = "Visual C++ Redistributable"
 label_home_access = "Carpeta de phpv"
 label_php_ini_read = "El que lee PHP"
+label_php_ini_current = "Al día con tus ajustes"
 label_php_ini_edited = "Cambios a mano"
 label_project_extensions = "Extensiones"
 
@@ -181,6 +182,12 @@ php_not_starting = "El PHP de la versión %s no arranca: %s"
 php_not_starting_code = "El PHP de la versión %s no arranca: no imprimió nada y terminó con el código 0x%X"
 php_not_starting_hint = "Ejecuta php --version en una terminal para ver por qué, y revisa el Visual C++ Redistributable"
 
+php_ini_current_ok = "Cada php.ini tiene tus ajustes"
+# %s is the minor versions whose php.ini is late, like 8.4, 8.5, separated by
+# commas.
+php_ini_current = "El php.ini de estas versiones no tiene todavía tus ajustes: %s"
+php_ini_current_hint = "Ejecuta phpv ini import para ponerlos al día"
+
 php_ini_edited_ok = "Ningún php.ini se editó a mano"
 # %s is the minor versions whose php.ini was edited by hand, like 8.4, 8.5,
 # separated by commas.
@@ -314,6 +321,10 @@ php_not_starting_datum = "PHP no arranca"
 php_not_starting_code_title = "El PHP activo no arranca"
 php_not_starting_code_found = "PHP %s no imprimió nada y terminó con el código 0x%X"
 php_not_starting_code_datum = "PHP no arranca"
+
+php_ini_current_ok_datum = "sí"
+php_ini_current_title = "Un php.ini no tiene tus ajustes"
+php_ini_current_found = "Es el de estas versiones: %s"
 
 php_ini_edited_ok_datum = "ninguno"
 php_ini_edited_title = "Se editó un php.ini a mano"

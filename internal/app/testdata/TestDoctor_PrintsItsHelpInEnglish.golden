@@ -5,14 +5,14 @@
   php and which composer a terminal runs, and name any that runs before the one
   of phpv; whether the Composer launcher is there and up to date; whether a PHP
   version is left without its php.exe; whether the installed versions have the
-  VC++ runtime that they need; which php.ini PHP reads, and whether a php.ini
-  was edited by hand; which extensions the composer.json or composer.lock of
-  the current folder asks for that PHP does not load; and whether other
-  accounts of the machine can change what the phpv folder holds. phpv doctor
-  only reads: it changes nothing, and it fixes nothing, but names the command
-  that does. It exits with code 1 when a check finds a problem, and with 0
-  otherwise. With --json it prints the checks, with their message and their
-  hint, as a document.
+  VC++ runtime that they need; which php.ini PHP reads, whether every php.ini
+  has your settings, and whether one was edited by hand; which extensions the
+  composer.json or composer.lock of the current folder asks for that PHP does
+  not load; and whether other accounts of the machine can change what the phpv
+  folder holds. phpv doctor only reads: it changes nothing, and it fixes
+  nothing, but names the command that does. It exits with code 1 when a check
+  finds a problem, and with 0 otherwise. With --json it prints the checks, with
+  their message and their hint, as a document.
 
   Usage
     phpv doctor [flags]

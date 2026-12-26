@@ -34,6 +34,10 @@ func (c commands) getSetting() *cobra.Command {
 				return err
 			}
 
+			if setting.Notices, err = s.StaleNotices([]string{setting.Version}); err != nil {
+				return err
+			}
+
 			return c.printSetting(setting)
 		},
 	}
@@ -58,6 +62,10 @@ func (c commands) printSetting(setting Setting) error {
 		if err := c.out.Warning("phpini.notice_unknown_to_php", setting.Version, setting.Directive); err != nil {
 			return err
 		}
+	}
+
+	if err := c.warnNotices(setting.Notices); err != nil {
+		return err
 	}
 
 	return c.out.Document(setting)

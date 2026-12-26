@@ -53,6 +53,13 @@
       ]
     },
     {
+      "id": "php_ini_current",
+      "status": "ok",
+      "message": "Every php.ini has your settings",
+      "hint": "",
+      "items": []
+    },
+    {
       "id": "php_ini_edited",
       "status": "problem",
       "message": "The php.ini of these versions was edited by hand: 8.5",

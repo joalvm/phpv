@@ -295,6 +295,7 @@ func TestSyncExtensions_DryRunStartsNoPHPToCheckAndLeavesNothingOut(t *testing.T
 	want := nothingToSync("")
 	want.DryRun = true
 	want.Changed = []ChangedName{changedExtension("gd", "on"), changedExtension("redis", "on")}
+	want.Notices = []Notice{{Code: NoticeIniStale, Version: "8.4"}, {Code: NoticeIniStale, Version: "8.5"}}
 
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("SyncExtensions(gd redis, dry run) with redis failing in 8.4 (-want +got):\n%s", diff)

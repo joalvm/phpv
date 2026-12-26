@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
@@ -98,7 +99,7 @@ type versionUpdate struct {
 
 	// Error is what failed the update of a version, as phpv update <minor>
 	// reports it for the same failure, and nil for any other status.
-	Error *updateFailure `json:"error"`
+	Error *console.Failure `json:"error"`
 
 	// Notices are the extensions that the global layer turns on and the
 	// new build lacks. Never nil, so JSON prints none as an empty array.
@@ -127,14 +128,6 @@ type versionUpdate struct {
 	// err is the error that failed the update, which the command words with
 	// the error table of the run.
 	err error
-}
-
-// updateFailure is the error of a version whose update failed, worded as
-// phpv update <minor> words it.
-type updateFailure struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-	Hint    string `json:"hint"`
 }
 
 // pendingUpdate is a version that phpv update looks at, with the latest

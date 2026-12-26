@@ -59,10 +59,7 @@ func said(t *testing.T, lang i18n.Lang, notes []NoticeMsg) string {
 
 	switch {
 	case note.Err != nil:
-		err = texts.ProblemOf(note.Err, errorTable())
-		if err == nil && note.Chain {
-			err = texts.Chain(note.Err)
-		}
+		err = problemSaid(texts, note)
 	case note.Kind == Done:
 		err = texts.Done(note.Text.Key, note.Text.Args...)
 	case note.Kind == Warning:
@@ -76,6 +73,22 @@ func said(t *testing.T, lang i18n.Lang, notes []NoticeMsg) string {
 	}
 
 	return strings.Join(strings.Fields(out.String()), " ")
+}
+
+// problemSaid prints the notice of an error, after the DONE block of what was
+// done before it, if it says so.
+func problemSaid(texts *console.Console, note NoticeMsg) error {
+	if note.Text.Key != "" {
+		if err := texts.Done(note.Text.Key, note.Text.Args...); err != nil {
+			return err
+		}
+	}
+
+	if err := texts.ProblemOf(note.Err, errorTable()); err != nil || !note.Chain {
+		return err
+	}
+
+	return texts.Chain(note.Err)
 }
 
 // afterResult returns the model of a screen in lang, with one pending

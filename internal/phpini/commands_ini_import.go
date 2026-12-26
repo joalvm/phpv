@@ -12,15 +12,16 @@ func WarnLeftOut(out *console.Console, version string, entry LeftOut) error {
 // it changed, each entry that moved into it, the php.ini that was written or
 // could not be, each entry that stayed out with its reason as a warning, and
 // where the old php.ini was saved. A version whose php.ini has no hand edits
-// says so, and then shows its php.ini, when it was regenerated. No php.ini
-// with hand edits is one DONE block.
-func (c commands) printImport(result ImportResult) error {
+// says that nothing was imported from it, when named says that the user chose
+// it, or else that it has the settings now, when it was regenerated. No
+// version taken is one DONE block.
+func (c commands) printImport(result ImportResult, named bool) error {
 	if len(result.Versions) == 0 {
 		return c.out.Done("phpini.import_none")
 	}
 
 	for _, version := range result.Versions {
-		if err := c.printImported(version); err != nil {
+		if err := c.printImported(version, named); err != nil {
 			return err
 		}
 	}
@@ -29,31 +30,26 @@ func (c commands) printImport(result ImportResult) error {
 }
 
 // printImported prints what Import did in version.
-func (c commands) printImported(version ImportedVersion) error {
+func (c commands) printImported(version ImportedVersion, named bool) error {
 	// Import backs up every php.ini it replaces for its hand edits, so one
 	// with no backup had none.
 	edited := version.Backup != nil
 
-	key, args := "phpini.import_not_edited", []any{version.Version}
-	if edited {
-		key, args = "phpini.changing_only", []any{version.Version}
+	key := "phpini.import_not_edited"
+
+	switch {
+	case edited:
+		key = "phpini.changing_only"
+	case version.Written && !named:
+		key = "phpini.import_refreshed"
 	}
 
-	if err := c.out.Info(key, args...); err != nil {
+	if err := c.out.Info(key, version.Version); err != nil {
 		return err
 	}
 
-	for _, imported := range version.Imported {
-		if err := c.out.Leader(c.changeLeader(imported)); err != nil {
-			return err
-		}
-	}
-
-	if edited || version.Written {
-		ini := RegeneratedVersion{Version: version.Version, Written: version.Written, Took: version.Took}
-		if err := c.out.Leader(c.iniLeader(ini)); err != nil {
-			return err
-		}
+	if err := c.printMoved(version); err != nil {
+		return err
 	}
 
 	if !edited {
@@ -61,6 +57,23 @@ func (c commands) printImported(version ImportedVersion) error {
 	}
 
 	return c.printKept(version)
+}
+
+// printMoved prints each entry that moved from the php.ini of version into
+// its layer, and then that php.ini, when phpv wrote it or could not, or when
+// it had hand edits.
+func (c commands) printMoved(version ImportedVersion) error {
+	for _, imported := range version.Imported {
+		if err := c.out.Leader(c.changeLeader(imported)); err != nil {
+			return err
+		}
+	}
+
+	if version.Backup == nil && !version.Written && version.Error == nil {
+		return nil
+	}
+
+	return c.out.Leader(c.iniLeader(RegeneratedVersion{Version: version.Version, Written: version.Written, Took: version.Took}))
 }
 
 // printKept prints what the old php.ini of version holds and its layer does

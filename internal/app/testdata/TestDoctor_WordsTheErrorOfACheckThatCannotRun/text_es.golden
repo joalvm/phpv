@@ -13,12 +13,13 @@
 
   php.ini
   El que lee PHP ................................ no se pudo comprobar PROBLEMA
+  Al día con tus ajustes ......................................... 8.5 PROBLEMA
   Cambios a mano ................................................. ninguno BIEN
 
   Proyecto
   Extensiones ............................... aquí no hay composer.json OMITIDO
 
-  2 PROBLEMAS
+  3 PROBLEMAS
 
   No se pudo ejecutar la comprobación: PHP
   <root>/current
@@ -31,3 +32,7 @@
   es una carpeta real, no el enlace que phpv cambia.
   → Mueve esa carpeta fuera de la carpeta de phpv y vuelve a ejecutar el
     comando.
+
+  Un php.ini no tiene tus ajustes
+  Es el de estas versiones: 8.5.
+  → Ejecuta phpv ini import para ponerlos al día.

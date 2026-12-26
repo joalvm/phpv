@@ -43,7 +43,7 @@ func withFakePHP(t *testing.T, m machine, minor string) string {
 		t.Fatalf("link the fake PHP into %s: %v", dir, err)
 	}
 
-	if err := os.WriteFile(filepath.Join(dir, "php.ini"), []byte(generatedIni("memory_limit = 1G\n")), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "php.ini"), []byte(generatedIni("extension_dir = \"ext\"\n")), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

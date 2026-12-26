@@ -411,3 +411,24 @@ func TestSync_ReachesAVersionThatAnInterruptedUpdateSetAside(t *testing.T) {
 		t.Errorf("phpv sync --php 8.5 ended with %d, want 0:\n%s", got.code, got.shown())
 	}
 }
+
+func TestSync_SaysEachMissingDLLInOneWarning(t *testing.T) {
+	t.Parallel()
+
+	m := newMachine(t, "8.4", map[string]build{
+		"8.4": {patch: "8.4.9", dlls: []string{"gd", "intl"}},
+		"8.5": {patch: "8.5.13"},
+	})
+	m.turnOn(t, "intl")
+
+	got := m.run(t, english(), projectIn(t, "shop", composerWith("acme/shop", "^8.2", "gd", "redis"), ""), "sync", "--yes")
+	said := consoletest.Collapsed(consoletest.Shown(got.stdout))
+
+	// gd and redis need PECL, and only intl, which the project does not ask
+	// for, is a skip of its own.
+	for warning, count := range map[string]int{"gd does not come": 1, "redis does not come": 1, "skips intl": 1, "skips gd": 0} {
+		if strings.Count(said, warning) != count {
+			t.Errorf("phpv sync showed:\n%s\nwant %q %d times", said, warning, count)
+		}
+	}
+}

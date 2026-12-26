@@ -46,6 +46,13 @@
       ]
     },
     {
+      "id": "php_ini_current",
+      "status": "ok",
+      "message": "Every php.ini has your settings",
+      "hint": "",
+      "items": []
+    },
+    {
       "id": "php_ini_edited",
       "status": "ok",
       "message": "No php.ini was edited by hand",

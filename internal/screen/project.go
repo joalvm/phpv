@@ -1,7 +1,6 @@
 package screen
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -194,12 +193,16 @@ func (m Model) projected(msg projectMsg) (Model, tea.Cmd) {
 // consoleOn returns a console as wide as the terminal that prints on out, as the
 // commands print on their own.
 func (m Model) consoleOn(out io.Writer) *console.Console {
+	width := func() int { return m.width }
+
 	return console.New(console.Options{
-		Stdout:     out,
-		Stderr:     io.Discard,
-		Translator: m.opts.Translator,
-		Color:      m.opts.Color,
-		Width:      func() int { return m.width },
+		Stdout:      out,
+		Stderr:      io.Discard,
+		Translator:  m.opts.Translator,
+		Color:       m.opts.Color,
+		StderrColor: m.opts.Color,
+		Width:       width,
+		StderrWidth: width,
 	})
 }
 
@@ -225,11 +228,10 @@ func (m Model) offer(byItself bool) (Model, tea.Cmd) {
 	read := p.read
 
 	return m, tea.Batch(p.spinner.Tick, func() tea.Msg {
-		var said bytes.Buffer
+		out := m.consoleOn(io.Discard)
+		choice, offered, err := m.panel(out).Offer(ctx, report, byItself)
 
-		choice, offered, err := m.panel(m.consoleOn(&said)).Offer(ctx, report, byItself)
-
-		return offerMsg{read: read, choice: choice, offered: offered, printed: afterSteps(said.String()), err: err}
+		return offerMsg{read: read, choice: choice, offered: offered, printed: out.Closing(), err: err}
 	})
 }
 

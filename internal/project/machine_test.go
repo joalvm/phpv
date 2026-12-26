@@ -183,6 +183,7 @@ func newMachine(t *testing.T, active string, builds map[string]build) machine {
 
 	h := home.New(t.TempDir(), home.Options{
 		LockWait:       testLockWait,
+		BusyWait:       50 * time.Millisecond,
 		ProductVersion: readProductVersion,
 	})
 	fake := phpexectest.Build(t)

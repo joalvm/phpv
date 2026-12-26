@@ -18,6 +18,10 @@ func (c commands) printSettings(matrix SettingMatrix) error {
 		}
 	}
 
+	if err := c.warnNotices(matrix.Notices); err != nil {
+		return err
+	}
+
 	return c.out.Document(matrix)
 }
 
