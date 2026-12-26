@@ -2,7 +2,6 @@ package phpini
 
 import (
 	"context"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -80,52 +79,6 @@ func (c commands) writeDirective(cmd *cobra.Command, req DirectiveRequest, write
 	req.Version = version
 
 	return c.printAfter(cmd.Context(), changing(), func(ctx context.Context) (Writing, error) { return write(s, ctx, req) })
-}
-
-// iniPaths returns phpv ini path, which prints where the layers and the
-// php.ini are.
-func (c commands) iniPaths() *cobra.Command {
-	return &cobra.Command{
-		Use:   "path",
-		Short: c.texts.Text("phpini.ini_path_short"),
-		Long:  c.texts.Text("phpini.ini_path_long"),
-		Args: func(cmd *cobra.Command, args []string) error {
-			return console.ExactArguments(cmd.CommandPath(), 0, len(args))
-		},
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			version, err := target(cmd)
-			if err != nil {
-				return err
-			}
-
-			s, err := c.service()
-			if err != nil {
-				return err
-			}
-
-			paths, err := s.Paths(version)
-			if err != nil {
-				return err
-			}
-
-			return c.out.Print(c.pathLines(paths), paths)
-		},
-	}
-}
-
-// pathLines returns paths as the lines that phpv ini path prints, each
-// path with its name.
-func (c commands) pathLines(paths Paths) string {
-	lines := []string{c.texts.Text("phpini.path_global_layer", paths.GlobalLayer)}
-
-	if paths.Version != nil && paths.VersionLayer != nil && paths.PHPIni != nil {
-		lines = append(lines,
-			c.texts.Text("phpini.path_version_layer", *paths.Version, *paths.VersionLayer),
-			c.texts.Text("phpini.path_php_ini", *paths.Version, *paths.PHPIni),
-		)
-	}
-
-	return strings.Join(lines, "\n")
 }
 
 // listSettings returns phpv ini list, which prints the value that the PHP of

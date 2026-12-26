@@ -217,7 +217,7 @@ phpv ini list                                   what each PHP uses, ■ where yo
 phpv ini list memory                            the settings whose name holds "memory"
 phpv ini edit                                   open the global layer in $EDITOR, or Notepad
 phpv ini import                                 move hand edits of php.ini into a layer
-phpv ini path                                   where the layers and php.ini are
+phpv ini path                                   where your settings and php.ini are
 ```
 
 ### The full screen

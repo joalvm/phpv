@@ -150,28 +150,29 @@ func TestIni_PathPrintsTheFilesOfTheActiveOrTheAskedVersion(t *testing.T) {
 	t.Parallel()
 
 	empty := newMachine(t, nil)
-	global := filepath.Join(empty.root, "config", "global.toml")
+	global := filepath.Join("config", "global.toml")
 
 	none := []string{"ini", "path"}
-	assertOutput(t, none, empty.run(none...), printed("global layer: "+global+"\n"))
+	assertShows(t, none, empty.run(none...), 0, "SETTINGS In", "Your settings for all versions", global)
 
 	m := extMachine(t)
-
-	global = filepath.Join(m.root, "config", "global.toml")
-	files := func(minor string) string {
-		return "layer of PHP " + minor + ": " + filepath.Join(m.root, "config", minor+".toml") + "\n" +
-			"php.ini of PHP " + minor + ": " + filepath.Join(m.root, "versions", minor, "php.ini") + "\n"
+	files := func(minor string) []string {
+		return []string{
+			"Your settings for all versions", global,
+			"Your settings of PHP " + minor, filepath.Join("config", minor+".toml"),
+			"php.ini that PHP " + minor + " reads", filepath.Join("versions", minor, "php.ini"),
+		}
 	}
 
-	assertOutput(t, none, m.run(none...), printed("global layer: "+global+"\n"+files("8.4")))
+	assertShows(t, none, m.run(none...), 0, files("8.4")...)
 
 	asked := []string{"ini", "path", "--php", "8.5"}
-	assertOutput(t, asked, m.run(asked...), printed("global layer: "+global+"\n"+files("8.5")))
+	assertShows(t, asked, m.run(asked...), 0, files("8.5")...)
 
-	spanish := m.in("es").run(none...)
-	wantEs := "capa global: " + global + "\ncapa de PHP 8.4: " + filepath.Join(m.root, "config", "8.4.toml") +
-		"\nphp.ini de PHP 8.4: " + filepath.Join(m.root, "versions", "8.4", "php.ini") + "\n"
-	assertOutput(t, none, spanish, printed(wantEs))
+	assertShows(t, none, m.in("es").run(none...), 0,
+		"AJUSTES En", "Tus ajustes de todas las versiones", global,
+		"Tus ajustes de PHP 8.4", filepath.Join("config", "8.4.toml"),
+		"php.ini que lee PHP 8.4", filepath.Join("versions", "8.4", "php.ini"))
 }
 
 func TestIni_EachCommandPrintsItsDocument(t *testing.T) {

@@ -217,7 +217,7 @@ phpv ini list                                   lo que usa cada PHP, ■ donde l
 phpv ini list memory                            los ajustes cuyo nombre contiene "memory"
 phpv ini edit                                   abre la capa global en $EDITOR, o en el Bloc de notas
 phpv ini import                                 pasa a una capa lo editado a mano en php.ini
-phpv ini path                                   dónde están las capas y el php.ini
+phpv ini path                                   dónde están tus ajustes y el php.ini
 ```
 
 ### La pantalla completa

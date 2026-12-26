@@ -11,11 +11,6 @@ import (
 	"github.com/joalvm/phpv/internal/console/consoletest"
 )
 
-// run is what a command printed and exited with, as a want.
-func ran(stdout, stderr string) commandRun {
-	return commandRun{stdout: stdout, stderr: stderr}
-}
-
 func TestExtCommands_JSONPrintsTheWritingDocumentAndNoNoticeOnStderr(t *testing.T) {
 	t.Parallel()
 

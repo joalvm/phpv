@@ -35,8 +35,8 @@ ini_set_long = "phpv ini set memory_limit 512M da ese valor a memory_limit en la
 ini_unset_short = "Quita una directiva de una capa"
 ini_unset_long = "phpv ini unset memory_limit quita la directiva de la capa global, así que sigue la base. Con --php 8.5, la quita de la capa de esa versión, así que sigue la capa global."
 
-ini_path_short = "Imprime dónde están las capas y el php.ini"
-ini_path_long = "phpv ini path imprime la ruta de la capa global y, para la versión activa o, con --php, para esa versión, las rutas de su capa y de su php.ini."
+ini_path_short = "Imprime dónde están tus ajustes y el php.ini"
+ini_path_long = "phpv ini path imprime el archivo de tus ajustes de todas las versiones y, para la versión activa o, con --php, para esa versión, el archivo de tus ajustes de esa versión y el php.ini que lee su PHP."
 
 ini_list_short = "Lista los ajustes que usa cada PHP"
 ini_list_long = "phpv ini list imprime cada directiva que conoce un PHP instalado, o que fijan tus ajustes, con el valor que usa el PHP de cada versión, marcado con ■ donde lo fijaste tú. Un texto, como phpv ini list memory, deja las directivas cuyo nombre lo tiene, sin distinguir mayúsculas. Con --php 8.5, muestra solo esa versión. Con --json, imprime la misma tabla como un documento."
@@ -117,11 +117,13 @@ get_set_by = "Lo fija"
 get_layer_global = "todas las versiones"
 get_layer_version = "PHP %s"
 
-# Each path with its name. In path_version_layer and path_php_ini, the
-# first %s is the minor version, like 8.5, and the second the path.
-path_global_layer = "capa global: %s"
-path_version_layer = "capa de PHP %s: %s"
-path_php_ini = "php.ini de PHP %s: %s"
+# The topic of phpv ini path, with the phpv folder, and the label of each of
+# its files. %s of path_version and path_php_ini is the minor version, like
+# 8.5.
+ini_path_title = "En %s"
+path_global = "Tus ajustes de todas las versiones"
+path_version = "Tus ajustes de PHP %s"
+path_php_ini = "php.ini que lee PHP %s"
 
 # The first %s is the minor version, like 8.5, and the other two the
 # extension, like opcache.

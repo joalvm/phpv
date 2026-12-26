@@ -100,7 +100,7 @@ contains internal/i18n/locales/en/phpini.toml "ini_list_marked"
 absent internal/i18n/locales/es/phpini.toml "flag_changed"
 ```
 
-### [ ] Task 2: `phpv ini path` nombra los archivos de tus ajustes
+### [x] Task 2: `phpv ini path` nombra los archivos de tus ajustes
 
 - **Objetivo:** `phpv ini path` imprime la pantalla `ini-path`.
 - **Entrega:**
