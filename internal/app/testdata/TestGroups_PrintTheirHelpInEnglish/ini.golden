@@ -15,14 +15,13 @@
     phpv ini [command]
 
   Commands
-    edit              Open your settings in $EDITOR, or Notepad; check and
-                      apply on close
-    get               Print the value PHP uses for a directive, and who sets it
-    import            Move hand edits of php.ini into your settings
-    list              Every directive, with its value in each installed version
-    path              Print where your settings and each php.ini are
-    set               Set a directive in your settings
-    unset             Take a directive out of your settings
+    edit              Open your settings in an editor
+    get               The value of a directive and who sets it
+    import            Rescue what was edited by hand in a php.ini
+    list              Every directive, with its value in each version
+    path              Where your settings and each php.ini are
+    set               Set a directive
+    unset             Take your value out of a directive
 
   Flags
         --php minor   Limit the command to this minor version, like 8.5

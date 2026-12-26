@@ -122,7 +122,7 @@ absent internal/i18n/locales/es/screen.toml "hint_edited"
 no-match internal/screen/matrix/model.go /Force/
 ```
 
-### [ ] Task 4: La ayuda nombra todo
+### [x] Task 4: La ayuda nombra todo
 
 - **Objetivo:** todo lo que phpv sabe hacer se encuentra en `phpv help`.
 - **Entrega:**

@@ -12,7 +12,7 @@
   Commands
     disable           Turn extensions off
     enable            Turn extensions on
-    list              Every extension, with its state in each installed version
+    list              All of them, with their state in each version
 
   Flags
         --php minor   Limit the command to this minor version, like 8.5

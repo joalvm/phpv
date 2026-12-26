@@ -78,6 +78,12 @@ func TestScreens_ListCountsWhatEachPHPLoads(t *testing.T) {
 	}
 }
 
+func TestScreens_Current(t *testing.T) {
+	t.Parallel()
+
+	assertScreen(t, "current", drawnList, "current")
+}
+
 // datedUpTo82 is supportedUpTo82 with the day that each support ends, as the
 // screen list-remote draws it.
 func datedUpTo82() []phpbuildtest.Branch {

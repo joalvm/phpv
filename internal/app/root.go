@@ -124,13 +124,15 @@ func newCompletionCommand(translator *i18n.Translator) *cobra.Command {
 	writers := shells()
 
 	return &cobra.Command{
-		Use:       "completion powershell|bash|zsh|fish",
-		Short:     translator.Text("app.completion_short"),
-		Long:      translator.Text("app.completion_long"),
-		ValidArgs: slices.Sorted(maps.Keys(writers)),
-		Args:      oneValidArg,
+		Use: "completion powershell|bash|zsh|fish",
+		// No option changes the script, so the usage asks for none.
+		DisableFlagsInUseLine: true,
+		Short:                 translator.Text("app.completion_short"),
+		Long:                  translator.Text("app.completion_long"),
+		ValidArgs:             slices.Sorted(maps.Keys(writers)),
+		Args:                  oneValidArg,
 
-		Annotations: map[string]string{textOnly: ""},
+		Annotations: map[string]string{textOnly: "", noOptions: ""},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return writers[args[0]](cmd.Root(), cmd.OutOrStdout())
 		},

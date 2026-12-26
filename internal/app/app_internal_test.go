@@ -205,6 +205,11 @@ func TestRun_EveryCommandShowsTheGlobalFlagsInItsHelp(t *testing.T) {
 		}
 
 		for _, path := range commandPaths(t, translator) {
+			// No option changes the script of completion, so its help lists none.
+			if slices.Equal(path, []string{"completion"}) {
+				continue
+			}
+
 			t.Run(string(lang)+"_"+strings.Join(append([]string{"phpv"}, path...), "_"), func(t *testing.T) {
 				t.Parallel()
 

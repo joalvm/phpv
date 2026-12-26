@@ -65,15 +65,45 @@ func TestHelp_PaintsTheHeadTitlesNamesAndCommands(t *testing.T) {
 
 	for _, want := range []string{
 		"  \x1b[1mphpv\x1b[0m \x1b[32m0.3.0\x1b[0m   Install PHP on Windows\n",
-		"  \x1b[33mVersions\x1b[0m\n",
-		"    \x1b[32mlist\x1b[0m          Lists the versions\n",
-		"        \x1b[32m--json\x1b[0m    Prints JSON\n",
-		"    \x1b[32mphpv [command]\x1b[0m\n",
+		"  \x1b[1mVersions\x1b[0m\n",
+		"    \x1b[1mlist\x1b[0m          Lists the versions\n",
+		"        \x1b[1m--json\x1b[0m    Prints JSON\n",
+		"    phpv [command]\n",
 		"  \x1b[90mMore about a command: \x1b[0m\x1b[36mphpv list --help\x1b[0m\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("Help() with color has no %q, in\n%q", want, got)
 		}
+	}
+}
+
+func TestHelp_AlignsTheRowsOfASectionWithNoTitleAndPaintsTheCommandsOfTheLead(t *testing.T) {
+	t.Parallel()
+
+	h := Help{
+		Lead: "Run it:\n  phpv list | more",
+		Sections: []HelpSection{
+			{Rows: []HelpRow{{Name: "phpv", About: "Opens phpv"}}},
+			{Title: "Versions", Rows: []HelpRow{{Name: "self-update", About: "Updates phpv"}}},
+		},
+	}
+
+	want := `
+  Run it:
+    phpv list | more
+
+  phpv            Opens phpv
+
+  Versions
+    self-update   Updates phpv
+`
+
+	if got := helpRun(t, Options{}, h); got != want {
+		t.Errorf("Help() = %q, want %q", got, want)
+	}
+
+	if got, command := helpRun(t, Options{Color: true}, h), "    \x1b[36mphpv list | more\x1b[0m\n"; !strings.Contains(got, command) {
+		t.Errorf("Help() with color has no %q, in\n%q", command, got)
 	}
 }
 

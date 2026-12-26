@@ -1,22 +1,37 @@
 
-  [1mphpv[0m [32m(devel)[0m   PHP on Windows: versions, extensions and Composer
+  [1mphpv[0m [1m(devel)[0m   [90mPHP on Windows: versions, extensions and Composer[0m
 
-  [33mYour project[0m
-    [32msync[0m          Set up the PHP and the extensions that composer.json asks for
+  [1mphpv[0m            Open the PHP administration
 
-  [33mVersions[0m
-    [32mlist[0m          The installed ones, or the published ones with --remote
-    [32minstall[0m       Install a version
-    [32muse[0m           Switch the active version
-    [32mupdate[0m        Move PHP and Composer to their latest patch
-    [32muninstall[0m     Remove a version
+  [1mYour project[0m
+    [1msync[0m          Give the project the PHP and the extensions it asks for
 
-  [33mConfiguration[0m
-    [32mext  ini[0m      The same, with commands
+  [1mVersions[0m
+    [1mlist[0m          The installed ones, or the published ones with --remote
+    [1minstall[0m       Install a version, or Composer
+    [1muse[0m           Switch the active version
+    [1mupdate[0m        Move PHP and Composer to their latest patch
+    [1muninstall[0m     Remove a version, or Composer
+    [1mcurrent[0m       Print the active version
 
-  [33mThis machine[0m
-    [32mdoctor[0m        Find what keeps PHP and Composer from working
-    [32msetup[0m         Set up the PATH
-    [32mself-update[0m   Update phpv
+  [1mExtensions[0m
+    [1mext list[0m      All of them, with their state in each version
+    [1mext enable[0m    Turn extensions on
+    [1mext disable[0m   Turn extensions off
+
+  [1mSettings[0m
+    [1mini list[0m      Every directive, with its value in each version
+    [1mini get[0m       The value of a directive and who sets it
+    [1mini set[0m       Set a directive
+    [1mini unset[0m     Take your value out of a directive
+    [1mini edit[0m      Open your settings in an editor
+    [1mini import[0m    Rescue what was edited by hand in a php.ini
+    [1mini path[0m      Where your settings and each php.ini are
+
+  [1mThis machine[0m
+    [1mdoctor[0m        Find what keeps PHP and Composer from working
+    [1msetup[0m         Set up the PATH
+    [1mself-update[0m   Update phpv
+    [1mcompletion[0m    Autocomplete phpv in the terminal
 
   [90mMore about a command: [0m[36mphpv sync --help[0m

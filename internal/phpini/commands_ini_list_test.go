@@ -126,7 +126,7 @@ func TestIniCommands_ListIsInTheHelpOfIni(t *testing.T) {
 	_, s := newTestService(t)
 
 	group := runCommand(t, "en", s, "ini", "--help")
-	if !strings.Contains(group.stdout, "Every directive, with its value in each installed version") {
+	if !strings.Contains(group.stdout, "Every directive, with its value in each version") {
 		t.Errorf("phpv ini --help = %q, want it to list ini list", group.stdout)
 	}
 

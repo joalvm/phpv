@@ -2,21 +2,61 @@ package app
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/spf13/cobra"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 )
 
-// unlistedCommands are the commands that the help of phpv does not list,
-// though they work: their own help says what they are.
-func unlistedCommands() []string {
-	return []string{"current", "completion"}
+// ownCommands returns the path from root of every command of root that does
+// something of its own: all but help and the groups of commands, whose help is
+// all they do.
+func ownCommands(root *cobra.Command) []string {
+	paths := []string{""}
+
+	var walk func(cmd *cobra.Command, path []string)
+
+	walk = func(cmd *cobra.Command, path []string) {
+		for _, sub := range cmd.Commands() {
+			if !sub.IsAvailableCommand() || sub.Name() == "help" {
+				continue
+			}
+
+			under := append(slices.Clone(path), sub.Name())
+			if !sub.HasAvailableSubCommands() {
+				paths = append(paths, strings.Join(under, " "))
+			}
+
+			walk(sub, under)
+		}
+	}
+	walk(root, nil)
+
+	return paths
 }
 
-func TestHelpGroups_ListEveryCommandOfPhpvOnceExceptTheOnesItLeavesOut(t *testing.T) {
+// unlisted returns how the commands that the groups of the help list differ
+// from the ones of root that do something of their own.
+func unlisted(root *cobra.Command) string {
+	var listed []string
+
+	for _, group := range helpGroups() {
+		listed = append(listed, group.commands...)
+	}
+
+	available := ownCommands(root)
+
+	slices.Sort(available)
+	slices.Sort(listed)
+
+	return cmp.Diff(available, listed)
+}
+
+func TestHelpGroups_ListEveryCommandOfPhpvOnce(t *testing.T) {
 	t.Parallel()
 
 	translator, err := i18n.New(i18n.English)
@@ -26,27 +66,19 @@ func TestHelpGroups_ListEveryCommandOfPhpvOnceExceptTheOnesItLeavesOut(t *testin
 
 	root := newRoot(translator, console.New(console.Options{Translator: translator}), Deps{})
 
-	var available []string
-
-	for _, sub := range root.Commands() {
-		if sub.IsAvailableCommand() {
-			available = append(available, sub.Name())
-		}
-	}
-
-	listed := slices.Clone(unlistedCommands())
-
-	for _, group := range helpGroups() {
-		for _, entry := range group.entries {
-			listed = append(listed, entry.names...)
-		}
-	}
-
-	slices.Sort(available)
-	slices.Sort(listed)
-
-	if diff := cmp.Diff(available, listed); diff != "" {
+	if diff := unlisted(root); diff != "" {
 		t.Errorf("the help of phpv lists, or leaves out, the commands it has (-commands +help):\n%s", diff)
+	}
+
+	ext, _, err := root.Find([]string{"ext"})
+	if err != nil {
+		t.Fatalf("find phpv ext: %v", err)
+	}
+
+	ext.AddCommand(&cobra.Command{Use: "invented", Run: func(*cobra.Command, []string) {}})
+
+	if unlisted(root) == "" {
+		t.Error("a command that the groups do not list passes")
 	}
 }
 
@@ -56,14 +88,12 @@ func TestHelpGroups_HaveTheirTextsInEveryLanguage(t *testing.T) {
 	var keys []string
 
 	for _, group := range helpGroups() {
-		keys = append(keys, group.titleKey)
-
-		for _, entry := range group.entries {
-			if entry.aboutKey != "" {
-				keys = append(keys, entry.aboutKey)
-			}
+		if group.titleKey != "" {
+			keys = append(keys, group.titleKey)
 		}
 	}
+
+	keys = append(keys, "app.help_screen")
 
 	for _, lang := range []i18n.Lang{i18n.English, "es"} {
 		translator, err := i18n.New(lang)
@@ -139,8 +169,12 @@ func TestHelpFor_ShowsTheVersionOfPhpvOnlyInItsOwnHelp(t *testing.T) {
 
 	root := newRoot(translator, console.New(console.Options{Translator: translator}), Deps{})
 
-	head := helpFor(root, translator, "0.3.0").Head
-	if got, want := head[0].Text+head[1].Text+head[2].Text+head[3].Text, "phpv 0.3.0   "+translator.Text("app.root_short"); got != want {
+	var head strings.Builder
+	for _, span := range helpFor(root, translator, "0.3.0").Head {
+		head.WriteString(span.Text)
+	}
+
+	if got, want := head.String(), "phpv 0.3.0   "+translator.Text("app.root_short"); got != want {
 		t.Errorf("the head of the help of phpv = %q, want %q", got, want)
 	}
 

@@ -15,15 +15,13 @@
     phpv ini [command]
 
   Comandos
-    edit              Abre tus ajustes en $EDITOR, o en el Bloc de notas; al
-                      cerrar, los comprueba y aplica
-    get               Imprime el valor que PHP usa para una directiva, y quién
-                      lo fija
-    import            Pasa las ediciones a mano de php.ini a tus ajustes
-    list              Cada directiva, con su valor en cada versión instalada
-    path              Imprime dónde están tus ajustes y cada php.ini
-    set               Fija una directiva en tus ajustes
-    unset             Quita una directiva de tus ajustes
+    edit              Abre tus ajustes en un editor
+    get               El valor de una directiva y quién lo fija
+    import            Rescata lo que se editó a mano en un php.ini
+    list              Todas las directivas, con su valor en cada versión
+    path              Dónde están tus ajustes y cada php.ini
+    set               Fija una directiva
+    unset             Quita tu valor de una directiva
 
   Opciones
         --php menor   Limita el comando a esta versión menor, como 8.5

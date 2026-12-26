@@ -58,7 +58,7 @@ write_failed_hint = "Revisa que el disco tenga espacio libre, que puedas escribi
 help_short = "Muestra la ayuda de cualquier comando"
 help_long = "phpv help <comando> muestra la ayuda de ese comando, igual que phpv <comando> --help."
 
-completion_short = "Imprime el script de autocompletado de una shell"
+completion_short = "Autocompleta phpv en la terminal"
 # The indented lines are commands: keep them as they are.
 completion_long = """
 Imprime el script que autocompleta los comandos y las opciones de phpv en PowerShell, bash, zsh o fish.
@@ -82,14 +82,14 @@ global_flags_title = "Opciones globales"
 # %s is a command, like phpv sync. The words between backticks print as a
 # command that the user can run.
 more_help = "Más de un comando: `%s --help`"
-# The titles of the groups of commands in the help of phpv.
+# The line of phpv itself in its help, and the titles of the groups of its
+# commands. The line of a command is its short text.
+help_screen = "Abre la administración de PHP"
 group_project = "Tu proyecto"
 group_versions = "Versiones"
-group_configuration = "Configuración"
+group_extensions = "Extensiones"
+group_settings = "Ajustes"
 group_machine = "Esta máquina"
-# The line of phpv sync in the help of phpv, and the one that ext and ini share.
-help_sync = "Deja listo el PHP y las extensiones que pide composer.json"
-help_ext_ini = "Lo mismo, con comandos"
 
 # The text that a double click on phpv.exe shows for five seconds, in a
 # console that would close at once. It names the commands that help.
