@@ -62,7 +62,7 @@
 
 ## Tareas
 
-### [ ] Task 1: `phpv ini list` enseña lo que usa cada PHP
+### [x] Task 1: `phpv ini list` enseña lo que usa cada PHP
 
 - **Objetivo:** `phpv ini list [texto]` imprime la pantalla `ini-list`: todas las directivas, con el valor que usa el PHP de cada versión y un `■` donde lo fijó el usuario.
 - **Entrega:**

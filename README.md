@@ -213,7 +213,7 @@ phpv ini get memory_limit                       the effective value, and which l
 phpv ini set memory_limit 512M                  in every version
 phpv ini set max_execution_time 120 --php 8.5   only in 8.5
 phpv ini unset max_execution_time --php 8.5     let 8.5 follow the global layer again
-phpv ini list --changed                         every setting a layer changes
+phpv ini list                                   what each PHP uses, ■ where you set it
 phpv ini list memory                            the settings whose name holds "memory"
 phpv ini edit                                   open the global layer in $EDITOR, or Notepad
 phpv ini import                                 move hand edits of php.ini into a layer

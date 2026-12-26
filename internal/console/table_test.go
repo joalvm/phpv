@@ -1,6 +1,7 @@
 package console
 
 import (
+	"bytes"
 	"slices"
 	"strings"
 	"testing"
@@ -122,4 +123,27 @@ func TestTableLines_EndsNoLineInASpace(t *testing.T) {
 			}
 		}
 	}
+}
+
+// markedRows is a table with a cell of two tones, as phpv ini list draws a
+// value that the user set.
+func markedRows() [][]Cell {
+	return [][]Cell{
+		{plain("directive"), plain("8.4"), plain("8.5")},
+		{plain("memory_limit"), {Text: "■", Tone: ToneAccent, Rest: []Toned{{Text: " "}, {Text: "-1", Tone: ToneStrong}}}, plain("128M")},
+		{plain("precision"), plain("14"), plain("14")},
+	}
+}
+
+func TestTable_PaintsEachPartOfACellAndMeasuresThemAll(t *testing.T) {
+	t.Parallel()
+
+	var out bytes.Buffer
+
+	c := New(Options{Stdout: &out, Color: true})
+	if err := c.Table(markedRows()); err != nil {
+		t.Fatalf("Table() error = %v", err)
+	}
+
+	assertGolden(t, out.Bytes())
 }

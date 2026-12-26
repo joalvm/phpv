@@ -9,9 +9,6 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 )
 
-// flagChanged keeps only the directives that a layer sets.
-const flagChanged = "changed"
-
 // directiveWriter changes one directive of a layer: SetDirective or
 // UnsetDirective.
 type directiveWriter func(*Service, context.Context, DirectiveRequest) (Writing, error)
@@ -131,12 +128,11 @@ func (c commands) pathLines(paths Paths) string {
 	return strings.Join(lines, "\n")
 }
 
-// listSettings returns phpv ini list, which prints the matrix of settings
-// as a table, or as one document with --json.
+// listSettings returns phpv ini list, which prints the value that the PHP of
+// each version uses for each directive, as a table, or as one document with
+// --json.
 func (c commands) listSettings() *cobra.Command {
-	changed := new(bool)
-
-	cmd := &cobra.Command{
+	return &cobra.Command{
 		Use:   "list [text]",
 		Short: c.texts.Text("phpini.ini_list_short"),
 		Long:  c.texts.Text("phpini.ini_list_long"),
@@ -154,27 +150,23 @@ func (c commands) listSettings() *cobra.Command {
 				return err
 			}
 
-			req := SettingMatrixRequest{Version: version, Changed: *changed}
-			if len(args) > 0 {
-				req.Text = args[0]
-			}
-
-			matrix, err := s.SettingMatrix(cmd.Context(), req)
+			list, err := s.SettingList(cmd.Context(), version)
 			if err != nil {
 				return err
 			}
 
-			if matrix.Notices, err = s.StaleNotices(matrix.Versions); err != nil {
+			if list.Notices, err = s.StaleNotices(list.Versions); err != nil {
 				return err
 			}
 
-			return c.printSettings(matrix)
+			filter := ""
+			if len(args) > 0 {
+				filter = args[0]
+			}
+
+			return c.printSettings(list, filter)
 		},
 	}
-
-	console.AddSwitch(cmd.Flags(), changed, flagChanged, "", c.texts.Text("phpini.flag_changed"))
-
-	return cmd
 }
 
 // editLayer returns phpv ini edit, which opens a copy of a layer in the

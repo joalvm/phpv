@@ -86,3 +86,27 @@ func TestScreens_IniGet(t *testing.T) {
 		return steppedScene(t, []string{"ini", "set", "memory_limit", "512M", "--php", "8.5"})
 	}, "ini", "get", "memory_limit", "--php", "8.5")
 }
+
+func TestScreens_IniList(t *testing.T) {
+	t.Parallel()
+
+	assertScreen(t, "ini-list", func(t *testing.T) scene {
+		t.Helper()
+
+		h, s := newSyncService(t, map[string]syncBuild{"8.4": {}, "8.5": {}})
+
+		shared := map[string]string{
+			"mysqlnd.collect_memory_statistics": "1", "opcache.memory_consumption": "128",
+			"opcache.preferred_memory_model": "", "opcache.protect_memory": "0",
+		}
+		phpexectest.Knows(t, versionFolder(t, h, "8.4"), shared)
+
+		shared["max_memory_limit"] = "-1"
+		phpexectest.Knows(t, versionFolder(t, h, "8.5"), shared)
+
+		setOK(t, s, directive("", "memory_limit", "-1"))
+		setOK(t, s, directive("8.5", "memory_limit", "512M"))
+
+		return serviceScene(h, s)
+	}, "ini", "list", "memory")
+}

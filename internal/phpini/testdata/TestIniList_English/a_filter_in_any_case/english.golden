@@ -1,6 +1,10 @@
 
-  SETTINGS  1 directive
+  SETTINGS  1 of 28 directives has "MEMORY" in the name
 
-  directive      all     8.4     8.5     effective 8.5
+  directive      8.4      8.5
   ─────────────────────────────────────────────────────────────────────────────
-  memory_limit   512M    ·       ·       512M
+  memory_limit   ■ 512M   ■ 512M
+
+  ■ you set it
+
+  Change: phpv ini set memory_limit 256M

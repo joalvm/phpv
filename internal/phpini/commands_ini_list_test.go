@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/joalvm/phpv/internal/home"
 )
 
 // listedSettings returns a service whose global layer sets error_log, to a
@@ -25,43 +27,10 @@ func listedSettings(t *testing.T) *Service {
 	return s
 }
 
-func TestIniCommands_ListWithoutChangedAddsTheDirectivesThatPHPKnows(t *testing.T) {
+func TestIniCommands_ListPrintsTheRowsThatHoldTheTextAsTheDocument(t *testing.T) {
 	t.Parallel()
 
-	got := runCommand(t, "en", listedSettings(t), "ini", "list")
-	if got.code != 0 || got.stderr != "" {
-		t.Fatalf("phpv ini list = %+v, want exit 0 and nothing on stderr", got)
-	}
-
-	rows := map[string][]string{}
-
-	for _, line := range strings.Split(strings.TrimSuffix(got.stdout, "\n"), "\n") {
-		if fields := strings.Fields(line); len(fields) > 0 {
-			rows[fields[0]] = fields[1:]
-		}
-	}
-
-	want := map[string][]string{
-		"upload_max_filesize": {"·", "·", "·", "2M"},
-		"nosuch.directive":    {"1", "·", "·", "·"},
-		"memory_limit":        {"512M", "·", "·", "512M"},
-	}
-
-	for name, cells := range want {
-		if diff := cmp.Diff(cells, rows[name]); diff != "" {
-			t.Errorf("phpv ini list, the cells of %s (-want +got):\n%s", name, diff)
-		}
-	}
-
-	if len(rows) < 20 {
-		t.Errorf("phpv ini list printed %d rows, want the header and a row for each directive that PHP knows", len(rows))
-	}
-}
-
-func TestIniCommands_ListPrintsTheMatrixAsTheDocument(t *testing.T) {
-	t.Parallel()
-
-	got := runCommand(t, "en", listedSettings(t), "ini", "list", "--changed", "--json", "MEMORY")
+	got := runCommand(t, "en", listedSettings(t), "ini", "list", "--json", "ERROR_LOG")
 	if got.code != 0 || got.stderr != "" {
 		t.Fatalf("phpv ini list --json = %+v, want exit 0 and nothing on stderr", got)
 	}
@@ -72,19 +41,53 @@ func TestIniCommands_ListPrintsTheMatrixAsTheDocument(t *testing.T) {
 	}
 
 	want := map[string]any{
-		"versions":          []any{"8.4", "8.5"},
-		"effective_version": "8.5",
+		"versions": []any{"8.4", "8.5"},
 		"settings": []any{map[string]any{
-			"directive": "memory_limit",
-			"global":    "512M",
-			"layers":    map[string]any{"8.4": nil, "8.5": nil},
-			"effective": "512M",
+			"directive": "error_log",
+			"values":    map[string]any{"8.4": `C:\José\php.log`, "8.5": ""},
+			"set_by":    map[string]any{"8.4": "global", "8.5": "version"},
 		}},
 		"notices": []any{},
 	}
 
 	if diff := cmp.Diff(want, document); diff != "" {
 		t.Errorf("phpv ini list --json (-want +got):\n%s", diff)
+	}
+}
+
+func TestIniCommands_ListDocumentHasNullWhereAPHPLacksTheDirectiveAndBaseWhereNobodySetIt(t *testing.T) {
+	t.Parallel()
+
+	got := runCommand(t, "en", listedSettings(t), "ini", "list", "--json", "nosuch")
+
+	var document SettingList
+	if err := json.Unmarshal([]byte(got.stdout), &document); err != nil || got.code != 0 {
+		t.Fatalf("phpv ini list --json = %+v: %v", got, err)
+	}
+
+	want := []SettingValues{{
+		Directive: "nosuch.directive",
+		Values:    map[string]*string{"8.4": nil, "8.5": nil},
+		SetBy:     map[string]string{"8.4": SettingFromGlobal, "8.5": SettingFromGlobal},
+	}}
+	if diff := cmp.Diff(want, document.Settings); diff != "" {
+		t.Errorf("settings of nosuch (-want +got):\n%s", diff)
+	}
+
+	none := runCommand(t, "en", listedSettings(t), "ini", "list", "--json", "precision")
+	if !strings.Contains(strings.Join(strings.Fields(none.stdout), ""), `"set_by":{"8.4":"base","8.5":"base"}`) {
+		t.Errorf("phpv ini list --json precision = %q, want base in both versions", none.stdout)
+	}
+}
+
+func TestIniCommands_ListWithNoVersionInstalledPrintsEmptyLists(t *testing.T) {
+	t.Parallel()
+
+	h := home.New(t.TempDir(), home.Options{LockWait: testLockWait})
+
+	got := runCommand(t, "en", New(h), "ini", "list", "--json")
+	if want := `{"versions":[],"settings":[],"notices":[]}`; got.code != 0 || strings.Join(strings.Fields(got.stdout), "") != want {
+		t.Errorf("phpv ini list --json = %+v, want %s", got, want)
 	}
 }
 
@@ -102,7 +105,7 @@ func TestIniCommands_ListReportsItsUsageAndItsErrors(t *testing.T) {
 	}{
 		{name: "two_arguments", args: []string{"ini", "list", "a", "b"}, exit: 2, text: `The number of arguments of "phpv ini list" must be at most 1.`},
 		{name: "not_installed", args: []string{"ini", "list", "--php", "8.3"}, exit: 1, text: "PHP 8.3 is not installed."},
-		{name: "php_failed", args: []string{"ini", "list", "--changed"}, exit: 1, text: "PHP 8.5 did not run to read its modules and settings."},
+		{name: "php_failed", args: []string{"ini", "list"}, exit: 1, text: "PHP 8.5 did not run to read its modules and settings."},
 	}
 
 	for _, tc := range tests {
@@ -123,12 +126,12 @@ func TestIniCommands_ListIsInTheHelpOfIni(t *testing.T) {
 	_, s := newTestService(t)
 
 	group := runCommand(t, "en", s, "ini", "--help")
-	if !strings.Contains(group.stdout, "Print the matrix of settings") {
+	if !strings.Contains(group.stdout, "List the settings that each PHP uses") {
 		t.Errorf("phpv ini --help = %q, want it to list ini list", group.stdout)
 	}
 
 	command := runCommand(t, "es", s, "ini", "list", "--help")
-	for _, want := range []string{"--changed", "Solo las directivas que fija una capa", "phpv ini list [text]"} {
+	for _, want := range []string{"marcado con ■ donde lo fijaste tú", "phpv ini list [text]"} {
 		if !strings.Contains(command.stdout, want) {
 			t.Errorf("phpv ini list --help = %q, want it to hold %q", command.stdout, want)
 		}

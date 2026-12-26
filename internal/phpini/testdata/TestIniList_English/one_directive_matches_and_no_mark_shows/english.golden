@@ -1,0 +1,8 @@
+
+  SETTINGS  1 of 28 directives has "upload_max" in the name
+
+  directive             8.4     8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  upload_max_filesize   2M      2M
+
+  Change: phpv ini set memory_limit 256M

@@ -313,7 +313,7 @@ func TestIni_APHPThatDoesNotRunStopsTheCommandBeforeItWrites(t *testing.T) {
 	assertJSON(t, m, set, 1, errorJSON("php_failed", "PHP 8.5 did not run to read its modules and settings",
 		"Run the php.exe of that version by hand to see what it prints, or install the version again"))
 
-	list := []string{"ini", "list", "--changed"}
+	list := []string{"ini", "list"}
 	assertOutput(t, list, m.run(list...), want)
 
 	if after := m.layerText(t, ""); after != before {
@@ -418,40 +418,41 @@ func TestIni_PrintsItsHelpInSpanish(t *testing.T) {
 	assertGolden(t, got.stdout)
 }
 
-func TestIni_ListWithNoVersionInstalledPrintsTheHeaderAndAnEmptyDocument(t *testing.T) {
+func TestIni_ListWithNoVersionInstalledSaysSoAndPrintsAnEmptyDocument(t *testing.T) {
 	t.Parallel()
 
 	m := newMachine(t, nil)
 
 	list := []string{"ini", "list"}
-	assertShows(t, list, m.run(list...), 0, "SETTINGS 0 directives")
-	assertShows(t, list, m.in("es").run(list...), 0, "AJUSTES 0 directivas")
-	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "effective_version": nil, "settings": []any{}, "notices": []any{}})
+	assertShows(t, list, m.run(list...), 0, "SETTINGS There is no directive to list")
+	assertShows(t, list, m.in("es").run(list...), 0, "AJUSTES No hay directivas que listar")
+	assertJSON(t, m, list, 0, map[string]any{"versions": []any{}, "settings": []any{}, "notices": []any{}})
 }
 
-func TestIni_ListNamesTheEffectiveVersionOfItsDocument(t *testing.T) {
+func TestIni_ListGivesTheValueEachVersionUsesAndWhoSetIt(t *testing.T) {
 	t.Parallel()
 
 	m := extMachine(t)
 
 	m.succeed(t, "ini", "set", "memory_limit", "1G", "--php", "8.5")
 
-	// The first global layer sets memory_limit to -1, and 8.4 is the active
-	// version.
+	// The first settings for all versions give memory_limit -1.
 	assertJSON(t, m, []string{"ini", "list", "memory_limit"}, 0, map[string]any{
-		"versions":          []any{"8.4", "8.5"},
-		"effective_version": "8.4",
+		"versions": []any{"8.4", "8.5"},
 		"settings": []any{map[string]any{
-			"directive": "memory_limit", "global": "-1", "layers": map[string]any{"8.4": nil, "8.5": "1G"}, "effective": "-1",
+			"directive": "memory_limit",
+			"values":    map[string]any{"8.4": "-1", "8.5": "1G"},
+			"set_by":    map[string]any{"8.4": "global", "8.5": "version"},
 		}},
 		"notices": []any{},
 	})
 
 	assertJSON(t, m, []string{"ini", "list", "memory_limit", "--php", "8.5"}, 0, map[string]any{
-		"versions":          []any{"8.5"},
-		"effective_version": "8.5",
+		"versions": []any{"8.5"},
 		"settings": []any{map[string]any{
-			"directive": "memory_limit", "global": "-1", "layers": map[string]any{"8.5": "1G"}, "effective": "1G",
+			"directive": "memory_limit",
+			"values":    map[string]any{"8.5": "1G"},
+			"set_by":    map[string]any{"8.5": "version"},
 		}},
 		"notices": []any{},
 	})

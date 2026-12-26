@@ -7,21 +7,17 @@ ext_short = "Lista extensiones y las activa o desactiva"
 ext_long = "phpv ext list muestra cada extensión con lo que hace con ella cada PHP instalado: integrada, activa, apagada, o una que no carga. phpv ext enable y phpv ext disable activan o desactivan extensiones en todas las versiones o, con --php, en una. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. phpv sync activa lo que piden los archivos de Composer de un proyecto."
 flag_php = "Limita el comando a esta versión `menor`, como 8.5"
 flag_force = "Sobrescribe un php.ini editado a mano"
-flag_changed = "Solo las directivas que fija una capa"
 
 ext_list_short = "Lista cada extensión y su estado en cada PHP"
 ext_list_long = "phpv ext list imprime una fila por cada extensión que un PHP instalado trae integrada, carga o tiene como DLL, o que se activó para él, con lo que hace cada PHP con ella: integrada, activa, no carga, apagada, falta o no existe. Un texto, como phpv ext list pdo, deja las filas cuyo nombre lo contiene, sin distinguir mayúsculas. Con --php 8.5, muestra esa versión solamente. Con --json, imprime la misma tabla como un documento, con cuántas extensiones carga cada versión."
 
-# The headers of the tables of phpv ext list and phpv ini list. The %s of
-# header_effective is the minor version, like 8.5.
+# The headers of the tables of phpv ext list and phpv ini list.
 header_extension = "extensión"
-header_global = "todas"
 header_directive = "directiva"
-header_effective = "efectivo %s"
-# The cells of the tables: what a layer says of an extension, and a version
-# that has no DLL for it. cell_inherit is also the cell of a directive that a
-# layer does not set, or that the PHP of a version does not know. Keep · as
-# it is.
+# The cells of the tables of the full screen: what a layer says of an
+# extension, and a version that has no DLL for it. cell_inherit is also the
+# cell of a directive that a layer does not set, or that the PHP of a version
+# does not know. Keep · as it is.
 cell_on = "on"
 cell_off = "off"
 cell_inherit = "·"
@@ -42,8 +38,8 @@ ini_unset_long = "phpv ini unset memory_limit quita la directiva de la capa glob
 ini_path_short = "Imprime dónde están las capas y el php.ini"
 ini_path_long = "phpv ini path imprime la ruta de la capa global y, para la versión activa o, con --php, para esa versión, las rutas de su capa y de su php.ini."
 
-ini_list_short = "Imprime la matriz de ajustes"
-ini_list_long = "phpv ini list imprime cada directiva que fija la capa global o la capa de una versión instalada, con el valor que da cada capa, o · cuando hereda. Sin --changed imprime también toda directiva que algún PHP conoce. Con --php 8.5, las columnas son la capa global y esa versión. Un texto conserva las directivas cuyo nombre lo contiene, sin distinguir mayúsculas. La última columna, efectivo, muestra el valor que PHP usa en la versión activa o, con --php, en esa versión, o · cuando ese PHP no conoce la directiva."
+ini_list_short = "Lista los ajustes que usa cada PHP"
+ini_list_long = "phpv ini list imprime cada directiva que conoce un PHP instalado, o que fijan tus ajustes, con el valor que usa el PHP de cada versión, marcado con ■ donde lo fijaste tú. Un texto, como phpv ini list memory, deja las directivas cuyo nombre lo tiene, sin distinguir mayúsculas. Con --php 8.5, muestra solo esa versión. Con --json, imprime la misma tabla como un documento."
 
 ini_edit_short = "Edita una capa en un editor de texto"
 ini_edit_long = "phpv ini edit abre una copia de la capa global, config\\global.toml, o, con --php 8.5, de la capa de esa versión, en el editor de texto que nombra la variable de entorno EDITOR, y espera hasta que termine, como Git. Sin EDITOR abre el Bloc de notas y pregunta, en la terminal, si guardaste la copia. Una copia que rompe una regla del formato de capa, que detiene PHP o, en la capa de una versión, activa una extensión que esa versión no tiene, no cambia nada: phpv muestra por qué y ofrece abrirla de nuevo. Una copia que queda como estaba no escribe la capa. phpv regenera igual cada php.ini que las capas renderizan distinto, o que a una versión le falta, así que ejecuta phpv ini edit de nuevo después de una ejecución que no pudo reemplazar un php.ini. Un php.ini editado a mano se regenera solo con --force. phpv mantiene su bloqueo hasta que termina el comando, así que ningún otro comando de phpv escribe mientras tanto."
@@ -82,7 +78,8 @@ ext_list_matching = "%d de %d con \"%s\" en el nombre"
 ext_list_empty = "No hay extensiones que listar"
 
 # The state of an extension in a version, in a cell of the table of phpv ext
-# list.
+# list. load_absent is also the cell of phpv ini list for a directive that the
+# PHP of a version does not know.
 load_built_in = "integrada"
 load_active = "activa"
 load_not_loaded = "no carga"
@@ -98,9 +95,18 @@ ext_list_not_loaded_many = "PHP %s no cargan %s: le falta una DLL."
 ext_list_not_loaded_next = "Apágala con `phpv ext disable %s`"
 ext_list_change = "Filtrar: `phpv ext list pdo`   Cambiar: `phpv ext enable soap`"
 
-# The topic of phpv ini list: how many directives it lists.
+# The topic of phpv ini list: how many directives it lists. With a text,
+# ini_list_matching takes its place: how many hold it, of how many, and the
+# text. ini_list_empty is the topic when no version is installed.
+# ini_list_marked says what the mark %s of a value means, and ini_list_change
+# is the faint line that ends the report.
 ini_list_title_one = "%d directiva"
 ini_list_title_many = "%d directivas"
+ini_list_matching_one = "%d de %d directivas tiene «%s»"
+ini_list_matching_many = "%d de %d directivas tienen «%s»"
+ini_list_empty = "No hay directivas que listar"
+ini_list_marked = "%s lo fijaste tú"
+ini_list_change = "Cambiar: `phpv ini set memory_limit 256M`"
 
 # The base of a directive that no layer sets.
 get_layer_base = "el php.ini de la compilación"

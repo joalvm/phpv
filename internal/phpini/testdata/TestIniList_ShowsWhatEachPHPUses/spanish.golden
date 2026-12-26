@@ -1,0 +1,37 @@
+
+  AJUSTES  28 directivas
+
+  directiva                8.4                 8.5
+  ─────────────────────────────────────────────────────────────────────────────
+  allow_url_fopen          1                   1
+  date.timezone            UTC                 UTC
+  default_charset          UTF-8               UTF-8
+  disable_functions        ""                  ""
+  display_errors           1                   1
+  display_startup_errors   1                   1
+  error_log                ■ C:/José/php.log   ■ ""
+  error_reporting          E_ALL               E_ALL
+  extension_dir            ext                 ext
+  file_uploads             1                   1
+  html_errors              0                   0
+  implicit_flush           1                   1
+  include_path             .;C:/php/pear       .;C:/php/pear
+  log_errors               0                   0
+  max_execution_time       0                   0
+  max_input_time           -1                  -1
+  max_input_vars           1000                1000
+  memory_limit             ■ 512M              ■ 512M
+  nosuch.directive         ■ no existe         ■ no existe
+  opcache.enable           1                   1
+  opcache.enable_cli       0                   0
+  opcache.jit              disable             disable
+  output_buffering         0                   0
+  post_max_size            8M                  8M
+  precision                14                  14
+  short_open_tag           1                   1
+  upload_max_filesize      2M                  2M
+  zend.assertions          1                   1
+
+  ■ lo fijaste tú
+
+  Cambiar: phpv ini set memory_limit 256M
