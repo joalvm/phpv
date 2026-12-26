@@ -4,9 +4,10 @@
 
   PHP que pide ........................................................... ^8.4
   PHP activo .................................................... 8.5.13 CUMPLE
-  Extensiones que pide ................................. 14, y PHP ya integra 9
+  Composer ............................................................. 2.11.4
+  Extensiones que pide ........................................... 14, faltan 3
 
-   INFO   Activando 3 extensiones en la configuración global.
+   INFO   Activando 3 extensiones en PHP 8.5.
 
   gd ................................................................. ACTIVADA
   intl ............................................................... ACTIVADA
@@ -24,7 +25,8 @@
 
                ........................................................... SSSS
              ....................................................        GGGGGG
-                       ................................. SS
+           .............................................................
+                       ........................................... SS  yyyyyy y
 
   iiiiii
 
@@ -35,5 +37,5 @@
 
   eeeeeee
 
-  fff fffff
+  fff fffff ffffff ff ffff fffffff fffffff ffffffffffffffffffffff
   fffff ffffff fff ffffffffff fff ff fff fffffffff fff fffff ffffffff ffffffff
