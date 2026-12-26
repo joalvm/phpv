@@ -477,7 +477,7 @@ The order of the checks in `--json`, and all it holds, stays: its messages and i
 
 ### Help
 
-`phpv help`, `phpv --help` and `phpv` without a terminal print [one screen](screens/help.txt): phpv with its version and what it is for, `phpv` alone, which opens the full screen, and every command in five groups: your project, versions, extensions, settings and this machine. The commands of `ext` and of `ini` have a line each. The text of a line is the one that the help of its group prints. The help of a command keeps its usage, its flags and its long text, with the titles in the warning tone and the names in the good tone, as Composer has them.
+`phpv help`, `phpv --help` and `phpv` without a terminal print [one screen](screens/help.txt): phpv with its version and what it is for, `phpv` alone, which opens the full screen, and every command in five groups: your project, versions, extensions, settings and this machine. The commands of `ext` and of `ini` have a line each. The text of a line is the one that the help of its group prints. The help of a command keeps its usage, its flags and its long text, with the titles and the names in the strong tone.
 
 ### Errors
 
