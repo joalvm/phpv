@@ -446,9 +446,11 @@ func TestSync_SyncWritesNothingWithAPHPThatDoesNotMeet(t *testing.T) {
 				t.Errorf("phpv %v = exit %d, stdout %q, want exit 1 and nothing turned on", tc.args, got.code, got.stdout)
 			}
 
-			// With --json the document is the whole output.
-			if want := "Run phpv sync in a terminal to choose a PHP"; tc.name != "a_document" && !strings.Contains(said, want) {
-				t.Errorf("phpv %v showed %q, want %q", tc.args, said, want)
+			// With --json the document is the whole output, and with no version
+			// that meets the project there is none to choose.
+			choose, chooses := "Run phpv sync in a terminal to choose a PHP", tc.php == "^8.5" && tc.name != "a_document"
+			if strings.Contains(said, choose) != chooses {
+				t.Errorf("phpv %v showed %q, and it holds %q: %t, want %t", tc.args, said, choose, !chooses, chooses)
 			}
 
 			if tc.name == "a_document" {

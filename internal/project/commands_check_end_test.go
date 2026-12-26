@@ -112,6 +112,25 @@ func checkCases() map[string]checkCase {
 			says:     []string{"8.5.13, needs ^7.4", "This PHP does not meet 1 requirement of the project: json ^7.4."},
 			hidden:   []string{"→", "WARNING"},
 		},
+		"composer_refuses_what_php_meets": {
+			machine:  checkMachine,
+			manifest: `{"name": "acme/app", "require": {"php": "^8.1"}, "config": {"platform": {"php": "7.4.33"}}}`,
+			code:     1,
+			ready:    false,
+			says: []string{
+				"composer.json tells Composer that php is 7.4.33, and composer.json does not admit it.",
+				"ERROR composer install will refuse the project because of PHP ^8.1.",
+			},
+			hidden: []string{"This PHP does not meet"},
+		},
+		"composer_refuses_a_conflict_with_the_simulated_php": {
+			machine: checkMachine,
+			manifest: `{"name": "acme/app", "require": {"php": "*"}, "conflict": {"php": "<8.0"},
+				"config": {"platform": {"php": "7.4.33"}}}`,
+			code:  1,
+			ready: false,
+			says:  []string{"ERROR composer install will refuse the project because of PHP."},
+		},
 		"a_conflict_has_no_row": {
 			machine:  checkMachine,
 			manifest: `{"name": "acme/app", "conflict": {"ext-gd": "*"}}`,

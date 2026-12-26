@@ -99,8 +99,8 @@ func (c commands) warnUnloaded(php PHP, check Check) error {
 }
 
 // warnSimulated prints what the simulated platform hides: a requirement that
-// composer install refuses though the settings of composer.json say which
-// version to take, or one that it accepts and php does not meet.
+// composer install refuses by what that platform says, or one that it accepts
+// and php does not meet.
 func (c commands) warnSimulated(php PHP, failed []Check) error {
 	refused := slices.IndexFunc(failed, func(check Check) bool { return isNo(check.Install) })
 	if refused < 0 {
@@ -111,16 +111,29 @@ func (c commands) warnSimulated(php PHP, failed []Check) error {
 
 	var err error
 	if check.Hidden {
-		err = c.out.Warning("project.simulated_hidden", check.Package, check.RequiredBy[0])
+		err = c.out.Warning("project.simulated_hidden", check.by, check.Package, check.RequiredBy[0])
 	} else {
-		err = c.out.Warning("project.simulated_refused", check.Package, check.Simulated, check.RequiredBy[0])
+		err = c.out.Warning("project.simulated_refused", check.by, check.Package, check.Simulated, check.RequiredBy[0])
 	}
 
 	if err != nil {
 		return err
 	}
 
-	return c.out.Next("project.simulated_fix")
+	return c.out.Next(simulatedFix(check.by))
+}
+
+// simulatedFix returns the key of what changes the platform that the file by
+// simulates.
+func simulatedFix(by string) string {
+	switch by {
+	case composer.SimulatedByLock:
+		return "project.simulated_fix_lock"
+	case composer.SimulatedByConfig:
+		return "project.simulated_fix_config"
+	default:
+		return "project.simulated_fix"
+	}
 }
 
 // warnPasses prints that composer install accepts check by the version that it
@@ -128,9 +141,9 @@ func (c commands) warnSimulated(php PHP, failed []Check) error {
 func (c commands) warnPasses(php PHP, check Check) error {
 	var err error
 	if check.Hidden {
-		err = c.out.Warning("project.simulated_hidden_passes", check.Package)
+		err = c.out.Warning("project.simulated_hidden_passes", check.by, check.Package)
 	} else {
-		err = c.out.Warning("project.simulated_passes", check.Package, check.Simulated)
+		err = c.out.Warning("project.simulated_passes", check.by, check.Package, check.Simulated)
 	}
 
 	if err != nil {
@@ -190,9 +203,33 @@ func checksOfPending(before, after []Check) []Check {
 	return slices.DeleteFunc(slices.Clone(after), func(check Check) bool { return !pending[check.Package] })
 }
 
+// failedLabel returns how a sentence names the requirement of check that fails:
+// what the project refuses has no constraint to meet.
+func failedLabel(check Check) string {
+	if check.Conflicts {
+		return packageLabel(check.Package)
+	}
+
+	return askedLabel(check)
+}
+
+// refusedByComposer returns how a sentence names the requirements of checks that
+// composer install refuses though the real PHP may meet them, each once.
+func refusedByComposer(checks []Check) console.Names {
+	var labels console.Names
+
+	for _, check := range checks {
+		if label := failedLabel(check); isNo(check.Install) && !isNo(check.Run) && !slices.Contains(labels, label) {
+			labels = append(labels, label)
+		}
+	}
+
+	return labels
+}
+
 // unmet returns how the end of a sync names the requirements of report that
-// are not met, each once, but the extensions that names holds already, and the
-// PHP, when the header says that it does not meet the project.
+// its PHP does not meet, each once, but the extensions that names holds already,
+// and the PHP, when the header says that it does not meet the project.
 func unmet(report Report, names []string) []string {
 	var labels []string
 
@@ -202,7 +239,7 @@ func unmet(report Report, names []string) []string {
 			label = packageLabel(check.Package)
 		}
 
-		if check.failed() && !saidAlready(report.PHP, check, names) && !slices.Contains(labels, label) {
+		if isNo(check.Run) && !saidAlready(report.PHP, check, names) && !slices.Contains(labels, label) {
 			labels = append(labels, label)
 		}
 	}
@@ -218,7 +255,7 @@ func saidAlready(php PHP, check Check, names []string) bool {
 		return true
 	}
 
-	return isPHPPackage(check.Package) && php.refused() && isNo(check.Run)
+	return isPHPPackage(check.Package) && php.refused()
 }
 
 // askersOf returns who asks for checks, each once.

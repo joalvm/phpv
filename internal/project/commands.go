@@ -253,11 +253,15 @@ func (c commands) chooseOrStop(ctx context.Context, sess *session) error {
 }
 
 // stopUnchosen ends a run whose PHP does not meet the project and for which
-// nobody chooses another: it says how to choose one, and nothing is written.
+// nobody chooses another: it says how to choose one, unless the run could and
+// found none, and nothing is written.
 // It returns console.ErrIncomplete, after the document of the run.
 func (c commands) stopUnchosen(sess *session) error {
-	if err := c.out.Next("project.php_choose"); err != nil {
-		return err
+	// Without a version that meets the project, choosing one changes nothing.
+	if !c.canChange(sess.opts) {
+		if err := c.out.Next("project.php_choose"); err != nil {
+			return err
+		}
 	}
 
 	result := phpini.Unsynced(sess.opts.dryRun)

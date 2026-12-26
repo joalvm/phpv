@@ -11,6 +11,13 @@ import (
 // project.
 const configFile = "config.json"
 
+// The files that simulate a package, as Simulated.By names them.
+const (
+	SimulatedByManifest = manifestFile
+	SimulatedByConfig   = configFile
+	SimulatedByLock     = lockFile
+)
+
 // Requirement is what a project asks of one package of the platform, like
 // ext-gd ^8.0 or php >=8.1.
 type Requirement struct {
@@ -36,6 +43,11 @@ type Simulated struct {
 
 	// Hidden says that Composer takes the package not to be there.
 	Hidden bool
+
+	// By is the file that says it: SimulatedByManifest, SimulatedByConfig, or
+	// SimulatedByLock when composer.lock keeps what neither of the others says
+	// any more.
+	By string
 }
 
 // platformRequest is one requirement that one asker asks for.
@@ -180,17 +192,26 @@ func groupRequirements(requests []platformRequest) []Requirement {
 // composer.lock kept, or, without that file, the block of composer.json, which
 // replaces the one of the config.json in composerDir.
 func simulatedPlatform(manifest, lock map[string]any, composerDir string) map[string]Simulated {
-	// lock is nil when the project has no composer.lock.
-	if lock != nil {
-		return simulatedBy(section(lock, "platform-overrides"))
-	}
-
-	config := section(manifest, "config")
+	config, by := section(manifest, "config"), SimulatedByManifest
 	if _, ok := config["platform"]; !ok {
-		config = composerConfig(composerDir)
+		config, by = composerConfig(composerDir), SimulatedByConfig
 	}
 
-	return simulatedBy(section(config, "platform"))
+	current := simulatedBy(section(config, "platform"), by)
+
+	// lock is nil when the project has no composer.lock.
+	if lock == nil {
+		return current
+	}
+
+	kept := simulatedBy(section(lock, "platform-overrides"), SimulatedByLock)
+	for name, said := range kept {
+		if now, found := current[name]; found && now.Version == said.Version && now.Hidden == said.Hidden {
+			kept[name] = now
+		}
+	}
+
+	return kept
 }
 
 // composerConfig returns the config of the config.json in composerDir, or nil
@@ -211,7 +232,8 @@ func composerConfig(composerDir string) map[string]any {
 
 // simulatedBy returns what the block of a simulated platform says: a version
 // that is text, or false, which hides a package. Any other value is left out.
-func simulatedBy(block map[string]any) map[string]Simulated {
+// by is the file of the block.
+func simulatedBy(block map[string]any, by string) map[string]Simulated {
 	var simulated map[string]Simulated
 
 	// Sorted, so that of two keys that differ only in case the same one wins.
@@ -230,6 +252,7 @@ func simulatedBy(block map[string]any) map[string]Simulated {
 			simulated = map[string]Simulated{}
 		}
 
+		said.By = by
 		simulated[name] = said
 	}
 

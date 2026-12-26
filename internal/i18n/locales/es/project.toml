@@ -139,17 +139,21 @@ requirement_absent = "%s pide %s %s, y PHP %s no lo tiene."
 requirement_not_loaded = "%s pide %s, y PHP %s no la carga."
 requirement_library = "Suele faltar una biblioteca que su DLL necesita."
 
-# What config.platform of composer.json makes Composer take for true. The first
-# %s is the package, like php or ext-json. In simulated_passes the second is the
-# version that Composer takes it to have; in simulated_refused, that version,
-# and the third who does not admit it; in simulated_hidden, who asks for it. In
-# simulated_run, %s is the real PHP, like 8.5.13.
-simulated_passes = "composer.json le dice a Composer que %s es %s, que sí cumple."
-simulated_hidden_passes = "composer.json le dice a Composer que %s no está, así que composer install lo acepta."
+# What config.platform makes Composer take for true. The first %s is the file
+# that says it, composer.json, composer.lock or the config.json of Composer,
+# and the second the package, like php or ext-json. In simulated_passes the
+# third is the version that Composer takes it to have; in simulated_refused,
+# that version, and the fourth who does not admit it; in simulated_hidden, who
+# asks for it. In simulated_run, %s is the real PHP, like 8.5.13. Each
+# simulated_fix is the way out for one of the files.
+simulated_passes = "%s le dice a Composer que %s es %s, que sí cumple."
+simulated_hidden_passes = "%s le dice a Composer que %s no está, así que composer install lo acepta."
 simulated_run = "Lo que corra después usará PHP %s."
-simulated_refused = "composer.json le dice a Composer que %s es %s, y %s no lo admite."
-simulated_hidden = "composer.json le dice a Composer que %s no está, y %s lo pide."
+simulated_refused = "%s le dice a Composer que %s es %s, y %s no lo admite."
+simulated_hidden = "%s le dice a Composer que %s no está, y %s lo pide."
 simulated_fix = "Cambia o quita config.platform en composer.json"
+simulated_fix_lock = "Pon composer.lock al día con `composer update --lock`"
+simulated_fix_config = "Cambia o quita config.platform con `composer config --global --editor`"
 
 # What phpv could not check. The %s of each is the requirements, like
 # lib-openssl ^1.1 and intl, and the first one of unchecked_failed the minor
@@ -175,6 +179,9 @@ nothing_to_turn_on = "Nada que activar. %s"
 has_everything = "El proyecto tiene todo lo que pide."
 # The same, when nothing fails and something could not be checked.
 has_everything_checked = "El proyecto tiene todo lo que phpv pudo comprobar."
+# The same, when the PHP meets what composer install refuses by the simulated
+# platform. %s is those requirements, like PHP ^8.1.
+composer_refuses = "composer install rechazará el proyecto por %s."
 # The same, when the active PHP does not meet the project.
 has_every_extension = "El proyecto tiene todas las extensiones que pide."
 # %s is the extensions that the project lacks, like redis and intl.

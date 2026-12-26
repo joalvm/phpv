@@ -46,6 +46,8 @@ type Check struct {
 	// awaits says that the extension is pending and the run has yet to turn it
 	// on.
 	awaits bool
+	// by is the file that simulates the package, or empty.
+	by string
 }
 
 // failed reports whether composer install refuses the requirement, or the real
@@ -146,7 +148,7 @@ func (f facts) check(r composer.Requirement) Check {
 	check.Install = check.Run
 
 	if simulated, found := f.simulatedOf(r.Package, present); found {
-		check.Simulated, check.Hidden = simulated.Version, simulated.Hidden
+		check.Simulated, check.Hidden, check.by = simulated.Version, simulated.Hidden, simulated.By
 		check.Install = f.meets(r, presence{there: !simulated.Hidden, version: simulated.Version}).answer()
 	}
 

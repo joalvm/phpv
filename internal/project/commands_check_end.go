@@ -12,6 +12,7 @@ import (
 // run ends with console.ErrIncomplete.
 func (c commands) finishCheck(report Report, rows []checked, named string) error {
 	failed := failedLabels(report.Requirements)
+	refused := refusedByComposer(report.Requirements)
 	// Nothing awaits a run here, so what has no answer could not be checked.
 	unchecked := slices.ContainsFunc(report.Requirements, Check.unknown)
 
@@ -22,6 +23,8 @@ func (c commands) finishCheck(report Report, rows []checked, named string) error
 	switch {
 	case len(failed) > 0:
 		ready, err = no, c.printRefusal(report, rows, named, failed)
+	case len(refused) > 0:
+		ready, err = no, c.out.Problem(keyRefused, refused)
 	case unchecked:
 		ready, err = unsure, c.out.Info(keyChecked)
 	default:
@@ -40,8 +43,8 @@ func (c commands) finishCheck(report Report, rows []checked, named string) error
 	return c.out.Document(document)
 }
 
-// failedLabels names each requirement of checks that fails, once, PHP before
-// the rest.
+// failedLabels names each requirement of checks that PHP does not meet, once,
+// PHP before the rest.
 func failedLabels(checks []Check) console.Names {
 	ordered := slices.Clone(checks)
 	slices.SortStableFunc(ordered, func(a, b Check) int {
@@ -51,12 +54,9 @@ func failedLabels(checks []Check) console.Names {
 	var labels console.Names
 
 	for _, check := range ordered {
-		label := askedLabel(check)
-		if check.Conflicts {
-			label = packageLabel(check.Package)
-		}
+		label := failedLabel(check)
 
-		if check.failed() && !slices.Contains(labels, label) {
+		if isNo(check.Run) && !slices.Contains(labels, label) {
 			labels = append(labels, label)
 		}
 	}
@@ -79,7 +79,7 @@ func lackedExtensions(checks []Check) (console.Names, bool) {
 	var names console.Names
 
 	for _, check := range checks {
-		if !check.failed() {
+		if !isNo(check.Run) {
 			continue
 		}
 
@@ -97,7 +97,7 @@ func lackedExtensions(checks []Check) (console.Names, bool) {
 }
 
 // printRefusal prints that the project cannot run, and what to do about it.
-// failed are the labels of the requirements that fail.
+// failed are the labels of the requirements that PHP does not meet.
 func (c commands) printRefusal(report Report, rows []checked, named string, failed console.Names) error {
 	var err error
 

@@ -12,6 +12,8 @@ const (
 	keyHasEverything = "project.has_everything"
 	// keyChecked says it of what phpv could check, when something is left.
 	keyChecked = "project.has_everything_checked"
+	// keyRefused says that composer install refuses the project all the same.
+	keyRefused = "project.composer_refuses"
 	// keyEveryExtension says it of the extensions alone, when the PHP does not
 	// meet the project.
 	keyEveryExtension = "project.has_every_extension"
@@ -52,6 +54,8 @@ func (c commands) printNothingTurnedOn(report Report, result phpini.SyncResult) 
 
 	switch {
 	case len(names) > 0:
+		return c.out.Info("project.nothing_to_turn_on", sentence)
+	case sentence.Key == keyRefused:
 		return c.out.Info("project.nothing_to_turn_on", sentence)
 	case sentence.Key == keyChecked:
 		return c.out.Info(sentence.Key)
@@ -117,13 +121,19 @@ func lacks(report Report, on []string) []string {
 
 // lacksText returns the sentence of what the project of report lacks, which
 // names it, or says that it lacks nothing: no extension, when the PHP does not
-// meet it, and nothing that phpv could check, when something is left.
+// meet it, nothing that keeps composer install from refusing it, when the
+// simulated platform does, and nothing that phpv could check, when something is
+// left.
 func lacksText(report Report, names []string) console.Text {
 	switch len(names) {
 	case 0:
+		refused := refusedByComposer(report.Requirements)
+
 		switch {
 		case report.PHP.refused():
 			return console.Text{Key: keyEveryExtension}
+		case len(refused) > 0:
+			return console.Text{Key: keyRefused, Args: []any{refused}}
 		case slices.ContainsFunc(report.Requirements, Check.unknown):
 			return console.Text{Key: keyChecked}
 		default:

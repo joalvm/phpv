@@ -133,8 +133,8 @@ func TestSync_JudgesEachRequirementAsComposerInstallAndAsPHP(t *testing.T) {
 			manifest: simulating("require", "php", "^8.1", `"7.4.33"`),
 			want:     map[string]string{"php": "false true"},
 			says: "WARNING composer.json tells Composer that php is 7.4.33, and composer.json does not admit it." +
-				" → Change or remove config.platform in composer.json INFO Nothing to turn on. The project only" +
-				" lacks PHP ^8.1.",
+				" → Change or remove config.platform in composer.json INFO Nothing to turn on. composer install" +
+				" will refuse the project because of PHP ^8.1.",
 		},
 		"a_simulated_php_that_composer_accepts": {
 			manifest: simulating("require", "php", "^7.4", `"7.4.33"`),

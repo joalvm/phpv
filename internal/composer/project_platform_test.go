@@ -167,7 +167,9 @@ func TestReadProject_ReadsThePlatformThatComposerInstallSimulates(t *testing.T) 
 	t.Parallel()
 
 	config := `{"config": {"platform": {"php": "7.0.0", "ext-ldap": "1.0"}}}`
-	ofConfig := map[string]Simulated{"php": {Version: "7.0.0"}, "ext-ldap": {Version: "1.0"}}
+	ofConfig := map[string]Simulated{
+		"php": {Version: "7.0.0", By: SimulatedByConfig}, "ext-ldap": {Version: "1.0", By: SimulatedByConfig},
+	}
 
 	tests := []struct {
 		name   string
@@ -183,8 +185,21 @@ func TestReadProject_ReadsThePlatformThatComposerInstallSimulates(t *testing.T) 
 				"composer.lock": `{"platform-overrides": {"PHP": "8.2.1", "ext-json": false}}`,
 			},
 			config: config,
-			want:   map[string]Simulated{"php": {Version: "8.2.1"}, "ext-json": {Hidden: true}},
-			php:    "8.2.1",
+			want: map[string]Simulated{
+				"php": {Version: "8.2.1", By: SimulatedByLock}, "ext-json": {Hidden: true, By: SimulatedByLock},
+			},
+			php: "8.2.1",
+		},
+		{
+			name: "a_lock_that_keeps_what_composer_json_says",
+			files: map[string]string{
+				"composer.json": `{"config": {"platform": {"php": "8.1", "ext-gd": "1.0"}}}`,
+				"composer.lock": `{"platform-overrides": {"php": "8.1", "ext-gd": "1.1"}}`,
+			},
+			want: map[string]Simulated{
+				"php": {Version: "8.1", By: SimulatedByManifest}, "ext-gd": {Version: "1.1", By: SimulatedByLock},
+			},
+			php: "8.1.0",
 		},
 		{
 			name: "a_lock_without_overrides_simulates_nothing",
@@ -198,7 +213,7 @@ func TestReadProject_ReadsThePlatformThatComposerInstallSimulates(t *testing.T) 
 			name:   "composer_json_replaces_the_whole_block_of_config",
 			files:  map[string]string{"composer.json": `{"config": {"platform": {"ext-json": false}}}`},
 			config: config,
-			want:   map[string]Simulated{"ext-json": {Hidden: true}},
+			want:   map[string]Simulated{"ext-json": {Hidden: true, By: SimulatedByManifest}},
 		},
 		{
 			name:   "an_empty_block_of_composer_json_replaces_it_too",
@@ -218,7 +233,7 @@ func TestReadProject_ReadsThePlatformThatComposerInstallSimulates(t *testing.T) 
 			files: map[string]string{"composer.json": `{"config": {"platform": {
 				"php": true, "ext-a": 8, "ext-b": null, "ext-c": {}, "ext-d": "\u001b[31m", "ext-<x>": "1", "php-foo": "1", "ext-e": "not a version"
 			}}}`},
-			want: map[string]Simulated{"ext-e": {Version: "not a version"}},
+			want: map[string]Simulated{"ext-e": {Version: "not a version", By: SimulatedByManifest}},
 		},
 	}
 
