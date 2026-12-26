@@ -103,7 +103,7 @@ contains internal/phpmanual/manual_es.toml "Procesamiento de imágenes y GD"
 contains .golangci.yml "**/internal/phpmanual/**"
 ```
 
-### [ ] Task 2: `phpini` dice quién fija cada extensión
+### [x] Task 2: `phpini` dice quién fija cada extensión
 
 - **Objetivo:** quien enseña las extensiones o los ajustes sabe qué fijó el usuario para todas las versiones y qué solo para una, y pide un estado sin decidir en qué capa va.
 - **Entrega:**

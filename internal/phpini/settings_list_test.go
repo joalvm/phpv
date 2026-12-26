@@ -44,11 +44,13 @@ func TestSettingList_GivesWhatEachPHPUsesAndWhoSetIt(t *testing.T) {
 			Directive: "max_memory_limit",
 			Values:    map[string]*string{"8.4": nil, "8.5": new("1G")},
 			SetBy:     map[string]string{"8.4": SettingFromGlobal, "8.5": SettingFromGlobal},
+			Global:    new("1G"),
 		},
 		{
 			Directive: "memory_limit",
 			Values:    map[string]*string{"8.4": new("-1"), "8.5": new("512M")},
 			SetBy:     map[string]string{"8.4": SettingFromGlobal, "8.5": SettingFromVersion},
+			Global:    new("-1"),
 		},
 		{
 			Directive: "post_max_size",

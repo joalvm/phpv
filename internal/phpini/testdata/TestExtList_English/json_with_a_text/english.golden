@@ -13,14 +13,24 @@
       "states": {
         "8.4": "built_in",
         "8.5": "built_in"
-      }
+      },
+      "set_by": {
+        "8.4": "base",
+        "8.5": "base"
+      },
+      "global": null
     },
     {
       "name": "pdo_firebird",
       "states": {
         "8.4": "not_loaded",
         "8.5": "active"
-      }
+      },
+      "set_by": {
+        "8.4": "global",
+        "8.5": "global"
+      },
+      "global": true
     }
   ],
   "notices": []

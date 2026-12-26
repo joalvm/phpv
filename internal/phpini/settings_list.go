@@ -25,6 +25,9 @@ type SettingValues struct {
 	// SetBy is SettingFromVersion, SettingFromGlobal or SettingFromBase, by
 	// column version.
 	SetBy map[string]string `json:"set_by"`
+	// Global is the value that the user set for every version, as they wrote
+	// it, or nil when they set none.
+	Global *string `json:"global"`
 }
 
 // SettingList returns the settings of the installed versions, or of version
@@ -68,23 +71,25 @@ func (s *Service) SettingList(ctx context.Context, version string) (SettingList,
 // settingValues returns the row of directive in columns, over the global
 // layer.
 func settingValues(directive string, global Layer, columns []settingColumn) SettingValues {
-	row := SettingValues{Directive: directive, Values: map[string]*string{}, SetBy: map[string]string{}}
+	row := SettingValues{Directive: directive, Values: map[string]*string{}, SetBy: map[string]string{}, Global: global.setting(directive)}
 
 	for _, col := range columns {
 		row.Values[col.minor] = valueOf(col.php, directive)
-		row.SetBy[col.minor] = setBy(directive, col.layer, global)
+		row.SetBy[col.minor] = setBy(directive, col.layer.Settings, global.Settings)
 	}
 
 	return row
 }
 
-// setBy returns who sets directive in a version whose layer is version.
-func setBy(directive string, version, global Layer) string {
-	if _, set := version.Settings[directive]; set {
+// setBy returns who sets name, a directive or an extension, in a version: the
+// layer of the version, the global layer, or neither. version and global are
+// the table of name in each.
+func setBy[V any](name string, version, global map[string]V) string {
+	if _, set := version[name]; set {
 		return SettingFromVersion
 	}
 
-	if _, set := global.Settings[directive]; set {
+	if _, set := global[name]; set {
 		return SettingFromGlobal
 	}
 
