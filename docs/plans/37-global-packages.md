@@ -148,7 +148,7 @@ contains internal/i18n/locales/es/screen.toml "packages_none"
 matches internal/screen /"screen-composer-add"/
 ```
 
-### [ ] Task 4: Agregar el paquete elegido
+### [x] Task 4: Agregar el paquete elegido
 
 - **Objetivo:** el usuario agrega el paquete que encontró, y al terminar sabe con qué orden lo usa.
 - **Entrega:**

@@ -23,6 +23,9 @@ type composerAdd struct {
 	open bool
 	list list.List
 
+	// from is the row of the list where the cursor was when the box opened.
+	from string
+
 	// seq numbers the texts that were typed, so a wait or an answer of an older
 	// one is dropped, and cancel ends the search that runs.
 	seq    int
@@ -65,7 +68,8 @@ func (m Model) openAdd() (Model, tea.Cmd) {
 		Translator: m.opts.Translator, Color: m.opts.Color,
 		Search: true, Delivers: true, Unmarked: true,
 	}
-	m.composer.add = composerAdd{open: true, seq: m.composer.add.seq + 1, list: list.New(opts)}
+	row, _ := m.composer.list.Current()
+	m.composer.add = composerAdd{open: true, from: row.ID, seq: m.composer.add.seq + 1, list: list.New(opts)}
 
 	return m, nil
 }
@@ -88,14 +92,17 @@ func (a *composerAdd) stop() {
 	a.seq++
 }
 
-// pressInAdd applies a key to the box: esc closes it, enter asks again after a
-// failure, the arrows move among the results, and every other key is text.
+// pressInAdd applies a key to the box: esc closes it, enter adds the chosen
+// package, or asks again after a failure, the arrows move among the results,
+// and every other key is text.
 func (m Model) pressInAdd(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.back):
 		return m.closeAdd(), nil
-	case key.Matches(msg, m.composer.keys.enter):
+	case key.Matches(msg, m.composer.keys.enter) && m.composer.add.err != nil:
 		return m.askAgain()
+	case key.Matches(msg, m.composer.keys.enter):
+		return m.addChosen()
 	}
 
 	before := m.composer.add.list.Query()
@@ -147,10 +154,6 @@ func (m Model) spinWhileNoResults() tea.Cmd {
 // askAgain asks once more after a failure, at once.
 func (m Model) askAgain() (Model, tea.Cmd) {
 	add := &m.composer.add
-	if add.err == nil {
-		return m, nil
-	}
-
 	add.stop()
 	add.err, add.pending = nil, true
 	m, cmd := m.searchPackages()

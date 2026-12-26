@@ -207,6 +207,7 @@ composer_state_current = "up to date"
 composer_state_out = "%s is out"
 composer_state_available = "can be installed"
 composer_state_updating = "updating"
+composer_state_adding = "adding"
 composer_state_removing = "removing"
 
 # The words of the footer of the Composer tab that the Versions tab has not.
@@ -239,6 +240,7 @@ composer_line_commands_many = "Its commands: %s."
 # it. The first %s is the package and the second the active PHP. The last line
 # that Composer said goes under it.
 composer_updating = "Composer updates %s with PHP %s. The last thing it said:"
+composer_adding = "Composer adds %s with PHP %s. The last thing it said:"
 composer_removing = "Composer removes %s with PHP %s. The last thing it said:"
 
 # Said when a change of a global package ends. The %s of composer_updated are
@@ -246,6 +248,7 @@ composer_removing = "Composer removes %s with PHP %s. The last thing it said:"
 # composer_update_kept the package, its version and the active PHP.
 composer_updated = "%s updated from %s to %s."
 composer_update_kept = "%s stays at %s: Composer found no newer version that works with PHP %s and with your other packages."
+composer_added = "%s %s added."
 composer_package_removed = "%s removed."
 
 # Asked for an update of a package that is the newest version: the package and

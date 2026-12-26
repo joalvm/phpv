@@ -171,6 +171,26 @@ func (l List) SetContent(content Content) List {
 	return l.moveTo(l.cursor)
 }
 
+// Select returns the list with the cursor on the row id. A search that leaves
+// that row out is dropped.
+func (l List) Select(id string) List {
+	ofRow := func(i int) bool { return l.content.Rows[i].ID == id }
+
+	at := slices.IndexFunc(l.found(), ofRow)
+	if at < 0 {
+		l = l.keep()
+		l.input.Reset()
+
+		at = slices.IndexFunc(l.found(), ofRow)
+	}
+
+	if at < 0 {
+		return l.scrolled()
+	}
+
+	return l.moveTo(at)
+}
+
 // Resize returns the list in width columns and height lines.
 func (l List) Resize(width, height int) List {
 	l.width, l.height = width, height

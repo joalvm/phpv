@@ -27,12 +27,16 @@ func (m Model) composerContent() list.Content {
 	rows := []list.Row{m.composerListRow()}
 	globals := m.text("screen.composer_globals")
 
-	if len(packages) == 0 {
-		rows = append(rows, list.Row{Section: globals, Empty: m.text("screen.composer_none")})
-	}
-
 	for _, global := range packages {
 		rows = append(rows, m.packageRow(globals, global))
+	}
+
+	if row, adding := m.addingRow(globals); adding {
+		rows = append(rows, row)
+	}
+
+	if len(rows) == 1 {
+		rows = append(rows, list.Row{Section: globals, Empty: m.text("screen.composer_none")})
 	}
 
 	return list.Content{
@@ -45,6 +49,25 @@ func (m Model) composerContent() list.Content {
 		Rows:     rows,
 		Total:    m.text(m.opts.Translator.Plural("screen.composer_packages", len(packages)), len(packages)),
 	}
+}
+
+// addingRow returns the row of the global package that Composer is adding, the
+// last one of section, and false when it adds none.
+func (m Model) addingRow(section string) (list.Row, bool) {
+	work := m.work.composer
+	if work == nil || !work.adds {
+		return list.Row{}, false
+	}
+
+	state, _ := m.changingState(work.row)
+
+	return list.Row{
+		ID:      work.row,
+		Section: section,
+		Name:    work.name,
+		Mark:    installedMarks()[false],
+		Cells:   []console.Cell{{Text: work.name}, {}, state},
+	}, true
 }
 
 // composerListRow returns the row of Composer. Its version is the release that

@@ -20,6 +20,14 @@ type composerWork struct {
 	// text that tells so, or "" for a change that Composer does not make.
 	name, says string
 
+	// adds is true when Composer adds the package, whose row shows meanwhile,
+	// back is where the cursor returns if it cannot, and version and commands
+	// are what it installed, which the change writes before it ends.
+	adds     bool
+	back     string
+	version  string
+	commands []string
+
 	// lines holds the last line that Composer said and that the screen has not
 	// taken, and last is the last one that it took.
 	lines chan string
