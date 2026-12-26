@@ -51,8 +51,10 @@ func (m Model) pressInComposer(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m, nil
 	case key.Matches(msg, m.composer.keys.enter) && !m.composer.status.Installed:
 		return m.changeComposer()
-	case key.Matches(msg, m.composer.keys.update) && m.onUpdatable():
-		return m.updateComposer()
+	case key.Matches(msg, m.composer.keys.update) && m.composer.status.Installed:
+		return m.updateRow()
+	case key.Matches(msg, m.composer.keys.remove) && m.composer.status.Installed:
+		return m.removeRow()
 	}
 
 	return m, nil

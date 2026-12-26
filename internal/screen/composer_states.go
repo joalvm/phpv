@@ -101,6 +101,10 @@ func (m Model) gotStates(msg statesMsg) Model {
 // Composer looks for new versions, then what it said of it, and nothing when it
 // could not tell.
 func (m Model) packageState(name string) console.Cell {
+	if cell, changing := m.changingState(packagePrefix + name); changing {
+		return cell
+	}
+
 	states := m.composer.states
 	state, told := states.found[name]
 

@@ -44,7 +44,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.read(msg), nil
 	case config.NoticeMsg, config.ChangedMsg, config.SaveMsg, againMsg:
 		return m.fromConfig(msg)
-	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg:
+	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg, composerLineMsg:
 		return m.changing(msg)
 	case spinner.TickMsg:
 		return m.tick(msg)
@@ -112,6 +112,8 @@ func (m Model) changing(msg tea.Msg) (Model, tea.Cmd) {
 		return m.askRemove(msg), nil
 	case removeMsg:
 		return m.remove(msg.minor)
+	case composerLineMsg:
+		return m.composerSaid(msg)
 	}
 
 	return m, nil
@@ -138,16 +140,19 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 	return next, tea.Batch(configCmd, diagnosisCmd, versionsCmd, composerCmd, workCmd)
 }
 
-// press applies a key. ctrl+c quits at once. A question takes its answers and
+// press applies a key. ctrl+c quits at once, but asks first while Composer
+// changes a global package. A question takes its answers and
 // nothing else. A message goes away with the key that follows it, and that key
 // does its work. While the user types in a search or in a cell, every other
 // key belongs to the text.
 func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
-	case key.Matches(msg, m.keys.quitNow):
+	case key.Matches(msg, m.keys.quitNow) && !m.composing():
 		return m, tea.Quit
 	case m.asking():
 		return m.answer(msg)
+	case key.Matches(msg, m.keys.quitNow):
+		return m.quit()
 	}
 
 	m.notice = nil
@@ -202,6 +207,8 @@ func (m Model) command(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 // otherwise. While Extensions and Settings read what a save wrote, it waits.
 func (m Model) quit() (Model, tea.Cmd) {
 	switch {
+	case m.composing():
+		return m.ask(console.Text{Key: "screen.quit_composer"}, confirmQuit(), nil), nil
 	case m.work.job != nil:
 		return m.ask(console.Text{Key: "screen.quit_working"}, m.work.job.stopping(), nil), nil
 	case m.working():

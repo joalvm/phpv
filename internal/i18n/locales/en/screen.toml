@@ -199,6 +199,8 @@ composer_packages_many = "%d global packages"
 composer_state_current = "up to date"
 composer_state_out = "%s is out"
 composer_state_available = "can be installed"
+composer_state_updating = "updating"
+composer_state_removing = "removing"
 
 # The words of the footer of the Composer tab that the Versions tab has not.
 word_add = "add"
@@ -225,6 +227,40 @@ composer_line_missing = "Composer is not installed. It is downloaded from getcom
 composer_line_package = "%s: %s"
 composer_line_commands_one = "Its command: %s."
 composer_line_commands_many = "Its commands: %s."
+
+# Said in the place of the text of the row of a package while Composer changes
+# it. The first %s is the package and the second the active PHP. The last line
+# that Composer said goes under it.
+composer_updating = "Composer updates %s with PHP %s. The last thing it said:"
+composer_removing = "Composer removes %s with PHP %s. The last thing it said:"
+
+# Said when a change of a global package ends. The %s of composer_updated are
+# the package, the version that it had and the one that it has, and those of
+# composer_update_kept the package, its version and the active PHP.
+composer_updated = "%s updated from %s to %s."
+composer_update_kept = "%s stays at %s: Composer found no newer version that works with PHP %s and with your other packages."
+composer_package_removed = "%s removed."
+
+# Asked for an update of a package that is the newest version: the package and
+# its version.
+composer_package_current = "%s %s is up to date already."
+
+# Asked before an update to a version that composer.json does not ask for: the
+# package, the version that it has, the new one and what composer.json asks.
+composer_update_question = "Update %s from %s to %s? composer.json asks for %s today."
+
+# Asked before a package is removed: the package, and then its commands.
+composer_remove_package_question = "Remove %s?"
+composer_remove_package_question_one = "Remove %s? Its command %s goes too."
+composer_remove_package_question_many = "Remove %s? Its commands %s go too."
+
+# Asked before Composer is removed. %d is how many global packages go with it.
+composer_remove_question = "Remove Composer?"
+composer_remove_question_one = "Remove Composer? Its %d global package goes too."
+composer_remove_question_many = "Remove Composer? Its %d global packages go too."
+
+# Asked to quit while Composer changes a global package.
+quit_composer = "Composer is changing a package. Quit when it ends?"
 
 # Asked for an update of a Composer that is the newest release. %s is it.
 composer_current = "Composer %s is up to date already."

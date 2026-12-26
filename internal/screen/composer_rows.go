@@ -82,6 +82,10 @@ func installedMarks() map[bool]console.Cell {
 func (m Model) composerState() console.Cell {
 	status := m.composer.status
 
+	if cell, changing := m.changingState(composerRow); changing {
+		return cell
+	}
+
 	switch {
 	case m.changes(composerRow):
 		return console.Cell{Text: m.changeBar(max(m.composer.list.ColumnWidth(columnComposerState)-beside, 0))}
@@ -119,7 +123,7 @@ func (m Model) composerText() string {
 // packageRow returns the row of a global package in section.
 func (m Model) packageRow(section string, global composer.GlobalPackage) list.Row {
 	return list.Row{
-		ID:      "package " + global.Name,
+		ID:      packagePrefix + global.Name,
 		Section: section,
 		Name:    global.Name,
 		Mark:    installedMarks()[global.Installed],

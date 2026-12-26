@@ -96,7 +96,7 @@ matches internal/screen /"screen-composer-platform"/
 matches internal/screen /"screen-composer"/
 ```
 
-### [ ] Task 2: Actualizar y quitar
+### [x] Task 2: Actualizar y quitar
 
 - **Objetivo:** el usuario actualiza o quita un paquete global con una tecla, y quita Composer desde la misma pestaña.
 - **Entrega:**

@@ -58,15 +58,15 @@ func TestGlobalStates_TellsWhatEachPackageOfTheFileCanBecome(t *testing.T) {
 	}, ",") + "]}"
 
 	want := []GlobalState{
-		{Name: "a/current", Latest: "1.0.0", Allowed: true},
-		{Name: "a/safe", Latest: "1.1.0", Behind: true, Allowed: true},
-		{Name: "a/major", Latest: "2.0.0", Behind: true},
-		{Name: "a/wide", Latest: "2.0.0", Behind: true, Allowed: true},
-		{Name: "a/cool", Latest: "1.2.0", Allowed: true},
-		{Name: "a/branch", Latest: "1.2.0", Behind: true},
-		{Name: "a/pre", Latest: "3.0.0-RC1", Behind: true},
-		{Name: "a/star", Latest: "3.0.0-RC1", Behind: true, Allowed: true},
-		{Name: "A/Upper", Latest: "1.3.0", Behind: true, Allowed: true},
+		{Name: "a/current", Asked: "^1.0", Latest: "1.0.0", Allowed: true},
+		{Name: "a/safe", Asked: "^1.0", Latest: "1.1.0", Behind: true, Allowed: true},
+		{Name: "a/major", Asked: "^1.0", Latest: "2.0.0", Behind: true},
+		{Name: "a/wide", Asked: "^1.0 || ^2.0", Latest: "2.0.0", Behind: true, Allowed: true},
+		{Name: "a/cool", Asked: "^1.0", Latest: "1.2.0", Allowed: true},
+		{Name: "a/branch", Asked: "dev-main", Latest: "1.2.0", Behind: true},
+		{Name: "a/pre", Asked: "^2.0", Latest: "3.0.0-RC1", Behind: true},
+		{Name: "a/star", Asked: "*", Latest: "3.0.0-RC1", Behind: true, Allowed: true},
+		{Name: "A/Upper", Asked: "^1.0", Latest: "1.3.0", Behind: true, Allowed: true},
 		{Name: "a/number", Latest: "1.3.0", Behind: true},
 	}
 

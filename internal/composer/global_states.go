@@ -32,6 +32,10 @@ type GlobalState struct {
 	// be installed.
 	Behind bool
 
+	// Asked is what composer.json asks of the package, like ^1.0, without
+	// what cannot be printed.
+	Asked string
+
 	// Allowed reports that Latest meets what composer.json asks of the
 	// package, so composer global update reaches it. It is false for what
 	// phpv cannot compare.
@@ -99,7 +103,7 @@ func (s *Service) compared(names []string, found map[string]GlobalState) ([]Glob
 			continue
 		}
 
-		state.Name = name
+		state.Name, state.Asked = name, printable(asked[name])
 		state.Allowed = allowsLatest(asked[name], state.Latest)
 		states = append(states, state)
 	}

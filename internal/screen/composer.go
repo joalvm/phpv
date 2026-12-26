@@ -44,10 +44,11 @@ type composerTab struct {
 	floor          string
 	loaded, failed bool
 
-	// states is what Composer says of new versions of the packages, and
-	// platform the warning of an old PHP as the frame has room for it.
-	states   composerStates
-	platform []string
+	// states is what Composer says of new versions of the packages, and under
+	// what takes the place of the text of the row, as the frame has room for
+	// it.
+	states composerStates
+	under  []string
 }
 
 // newComposerTab returns the state of a tab that has read nothing.
@@ -125,21 +126,25 @@ func (m Model) tickComposer(msg spinner.TickMsg) (Model, tea.Cmd) {
 
 // fitComposer gives the list of the tab the room that the frame leaves it, and
 // its rows as they are now. A message takes the place of the text of the row,
-// and so does the warning of an old PHP, which goes when the list would have no
-// room left.
+// and so do what Composer does and the warning of an old PHP, which go when the
+// list would have no room left.
 func (m Model) fitComposer(width, room int) Model {
 	if !m.composer.loaded {
 		return m
 	}
 
-	platform := m.platformLines()
-	if room-len(platform) < fewestComposerLines {
-		platform = nil
+	under := m.workingLines()
+	if under == nil {
+		under = m.platformLines()
 	}
 
-	m.composer.platform = platform
-	hidden := m.hidesText() || len(platform) > 0
-	m.composer.list = m.composer.list.Resize(width, room-len(platform)).HideText(hidden)
+	if room-len(under) < fewestComposerLines {
+		under = nil
+	}
+
+	m.composer.under = under
+	hidden := m.hidesText() || len(under) > 0
+	m.composer.list = m.composer.list.Resize(width, room-len(under)).HideText(hidden)
 	m.composer.list = m.composer.list.SetContent(m.composerContent())
 
 	return m
@@ -150,7 +155,7 @@ func (m Model) fitComposer(width, room int) Model {
 func (m Model) composerBody() []string {
 	switch {
 	case m.composer.loaded:
-		return slices.Concat(m.composer.list.View(), m.composer.platform)
+		return slices.Concat(m.composer.list.View(), m.composer.under)
 	case m.composer.reading:
 		return []string{indentation + m.composer.spinner.View() + " " + m.text("screen.loading_composer")}
 	}

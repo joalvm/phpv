@@ -266,6 +266,9 @@ type work struct {
 	progress download.Progress
 
 	spinner spinner.Model
+
+	// composer is what the tab Composer shows of a change of its own, or nil.
+	composer *composerWork
 }
 
 // changes reports whether a change that runs is on the row called name.
