@@ -49,7 +49,7 @@ func TestImport_ANamedVersionWhoseLayerChangedBehindPHPvKeepsTheLayerAndGetsANew
 
 	got := importOK(t, s, "8.4")
 
-	if diff := cmp.Diff(notEdited("8.4", true), got); diff != "" {
+	if diff := cmp.Diff(notEdited("8.4", true), got, ignoreLooked()); diff != "" {
 		t.Errorf("Import(8.4) over a stale php.ini that nobody edited (-want +got):\n%s", diff)
 	}
 
@@ -85,7 +85,7 @@ func TestImport_ANamedVersionWhosePHPIniMatchesTheLayersStartsNoPHPAndWritesNoth
 
 	got := importOK(t, s, "8.4")
 
-	if diff := cmp.Diff(notEdited("8.4", false), got); diff != "" {
+	if diff := cmp.Diff(notEdited("8.4", false), got, ignoreLooked()); diff != "" {
 		t.Errorf("Import(8.4) over a php.ini that matches the layers (-want +got):\n%s", diff)
 	}
 
@@ -103,7 +103,7 @@ func TestImport_ANamedVersionWithNoPHPIniGetsOneFromTheLayers(t *testing.T) {
 
 	got := importOK(t, s, "8.5")
 
-	if diff := cmp.Diff(notEdited("8.5", true), got); diff != "" {
+	if diff := cmp.Diff(notEdited("8.5", true), got, ignoreLooked()); diff != "" {
 		t.Errorf("Import(8.5) with no php.ini (-want +got):\n%s", diff)
 	}
 
@@ -134,7 +134,7 @@ func TestImport_APHPIniThatPHPvDidNotGenerateCountsAsEditedWhenNamed(t *testing.
 		Written:  true,
 	}}}
 
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {
 		t.Errorf("Import(8.5) over a php.ini with no phpv-hash line (-want +got):\n%s", diff)
 	}
 }

@@ -60,12 +60,12 @@ func TestIniImport_PrintsItsTextsInSpanish(t *testing.T) {
 
 	m, _ := handEditedMachine(t)
 
-	backup := filepath.Join(m.version("8.4"), "php.ini.phpv-bak")
+	backup := filepath.Join("versions", "8.4", "php.ini.phpv-bak")
 	args := []string{"ini", "import"}
 	assertShows(t, args, m.in("es").run(args...), 0,
-		"INFO Cambiando solo PHP 8.4.", "gd ACTIVADA", "zip DESACTIVADA", "memory_limit 512M LISTO",
+		"INFO Buscando ediciones a mano en cada php.ini.", "PHP 8.4 gd, zip, memory_limit LISTO", "PHP 8.5 sin ediciones a mano OMITIDO",
 		"AVISO Fuera de la capa de PHP 8.4: C:\\php\\ext\\php_y.dll, una extensión dada por su ruta, y una capa nombra las extensiones.",
-		"El php.ini anterior se guardó como "+backup)
+		"LISTO 3 cambios pasaron a tus ajustes de PHP 8.4.", "El php.ini anterior se guardó como "+backup)
 
 	assertShows(t, args, m.in("es").run(args...), 0, "LISTO Ningún php.ini tiene ediciones a mano, así que no hay nada que importar.")
 }
@@ -77,7 +77,8 @@ func TestIniImport_ANamedVersionThatNobodyEditedWritesNothing(t *testing.T) {
 	before := m.iniOf(t, "8.5")
 
 	args := []string{"ini", "import", "--php", "8.5"}
-	assertShows(t, args, m.run(args...), 0, "INFO The php.ini of PHP 8.5 has no hand edits, so nothing was imported from it.")
+	assertShows(t, args, m.run(args...), 0,
+		"PHP 8.5 no hand edits SKIPPED", "DONE No php.ini has hand edits, so there is nothing to import.")
 
 	if after := m.iniOf(t, "8.5"); after != before {
 		t.Errorf("the php.ini of 8.5 after phpv ini import --php 8.5 = %q, want it as it was: %q", after, before)
@@ -212,7 +213,7 @@ func TestIniImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 		{
 			name: "english",
 			lines: []string{
-				"display_errors Off DONE",
+				"PHP 8.5 display_errors DONE",
 				"WARNING Left out of the layer of PHP 8.5: nothing, an extension whose DLL this version does not have.",
 				"WARNING Left out of the layer of PHP 8.5: opcache, an extension whose DLL this version does not have.",
 			},
@@ -221,7 +222,7 @@ func TestIniImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 			name: "spanish",
 			lang: "es",
 			lines: []string{
-				"display_errors Off LISTO",
+				"PHP 8.5 display_errors LISTO",
 				"AVISO Fuera de la capa de PHP 8.5: nothing, una extensión cuya DLL esta versión no tiene.",
 				"AVISO Fuera de la capa de PHP 8.5: opcache, una extensión cuya DLL esta versión no tiene.",
 			},
@@ -239,7 +240,7 @@ func TestIniImport_LeavesOutAnExtensionWhoseDLLTheVersionLacks(t *testing.T) {
 			}
 
 			args := []string{"ini", "import"}
-			backup := filepath.Join(m.version("8.5"), "php.ini.phpv-bak")
+			backup := filepath.Join("versions", "8.5", "php.ini.phpv-bak")
 
 			assertShowsWithStderr(t, args, m.run(args...), run{}, append(tc.lines, backup)...)
 

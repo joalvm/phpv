@@ -90,8 +90,9 @@ func assertScreen(t *testing.T, name string, setup func(t *testing.T) scene, arg
 
 	execute(t, "es", options, machine.service, args...)
 
-	// A screen has the path of a layer as Windows writes it.
-	consoletest.Screen(t, name, strings.ReplaceAll(screen.String(), "config/", `config\`))
+	// A screen has each path as Windows writes it.
+	windows := strings.NewReplacer("config/", `config\`, "versions/8.5/", `versions\8.5\`)
+	consoletest.Screen(t, name, windows.Replace(screen.String()))
 }
 
 // printed returns what a run printed as a golden file holds it, with names

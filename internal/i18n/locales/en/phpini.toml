@@ -43,7 +43,7 @@ ini_list_long = "phpv ini list prints each directive that an installed PHP knows
 
 ini_edit_short = "Open your settings in $EDITOR, or Notepad; check and apply on close"
 ini_edit_long = "phpv ini edit opens a copy of your settings for every version, config\\global.toml, or, with --php 8.5, of your settings for PHP 8.5, in the text editor that the EDITOR environment variable names, and waits until it exits, as Git does. Without EDITOR it opens Notepad and asks, in the terminal, whether you saved the copy. A copy that breaks a rule of the format, that stops PHP or, in your settings for one version, turns on an extension that the version lacks, changes nothing: phpv shows why and offers to open it again. A copy left as it was does not write your settings. phpv still writes again each php.ini that is behind, or that a version lacks, so run phpv ini edit again after a run that could not replace a php.ini. A php.ini edited by hand is written again only with --force. phpv holds its lock until the command ends, so no other phpv command writes meanwhile."
-ini_import_short = "Move the hand edits of php.ini into the layer"
+ini_import_short = "Move hand edits of php.ini into your settings"
 ini_import_long = "phpv ini import reads the php.ini of every installed version that someone edited by hand, or, with --php 8.5, the one of that version, and compares it with the php.ini that phpv renders now from the layers. A directive that is new or has another value goes into the layer of that version with its value, an extension that appears goes in as on, and one that disappears as off. phpv keeps out extension_dir, which it sets itself, a directive that the edit removed, an extension given by its path, an entry of a [PATH] or [HOST] section, a value with a double quote, a line break or ${, a name that the layer format refuses, and an extension whose DLL the version does not have, and it says why. It saves the old php.ini as php.ini.phpv-bak beside it, and writes a new one from the layers, after PHP starts cleanly with every new php.ini. A php.ini that phpv wrote and nobody edited has nothing to import, even when it is older than the layers: phpv imports nothing from it, and regenerates it from the layers. Without --php it does so for every one that is behind the settings or missing; with --php, for that one, when it differs from them or is missing."
 
 ext_enable_short = "Turn extensions on"
@@ -177,12 +177,17 @@ edit_declined = "The copy was not applied, so nothing was written."
 edit_kept = "What you wrote is in %s"
 
 # The result of phpv ini import, whose left_out texts phpv setup prints too
-# for a migration. In each left_out text, the first %s is the
-# minor version, like 8.5, and the second the directive, the extension or the
-# path that stays out; each says why, as a warning. import_backup has the
-# path of the file that keeps the old php.ini. import_not_edited is the first
-# block of a version whose php.ini nobody edited; its php.ini line may follow
-# it. import_none is the whole result when no php.ini has hand edits.
+# for a migration. import_searching_* say which php.ini files are read; %s of
+# _only is the minor version, like 8.5. Each version has a row, labelled
+# import_version: the names that moved into its settings, import_moved when
+# they do not fit, import_nothing_moved, import_refreshed for a late php.ini
+# with no hand edits, or import_unedited. In each left_out text, the first %s
+# is the minor version and the second the directive, the extension or the path
+# that stays out; each says why, as a warning. import_done_* end an import
+# that did something: how many entries moved and into the settings of which
+# versions, none, or how many late php.ini files are up to date; import_none,
+# one that found nothing to do. import_backup has the path, from the phpv
+# folder, of the file that keeps an old php.ini.
 left_out_reserved = "Left out of the layer of PHP %s: %s, which phpv sets itself."
 left_out_removed = "Left out of the layer of PHP %s: %s, a directive that the edit removed, which no layer can remove."
 left_out_path = "Left out of the layer of PHP %s: %s, an extension given by its path, where a layer names extensions."
@@ -192,8 +197,21 @@ left_out_quoted = "Left out of the layer of PHP %s: %s, whose value PHP reads as
 left_out_name = "Left out of the layer of PHP %s: %s, whose name has something other than letters, digits, _, . and -."
 left_out_dll_missing = "Left out of the layer of PHP %s: %s, an extension whose DLL this version does not have."
 import_backup = "The old php.ini is saved as %s"
-import_not_edited = "The php.ini of PHP %s has no hand edits, so nothing was imported from it."
-import_refreshed = "The php.ini of PHP %s is up to date with your settings now."
+import_searching_every = "Looking for hand edits in each php.ini."
+import_searching_only = "Looking for hand edits in the php.ini of PHP %s."
+import_version = "PHP %s"
+import_moved_one = "%d change"
+import_moved_many = "%d changes"
+import_nothing_moved = "nothing moved into your settings"
+import_refreshed = "up to date with your settings"
+import_unedited = "no hand edits"
+import_done_directives_one = "%d directive moved into your settings for PHP %s."
+import_done_directives_many = "%d directives moved into your settings for PHP %s."
+import_done_changes_one = "%d change moved into your settings for PHP %s."
+import_done_changes_many = "%d changes moved into your settings for PHP %s."
+import_done_nothing = "Nothing moved into your settings."
+import_done_refreshed_one = "%d php.ini file is up to date with your settings now."
+import_done_refreshed_many = "%d php.ini files are up to date with your settings now."
 import_none = "No php.ini has hand edits, so there is nothing to import."
 
 # What a layer file breaks, as the end of layer_invalid. Each one reads

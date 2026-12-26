@@ -1,6 +1,7 @@
 package phpini
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
@@ -123,4 +124,20 @@ func TestScreens_IniEdit(t *testing.T) {
 
 		return scene{service: s.WithEditor(editor).WithClock(steppingClock()), typed: "sí\n"}
 	}, "ini", "edit")
+}
+
+func TestScreens_IniImport(t *testing.T) {
+	t.Parallel()
+
+	assertScreen(t, "ini-import", func(t *testing.T) scene {
+		t.Helper()
+
+		h, s := newSyncService(t, map[string]syncBuild{"8.4": {}, "8.5": {}})
+		applyOK(t, s, memoryLimit(), ApplyOptions{})
+		handEdit(t, h, "8.5", func(text string) string {
+			return strings.Replace(text, "memory_limit = 512M", "memory_limit = 1G", 1) + "upload_max_filesize = 64M\n"
+		})
+
+		return scene{service: s.WithClock(steppingClock())}
+	}, "ini", "import")
 }

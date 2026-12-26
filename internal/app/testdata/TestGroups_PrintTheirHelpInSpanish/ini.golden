@@ -17,7 +17,7 @@
     edit              Abre tus ajustes en $EDITOR, o en el Bloc de notas; al
                       cerrar, los comprueba y aplica
     get               Imprime el valor que PHP usa para una directiva
-    import            Mueve las ediciones a mano de php.ini a la capa
+    import            Pasa las ediciones a mano de php.ini a tus ajustes
     list              Cada directiva, con su valor en cada versión instalada
     path              Imprime dónde están tus ajustes y cada php.ini
     set               Fija una directiva en una capa

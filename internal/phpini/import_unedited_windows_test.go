@@ -23,13 +23,13 @@ func TestImport_ANamedVersionWhosePHPIniStaysHeldIsReportedAsNotWritten(t *testi
 		t.Fatalf("Import(8.4) with the php.ini held error = %v, want a *RenameError of 8.4", err)
 	}
 
-	if diff := cmp.Diff(notEdited("8.4", false), got); diff != "" {
+	if diff := cmp.Diff(notEdited("8.4", false), got, ignoreLooked()); diff != "" {
 		t.Errorf("Import(8.4) with the php.ini held (-want +got):\n%s", diff)
 	}
 
 	release()
 
-	if diff := cmp.Diff(notEdited("8.4", true), importOK(t, s, "8.4")); diff != "" {
+	if diff := cmp.Diff(notEdited("8.4", true), importOK(t, s, "8.4"), ignoreLooked()); diff != "" {
 		t.Errorf("Import(8.4) once the php.ini is free (-want +got):\n%s", diff)
 	}
 }

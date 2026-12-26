@@ -25,6 +25,10 @@ func importOK(t *testing.T, s *Service, version string) ImportResult {
 	return result
 }
 
+// ignoreLooked leaves out of a comparison of results the versions that the
+// import looked at, which the tests of the command cover.
+func ignoreLooked() cmp.Option { return cmpopts.IgnoreFields(ImportResult{}, "Looked") }
+
 // handEdit rewrites the php.ini of minor in h with edit, as a user would by
 // hand, and returns the text it wrote.
 func handEdit(t *testing.T, h home.Home, minor string, edit func(string) string) string {
@@ -93,7 +97,7 @@ func TestImport_MovesEditsOfTheBaseIntoTheVersionLayer(t *testing.T) {
 		Written: true,
 	}}}
 
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {
 		t.Errorf("Import(everything) result (-want +got):\n%s", diff)
 	}
 
@@ -169,7 +173,7 @@ func assertGlobalLayer(t *testing.T, h home.Home, want Layer) {
 		t.Fatalf("ReadLayer(global) error = %v", err)
 	}
 
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {
 		t.Errorf("global layer after Import (-want +got):\n%s", diff)
 	}
 }
@@ -199,7 +203,7 @@ func TestImport_ComparesAPHPIniWithoutHashAgainstTheBase(t *testing.T) {
 		Written: true,
 	}}}
 
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {
 		t.Errorf("Import(everything) result (-want +got):\n%s", diff)
 	}
 
@@ -228,7 +232,7 @@ func TestImport_LeavesAnUneditedPHPIniAlone(t *testing.T) {
 	for _, tc := range tests {
 		got := importOK(t, s, tc.version)
 
-		if diff := cmp.Diff(tc.want, got); diff != "" {
+		if diff := cmp.Diff(tc.want, got, ignoreLooked()); diff != "" {
 			t.Errorf("Import(%q) result, %s (-want +got):\n%s", tc.version, tc.name, diff)
 		}
 
@@ -255,7 +259,7 @@ func TestImport_BacksUpAndRegeneratesAnEditedPHPIniWithNoDifference(t *testing.T
 			backup := backupOf(t, h, "8.5")
 			want := ImportResult{Versions: []ImportedVersion{{Version: "8.5", Imported: []ChangedName{}, LeftOut: []LeftOut{}, Backup: &backup, Written: true}}}
 
-			if diff := cmp.Diff(want, got); diff != "" {
+			if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {
 				t.Errorf("Import(%q) result (-want +got):\n%s", version, diff)
 			}
 
@@ -412,7 +416,7 @@ func TestImport_ResultIsAValueWithNoNilList(t *testing.T) {
 	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
 	got := importOK(t, s, "")
-	if diff := cmp.Diff(ImportResult{Versions: []ImportedVersion{}}, got, cmpopts.EquateEmpty()); diff != "" || got.Versions == nil {
+	if diff := cmp.Diff(ImportResult{Versions: []ImportedVersion{}}, got, cmpopts.EquateEmpty(), ignoreLooked()); diff != "" || got.Versions == nil {
 		t.Errorf("Import(everything) with every php.ini current = %#v, want an empty list that is not nil", got)
 	}
 }

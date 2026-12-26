@@ -216,7 +216,7 @@ phpv ini unset max_execution_time --php 8.5     let 8.5 follow the global layer 
 phpv ini list                                   what each PHP uses, ■ where you set it
 phpv ini list memory                            the settings whose name holds "memory"
 phpv ini edit                                   open your settings in $EDITOR, or Notepad
-phpv ini import                                 move hand edits of php.ini into a layer
+phpv ini import                                 move hand edits of php.ini into your settings
 phpv ini path                                   where your settings and php.ini are
 ```
 
@@ -324,7 +324,7 @@ memory_limit = "-1"
 
 Commands change the global layer unless you add `--php <version>`. You can edit the layer files by hand too, and phpv keeps your comments. `phpv ini edit` opens one for you, and checks it before it saves.
 
-Edited `php.ini` directly? phpv notices and does not overwrite your changes. Run `phpv ini import` to move them into a layer, or add `--force` to a command to overwrite them.
+Edited `php.ini` directly? phpv notices and does not overwrite your changes. Run `phpv ini import` to move them into your settings, or add `--force` to a command to overwrite them.
 
 ## Set up your IDE
 

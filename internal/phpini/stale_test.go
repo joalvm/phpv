@@ -246,10 +246,8 @@ func TestImport_SaysThatALatePHPIniHasTheSettingsNow(t *testing.T) {
 
 	_, s := afterAFailedRename(t, "8.4")
 
-	got := runCommand(t, i18n.English, s, "ini", "import")
-	if want := "The php.ini of PHP 8.4 is up to date with your settings now."; got.code != 0 || !strings.Contains(got.stdout, want) {
-		t.Errorf("phpv ini import = %+v, want %q", got, want)
-	}
+	assertInOrder(t, runCommand(t, i18n.English, s, "ini", "import"),
+		"PHP 8.4 up to date with your settings DONE", "DONE 1 php.ini file is up to date with your settings now.")
 }
 
 func TestImport_AReadOnlyLatePHPIniStopsIt(t *testing.T) {

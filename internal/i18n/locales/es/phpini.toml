@@ -43,7 +43,7 @@ ini_list_long = "phpv ini list imprime cada directiva que conoce un PHP instalad
 
 ini_edit_short = "Abre tus ajustes en $EDITOR, o en el Bloc de notas; al cerrar, los comprueba y aplica"
 ini_edit_long = "phpv ini edit abre una copia de tus ajustes de todas las versiones, config\\global.toml, o, con --php 8.5, de tus ajustes de PHP 8.5, en el editor de texto que nombra la variable de entorno EDITOR, y espera hasta que termine, como Git. Sin EDITOR abre el Bloc de notas y pregunta, en la terminal, si guardaste la copia. Una copia que rompe una regla del formato, que detiene PHP o, en tus ajustes de una versión, activa una extensión que esa versión no tiene, no cambia nada: phpv muestra por qué y ofrece abrirla de nuevo. Una copia que queda como estaba no escribe tus ajustes. phpv vuelve a escribir igual cada php.ini que quedó atrás, o que a una versión le falta, así que ejecuta phpv ini edit de nuevo después de una ejecución que no pudo reemplazar un php.ini. Un php.ini editado a mano se escribe de nuevo solo con --force. phpv mantiene su bloqueo hasta que termina el comando, así que ningún otro comando de phpv escribe mientras tanto."
-ini_import_short = "Mueve las ediciones a mano de php.ini a la capa"
+ini_import_short = "Pasa las ediciones a mano de php.ini a tus ajustes"
 ini_import_long = "phpv ini import lee el php.ini de cada versión instalada que alguien editó a mano, o, con --php 8.5, el de esa versión, y lo compara con el php.ini que phpv renderiza ahora desde las capas. Una directiva nueva o con otro valor pasa a la capa de esa versión con su valor, una extensión que aparece pasa como on y la que desaparece como off. phpv deja fuera extension_dir, que fija por su cuenta, una directiva que la edición quitó, una extensión dada por su ruta, una entrada de una sección [PATH] o [HOST], un valor con comillas dobles, un salto de línea o ${, un nombre que el formato de capa rechaza y una extensión cuya DLL la versión no tiene, y dice por qué. Guarda el php.ini anterior como php.ini.phpv-bak a su lado y escribe uno nuevo desde las capas, después de que PHP arranque sin avisos con cada php.ini nuevo. Un php.ini que phpv escribió y nadie editó no tiene nada que importar, aunque sea más viejo que las capas: phpv no importa nada de él y lo regenera desde las capas. Sin --php lo hace con cada uno que esté atrasado respecto a los ajustes o falte; con --php, con ese, cuando difiere de ellas o falta."
 
 ext_enable_short = "Activa extensiones"
@@ -177,12 +177,17 @@ edit_declined = "La copia no se aplicó, así que no se escribió nada."
 edit_kept = "Lo que escribiste está en %s"
 
 # The result of phpv ini import, whose left_out texts phpv setup prints too
-# for a migration. In each left_out text, the first %s is the
-# minor version, like 8.5, and the second the directive, the extension or the
-# path that stays out; each says why, as a warning. import_backup has the
-# path of the file that keeps the old php.ini. import_not_edited is the first
-# block of a version whose php.ini nobody edited; its php.ini line may follow
-# it. import_none is the whole result when no php.ini has hand edits.
+# for a migration. import_searching_* say which php.ini files are read; %s of
+# _only is the minor version, like 8.5. Each version has a row, labelled
+# import_version: the names that moved into its settings, import_moved when
+# they do not fit, import_nothing_moved, import_refreshed for a late php.ini
+# with no hand edits, or import_unedited. In each left_out text, the first %s
+# is the minor version and the second the directive, the extension or the path
+# that stays out; each says why, as a warning. import_done_* end an import
+# that did something: how many entries moved and into the settings of which
+# versions, none, or how many late php.ini files are up to date; import_none,
+# one that found nothing to do. import_backup has the path, from the phpv
+# folder, of the file that keeps an old php.ini.
 left_out_reserved = "Fuera de la capa de PHP %s: %s, que phpv fija por su cuenta."
 left_out_removed = "Fuera de la capa de PHP %s: %s, una directiva que la edición quitó, y ninguna capa puede quitarla."
 left_out_path = "Fuera de la capa de PHP %s: %s, una extensión dada por su ruta, y una capa nombra las extensiones."
@@ -192,8 +197,21 @@ left_out_quoted = "Fuera de la capa de PHP %s: %s, cuyo valor PHP lee como otra 
 left_out_name = "Fuera de la capa de PHP %s: %s, cuyo nombre tiene algo distinto de letras, dígitos, _, . y -."
 left_out_dll_missing = "Fuera de la capa de PHP %s: %s, una extensión cuya DLL esta versión no tiene."
 import_backup = "El php.ini anterior se guardó como %s"
-import_not_edited = "El php.ini de PHP %s no tiene ediciones a mano, así que no se importó nada de él."
-import_refreshed = "El php.ini de PHP %s quedó al día con tus ajustes."
+import_searching_every = "Buscando ediciones a mano en cada php.ini."
+import_searching_only = "Buscando ediciones a mano en el php.ini de PHP %s."
+import_version = "PHP %s"
+import_moved_one = "%d cambio"
+import_moved_many = "%d cambios"
+import_nothing_moved = "nada pasó a tus ajustes"
+import_refreshed = "al día con tus ajustes"
+import_unedited = "sin ediciones a mano"
+import_done_directives_one = "%d directiva pasó a tus ajustes de PHP %s."
+import_done_directives_many = "%d directivas pasaron a tus ajustes de PHP %s."
+import_done_changes_one = "%d cambio pasó a tus ajustes de PHP %s."
+import_done_changes_many = "%d cambios pasaron a tus ajustes de PHP %s."
+import_done_nothing = "Ningún cambio pasó a tus ajustes."
+import_done_refreshed_one = "%d php.ini quedó al día con tus ajustes."
+import_done_refreshed_many = "%d php.ini quedaron al día con tus ajustes."
 import_none = "Ningún php.ini tiene ediciones a mano, así que no hay nada que importar."
 
 # What a layer file breaks, as the end of layer_invalid. Each one reads

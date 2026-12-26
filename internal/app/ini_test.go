@@ -367,9 +367,10 @@ func TestIni_ImportMovesTheHandEditsIntoTheLayerAndSavesTheOldPHPIni(t *testing.
 	backup := filepath.Join(m.version("8.4"), "php.ini.phpv-bak")
 	args := []string{"ini", "import"}
 	assertShows(t, args, m.run(args...), 0,
-		"INFO Changing only PHP 8.4.", "gd TURNED ON", "zip TURNED OFF", "memory_limit 512M DONE",
+		"INFO Looking for hand edits in each php.ini.", "PHP 8.4 gd, zip, memory_limit DONE", "PHP 8.5 no hand edits SKIPPED",
 		"WARNING Left out of the layer of PHP 8.4: C:\\php\\ext\\php_y.dll, an extension given by its path, where a layer names extensions.",
-		"The old php.ini is saved as "+backup)
+		"DONE 3 changes moved into your settings for PHP 8.4.",
+		"The old php.ini is saved as "+filepath.Join("versions", "8.4", "php.ini.phpv-bak"))
 
 	if got, err := os.ReadFile(backup); err != nil || string(got) != edited {
 		t.Errorf("the php.ini.phpv-bak of 8.4 = %q, %v, want the php.ini as it was edited: %q", got, err, edited)

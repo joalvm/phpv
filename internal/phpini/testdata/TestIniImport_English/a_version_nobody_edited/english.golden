@@ -1,3 +1,6 @@
 
-  INFO  The php.ini of PHP 8.5 has no hand edits, so nothing was imported from
-        it.
+  INFO  Looking for hand edits in the php.ini of PHP 8.5.
+
+  PHP 8.5 ............................................... no hand edits SKIPPED
+
+  DONE  No php.ini has hand edits, so there is nothing to import.

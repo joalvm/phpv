@@ -149,7 +149,7 @@ contains internal/i18n/locales/es/phpini.toml "edit_applied_many"
 absent internal/i18n/locales/es/phpini.toml "edit_unchanged_layer"
 ```
 
-### [ ] Task 4: `phpv ini import` imprime su pantalla
+### [x] Task 4: `phpv ini import` imprime su pantalla
 
 - **Objetivo:** `phpv ini import` enseña una fila por versión, con lo que pasó a sus ajustes, como la pantalla `ini-import`.
 - **Entrega:**

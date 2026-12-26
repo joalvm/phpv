@@ -216,7 +216,7 @@ phpv ini unset max_execution_time --php 8.5     8.5 vuelve a seguir a la capa gl
 phpv ini list                                   lo que usa cada PHP, ■ donde lo fijaste tú
 phpv ini list memory                            los ajustes cuyo nombre contiene "memory"
 phpv ini edit                                   abre tus ajustes en $EDITOR, o en el Bloc de notas
-phpv ini import                                 pasa a una capa lo editado a mano en php.ini
+phpv ini import                                 pasa a tus ajustes lo editado a mano en php.ini
 phpv ini path                                   dónde están tus ajustes y el php.ini
 ```
 
@@ -324,7 +324,7 @@ memory_limit = "-1"
 
 Los comandos cambian la capa global, salvo que agregues `--php <versión>`. También puedes editar las capas a mano, y phpv conserva tus comentarios. `phpv ini edit` te abre una, y la revisa antes de guardarla.
 
-¿Editaste `php.ini` directamente? phpv lo nota y no pisa tus cambios. Corre `phpv ini import` para pasarlos a una capa, o agrega `--force` a un comando para pisarlos.
+¿Editaste `php.ini` directamente? phpv lo nota y no pisa tus cambios. Corre `phpv ini import` para pasarlos a tus ajustes, o agrega `--force` a un comando para pisarlos.
 
 ## Configura tu IDE
 
