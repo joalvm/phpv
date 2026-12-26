@@ -1,0 +1,175 @@
+// Package config is the body of the tabs Extensions and Settings of the full
+// screen: what every installed PHP has, with what each one uses and what it
+// is, for every version at once or for one. It is a child of the screen, which
+// draws the frame and owns the tabs and the quit. It reads and changes the
+// layers only through phpini, and every read runs as a tea.Cmd.
+package config
+
+import (
+	"context"
+	"fmt"
+
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/phpmanual"
+	"github.com/joalvm/phpv/internal/screen/list"
+)
+
+// Face is one of the two tabs.
+type Face int
+
+// The tabs, and how many there are.
+const (
+	Extensions Face = iota
+	Settings
+
+	faces
+)
+
+// defaultWidth and defaultHeight are the size that the tabs draw at until the
+// screen gives them their own.
+const (
+	defaultWidth  = 80
+	defaultHeight = 24
+)
+
+// Options is what the tabs run on.
+type Options struct {
+	// Service reads and changes the layers.
+	Service *phpini.Service
+
+	// Translator gives every text in the user's language.
+	Translator *i18n.Translator
+
+	// Color paints the tones. Without it the marks stay.
+	Color bool
+}
+
+// Model is the state of the tabs. Bubble Tea passes it by value.
+type Model struct {
+	ctx  context.Context
+	opts Options
+	keys keyMap
+
+	spinner spinner.Model
+	width   int
+	height  int
+
+	face Face
+
+	// loaded is true once the layers have been read. Until then, err is why
+	// the read failed. due is true when the tabs have to read again.
+	loaded bool
+	err    error
+	due    bool
+
+	extensions phpini.LoadedExtensions
+	settings   phpini.SettingList
+	manual     *phpmanual.Manual
+
+	// scope is the version of the rows of both tabs, or "" for every one.
+	scope string
+
+	// lists holds the rows of each tab, with its cursor and its search.
+	lists [faces]list.List
+}
+
+// New returns the tabs on Extensions. It reads the layers when the screen runs
+// its Init and, until then, shows a spinner.
+func New(ctx context.Context, opts Options) Model {
+	m := Model{ctx: ctx, opts: opts, keys: newKeyMap(), spinner: spinner.New()}
+
+	for face := range m.lists {
+		m.lists[face] = list.New(list.Options{Translator: opts.Translator, Color: opts.Color, Search: true})
+	}
+
+	return m.Resize(defaultWidth, defaultHeight)
+}
+
+// Init starts the spinner and reads every layer.
+func (m Model) Init() tea.Cmd {
+	return tea.Batch(m.spinner.Tick, m.load())
+}
+
+// Reload returns the command that reads the layers again, for the screen to
+// run after a change that touches a version. What the tabs show stays until
+// the read ends.
+func (m Model) Reload() tea.Cmd {
+	return m.load()
+}
+
+// Show returns the tabs on face. When the layers could not be read, they are
+// due for another read, which Start begins: the user may have just fixed what
+// stopped it.
+func (m Model) Show(face Face) Model {
+	m.face = face
+
+	if m.err != nil {
+		m.err, m.due = nil, true
+	}
+
+	return m
+}
+
+// Start begins the read that the tabs are due for, if they are.
+func (m Model) Start() (Model, tea.Cmd) {
+	if !m.due {
+		return m, nil
+	}
+
+	m.due = false
+
+	return m, m.Init()
+}
+
+// Err returns why the layers could not be read, or nil when they were or a
+// read runs.
+func (m Model) Err() error {
+	return m.err
+}
+
+// Resize returns the tabs drawn in a room of width by height cells: the room
+// that the screen leaves between its tabs and its footer.
+func (m Model) Resize(width, height int) Model {
+	m.width, m.height = width, height
+
+	for face := range m.lists {
+		// The line of the scope is over each list.
+		m.lists[face] = m.lists[face].Resize(width, height-1)
+	}
+
+	return m
+}
+
+// Typing reports whether the user types in the search, which takes every key.
+func (m Model) Typing() bool {
+	return m.lists[m.face].Typing()
+}
+
+// load reads the extensions and the settings of every installed version,
+// which runs each PHP once, and the manual in the language of the screen.
+func (m Model) load() tea.Cmd {
+	ctx, service, language := m.ctx, m.opts.Service, m.opts.Translator.Language()
+
+	return func() tea.Msg {
+		extensions, err := service.LoadedExtensions(ctx, "")
+		if err != nil {
+			return loadedMsg{err: fmt.Errorf("read the extensions: %w", err)}
+		}
+
+		settings, err := service.SettingList(ctx, "")
+		if err != nil {
+			return loadedMsg{err: fmt.Errorf("read the settings: %w", err)}
+		}
+
+		manual, err := phpmanual.Open(string(language))
+		if err != nil {
+			return loadedMsg{err: fmt.Errorf("read the manual: %w", err)}
+		}
+
+		return loadedMsg{extensions: extensions, settings: settings, manual: manual}
+	}
+}

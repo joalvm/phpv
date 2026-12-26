@@ -224,6 +224,30 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/selfupdate
               desc: the list imports console, i18n and picker only
 
+        config-imports:
+          files:
+            - "**/internal/screen/config/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/screen$
+              desc: the config tabs are a part of the screen and never import it
+            - pkg: github.com/joalvm/phpv/internal/screen/matrix
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/project
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: the config tabs import phpini, screen/list and base packages only
+
         composer-imports:
           files:
             - "**/internal/composer/**"

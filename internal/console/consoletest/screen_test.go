@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -109,6 +110,35 @@ func TestScreen_FailsOnAnythingTheOwnerDidNotApprove(t *testing.T) {
 				t.Errorf("Screen() of a changed screen reported %q, want one difference", got.reported)
 			}
 		})
+	}
+}
+
+func TestPart_ComparesTheLinesFromOneToTheRuleOfTheFooter(t *testing.T) {
+	t.Parallel()
+
+	lines := strings.SplitAfter(printedAs(t, "screen-extensions"), "\n")
+	holding := func(text string) int {
+		return slices.IndexFunc(lines, func(line string) bool { return strings.Contains(consoletest.Shown(line), text) })
+	}
+	start, end := holding("Alcance"), holding("──")
+
+	if start < 0 || end < start {
+		t.Fatalf("the screen screen-extensions has no line Alcance over its rule")
+	}
+
+	got := &failures{TB: t}
+	consoletest.Part(got, "screen-extensions", "Alcance", strings.Join(lines[start:end], ""))
+
+	if len(got.reported) != 0 {
+		t.Errorf("Part() of the lines of the screen reported %q, want nothing", got.reported)
+	}
+
+	// The two lines over the rule are the text of the row of the cursor and the
+	// blank under it.
+	consoletest.Part(got, "screen-extensions", "Alcance", strings.Join(lines[start:end-2], ""))
+
+	if len(got.reported) != 1 {
+		t.Errorf("Part() without the text of the row reported %q, want one difference", got.reported)
 	}
 }
 

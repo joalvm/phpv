@@ -122,7 +122,7 @@ matches internal/phpini/settings_list.go /json:"global"/
 matches internal/phpini/apply.go /type TurnExtension struct/
 ```
 
-### [ ] Task 3: Las dos listas y su alcance
+### [x] Task 3: Las dos listas y su alcance
 
 - **Objetivo:** Extensiones y Ajustes listan todo lo que tiene cada PHP, con lo que usa y qué es, para todas las versiones o para una.
 - **Entrega:** `internal/screen/config`, en modo de lectura. `.golangci.yml` gana la regla `config-imports`: entre los paquetes de phpv que no son base solo admite `phpini` y `screen/list`.

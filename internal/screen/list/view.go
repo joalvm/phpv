@@ -134,7 +134,66 @@ func (l List) layout() picker.Layout {
 		rows = append(rows, picker.Row{Cells: row.Cells})
 	}
 
-	return picker.NewLayout(l.header(), rows, l.content.Minimums, max(l.width-rowMargin, 0))
+	header, minimums, area := l.header(), l.content.Minimums, max(l.width-rowMargin, 0)
+
+	if l.content.Yield > 0 {
+		rows, minimums = yielded(header, rows, minimums, l.content.Yield, area)
+	}
+
+	return picker.NewLayout(header, rows, minimums, area)
+}
+
+// yielded returns rows and minimums with the column yield cut by what the
+// columns miss to fit in area, down to the width of its name. The other
+// columns then share what is still missing, as in any table.
+func yielded(header []console.Cell, rows []picker.Row, minimums []int, yield, area int) ([]picker.Row, []int) {
+	widths := cellWidths(header, rows)
+	if yield >= len(widths) {
+		return rows, minimums
+	}
+
+	missing := len(columnSpace)*(len(widths)-1) - area
+	for _, width := range widths {
+		missing += width
+	}
+
+	if missing <= 0 {
+		return rows, minimums
+	}
+
+	room := max(console.Width(header[yield].Text), widths[yield]-missing)
+
+	for i, row := range rows {
+		if yield < len(row.Cells) {
+			rows[i].Cells = slices.Clone(row.Cells)
+			rows[i].Cells[yield].Text = ansi.Truncate(row.Cells[yield].Text, room, ellipsis)
+		}
+	}
+
+	if yield < len(minimums) {
+		minimums = slices.Clone(minimums)
+		minimums[yield] = min(minimums[yield], room)
+	}
+
+	return rows, minimums
+}
+
+// cellWidths returns the width of the widest cell of each column of header,
+// its name included.
+func cellWidths(header []console.Cell, rows []picker.Row) []int {
+	widths := make([]int, len(header))
+
+	for i, cell := range header {
+		widths[i] = console.Width(cell.Text)
+	}
+
+	for _, row := range rows {
+		for i, cell := range row.Cells[:min(len(row.Cells), len(widths))] {
+			widths[i] = max(widths[i], console.Width(cell.Text))
+		}
+	}
+
+	return widths
 }
 
 // textBelow returns the empty line and the text of the row of the cursor, or

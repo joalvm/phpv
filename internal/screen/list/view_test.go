@@ -240,3 +240,29 @@ func TestView_ReadsTheSameWithColorAndWithout(t *testing.T) {
 		t.Errorf("color changes the text (-plain +colored):\n%s", diff)
 	}
 }
+
+func TestView_CutsTheColumnThatYieldsBeforeAnyOther(t *testing.T) {
+	t.Parallel()
+
+	name := "mysqlnd.collect_memory_statistics_long"
+	rows := Content{
+		Header:   []string{"directive", "in PHP 8.5", "set by"},
+		Minimums: []int{33, 10, 26},
+		Yield:    1,
+		Rows: []Row{{
+			ID: name, Name: name,
+			Cells: []console.Cell{{Text: name}, {Text: strings.Repeat("x", 300)}, {Text: "PHP"}},
+		}},
+	}
+	l := newList(t, Options{}).SetContent(rows).Resize(79, 10)
+
+	if line := cursorLine(l); !strings.Contains(line, name+"  x") || !strings.Contains(line, "x…  PHP") {
+		t.Errorf("at 79 columns the row is %q, want the whole name, the value cut with … and PHP", line)
+	}
+
+	// With no room left for the value, it keeps the width of its header before
+	// the name gives one column.
+	if got, want := l.Resize(50, 10).ColumnWidth(1), len("in PHP 8.5"); got != want {
+		t.Errorf("at 50 columns the value takes %d columns, want %d", got, want)
+	}
+}

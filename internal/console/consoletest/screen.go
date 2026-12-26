@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -37,8 +38,39 @@ func Keyboard(screen io.Writer, typed string) io.Reader {
 func Screen(tb testing.TB, name, output string) {
 	tb.Helper()
 
-	want := readScreen(tb, name)
-	got := newTerminal(output).lines()
+	compare(tb, name, newTerminal(output).lines(), readScreen(tb, name))
+}
+
+// Part compares output, the lines that a part of the full screen draws, with
+// the lines of the approved screen name from the first one that holds from to
+// the last one above the rule of the footer, as Screen compares them.
+func Part(tb testing.TB, name, from, output string) {
+	tb.Helper()
+
+	screen := readScreen(tb, name)
+
+	start := slices.IndexFunc(screen, func(l screenLine) bool { return strings.Contains(string(l.chars), from) })
+	if start < 0 {
+		tb.Fatalf("no line of the approved screen %s holds %q", name, from)
+	}
+
+	end := slices.IndexFunc(screen[start:], isRule)
+	if end < 0 {
+		end = len(screen) - start
+	}
+
+	compare(tb, name, newTerminal(output).lines(), trimmed(screen[start:start+end]))
+}
+
+// isRule reports the rule over the footer of the full screen.
+func isRule(l screenLine) bool {
+	return strings.HasPrefix(strings.TrimSpace(string(l.chars)), "──")
+}
+
+// compare reports the first line of got that differs from want, the lines of
+// the approved screen name.
+func compare(tb testing.TB, name string, got, want []screenLine) {
+	tb.Helper()
 
 	for i := range max(len(got), len(want)) {
 		if line(got, i).comparable() != line(want, i).comparable() {

@@ -59,6 +59,11 @@ type Content struct {
 	// them.
 	Minimums []int
 
+	// Yield is the column that gives back first when the columns do not fit:
+	// it is cut with … down to the width of its name before any other loses
+	// what its cells need. 0, the column of the names, is none.
+	Yield int
+
 	// Rows show in the order in which they come.
 	Rows []Row
 
