@@ -36,7 +36,7 @@ type publishedVersion struct {
 	Patch string `json:"patch"`
 
 	// InstalledPatch is the patch of the installed version, or empty when
-	// the version is not installed or its patch cannot be read.
+	// the version is not installed, is damaged or its patch cannot be read.
 	InstalledPatch string `json:"installed_patch"`
 
 	// Damaged reports a version of this machine without its php.exe.
@@ -54,10 +54,13 @@ type publishedVersion struct {
 	// installed tells an installed version whose patch cannot be read
 	// from one that is not installed, outdated marks an installed patch
 	// older than the published one, and active marks the version that
-	// current points at. Only the text output shows them.
+	// current points at. Only the text output shows them. period is Support
+	// with the days that it and the security fixes end, which the full screen
+	// shows.
 	installed bool
 	outdated  bool
 	active    bool
+	period    phpbuild.SupportPeriod
 }
 
 // list returns the installed and the damaged versions, sorted as numbers,
@@ -241,9 +244,10 @@ func (s *Service) published(ctx context.Context) ([]publishedVersion, error) {
 }
 
 // markSupport sets the support of each of versions to the state that the
-// PHP project gives its minor version, and the day that it ends. A version that the document does not
-// name stays unknown. With no version it asks nothing. A document that
-// cannot be read is the error, and leaves every version unknown.
+// PHP project gives its minor version, and the day that it ends. A version
+// that the document does not name stays unknown. With no version it asks
+// nothing. A document that cannot be read is the error, and leaves every
+// version unknown.
 func (s *Service) markSupport(ctx context.Context, versions []publishedVersion) error {
 	if len(versions) == 0 {
 		return nil
@@ -260,7 +264,7 @@ func (s *Service) markSupport(ctx context.Context, versions []publishedVersion) 
 			continue
 		}
 
-		versions[i].Support = period.State
+		versions[i].Support, versions[i].period = period.State, period
 		if period.Until != "" {
 			versions[i].SupportUntil = &period.Until
 		}

@@ -180,8 +180,22 @@ func (ch Changer) Activate(ctx context.Context, minor string) error {
 // does, and prints what it prints. A version that keeps its patch, or whose
 // update failed, ends with console.ErrIncomplete after its warning.
 func (ch Changer) UpdateAll(ctx context.Context) error {
+	return ch.updateAll(ctx, updateOptions{})
+}
+
+// OverwriteAll is UpdateAll as phpv update --force does it: each php.ini
+// edited by hand is written again, and a copy of it is kept, which the report
+// names.
+func (ch Changer) OverwriteAll(ctx context.Context) error {
+	return ch.updateAll(ctx, updateOptions{force: true})
+}
+
+// updateAll runs phpv update over every version with opts.
+func (ch Changer) updateAll(ctx context.Context, opts updateOptions) error {
 	return ch.with(func(s *Service) error {
-		return ch.c.updateVersions(ctx, s, updateOptions{steps: updateSteps{c: ch.c}, offerRuntime: ch.c.proposeVCRuntime(s)})
+		opts.steps, opts.offerRuntime = updateSteps{c: ch.c}, ch.c.proposeVCRuntime(s)
+
+		return ch.c.updateVersions(ctx, s, opts)
 	})
 }
 

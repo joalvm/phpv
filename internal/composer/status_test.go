@@ -56,18 +56,19 @@ func TestStatus_TellsWhatTheScreenShowsOfComposer(t *testing.T) {
 	}
 }
 
-func TestStatus_WithoutComposerPharItIsNotInstalledAndAsksNothing(t *testing.T) {
+func TestStatus_WithoutComposerPharTellsTheReleaseThatAnInstallBrings(t *testing.T) {
 	t.Parallel()
 
 	server := composertest.NewServer(t, stableReleases()...)
 
 	got, err := newService(newHome(t), server.URL).Status(t.Context())
-	if err != nil || got != (Status{}) {
-		t.Errorf("Status() = %+v, %v, want the zero Status and no error", got, err)
+	if err != nil || got != (Status{Latest: "2.11.4"}) {
+		t.Errorf("Status() = %+v, %v, want only the latest release 2.11.4", got, err)
 	}
 
-	if requests := server.Requests(); len(requests) != 0 {
-		t.Errorf("Status() asked getcomposer.org for %v, want nothing", requests)
+	got, err = newService(newHome(t), unreachable).Status(t.Context())
+	if err != nil || got != (Status{}) {
+		t.Errorf("Status() with getcomposer.org down = %+v, %v, want the zero Status", got, err)
 	}
 }
 

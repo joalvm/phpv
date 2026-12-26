@@ -121,10 +121,16 @@ func TestVersions_KeysThatChangeSomethingDoNothingWhileAChangeRuns(t *testing.T)
 	d, _ := installing(t)
 	rows := d.m.work.rows
 
-	for _, tab := range []string{"2", "3", "4", "5"} {
+	for _, tab := range []string{"1", "2", "3", "4", "5"} {
 		d.press(tab)
 
 		for _, name := range []string{"enter", "u", "x", "space", "delete", "ctrl+s", "/", "a"} {
+			// The search of Composer changes nothing, and it works while a
+			// change runs.
+			if tab == "4" && name == "/" {
+				continue
+			}
+
 			d.press(name)
 
 			if d.m.pending() != 0 || d.m.typing() || !d.m.working() || strings.Join(d.m.work.rows, ",") != strings.Join(rows, ",") {
@@ -143,7 +149,7 @@ func TestVersions_KeysThatMoveWorkWhileAChangeRuns(t *testing.T) {
 
 	d, _ := installing(t)
 
-	for _, tab := range []string{"2", "3"} {
+	for _, tab := range []string{"1", "2"} {
 		d.press(tab)
 		before := on(d.m)
 
@@ -221,7 +227,7 @@ func TestVersions_ANoAfterTheStopReadsTheMachineAgain(t *testing.T) {
 
 	with, arrived := stalledDownloads(t)
 	m := newMachineWith(t, spanish, approvedScene(), with)
-	d := driven(t, pressed(t, versionsOpen(t, m, 80, 24), "3", "space", "2"), nil)
+	d := driven(t, pressed(t, versionsOpen(t, m, 80, 24), "2", "space", "1"), nil)
 
 	d.press("enter")
 	<-arrived
@@ -234,7 +240,7 @@ func TestVersions_ANoAfterTheStopReadsTheMachineAgain(t *testing.T) {
 
 	mustSay(t, d.m, "cambio sin guardar?")
 
-	d.press("n", "3")
+	d.press("n", "2")
 
 	got := d.until(func(m Model) bool { return refreshed(m) && strings.Contains(on(m), "xdebug              on") })
 	if got.pending() != 1 {
@@ -301,25 +307,6 @@ func TestVersions_AnInstallWhileAnotherPhpvHoldsTheFolderSaysSoAndLeavesTheRowsA
 	if left := leftBehind(t, m); len(left) != 0 {
 		t.Errorf("the versions folder holds %v, want only the installed versions", left)
 	}
-}
-
-func TestVersions_AWriteThatFailsSaysItWithTheHintOfTheCommandAndLeavesTheRowsAsTheyWere(t *testing.T) {
-	t.Parallel()
-
-	s := approvedScene()
-	s.composer = ""
-	m := newMachine(t, spanish, s)
-
-	// A file where the folder of Composer goes is a place that phpv cannot
-	// write. The table of the screen has no row for that error, as the one of a
-	// full disk, which the table of the app maps, is not in the tests of a
-	// package that cannot import it.
-	d := driven(t, versionsOpen(t, m, 80, 24), nil)
-	writeText(t, m.versionsHome.ComposerDir(), "not a folder")
-
-	d.press("end", "enter")
-
-	mustSay(t, d.finish(), "Algo salió mal", "Inténtalo de nuevo con phpv install composer", "› Composer", "no instalado")
 }
 
 func TestVersions_AChangeThatEndsLetsGoOfItsContext(t *testing.T) {

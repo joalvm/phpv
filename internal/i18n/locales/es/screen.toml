@@ -8,10 +8,10 @@ active = "PHP activo"
 active_none = "ningún PHP activo"
 
 # The names of the tabs. A number before each one opens it.
-tab_project = "Proyecto"
 tab_versions = "Versiones"
 tab_extensions = "Extensiones"
 tab_settings = "Ajustes"
+tab_composer = "Composer"
 tab_diagnosis = "Diagnóstico"
 
 # The heads of the columns. The first column of a tab names its rows, and
@@ -29,10 +29,23 @@ loading = "Leyendo las capas y el PHP de cada versión"
 # Shown beside the spinner of the Diagnosis tab while it checks the machine.
 checking = "Revisando esta máquina"
 
+# The search of a list. list_search stands on its line while nothing is
+# searched. With a text, the right of the line says how many rows match it and
+# how many the list has, like 6 of 251, and list_clear follows the name of the
+# esc key. list_no_match takes the place of the rows when none matches: %s is
+# what was searched.
+list_search = "buscar"
+list_found = "%d de %d"
+list_clear = "limpia"
+list_no_match = "nada coincide con \"%s\""
+
 # The words of the footer, each after the name of its key. The name of the
-# space key is the one on the keyboard in the language of the user. word_next,
+# space key is the one on the keyboard in the language of the user, as are
+# those of the wheel and of Shift with the mouse in the list of keys.
 # word_close, word_help and word_quit belong to every tab.
 name_space = "espacio"
+name_wheel = "rueda"
+name_select = "mayús+mouse"
 word_change = "cambia"
 word_edit = "edita"
 word_save = "guarda"
@@ -42,7 +55,6 @@ word_drop = "descarta"
 word_clear = "borra"
 word_check = "revisa otra vez"
 word_move = "mueve"
-word_next = "siguiente"
 word_close = "cierra"
 word_help = "ayuda"
 word_quit = "salir"
@@ -53,6 +65,10 @@ help_title = "Teclas"
 key_rows = "moverse entre filas"
 key_pages = "subir o bajar una página"
 key_ends = "ir a la primera o a la última fila"
+# The mouse, in the list of keys: the wheel, and Shift with the mouse, which
+# selects text. Their names at the left are name_wheel and name_select.
+key_wheel = "moverse de tres en tres filas"
+key_select = "seleccionar texto, como en la terminal"
 key_check = "revisar esta máquina otra vez"
 key_columns = "moverse entre columnas"
 key_space = "recorrer una extensión: activada, desactivada, heredar"
@@ -124,65 +140,41 @@ edit_extension_dir = "phpv fija extension_dir por su cuenta, así que ninguna ca
 notice_directive_unknown = "Ningún PHP instalado conoce %s. El valor se conserva de todos modos: una extensión que aún no está activa puede añadirla."
 
 # Shown beside the spinner while the Versions tab reads the versions, which
-# are installed and published, and Composer.
-loading_versions = "Leyendo las versiones y Composer"
+# are installed and published.
+loading_versions = "Leyendo las versiones"
 
 # The heads of the columns of the Versions tab.
 versions_column_version = "versión"
 versions_column_patch = "parche"
-versions_column_support = "soporte de PHP"
+versions_column_support = "soporte"
 versions_column_state = "estado"
 
-# How far PHP supports a version, in its column of support.
-versions_support_full = "completo"
-versions_support_security = "solo seguridad"
-versions_support_none = "ninguno"
+# How far PHP supports a version, in its column of support: %s is the day that
+# the support ends, as YYYY-MM-DD. The _undated ones are for a day that PHP does
+# not give.
+versions_support_full = "completo hasta %s"
+versions_support_full_undated = "completo"
+versions_support_security = "solo seguridad hasta %s"
+versions_support_security_undated = "solo seguridad"
+versions_support_none = "sin soporte"
+
+# The text under the list on the row of a version. The first %s is the minor
+# version, like 8.4, and the others are days: the end of the full support and of
+# the security fixes, the end of the security fixes, or the day that the support
+# ended.
+versions_line_full = "%s: soporte completo hasta el %s y de seguridad hasta el %s."
+versions_line_security = "%s: soporte de seguridad hasta el %s."
+versions_line_none = "%s: su soporte terminó el %s."
+# The text of a damaged version. %s is the minor version.
+versions_line_damaged = "A PHP %s le falta php.exe. Enter la repara."
 
 # The state of a version that is not the active one: it is on this machine,
 # or it can be installed. The state of the active one is ACTIVE, the word of
-# every command. versions_out follows a state after a comma when a newer patch
-# is published: %s is that patch, like 8.5.14.
+# every command. versions_out is the state of an installed version with a newer
+# patch, and follows ACTIVE after a comma: %s is that patch, like 8.5.14.
 versions_state_installed = "instalada"
 versions_state_available = "se puede instalar"
-# What follows the state of a damaged version.
-versions_state_damaged = "le falta php.exe"
 versions_out = "%s ya salió"
-
-# The line of the versions that the tab does not show, which are those that
-# PHP no longer supports and that are not installed. %d is how many.
-versions_ended_one = "y %d versión más, ya sin soporte"
-versions_ended_many = "y %d versiones más, ya sin soporte"
-
-# The line of Composer: its name, and what it says when it is not installed.
-versions_composer = "Composer"
-versions_composer_missing = "no instalado"
-
-# The title of the box under the rows. %s is the minor version, like 8.5.
-versions_box_title = "PHP %s"
-
-# The two lines of the box under a version that is not installed. The second
-# one is versions_box_ended when PHP no longer supports the version.
-versions_box_download = "Se descarga de php.net y se comprueba antes de instalarla."
-versions_box_ready = "Tu php.ini global ya está listo para ella."
-versions_box_ended = "PHP ya no la soporta: sus problemas de seguridad se quedan."
-
-# The first line of the box under a version that is installed, and under the
-# active one. The second line of both is versions_box_update when a newer patch
-# is published, and the folder otherwise: its label, then the folder.
-versions_box_installed = "Instalada. Al activarla cambian todas las terminales, el IDE y Composer."
-versions_box_active = "Todas las terminales, el IDE y Composer la usan."
-versions_box_update = "%s ya salió, y u la instala."
-versions_box_folder = "Carpeta"
-# The first line of the box of a damaged version. %s is the minor version.
-versions_box_damaged = "A PHP %s le falta php.exe. Enter la repara."
-
-# The lines of the box under Composer. versions_box_composer_update takes the
-# newest version as %s. The second line is the file, with its label, when
-# Composer has no update.
-versions_box_composer_runs = "Corre con el PHP activo en cada terminal."
-versions_box_composer_download = "Se descarga de getcomposer.org y se comprueba antes de instalarlo."
-versions_box_composer_update = "%s ya salió, y enter la instala."
-versions_box_file = "Archivo"
 
 # The question before a version is removed. %s is the minor version.
 versions_remove_question = "¿Eliminar PHP %s? Sus ajustes se conservan."
@@ -193,49 +185,20 @@ quit_working = "¿Salir y cancelar el cambio en curso?"
 
 # The words of the footer of the Versions tab, each after the name of its key.
 word_install = "instala"
-word_activate = "activa"
+word_activate = "usa"
 word_repair = "repara"
 word_update = "actualiza"
 word_remove = "elimina"
 
 # What each key of the Versions tab does, in the list that ? opens.
-key_versions_enter = "activar una versión, o instalarla si falta, o instalar o actualizar Composer"
+key_versions_enter = "activar una versión, o instalarla si falta"
 key_versions_update = "actualizar todas las versiones y Composer"
 key_versions_remove = "eliminar una versión, después de preguntar"
-key_versions_ended = "mostrar u ocultar las versiones que PHP ya no soporta"
-
-# Shown beside the spinner while the Project tab reads the project and the
-# PHP that it is compared with, and while it reads the published versions of
-# PHP to offer the choice of one.
-loading_project = "Leyendo el proyecto y su PHP"
-loading_releases = "Leyendo las versiones publicadas de PHP"
-
-# What the Project tab says when the current folder has no composer.json and
-# no composer.lock, which are the two files that make a project.
-project_none = "Esta carpeta no es un proyecto: no tiene composer.json ni composer.lock."
-
-# The word of the footer of the Project tab after the name of the space key.
-# The rest of its footer is said by the box of the project.
-word_mark = "marca"
-
-# What each key of the Project tab does, in the list that ? opens.
-key_project_mark = "marcar o desmarcar una extensión para activarla"
-key_project_all = "marcar todas las extensiones que se pueden activar, o desmarcarlas todas"
-key_project_enter = "activar las extensiones marcadas, o instalar y usar el PHP de la elección"
-key_project_php = "elegir el PHP con el que trabaja este proyecto"
-key_project_back = "volver de la elección de PHP a las extensiones"
 
 # The line of the box below the rows of Extensions, about the row of the cursor.
-# %s of note_asked is who asks for the extension in the project, like
-# laravel/framework and guzzlehttp/guzzle, and note_asker_project is the project
-# itself there, always the first one. %s of the others is the versions
-# that it says, like 8.4 and 8.5. They say it only of the layers that are saved.
-# note_on_global and note_nowhere are what it says when there is no project and no
-# version does it in another way than the global layer.
-note_asker_project = "tu composer.json"
-note_asked_one = "La pide %s."
-note_asked_many = "La piden %s."
-note_not_asked = "El proyecto no la pide."
+# %s is the versions that it says, like 8.4 and 8.5. It says them only of the
+# layers that are saved. note_on_global and note_nowhere are what it says when
+# no version does it in another way than the global layer.
 note_off_one = "PHP %s la tiene apagada."
 note_off_many = "PHP %s la tienen apagada."
 note_on_one = "PHP %s la tiene encendida."
@@ -253,3 +216,47 @@ note_sets_global = "La configuración global la define."
 note_sets_one = "PHP %s la define."
 note_sets_many = "PHP %s la definen."
 note_sets_none = "Ninguna capa la define."
+
+# Shown beside the spinner while the Composer tab reads Composer and its global
+# packages.
+loading_composer = "Leyendo Composer y sus paquetes globales"
+
+# The heads of the columns of the Composer tab, the title of the section of the
+# global packages, and what it shows when there is none. The other section is
+# tab_composer.
+composer_column_package = "paquete"
+composer_column_version = "versión"
+composer_column_state = "estado"
+composer_globals = "Paquetes globales"
+composer_none = "ninguno todavía"
+
+# At the right of the search of the Composer tab. %d is how many global
+# packages there are.
+composer_packages_one = "%d paquete global"
+composer_packages_many = "%d paquetes globales"
+
+# The state of Composer. %s of composer_state_out is the newer release, like
+# 2.11.5.
+composer_state_current = "al día"
+composer_state_out = "%s disponible"
+composer_state_available = "se puede instalar"
+
+# The text under the list on the row of Composer. The first %s is Composer with
+# its release, like Composer 2.11.4, and %s of composer_line_installed after it
+# the active PHP, like 8.5.13. composer_line_missing has two lines.
+composer_line_installed = "%s corre con PHP %s, la versión activa, en cualquier terminal."
+composer_line_no_php = "%s está instalado, pero ninguna versión de PHP está activa. Elige una en Versiones."
+composer_line_missing = "Composer no está instalado. Se descarga de getcomposer.org y se comprueba.\nCorre con la versión activa de PHP, en cualquier terminal."
+
+# The text under the list on the row of a global package: its name and what it
+# says of itself, then the commands that it adds.
+composer_line_package = "%s: %s"
+composer_line_commands_one = "Su comando: %s."
+composer_line_commands_many = "Sus comandos: %s."
+
+# Asked for an update of a Composer that is the newest release. %s is it.
+composer_current = "Composer %s ya está al día."
+
+# What each key of the Composer tab does, in the list that ? opens.
+key_composer_enter = "instalar Composer cuando falta"
+key_composer_update = "actualizar Composer"

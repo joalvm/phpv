@@ -22,7 +22,6 @@ import (
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
-	"github.com/joalvm/phpv/internal/project"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -37,6 +36,11 @@ type release struct {
 	// state is the support of its minor version, in the words of the PHP
 	// project: stable, security or eol.
 	state string
+
+	// active and security are the days that the full support of its minor
+	// version and its security fixes end, as the document writes them, or
+	// empty when it gives none.
+	active, security string
 
 	// zip makes the zip hold a PHP that installs. Any other holds only its
 	// product version, since no test downloads it.
@@ -72,11 +76,6 @@ type scene struct {
 	offIn      map[string][]string
 	onIn       map[string][]string
 	lacking    map[string][]string
-
-	// manifest and lock are the composer.json and the composer.lock of the
-	// project in the current folder. Without a manifest the folder holds one that
-	// asks for nothing.
-	manifest, lock string
 }
 
 // approvedScene is the machine of the screens that the owner approved: 8.5
@@ -87,17 +86,17 @@ func approvedScene() scene {
 		installed: map[string]string{"8.5": "8.5.13", "8.4": "8.4.28"},
 		active:    "8.5",
 		published: []release{
-			{patch: "8.6.0", state: "stable", zip: true},
-			{patch: "8.5.13", state: "stable"},
-			{patch: "8.4.28", state: "stable"},
-			{patch: "8.3.37", state: "security"},
-			{patch: "8.2.36", state: "security"},
-			{patch: "8.1.34", state: "eol"},
-			{patch: "8.0.30", state: "eol"},
-			{patch: "7.4.33", state: "eol"},
-			{patch: "7.3.33", state: "eol"},
-			{patch: "7.2.34", state: "eol"},
-			{patch: "7.1.33", state: "eol"},
+			{patch: "8.6.0", state: "stable", active: "2028-12-31", security: "2030-12-31", zip: true},
+			{patch: "8.5.13", state: "stable", active: "2027-12-31", security: "2029-12-31"},
+			{patch: "8.4.28", state: "stable", active: "2026-12-31", security: "2028-12-31"},
+			{patch: "8.3.37", state: "security", security: "2027-12-31"},
+			{patch: "8.2.36", state: "security", security: "2026-12-31"},
+			{patch: "8.1.34", state: "eol", security: "2025-12-31"},
+			{patch: "8.0.30", state: "eol", security: "2023-11-26"},
+			{patch: "7.4.33", state: "eol", security: "2022-11-28"},
+			{patch: "7.3.33", state: "eol", security: "2021-12-06"},
+			{patch: "7.2.34", state: "eol", security: "2020-11-30"},
+			{patch: "7.1.33", state: "eol", security: "2019-12-01"},
 		},
 		composer: "2.11.4",
 		latest:   "2.11.4",
@@ -177,17 +176,13 @@ func newMachineWith(t *testing.T, lang i18n.Lang, s scene, with stand) machine {
 		with.options(&service)
 	}
 
-	projects := home.New(h.Root(), home.Options{LockWait: phpinitest.LockWait, ProductVersion: readPatchOf})
-
-	mach.fixture = fixture{home: h, options: Options{
+	mach.fixture = fixture{home: h, openOn: Extensions, options: Options{
 		Service:    phpini.New(h),
 		Versions:   versions.New(mach.versionsHome, service),
-		Project:    project.New(projects, phpini.New(projects), composer.New(projects, client, "")),
+		Composer:   service.Composer,
 		Translator: translator(t, lang),
 		Doctor:     finding(soundReport()),
 		Errors:     errorsOfScreen(),
-		Dir:        projectOf(t, s),
-		Open:       Extensions,
 		Feed:       mach.feed,
 	}}
 
@@ -207,7 +202,7 @@ func newMachineWith(t *testing.T, lang i18n.Lang, s scene, with stand) machine {
 // errorsOfScreen returns the table that maps the errors of every feature
 // that the screen calls, as the table of the command line does.
 func errorsOfScreen() console.Table {
-	return slices.Concat(versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable(), project.ErrorTable())
+	return slices.Concat(versions.ErrorTable(), phpini.ErrorTable(), composer.ErrorTable())
 }
 
 // steppingNow returns a clock that moves a second at each call, so the steps
@@ -320,7 +315,7 @@ func publish(t *testing.T, s scene) *phpbuildtest.Server {
 	}
 
 	builds := make([]phpbuildtest.Build, 0, len(s.published))
-	support := make(map[string]string, len(s.published))
+	branches := make([]phpbuildtest.Branch, 0, len(s.published))
 
 	for _, one := range s.published {
 		files := map[string][]byte{productVersionFile: []byte(one.patch)}
@@ -332,13 +327,26 @@ func publish(t *testing.T, s scene) *phpbuildtest.Server {
 		}
 
 		builds = append(builds, phpbuildtest.Build{Version: one.patch, Compiler: "vs17", Files: files})
-		support[minorOf(one.patch)] = one.state
+		branches = append(branches, phpbuildtest.Branch{
+			Branch: minorOf(one.patch), State: one.state,
+			ActiveSupportEnd: dateOf(one.active), SecuritySupportEnd: dateOf(one.security),
+		})
 	}
 
 	server := phpbuildtest.NewServer(t, builds...)
-	server.SetSupport(t, support)
+	server.SetBranches(t, branches...)
 
 	return server
+}
+
+// dateOf returns the date that the support document writes for day, or ""
+// for no day.
+func dateOf(day string) string {
+	if day == "" {
+		return ""
+	}
+
+	return day + "T00:00:00+00:00"
 }
 
 // linkPHP makes fake, the fake PHP, the PHP of the build in dir.
@@ -384,23 +392,6 @@ func dllsOf(s scene, fallback ...string) []string {
 	return fallback
 }
 
-// projectOf returns the folder of the project of s: the one that its manifest and
-// its lock describe, or one named acme/tienda-api that asks for nothing.
-func projectOf(t *testing.T, s scene) string {
-	t.Helper()
-
-	if s.manifest == "" {
-		return projectFolder(t, `{"name": "acme/tienda-api"}`)
-	}
-
-	dir := projectFolder(t, s.manifest)
-	if s.lock != "" {
-		writeText(t, filepath.Join(dir, "composer.lock"), s.lock)
-	}
-
-	return dir
-}
-
 // turnOn turns the extensions on in the global layer, as phpv ext enable does.
 func turnOn(t *testing.T, service *phpini.Service, names []string) {
 	t.Helper()
@@ -419,13 +410,22 @@ func minorOf(patch string) string {
 	return patch[:strings.LastIndex(patch, ".")]
 }
 
+// unpack takes away the php.exe of the build of minor in the phpv folder of m,
+// which leaves that version damaged.
+func unpack(t *testing.T, m machine, minor string) {
+	t.Helper()
+
+	if err := os.Remove(filepath.Join(m.home.VersionsDir(), minor, "php.exe")); err != nil {
+		t.Fatalf("take php.exe away from %s: %v", minor, err)
+	}
+}
+
 // behindScene is the approved machine with 8.4 and Composer one release behind
 // what is published, which an update brings.
 func behindScene() scene {
 	s := approvedScene()
 	s.installed = map[string]string{"8.5": "8.5.13", "8.4": "8.4.27"}
-	s.published = slices.Clone(s.published)
-	s.published[2] = release{patch: "8.4.28", state: "stable", zip: true}
+	s.published[2].zip = true
 	s.composer = "2.10.1"
 
 	return s

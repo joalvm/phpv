@@ -156,7 +156,7 @@ func (s *session) openExtensions() {
 	s.t.Helper()
 
 	s.waitFor("Extensions")
-	s.press("3")
+	s.press("2")
 }
 
 // press types keys, one after the other.

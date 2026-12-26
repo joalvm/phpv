@@ -250,10 +250,8 @@ func TestApply_AFailedReadAfterTheApplyShowsItAndEndsNothing(t *testing.T) {
 
 	got, cmd := m.Update(loadedMsg{err: errors.New("read the extensions: boom")})
 
-	for _, msg := range messagesOf(cmd) {
-		if _, failed := msg.(FailedMsg); failed {
-			t.Error("a failed read after an apply asked the screen to end")
-		}
+	if got.Err() != nil {
+		t.Errorf("Err() after a failed read with layers on the screen = %v, want nil", got.Err())
 	}
 
 	if got.applying || len(got.pending) != 0 {

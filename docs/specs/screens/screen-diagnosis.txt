@@ -1,8 +1,8 @@
 > phpv   (5)
 
-   PHPV   acme/tienda-api                                     PHP activo 8.5.13
+   PHPV                                                       PHP activo 8.5.13
 
-  1 Proyecto   2 Versiones   3 Extensiones   4 Ajustes   5 Diagnóstico
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
                                                          ═════════════
   Terminal
   PHP ............................................... phpv\current\php.exe BIEN
@@ -22,13 +22,13 @@
    LISTO   Nada que arreglar.
 
   ─────────────────────────────────────────────────────────────────────────────
-  r revisa otra vez  tab siguiente  ? ayuda  q salir
+  r revisa otra vez  ? ayuda  q salir
 
 --- tones ---
 
-  tttttt  SSSSSSSSSSSSSSS                                     fff ffffff SSSSSS
+  tttttt                                                      fff ffffff SSSSSS
 
-  f ffffffff   f fffffffff   f fffffffffff   f fffffff   f SSSSSSSSSSS
+  f fffffffff   f fffffffffff   f fffffff   f ffffffff   f SSSSSSSSSSS
                                                          ccccccccccccc
   SSSSSSSS
       ............................................... ffffffffffffffffffff GGGG
@@ -48,4 +48,4 @@
   ddddddd
 
   .............................................................................
-  S ffffff ffff fff  SSS fffffffff  S fffff  S fffff
+  S ffffff ffff fff  S fffff  S fffff

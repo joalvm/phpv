@@ -386,8 +386,8 @@ func TestApply_ATeaProgramAppliesWithCtrlS(t *testing.T) {
 	defer stop()
 
 	final := finish(t, tm)
-	if len(final.matrix.pending) != 0 || final.failed != nil {
-		t.Errorf("after the apply %d changes are pending and the error is %v, want none and nil", len(final.matrix.pending), final.failed)
+	if len(final.matrix.pending) != 0 || final.matrix.Err() != nil {
+		t.Errorf("after the apply %d changes are pending and the error is %v, want none and nil", len(final.matrix.pending), final.matrix.Err())
 	}
 
 	if last := final.notices[len(final.notices)-1]; last.Kind != Done || last.Text.Key != "screen.applied" {

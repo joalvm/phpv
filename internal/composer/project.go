@@ -8,8 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
-	"unicode"
 
 	"github.com/joalvm/phpv/internal/phpbuild"
 )
@@ -151,13 +149,7 @@ func projectName(manifest map[string]any, dir string) string {
 		return name
 	}
 
-	return strings.Map(func(r rune) rune {
-		if unicode.IsPrint(r) {
-			return r
-		}
-
-		return -1
-	}, filepath.Base(dir))
+	return printable(filepath.Base(dir))
 }
 
 // readProjectFile returns the JSON object in the file name of dir, and
@@ -188,17 +180,4 @@ func section(document map[string]any, key string) map[string]any {
 	object, _ := document[key].(map[string]any)
 
 	return object
-}
-
-// HasProject reports whether dir holds a composer.json or a composer.lock, the
-// files that make a folder a project, whatever they hold: a file that cannot be
-// read is a project whose error the user comes to see.
-func HasProject(dir string) bool {
-	for _, name := range []string{manifestFile, lockFile} {
-		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
-			return true
-		}
-	}
-
-	return false
 }

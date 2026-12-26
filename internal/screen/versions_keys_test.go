@@ -85,7 +85,7 @@ func TestVersions_EnterInstallsTheVersionThatIsNotInstalled(t *testing.T) {
 				t.Errorf("installed = %v and active = %q, want 8.6 installed and %s active", installed, active, tt.wantActive)
 			}
 
-			mustSay(t, after, tt.wantHeader, "● 8.6", "LISTO")
+			mustSay(t, after, tt.wantHeader, "› ● 8.6", "LISTO")
 		})
 	}
 }
@@ -158,7 +158,7 @@ func TestVersions_XRemovesAnotherVersionAfterAYes(t *testing.T) {
 		t.Errorf("installed = %v, want 8.4 gone", installed)
 	}
 
-	mustSay(t, after, "○ 8.4")
+	mustSay(t, after, "› ○ 8.4")
 }
 
 func TestVersions_XKeepsTheVersionAfterANoAndAfterEsc(t *testing.T) {
@@ -185,7 +185,7 @@ func TestVersions_XKeepsTheVersionAfterANoAndAfterEsc(t *testing.T) {
 	}
 }
 
-func TestVersions_XOnAVersionThatIsNotInstalledOrOnComposerDoesNothing(t *testing.T) {
+func TestVersions_XOnAVersionThatIsNotInstalledDoesNothing(t *testing.T) {
 	t.Parallel()
 
 	for _, keys := range [][]string{{"x"}, {"end", "x"}} {
@@ -203,11 +203,11 @@ func TestVersions_UUpdatesWhatIsBehind(t *testing.T) {
 
 	m := newMachine(t, spanish, behindScene())
 	before := versionsOpen(t, m, 80, 24)
-	mustSay(t, before, "8.4.27", "instalada, 8.4.28 ya salió", "2.10.1, 2.11.4 ya salió")
+	mustSay(t, before, "8.4.27", "8.4.28 ya salió")
 
-	after := changed(t, m, []string{"u"})
+	after := changed(t, m, []string{"down", "down", "u"})
 
-	mustSay(t, after, "8.4.28", "AL DÍA")
+	mustSay(t, after, "› ● 8.4", "8.4.28", "2 actualizaciones instaladas.")
 
 	if strings.Contains(on(after), "ya salió") {
 		t.Errorf("the screen still says that something is out after the update:\n%s", on(after))
@@ -241,60 +241,7 @@ func TestVersions_UWithAVersionThatCannotBeUpdatedSaysWhyAndKeepsItsRow(t *testi
 		t.Errorf("the patch of 8.4 = %q, %v, want it as it was: 8.4.27", patch, err)
 	}
 
-	mustSay(t, after, "no coincide con su suma SHA-256.", "comprueba que ningún", "8.4.27", "instalada, 8.4.28 ya salió")
-}
-
-func TestVersions_EnterOnComposerInstallsItWhenItIsMissing(t *testing.T) {
-	t.Parallel()
-
-	s := approvedScene()
-	s.composer = ""
-	m := newMachine(t, spanish, s)
-
-	before := pressed(t, versionsOpen(t, m, 80, 24), "end")
-	mustSay(t, before, "Composer .", "no instalado", "enter instala")
-
-	after := changed(t, m, []string{"end", "enter"})
-
-	phar, err := os.ReadFile(m.versionsHome.ComposerPharPath())
-	if err != nil || !strings.Contains(string(phar), "2.11.4") {
-		t.Errorf("composer.phar = %q, %v, want the release 2.11.4", phar, err)
-	}
-
-	mustSay(t, after, "AL DÍA", "LISTO")
-}
-
-func TestVersions_EnterOnComposerUpdatesItWhenItIsBehind(t *testing.T) {
-	t.Parallel()
-
-	m := newMachine(t, spanish, behindScene())
-
-	before := pressed(t, versionsOpen(t, m, 80, 24), "end")
-	mustSay(t, before, "2.10.1, 2.11.4 ya salió", "enter actualiza", "2.11.4 ya salió, y enter la instala.")
-
-	after := changed(t, m, []string{"end", "enter"})
-
-	phar, err := os.ReadFile(m.versionsHome.ComposerPharPath())
-	if err != nil || !strings.Contains(string(phar), "2.11.4") {
-		t.Errorf("composer.phar = %q, %v, want the release 2.11.4", phar, err)
-	}
-
-	mustSay(t, after, "AL DÍA")
-}
-
-func TestVersions_EnterOnComposerThatIsUpToDateDoesNothing(t *testing.T) {
-	t.Parallel()
-
-	m := newMachine(t, spanish, approvedScene())
-
-	next, cmd := pressedStep(versionsOpen(t, m, 80, 24), "end", "enter")
-	if next.working() || cmd != nil || next.notice != nil {
-		t.Errorf("working = %v, command = %v and notice = %v, want none", next.working(), cmd != nil, next.notice)
-	}
-
-	if strings.Contains(on(next), "enter instala") || strings.Contains(on(next), "enter actualiza") {
-		t.Errorf("the footer offers Enter on Composer that is up to date:\n%s", on(next))
-	}
+	mustSay(t, after, "no coincide con su suma SHA-256.", "comprueba que ningún", "8.4.27", "8.4.28 ya salió")
 }
 
 func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *testing.T) {
@@ -308,7 +255,7 @@ func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *tes
 		t.Fatalf("pending changes = %d, want 3", got)
 	}
 
-	d := driven(t, pressed(t, waiting, "2", "down", "down"), nil)
+	d := driven(t, pressed(t, waiting, "1", "down", "down"), nil)
 	d.press("x")
 	d.until(asking)
 	d.press("s")
@@ -317,7 +264,7 @@ func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *tes
 		t.Errorf("pending changes after 8.4 was removed = %d, want the 2 of the global layer and 8.5", got)
 	}
 
-	mustSay(t, pressed(t, d.m, "3"), "todas              8.5", "2 cambios sin guardar")
+	mustSay(t, pressed(t, d.m, "2"), "todas              8.5", "2 cambios sin guardar")
 }
 
 func TestVersions_XAsksTheMachineAndNotAListThatAnotherTerminalLeftBehind(t *testing.T) {

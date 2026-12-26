@@ -195,21 +195,6 @@ func (c commands) printApplied(report Report, result phpini.SyncResult) error {
 	return c.printNeedsPECL(result.NeedsPECL)
 }
 
-// printSkipped prints a warning for each extension that a version skips, since
-// its build has no DLL for it, though the layer that the sync wrote turns it
-// on. It is for the panel, which has no warning for the ones that need PECL.
-func (c commands) printSkipped(result phpini.SyncResult) error {
-	for _, version := range result.Versions {
-		for _, name := range version.Skipped {
-			if err := c.warnSkipped(version.Version, name); err != nil {
-				return err
-			}
-		}
-	}
-
-	return nil
-}
-
 // warnSkipped prints the warning of the extension name that the version minor
 // skips.
 func (c commands) warnSkipped(minor, name string) error {

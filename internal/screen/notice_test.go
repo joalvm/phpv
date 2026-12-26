@@ -21,7 +21,7 @@ func TestQuit_QWithPendingChangesAsksFirstAndEveryTabCountsItsOwn(t *testing.T) 
 
 	f := newFixture(t, i18n.English)
 
-	m := pressed(t, f.on(t, Extensions), "space", "4", "q")
+	m := pressed(t, f.on(t, Extensions), "space", "3", "q")
 	if got := text(m); !strings.Contains(got, "Quit and drop 1 change that is not saved?   y yes   n no") {
 		t.Errorf("q on another tab with a change pending shows:\n%s", got)
 	}
@@ -87,7 +87,7 @@ func TestNotice_AMessageGoesAwayWithTheNextKeyThatDoesItsWork(t *testing.T) {
 	}
 
 	m = pressed(t, m, "1")
-	if got := text(m); strings.Contains(got, "DONE") || m.tab != Project {
+	if got := text(m); strings.Contains(got, "DONE") || m.tab != Versions {
 		t.Errorf("after 1 the message is still there or the tab did not change (tab %d):\n%s", m.tab, got)
 	}
 }

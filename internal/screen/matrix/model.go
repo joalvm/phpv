@@ -77,9 +77,6 @@ type Model struct {
 	extensions phpini.ExtensionMatrix
 	settings   phpini.SettingMatrix
 
-	// project is what the screen told of the project of the folder.
-	project Project
-
 	// positions holds the cursor and the scroll of each tab, by tab.
 	positions [2]position
 
@@ -168,6 +165,11 @@ func (m Model) Resize(width, height int) Model {
 // takes every key.
 func (m Model) Typing() bool {
 	return m.edit.open || m.position().search.typing
+}
+
+// Editing reports whether the user edits a value in its cell.
+func (m Model) Editing() bool {
+	return m.edit.open
 }
 
 // Busy reports whether the changes are being applied, or the layers read

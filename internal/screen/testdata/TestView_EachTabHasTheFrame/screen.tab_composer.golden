@@ -1,0 +1,24 @@
+  PHPV                                                        active PHP 8.5.13
+
+  1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
+                                           ══════════
+  / search                                                    0 global packages
+      package                     version    state
+    Composer
+  › ○ composer/composer
+    Global packages
+      none yet
+
+  Composer is not installed. It is downloaded from getcomposer.org and checked.
+  It runs with the active version of PHP, in any terminal.
+
+
+
+
+
+
+
+
+
+  ─────────────────────────────────────────────────────────────────────────────
+  enter install  ? help  q quit

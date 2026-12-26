@@ -16,12 +16,12 @@ import (
 func TestView_EachTabHasTheFrame(t *testing.T) {
 	t.Parallel()
 
-	for _, tab := range []Tab{Project, Versions, Extensions, Settings, Diagnosis} {
+	for _, tab := range []Tab{Versions, Extensions, Settings, Composer, Diagnosis} {
 		t.Run(tab.key(), func(t *testing.T) {
 			t.Parallel()
 
 			f := newFixture(t, i18n.English)
-			f.options.Open = tab
+			f.openOn = tab
 
 			consoletest.Golden(t, onWindows(f.opened(t, 80, 24).View().Content))
 		})
@@ -133,11 +133,11 @@ func TestView_ANarrowTerminalNamesOnlyTheOpenTab(t *testing.T) {
 	f := newFixture(t, i18n.English)
 
 	lines := shown(f.opened(t, 40, 10))
-	if want := "  1   2   3 Extensions   4   5"; lines[2] != want {
+	if want := "  1   2 Extensions   3   4   5"; lines[2] != want {
 		t.Errorf("the tabs of a terminal of 40 columns = %q, want %q", lines[2], want)
 	}
 
-	if want := "          ════════════"; lines[3] != want {
+	if want := "      ════════════"; lines[3] != want {
 		t.Errorf("the mark of the open tab = %q, want %q", lines[3], want)
 	}
 }
@@ -146,7 +146,7 @@ func TestView_ACutLineEndsWithAnEllipsis(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t, i18n.English)
-	f.options.Open = Project
+	f.openOn = Versions
 
 	lines := shown(f.opened(t, 12, 10))
 	if got := lines[2]; !strings.HasSuffix(got, "…") || console.Width(got) > 11 {

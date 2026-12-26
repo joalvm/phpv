@@ -3,21 +3,17 @@ package screen
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 )
 
-// boxScene is the machine of the project of the approved screens, with the
-// extensions that the box says each thing about: curl is on in the global layer,
-// soap only in the layer of 8.5, gd is off in the layer of 8.4, pdo_pgsql has no
-// DLL in 8.4, xdebug is on in 8.5 and has no DLL in 8.4, and pdo_mysql is asked by
-// nobody.
+// boxScene is the machine of extensionsScene with the extensions that the box
+// says each thing about: curl is on in the global layer, soap only in the layer
+// of 8.5, gd is off in the layer of 8.4, pdo_pgsql has no DLL in 8.4, xdebug is
+// on in 8.5 and has no DLL in 8.4, and no layer turns pdo_mysql on.
 func boxScene() scene {
 	s := extensionsScene()
 	s.onIn = map[string][]string{"8.5": {"soap", "xdebug"}}
@@ -100,7 +96,7 @@ func down(n int) []string {
 	return slices.Repeat([]string{"down"}, n)
 }
 
-func TestExtensions_TheBoxSaysWhoAsksForTheExtensionAndWhatEachVersionDoes(t *testing.T) {
+func TestExtensions_TheBoxSaysWhatEachVersionDoesWithTheExtension(t *testing.T) {
 	t.Parallel()
 
 	// The rows are sorted by name: curl, fileinfo, gd, intl, mbstring, pdo_mysql,
@@ -111,7 +107,7 @@ func TestExtensions_TheBoxSaysWhoAsksForTheExtensionAndWhatEachVersionDoes(t *te
 	}{
 		{name: "on_in_the_global_layer", row: 0},
 		{name: "off_in_one_version", row: 2},
-		{name: "asked_by_nobody", row: 5},
+		{name: "on_in_no_layer", row: 5},
 		{name: "no_dll_in_one_version", row: 6},
 		{name: "on_in_one_version", row: 7},
 		{name: "on_in_one_version_and_no_dll_in_the_other", row: 8},
@@ -214,64 +210,35 @@ func TestMatrix_TheBoxFollowsTheTerminalAtEveryWidth(t *testing.T) {
 }
 
 // TestExtensions_TheBoxCutsNothingOfWhatItSays opens the box of an extension that
-// four packages ask for and a version turns off, which no line of 80 columns holds
-// in full: it names the packages that fit, and takes more lines where one is not
-// enough.
+// one version turns on and the other has no DLL of, which a line of 50 columns
+// does not hold: the box takes more lines and says the same.
 func TestExtensions_TheBoxCutsNothingOfWhatItSays(t *testing.T) {
 	t.Parallel()
 
-	s := boxScene()
-	s.lock = `{"packages": [
-		{"name": "barryvdh/laravel-dompdf", "require": {"ext-gd": "*"}},
-		{"name": "intervention/image", "require": {"ext-gd": "*"}},
-		{"name": "mpdf/mpdf", "require": {"ext-gd": "*"}},
-		{"name": "phpoffice/phpspreadsheet", "require": {"ext-gd": "*"}}]}`
+	inside := func(width int) []string {
+		got := extensionsOpen(t, newMachine(t, spanish, boxScene()), width, 24)
+		got = pressed(t, got, down(8)...)
 
-	tests := []struct {
-		width int
-		want  []string
-	}{
-		{120, []string{"La piden phpoffice/phpspreadsheet, barryvdh/laravel-dompdf, intervention/image y más. PHP 8.4 la tiene apagada."}},
-		{80, []string{"La piden phpoffice/phpspreadsheet y más. PHP 8.4 la tiene apagada."}},
-		{50, []string{"La piden phpoffice/phpspreadsheet y más. PHP", "8.4 la tiene apagada."}},
+		assertFits(t, got, width, 24)
+
+		var lines []string
+
+		for _, line := range shown(got) {
+			if text, boxed := strings.CutPrefix(line, " │ "); boxed {
+				lines = append(lines, strings.TrimSpace(strings.TrimSuffix(text, "│")))
+			}
+		}
+
+		return lines
 	}
 
-	for _, tt := range tests {
-		t.Run(strconv.Itoa(tt.width), func(t *testing.T) {
-			t.Parallel()
-
-			got := extensionsOpen(t, newMachine(t, spanish, s), tt.width, 24)
-			got = pressed(t, got, "down", "down")
-
-			assertFits(t, got, tt.width, 24)
-
-			var inside []string
-
-			for _, line := range shown(got) {
-				if text, boxed := strings.CutPrefix(line, " │ "); boxed {
-					inside = append(inside, strings.TrimSpace(strings.TrimSuffix(text, "│")))
-				}
-			}
-
-			if diff := cmp.Diff(tt.want, inside); diff != "" {
-				t.Errorf("the box in %d columns (-want +got):\n%s", tt.width, diff)
-			}
-		})
+	wide, narrow := inside(120), inside(50)
+	if len(wide) != 1 || len(narrow) < 2 {
+		t.Fatalf("the box takes %d lines in 120 columns and %d in 50, want one and more", len(wide), len(narrow))
 	}
-}
 
-func TestExtensions_TheProjectItselfStartsTheSentenceOfWhoAsks(t *testing.T) {
-	t.Parallel()
-
-	for lang, want := range map[i18n.Lang]string{
-		i18n.English: "Your composer.json and laravel/framework ask for it.",
-		spanish:      "La piden tu composer.json y laravel/framework.",
-	} {
-		s := boxScene()
-		s.manifest = `{"name": "acme/tienda-api", "require": {"ext-curl": "*", "laravel/framework": "^12.0"}}`
-		s.lock = `{"packages": [{"name": "laravel/framework", "require": {"ext-curl": "*"}}]}`
-
-		mustSay(t, extensionsOpen(t, newMachine(t, lang, s), 80, 24), want)
+	if got := strings.Join(narrow, " "); got != wide[0] {
+		t.Errorf("the box in 50 columns says %q, want %q", got, wide[0])
 	}
 }
 
@@ -328,17 +295,5 @@ func TestMatrix_AFilterThatKeepsNoRowLeavesTheBoxEmptyAndInItsPlace(t *testing.T
 		if got, want := len(shown(with)), len(shown(m)); got != want {
 			t.Errorf("a filter with no row has %d rows, want the %d of the screen without it", got, want)
 		}
-	}
-}
-
-func TestExtensions_AFolderWithoutAProjectDoesNotSayWhoAsks(t *testing.T) {
-	t.Parallel()
-
-	for _, row := range []int{0, 5, 7, 8} {
-		t.Run(fmt.Sprintf("row_%d", row), func(t *testing.T) {
-			t.Parallel()
-
-			boxLooksOf(t, extensionsOpen, terminal{width: 80, height: 24}, down(row), withNoProject)
-		})
 	}
 }

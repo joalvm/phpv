@@ -23,10 +23,10 @@ func (m Model) step(msg tea.Msg) (Model, tea.Cmd) {
 	next, left := next.leave()
 	next, read := next.relay().startRead()
 	next, versionsRead := next.startVersions()
-	next, projectRead := next.startProject()
+	next, composerRead := next.startComposer()
 	next, matrixRead := next.startMatrix()
 
-	return next.fit(), tea.Batch(cmd, left, read, versionsRead, projectRead, matrixRead)
+	return next.fit(), tea.Batch(cmd, left, read, versionsRead, composerRead, matrixRead)
 }
 
 func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
@@ -40,28 +40,26 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, tea.Quit
 	case tea.KeyPressMsg:
 		return m.press(msg)
-	case headerMsg, reportMsg, overviewMsg:
+	case headerMsg, reportMsg, overviewMsg, composerMsg:
 		return m.read(msg), nil
-	case projectMsg:
-		return m.projected(msg)
-	case offerMsg:
-		return m.offered(msg), nil
-	case matrix.NoticeMsg, matrix.FailedMsg, matrix.ChangedMsg, matrix.ApplyMsg, againMsg:
+	case matrix.NoticeMsg, matrix.ChangedMsg, matrix.ApplyMsg, againMsg:
 		return m.fromMatrix(msg)
 	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg:
 		return m.changing(msg)
 	case spinner.TickMsg:
 		return m.tick(msg)
+	case tea.PasteMsg:
+		return m.paste(msg)
+	case tea.MouseMsg:
+		return m.wheel(msg)
 	}
 
 	return m.forward(msg)
 }
 
 // fromMatrix takes what the matrix tells the screen: a notice to show, changes
-// to apply, that it wrote a layer, which leaves the readings of Diagnosis and
-// Project behind, or that it could not read the layers. That ends a screen that
-// opened on them; any other shows it in their tabs, and the rest works. It also
-// takes the yes that saves again over a php.ini edited by hand.
+// to apply, or that it wrote a layer, which leaves the reading of Diagnosis
+// behind. It also takes the yes that saves again over a php.ini edited by hand.
 func (m Model) fromMatrix(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case matrix.NoticeMsg:
@@ -70,34 +68,24 @@ func (m Model) fromMatrix(msg tea.Msg) (Model, tea.Cmd) {
 		return m.apply(msg)
 	case againMsg:
 		return msg(m)
-	case matrix.FailedMsg:
-		if _, opened := m.opts.Open.face(); !opened {
-			return m, nil
-		}
-
-		m.err = msg.Err
-
-		return m, tea.Quit
 	case matrix.ChangedMsg:
-		m.diagnosis = m.diagnosis.abandon()
-		m.project = m.project.abandon()
+		m.diagnosis.abandon()
 	}
 
 	return m, nil
 }
 
-// read takes what a read of the header, of Diagnosis or of Versions found. What
-// the header read of the project goes to the matrix, which says in its box who
-// asks for each extension.
+// read takes what a read of the header or of a tab found.
 func (m Model) read(msg tea.Msg) Model {
 	switch msg := msg.(type) {
 	case headerMsg:
 		m.header = msg
-		m.matrix = m.matrix.Know(matrix.Project{Present: msg.present, Asked: msg.asked})
 	case reportMsg:
 		return m.reported(msg)
 	case overviewMsg:
 		return m.overviewed(msg)
+	case composerMsg:
+		return m.gotComposer(msg)
 	}
 
 	return m
@@ -137,10 +125,10 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 	forwarded, matrixCmd := m.forward(msg)
 	diagnosed, diagnosisCmd := forwarded.tickDiagnosis(msg)
 	read, versionsCmd := diagnosed.tickVersions(msg)
-	projected, projectCmd := read.tickProject(msg)
-	next, workCmd := projected.tickWork(msg)
+	composed, composerCmd := read.tickComposer(msg)
+	next, workCmd := composed.tickWork(msg)
 
-	return next, tea.Batch(matrixCmd, diagnosisCmd, versionsCmd, projectCmd, workCmd)
+	return next, tea.Batch(matrixCmd, diagnosisCmd, versionsCmd, composerCmd, workCmd)
 }
 
 // press applies a key. ctrl+c quits at once. A question takes its answers and
@@ -159,7 +147,7 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 
 	switch {
 	case m.typing():
-		return m.forward(msg)
+		return m.typeInTab(msg)
 	case m.help:
 		return m.pressInHelp(msg)
 	}
@@ -168,14 +156,16 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 }
 
 // pressInHelp applies a key while the list of keys is open: ? and esc close
-// it, q quits, and no other key does anything, so no key changes what the list
-// hides.
+// it, q quits, the keys that scroll move it, and no other key does anything,
+// so no key changes what the list hides.
 func (m Model) pressInHelp(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.help, m.keys.back):
 		m.help = false
 	case key.Matches(msg, m.keys.quit):
 		return m.quit()
+	case key.Matches(msg, m.keys.scroll.rows, m.keys.scroll.pages, m.keys.scroll.ends):
+		m.helpScroll = m.helpScroll.moved(msg.String(), len(m.helpLines(m.frameWidth())))
 	}
 
 	return m, nil
@@ -191,7 +181,7 @@ func (m Model) command(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.numbers):
 		return m.show(numberTab(msg.String())), nil
 	case key.Matches(msg, m.keys.help):
-		m.help = true
+		m.help, m.helpScroll = true, scroll{}
 
 		return m, nil
 	case key.Matches(msg, m.keys.quit):

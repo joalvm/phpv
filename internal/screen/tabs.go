@@ -13,14 +13,14 @@ import (
 // key returns the key of the name of the tab in screen.toml.
 func (t Tab) key() string {
 	switch t {
-	case Project:
-		return "screen.tab_project"
 	case Versions:
 		return "screen.tab_versions"
 	case Extensions:
 		return "screen.tab_extensions"
 	case Settings:
 		return "screen.tab_settings"
+	case Composer:
+		return "screen.tab_composer"
 	case Diagnosis:
 		return "screen.tab_diagnosis"
 	}
@@ -45,7 +45,7 @@ func (t Tab) face() (matrix.Face, bool) {
 		return matrix.Extensions, true
 	case Settings:
 		return matrix.Settings, true
-	case Project, Versions, Diagnosis:
+	case Versions, Composer, Diagnosis:
 		return 0, false
 	}
 
@@ -62,7 +62,7 @@ func (m Model) show(t Tab) Model {
 	}
 
 	m.versions.stale = m.versions.stale || (t == Versions && m.versions.err != nil)
-	m.project.stale = m.project.stale || (t == Project && m.project.err != nil)
+	m.composer.stale = m.composer.stale || (t == Composer && m.composer.failed)
 
 	return m
 }
@@ -87,8 +87,8 @@ func (m Model) body() []string {
 		return m.diagnosisBody()
 	case Versions:
 		return m.versionsBody()
-	case Project:
-		return m.projectBody()
+	case Composer:
+		return m.composerBody()
 	case Extensions, Settings:
 		return nil
 	}
@@ -107,8 +107,8 @@ func (m Model) hints() []matrix.Hint {
 		return m.diagnosisHints()
 	case Versions:
 		return m.versionsHints()
-	case Project:
-		return m.projectHints()
+	case Composer:
+		return m.composerHints()
 	case Extensions, Settings:
 		return nil
 	}
@@ -127,8 +127,8 @@ func (m Model) keysOfTab() []matrix.Hint {
 		return m.diagnosisKeysList()
 	case Versions:
 		return m.versionsKeysList()
-	case Project:
-		return m.projectKeysList()
+	case Composer:
+		return m.composerKeysList()
 	case Extensions, Settings:
 		return nil
 	}
@@ -153,8 +153,8 @@ func (m Model) pressInTab(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.pressInDiagnosis(msg), nil
 	case Versions:
 		return m.pressInVersions(msg)
-	case Project:
-		return m.pressInProject(msg)
+	case Composer:
+		return m.pressInComposer(msg)
 	case Extensions, Settings:
 		return m, nil
 	}
@@ -169,7 +169,27 @@ func (m Model) typing() bool {
 		return m.matrix.Typing()
 	}
 
-	return false
+	return m.tab == Composer && m.composer.list.Typing()
+}
+
+// typeInTab gives the key msg to the search or the cell that takes every key.
+func (m Model) typeInTab(msg tea.KeyPressMsg) (Model, tea.Cmd) {
+	if m.tab == Composer {
+		return m.pressInComposer(msg)
+	}
+
+	return m.forward(msg)
+}
+
+// paste gives a paste to the search of the open tab, or to the matrix.
+func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
+	if m.tab == Composer {
+		m.composer.list = m.composer.list.Paste(msg)
+
+		return m, nil
+	}
+
+	return m.forward(msg)
 }
 
 // pending returns how many changes wait for ctrl+s, in every tab.

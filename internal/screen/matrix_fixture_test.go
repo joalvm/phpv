@@ -8,22 +8,10 @@ import (
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 )
 
-// tiendaStoreManifest and tiendaStoreLock are the composer.json and the
-// composer.lock of the project of the approved screens of Extensions: the
-// manifest asks for laravel/framework and phpoffice/phpspreadsheet, and the lock
-// adds guzzlehttp/guzzle, which curl is asked for by as well.
-const tiendaStoreManifest = `{"name": "acme/tienda-api", "require": {"php": "^8.3",
-	"laravel/framework": "^12.0", "phpoffice/phpspreadsheet": "^4.0"}}`
-
-const tiendaStoreLock = `{"packages": [
-	{"name": "guzzlehttp/guzzle", "require": {"ext-curl": "*"}},
-	{"name": "laravel/framework", "require": {"ext-curl": "*", "ext-mbstring": "*"}},
-	{"name": "phpoffice/phpspreadsheet", "require": {"ext-gd": "*"}}]}`
-
-// extensionsScene is the machine of the screens of the tab Extensions that the
-// owner approved: 8.5 active and 8.4 installed, ten extensions that both have a DLL
-// of but for xdebug, which only 8.5 has and turns on in its layer, six on in the
-// global layer of which 8.4 turns gd off, and the project of tiendaStoreManifest.
+// extensionsScene is a machine of the tab Extensions: 8.5 active and 8.4
+// installed, ten extensions that both have a DLL of but for xdebug, which only
+// 8.5 has and turns on in its layer, and six on in the global layer, of which 8.4
+// turns gd off.
 func extensionsScene() scene {
 	s := approvedScene()
 	s.dlls = []string{"curl", "fileinfo", "gd", "intl", "mbstring", "pdo_mysql", "pdo_pgsql", "soap", "xdebug", "zip"}
@@ -31,14 +19,12 @@ func extensionsScene() scene {
 	s.offIn = map[string][]string{"8.4": {"gd"}}
 	s.onIn = map[string][]string{"8.5": {"xdebug"}}
 	s.lacking = map[string][]string{"8.4": {"xdebug"}}
-	s.manifest, s.lock = tiendaStoreManifest, tiendaStoreLock
 
 	return s
 }
 
-// settingsOfTheStore is the text of the global layer of the approved screen of
-// Settings: the directives in the order that the owner approved, which is the
-// order that the file writes them in, and not the one of their names.
+// settingsOfTheStore is the text of a global layer of the tab Settings, with its
+// directives in an order that is not the one of their names, which the tab keeps.
 const settingsOfTheStore = `[settings]
 memory_limit = "-1"
 max_execution_time = "120"
@@ -86,7 +72,7 @@ func settingsOpenWith(t *testing.T, m machine, width, height int, text layers) M
 		}
 	}
 
-	m.options.Open = Settings
+	m.openOn = Settings
 
 	return m.opened(t, width, height)
 }

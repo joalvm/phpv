@@ -7,10 +7,10 @@ import (
 )
 
 // Update applies a message: a key, a paste, a tick of the spinner, or the
-// result of reading the layers or of applying the changes. What the user
-// must be told comes back as a NoticeMsg in the command, and an error that
-// leaves the matrix with no layers as a FailedMsg. An apply that wrote
-// something comes back as a ChangedMsg.
+// result of reading the layers or of applying the changes. What the user must
+// be told comes back as a NoticeMsg in the command, and an apply that wrote
+// something as a ChangedMsg. Err returns the error that leaves the matrix with
+// no layers.
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	next, cmd := m.update(msg)
 
@@ -76,7 +76,7 @@ func (m Model) read(msg loadedMsg) (Model, tea.Cmd) {
 	case msg.err != nil && !m.loaded:
 		m.err = msg.err
 
-		return m, func() tea.Msg { return FailedMsg{Err: msg.err} }
+		return m, nil
 	case msg.err != nil:
 		return m.failure(msg.err).fit(), nil
 	}

@@ -28,19 +28,16 @@ type reportMsg struct {
 
 // diagnosisKeys are the keys of the tab of diagnosis.
 type diagnosisKeys struct {
-	rows  key.Binding
-	pages key.Binding
-	ends  key.Binding
+	scrollKeys
+
 	check key.Binding
 }
 
 // newDiagnosisKeys returns the keys that the spec gives the tab.
 func newDiagnosisKeys() diagnosisKeys {
 	return diagnosisKeys{
-		rows:  key.NewBinding(key.WithKeys("up", "down"), key.WithHelp("↑ ↓", "screen.key_rows")),
-		pages: key.NewBinding(key.WithKeys("pgup", "pgdown"), key.WithHelp("pgup pgdown", "screen.key_pages")),
-		ends:  key.NewBinding(key.WithKeys("home", "end"), key.WithHelp("home end", "screen.key_ends")),
-		check: key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "screen.key_check")),
+		scrollKeys: newScrollKeys(),
+		check:      key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "screen.key_check")),
 	}
 }
 
@@ -48,82 +45,22 @@ func newDiagnosisKeys() diagnosisKeys {
 // background, so the screen is never held, and the tab shows the spinner
 // until its report comes.
 type diagnosis struct {
+	background
+
 	keys    diagnosisKeys
 	spinner spinner.Model
 
-	// read numbers the reads, so the report of a read that was left behind
-	// is not taken for the one that runs.
-	read int
-
-	// started is true once a read has started, and reading while one runs.
-	started, reading bool
-
-	// stale is true when the screen changed something after the last read
-	// started, or when the user asked for another read.
-	stale bool
-
-	// cancel ends the read that runs.
-	cancel context.CancelFunc
-
 	// report is what the last read found, and lines the report as it shows
-	// in width columns, of which room show from the row top on.
-	report    doctor.Report
-	lines     []string
-	width     int
-	top, room int
+	// in width columns, which scroll moves when they do not fit.
+	report doctor.Report
+	lines  []string
+	width  int
+	scroll scroll
 }
 
 // newDiagnosis returns the state of a tab that has read nothing.
 func newDiagnosis() diagnosis {
 	return diagnosis{keys: newDiagnosisKeys(), spinner: spinner.New()}
-}
-
-// due reports whether the tab has to read: it has not, or something changed
-// since it did, and no read runs.
-func (d diagnosis) due() bool {
-	return !d.reading && (!d.started || d.stale)
-}
-
-// abandon drops the read that runs, if one does, and leaves the tab due for
-// another.
-func (d diagnosis) abandon() diagnosis {
-	if d.cancel != nil {
-		d.cancel()
-		d.cancel = nil
-	}
-
-	d.reading = false
-	d.stale = true
-
-	return d
-}
-
-// scrolled returns the row that the report shows first after the key name, which
-// is never before the first row and never so far down that rows go missing.
-func (d diagnosis) scrolled(name string) int {
-	page := max(d.room-1, 1)
-	last := max(len(d.lines)-d.room, 0)
-
-	var top int
-
-	switch name {
-	case "up":
-		top = d.top - 1
-	case "down":
-		top = d.top + 1
-	case "pgup":
-		top = d.top - page
-	case "pgdown":
-		top = d.top + page
-	case "home":
-		top = 0
-	case "end":
-		top = last
-	default:
-		top = d.top
-	}
-
-	return min(max(top, 0), last)
 }
 
 // startRead starts a read when the tab is open and due, in the background:
@@ -136,12 +73,8 @@ func (m Model) startRead() (Model, tea.Cmd) {
 		return m, nil
 	}
 
-	ctx, cancel := context.WithCancel(m.ctx)
-
-	d.read++
-	d.started, d.reading, d.stale = true, true, false
-	d.cancel = cancel
-	d.lines, d.top = nil, 0
+	ctx := d.begin(m.ctx)
+	d.lines, d.scroll = nil, scroll{}
 	m.diagnosis = d
 
 	return m, tea.Batch(d.spinner.Tick, m.check(ctx, d.read))
@@ -157,13 +90,11 @@ func (m Model) check(ctx context.Context, read int) tea.Cmd {
 // reported takes the report of a read, unless the read was left behind.
 func (m Model) reported(msg reportMsg) Model {
 	d := m.diagnosis
-	if !d.reading || msg.read != d.read {
+	if !d.ends(msg.read) {
 		return m
 	}
 
-	d.cancel()
-	d.cancel, d.reading, d.report = nil, false, msg.report
-	d.width = 0
+	d.report, d.width = msg.report, 0
 	m.diagnosis = d
 
 	return m
@@ -177,8 +108,7 @@ func (m Model) fitDiagnosis(width, room int) Model {
 		d.lines, d.width = m.reportLines(d.report, width), width
 	}
 
-	d.room = room
-	d.top = min(d.top, max(len(d.lines)-room, 0))
+	d.scroll = d.scroll.fit(room, len(d.lines))
 	m.diagnosis = d
 
 	return m
@@ -207,7 +137,7 @@ func (m Model) diagnosisBody() []string {
 		return []string{indentation + d.spinner.View() + " " + m.text("screen.checking")}
 	}
 
-	return d.lines[d.top:min(d.top+d.room, len(d.lines))]
+	return d.scroll.shown(d.lines)
 }
 
 // pressInDiagnosis applies a key of the tab: r reads again, and the others
@@ -217,9 +147,9 @@ func (m Model) pressInDiagnosis(msg tea.KeyPressMsg) Model {
 
 	switch {
 	case key.Matches(msg, d.keys.check):
-		d = d.abandon()
+		d.abandon()
 	case key.Matches(msg, d.keys.rows, d.keys.pages, d.keys.ends):
-		d.top = d.scrolled(msg.String())
+		d.scroll = d.scroll.moved(msg.String(), len(d.lines))
 	}
 
 	m.diagnosis = d
@@ -244,7 +174,7 @@ func (m Model) tickDiagnosis(msg spinner.TickMsg) (Model, tea.Cmd) {
 // scroll are there when rows of the report are out of sight.
 func (m Model) diagnosisHints() []matrix.Hint {
 	again := matrix.Hint{Key: "r", Word: m.text("screen.word_check")}
-	if len(m.diagnosis.lines) <= m.diagnosis.room {
+	if !m.diagnosis.scroll.hides(len(m.diagnosis.lines)) {
 		return []matrix.Hint{again}
 	}
 

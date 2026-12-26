@@ -2,6 +2,7 @@ package screen
 
 import (
 	"bytes"
+	"io"
 	"slices"
 	"strings"
 
@@ -48,6 +49,12 @@ func (m Model) ask(text console.Text, yes, no tea.Cmd) Model {
 // asking reports whether a question waits for its answer.
 func (m Model) asking() bool {
 	return m.notice != nil && m.notice.question != nil
+}
+
+// hidesText reports whether what is above the footer takes the place of the
+// text of the row in a list: a message does, and a question goes below it.
+func (m Model) hidesText() bool {
+	return m.notice != nil && !m.asking()
 }
 
 // tell returns the screen with the message said above its footer, in the place
@@ -224,6 +231,32 @@ func (m Model) messageLines(msg matrix.NoticeMsg, width int) []string {
 		}
 
 		return c.Chain(msg.Err)
+	})
+}
+
+// withoutBlankTop returns lines without the empty line that a block of a command
+// starts with.
+func withoutBlankTop(lines []string) []string {
+	if len(lines) > 0 && lines[0] == "" {
+		return lines[1:]
+	}
+
+	return lines
+}
+
+// consoleOn returns a console of the screen that prints on out, as wide as the
+// terminal.
+func (m Model) consoleOn(out io.Writer) *console.Console {
+	width := func() int { return m.width }
+
+	return console.New(console.Options{
+		Stdout:      out,
+		Stderr:      io.Discard,
+		Translator:  m.opts.Translator,
+		Color:       m.opts.Color,
+		StderrColor: m.opts.Color,
+		Width:       width,
+		StderrWidth: width,
 	})
 }
 

@@ -101,14 +101,14 @@ func TestFetchSupport_GivesTheDayThatEachStateEnds(t *testing.T) {
 		entry string
 		want  SupportPeriod
 	}{
-		{name: "full_support", entry: `"state":"stable",` + ends, want: SupportPeriod{State: SupportSupported, Until: "2027-12-31"}},
-		{name: "security_fixes", entry: `"state":"security",` + ends, want: SupportPeriod{State: SupportSecurity, Until: "2029-12-31"}},
-		{name: "no_support", entry: `"state":"eol",` + ends, want: SupportPeriod{State: SupportEOL}},
-		{name: "a_state_that_is_unknown", entry: `"state":"future",` + ends, want: SupportPeriod{State: SupportUnknown}},
+		{name: "full_support", entry: `"state":"stable",` + ends, want: SupportPeriod{State: SupportSupported, Until: "2027-12-31", SecurityUntil: "2029-12-31"}},
+		{name: "security_fixes", entry: `"state":"security",` + ends, want: SupportPeriod{State: SupportSecurity, Until: "2029-12-31", SecurityUntil: "2029-12-31"}},
+		{name: "no_support", entry: `"state":"eol",` + ends, want: SupportPeriod{State: SupportEOL, SecurityUntil: "2029-12-31"}},
+		{name: "a_state_that_is_unknown", entry: `"state":"future",` + ends, want: SupportPeriod{State: SupportUnknown, SecurityUntil: "2029-12-31"}},
 		{
 			name:  "a_date_that_is_null",
 			entry: `"state":"stable","active_support_end":null,"security_support_end":"2029-12-31T00:00:00+00:00"`,
-			want:  SupportPeriod{State: SupportSupported},
+			want:  SupportPeriod{State: SupportSupported, SecurityUntil: "2029-12-31"},
 		},
 		{name: "a_date_that_is_empty", entry: `"state":"security","security_support_end":""`, want: SupportPeriod{State: SupportSecurity}},
 		{name: "a_date_that_is_absent", entry: `"state":"stable"`, want: SupportPeriod{State: SupportSupported}},
@@ -122,7 +122,7 @@ func TestFetchSupport_GivesTheDayThatEachStateEnds(t *testing.T) {
 		{
 			name:  "a_zone_behind_utc_gives_the_day_written_in_it",
 			entry: `"state":"security","security_support_end":"2027-12-31T23:30:00-05:00"`,
-			want:  SupportPeriod{State: SupportSecurity, Until: "2027-12-31"},
+			want:  SupportPeriod{State: SupportSecurity, Until: "2027-12-31", SecurityUntil: "2027-12-31"},
 		},
 	}
 
@@ -145,8 +145,9 @@ func TestFetchSupport_GivesTheDayThatEachStateEnds(t *testing.T) {
 }
 
 // FuzzFetchSupport proves that whatever the document holds, a version that
-// phpv reads is a minor version, with a state that phpv knows and with no day
-// or a whole one that belongs to a support that goes on.
+// phpv reads is a minor version, with a state that phpv knows, with no day or
+// a whole one of a support that goes on, and with no end of its security fixes
+// or a whole day.
 func FuzzFetchSupport(f *testing.F) {
 	f.Add(sourced)
 	f.Add(`[{"branch":"8.5","state":"stable","active_support_end":"2027-12-31T00:00:00+00:00"}]`)
@@ -173,9 +174,14 @@ func FuzzFetchSupport(f *testing.F) {
 	})
 }
 
-// isWholePeriod reports whether period has a state that phpv knows, and no day
-// or a whole one of a support that goes on.
+// isWholePeriod reports whether period has a state that phpv knows, no day or
+// a whole one of a support that goes on, and no end of its security fixes or a
+// whole day.
 func isWholePeriod(period SupportPeriod) bool {
+	if !isDayOrEmpty(period.SecurityUntil) {
+		return false
+	}
+
 	switch period.State {
 	case SupportSupported, SupportSecurity:
 	case SupportEOL, SupportUnknown:
@@ -184,9 +190,14 @@ func isWholePeriod(period SupportPeriod) bool {
 		return false
 	}
 
-	_, err := time.Parse(time.DateOnly, period.Until)
+	return isDayOrEmpty(period.Until)
+}
 
-	return period.Until == "" || err == nil
+// isDayOrEmpty reports whether day is empty or a day as YYYY-MM-DD.
+func isDayOrEmpty(day string) bool {
+	_, err := time.Parse(time.DateOnly, day)
+
+	return day == "" || err == nil
 }
 
 func TestFetchSupport_FailsNamingTheAddress(t *testing.T) {

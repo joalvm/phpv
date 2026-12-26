@@ -15,8 +15,9 @@ type Status struct {
 	// when phpv cannot read it.
 	Version string
 
-	// Latest is the release that an update goes to, like 2.11.4, or "" when
-	// getcomposer.org cannot be read.
+	// Latest is the release that an update goes to, or that an install brings
+	// when there is no composer.phar, like 2.11.4, or "" when getcomposer.org
+	// cannot be read.
 	Latest string
 
 	// Behind reports that Version is older than Latest, so an update
@@ -29,18 +30,22 @@ type Status struct {
 // folder left alone, since it changes nothing. It runs the active PHP once, as
 // Update does. A getcomposer.org that cannot be read leaves Latest empty and is
 // no error, so the screen shows what it knows. A PHP that outlives its wait and
-// a context that ends are errors, and the status says then that Composer is there.
+// a context that ends are errors, and the status says then whether Composer is
+// there.
 func (s *Service) Status(ctx context.Context) (Status, error) {
 	there, err := s.Present()
-	if err != nil || !there {
+	if err != nil {
 		return Status{}, err
 	}
 
-	status := Status{Installed: true}
+	status := Status{Installed: there}
 
-	installed, err := s.installed(ctx)
-	if err != nil {
-		return status, err
+	var installed version
+
+	if there {
+		if installed, err = s.installed(ctx); err != nil {
+			return status, err
+		}
 	}
 
 	if installed.known() {
