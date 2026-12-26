@@ -12,6 +12,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/screen/matrix"
 )
 
@@ -253,6 +254,11 @@ type work struct {
 	// with none. It is nil for any other change, whose end the screen tells.
 	after func(err error) tea.Msg
 
+	// again is how a save runs again over the php.ini files that someone
+	// edited by hand, when a yes asks for it, or nil for a change that saves
+	// nothing.
+	again againMsg
+
 	// progress is how far the download of the change is: with one row that
 	// changes the row shows the bar, and with more it shows the spinner.
 	progress download.Progress
@@ -307,6 +313,13 @@ func (m Model) apply(msg matrix.ApplyMsg) (Model, tea.Cmd) {
 
 		return applied
 	}
+	m.work.again = func(m Model) (Model, tea.Cmd) {
+		var cmd tea.Cmd
+
+		m.matrix, cmd = m.matrix.Overwrite()
+
+		return m, cmd
+	}
 
 	return m, cmd
 }
@@ -338,18 +351,23 @@ func (m Model) heard(msg tea.Msg) (Model, tea.Cmd) {
 
 // finished takes the end of the change: its last block is the message, or its
 // error when it failed, and every tab that shows what the change touches has to
-// read again. A change that was stopped says nothing, and the matrix tells the
-// end of its own.
+// read again. A change that was stopped says nothing, the matrix tells the end
+// of its own, and a save that stopped at a php.ini edited by hand asks about
+// it.
 func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 	if msg.job != m.work.job {
 		return m, nil
 	}
 
-	after := m.work.after
+	after, again := m.work.after, m.work.again
 
 	msg.job.cancel()
 	m.opts.Feed.detach(msg.job)
 	m.work = work{}
+
+	if edited, ok := errors.AsType[*phpini.EditedError](msg.err); ok && again != nil {
+		return m.askOverwrite(edited.Files, after, again)
+	}
 
 	if after != nil {
 		return m.forward(after(msg.err))

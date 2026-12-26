@@ -248,11 +248,27 @@ func TestUpdate_StopsBeforeAnyDownloadOnAPHPIniEditedByHandUntilForced(t *testin
 	assertPatch(t, h, "8.4", "8.4.15")
 	assertPatch(t, h, "8.5", "8.5.12")
 
-	updateOK(t, s, updateOptions{force: true})
+	got := updateOK(t, s, updateOptions{force: true})
 	assertPatch(t, h, "8.5", "8.5.13")
+	assertEditKept(t, got, ini, "; my own php.ini\n")
 
 	if text, err := os.ReadFile(ini); err != nil || phpini.Edited(text) {
 		t.Errorf("the php.ini of 8.5 after a forced update is %q, %v, want one generated from the layers", text, err)
+	}
+}
+
+// assertEditKept fails unless the forced update of got kept text, the php.ini
+// of 8.5 at ini, in a backup beside the new one, and nothing for 8.4.
+func assertEditKept(t *testing.T, got updateResult, ini, text string) {
+	t.Helper()
+
+	backup := ini + ".phpv-bak"
+	if kept := got.Versions[1].Backup; kept == nil || *kept != backup || got.Versions[0].Backup != nil {
+		t.Fatalf("update --force = %+v, want the backup %s for 8.5 alone", got.Versions, backup)
+	}
+
+	if kept := readText(t, backup); kept != text {
+		t.Errorf("the backup of 8.5 = %q, want %q", kept, text)
 	}
 }
 
@@ -290,8 +306,20 @@ func TestUpdate_StopsAtAPHPIniEditedByHandWhileItDownloads(t *testing.T) {
 	assertPatch(t, h, "8.5", "8.5.12")
 	assertNothingLeft(t, h)
 
-	updateOK(t, s, updateOptions{force: true, steps: hearing(editMeanwhile)})
+	// The edit that comes during the download of a forced update is kept too.
+	const late = "; a later note\n"
+
+	editMeanwhile = func(url, _ string) error {
+		if strings.Contains(url, "8.5.13") {
+			writeFile(t, ini, late)
+		}
+
+		return nil
+	}
+
+	forced := updateOK(t, s, updateOptions{force: true, steps: hearing(editMeanwhile)})
 	assertPatch(t, h, "8.5", "8.5.13")
+	assertEditKept(t, forced, ini, late)
 }
 
 func TestUpdate_KeepsTheBackupsOfThePHPIni(t *testing.T) {

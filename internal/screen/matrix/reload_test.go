@@ -88,7 +88,7 @@ func TestReload_AnApplyThatBeganMeanwhileGoesOn(t *testing.T) {
 
 	m := pendingOn(t, "global")
 	m, _ = m.Update(m.load(true)())
-	m, _ = m.startApply()
+	m, _ = m.startApply(false)
 
 	if next, _ := m.Update(m.Reload()()); !next.Busy() || next.Pending() != 1 {
 		t.Errorf("after the read, applying = %v and pending = %d, want the apply going with its change", next.Busy(), next.Pending())

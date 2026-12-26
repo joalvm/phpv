@@ -59,8 +59,8 @@
 
   A php.ini was edited by hand
   It is the one of these versions: 8.4, 8.5.
-  → Run phpv ini import to keep the edits in a layer; the next change that
-    rewrites a php.ini needs --force, which discards them.
+  → Run phpv ini import to keep the edits in your settings; --force replaces
+    the php.ini and keeps a copy of it.
 
   The project asks for extensions that PHP lacks
   PHP 8.5 does not load gd and intl, and has no DLL for redis.

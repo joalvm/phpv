@@ -53,6 +53,11 @@ func backupOf(t *testing.T, h home.Home, minor string) string {
 	return filepath.Join(versionFolder(t, h, minor), backupName)
 }
 
+// backupNameOf returns the backup of the php.ini of minor as phpv names it.
+func backupNameOf(minor string) string {
+	return filepath.Join("versions", minor, backupName)
+}
+
 // layerOf reads the version layer of minor in h.
 func layerOf(t *testing.T, h home.Home, minor string) Layer {
 	t.Helper()
@@ -93,7 +98,7 @@ func TestImport_MovesEditsOfTheBaseIntoTheVersionLayer(t *testing.T) {
 			{Kind: KindSetting, Name: "error_reporting", Value: new("E_ALL & ~E_NOTICE")},
 		},
 		LeftOut: []LeftOut{},
-		Backup:  &backup,
+		Backup:  &backup, BackupName: backupNameOf("8.4"),
 		Written: true,
 	}}}
 
@@ -199,7 +204,7 @@ func TestImport_ComparesAPHPIniWithoutHashAgainstTheBase(t *testing.T) {
 			{Kind: KindSetting, Name: "memory_limit", Value: new("256M")},
 		},
 		LeftOut: []LeftOut{},
-		Backup:  &backup,
+		Backup:  &backup, BackupName: backupNameOf("8.5"),
 		Written: true,
 	}}}
 
@@ -257,7 +262,7 @@ func TestImport_BacksUpAndRegeneratesAnEditedPHPIniWithNoDifference(t *testing.T
 			got := importOK(t, s, version)
 
 			backup := backupOf(t, h, "8.5")
-			want := ImportResult{Versions: []ImportedVersion{{Version: "8.5", Imported: []ChangedName{}, LeftOut: []LeftOut{}, Backup: &backup, Written: true}}}
+			want := ImportResult{Versions: []ImportedVersion{{Version: "8.5", Imported: []ChangedName{}, LeftOut: []LeftOut{}, Backup: &backup, BackupName: backupNameOf("8.5"), Written: true}}}
 
 			if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {
 				t.Errorf("Import(%q) result (-want +got):\n%s", version, diff)

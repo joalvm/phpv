@@ -88,17 +88,18 @@ func (s *Service) migrate(ctx context.Context) (MigrateResult, error) {
 		return MigrateResult{}, err
 	}
 
-	// Force passes the php.ini files that the migration takes, and it is
-	// for backups to stop at an edit that someone made in the meantime.
-	backups := func() error {
+	// Force passes the php.ini files that the migration takes, which are kept
+	// in backups, and it is for unedited to stop at an edit that someone made
+	// in the meantime.
+	unedited := func() error {
 		if err := checkHandEdits(others); err != nil {
 			return err
 		}
 
-		return writeBackups(s.home, versions)
+		return checkUnchanged(versions)
 	}
 
-	applied, err := s.applyThen(ctx, migrationChanges(versions, global), ApplyOptions{Force: true}, backups)
+	applied, err := s.applyThen(ctx, migrationChanges(versions, global), ApplyOptions{Force: true}, unedited)
 	if failedWithoutWriting(err) {
 		return MigrateResult{}, importFailure(err, targets...)
 	}

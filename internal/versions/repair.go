@@ -18,8 +18,8 @@ type placedBuild struct {
 	// repaired reports that the version was damaged.
 	repaired bool
 
-	// backup is the file that keeps the php.ini that the damaged version
-	// had, or nil when it had nothing to keep.
+	// backup is the file that keeps the php.ini that a damaged version had,
+	// or that a forced update replaced, or nil when it had nothing to keep.
 	backup *string
 
 	// asideLater is the folder that the build took the place of when a

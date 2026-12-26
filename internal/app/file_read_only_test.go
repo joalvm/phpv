@@ -94,7 +94,7 @@ func TestExt_ANamedHandEditComesBeforeAReadOnlyPHPIni(t *testing.T) {
 	platformtest.ReadOnly(t, ini)
 
 	enable := []string{"ext", "disable", "gd"}
-	assertOutput(t, enable, m.run(enable...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
+	assertOutput(t, enable, m.run(enable...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it")))
 
 	assertReadOnly(t, m, append(enable, "--force"), ini)
 }

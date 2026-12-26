@@ -192,7 +192,7 @@ php_ini_edited_ok = "Ningún php.ini se editó a mano"
 # %s is the minor versions whose php.ini was edited by hand, like 8.4, 8.5,
 # separated by commas.
 php_ini_edited = "El php.ini de estas versiones se editó a mano: %s"
-php_ini_edited_hint = "Ejecuta phpv ini import para conservar los cambios en una capa; el siguiente cambio que reescriba un php.ini necesita --force, que los descarta"
+php_ini_edited_hint = "Ejecuta phpv ini import para conservar los cambios en tus ajustes; --force reemplaza el php.ini y guarda una copia"
 
 # %s is the active minor version, like 8.5. It also serves a project that asks
 # for no extension.

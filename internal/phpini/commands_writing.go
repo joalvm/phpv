@@ -151,6 +151,10 @@ func (c commands) printChanges(w Writing, already console.State) error {
 		}
 	}
 
+	if err := PrintBackups(c.out, w.BackupNames()); err != nil {
+		return err
+	}
+
 	return c.warnWriting(w)
 }
 

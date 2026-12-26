@@ -30,7 +30,7 @@
   Opciones
         --check       Dice si el proyecto puede correr, sin cambiar nada
         --dry-run     No escribe nada: dice qué cambiaría el comando
-        --force       Sobrescribe un php.ini editado a mano
+        --force       Sobrescribe un php.ini editado a mano y guarda una copia
         --php menor   Limita el comando a esta versión menor, como 8.5
 
   Opciones globales

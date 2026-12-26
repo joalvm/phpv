@@ -28,7 +28,6 @@
     para dejar la carpeta como la crea phpv.
   → Algo salió mal y phpv no lo esperaba. Ejecuta phpv doctor --verbose y
     reporta lo que muestre como un issue de phpv en GitHub.
-  → Ejecuta phpv ini import para conservar los cambios en una capa; el
-    siguiente cambio que reescriba un php.ini necesita --force, que los
-    descarta.
+  → Ejecuta phpv ini import para conservar los cambios en tus ajustes; --force
+    reemplaza el php.ini y guarda una copia.
   → Actívalas en la pestaña Proyecto. redis viene de PECL.

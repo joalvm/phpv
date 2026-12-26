@@ -74,7 +74,8 @@ func (e RemoveSetting) edit(path string, text []byte) ([]byte, error) {
 
 // ApplyOptions tunes ApplyChanges.
 type ApplyOptions struct {
-	// Force overwrites a php.ini that was edited by hand, as --force asks.
+	// Force overwrites a php.ini that was edited by hand, as --force asks,
+	// and keeps a copy of it.
 	Force bool
 }
 
@@ -96,6 +97,11 @@ type VersionResult struct {
 	Skipped []SkippedExtension
 	// Took is how long PHP took to start cleanly with its new php.ini.
 	Took time.Duration
+	// Backup is the file that keeps the php.ini that the change replaced,
+	// when that one was edited by hand, and "" otherwise.
+	Backup string
+	// BackupName is Backup as a path from the phpv folder, as phpv prints it.
+	BackupName string
 }
 
 // ApplyChanges makes every change to its layer and regenerates the php.ini
@@ -105,11 +111,15 @@ type VersionResult struct {
 // which must be installed. Changes to one layer join into one edit of it,
 // made in the order given. It holds the lock of the phpv folder all along.
 //
+// With opts.Force, each php.ini edited by hand that it replaces is kept in a
+// backup beside it (see keepEdited).
+//
 // It writes nothing, no layer and no php.ini, when a layer breaks a rule,
 // when a php.ini was edited by hand, unless opts.Force, when a layer file
 // or a php.ini that it would replace is read-only, which opts.Force does
-// not pass (a *home.ReadOnlyError), and when PHP does not start cleanly
-// with a new php.ini, in any one version. When a rename
+// not pass (a *home.ReadOnlyError), when PHP does not start cleanly with a
+// new php.ini, in any one version, and when a backup cannot be saved. When a
+// rename
 // fails, the other versions still get their php.ini, and ApplyChanges
 // returns its result with a *RenameError. When a layer cannot be written
 // after PHP started cleanly with every new php.ini, no php.ini is written,

@@ -58,5 +58,5 @@
 
   [1mA php.ini was edited by hand[0m
   It is the one of these versions: 8.5.
-  [36m→[0m Run phpv ini import to keep the edits in a layer; the next change that
-    rewrites a php.ini needs --force, which discards them.
+  [36m→[0m Run phpv ini import to keep the edits in your settings; --force replaces
+    the php.ini and keeps a copy of it.

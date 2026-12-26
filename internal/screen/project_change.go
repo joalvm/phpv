@@ -6,6 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/project"
 )
 
 // turnOn does what Enter does on the box of extensions: it turns on, in the
@@ -19,11 +20,18 @@ func (m Model) turnOn() (Model, tea.Cmd) {
 		return m, nil
 	}
 
-	report, unmarked, force := p.report, p.report.Unmarked(p.box), m.opts.Force
+	return m.turnOnWith(names, p.report, p.report.Unmarked(p.box), false)
+}
 
-	return m.starting(names, func(ctx context.Context, out *console.Console) error {
+// turnOnWith turns on the extensions of report but the unmarked ones, which
+// names lists, over the php.ini files edited by hand when force says so.
+func (m Model) turnOnWith(names []string, report project.Report, unmarked []string, force bool) (Model, tea.Cmd) {
+	started, cmd := m.starting(names, func(ctx context.Context, out *console.Console) error {
 		return m.panel(out).Apply(ctx, report, unmarked, force)
 	})
+	started.work.again = func(m Model) (Model, tea.Cmd) { return m.turnOnWith(names, report, unmarked, true) }
+
+	return started, cmd
 }
 
 // choose does what Enter does on the choice of PHP: it goes on with the PHP that

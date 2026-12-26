@@ -268,9 +268,9 @@ func TestExt_AHandEditedPHPIniStopsTheCommandUntilForced(t *testing.T) {
 	}
 
 	enable := []string{"ext", "enable", "gd"}
-	assertOutput(t, enable, m.run(enable...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")))
+	assertOutput(t, enable, m.run(enable...), failed(1, consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it")))
 	assertJSON(t, m, enable, 1, errorJSON("php_ini_edited", "Someone edited the php.ini of PHP 8.4 by hand",
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
+		"Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it"))
 
 	forced := []string{"ext", "enable", "gd", "--force"}
 	assertShows(t, forced, m.run(forced...), 0, "gd TURNED ON", "php.ini of 8.4", "DONE", "php.ini of 8.5", "DONE")

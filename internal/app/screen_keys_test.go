@@ -2,6 +2,8 @@ package app_test
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -55,26 +57,29 @@ func TestSession_WaitForFindsAPhraseWhereverTheFooterWraps(t *testing.T) {
 	}
 }
 
-func TestBarePhpv_CtrlSKeepsTheEditsAndShowsTheEditedHintOfTheScreen(t *testing.T) {
+func TestBarePhpv_CtrlSOverAHandEditedPHPIniAsksAndAYesKeepsACopy(t *testing.T) {
 	t.Parallel()
 
 	m, edited := handEditedMachine(t)
 
 	s := changeOneCell(t, m)
 	s.press("ctrl+s")
-
-	// The message is the one that the error table of app gives, and the
-	// hint is the one of the screen, which names the two ways out.
-	s.waitFor("Someone edited the php.ini of PHP 8.4 by hand")
-	s.waitFor("Keep the edits with phpv ini import, or open the screen again with phpv config --force to overwrite them")
+	s.waitFor("The php.ini of PHP 8.4 was edited by hand")
+	s.press("y")
+	s.waitFor("The old php.ini is saved as")
 
 	got := s.quit()
 	if got.code != 0 || got.stderr != "" {
 		t.Errorf("phpv = exit %d, stderr %q, want exit 0 and nothing on stderr", got.code, got.stderr)
 	}
 
-	if ini := m.iniOf(t, "8.4"); ini != edited {
-		t.Errorf("the php.ini of 8.4 after ctrl+s changed:\n%s", ini)
+	if ini := m.iniOf(t, "8.4"); ini == edited {
+		t.Errorf("the php.ini of 8.4 after a yes holds the edit:\n%s", ini)
+	}
+
+	kept, err := os.ReadFile(filepath.Join(m.version("8.4"), "php.ini.phpv-bak"))
+	if err != nil || string(kept) != edited {
+		t.Errorf("the backup of the php.ini of 8.4 = %q, %v, want the edit %q", kept, err, edited)
 	}
 }
 

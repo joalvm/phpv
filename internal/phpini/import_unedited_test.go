@@ -130,8 +130,8 @@ func TestImport_APHPIniThatPHPvDidNotGenerateCountsAsEditedWhenNamed(t *testing.
 		Version:  "8.5",
 		Imported: []ChangedName{{Kind: KindSetting, Name: "memory_limit", Value: new("256M")}},
 		LeftOut:  []LeftOut{},
-		Backup:   &backup,
-		Written:  true,
+		Backup:   &backup, BackupName: backupNameOf("8.5"),
+		Written: true,
 	}}}
 
 	if diff := cmp.Diff(want, got, ignoreLooked()); diff != "" {

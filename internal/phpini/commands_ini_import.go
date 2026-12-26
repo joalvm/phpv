@@ -1,8 +1,6 @@
 package phpini
 
 import (
-	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -19,7 +17,7 @@ func WarnLeftOut(out *console.Console, version string, entry LeftOut) error {
 // php.ini of the version named or each one, a row for each version, a warning
 // for each entry that stayed out, the result unless a php.ini could not be
 // replaced, and the file of the phpv folder root that keeps each old php.ini.
-func (c commands) printImport(result ImportResult, root, named string) error {
+func (c commands) printImport(result ImportResult, named string) error {
 	if err := c.printSearching(named); err != nil {
 		return err
 	}
@@ -41,7 +39,7 @@ func (c commands) printImport(result ImportResult, root, named string) error {
 		}
 	}
 
-	return c.printBackups(result.Versions, root)
+	return PrintBackups(c.out, backupNames(result.Versions))
 }
 
 // printSearching says which php.ini the import reads for hand edits.
@@ -175,23 +173,13 @@ func (c commands) importOutcome(tally importTally) (string, []any) {
 	return "phpini.import_none", nil
 }
 
-// printBackups prints where the old php.ini of each of versions that has one
-// is saved, as a path from the phpv folder root.
-func (c commands) printBackups(versions []ImportedVersion, root string) error {
-	for _, version := range versions {
-		if version.Backup == nil {
-			continue
-		}
-
-		path, err := filepath.Rel(root, *version.Backup)
-		if err != nil {
-			return fmt.Errorf("name the backup of PHP %s: %w", version.Version, err)
-		}
-
-		if err := c.out.Detail("phpini.import_backup", path); err != nil {
-			return err
-		}
+// backupNames returns the backup of the old php.ini of each of versions, as a
+// path from the phpv folder, "" for one that needed none.
+func backupNames(versions []ImportedVersion) []string {
+	names := make([]string, len(versions))
+	for i, version := range versions {
+		names[i] = version.BackupName
 	}
 
-	return nil
+	return names
 }

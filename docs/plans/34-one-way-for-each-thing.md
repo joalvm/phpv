@@ -99,7 +99,7 @@ no-match internal/project /ExtSync/
 absent internal/i18n/locales/es/app.toml "config_short"
 ```
 
-### [ ] Task 3: Escribir encima de un `php.ini` editado guarda una copia
+### [x] Task 3: Escribir encima de un `php.ini` editado guarda una copia
 
 - **Objetivo:** nadie pierde lo que escribió a mano, ni con `--force` ni desde la pantalla.
 - **Entrega:**

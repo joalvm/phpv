@@ -63,7 +63,7 @@
       "id": "php_ini_edited",
       "status": "problem",
       "message": "The php.ini of these versions was edited by hand: 8.5",
-      "hint": "Run phpv ini import to keep the edits in a layer; the next change that rewrites a php.ini needs --force, which discards them",
+      "hint": "Run phpv ini import to keep the edits in your settings; --force replaces the php.ini and keeps a copy of it",
       "items": [
         "<root>/versions/8.5/php.ini"
       ]

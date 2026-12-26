@@ -80,12 +80,12 @@ func TestMigrate_SendsWhatEveryVersionHasToTheGlobalLayerAndKeepsTheRestInEach(t
 					{Kind: KindExtension, Name: "opcache", Value: new("on")},
 					{Kind: KindSetting, Name: "date.timezone", Value: new("UTC")},
 				},
-				LeftOut: []LeftOut{reservedExtensionDir()}, Backup: &backup84, Written: true,
+				LeftOut: []LeftOut{reservedExtensionDir()}, Backup: &backup84, BackupName: backupNameOf("8.4"), Written: true,
 			},
 			{
 				Version:  "8.5",
 				Imported: []ChangedName{{Kind: KindSetting, Name: "date.timezone", Value: new("America/Lima")}},
-				LeftOut:  []LeftOut{reservedExtensionDir()}, Backup: &backup85, Written: true,
+				LeftOut:  []LeftOut{reservedExtensionDir()}, Backup: &backup85, BackupName: backupNameOf("8.5"), Written: true,
 			},
 		},
 	}

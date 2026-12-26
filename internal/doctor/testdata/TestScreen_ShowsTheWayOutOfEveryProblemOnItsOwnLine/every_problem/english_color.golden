@@ -28,6 +28,6 @@
     to leave the folder as phpv creates it.
   [36m→[0m Something went wrong that phpv did not expect. Run [36mphpv doctor --verbose[0m,
     and report what it prints as an issue of phpv on GitHub.
-  [36m→[0m Run phpv ini import to keep the edits in a layer; the next change that
-    rewrites a php.ini needs --force, which discards them.
+  [36m→[0m Run phpv ini import to keep the edits in your settings; --force replaces
+    the php.ini and keeps a copy of it.
   [36m→[0m Turn them on in the tab Project. redis comes from PECL.

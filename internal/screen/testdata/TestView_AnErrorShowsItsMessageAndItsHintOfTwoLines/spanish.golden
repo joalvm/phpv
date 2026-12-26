@@ -14,11 +14,11 @@
 
 
 
+  ERROR  El php.ini de PHP 8.5 no se pudo reemplazar, así que conserva su
+         contenido anterior.
 
-  ERROR  Alguien editó a mano el php.ini de PHP 8.5.
-
-  → Conserva las ediciones con phpv ini import, o abre la pantalla otra vez con
-    phpv config --force para sobrescribirlas
+  → La capa ya tiene el cambio. Cierra los programas que usan ese PHP y pulsa
+    ctrl+s otra vez para escribir el php.ini
 
   ─────────────────────────────────────────────────────────────────────────────
   espacio cambia  ctrl+s guarda  / busca  tab siguiente  ? ayuda  q salir

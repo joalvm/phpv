@@ -18,6 +18,7 @@
       "version": "8.4",
       "written": true,
       "skipped": [],
+      "backup": null,
       "error": null
     },
     {
@@ -26,6 +27,7 @@
       "skipped": [
         "opcache"
       ],
+      "backup": null,
       "error": null
     }
   ],

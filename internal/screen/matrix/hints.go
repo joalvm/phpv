@@ -40,16 +40,15 @@ func plain(key string) hint {
 // command again, or names another command, and the screen has none to run:
 // a user who follows it quits and loses every pending change. So a hint
 // of the screen names what to do in the screen, and says to press ctrl+s
-// again. Only a hand-edited php.ini cannot be settled in the screen, and
-// its hint says how to leave it. These are the errors that ApplyChanges
-// returns to a screen, in the order of the messages that the command line gives
-// them, so the hint belongs to the message before it.
+// again. These are the errors that ApplyChanges returns to a screen, in the
+// order of the messages that the command line gives them, so the hint belongs
+// to the message before it. A php.ini edited by hand is none of them: the
+// screen asks about it.
 func screenHint(err error) (hint, bool) {
 	rules := []func(error) (hint, bool){
 		hinted(func(*phpexec.TimeoutError) hint { return plain("hint_php_timeout") }),
 		hinted(func(*home.ReadOnlyError) hint { return plain("hint_read_only") }),
 		hinted(func(*platform.WriteError) hint { return plain("hint_write_failed") }),
-		hinted(func(*phpini.EditedError) hint { return plain("hint_edited") }),
 		hinted(func(*phpini.RenameError) hint { return plain("hint_not_renamed") }),
 		hinted(func(*home.LockedError) hint { return plain("hint_locked") }),
 		hinted(func(e *phpini.CheckError) hint { return hint{"screen.hint_check", []any{e.Version}} }),

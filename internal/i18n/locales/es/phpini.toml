@@ -6,7 +6,7 @@
 ext_short = "Lista extensiones y las activa o desactiva"
 ext_long = "phpv ext list muestra cada extensión con lo que hace con ella cada PHP instalado: integrada, activa, apagada, o una que no carga. phpv ext enable y phpv ext disable activan o desactivan extensiones en todas las versiones o, con --php, en una. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba. phpv sync activa lo que piden los archivos de Composer de un proyecto."
 flag_php = "Limita el comando a esta versión `menor`, como 8.5"
-flag_force = "Sobrescribe un php.ini editado a mano"
+flag_force = "Sobrescribe un php.ini editado a mano y guarda una copia"
 
 ext_list_short = "Cada extensión, con su estado en cada versión instalada"
 ext_list_long = "phpv ext list imprime una fila por cada extensión que un PHP instalado trae integrada, carga o tiene como DLL, o que se activó para él, con lo que hace cada PHP con ella: integrada, activa, no carga, apagada, falta o no existe. Un texto, como phpv ext list pdo, deja las filas cuyo nombre lo contiene, sin distinguir mayúsculas. Con --php 8.5, muestra esa versión solamente. Con --json, imprime la misma tabla como un documento, con cuántas extensiones carga cada versión."
@@ -277,7 +277,7 @@ built_in_hint = "Mira lo que carga cada PHP con `phpv ext list %s`"
 
 # %s is each minor version whose php.ini was edited, like 8.4, 8.5.
 php_ini_edited = "Alguien editó a mano el php.ini de PHP %s"
-php_ini_edited_hint = "Conserva las ediciones con `phpv ini import`, o vuelve a ejecutar el comando con --force para sobrescribirlas"
+php_ini_edited_hint = "Conserva las ediciones con `phpv ini import`, o repite el comando con --force, que reemplaza el php.ini y guarda una copia"
 
 # %s is each minor version that kept its old php.ini, like 8.4, 8.5.
 php_ini_not_renamed = "El php.ini de PHP %s no se pudo reemplazar, así que conserva su contenido anterior"

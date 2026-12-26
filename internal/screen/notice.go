@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/screen/matrix"
 )
 
@@ -158,7 +159,7 @@ func (m Model) noticeLines(width int) (done, rest []string) {
 			return done, nil
 		}
 	case say.Err != nil && say.Text.Key != "":
-		before := matrix.NoticeMsg{Kind: matrix.Done, Text: say.Text}
+		before := matrix.NoticeMsg{Kind: matrix.Done, Text: say.Text, Backups: say.Backups}
 		done = m.fitted(m.messageLines(before, width), width)
 	}
 
@@ -195,7 +196,8 @@ func (m Model) problemLines(err error) []string {
 }
 
 // messageLines returns the block that a command prints for msg: its badge
-// and its text, and the hint of an error after an arrow.
+// and its text, the hint of an error after an arrow, and after what was done,
+// where the replaced php.ini are.
 func (m Model) messageLines(msg matrix.NoticeMsg, width int) []string {
 	return m.printed(func(c *console.Console) error {
 		var err error
@@ -204,7 +206,9 @@ func (m Model) messageLines(msg matrix.NoticeMsg, width int) []string {
 		case msg.Err != nil:
 			err = c.ProblemOf(msg.Err, m.opts.Errors)
 		case msg.Kind == matrix.Done:
-			err = c.Done(msg.Text.Key, msg.Text.Args...)
+			if err = c.Done(msg.Text.Key, msg.Text.Args...); err == nil {
+				err = phpini.PrintBackups(c, msg.Backups)
+			}
 		case msg.Kind == matrix.Warning:
 			err = c.Warning(msg.Text.Key, msg.Text.Args...)
 		default:

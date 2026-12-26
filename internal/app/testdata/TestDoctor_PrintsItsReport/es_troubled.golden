@@ -59,6 +59,5 @@
 
   Se editó un php.ini a mano
   Es el de estas versiones: 8.5.
-  → Ejecuta phpv ini import para conservar los cambios en una capa; el
-    siguiente cambio que reescriba un php.ini necesita --force, que los
-    descarta.
+  → Ejecuta phpv ini import para conservar los cambios en tus ajustes; --force
+    reemplaza el php.ini y guarda una copia.

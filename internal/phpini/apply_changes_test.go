@@ -290,6 +290,8 @@ type layersAsTheyWere struct {
 	// want is the result, and checks the startup checks of each version.
 	want   ApplyResult
 	checks map[string]int
+	// kept are the backups that the run leaves.
+	kept []string
 }
 
 // assertLeftAsItWas runs ApplyChanges with changes over the state, and
@@ -304,7 +306,8 @@ func assertLeftAsItWas(t *testing.T, state layersAsTheyWere, changes []Change) {
 
 	got := applyChangesOK(t, s, changes, ApplyOptions{Force: state.force})
 
-	if diff := cmp.Diff(state.want, got, cmpopts.EquateEmpty()); diff != "" {
+	copies := cmpopts.IgnoreFields(VersionResult{}, "Backup", "BackupName")
+	if diff := cmp.Diff(state.want, got, cmpopts.EquateEmpty(), copies); diff != "" {
 		t.Errorf("ApplyChanges(%+v) result (-want +got):\n%s", changes, diff)
 	}
 
@@ -316,6 +319,8 @@ func assertLeftAsItWas(t *testing.T, state layersAsTheyWere, changes []Change) {
 	for _, version := range state.want.Versions {
 		wantFiles = append(wantFiles, "versions/"+version.Version+"/php.ini")
 	}
+
+	wantFiles = append(wantFiles, state.kept...)
 
 	if diff := cmp.Diff(wantFiles, changedFiles(before, snapshot(t, h.Root())), cmpopts.EquateEmpty()); diff != "" {
 		t.Errorf("ApplyChanges(%+v) changed these files (-want +got):\n%s", changes, diff)
@@ -330,7 +335,10 @@ func TestApplyChanges_ChangesThatLeaveEveryLayerAsItWasRegenerateWhatAnUnchanged
 		{name: "a_missing_php_ini", set: missingEight5, want: written("8.5"), checks: map[string]int{"8.5": 1}},
 		{name: "matching_php_inis", set: matching, want: ApplyResult{}, checks: map[string]int{}},
 		{name: "a_hand_edited_php_ini", set: editedEight5, want: ApplyResult{}, checks: map[string]int{}},
-		{name: "a_hand_edited_php_ini_with_force", set: editedEight5, force: true, want: written("8.5"), checks: map[string]int{"8.5": 1}},
+		{
+			name: "a_hand_edited_php_ini_with_force", set: editedEight5, force: true,
+			want: written("8.5"), checks: map[string]int{"8.5": 1}, kept: []string{"versions/8.5/php.ini.phpv-bak"},
+		},
 	}
 
 	// gd is already on in the global layer of each state.

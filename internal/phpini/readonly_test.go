@@ -86,6 +86,20 @@ func readOnlyFiles(t *testing.T, h home.Home, names []string) func(name string) 
 	return path
 }
 
+func TestApplyChanges_ForceDoesNotPassAReadOnlyEditedPHPIniAndKeepsNoCopy(t *testing.T) {
+	t.Parallel()
+
+	h, s := readOnlyService(t)
+	handEdit(t, h, "8.5", appendLines("; mine\n"))
+	path := readOnlyFiles(t, h, []string{"8.5"})
+	before := snapshot(t, h.Root())
+
+	_, err := s.ApplyChanges(t.Context(), []Change{gdOn()}, ApplyOptions{Force: true})
+
+	assertReadOnlyError(t, err, path("8.5"))
+	assertNothingWritten(t, h, before)
+}
+
 func TestApplyChanges_NamesAHandEditBeforeAReadOnlyPHPIni(t *testing.T) {
 	t.Parallel()
 

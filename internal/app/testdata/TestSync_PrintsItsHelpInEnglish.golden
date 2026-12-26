@@ -29,7 +29,7 @@
   Flags
         --check       Say whether the project can run, and change nothing
         --dry-run     Write nothing: say what the command would change
-        --force       Overwrite a php.ini edited by hand
+        --force       Overwrite a php.ini edited by hand, keeping a copy
         --php minor   Limit the command to this minor version, like 8.5
 
   Global flags

@@ -186,7 +186,7 @@ func (c commands) importHandEdits() *cobra.Command {
 
 			DiagnoseImported(c.out, err, result.Versions)
 
-			return c.report(err, result, func() error { return c.printImport(result, s.home.Root(), version) })
+			return c.report(err, result, func() error { return c.printImport(result, version) })
 		},
 	}
 }

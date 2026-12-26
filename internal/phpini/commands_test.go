@@ -178,8 +178,8 @@ func TestErrorTable_ReportsEachErrorInBothLanguages(t *testing.T) {
 			name: "php_ini_edited",
 			err:  &EditedError{Files: []EditedFile{{Version: "8.4", Path: "8.4/php.ini"}, {Version: "8.5", Path: "8.5/php.ini"}}},
 			code: "php_ini_edited", exit: 1,
-			en: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4, 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them"),
-			es: consoletest.ErrorBlock("Alguien editó a mano el php.ini de PHP 8.4, 8.5", "Conserva las ediciones con phpv ini import, o vuelve a ejecutar el comando con --force para sobrescribirlas"),
+			en: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4, 8.5 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it"),
+			es: consoletest.ErrorBlock("Alguien editó a mano el php.ini de PHP 8.4, 8.5", "Conserva las ediciones con phpv ini import, o repite el comando con --force, que reemplaza el php.ini y guarda una copia"),
 		},
 		{
 			name: "php_ini_not_renamed",

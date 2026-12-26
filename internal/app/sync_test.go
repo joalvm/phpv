@@ -122,10 +122,10 @@ func TestSync_ADryRunStopsAtAHandEditedPHPIniUnlessForced(t *testing.T) {
 
 	dryRun := []string{"sync", "--dry-run"}
 	assertShowsWithStderr(t, dryRun, m.run(dryRun...),
-		run{code: 1, stderr: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force to overwrite them")},
+		run{code: 1, stderr: consoletest.ErrorBlock("Someone edited the php.ini of PHP 8.4 by hand", "Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it")},
 		"Extensions it asks for 5, and PHP already includes 2")
 	assertJSON(t, m, dryRun, 1, errorJSON("php_ini_edited", "Someone edited the php.ini of PHP 8.4 by hand",
-		"Keep the edits with phpv ini import, or run the command again with --force to overwrite them"))
+		"Keep the edits with phpv ini import, or run the command again with --force, which replaces the php.ini and keeps a copy of it"))
 
 	forced := []string{"sync", "--dry-run", "--force"}
 	assertShowsWithStderr(t, forced, m.run(forced...), run{},
@@ -254,7 +254,7 @@ func TestSync_PrintsWhatPHPCannotLoadAsADocumentAndFails(t *testing.T) {
 	m := syncMachineThatCannotLoadGD(t)
 
 	version := func(minor string) any {
-		return map[string]any{"version": minor, "written": true, "skipped": []any{}, "error": nil}
+		return map[string]any{"version": minor, "written": true, "skipped": []any{}, "backup": nil, "error": nil}
 	}
 
 	pending := func(name string) any {

@@ -32,7 +32,8 @@ func (c commands) printEdit(result EditResult) error {
 }
 
 // printEdited prints the php.ini of each version that the edit regenerated,
-// its warnings and, when every one of them got its new text, the block of key.
+// its warnings, the block of key when every one of them got its new text, and
+// the backups of those that were edited by hand.
 func (c commands) printEdited(w Writing, key string, args ...any) error {
 	for _, version := range w.Versions {
 		if err := c.out.Leader(c.iniLeader(version)); err != nil {
@@ -44,11 +45,13 @@ func (c commands) printEdited(w Writing, key string, args ...any) error {
 		return err
 	}
 
-	if slices.ContainsFunc(w.Versions, func(version RegeneratedVersion) bool { return !version.Written }) {
-		return nil
+	if !slices.ContainsFunc(w.Versions, func(version RegeneratedVersion) bool { return !version.Written }) {
+		if err := c.out.Done(key, args...); err != nil {
+			return err
+		}
 	}
 
-	return c.out.Done(key, args...)
+	return PrintBackups(c.out, w.BackupNames())
 }
 
 // consoleDialogue is the Dialogue of phpv ini edit: its questions go
