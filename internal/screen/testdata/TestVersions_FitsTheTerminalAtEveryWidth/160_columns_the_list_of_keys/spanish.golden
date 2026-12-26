@@ -7,6 +7,8 @@
   ↑ ↓             moverse entre filas
   pgup pgdown     subir o bajar una página
   home end        ir a la primera o a la última fila
+  rueda           moverse de tres en tres filas
+  mayús+mouse     seleccionar texto, como en la terminal
   enter           activar una versión, o instalarla si falta
   u               actualizar todas las versiones y Composer
   x               eliminar una versión, después de preguntar
@@ -15,8 +17,6 @@
   ?               mostrar u ocultar esta lista
   q               salir; con cambios pendientes, pregunta primero
   ctrl+c          salir ya y descartar los cambios pendientes
-
-
 
 
 

@@ -7,6 +7,8 @@
   ↑ ↓             move between rows
   pgup pgdown     move a page up or down
   home end        go to the first or the last row
+  wheel           move three rows at a time
+  shift+mouse     select text, as in the terminal
   enter           activate a version, or install
                   it when it is missing
   u               update every version and
@@ -20,8 +22,6 @@
                   asks first
   ctrl+c          quit at once and drop the
                   pending changes
-
-
 
 
 

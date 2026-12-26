@@ -28,19 +28,16 @@ type reportMsg struct {
 
 // diagnosisKeys are the keys of the tab of diagnosis.
 type diagnosisKeys struct {
-	rows  key.Binding
-	pages key.Binding
-	ends  key.Binding
+	scrollKeys
+
 	check key.Binding
 }
 
 // newDiagnosisKeys returns the keys that the spec gives the tab.
 func newDiagnosisKeys() diagnosisKeys {
 	return diagnosisKeys{
-		rows:  key.NewBinding(key.WithKeys("up", "down"), key.WithHelp("↑ ↓", "screen.key_rows")),
-		pages: key.NewBinding(key.WithKeys("pgup", "pgdown"), key.WithHelp("pgup pgdown", "screen.key_pages")),
-		ends:  key.NewBinding(key.WithKeys("home", "end"), key.WithHelp("home end", "screen.key_ends")),
-		check: key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "screen.key_check")),
+		scrollKeys: newScrollKeys(),
+		check:      key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "screen.key_check")),
 	}
 }
 
@@ -54,44 +51,16 @@ type diagnosis struct {
 	spinner spinner.Model
 
 	// report is what the last read found, and lines the report as it shows
-	// in width columns, of which room show from the row top on.
-	report    doctor.Report
-	lines     []string
-	width     int
-	top, room int
+	// in width columns, which scroll moves when they do not fit.
+	report doctor.Report
+	lines  []string
+	width  int
+	scroll scroll
 }
 
 // newDiagnosis returns the state of a tab that has read nothing.
 func newDiagnosis() diagnosis {
 	return diagnosis{keys: newDiagnosisKeys(), spinner: spinner.New()}
-}
-
-// scrolled returns the row that the report shows first after the key name, which
-// is never before the first row and never so far down that rows go missing.
-func (d diagnosis) scrolled(name string) int {
-	page := max(d.room-1, 1)
-	last := max(len(d.lines)-d.room, 0)
-
-	var top int
-
-	switch name {
-	case "up":
-		top = d.top - 1
-	case "down":
-		top = d.top + 1
-	case "pgup":
-		top = d.top - page
-	case "pgdown":
-		top = d.top + page
-	case "home":
-		top = 0
-	case "end":
-		top = last
-	default:
-		top = d.top
-	}
-
-	return min(max(top, 0), last)
 }
 
 // startRead starts a read when the tab is open and due, in the background:
@@ -105,7 +74,7 @@ func (m Model) startRead() (Model, tea.Cmd) {
 	}
 
 	ctx := d.begin(m.ctx)
-	d.lines, d.top = nil, 0
+	d.lines, d.scroll = nil, scroll{}
 	m.diagnosis = d
 
 	return m, tea.Batch(d.spinner.Tick, m.check(ctx, d.read))
@@ -139,8 +108,7 @@ func (m Model) fitDiagnosis(width, room int) Model {
 		d.lines, d.width = m.reportLines(d.report, width), width
 	}
 
-	d.room = room
-	d.top = min(d.top, max(len(d.lines)-room, 0))
+	d.scroll = d.scroll.fit(room, len(d.lines))
 	m.diagnosis = d
 
 	return m
@@ -169,7 +137,7 @@ func (m Model) diagnosisBody() []string {
 		return []string{indentation + d.spinner.View() + " " + m.text("screen.checking")}
 	}
 
-	return d.lines[d.top:min(d.top+d.room, len(d.lines))]
+	return d.scroll.shown(d.lines)
 }
 
 // pressInDiagnosis applies a key of the tab: r reads again, and the others
@@ -181,7 +149,7 @@ func (m Model) pressInDiagnosis(msg tea.KeyPressMsg) Model {
 	case key.Matches(msg, d.keys.check):
 		d.abandon()
 	case key.Matches(msg, d.keys.rows, d.keys.pages, d.keys.ends):
-		d.top = d.scrolled(msg.String())
+		d.scroll = d.scroll.moved(msg.String(), len(d.lines))
 	}
 
 	m.diagnosis = d
@@ -206,7 +174,7 @@ func (m Model) tickDiagnosis(msg spinner.TickMsg) (Model, tea.Cmd) {
 // scroll are there when rows of the report are out of sight.
 func (m Model) diagnosisHints() []matrix.Hint {
 	again := matrix.Hint{Key: "r", Word: m.text("screen.word_check")}
-	if len(m.diagnosis.lines) <= m.diagnosis.room {
+	if !m.diagnosis.scroll.hides(len(m.diagnosis.lines)) {
 		return []matrix.Hint{again}
 	}
 

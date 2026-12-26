@@ -8,6 +8,8 @@
   [1mpgup pgdown[0m     move a page up or down
   [1mhome end[0m        go to the first or the last row
   [1m← →[0m             move between columns
+  [1mwheel[0m           move three rows at a time
+  [1mshift+mouse[0m     select text, as in the terminal
   [1mspace[0m           cycle an extension: on, off, inherit
   [1menter[0m           edit a setting in place
   [1mdelete[0m          make a setting inherit
@@ -17,8 +19,6 @@
   [1mtab shift+tab[0m   go to the next tab, or back to the previous one
   [1m1-5[0m             go to a tab by its number
   [1m?[0m               show or hide this list
-  [1mq[0m               quit; with pending changes, it asks first
-  [1mctrl+c[0m          quit at once and drop the pending changes
 
   [2;90m─────────────────────────────────────────────────────────────────────────────[0m
-  [1m?[0m [90mclose[0m  [1mq[0m [90mquit[0m
+  [1m↑↓[0m [90mmove[0m  [1m?[0m [90mclose[0m  [1mq[0m [90mquit[0m

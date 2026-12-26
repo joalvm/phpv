@@ -186,7 +186,7 @@ absent internal/i18n/locales/es/screen.toml "versions_box_download"
 absent internal/i18n/locales/es/screen.toml "key_versions_ended"
 ```
 
-### [ ] Task 5: La rueda del mouse y las ventanas bajas
+### [x] Task 5: La rueda del mouse y las ventanas bajas
 
 - **Objetivo:** toda lista se recorre con la rueda, en cualquier terminal, y nada queda escondido en una ventana baja.
 - **Entrega:**

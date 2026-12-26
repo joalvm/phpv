@@ -93,8 +93,12 @@ type Model struct {
 	width  int
 	height int
 
-	tab  Tab
-	help bool
+	tab Tab
+
+	// help is true while the list of keys is open, and helpScroll is how far
+	// it is scrolled.
+	help       bool
+	helpScroll scroll
 
 	// matrix is the body of Extensions and Settings, and holds the pending
 	// changes of both.

@@ -40,9 +40,12 @@ list_clear = "clears"
 list_no_match = "nothing matches \"%s\""
 
 # The words of the footer, each after the name of its key. The name of the
-# space key is the one on the keyboard in the language of the user. word_close,
-# word_help and word_quit belong to every tab.
+# space key is the one on the keyboard in the language of the user, as are
+# those of the wheel and of Shift with the mouse in the list of keys.
+# word_close, word_help and word_quit belong to every tab.
 name_space = "space"
+name_wheel = "wheel"
+name_select = "shift+mouse"
 word_change = "change"
 word_edit = "edit"
 word_save = "save"
@@ -62,6 +65,10 @@ help_title = "Keys"
 key_rows = "move between rows"
 key_pages = "move a page up or down"
 key_ends = "go to the first or the last row"
+# The mouse, in the list of keys: the wheel, and Shift with the mouse, which
+# selects text. Their names at the left are name_wheel and name_select.
+key_wheel = "move three rows at a time"
+key_select = "select text, as in the terminal"
 key_check = "check this machine again"
 key_columns = "move between columns"
 key_space = "cycle an extension: on, off, inherit"

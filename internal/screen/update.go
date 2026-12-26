@@ -50,6 +50,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.tick(msg)
 	case tea.PasteMsg:
 		return m.paste(msg)
+	case tea.MouseMsg:
+		return m.wheel(msg)
 	}
 
 	return m.forward(msg)
@@ -154,14 +156,16 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 }
 
 // pressInHelp applies a key while the list of keys is open: ? and esc close
-// it, q quits, and no other key does anything, so no key changes what the list
-// hides.
+// it, q quits, the keys that scroll move it, and no other key does anything,
+// so no key changes what the list hides.
 func (m Model) pressInHelp(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.help, m.keys.back):
 		m.help = false
 	case key.Matches(msg, m.keys.quit):
 		return m.quit()
+	case key.Matches(msg, m.keys.scroll.rows, m.keys.scroll.pages, m.keys.scroll.ends):
+		m.helpScroll = m.helpScroll.moved(msg.String(), len(m.helpLines(m.frameWidth())))
 	}
 
 	return m, nil
@@ -177,7 +181,7 @@ func (m Model) command(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	case key.Matches(msg, m.keys.numbers):
 		return m.show(numberTab(msg.String())), nil
 	case key.Matches(msg, m.keys.help):
-		m.help = true
+		m.help, m.helpScroll = true, scroll{}
 
 		return m, nil
 	case key.Matches(msg, m.keys.quit):

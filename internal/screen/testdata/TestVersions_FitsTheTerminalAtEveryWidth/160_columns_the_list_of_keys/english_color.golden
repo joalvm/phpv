@@ -7,6 +7,8 @@
   [1m↑ ↓[0m             move between rows
   [1mpgup pgdown[0m     move a page up or down
   [1mhome end[0m        go to the first or the last row
+  [1mwheel[0m           move three rows at a time
+  [1mshift+mouse[0m     select text, as in the terminal
   [1menter[0m           activate a version, or install it when it is missing
   [1mu[0m               update every version and Composer
   [1mx[0m               remove a version, after asking
@@ -15,8 +17,6 @@
   [1m?[0m               show or hide this list
   [1mq[0m               quit; with pending changes, it asks first
   [1mctrl+c[0m          quit at once and drop the pending changes
-
-
 
 
 

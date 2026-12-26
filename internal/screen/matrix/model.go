@@ -167,6 +167,11 @@ func (m Model) Typing() bool {
 	return m.edit.open || m.position().search.typing
 }
 
+// Editing reports whether the user edits a value in its cell.
+func (m Model) Editing() bool {
+	return m.edit.open
+}
+
 // Busy reports whether the changes are being applied, or the layers read
 // again after it.
 func (m Model) Busy() bool {

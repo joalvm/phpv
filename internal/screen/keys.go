@@ -17,6 +17,9 @@ type keyMap struct {
 	back     key.Binding
 	quit     key.Binding
 	quitNow  key.Binding
+
+	// scroll moves the list of keys when it does not fit.
+	scroll scrollKeys
 }
 
 // newKeyMap returns the keys that the spec gives the screen.
@@ -29,6 +32,7 @@ func newKeyMap() keyMap {
 		back:     key.NewBinding(key.WithKeys("esc")),
 		quit:     key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "screen.key_quit")),
 		quitNow:  key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "screen.key_quit_now")),
+		scroll:   newScrollKeys(),
 	}
 }
 

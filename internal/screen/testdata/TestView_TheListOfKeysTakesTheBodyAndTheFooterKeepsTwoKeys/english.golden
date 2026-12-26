@@ -8,6 +8,8 @@
   pgup pgdown     move a page up or down
   home end        go to the first or the last row
   ← →             move between columns
+  wheel           move three rows at a time
+  shift+mouse     select text, as in the terminal
   space           cycle an extension: on, off, inherit
   enter           edit a setting in place
   delete          make a setting inherit
@@ -17,8 +19,6 @@
   tab shift+tab   go to the next tab, or back to the previous one
   1-5             go to a tab by its number
   ?               show or hide this list
-  q               quit; with pending changes, it asks first
-  ctrl+c          quit at once and drop the pending changes
 
   ─────────────────────────────────────────────────────────────────────────────
-  ? close  q quit
+  ↑↓ move  ? close  q quit

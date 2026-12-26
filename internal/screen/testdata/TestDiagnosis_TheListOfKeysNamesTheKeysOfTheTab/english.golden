@@ -7,14 +7,14 @@
   ↑ ↓             move between rows
   pgup pgdown     move a page up or down
   home end        go to the first or the last row
+  wheel           move three rows at a time
+  shift+mouse     select text, as in the terminal
   r               check this machine again
   tab shift+tab   go to the next tab, or back to the previous one
   1-5             go to a tab by its number
   ?               show or hide this list
   q               quit; with pending changes, it asks first
   ctrl+c          quit at once and drop the pending changes
-
-
 
 
 

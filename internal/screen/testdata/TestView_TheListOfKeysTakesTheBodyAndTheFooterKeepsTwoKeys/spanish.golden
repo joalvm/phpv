@@ -8,6 +8,8 @@
   pgup pgdown     subir o bajar una página
   home end        ir a la primera o a la última fila
   ← →             moverse entre columnas
+  rueda           moverse de tres en tres filas
+  mayús+mouse     seleccionar texto, como en la terminal
   espacio         recorrer una extensión: activada, desactivada, heredar
   enter           editar un ajuste en su sitio
   delete          hacer que un ajuste herede
@@ -17,8 +19,6 @@
                   los cambios pendientes
   tab shift+tab   ir a la pestaña siguiente, o volver a la anterior
   1-5             ir a una pestaña por su número
-  ?               mostrar u ocultar esta lista
-  q               salir; con cambios pendientes, pregunta primero
 
   ─────────────────────────────────────────────────────────────────────────────
-  ? cierra  q salir
+  ↑↓ mueve  ? cierra  q salir
