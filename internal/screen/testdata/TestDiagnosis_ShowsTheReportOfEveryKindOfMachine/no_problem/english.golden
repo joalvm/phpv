@@ -1,7 +1,7 @@
   PHPV                                                        active PHP 8.5.13
 
-  1 Versions   2 Extensions   3 Settings   4 Diagnosis
-                                           ═══════════
+  1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
+                                                        ═══════════
   Terminal
   PHP ................................................. phpv\current\php.exe OK
   Composer ........................................... phpv\bin\composer.exe OK

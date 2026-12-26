@@ -48,22 +48,10 @@ func newDiagnosisKeys() diagnosisKeys {
 // background, so the screen is never held, and the tab shows the spinner
 // until its report comes.
 type diagnosis struct {
+	background
+
 	keys    diagnosisKeys
 	spinner spinner.Model
-
-	// read numbers the reads, so the report of a read that was left behind
-	// is not taken for the one that runs.
-	read int
-
-	// started is true once a read has started, and reading while one runs.
-	started, reading bool
-
-	// stale is true when the screen changed something after the last read
-	// started, or when the user asked for another read.
-	stale bool
-
-	// cancel ends the read that runs.
-	cancel context.CancelFunc
 
 	// report is what the last read found, and lines the report as it shows
 	// in width columns, of which room show from the row top on.
@@ -76,26 +64,6 @@ type diagnosis struct {
 // newDiagnosis returns the state of a tab that has read nothing.
 func newDiagnosis() diagnosis {
 	return diagnosis{keys: newDiagnosisKeys(), spinner: spinner.New()}
-}
-
-// due reports whether the tab has to read: it has not, or something changed
-// since it did, and no read runs.
-func (d diagnosis) due() bool {
-	return !d.reading && (!d.started || d.stale)
-}
-
-// abandon drops the read that runs, if one does, and leaves the tab due for
-// another.
-func (d diagnosis) abandon() diagnosis {
-	if d.cancel != nil {
-		d.cancel()
-		d.cancel = nil
-	}
-
-	d.reading = false
-	d.stale = true
-
-	return d
 }
 
 // scrolled returns the row that the report shows first after the key name, which
@@ -136,11 +104,7 @@ func (m Model) startRead() (Model, tea.Cmd) {
 		return m, nil
 	}
 
-	ctx, cancel := context.WithCancel(m.ctx)
-
-	d.read++
-	d.started, d.reading, d.stale = true, true, false
-	d.cancel = cancel
+	ctx := d.begin(m.ctx)
 	d.lines, d.top = nil, 0
 	m.diagnosis = d
 
@@ -157,13 +121,11 @@ func (m Model) check(ctx context.Context, read int) tea.Cmd {
 // reported takes the report of a read, unless the read was left behind.
 func (m Model) reported(msg reportMsg) Model {
 	d := m.diagnosis
-	if !d.reading || msg.read != d.read {
+	if !d.ends(msg.read) {
 		return m
 	}
 
-	d.cancel()
-	d.cancel, d.reading, d.report = nil, false, msg.report
-	d.width = 0
+	d.report, d.width = msg.report, 0
 	m.diagnosis = d
 
 	return m
@@ -217,7 +179,7 @@ func (m Model) pressInDiagnosis(msg tea.KeyPressMsg) Model {
 
 	switch {
 	case key.Matches(msg, d.keys.check):
-		d = d.abandon()
+		d.abandon()
 	case key.Matches(msg, d.keys.rows, d.keys.pages, d.keys.ends):
 		d.top = d.scrolled(msg.String())
 	}

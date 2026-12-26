@@ -8,8 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
-	"unicode"
 
 	"github.com/joalvm/phpv/internal/phpbuild"
 )
@@ -151,13 +149,7 @@ func projectName(manifest map[string]any, dir string) string {
 		return name
 	}
 
-	return strings.Map(func(r rune) rune {
-		if unicode.IsPrint(r) {
-			return r
-		}
-
-		return -1
-	}, filepath.Base(dir))
+	return printable(filepath.Base(dir))
 }
 
 // readProjectFile returns the JSON object in the file name of dir, and

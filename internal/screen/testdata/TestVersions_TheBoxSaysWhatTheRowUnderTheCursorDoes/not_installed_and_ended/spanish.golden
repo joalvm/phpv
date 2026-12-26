@@ -1,6 +1,6 @@
   PHPV                                                        PHP activo 8.5.13
 
-  1 Versiones   2 Extensiones   3 Ajustes   4 Diagnóstico
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
   ═══════════
       versión    parche      soporte de PHP         estado                     
     ○ 8.6        8.6.0       completo               se puede instalar          
@@ -12,15 +12,15 @@
     ○ 8.0        8.0.30      ninguno                se puede instalar          
     ○ 7.4        7.4.33      ninguno                se puede instalar          
     ○ 7.3        7.3.33      ninguno                se puede instalar          
-    ○ 7.2        7.2.34      ninguno                se puede instalar          
-  › ○ 7.1        7.1.33      ninguno                se puede instalar          
+  › ○ 7.2        7.2.34      ninguno                se puede instalar          
+    ○ 7.1        7.1.33      ninguno                se puede instalar          
 
-  Composer .................................. 2.10.1, 2.11.4 ya salió INSTALADA
-
- ┌ PHP 7.1 ───────────────────────────────────────────────────────────────────┐
+ ┌ PHP 7.2 ───────────────────────────────────────────────────────────────────┐
  │ Se descarga de php.net y se comprueba antes de instalarla.                 │
  │ PHP ya no la soporta: sus problemas de seguridad se quedan.                │
  └────────────────────────────────────────────────────────────────────────────┘
+
+
 
 
 

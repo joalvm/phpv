@@ -14,13 +14,9 @@ import (
 // its frame.
 const boxRows = 4
 
-// composerRow names the row of Composer among the rows that a change shows.
-const composerRow = "composer"
-
 // versionsBody returns the rows of the tab: the spinner while the first read
-// runs, its error when it failed, and the table, Composer and the box under them
-// otherwise. The table scrolls when its rows do not fit, and the box goes before
-// they do.
+// runs, its error when it failed, and the table and the box under it otherwise.
+// The table scrolls when its rows do not fit, and the box goes before they do.
 func (m Model) versionsBody() []string {
 	v := m.versions
 
@@ -38,7 +34,7 @@ func (m Model) versionsBody() []string {
 	items := m.versionItems(layout)
 	window := items[v.top:min(v.top+v.window, len(items))]
 
-	lines := slices.Concat([]string{m.versionHeaderLine(layout)}, window, []string{""}, m.composerLines(width, layout))
+	lines := slices.Concat([]string{m.versionHeaderLine(layout)}, window)
 	if v.box {
 		lines = slices.Concat(lines, []string{""}, m.versionBox(width))
 	}
@@ -70,60 +66,7 @@ func (m Model) versionItems(layout picker.Layout) []string {
 	return items
 }
 
-// changes reports whether a change that runs is on the row called name.
-func (m Model) changes(name string) bool {
-	return m.working() && slices.Contains(m.work.rows, name)
-}
-
-// composerLines returns the line of Composer, as a leader line, with the cursor
-// in its first column when the cursor is on it.
-func (m Model) composerLines(width int, layout picker.Layout) []string {
-	lines := m.printed(func(c *console.Console) error { return c.Leader(m.composerLeader(layout)) })
-	if len(lines) > 0 && lines[0] == "" {
-		lines = lines[1:]
-	}
-
-	lines = m.fitted(lines, width)
-	if m.versions.onComposer() && len(lines) > 0 && strings.HasPrefix(lines[0], indentation) {
-		lines[0] = m.paint(console.ToneAccent, "›") + " " + strings.TrimPrefix(lines[0], indentation)
-	}
-
-	return lines
-}
-
-// composerLeader returns the leader line of Composer: its release and what is
-// out when it is behind, UP TO DATE when it is not, and not installed when it is
-// missing. While a change runs on it, the bar or the spinner stands where the
-// state does.
-func (m Model) composerLeader(layout picker.Layout) console.Leader {
-	status := m.versions.overview.Composer
-	line := console.Leader{Label: console.Text{Key: "screen.versions_composer"}, LabelTone: console.TonePlain}
-
-	switch {
-	case m.changes(composerRow):
-		line.Datum = []console.Piece{{Text: console.Value(m.changeState(layout))}}
-	case !status.Installed:
-		line.Datum = []console.Piece{console.Faint("screen.versions_composer_missing")}
-	case status.Behind:
-		line.Datum = []console.Piece{
-			{Text: console.Value(status.Version + ",")},
-			{Text: console.Text{Key: "screen.versions_out", Args: []any{status.Latest}}, Tone: console.ToneWarning},
-		}
-		line.State = console.Installed()
-	case status.Version == "" || status.Latest == "":
-		line.State = console.Installed()
-
-		if status.Version != "" {
-			line.Datum = []console.Piece{{Text: console.Value(status.Version)}}
-		}
-	default:
-		line.State = console.UpToDate()
-	}
-
-	return line
-}
-
-// versionBox returns the box under Composer: the name of the row of the cursor,
+// versionBox returns the box under the rows: the name of the row of the cursor,
 // and two lines about it.
 func (m Model) versionBox(width int) []string {
 	title, lines := m.boxTexts()
@@ -134,11 +77,9 @@ func (m Model) versionBox(width int) []string {
 // boxTexts returns the title of the box for the row of the cursor and its two
 // lines, each in its tone.
 func (m Model) boxTexts() (title string, lines []string) {
-	if version, onVersion := m.versions.current(); onVersion {
-		return m.text("screen.versions_box_title", version.Minor), m.versionBoxLines(version)
-	}
+	version, _ := m.versions.current()
 
-	return m.text("screen.versions_composer"), m.composerBoxLines()
+	return m.text("screen.versions_box_title", version.Minor), m.versionBoxLines(version)
 }
 
 // versionBoxLines returns the two lines about a version: what it is or what
@@ -170,23 +111,4 @@ func (m Model) versionBoxLines(v versions.Version) []string {
 	}
 
 	return []string{first, second}
-}
-
-// composerBoxLines returns the two lines about Composer.
-func (m Model) composerBoxLines() []string {
-	status := m.versions.overview.Composer
-
-	if !status.Installed {
-		return []string{
-			m.text("screen.versions_box_composer_download"),
-			m.paint(console.ToneFaint, m.text("screen.versions_box_file")) + "  composer.phar",
-		}
-	}
-
-	second := m.paint(console.ToneFaint, m.text("screen.versions_box_file")) + "  composer.phar"
-	if status.Behind {
-		second = m.paint(console.ToneWarning, m.text("screen.versions_box_composer_update", status.Latest))
-	}
-
-	return []string{m.text("screen.versions_box_composer_runs"), second}
 }

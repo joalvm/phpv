@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -266,6 +267,11 @@ type work struct {
 	spinner spinner.Model
 }
 
+// changes reports whether a change that runs is on the row called name.
+func (m Model) changes(name string) bool {
+	return m.working() && slices.Contains(m.work.rows, name)
+}
+
 // working reports whether a change runs, which the one of the matrix does until
 // the layers are read again.
 func (m Model) working() bool {
@@ -377,8 +383,9 @@ func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 		m = m.tell(result)
 	}
 
-	m.diagnosis = m.diagnosis.abandon()
-	m.versions = m.versions.abandon()
+	m.diagnosis.abandon()
+	m.versions.abandon()
+	m.composer.abandon()
 
 	return m, tea.Batch(m.readHeader(), m.matrix.Reload())
 }

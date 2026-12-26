@@ -37,6 +37,11 @@ func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps) err
 		return err
 	}
 
+	manager, err := composerService(deps, out)()
+	if err != nil {
+		return err
+	}
+
 	checker, err := doctorService(deps)()
 	if err != nil {
 		return err
@@ -45,6 +50,7 @@ func openScreen(ctx context.Context, translator *i18n.Translator, deps Deps) err
 	err = screen.Run(ctx, screen.Options{
 		Service:    service,
 		Versions:   installed,
+		Composer:   manager,
 		Doctor:     checker,
 		Translator: translator,
 		Errors:     errorTable(),

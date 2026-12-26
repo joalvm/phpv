@@ -4,11 +4,9 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"path/filepath"
 	"slices"
 
-	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/home"
 	"github.com/joalvm/phpv/internal/phpbuild"
 )
@@ -49,28 +47,21 @@ type Version struct {
 	Folder string
 }
 
-// Overview is what the tab of versions shows: every version newest first, and
-// Composer.
+// Overview is what the tab of versions shows: every version newest first.
 type Overview struct {
 	Versions []Version
 
-	// Composer is composer.phar as the tab shows it.
-	Composer composer.Status
-
 	// Unread is why a part of the list could not be read, or nil when all of it
 	// could: the builds that downloads.php.net publishes, without which the
-	// versions are the installed ones, with no latest patch and no support, or
-	// what Composer says of itself.
+	// versions are the installed ones, with no latest patch and no support.
 	Unread error
 }
 
-// Overview reads the versions, installed and published, newest first, and
-// Composer. A downloads.php.net that cannot be read is not an error: the
-// installed versions are listed, and Unread says why the others are not. The
-// support document that cannot be read leaves the support of each version
-// unknown, as phpv list --remote does, since the list is whole without it. A
-// Composer that cannot be asked, as with a PHP that a debugger holds, is listed
-// with what is known of it.
+// Overview reads the versions, installed and published, newest first. A
+// downloads.php.net that cannot be read is not an error: the installed versions
+// are listed, and Unread says why the others are not. The support document that
+// cannot be read leaves the support of each version unknown, as phpv list
+// --remote does, since the list is whole without it.
 func (s *Service) Overview(ctx context.Context) (Overview, error) {
 	var overview Overview
 
@@ -95,15 +86,6 @@ func (s *Service) Overview(ctx context.Context) (Overview, error) {
 		if version.Installed {
 			overview.Versions[i].Folder = filepath.Join(filepath.Base(s.home.VersionsDir()), version.Minor)
 		}
-	}
-
-	overview.Composer, err = s.composer.Status(ctx)
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return Overview{}, fmt.Errorf("read Composer: %w", ctxErr)
-	}
-
-	if overview.Unread == nil {
-		overview.Unread = err
 	}
 
 	return overview, nil

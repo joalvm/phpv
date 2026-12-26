@@ -24,7 +24,7 @@ func newKeyMap() keyMap {
 	return keyMap{
 		next:     key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab shift+tab", "screen.key_tabs")),
 		previous: key.NewBinding(key.WithKeys("shift+tab")),
-		numbers:  key.NewBinding(key.WithKeys("1", "2", "3", "4"), key.WithHelp("1-4", "screen.key_numbers")),
+		numbers:  key.NewBinding(key.WithKeys("1", "2", "3", "4", "5"), key.WithHelp("1-5", "screen.key_numbers")),
 		help:     key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "screen.key_help")),
 		back:     key.NewBinding(key.WithKeys("esc")),
 		quit:     key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "screen.key_quit")),
@@ -46,7 +46,11 @@ func numberTab(name string) Tab {
 // shared returns the keys of the list that ? opens that belong to the screen,
 // as hints.
 func (m Model) shared() []matrix.Hint {
-	bindings := m.keys.list()
+	return m.hintsOf(m.keys.list()...)
+}
+
+// hintsOf returns bindings as the list that ? opens shows them.
+func (m Model) hintsOf(bindings ...key.Binding) []matrix.Hint {
 	hints := make([]matrix.Hint, 0, len(bindings))
 
 	for _, binding := range bindings {

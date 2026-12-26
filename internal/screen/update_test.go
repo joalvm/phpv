@@ -50,8 +50,9 @@ func TestUpdate_TabAndShiftTabGoAroundBothEnds(t *testing.T) {
 	}{
 		{Versions, Extensions, Diagnosis},
 		{Extensions, Settings, Versions},
-		{Settings, Diagnosis, Extensions},
-		{Diagnosis, Versions, Settings},
+		{Settings, Composer, Extensions},
+		{Composer, Diagnosis, Settings},
+		{Diagnosis, Versions, Composer},
 	}
 
 	for _, test := range tests {
@@ -76,8 +77,8 @@ func TestUpdate_ANumberGoesToItsTabAndNoOtherNumberDoesAnything(t *testing.T) {
 		key  string
 		want Tab
 	}{
-		{"1", Versions}, {"2", Extensions}, {"3", Settings}, {"4", Diagnosis},
-		{"5", Settings}, {"0", Settings},
+		{"1", Versions}, {"2", Extensions}, {"3", Settings}, {"4", Composer},
+		{"5", Diagnosis}, {"6", Settings}, {"0", Settings},
 	} {
 		t.Run(test.key, func(t *testing.T) {
 			t.Parallel()
@@ -114,7 +115,7 @@ func TestUpdate_WhileTypingEveryKeyGoesToTheText(t *testing.T) {
 				t.Fatalf("%v did not start the typing", test.starts)
 			}
 
-			for _, name := range []string{"4", "q", "?", "tab"} {
+			for _, name := range []string{"5", "q", "?", "tab"} {
 				next, cmd := m.step(press(name))
 				m = next
 
@@ -123,8 +124,8 @@ func TestUpdate_WhileTypingEveryKeyGoesToTheText(t *testing.T) {
 				}
 			}
 
-			if got := text(m); !strings.Contains(got, "4q?") {
-				t.Errorf("the typed 4, q and ? are not in the text:\n%s", got)
+			if got := text(m); !strings.Contains(got, "5q?") {
+				t.Errorf("the typed 5, q and ? are not in the text:\n%s", got)
 			}
 		})
 	}
@@ -206,7 +207,7 @@ func TestApply_WhileTheChangesAreAppliedOnlyTheKeysThatMoveDoAnything(t *testing
 		t.Fatal("ctrl+s did not start to apply")
 	}
 
-	if after, _ := m.step(press("4")); after.tab != Diagnosis {
+	if after, _ := m.step(press("5")); after.tab != Diagnosis {
 		t.Error("5 while applying did not open Diagnosis")
 	}
 

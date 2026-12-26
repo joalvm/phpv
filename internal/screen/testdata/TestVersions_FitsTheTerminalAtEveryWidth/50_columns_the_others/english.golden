@@ -1,6 +1,6 @@
   PHPV                          active PHP 8.5.13
 
-  1 Versions   2   3   4
+  1 Versions   2   3   4   5
   ══════════
       version  patch   PHP support   state       
   › ○ 8.6      8.6.0   full          can be inst…
@@ -15,12 +15,12 @@
     ○ 7.2      7.2.34  none          can be inst…
     ○ 7.1      7.1.33  none          can be inst…
 
-  Composer ...... 2.10.1, 2.11.4 is out INSTALLED
-
  ┌ PHP 8.6 ─────────────────────────────────────┐
  │ It is downloaded from php.net and checked b… │
  │ Your global php.ini is ready for it.         │
  └──────────────────────────────────────────────┘
+
+
 
 
 

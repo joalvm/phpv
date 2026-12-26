@@ -15,6 +15,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
 
+	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
@@ -23,7 +24,7 @@ import (
 )
 
 // Tab is one of the tabs of the screen, in the order that the screen draws
-// them and that the numbers 1 to 4 open them.
+// them and that the numbers 1 to 5 open them.
 type Tab int
 
 // The tabs of the screen.
@@ -31,6 +32,7 @@ const (
 	Versions Tab = iota
 	Extensions
 	Settings
+	Composer
 	Diagnosis
 )
 
@@ -51,6 +53,9 @@ type Options struct {
 
 	// Versions tells the header which PHP is active.
 	Versions *versions.Service
+
+	// Composer reads composer.phar and its global packages for its tab.
+	Composer *composer.Service
 
 	// Doctor checks the machine for the tab of diagnosis.
 	Doctor Doctor
@@ -102,6 +107,9 @@ type Model struct {
 	// versions is the body of Versions, and holds the versions that it read.
 	versions versionsTab
 
+	// composer is the body of Composer, and holds what it read.
+	composer composerTab
+
 	// work is the change that runs in the background, if one does.
 	work work
 
@@ -133,6 +141,7 @@ func New(ctx context.Context, opts Options) Model {
 		height:    defaultHeight,
 		diagnosis: newDiagnosis(),
 		versions:  newVersionsTab(),
+		composer:  newComposerTab(opts),
 		matrix: matrix.New(ctx, matrix.Options{
 			Service:    opts.Service,
 			Translator: opts.Translator,

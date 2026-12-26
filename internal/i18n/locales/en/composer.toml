@@ -43,3 +43,8 @@ launcher_in_use_hint = "Close Composer and run `phpv setup` again"
 # removed.
 composer_running = "Could not remove Composer: it, or one of its global commands, is running"
 composer_running_hint = "Close them, then run `phpv uninstall composer` again"
+
+# %s is the installed.json of the global folder of Composer, which phpv cannot
+# read.
+composer_installed_invalid = "%s is not what Composer 2 writes of what it installed"
+composer_installed_invalid_hint = "Delete it and run `composer global install`, so Composer writes it again"

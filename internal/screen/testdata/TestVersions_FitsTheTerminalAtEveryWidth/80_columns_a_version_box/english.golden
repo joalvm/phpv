@@ -1,6 +1,6 @@
   PHPV                                                        active PHP 8.5.13
 
-  1 Versions   2 Extensions   3 Settings   4 Diagnosis
+  1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
   ══════════
       version    patch       PHP support            state                      
     ○ 8.6        8.6.0       full                   can be installed           
@@ -11,12 +11,12 @@
     ● 8.1        8.1.34      none                   installed                  
         and 5 more versions, no longer supported
 
-  Composer .................................... 2.10.1, 2.11.4 is out INSTALLED
-
  ┌ PHP 8.4 ───────────────────────────────────────────────────────────────────┐
  │ Installed. Making it active changes every terminal, the IDE and Composer.  │
  │ 8.4.28 is out, and u installs it.                                          │
  └────────────────────────────────────────────────────────────────────────────┘
+
+
 
 
 

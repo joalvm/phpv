@@ -16,7 +16,7 @@ import (
 func TestView_EachTabHasTheFrame(t *testing.T) {
 	t.Parallel()
 
-	for _, tab := range []Tab{Versions, Extensions, Settings, Diagnosis} {
+	for _, tab := range []Tab{Versions, Extensions, Settings, Composer, Diagnosis} {
 		t.Run(tab.key(), func(t *testing.T) {
 			t.Parallel()
 
@@ -133,7 +133,7 @@ func TestView_ANarrowTerminalNamesOnlyTheOpenTab(t *testing.T) {
 	f := newFixture(t, i18n.English)
 
 	lines := shown(f.opened(t, 40, 10))
-	if want := "  1   2 Extensions   3   4"; lines[2] != want {
+	if want := "  1   2 Extensions   3   4   5"; lines[2] != want {
 		t.Errorf("the tabs of a terminal of 40 columns = %q, want %q", lines[2], want)
 	}
 

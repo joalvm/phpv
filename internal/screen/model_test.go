@@ -41,10 +41,12 @@ func newFixture(t *testing.T, lang i18n.Lang) fixture {
 	t.Helper()
 
 	h, service := phpinitest.NewService(t)
+	client := download.New(download.Options{Backoff: time.Millisecond})
 
 	return fixture{home: h, openOn: Extensions, options: Options{
 		Service:    service,
 		Versions:   newVersions(t, h),
+		Composer:   composer.New(h, client, composertest.NewServer(t).URL),
 		Translator: translator(t, lang),
 		Doctor:     finding(soundReport()),
 	}}
@@ -235,7 +237,7 @@ func TestProgram_ReadsTheHeaderAndTheLayersAndLeavesWithQ(t *testing.T) {
 		return bytes.Contains(out, []byte("active PHP 8.5.13")) && bytes.Contains(out, []byte("extension"))
 	}, teatest.WithDuration(testWait))
 
-	for _, name := range []string{"tab", "4", "shift+tab", "q"} {
+	for _, name := range []string{"tab", "5", "shift+tab", "q"} {
 		tm.Send(press(name))
 	}
 
@@ -244,7 +246,7 @@ func TestProgram_ReadsTheHeaderAndTheLayersAndLeavesWithQ(t *testing.T) {
 		t.Fatal("the final model is not the model of the screen")
 	}
 
-	if final.tab != Settings {
-		t.Errorf("after 2, tab, 4 and shift+tab the screen ends on tab %d, want tab %d", final.tab, Settings)
+	if final.tab != Composer {
+		t.Errorf("after 2, tab, 5 and shift+tab the screen ends on tab %d, want tab %d", final.tab, Composer)
 	}
 }

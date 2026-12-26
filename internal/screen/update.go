@@ -23,9 +23,10 @@ func (m Model) step(msg tea.Msg) (Model, tea.Cmd) {
 	next, left := next.leave()
 	next, read := next.relay().startRead()
 	next, versionsRead := next.startVersions()
+	next, composerRead := next.startComposer()
 	next, matrixRead := next.startMatrix()
 
-	return next.fit(), tea.Batch(cmd, left, read, versionsRead, matrixRead)
+	return next.fit(), tea.Batch(cmd, left, read, versionsRead, composerRead, matrixRead)
 }
 
 func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
@@ -39,7 +40,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, tea.Quit
 	case tea.KeyPressMsg:
 		return m.press(msg)
-	case headerMsg, reportMsg, overviewMsg:
+	case headerMsg, reportMsg, overviewMsg, composerMsg:
 		return m.read(msg), nil
 	case matrix.NoticeMsg, matrix.ChangedMsg, matrix.ApplyMsg, againMsg:
 		return m.fromMatrix(msg)
@@ -47,6 +48,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.changing(msg)
 	case spinner.TickMsg:
 		return m.tick(msg)
+	case tea.PasteMsg:
+		return m.paste(msg)
 	}
 
 	return m.forward(msg)
@@ -64,13 +67,13 @@ func (m Model) fromMatrix(msg tea.Msg) (Model, tea.Cmd) {
 	case againMsg:
 		return msg(m)
 	case matrix.ChangedMsg:
-		m.diagnosis = m.diagnosis.abandon()
+		m.diagnosis.abandon()
 	}
 
 	return m, nil
 }
 
-// read takes what a read of the header, of Diagnosis or of Versions found.
+// read takes what a read of the header or of a tab found.
 func (m Model) read(msg tea.Msg) Model {
 	switch msg := msg.(type) {
 	case headerMsg:
@@ -79,6 +82,8 @@ func (m Model) read(msg tea.Msg) Model {
 		return m.reported(msg)
 	case overviewMsg:
 		return m.overviewed(msg)
+	case composerMsg:
+		return m.gotComposer(msg)
 	}
 
 	return m
@@ -118,9 +123,10 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 	forwarded, matrixCmd := m.forward(msg)
 	diagnosed, diagnosisCmd := forwarded.tickDiagnosis(msg)
 	read, versionsCmd := diagnosed.tickVersions(msg)
-	next, workCmd := read.tickWork(msg)
+	composed, composerCmd := read.tickComposer(msg)
+	next, workCmd := composed.tickWork(msg)
 
-	return next, tea.Batch(matrixCmd, diagnosisCmd, versionsCmd, workCmd)
+	return next, tea.Batch(matrixCmd, diagnosisCmd, versionsCmd, composerCmd, workCmd)
 }
 
 // press applies a key. ctrl+c quits at once. A question takes its answers and
@@ -139,7 +145,7 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 
 	switch {
 	case m.typing():
-		return m.forward(msg)
+		return m.typeInTab(msg)
 	case m.help:
 		return m.pressInHelp(msg)
 	}

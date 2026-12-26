@@ -70,9 +70,6 @@ func TestVersions_ShowsEveryKindOfMachine(t *testing.T) {
 		{name: "nothing_installed", scene: emptyScene()},
 		{name: "one_to_update_and_one_nobody_supports", scene: mixedScene()},
 		{name: "the_others_with_o", scene: mixedScene(), keys: []string{"o"}},
-		{name: "composer_missing", scene: emptyScene(), keys: []string{"end"}},
-		{name: "composer_up_to_date", scene: approvedScene(), keys: []string{"end"}},
-		{name: "composer_behind", scene: behindScene(), keys: []string{"end"}},
 	}
 
 	for _, tt := range tests {
@@ -136,7 +133,6 @@ func TestVersions_FitsTheTerminalAtEveryWidth(t *testing.T) {
 			"the_list":             nil,
 			"the_others":           {"o"},
 			"a_version_box":        {"down", "down"},
-			"the_composer_box":     {"end"},
 			"the_list_of_keys":     {"?"},
 			"a_question_to_remove": {"down", "down", "x"},
 		} {

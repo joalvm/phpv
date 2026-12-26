@@ -32,9 +32,9 @@ func newVersionsKeys() versionsKeys {
 }
 
 // moved returns the tab with the cursor on the row that the key name moves it
-// to, which is never before the first version nor after Composer.
+// to, which is never before the first version nor after the last.
 func (v versionsTab) moved(name string) versionsTab {
-	last := len(v.shown())
+	last := max(len(v.shown())-1, 0)
 	page := max(v.window-1, 1)
 
 	switch name {
@@ -61,41 +61,35 @@ func (v versionsTab) moved(name string) versionsTab {
 // or hidden, and the cursor on the row that it was on.
 func (v versionsTab) toggled() versionsTab {
 	version, onVersion := v.current()
-	onComposer := v.onComposer()
 	v.all = !v.all
 
-	switch {
-	case onVersion:
+	if onVersion {
 		v = v.moveTo(version.Minor)
-	case onComposer:
-		v.cursor = len(v.shown())
 	}
 
 	return v
 }
 
 // fitVersions gives the tab the room that the frame leaves it. Every row shows
-// when it can, with the box under Composer; the box goes first when they do
-// not fit, and then the rows scroll between the line of the columns and
-// Composer, which stay where they are, with the cursor in sight.
+// when it can, with the box under them; the box goes first when they do not
+// fit, and then the rows scroll under the line of the columns, with the cursor
+// in sight.
 func (m Model) fitVersions(room int) Model {
 	v := m.versions
 	items := v.items()
-	whole := 1 + items + 2
+	whole := 1 + items
 
 	v.room = room
 	v.box = room >= whole+boxRows+1
 	v.window = items
 
 	if room < whole {
-		v.window = max(room-3, 1)
+		v.window = max(room-1, 1)
 	}
 
 	v.top = min(max(v.top, 0), max(items-v.window, 0))
 
-	if !v.onComposer() {
-		v.top = min(max(v.top, v.cursor-v.window+1), v.cursor)
-	}
+	v.top = min(max(v.top, v.cursor-v.window+1), v.cursor)
 
 	m.versions = v
 
@@ -156,39 +150,23 @@ func (m Model) versionsHints() []matrix.Hint {
 func (m Model) enterWord() (string, bool) {
 	v := m.versions
 
-	if version, onVersion := v.current(); onVersion {
-		switch {
-		case version.Damaged:
-			return "screen.word_repair", true
-		case version.Active:
-			return "", false
-		case version.Installed:
-			return "screen.word_activate", true
-		}
+	version, onVersion := v.current()
 
-		return "screen.word_install", true
+	switch {
+	case !onVersion || version.Active && !version.Damaged:
+		return "", false
+	case version.Damaged:
+		return "screen.word_repair", true
+	case version.Installed:
+		return "screen.word_activate", true
 	}
 
-	switch composer := v.overview.Composer; {
-	case !composer.Installed:
-		return "screen.word_install", true
-	case composer.Behind:
-		return "screen.word_update", true
-	}
-
-	return "", false
+	return "screen.word_install", true
 }
 
 // versionsKeysList returns every key of the tab, for the list that ? opens.
 func (m Model) versionsKeysList() []matrix.Hint {
 	k := m.versions.keys
-	bindings := []key.Binding{k.rows, k.pages, k.ends, k.enter, k.update, k.remove, k.ended}
-	hints := make([]matrix.Hint, 0, len(bindings))
 
-	for _, binding := range bindings {
-		help := binding.Help()
-		hints = append(hints, matrix.Hint{Key: help.Key, Word: m.text(help.Desc)})
-	}
-
-	return hints
+	return m.hintsOf(k.rows, k.pages, k.ends, k.enter, k.update, k.remove, k.ended)
 }

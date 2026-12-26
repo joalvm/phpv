@@ -1,6 +1,6 @@
   PHPV                                                        PHP activo 8.5.13
 
-  1 Versiones   2 Extensiones   3 Ajustes   4 Diagnóstico
+  1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
                 ═════════════
   Teclas
 
@@ -16,7 +16,7 @@
   esc             cerrar una búsqueda o una edición, o si no, descartar todos
                   los cambios pendientes
   tab shift+tab   ir a la pestaña siguiente, o volver a la anterior
-  1-4             ir a una pestaña por su número
+  1-5             ir a una pestaña por su número
   ?               mostrar u ocultar esta lista
   q               salir; con cambios pendientes, pregunta primero
 

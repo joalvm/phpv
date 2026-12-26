@@ -11,6 +11,7 @@ active_none = "ningún PHP activo"
 tab_versions = "Versiones"
 tab_extensions = "Extensiones"
 tab_settings = "Ajustes"
+tab_composer = "Composer"
 tab_diagnosis = "Diagnóstico"
 
 # The heads of the columns. The first column of a tab names its rows, and
@@ -132,8 +133,8 @@ edit_extension_dir = "phpv fija extension_dir por su cuenta, así que ninguna ca
 notice_directive_unknown = "Ningún PHP instalado conoce %s. El valor se conserva de todos modos: una extensión que aún no está activa puede añadirla."
 
 # Shown beside the spinner while the Versions tab reads the versions, which
-# are installed and published, and Composer.
-loading_versions = "Leyendo las versiones y Composer"
+# are installed and published.
+loading_versions = "Leyendo las versiones"
 
 # The heads of the columns of the Versions tab.
 versions_column_version = "versión"
@@ -161,10 +162,6 @@ versions_out = "%s ya salió"
 versions_ended_one = "y %d versión más, ya sin soporte"
 versions_ended_many = "y %d versiones más, ya sin soporte"
 
-# The line of Composer: its name, and what it says when it is not installed.
-versions_composer = "Composer"
-versions_composer_missing = "no instalado"
-
 # The title of the box under the rows. %s is the minor version, like 8.5.
 versions_box_title = "PHP %s"
 
@@ -184,14 +181,6 @@ versions_box_folder = "Carpeta"
 # The first line of the box of a damaged version. %s is the minor version.
 versions_box_damaged = "A PHP %s le falta php.exe. Enter la repara."
 
-# The lines of the box under Composer. versions_box_composer_update takes the
-# newest version as %s. The second line is the file, with its label, when
-# Composer has no update.
-versions_box_composer_runs = "Corre con el PHP activo en cada terminal."
-versions_box_composer_download = "Se descarga de getcomposer.org y se comprueba antes de instalarlo."
-versions_box_composer_update = "%s ya salió, y enter la instala."
-versions_box_file = "Archivo"
-
 # The question before a version is removed. %s is the minor version.
 versions_remove_question = "¿Eliminar PHP %s? Sus ajustes se conservan."
 
@@ -207,7 +196,7 @@ word_update = "actualiza"
 word_remove = "elimina"
 
 # What each key of the Versions tab does, in the list that ? opens.
-key_versions_enter = "activar una versión, o instalarla si falta, o instalar o actualizar Composer"
+key_versions_enter = "activar una versión, o instalarla si falta"
 key_versions_update = "actualizar todas las versiones y Composer"
 key_versions_remove = "eliminar una versión, después de preguntar"
 key_versions_ended = "mostrar u ocultar las versiones que PHP ya no soporta"
@@ -233,3 +222,47 @@ note_sets_global = "La configuración global la define."
 note_sets_one = "PHP %s la define."
 note_sets_many = "PHP %s la definen."
 note_sets_none = "Ninguna capa la define."
+
+# Shown beside the spinner while the Composer tab reads Composer and its global
+# packages.
+loading_composer = "Leyendo Composer y sus paquetes globales"
+
+# The heads of the columns of the Composer tab, the title of the section of the
+# global packages, and what it shows when there is none. The other section is
+# tab_composer.
+composer_column_package = "paquete"
+composer_column_version = "versión"
+composer_column_state = "estado"
+composer_globals = "Paquetes globales"
+composer_none = "ninguno todavía"
+
+# At the right of the search of the Composer tab. %d is how many global
+# packages there are.
+composer_packages_one = "%d paquete global"
+composer_packages_many = "%d paquetes globales"
+
+# The state of Composer. %s of composer_state_out is the newer release, like
+# 2.11.5.
+composer_state_current = "al día"
+composer_state_out = "%s disponible"
+composer_state_available = "se puede instalar"
+
+# The text under the list on the row of Composer. The first %s is Composer with
+# its release, like Composer 2.11.4, and %s of composer_line_installed after it
+# the active PHP, like 8.5.13. composer_line_missing has two lines.
+composer_line_installed = "%s corre con PHP %s, la versión activa, en cualquier terminal."
+composer_line_no_php = "%s está instalado, pero ninguna versión de PHP está activa. Elige una en Versiones."
+composer_line_missing = "Composer no está instalado. Se descarga de getcomposer.org y se comprueba.\nCorre con la versión activa de PHP, en cualquier terminal."
+
+# The text under the list on the row of a global package: its name and what it
+# says of itself, then the commands that it adds.
+composer_line_package = "%s: %s"
+composer_line_commands_one = "Su comando: %s."
+composer_line_commands_many = "Sus comandos: %s."
+
+# Asked for an update of a Composer that is the newest release. %s is it.
+composer_current = "Composer %s ya está al día."
+
+# What each key of the Composer tab does, in the list that ? opens.
+key_composer_enter = "instalar Composer cuando falta"
+key_composer_update = "actualizar Composer"

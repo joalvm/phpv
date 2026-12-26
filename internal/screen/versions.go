@@ -25,22 +25,10 @@ type overviewMsg struct {
 // a spinner the first time it opens, and again after a change, keeping what it
 // had meanwhile.
 type versionsTab struct {
+	background
+
 	keys    versionsKeys
 	spinner spinner.Model
-
-	// read numbers the reads, so the result of one that was left behind is
-	// not taken for the one that runs.
-	read int
-
-	// started is true once a read has started, and reading while one runs.
-	started, reading bool
-
-	// stale is true when a change touched what the tab shows after the last
-	// read started.
-	stale bool
-
-	// cancel ends the read that runs.
-	cancel context.CancelFunc
 
 	// overview is what the last read found, and loaded is true once there is
 	// one. Until then, err is why the last read failed.
@@ -48,8 +36,7 @@ type versionsTab struct {
 	loaded   bool
 	err      error
 
-	// cursor is the row of the cursor among the rows that show, and Composer
-	// after them. top is the first item, row or line of the hidden ones, that
+	// cursor is the row of the cursor among the rows that show. top is the first item, row or line of the hidden ones, that
 	// the tab shows when they do not all fit in room rows.
 	cursor, top, room int
 
@@ -66,26 +53,6 @@ type versionsTab struct {
 // newVersionsTab returns the state of a tab that has read nothing.
 func newVersionsTab() versionsTab {
 	return versionsTab{keys: newVersionsKeys(), spinner: spinner.New()}
-}
-
-// due reports whether the tab has to read: it has not, or a change touched
-// what it shows since it did, and no read runs.
-func (v versionsTab) due() bool {
-	return !v.reading && (!v.started || v.stale)
-}
-
-// abandon drops the read that runs, if one does, and leaves the tab due for
-// another.
-func (v versionsTab) abandon() versionsTab {
-	if v.cancel != nil {
-		v.cancel()
-		v.cancel = nil
-	}
-
-	v.reading = false
-	v.stale = true
-
-	return v
 }
 
 // waiting reports whether the tab has nothing to show but the spinner: the
@@ -118,13 +85,7 @@ func (v versionsTab) items() int {
 	return len(v.shown())
 }
 
-// onComposer reports whether the cursor is on the line of Composer.
-func (v versionsTab) onComposer() bool {
-	return v.cursor >= len(v.shown())
-}
-
-// current returns the version of the cursor, and false when the cursor is on
-// Composer or there is no version.
+// current returns the version of the cursor, and false when there is none.
 func (v versionsTab) current() (versions.Version, bool) {
 	shown := v.shown()
 	if v.cursor < 0 || v.cursor >= len(shown) {
@@ -139,22 +100,17 @@ func (v versionsTab) current() (versions.Version, bool) {
 // read that the user leaves for another tab goes on, so the tab shows its rows
 // when the user comes back.
 func (m Model) startVersions() (Model, tea.Cmd) {
-	v := m.versions
-	if m.tab != Versions || !v.due() {
+	if m.tab != Versions || !m.versions.due() {
 		return m, nil
 	}
 
-	ctx, cancel := context.WithCancel(m.ctx)
+	ctx := m.versions.begin(m.ctx)
+	m.versions.err = nil
 
-	v.read++
-	v.started, v.reading, v.stale = true, true, false
-	v.cancel, v.err = cancel, nil
-	m.versions = v
-
-	return m, tea.Batch(v.spinner.Tick, m.readVersions(ctx, v.read))
+	return m, tea.Batch(m.versions.spinner.Tick, m.readVersions(ctx, m.versions.read))
 }
 
-// readVersions reads the versions and Composer.
+// readVersions reads the versions.
 func (m Model) readVersions(ctx context.Context, read int) tea.Cmd {
 	return func() tea.Msg {
 		overview, err := m.opts.Versions.Overview(ctx)
@@ -168,12 +124,9 @@ func (m Model) readVersions(ctx context.Context, read int) tea.Cmd {
 // not be read, a message says why, or the tab itself when it has no list yet.
 func (m Model) overviewed(msg overviewMsg) Model {
 	v := m.versions
-	if !v.reading || msg.read != v.read {
+	if !v.ends(msg.read) {
 		return m
 	}
-
-	v.cancel()
-	v.cancel, v.reading = nil, false
 
 	switch {
 	case msg.err == nil:
@@ -203,18 +156,14 @@ func (m Model) explained(err error) Model {
 	return m
 }
 
-// took returns v with overview as what it lists, and the cursor on the row that
-// it was on: a version, or Composer.
+// took returns v with overview as what it lists, and the cursor on the version
+// that it was on.
 func (v versionsTab) took(overview versions.Overview) versionsTab {
 	version, onVersion := v.current()
-	onComposer := v.loaded && v.onComposer()
 	v.overview, v.loaded = overview, true
 
-	switch {
-	case onVersion:
+	if onVersion {
 		v = v.moveTo(version.Minor)
-	case onComposer:
-		v.cursor = len(v.shown())
 	}
 
 	return v

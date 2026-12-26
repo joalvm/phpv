@@ -1,19 +1,14 @@
 package versions
 
 import (
-	"errors"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/composer/composertest"
 	"github.com/joalvm/phpv/internal/phpbuild"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
-	"github.com/joalvm/phpv/internal/phpexec"
-	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
 // overviewOf returns the Service of a phpv folder with the installed patches
@@ -56,55 +51,6 @@ func TestOverview_ListsThePublishedAndTheInstalledVersionsNewestFirst(t *testing
 
 	if diff := cmp.Diff(want, got.Versions); diff != "" || got.Unread != nil {
 		t.Errorf("Overview() = %+v, (-want +got versions):\n%s", got, diff)
-	}
-}
-
-func TestOverview_TellsComposer(t *testing.T) {
-	t.Parallel()
-
-	server := remoteServer(t)
-	h, site := composerFolder(t)
-
-	installedComposer(t, h, "2.10.1")
-
-	opts := composerOptions(h, site)
-	opts.Sources = sourcesOf(server)
-
-	got, err := New(h, opts).Overview(t.Context())
-	if err != nil {
-		t.Fatalf("Overview() error = %v", err)
-	}
-
-	want := composer.Status{Installed: true, Version: "2.10.1", Latest: "2.11.4", Behind: true}
-	if diff := cmp.Diff(want, got.Composer); diff != "" {
-		t.Errorf("Overview().Composer (-want +got):\n%s", diff)
-	}
-}
-
-func TestOverview_AComposerThatDoesNotAnswerLeavesTheVersionsAndSaysWhy(t *testing.T) {
-	t.Parallel()
-
-	server := remoteServer(t)
-	h, site := composerFolder(t)
-
-	installedComposer(t, h, "2.10.1")
-	phpexectest.Hang(t, h.CurrentPath())
-
-	opts := composerOptions(h, site)
-	opts.Sources = sourcesOf(server)
-	opts.Composer = opts.Composer.WithPHPWait(50 * time.Millisecond)
-
-	got, err := New(h, opts).Overview(t.Context())
-	if err != nil {
-		t.Fatalf("Overview() error = %v, want the versions", err)
-	}
-
-	if _, timeout := errors.AsType[*phpexec.TimeoutError](got.Unread); !timeout || len(got.Versions) == 0 {
-		t.Errorf("Overview() has %d versions and Unread = %v, want them and the time that ran out", len(got.Versions), got.Unread)
-	}
-
-	if diff := cmp.Diff(composer.Status{Installed: true}, got.Composer); diff != "" {
-		t.Errorf("Overview().Composer (-want +got):\n%s", diff)
 	}
 }
 

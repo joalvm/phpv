@@ -1,6 +1,6 @@
   PHPV                                                        active PHP 8.5.13
 
-  1 Versions   2 Extensions   3 Settings   4 Diagnosis
+  1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
                ════════════
   Keys
 
@@ -15,7 +15,7 @@
   ctrl+s          apply every pending change
   esc             close a search or an edit, or else drop every pending change
   tab shift+tab   go to the next tab, or back to the previous one
-  1-4             go to a tab by its number
+  1-5             go to a tab by its number
   ?               show or hide this list
   q               quit; with pending changes, it asks first
   ctrl+c          quit at once and drop the pending changes

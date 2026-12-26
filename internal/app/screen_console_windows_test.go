@@ -74,7 +74,7 @@ func racesOf(t *testing.T, dir string) []string {
 	return races
 }
 
-func TestConsole_TheScreenGoesThroughItsFourTabsAndLeavesWithQ(t *testing.T) {
+func TestConsole_TheScreenGoesThroughItsFiveTabsAndLeavesWithQ(t *testing.T) {
 	t.Parallel()
 
 	m := extMachine(t)
@@ -103,6 +103,9 @@ func TestConsole_TheScreenGoesThroughItsFourTabsAndLeavesWithQ(t *testing.T) {
 	console.WaitFor("setting")
 
 	console.Type("4")
+	console.WaitFor("composer/composer")
+
+	console.Type("5")
 	console.WaitFor("Terminal")
 
 	console.Type("q")

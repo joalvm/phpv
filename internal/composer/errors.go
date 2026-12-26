@@ -127,6 +127,23 @@ func (e *projectInvalidError) Unwrap() error {
 	return e.err
 }
 
+// installedError reports an installed.json of the global folder that is not
+// the one that Composer 2 writes.
+type installedError struct {
+	path string
+	err  error
+}
+
+// Error names the file and the cause.
+func (e *installedError) Error() string {
+	return fmt.Sprintf("%s is not the installed.json of Composer 2: %v", e.path, e.err)
+}
+
+// Unwrap returns what is wrong with the file.
+func (e *installedError) Unwrap() error {
+	return e.err
+}
+
 // runningError reports a Composer that phpv uninstall could not set aside,
 // because Composer, or a command of a global package, runs: Windows refused
 // the rename, and Composer stays as it was.
@@ -202,6 +219,9 @@ func ErrorTable() console.Table {
 		}),
 		console.Typed(func(*runningError) console.UserError {
 			return userError("composer_running", nil)
+		}),
+		console.Typed(func(e *installedError) console.UserError {
+			return userError("composer_installed_invalid", []any{e.path})
 		}),
 	}
 }

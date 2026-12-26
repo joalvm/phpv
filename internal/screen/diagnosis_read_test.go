@@ -140,7 +140,7 @@ func TestDiagnosis_ReadsWhenTheTabOpensForTheFirstTimeAndNotBefore(t *testing.T)
 		t.Fatalf("the doctor ran %d times before the tab opened, want 0", got)
 	}
 
-	m = pressed(t, m, "4")
+	m = pressed(t, m, "5")
 	if got, text := reads.Load(), text(m); got != 1 || !strings.Contains(text, "read 1") {
 		t.Errorf("after 5 the doctor ran %d times, and the tab shows:\n%s\nwant 1 and read 1", got, text)
 	}
@@ -159,10 +159,10 @@ func TestDiagnosis_ReadsAgainWithRAndAfterAChangeButNotWhenTheTabOpensAgain(t *t
 		reads int32
 		shows string
 	}{
-		{"the first time the tab opens", []string{"4"}, 1, "read 1"},
-		{"the tab opens again", []string{"2", "4"}, 1, "read 1"},
-		{"a change that writes a layer", []string{"2", "space", "ctrl+s", "4"}, 2, "read 2"},
-		{"the tab opens again after it", []string{"1", "4"}, 2, "read 2"},
+		{"the first time the tab opens", []string{"5"}, 1, "read 1"},
+		{"the tab opens again", []string{"2", "5"}, 1, "read 1"},
+		{"a change that writes a layer", []string{"2", "space", "ctrl+s", "5"}, 2, "read 2"},
+		{"the tab opens again after it", []string{"1", "5"}, 2, "read 2"},
 		{"r", []string{"r"}, 3, "read 3"},
 	}
 
@@ -186,7 +186,7 @@ func askedThrice(t *testing.T, slow *slowDoctor, m Model) (Model, [3]<-chan []te
 
 	var contexts [3]context.Context
 
-	for i, name := range []string{"4", "r", "r"} {
+	for i, name := range []string{"5", "r", "r"} {
 		next, cmd := m.step(press(name))
 		m, runs[i] = next, startedBy(cmd)
 		contexts[i] = receive(t, slow.started)
@@ -244,7 +244,7 @@ func TestDiagnosis_AReadThatTakesLongDoesNotHoldTheScreen(t *testing.T) {
 	f := newFixture(t, i18n.English)
 	f.options.Doctor = slow
 
-	next, cmd := f.on(t, Extensions).step(press("4"))
+	next, cmd := f.on(t, Extensions).step(press("5"))
 	run := startedBy(cmd)
 
 	receive(t, slow.started)
@@ -258,7 +258,7 @@ func TestDiagnosis_AReadThatTakesLongDoesNotHoldTheScreen(t *testing.T) {
 		t.Errorf("a screen that the read holds, on the tab of the extensions:\n%s", got)
 	}
 
-	back := pressed(t, away, "4")
+	back := pressed(t, away, "5")
 	if got := text(back); !strings.Contains(got, "Checking this machine") || slow.reads.Load() != 1 {
 		t.Errorf("back on the tab, with the read still running (reads = %d), the tab shows:\n%s", slow.reads.Load(), got)
 	}
@@ -270,7 +270,7 @@ func TestDiagnosis_AReadThatTakesLongDoesNotHoldTheScreen(t *testing.T) {
 		t.Errorf("once the read ends the tab shows:\n%s", got)
 	}
 
-	if again := pressed(t, pressed(t, done, "2"), "4"); !strings.Contains(text(again), "read 1") || slow.reads.Load() != 1 {
+	if again := pressed(t, pressed(t, done, "2"), "5"); !strings.Contains(text(again), "read 1") || slow.reads.Load() != 1 {
 		t.Errorf("a tab that opens again reads again: reads = %d", slow.reads.Load())
 	}
 }
@@ -293,7 +293,7 @@ func TestRun_QuittingTheScreenWhileTheDoctorRunsEndsItsRead(t *testing.T) {
 
 	go func() { ended <- Run(t.Context(), f.options) }()
 
-	go func() { _, _ = typed.Write([]byte("4")) }()
+	go func() { _, _ = typed.Write([]byte("5")) }()
 
 	receive(t, slow.started)
 

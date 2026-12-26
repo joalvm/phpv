@@ -121,7 +121,7 @@ contains .golangci.yml "list-imports"
 contains internal/i18n/locales/es/screen.toml "list_no_match"
 ```
 
-### [ ] Task 3: La pestaña Composer
+### [x] Task 3: La pestaña Composer
 
 - **Objetivo:** el usuario ve en un lugar si tiene Composer, en qué versión, y qué paquetes globales hay, y lo instala o lo actualiza ahí.
 - **Entrega:**

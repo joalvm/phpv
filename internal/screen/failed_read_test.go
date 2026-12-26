@@ -18,7 +18,7 @@ const brokenLayer = "[extensions\n"
 func TestFailedRead_OfTheLayersLeavesTheOtherTabsWorking(t *testing.T) {
 	t.Parallel()
 
-	for _, tab := range []Tab{Versions, Extensions, Settings, Diagnosis} {
+	for _, tab := range []Tab{Versions, Extensions, Settings, Composer, Diagnosis} {
 		m := newMachine(t, spanish, approvedScene())
 		writeLayer(t, m.home.GlobalLayerPath(), brokenLayer)
 
@@ -30,7 +30,7 @@ func TestFailedRead_OfTheLayersLeavesTheOtherTabsWorking(t *testing.T) {
 		}
 
 		mustSay(t, pressed(t, open, "1"), "● 8.5")
-		mustSay(t, pressed(t, open, "4"), "Terminal")
+		mustSay(t, pressed(t, open, "5"), "Terminal")
 	}
 }
 

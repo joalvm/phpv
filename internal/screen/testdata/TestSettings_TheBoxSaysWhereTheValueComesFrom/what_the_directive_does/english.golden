@@ -1,6 +1,6 @@
   PHPV                                                        active PHP 8.5.13
 
-  1 Versions   2 Extensions   3 Settings   4 Diagnosis
+  1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
                               ══════════
     setting             all         8.4         8.5         applies in 8.5
   › memory_limit        -1          ·           ·           -1

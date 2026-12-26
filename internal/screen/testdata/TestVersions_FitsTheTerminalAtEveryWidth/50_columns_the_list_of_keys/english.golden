@@ -1,6 +1,6 @@
   PHPV                          active PHP 8.5.13
 
-  1 Versions   2   3   4
+  1 Versions   2   3   4   5
   ══════════
   Keys
 
@@ -8,8 +8,7 @@
   pgup pgdown     move a page up or down
   home end        go to the first or the last row
   enter           activate a version, or install
-                  it when it is missing, or
-                  install or update Composer
+                  it when it is missing
   u               update every version and
                   Composer
   x               remove a version, after asking
@@ -17,12 +16,13 @@
                   PHP no longer supports
   tab shift+tab   go to the next tab, or back to
                   the previous one
-  1-4             go to a tab by its number
+  1-5             go to a tab by its number
   ?               show or hide this list
   q               quit; with pending changes, it
                   asks first
   ctrl+c          quit at once and drop the
                   pending changes
+
 
 
 
