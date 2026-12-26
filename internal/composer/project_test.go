@@ -152,7 +152,7 @@ func TestReadProject_ReadsTheExtensionsOfEachFileOfTheProject(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			project, err := ReadProject(writeProject(t, tc.files))
+			project, err := ReadProject(writeProject(t, tc.files), "")
 			if err != nil {
 				t.Fatalf("ReadProject() error = %v, want none", err)
 			}
@@ -172,7 +172,7 @@ func TestReadProject_ExtensionNamesAreSortedWhateverTheOrderOfTheFiles(t *testin
 		"composer.lock": `{"packages": [{"require": {"ext-curl": "*"}}], "platform": {"ext-apcu": "*"}}`,
 	})
 
-	project, err := ReadProject(dir)
+	project, err := ReadProject(dir, "")
 
 	want := []string{"apcu", "bcmath", "curl", "mbstring", "zip"}
 	if diff := cmp.Diff(want, project.ExtensionNames()); err != nil || diff != "" {
@@ -185,7 +185,7 @@ func TestReadProject_NeitherFileIsAnErrorThatNamesTheFolder(t *testing.T) {
 
 	dir := writeProject(t, map[string]string{"package.json": `{}`})
 
-	_, err := ReadProject(dir)
+	_, err := ReadProject(dir, "")
 
 	missing, ok := errors.AsType[*ProjectMissingError](err)
 	if !ok || missing.dir != dir {
@@ -213,10 +213,10 @@ func TestReadProject_AFileThatIsNotJSONIsAnErrorThatNamesIt(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := ReadProject(writeProject(t, tc.files))
+			got, err := ReadProject(writeProject(t, tc.files), "")
 
 			invalid, ok := errors.AsType[*projectInvalidError](err)
-			if !ok || invalid.file != tc.file || cmp.Diff(Project{}, got) != "" {
+			if !ok || invalid.file != tc.file || cmp.Diff(Project{}, got, cmp.AllowUnexported(Project{})) != "" {
 				t.Errorf("ReadProject() = %v, %v, want no project and a *projectInvalidError for %s", got, err, tc.file)
 			}
 		})
@@ -231,7 +231,7 @@ func TestReadProject_AFileThatCannotBeReadIsNeitherMissingNorInvalid(t *testing.
 		t.Fatal(err)
 	}
 
-	_, err := ReadProject(dir)
+	_, err := ReadProject(dir, "")
 	if _, missing := errors.AsType[*ProjectMissingError](err); err == nil || missing {
 		t.Errorf("ReadProject(composer.json is a folder) error = %v, want an error that is not a missing project", err)
 	}
@@ -254,7 +254,7 @@ func FuzzReadProject(f *testing.F) {
 	f.Fuzz(func(t *testing.T, manifest, lock string) {
 		dir := writeProject(t, map[string]string{"composer.json": manifest, "composer.lock": lock})
 
-		project, err := ReadProject(dir)
+		project, err := ReadProject(dir, "")
 		if err != nil {
 			return
 		}

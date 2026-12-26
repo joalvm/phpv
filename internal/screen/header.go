@@ -40,7 +40,7 @@ func (m Model) readHeader() tea.Cmd {
 		var msg headerMsg
 
 		if m.opts.Dir != "" {
-			if read, err := composer.ReadProject(m.opts.Dir); err == nil {
+			if read, err := composer.ReadProject(m.opts.Dir, ""); err == nil {
 				msg.project, msg.present, msg.asked = read.Name, true, m.askers(read)
 			}
 		}

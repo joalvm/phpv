@@ -343,12 +343,24 @@ func (c *Console) Table(rows [][]Cell) error {
 		return nil
 	}
 
-	faint := make([]Cell, len(rows[0]))
-	for i, cell := range rows[0] {
+	grid := c.tableLines(append([][]Cell{fainted(rows[0])}, rows[1:]...))
+
+	return c.ruled(grid)
+}
+
+// fainted returns the header of a table, in faint cells.
+func fainted(header []Cell) []Cell {
+	faint := make([]Cell, len(header))
+	for i, cell := range header {
 		faint[i] = Cell{Text: cell.Text, Tone: ToneFaint}
 	}
 
-	grid := c.tableLines(append([][]Cell{faint}, rows[1:]...))
+	return faint
+}
+
+// ruled prints the lines of a table: the header, a line of dashes and the
+// rows.
+func (c *Console) ruled(grid []string) error {
 	margin := strings.Repeat(" ", indent)
 	lines := []string{margin + grid[0], margin + c.stdout.paintTone(ToneRule, strings.Repeat("─", max(c.stdout.width()-indent, 0)))}
 

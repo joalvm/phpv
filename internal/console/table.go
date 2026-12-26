@@ -33,7 +33,7 @@ func (c *Console) tableLines(rows [][]Cell) []string {
 
 	lines := make([]string, len(rows))
 	for i, row := range rows {
-		lines[i] = c.tableLine(row, widths)
+		lines[i] = c.tableLine(row, widths, tableGap)
 	}
 
 	return lines
@@ -57,15 +57,16 @@ func columnWidths(rows [][]Cell) []int {
 	return widths
 }
 
-// tableLine returns row padded to widths, and painted when color is on: the
-// padding stays outside the sequence of a tone, so the columns line up by what
-// shows. The last cell has no padding after it, and no line ends in a space.
-func (c *Console) tableLine(row []Cell, widths []int) string {
+// tableLine returns row padded to widths, gap apart, and painted when color is
+// on: the padding stays outside the sequence of a tone, so the columns line up
+// by what shows. The last cell has no padding after it, and no line ends in a
+// space.
+func (c *Console) tableLine(row []Cell, widths []int, gap string) string {
 	var line strings.Builder
 
 	for i, cell := range row {
 		if i > 0 {
-			line.WriteString(tableGap)
+			line.WriteString(gap)
 		}
 
 		line.WriteString(c.stdout.paintTone(cell.Tone, cell.Text))

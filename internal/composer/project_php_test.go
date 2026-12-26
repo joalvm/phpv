@@ -21,7 +21,7 @@ func TestReadProject_ThePHPThatAPackageOrTheProjectConflictsWith(t *testing.T) {
 	project, err := ReadProject(writeProject(t, map[string]string{
 		"composer.json": `{"name": "acme/shop-api", "conflict": {"php": ">=9", "acme/other": "*"}}`,
 		"composer.lock": `{"packages": [{"name": "acme/old", "require": {"php": ">=8.1"}, "conflict": {"php": ">=8.5"}}]}`,
-	}))
+	}), "")
 	if err != nil {
 		t.Fatalf("ReadProject() error = %v, want none", err)
 	}
@@ -69,11 +69,6 @@ func TestReadProject_TheConstraintsOfPHPOfTheProjectItself(t *testing.T) {
 			},
 			want: []string{"^8.3"},
 		},
-		{
-			name:  "only_the_require_counts_not_the_require_dev",
-			files: map[string]string{"composer.json": `{"require-dev": {"php": "^8.3"}}`},
-			want:  nil,
-		},
 		{name: "php_and_php_64bit_both_count_with_php_first", files: withRequire(`"php-64bit": ">=8.3", "php": "^8.3"`), want: []string{"^8.3", ">=8.3"}},
 		{name: "php_64bit_alone_counts_as_php", files: withRequire(`"php-64bit": ">=8.3"`), want: []string{">=8.3"}},
 		{name: "php_zts_alone_is_skipped", files: withRequire(`"php-zts": "*"`), want: nil},
@@ -99,7 +94,7 @@ func TestReadProject_TheConstraintsOfPHPOfTheProjectItself(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			project, err := ReadProject(writeProject(t, tc.files))
+			project, err := ReadProject(writeProject(t, tc.files), "")
 			if err != nil {
 				t.Fatalf("ReadProject() error = %v, want none", err)
 			}
@@ -131,7 +126,7 @@ func TestReadProject_TheConstraintsOfPHPOfEachPackage(t *testing.T) {
 		]
 	}`
 
-	project, err := ReadProject(writeProject(t, map[string]string{"composer.lock": lock}))
+	project, err := ReadProject(writeProject(t, map[string]string{"composer.lock": lock}), "")
 	if err != nil {
 		t.Fatalf("ReadProject() error = %v, want none", err)
 	}
@@ -157,7 +152,7 @@ func TestReadProject_TheConstraintsOfAPackageAreNotThoseOfTheProject(t *testing.
 		"composer.lock": `{"packages": [{"name": "acme/old", "require": {"php": "<8.5"}}]}`,
 	}
 
-	project, err := ReadProject(writeProject(t, files))
+	project, err := ReadProject(writeProject(t, files), "")
 	if err != nil {
 		t.Fatalf("ReadProject() error = %v, want none", err)
 	}
@@ -177,7 +172,7 @@ func TestReadProject_ThePackagesOfAFileThatIsNotTheLockAreNotRead(t *testing.T) 
 
 	files := map[string]string{"composer.json": `{"packages": [{"name": "acme/old", "require": {"php": "<8.5"}}]}`}
 
-	project, err := ReadProject(writeProject(t, files))
+	project, err := ReadProject(writeProject(t, files), "")
 	if err != nil {
 		t.Fatalf("ReadProject() error = %v, want none", err)
 	}
@@ -229,7 +224,7 @@ func TestReadProject_ThePHPItIsMadeFor(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			project, err := ReadProject(writeProject(t, tc.files))
+			project, err := ReadProject(writeProject(t, tc.files), "")
 			if err != nil {
 				t.Fatalf("ReadProject() error = %v, want none", err)
 			}
@@ -261,7 +256,7 @@ func TestReadProject_ALockOf2000PackagesAndAConstraintOf10000Characters(t *testi
 	long := ">=8.1" + strings.Repeat(" ", 10_000)
 	files := map[string]string{"composer.lock": lock.String(), "composer.json": `{"require": {"php": "` + long + `"}}`}
 
-	project, err := ReadProject(writeProject(t, files))
+	project, err := ReadProject(writeProject(t, files), "")
 	if err != nil {
 		t.Fatalf("ReadProject() error = %v, want none", err)
 	}

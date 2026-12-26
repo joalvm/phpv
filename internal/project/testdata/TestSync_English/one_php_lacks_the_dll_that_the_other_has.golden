@@ -12,8 +12,6 @@
   PHP 8.4 starts with the new php.ini .................................... DONE
   PHP 8.5 starts with the new php.ini .................................... DONE
 
-  WARNING  intl does not come in the PHP builds for Windows.
-           Its DLL is downloaded from PECL and goes in the ext folder of PHP
-           8.4.
+  WARNING  intl does not come in the builds of PHP 8.4 for Windows.
 
   DONE  2 extensions turned on. The project has everything it asks for.

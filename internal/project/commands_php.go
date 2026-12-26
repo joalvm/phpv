@@ -154,7 +154,11 @@ func (c commands) changePHP(ctx context.Context, sess *session, row phpRow) erro
 		return err
 	}
 
-	return c.printChanged(sess.report, row)
+	if err := c.printChanged(sess.report, row); err != nil {
+		return err
+	}
+
+	return c.printChecks(sess.report, sess.report.Requirements)
 }
 
 // printChanged says what the change of PHP did: that the version of row is
