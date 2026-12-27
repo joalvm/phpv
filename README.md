@@ -148,30 +148,7 @@ The first version you install becomes the active one; for any other, phpv asks w
 
 Run `phpv sync` in the folder of a project that has a `composer.json`:
 
-```text
-  SYNC  acme/shop-api
-
-  PHP it asks for ........................................................ ^8.3
-  Active PHP ..................................................... 8.5.13 MEETS
-  Composer ............................................................. 2.11.4
-  Extensions it asks for ........................................ 24, 3 missing
-
-  1 Extensions   2 Settings
-  ════════════
-  / search                                                        65 extensions
-      extension       in PHP 8.5    asked for by
-    Asked for by the project
-  › ■ gd              turns on      phpoffice/phpspreadsheet, +1
-    ■ intl            turns on      composer.json
-    ! redis           missing       composer.json
-    ■ mbstring        active        laravel/framework, +6
-    ● ctype           built in      laravel/framework, +3
-
-  gd: phpoffice/phpspreadsheet and intervention/image ask for it.
-
-  ─────────────────────────────────────────────────────────────────────────────
-  space mark  ctrl+s save 2  v change PHP  ? help  q quit
-```
+![The window of phpv sync: what the project asks for, the active PHP, and each extension with its state and what asks for it](docs/assets/sync.en.svg)
 
 It opens a window with what the project asks for, and phpv has already marked what is missing. Mark or unmark extensions, change settings in the other tab, and save it all at once with `ctrl+s`: it goes to the active PHP and to no other version. `v` shows every PHP version, installed or not, and says which ones meet the project; the one you choose is installed, if needed, and activated. When your PHP does not meet the project, that list opens by itself.
 

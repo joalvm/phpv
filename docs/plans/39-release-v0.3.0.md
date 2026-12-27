@@ -81,7 +81,7 @@ matches internal/app/readme_test.go /README\.es\.md/
 matches internal/app/readme_test.go /Lo que viene/
 ```
 
-### [ ] Task 2: Las imágenes de los README
+### [x] Task 2: Las imágenes de los README
 
 - **Objetivo:** quien llega al repositorio ve la pantalla completa y la ventana de `phpv sync` como son, en su idioma.
 - **Entrega:**

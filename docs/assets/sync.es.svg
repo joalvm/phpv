@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="747" height="590" viewBox="0 0 747 590" role="img">
+<title>SYNC acme/tienda-api, PHP que pide ^8.3</title>
+<rect width="747" height="590" rx="8" fill="#0d1117"/>
+<circle cx="24" cy="16" r="6" fill="#ff5f57"/>
+<circle cx="44" cy="16" r="6" fill="#febc2e"/>
+<circle cx="64" cy="16" r="6" fill="#28c840"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="15">
+<rect x="36" y="32" width="54" height="20" fill="#005f87"/>
+<text x="36 45 54 63 72 81" y="47" fill="#ffffff" font-weight="bold"> SYNC </text>
+<text x="108 117 126 135 144 153 162 171 180 189 198 207 216 225 234" y="47" fill="#ffffff" font-weight="bold">acme/tienda-api</text>
+<text x="36 45 54" y="87" fill="#e6edf3">PHP</text>
+<text x="72 81 90" y="87" fill="#e6edf3">que</text>
+<text x="108 117 126 135" y="87" fill="#e6edf3">pide</text>
+<text x="153 162 171 180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540 549 558 567 576 585 594 603 612 621 630 639 648 657 666 675" y="87" fill="#7d8590">...........................................................</text>
+<text x="693 702 711 720" y="87" fill="#ffffff" font-weight="bold">^8.3</text>
+<text x="36 45 54" y="107" fill="#e6edf3">PHP</text>
+<text x="72 81 90 99 108 117" y="107" fill="#e6edf3">activo</text>
+<text x="135 144 153 162 171 180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540 549 558 567 576 585 594" y="107" fill="#7d8590">....................................................</text>
+<text x="612 621 630 639 648 657" y="107" fill="#e6edf3">8.5.13</text>
+<text x="675 684 693 702 711 720" y="107" fill="#3fb950" font-weight="bold">CUMPLE</text>
+<text x="36 45 54 63 72 81 90 99" y="127" fill="#e6edf3">Composer</text>
+<text x="117 126 135 144 153 162 171 180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540 549 558 567 576 585 594 603 612 621 630 639 648 657" y="127" fill="#7d8590">.............................................................</text>
+<text x="675 684 693 702 711 720" y="127" fill="#e6edf3">2.11.4</text>
+<text x="36 45 54 63 72 81 90 99 108 117 126" y="147" fill="#e6edf3">Extensiones</text>
+<text x="144 153 162" y="147" fill="#e6edf3">que</text>
+<text x="180 189 198 207" y="147" fill="#e6edf3">pide</text>
+<text x="225 234 243 252 261 270 279 288 297 306 315 324 333 342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540 549 558 567 576 585 594 603" y="147" fill="#7d8590">...........................................</text>
+<text x="621 630" y="147" fill="#ffffff" font-weight="bold">24</text>
+<text x="639" y="147" fill="#e6edf3">,</text>
+<text x="657 666 675 684 693 702" y="147" fill="#d29922">faltan</text>
+<text x="720" y="147" fill="#d29922">3</text>
+<text x="36" y="187" fill="#8b949e">1</text>
+<text x="54 63 72 81 90 99 108 117 126 135 144" y="187" fill="#ffffff" font-weight="bold">Extensiones</text>
+<text x="180" y="187" fill="#8b949e">2</text>
+<text x="198 207 216 225 234 243 252" y="187" fill="#8b949e">Ajustes</text>
+<text x="36" textLength="117" lengthAdjust="spacingAndGlyphs" y="207" fill="#39c5cf">═════════════</text>
+<text x="36" y="227" fill="#8b949e">/</text>
+<text x="54 63 72 81 90 99" y="227" fill="#8b949e">buscar</text>
+<text x="603 612" y="227" fill="#8b949e">38</text>
+<text x="630 639 648 657 666 675 684 693 702 711 720" y="227" fill="#8b949e">extensiones</text>
+<text x="72 81 90 99 108 117 126 135 144" y="247" fill="#8b949e">extensión</text>
+<text x="216 225" y="247" fill="#8b949e">en</text>
+<text x="243 252 261" y="247" fill="#8b949e">PHP</text>
+<text x="279 288 297" y="247" fill="#8b949e">8.5</text>
+<text x="342 351" y="247" fill="#8b949e">la</text>
+<text x="369 378 387 396" y="247" fill="#8b949e">pide</text>
+<text x="54 63 72" y="267" fill="#ffffff" font-weight="bold">Las</text>
+<text x="90 99 108 117" y="267" fill="#ffffff" font-weight="bold">pide</text>
+<text x="135 144" y="267" fill="#ffffff" font-weight="bold">el</text>
+<text x="162 171 180 189 198 207 216 225" y="267" fill="#ffffff" font-weight="bold">proyecto</text>
+<text x="36" y="287" fill="#39c5cf">›</text>
+<text x="54" y="287" fill="#39c5cf">■</text>
+<text x="72 81" y="287" fill="#ffffff" font-weight="bold">gd</text>
+<text x="216 225" y="287" fill="#3fb950">se</text>
+<text x="243 252 261 270 279 288" y="287" fill="#3fb950">activa</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540 549 558" y="287" fill="#8b949e">phpoffice/phpspreadsheet,</text>
+<text x="576 585" y="287" fill="#8b949e">+1</text>
+<text x="54" y="307" fill="#39c5cf">■</text>
+<text x="72 81 90 99" y="307" fill="#e6edf3">intl</text>
+<text x="216 225" y="307" fill="#3fb950">se</text>
+<text x="243 252 261 270 279 288" y="307" fill="#3fb950">activa</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450" y="307" fill="#8b949e">composer.json</text>
+<text x="54" y="327" fill="#d29922">!</text>
+<text x="72 81 90 99 108" y="327" fill="#e6edf3">redis</text>
+<text x="216 225 234 243 252" y="327" fill="#d29922">falta</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450" y="327" fill="#8b949e">composer.json</text>
+<text x="54" y="347" fill="#39c5cf">■</text>
+<text x="72 81 90 99 108 117 126 135" y="347" fill="#e6edf3">fileinfo</text>
+<text x="216 225 234 243 252 261" y="347" fill="#3fb950">activa</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540" y="347" fill="#8b949e">league/flysystem-local,</text>
+<text x="558 567" y="347" fill="#8b949e">+2</text>
+<text x="54" y="367" fill="#39c5cf">■</text>
+<text x="72 81 90 99 108 117 126 135" y="367" fill="#e6edf3">mbstring</text>
+<text x="216 225 234 243 252 261" y="367" fill="#3fb950">activa</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495" y="367" fill="#8b949e">laravel/framework,</text>
+<text x="513 522" y="367" fill="#8b949e">+6</text>
+<text x="54" y="387" fill="#39c5cf">■</text>
+<text x="72 81 90 99 108 117 126" y="387" fill="#e6edf3">openssl</text>
+<text x="216 225 234 243 252 261" y="387" fill="#3fb950">activa</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495" y="387" fill="#8b949e">laravel/framework,</text>
+<text x="513 522" y="387" fill="#8b949e">+1</text>
+<text x="54" y="407" fill="#39c5cf">■</text>
+<text x="72 81 90 99 108 117" y="407" fill="#e6edf3">sodium</text>
+<text x="216 225 234 243 252 261" y="407" fill="#3fb950">activa</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441" y="407" fill="#8b949e">lcobucci/jwt</text>
+<text x="54" y="427" fill="#39c5cf">■</text>
+<text x="72 81 90" y="427" fill="#e6edf3">zip</text>
+<text x="216 225 234 243 252 261" y="427" fill="#3fb950">activa</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540 549" y="427" fill="#8b949e">phpoffice/phpspreadsheet</text>
+<text x="54" y="447" fill="#3fb950">●</text>
+<text x="72 81 90 99 108" y="447" fill="#e6edf3">ctype</text>
+<text x="216 225 234 243 252 261 270 279 288" y="447" fill="#e6edf3">integrada</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495" y="447" fill="#8b949e">laravel/framework,</text>
+<text x="513 522" y="447" fill="#8b949e">+3</text>
+<text x="54" y="467" fill="#3fb950">●</text>
+<text x="72 81 90" y="467" fill="#e6edf3">dom</text>
+<text x="216 225 234 243 252 261 270 279 288" y="467" fill="#e6edf3">integrada</text>
+<text x="342 351 360 369 378 387 396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540 549 558" y="467" fill="#8b949e">phpoffice/phpspreadsheet,</text>
+<text x="576 585" y="467" fill="#8b949e">+2</text>
+<text x="36 45 54" y="507" fill="#8b949e">gd:</text>
+<text x="72 81" y="507" fill="#8b949e">la</text>
+<text x="99 108 117 126 135" y="507" fill="#8b949e">piden</text>
+<text x="153 162 171 180 189 198 207 216 225 234 243 252 261 270 279 288 297 306 315 324 333 342 351 360" y="507" fill="#8b949e">phpoffice/phpspreadsheet</text>
+<text x="378" y="507" fill="#8b949e">e</text>
+<text x="396 405 414 423 432 441 450 459 468 477 486 495 504 513 522 531 540 549 558" y="507" fill="#8b949e">intervention/image.</text>
+<text x="36" textLength="693" lengthAdjust="spacingAndGlyphs" y="547" fill="#7d8590">─────────────────────────────────────────────────────────────────────────────</text>
+<text x="36 45 54 63 72 81 90" y="567" fill="#ffffff" font-weight="bold">espacio</text>
+<text x="108 117 126 135 144" y="567" fill="#8b949e">marca</text>
+<text x="171 180 189 198 207 216" y="567" fill="#ffffff" font-weight="bold">ctrl+s</text>
+<text x="234 243 252 261 270 279" y="567" fill="#8b949e">guarda</text>
+<text x="297" y="567" fill="#8b949e">2</text>
+<text x="324" y="567" fill="#ffffff" font-weight="bold">v</text>
+<text x="342 351 360 369 378 387" y="567" fill="#8b949e">cambia</text>
+<text x="405 414 423" y="567" fill="#8b949e">PHP</text>
+<text x="450" y="567" fill="#ffffff" font-weight="bold">?</text>
+<text x="468 477 486 495 504" y="567" fill="#8b949e">ayuda</text>
+<text x="531" y="567" fill="#ffffff" font-weight="bold">q</text>
+<text x="549 558 567 576 585" y="567" fill="#8b949e">salir</text>
+</g>
+</svg>

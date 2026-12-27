@@ -148,30 +148,7 @@ La primera versión que instalas queda activa; con cualquier otra, phpv pregunta
 
 Corre `phpv sync` en la carpeta de un proyecto que tiene un `composer.json`:
 
-```text
-  SYNC  acme/tienda-api
-
-  PHP que pide ........................................................... ^8.3
-  PHP activo .................................................... 8.5.13 CUMPLE
-  Composer ............................................................. 2.11.4
-  Extensiones que pide ........................................... 24, faltan 3
-
-  1 Extensiones   2 Ajustes
-  ═════════════
-  / buscar                                                       65 extensiones
-      extensión       en PHP 8.5    la pide
-    Las pide el proyecto
-  › ■ gd              se activa     phpoffice/phpspreadsheet, +1
-    ■ intl            se activa     composer.json
-    ! redis           falta         composer.json
-    ■ mbstring        activa        laravel/framework, +6
-    ● ctype           integrada     laravel/framework, +3
-
-  gd: la piden phpoffice/phpspreadsheet e intervention/image.
-
-  ─────────────────────────────────────────────────────────────────────────────
-  espacio marca  ctrl+s guarda 2  v cambia PHP  ? ayuda  q salir
-```
+![La ventana de phpv sync: lo que pide el proyecto, el PHP activo y cada extensión con su estado y quién la pide](docs/assets/sync.es.svg)
 
 Se abre una ventana con lo que pide el proyecto, y phpv ya marcó lo que falta. Marca o desmarca extensiones, cambia ajustes en la otra pestaña y guarda todo junto con `ctrl+s`: queda en el PHP activo y en ninguna otra versión. `v` muestra todas las versiones de PHP, instaladas o no, y dice cuáles cumplen con el proyecto; la que eliges se instala, si hace falta, y se activa. Cuando tu PHP no cumple, esa lista se abre sola.
 
