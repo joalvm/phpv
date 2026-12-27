@@ -44,6 +44,8 @@ $ composer install
 
 phpv is one small binary that gives Windows what `nvm` and `pyenv` give other languages: every PHP version you need, side by side, and one command to move between them. It also owns the part that hurts most on Windows, `php.ini`: you say which extensions and settings you want, once, and phpv writes a working `php.ini` for every version.
 
+![The full screen of phpv on the Versions tab: each PHP version with its patch, its support and its state](docs/assets/screen.en.svg)
+
 ## Quick start
 
 ```powershell
@@ -85,7 +87,7 @@ Pick Herd or Laragon when you want something that serves your sites too. They ca
 
 **Everything in one screen**
 
-- **Run `phpv`.** Your project, your versions, the extensions and settings of each one side by side, and the diagnosis, in five tabs that work with the arrows. What you do every day with commands, you do here with a key.
+- **Run `phpv`.** Your versions, the extensions and settings of each one, Composer with its global packages, and the diagnosis, in five tabs that work with the arrows and the mouse wheel. What you do every day with commands, you do here with a key.
 
 **Versions**
 
@@ -138,7 +140,7 @@ Then open a new terminal and install a version:
 phpv install 8.5
 ```
 
-The first version you install becomes the active one; for any other, phpv asks whether to use it from now on. If the Visual C++ runtime or Composer is missing, phpv offers to install them. The runtime installer asks for admin rights once. If the runtime is still missing, `phpv install` stops before PHP runs, and `phpv update` keeps the old patch of a version whose new build needs it.
+The first version you install becomes the active one; for any other, phpv asks whether to use it from now on. If the Visual C++ runtime or Composer is missing, phpv offers to install them. The runtime installer asks for admin rights once. If the runtime is still missing, `phpv install <version>` stops before PHP runs, and `phpv update` keeps the old patch of a version whose new build needs it.
 
 ## Usage
 
@@ -229,25 +231,7 @@ In `phpv ini list`, a `■` marks what you set. Everything else is what PHP has 
 
 ### The full screen
 
-Run `phpv` with nothing after it, in any folder:
-
-```text
-   PHPV                                                       active PHP 8.5.13
-
-  1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
-  ══════════
-      version    patch       support                          state
-    ○ 8.6        8.6.0       full until 2028-12-31            can be installed
-    ● 8.5        8.5.13      full until 2027-12-31            ACTIVE
-  › ● 8.4        8.4.28      full until 2026-12-31            installed
-    ○ 8.3        8.3.37      security only until 2027-12-31   can be installed
-    ○ 8.2        8.2.36      security only until 2026-12-31   can be installed
-
-  8.4: full support until 2026-12-31, and security fixes until 2028-12-31.
-
-  ─────────────────────────────────────────────────────────────────────────────
-  enter use  u update  x remove  ? help  q quit
-```
+Run `phpv` with nothing after it, in any folder, and it opens on your versions.
 
 `tab` goes to the next tab, the numbers go to one, and `?` shows every key. Lists move with the arrows and with the mouse wheel. To select text with the mouse, hold Shift.
 
@@ -289,7 +273,7 @@ What changed in each version is in its [release notes](https://github.com/joalvm
 
 ### Shell completion
 
-`phpv completion` prints a script that completes the commands and flags of phpv. In PowerShell, add this line to your profile, which `notepad $PROFILE` opens:
+`phpv completion powershell` prints a script that completes the commands and flags of phpv. Add this line to your PowerShell profile, which `notepad $PROFILE` opens:
 
 ```powershell
 phpv completion powershell | Out-String | Invoke-Expression
@@ -305,14 +289,14 @@ Scoop and `phpv self-update` check the SHA-256 of what they download. To check a
 
 ```powershell
 cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
-  --certificate-identity "https://github.com/joalvm/phpv/.github/workflows/release.yml@refs/tags/v0.1.0" `
+  --certificate-identity "https://github.com/joalvm/phpv/.github/workflows/release.yml@refs/tags/v0.3.0" `
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-(Get-FileHash phpv_0.1.0_windows_amd64.zip -Algorithm SHA256).Hash
+(Get-FileHash phpv_0.3.0_windows_amd64.zip -Algorithm SHA256).Hash
 ```
 
 The first command prints `Verified OK`; the hash must match the line of that zip in `checksums.txt`. Use the tag and file names of the release you downloaded.
 
-**With the GitHub CLI.** Releases after v0.2.0 also carry a build attestation of each file, and list `install.ps1` in `checksums.txt`. One command checks a zip or the install script:
+**With the GitHub CLI.** Since v0.3.0, releases also carry a build attestation of each file, and list `install.ps1` in `checksums.txt`. One command checks a zip or the install script:
 
 ```powershell
 gh attestation verify install.ps1 --repo joalvm/phpv
