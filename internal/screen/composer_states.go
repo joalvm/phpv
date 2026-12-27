@@ -9,7 +9,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // fewestComposerLines is the fewest lines that the warning of an old PHP leaves
@@ -91,10 +91,10 @@ func (m Model) gotStates(msg statesMsg) Model {
 	}
 
 	m.composer.states.warned = true
-	reason := m.consoleOn(io.Discard).Diagnose(msg.err, m.opts.Errors).Message
+	reason := m.look().Console(io.Discard).Diagnose(msg.err, m.opts.Errors).Message
 	warning := console.Text{Key: "screen.composer_states_unknown", Args: []any{reason}}
 
-	return m.later(&notice{say: config.NoticeMsg{Kind: config.Warning, Text: warning}})
+	return m.later(&window.Notice{Say: window.NoticeMsg{Kind: window.Warning, Text: warning}})
 }
 
 // packageState returns the state of a global package: the spinner while
@@ -127,7 +127,7 @@ func (m Model) packageState(name string) console.Cell {
 // for, whose commands then do not start, and nothing otherwise.
 func (m Model) platformLines() []string {
 	floor, active := m.composer.floor, m.header.active
-	if floor == "" || active == "" || meets(active, floor) || m.notice != nil {
+	if floor == "" || active == "" || meets(active, floor) || m.strip.Notice != nil {
 		return nil
 	}
 
@@ -140,7 +140,7 @@ func (m Model) platformLines() []string {
 	})
 
 	// The arrow goes right under the warning, as in the approved screen.
-	return append(warning, withoutBlankTop(hint)...)
+	return append(warning, window.WithoutBlankTop(hint)...)
 }
 
 // meets reports whether the PHP active is floor or newer. One that cannot be

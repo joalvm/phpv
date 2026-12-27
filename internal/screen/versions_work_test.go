@@ -65,7 +65,7 @@ func installing(t *testing.T) (*driver, machine) {
 	m := newMachineWith(t, spanish, approvedScene(), with)
 	d := driven(t, versionsOpen(t, m, 80, 24), nil)
 
-	t.Cleanup(func() { d.m.stopWork() })
+	t.Cleanup(func() { d.m.work.Stop() })
 
 	d.press("enter")
 
@@ -165,7 +165,7 @@ func TestVersions_QDuringAnInstallAsksAndAYesStopsItWithNothingLeft(t *testing.T
 	t.Parallel()
 
 	d, m := installing(t)
-	stopped := d.m.work.job
+	stopped := d.m.work.Change
 
 	d.press("q")
 	mustSay(t, d.until(asking), "¿Salir y cancelar el cambio en curso?")
@@ -174,12 +174,12 @@ func TestVersions_QDuringAnInstallAsksAndAYesStopsItWithNothingLeft(t *testing.T
 	d.until(func(Model) bool { return d.quit })
 
 	select {
-	case <-stopped.done:
+	case <-stopped.Done():
 	default:
 		t.Error("the change still runs after the screen quit")
 	}
 
-	if stopped.ctx.Err() == nil {
+	if stopped.Err() == nil {
 		t.Error("the context of the change was not canceled")
 	}
 
@@ -193,11 +193,7 @@ func TestVersions_QDuringAnInstallAsksAndAYesStopsItWithNothingLeft(t *testing.T
 
 	mustBeFree(t, m)
 
-	d.m.opts.Feed.mu.Lock()
-	attached := d.m.opts.Feed.job
-	d.m.opts.Feed.mu.Unlock()
-
-	if attached != nil {
+	if d.m.opts.Feed.Attached() {
 		t.Error("the feed still hears the change that was stopped")
 	}
 }
@@ -209,12 +205,12 @@ func TestVersions_QDuringAnInstallKeepsItGoingAfterANo(t *testing.T) {
 
 	d.press("q", "n")
 
-	if !d.m.working() || d.m.notice != nil {
-		t.Errorf("working = %v and notice = %v after a no, want the change going and no question", d.m.working(), d.m.notice)
+	if !d.m.working() || d.m.strip.Notice != nil {
+		t.Errorf("working = %v and notice = %v after a no, want the change going and no question", d.m.working(), d.m.strip.Notice)
 	}
 
 	select {
-	case <-d.m.work.job.done:
+	case <-d.m.work.Change.Done():
 		t.Error("the change ended after a no")
 	default:
 	}
@@ -257,16 +253,16 @@ func TestVersions_CtrlCDuringAnInstallLeavesNothingWhenTheScreenEnds(t *testing.
 	t.Parallel()
 
 	d, m := installing(t)
-	stopped := d.m.work.job
+	stopped := d.m.work.Change
 
 	d.press("ctrl+c")
 	d.until(func(Model) bool { return d.quit })
 
 	// Run stops what still runs when the program ends, and waits for it.
-	d.m.stopWork()
+	d.m.work.Stop()
 
 	select {
-	case <-stopped.done:
+	case <-stopped.Done():
 	default:
 		t.Error("the change still runs after the screen ended")
 	}
@@ -320,10 +316,10 @@ func TestVersions_AChangeThatEndsLetsGoOfItsContext(t *testing.T) {
 	d := driven(t, versionsOpen(t, newMachine(t, spanish, approvedScene()), 80, 24), nil)
 	d.press("down", "down", "enter")
 
-	ended := d.m.work.job
+	ended := d.m.work.Change
 	d.finish()
 
-	if ended.ctx.Err() == nil {
+	if ended.Err() == nil {
 		t.Error("the context of the change that ended is still alive")
 	}
 }

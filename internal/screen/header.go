@@ -3,12 +3,12 @@ package screen
 import (
 	"cmp"
 	"errors"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/home"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // headerMsg is what reading the header returns: the active PHP.
@@ -48,7 +48,7 @@ func (m Model) readHeader() tea.Cmd {
 func (m Model) headerLine(width int) string {
 	badge := m.printed(func(c *console.Console) error { return c.Heading("") })[1]
 
-	return m.spread(badge, m.activePHP(), width)
+	return window.Title(badge, m.activePHP(), width)
 }
 
 // activePHP returns what the header says of the active PHP, and nothing until
@@ -62,15 +62,4 @@ func (m Model) activePHP() string {
 	}
 
 	return m.paint(console.ToneFaint, m.text("screen.active")) + " " + m.paint(console.ToneStrong, m.header.active)
-}
-
-// spread returns left and right on one line of width columns, right at the
-// edge of the frame. When both do not fit, right goes after left, and the
-// frame cuts the line.
-func (m Model) spread(left, right string, width int) string {
-	if right == "" {
-		return left
-	}
-
-	return left + strings.Repeat(" ", max(width-console.Width(left)-console.Width(right), minGap)) + right
 }

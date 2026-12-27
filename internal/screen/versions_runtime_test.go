@@ -119,7 +119,7 @@ func TestVersions_TheQuestionOfAChangeWaitsForTheOneThatIsOpen(t *testing.T) {
 
 	d.press("enter", "q")
 
-	d.until(func(m Model) bool { return m.work.asked != nil })
+	d.until(func(m Model) bool { return m.work.Asked != nil })
 	mustSay(t, d.m, "¿Salir y cancelar el cambio en curso?")
 
 	d.press("n")

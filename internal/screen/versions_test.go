@@ -39,7 +39,7 @@ func TestVersions_ShowsTheVersionThatInstallsWithItsBar(t *testing.T) {
 	started, _ := open.step(press("enter"))
 	m.feed.Report(download.Progress{URL: "php-8.6.0-nts-Win32-vs17-x64.zip", Received: 48, Total: 100})
 
-	for _, msg := range messagesOf(started.work.job.listen()) {
+	for _, msg := range messagesOf(started.work.Change.Listen()) {
 		started = updated(started, msg)
 	}
 

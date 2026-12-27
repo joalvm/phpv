@@ -10,6 +10,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/screen/list"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 const (
@@ -122,7 +123,7 @@ func (m Model) keepEdit() (Model, tea.Cmd) {
 	at, value := m.edit.at, m.edit.input.Value()
 
 	if reason := refusal(at.name, value); reason != "" {
-		return m, notice(Problem, reason)
+		return m, notice(window.Problem, reason)
 	}
 
 	m.edit = m.edit.end()
@@ -153,7 +154,7 @@ func refusal(directive, value string) string {
 // pasteValue adds a paste to the value, which cannot hold a line break.
 func (m Model) pasteValue(msg tea.PasteMsg) (Model, tea.Cmd) {
 	if strings.ContainsAny(msg.Content, "\r\n") {
-		return m, notice(Problem, "screen.edit_line_break")
+		return m, notice(window.Problem, "screen.edit_line_break")
 	}
 
 	m.edit.input, _ = m.edit.input.Update(msg)

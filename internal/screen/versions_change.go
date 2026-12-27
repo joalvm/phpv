@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -114,7 +114,7 @@ func (m Model) checkRemove() (Model, tea.Cmd) {
 func (m Model) askRemove(msg removableMsg) Model {
 	switch {
 	case msg.err != nil:
-		return m.tell(&notice{say: config.NoticeMsg{Err: msg.err}})
+		return m.tell(&window.Notice{Say: window.NoticeMsg{Err: msg.err}})
 	case m.asking() || m.working():
 		return m
 	}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // changeKey is the row of a change that waits: the tab, the version of its
@@ -80,11 +81,11 @@ func (m Model) turn() (Model, tea.Cmd) {
 
 	state := m.stateIn(m.turnedExtension(extension))
 	if state == phpini.LoadBuiltIn {
-		return m, notice(Warning, "screen.extension_built_in", row.ID)
+		return m, notice(window.Warning, "screen.extension_built_in", row.ID)
 	}
 
 	if state == phpini.LoadAbsent {
-		return m, notice(Warning, "screen.extension_absent", row.ID, m.scope)
+		return m, notice(window.Warning, "screen.extension_absent", row.ID, m.scope)
 	}
 
 	return m.asked(at, change{on: state == phpini.LoadOff}), nil
@@ -111,8 +112,8 @@ func (m Model) remove() Model {
 }
 
 // notice returns the command that tells the screen the text of key.
-func notice(kind NoticeKind, key string, args ...any) tea.Cmd {
-	return noticed(NoticeMsg{Kind: kind, Text: console.Text{Key: key, Args: args}})
+func notice(kind window.NoticeKind, key string, args ...any) tea.Cmd {
+	return noticed(window.NoticeMsg{Kind: kind, Text: console.Text{Key: key, Args: args}})
 }
 
 // extension returns what was read of the extension called name.

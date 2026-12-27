@@ -7,6 +7,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // Update applies a message: a key, the size of the terminal, what a tab
@@ -33,7 +34,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.work.resize(msg.Width)
+		m.work.Resize(msg.Width)
 
 		return m, nil
 	case tea.InterruptMsg:
@@ -42,9 +43,10 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.input(msg)
 	case headerMsg, reportMsg, overviewMsg, composerMsg, statesMsg:
 		return m.read(msg), nil
-	case config.NoticeMsg, config.ChangedMsg, config.SaveMsg, againMsg:
+	case window.NoticeMsg, config.ChangedMsg, config.SaveMsg, againMsg:
 		return m.fromConfig(msg)
-	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg, composerLineMsg:
+	case window.ProgressMsg, window.AskMsg, window.SaidMsg, window.FinishedMsg, window.StoppedMsg,
+		removableMsg, removeMsg:
 		return m.changing(msg)
 	case searchDueMsg, foundMsg:
 		return m.searched(msg)
@@ -75,12 +77,12 @@ func (m Model) input(msg tea.Msg) (Model, tea.Cmd) {
 // php.ini edited by hand.
 func (m Model) fromConfig(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case config.NoticeMsg:
+	case window.NoticeMsg:
 		if msg.Read {
-			return m.later(&notice{say: msg}), nil
+			return m.later(&window.Notice{Say: msg}), nil
 		}
 
-		return m.tell(&notice{say: msg}), nil
+		return m.tell(&window.Notice{Say: msg}), nil
 	case config.SaveMsg:
 		return m.saveChanges(msg)
 	case againMsg:
@@ -114,18 +116,16 @@ func (m Model) read(msg tea.Msg) Model {
 // asks to remove a version.
 func (m Model) changing(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case progressMsg, askMsg:
+	case window.ProgressMsg, window.AskMsg, window.SaidMsg:
 		return m.heard(msg)
-	case finishedMsg:
+	case window.FinishedMsg:
 		return m.finished(msg)
-	case stoppedMsg:
+	case window.StoppedMsg:
 		m.leaving = true
 	case removableMsg:
 		return m.askRemove(msg), nil
 	case removeMsg:
 		return m.remove(msg.minor)
-	case composerLineMsg:
-		return m.composerSaid(msg)
 	}
 
 	return m, nil
@@ -147,7 +147,7 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 	diagnosed, diagnosisCmd := forwarded.tickDiagnosis(msg)
 	read, versionsCmd := diagnosed.tickVersions(msg)
 	composed, composerCmd := read.tickComposer(msg)
-	next, workCmd := composed.tickWork(msg)
+	next, workCmd := composed.heard(msg)
 
 	return next, tea.Batch(configCmd, diagnosisCmd, versionsCmd, composerCmd, workCmd)
 }
@@ -159,40 +159,36 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 // key belongs to the text.
 func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
-	case key.Matches(msg, m.keys.quitNow) && !m.composing():
+	case key.Matches(msg, m.keys.QuitNow) && !m.composing():
 		return m, tea.Quit
 	case m.asking():
 		return m.answer(msg)
-	case key.Matches(msg, m.keys.quitNow):
+	case key.Matches(msg, m.keys.QuitNow):
 		return m.quit()
 	}
 
-	m.notice = nil
+	m.strip = m.strip.Clear()
 
 	switch {
 	case m.adding():
 		return m.pressInAdd(msg)
 	case m.typing():
 		return m.typeInTab(msg)
-	case m.help:
+	case m.help.Open:
 		return m.pressInHelp(msg)
 	}
 
 	return m.command(msg)
 }
 
-// pressInHelp applies a key while the list of keys is open: ? and esc close
-// it, q quits, the keys that scroll move it, and no other key does anything,
-// so no key changes what the list hides.
+// pressInHelp applies a key while the list of keys is open: q quits, and the
+// list takes any other.
 func (m Model) pressInHelp(msg tea.KeyPressMsg) (Model, tea.Cmd) {
-	switch {
-	case key.Matches(msg, m.keys.help, m.keys.back):
-		m.help = false
-	case key.Matches(msg, m.keys.quit):
+	if key.Matches(msg, m.keys.Quit) {
 		return m.quit()
-	case key.Matches(msg, m.keys.scroll.rows, m.keys.scroll.pages, m.keys.scroll.ends):
-		m.helpScroll = m.helpScroll.moved(msg.String(), len(m.helpLines(m.frameWidth())))
 	}
+
+	m.help = m.help.Press(msg, len(m.helpLines(m.frameWidth())))
 
 	return m, nil
 }
@@ -206,11 +202,11 @@ func (m Model) command(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.show(m.tab.previous()), nil
 	case key.Matches(msg, m.keys.numbers):
 		return m.show(numberTab(msg.String())), nil
-	case key.Matches(msg, m.keys.help):
-		m.help, m.helpScroll = true, scroll{}
+	case key.Matches(msg, m.keys.Help):
+		m.help = m.help.Opened()
 
 		return m, nil
-	case key.Matches(msg, m.keys.quit):
+	case key.Matches(msg, m.keys.Quit):
 		return m.quit()
 	}
 
@@ -223,8 +219,8 @@ func (m Model) quit() (Model, tea.Cmd) {
 	switch {
 	case m.composing():
 		return m.ask(console.Text{Key: "screen.quit_composer"}, confirmQuit(), nil), nil
-	case m.work.job != nil:
-		return m.ask(console.Text{Key: "screen.quit_working"}, m.work.job.stopping(), nil), nil
+	case m.work.Running():
+		return m.ask(console.Text{Key: "screen.quit_working"}, m.work.Stopping(), nil), nil
 	case m.working():
 		m.leaving = true
 

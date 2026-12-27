@@ -10,7 +10,7 @@ import (
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 func TestView_EachTabHasTheFrame(t *testing.T) {
@@ -69,7 +69,7 @@ func TestView_AnErrorShowsItsMessageAndItsHintOfTwoLines(t *testing.T) {
 			Hint: console.Text{Key: "screen.hint_not_renamed"},
 		}
 
-		return updated(f.opened(t, 80, 24), config.NoticeMsg{Kind: config.Problem, Err: failed}).View().Content
+		return updated(f.opened(t, 80, 24), window.NoticeMsg{Kind: window.Problem, Err: failed}).View().Content
 	})
 }
 

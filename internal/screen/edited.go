@@ -7,6 +7,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // againMsg is what a yes to a question runs on the screen: a save or an update
@@ -37,5 +38,5 @@ func (m Model) askOverwrite(files []phpini.EditedFile, after func(error) tea.Msg
 	}
 	yes := func() tea.Msg { return again }
 
-	return m.tell(&notice{question: &question{text: asked, yes: yes}}), cmd
+	return m.tell(&window.Notice{Question: &window.Question{Text: asked, Yes: yes}}), cmd
 }

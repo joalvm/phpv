@@ -12,6 +12,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // Busy reports whether a save runs, or the read of the layers that it wrote.
@@ -114,8 +115,8 @@ func (m Model) saved(msg SavedMsg) (Model, tea.Cmd) {
 // outcome returns the notice of a save that wrote what it could: the versions
 // whose php.ini it regenerated, and after a failed rename, its error too. When
 // it regenerated none without an error, it says that none needed it.
-func outcome(msg SavedMsg) NoticeMsg {
-	said := NoticeMsg{Kind: Done}
+func outcome(msg SavedMsg) window.NoticeMsg {
+	said := window.NoticeMsg{Kind: window.Done}
 	if msg.Err != nil {
 		said = failure(msg.Err)
 	}
@@ -164,6 +165,6 @@ func (m Model) readSaved() tea.Cmd {
 }
 
 // noticed returns the command that gives the screen what is said.
-func noticed(said NoticeMsg) tea.Cmd {
+func noticed(said window.NoticeMsg) tea.Cmd {
 	return func() tea.Msg { return said }
 }

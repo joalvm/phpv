@@ -73,7 +73,7 @@ Leídos en el código de `main` y en los dibujos, el 2026-12-22:
 
 ## Tareas
 
-### [ ] Task 1: Un marco para las dos ventanas
+### [x] Task 1: Un marco para las dos ventanas
 
 - **Objetivo:** lo que la ventana de `phpv sync` necesita del marco de la pantalla completa existe una sola vez.
 - **Entrega:** el paquete `internal/screen/window`, con las piezas de la tabla, menos `box.go`, que llega en la tarea 6. Sale de lo que hoy vive en `work.go`, `notice.go`, `keys.go`, `header.go` y `view.go` de `internal/screen`, y de `wheel.go` y `scroll.go`, de la parte 35.

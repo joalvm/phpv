@@ -13,7 +13,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 func TestQuit_QWithPendingChangesAsksFirstAndEveryTabCountsItsOwn(t *testing.T) {
@@ -65,7 +65,7 @@ func TestAnswer_ATableOfKeys(t *testing.T) {
 				t.Errorf("%s answers with quit = %v, want %v", test.key, quits(cmd), test.quits)
 			}
 
-			if asking := got.notice != nil && got.notice.question != nil; asking != test.asking {
+			if asking := got.asking(); asking != test.asking {
 				t.Errorf("%s leaves the question open = %v, want %v", test.key, asking, test.asking)
 			}
 
@@ -81,7 +81,7 @@ func TestNotice_AMessageGoesAwayWithTheNextKeyThatDoesItsWork(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	m := updated(f.on(t, Extensions), config.NoticeMsg{Kind: config.Done, Text: console.Text{Key: "screen.nothing_changed"}})
+	m := updated(f.on(t, Extensions), window.NoticeMsg{Kind: window.Done, Text: console.Text{Key: "screen.nothing_changed"}})
 	if got := text(m); !strings.Contains(got, "DONE") {
 		t.Fatalf("the screen does not show the message:\n%s", got)
 	}
@@ -116,7 +116,7 @@ func TestNotice_AMessageWaitsForTheAnswerOfTheQuestionThatIsOpen(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	asked := updated(pressed(t, f.on(t, Extensions), turnsOnGD("q")...), config.NoticeMsg{Kind: config.Done, Text: console.Text{Key: "screen.nothing_changed"}})
+	asked := updated(pressed(t, f.on(t, Extensions), turnsOnGD("q")...), window.NoticeMsg{Kind: window.Done, Text: console.Text{Key: "screen.nothing_changed"}})
 	if got := text(asked); !strings.Contains(got, "Quit and drop 1 change") || strings.Contains(got, "DONE") {
 		t.Fatalf("a message took the place of the question:\n%s", got)
 	}
@@ -130,11 +130,11 @@ func TestNotice_TheQuestionOfAChangeComesBeforeAMessage(t *testing.T) {
 	t.Parallel()
 
 	m := newFixture(t, i18n.English).on(t, Extensions)
-	m.work.job = newJob(t.Context(), 80)
+	m, _ = m.start(nil, func(context.Context, *console.Console) error { return nil })
 
 	reply := make(chan bool, 1)
-	said := updated(m, config.NoticeMsg{Kind: config.Done, Text: console.Text{Key: "screen.nothing_changed"}})
-	asked := updated(said, askMsg{job: m.work.job, text: console.Text{Key: "screen.quit_working"}, reply: reply})
+	said := updated(m, window.NoticeMsg{Kind: window.Done, Text: console.Text{Key: "screen.nothing_changed"}})
+	asked := updated(said, window.AskMsg{Change: m.work.Change, Text: console.Text{Key: "screen.quit_working"}, Reply: reply})
 
 	if !asked.asking() {
 		t.Fatalf("the question of the change is not on the screen:\n%s", text(asked))
@@ -154,25 +154,25 @@ func TestResult_AChangeThatFailsShowsWhatItDidBeforeItsError(t *testing.T) {
 
 	tests := []struct {
 		name string
-		msg  finishedMsg
-		want *notice
+		msg  window.FinishedMsg
+		want *window.Notice
 	}{
-		{"stopped", finishedMsg{err: context.Canceled, closing: closing, outcome: true}, nil},
-		{"failed_before_writing", finishedMsg{err: failed, closing: closing}, &notice{say: config.NoticeMsg{Err: failed}}},
+		{"stopped", window.FinishedMsg{Err: context.Canceled, Closing: closing, Outcome: true}, nil},
+		{"failed_before_writing", window.FinishedMsg{Err: failed, Closing: closing}, &window.Notice{Say: window.NoticeMsg{Err: failed}}},
 		{
 			"failed_after_writing",
-			finishedMsg{err: failed, closing: closing, outcome: true},
-			&notice{printed: closing, say: config.NoticeMsg{Err: failed}},
+			window.FinishedMsg{Err: failed, Closing: closing, Outcome: true},
+			&window.Notice{Printed: closing, Say: window.NoticeMsg{Err: failed}},
 		},
-		{"ended", finishedMsg{closing: closing}, &notice{printed: closing}},
+		{"ended", window.FinishedMsg{Closing: closing}, &window.Notice{Printed: closing}},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := Model{}.resultOf(test.msg)
-			if diff := cmp.Diff(test.want, got, cmp.AllowUnexported(notice{}), cmpopts.EquateErrors()); diff != "" {
+			got := resultOf(test.msg)
+			if diff := cmp.Diff(test.want, got, cmpopts.EquateErrors()); diff != "" {
 				t.Errorf("resultOf() mismatch (-want +got):\n%s", diff)
 			}
 		})
@@ -190,7 +190,7 @@ func TestView_ANoticeThatDoesNotFitKeepsItsErrorAndItsHint(t *testing.T) {
 		printed = append(printed, fmt.Sprintf("  warning %d", line))
 	}
 
-	m = m.tell(&notice{printed: printed, say: config.NoticeMsg{Err: &phpini.RenameError{Versions: []string{"8.4"}, Err: errors.New("busy")}}})
+	m = m.tell(&window.Notice{Printed: printed, Say: window.NoticeMsg{Err: &phpini.RenameError{Versions: []string{"8.4"}, Err: errors.New("busy")}}})
 
 	got := strings.Join(strings.Fields(text(m)), " ")
 	for _, want := range []string{"warning 39", "ERROR", "could not be replaced", "run the same command again"} {

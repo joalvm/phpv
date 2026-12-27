@@ -212,17 +212,47 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/screen$
               desc: the config tabs are a part of the screen and never import it
             - pkg: github.com/joalvm/phpv/internal/versions
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/composer
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/project
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/setup
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/doctor
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/selfupdate
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
+
+        window-imports:
+          files:
+            - "**/internal/screen/window/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/screen$
+              desc: the windows share this package and it never imports them
+            - pkg: github.com/joalvm/phpv/internal/screen/config
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/screen/list
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/screen/syncwindow
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/phpini
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/project
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: screen/window imports base packages only
 
         composer-imports:
           files:

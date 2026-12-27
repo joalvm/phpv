@@ -110,8 +110,8 @@ func TestVersions_EnterOnTheActiveVersionDoesNothing(t *testing.T) {
 	open := versionsOpen(t, m, 80, 24)
 
 	next, cmd := pressedStep(open, "down", "enter")
-	if next.working() || cmd != nil || next.notice != nil {
-		t.Errorf("working = %v, command = %v and notice = %v after Enter on the active version, want none", next.working(), cmd != nil, next.notice)
+	if next.working() || cmd != nil || next.strip.Notice != nil {
+		t.Errorf("working = %v, command = %v and notice = %v after Enter on the active version, want none", next.working(), cmd != nil, next.strip.Notice)
 	}
 }
 
@@ -174,8 +174,8 @@ func TestVersions_XKeepsTheVersionAfterANoAndAfterEsc(t *testing.T) {
 			asked, _ := pressedStep(open, "down", "down", "x")
 			next, cmd := asked.step(press(answer))
 
-			if next.working() || cmd != nil || next.notice != nil {
-				t.Errorf("working = %v, command = %v and notice = %v after %q, want none", next.working(), cmd != nil, next.notice, answer)
+			if next.working() || cmd != nil || next.strip.Notice != nil {
+				t.Errorf("working = %v, command = %v and notice = %v after %q, want none", next.working(), cmd != nil, next.strip.Notice, answer)
 			}
 
 			if installed, _ := installedOf(t, m); !slices.Contains(installed, "8.4") {
@@ -192,8 +192,8 @@ func TestVersions_XOnAVersionThatIsNotInstalledDoesNothing(t *testing.T) {
 		m := newMachine(t, spanish, approvedScene())
 
 		next, cmd := pressedStep(versionsOpen(t, m, 80, 24), keys...)
-		if next.working() || cmd != nil || next.notice != nil {
-			t.Errorf("after %v: working = %v, command = %v and notice = %v, want none", keys, next.working(), cmd != nil, next.notice)
+		if next.working() || cmd != nil || next.strip.Notice != nil {
+			t.Errorf("after %v: working = %v, command = %v and notice = %v, want none", keys, next.working(), cmd != nil, next.strip.Notice)
 		}
 	}
 }

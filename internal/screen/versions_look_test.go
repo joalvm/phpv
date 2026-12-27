@@ -116,7 +116,7 @@ func TestVersions_ShowsTheInstallAt35PercentInEveryLook(t *testing.T) {
 		started, _ := versionsOpen(t, m, 80, 24).step(press("enter"))
 		m.feed.Report(download.Progress{URL: "php-8.6.0-nts-Win32-vs17-x64.zip", Received: 35, Total: 100})
 
-		for _, msg := range messagesOf(started.work.job.listen()) {
+		for _, msg := range messagesOf(started.work.Change.Listen()) {
 			started = updated(started, msg)
 		}
 
@@ -194,7 +194,7 @@ func TestVersions_TheBarFollowsTheTerminalWhileAChangeRuns(t *testing.T) {
 	started, _ := versionsOpen(t, m, 100, 24).step(press("enter"))
 	m.feed.Report(download.Progress{URL: "php-8.6.0-nts-Win32-vs17-x64.zip", Received: 35, Total: 100})
 
-	for _, msg := range messagesOf(started.work.job.listen()) {
+	for _, msg := range messagesOf(started.work.Change.Listen()) {
 		started = updated(started, msg)
 	}
 
