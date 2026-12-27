@@ -1,7 +1,7 @@
 # Texts of phpv sync: what a project asks for, and what phpv turns on for it.
 
 sync_short = "Give the project the PHP and the extensions it asks for"
-sync_long = "phpv sync reads composer.json and composer.lock in the current folder and says which PHP the project asks for, which extensions, and which of them the active PHP lacks. Then it turns on every extension that the build has a DLL for and that the settings of that PHP do not turn on yet, as phpv ext enable --php does: in the settings of the active PHP and of no other one, after PHP starts clean with the new php.ini. An extension that those settings turn off stays off, and sync says how to turn it on. An extension that PHP builds in needs nothing. An extension that the build has no DLL for needs PECL, which phpv does not install yet: sync names it and the exit code stays 0. An extension whose DLL PHP cannot load, like one that needs another DLL that is missing, is left out of the settings and of the php.ini: sync turns on the rest, prints what PHP says, and the exit code is 1. When the active PHP does not meet the project, or none is active, phpv sync offers the versions that do in a box, and installs, updates and activates the one you choose, as phpv install, phpv update and phpv use do; with v in the box of extensions you can choose another one at any time. With --yes it takes the version where the cursor would start. With no one to ask, it never changes the active PHP. A php.ini edited by hand stops the change, unless --force overwrites it. With --json, the document holds the project, the PHP, and each extension with its state, followed by the result of the sync. With --check, for CI, it asks nothing and writes nothing: it shows how each requirement of the project stands and exits with code 1 when PHP does not meet them; with --json, the document holds ready instead of the result."
+sync_long = "phpv sync reads composer.json and composer.lock in the current folder and says which PHP the project asks for, which extensions, and which of them the active PHP lacks. In a terminal it then opens a window with the extensions and the settings of that PHP, with what it would turn on already marked: space marks, ctrl+s saves, v changes the PHP and q leaves. When the active PHP does not meet the project, or none is active, the window opens with the box of PHP, which installs, updates and activates the version that you choose, as phpv install, phpv update and phpv use do. A php.ini edited by hand asks before it is written again, unless --force writes over it. When you leave, the terminal keeps the header and what the project still lacks, and the exit code is 1 when the last change failed or no PHP is active. Without a terminal, or with --yes or --json, phpv sync asks nothing: it turns on every extension for which the build has a DLL, in the settings of the active PHP and no other, as phpv ext enable --php does, after PHP started clean with the new php.ini. With --yes it takes, when the active PHP does not meet the project, the version where the cursor of the box would start; without it, it never changes the PHP. An extension that those settings turn off stays off, and sync says how to turn it on. An extension that PHP builds in needs nothing. An extension for which the build has no DLL needs PECL, which phpv does not install yet: sync names it and the exit code stays 0. An extension whose DLL PHP cannot load, such as one that needs another DLL that is missing, stays out of the settings and of the php.ini: the others are turned on, phpv prints what PHP says, and the exit code is 1. With --json, the document has the project, PHP and each extension with its state, followed by the result of the sync. With --check, for CI, it asks nothing and writes nothing: it shows how each requirement of the project stands and ends with code 1 when PHP does not meet them; with --json, the document has ready in place of the result."
 flag_force = "Overwrite a php.ini edited by hand, keeping a copy"
 flag_check = "Say whether the project can run, and change nothing"
 # The bad usage of --check with a flag of a run that writes.
@@ -77,15 +77,6 @@ php_choose = "Run `phpv sync` in a terminal to choose a PHP that meets it, or wi
 # extensions. %s is its minor version, like 8.5.
 turning_on_one = "Turning on %d extension in PHP %s."
 turning_on_many = "Turning on %d extensions in PHP %s."
-
-# The INFO that opens what phpv turns on after the user chose it in the box of
-# extensions, which says how many in its bottom line: so it says no count.
-# %s is the minor version, like 8.5.
-turning_on_chosen = "Turning on in PHP %s."
-# The INFO of a box that ended with nothing marked, or with esc.
-no_changes = "No changes: no extension was turned on."
-# The same, in a run that changed the PHP before.
-none_turned_on = "No extension was turned on."
 
 # The line of the php.ini that phpv regenerated, as the leader that says that
 # PHP starts with it.
@@ -185,57 +176,25 @@ lacks_many = "The project lacks %s."
 change_use = "Change PHP with `phpv use %s`"
 change_install = "Install that PHP with `phpv install %s`"
 
-# The columns of the box of extensions, whose third one is column_in_php.
+# The columns of the table of phpv sync --check, whose second one is
+# column_in_php, and of the tab Extensions of the window.
 column_extension = "extension"
 column_asked_for_by = "asked for by"
-column_on_apply = "on apply"
 # The one who asks for an extension, and how many more ask for it: the first
 # %s is who, like laravel/framework, and %d how many others.
 asked_more = "%s, +%d"
-layer_on = "on"
-layer_off = "off"
-layer_missing = "missing"
-apply_turns_on = "turns on"
-apply_active = "already active"
-# %s is the minor version, like 8.5, whose layer turns the extension off.
-apply_off_in = "off in %s"
-apply_pecl = "is in PECL"
-apply_not_on_windows = "not on Windows"
-apply_unknown = "unknown"
-apply_not_loaded = "does not load"
 
-# The box of extensions. box_question is its top line. In box_marked, %d is how
-# many rows the user marked, in its bottom line; in box_enter, how many Enter
-# turns on, in the hint of the keys. apply_stays is what a pending row says once
-# the user unmarked it, in place of apply_turns_on.
-box_question = "Which extensions do I turn on?"
-box_marked_one = "%d marked"
-box_marked_many = "%d marked"
-box_enter = "enter turn on %d"
-apply_stays = "stays as it is"
-# The faint line below the box names who asks for the extension of the cursor.
-# In the first two, the first %s is the extension and the second who asks, like
-# phpoffice/phpspreadsheet and intervention/image, or your composer.json. In
-# detail_off, which an extension that a version layer turns off has instead,
-# the first %s is the extension, the second again, and the third the minor
-# version, like 8.5.
+# The line under a row of the window of phpv sync names who asks for the
+# extension. The first %s is the extension and the second who asks, like
+# phpoffice/phpspreadsheet and intervention/image, or your composer.json.
 detail_one = "%s: %s asks for it"
 detail_many = "%s: %s ask for it"
-detail_off = "%s: run phpv ext enable %s --php %s to turn it on"
 asker_project = "your composer.json"
 
-# The key of the box of extensions that opens the box of PHP.
-box_change_php = "v change PHP"
-
 # The box of PHP. php_name is the first cell of a row, with %s as the minor
-# version, like 8.5. In php_box_bottom, %d is how many versions meet what the
-# project asks for and %s its constraint, like ^8.3, or php_box_what when the
-# project says none. php_box_detail is the faint line below the box.
+# version, like 8.5. php_box_detail is the faint line below the box.
 php_box_question = "Which PHP do you use in this project?"
 php_name = "PHP %s"
-php_box_bottom_one = "%d version meets %s"
-php_box_bottom_many = "%d versions meet %s"
-php_box_what = "what the project asks for"
 php_box_detail = "It changes the PHP of every terminal and the IDE, not only of this project."
 
 # What Enter does with a version of the box of PHP, in its last cell.

@@ -23,14 +23,14 @@ type document struct {
 	phpini.SyncResult
 }
 
-// apply turns on the extensions of chosen and prints what it did, and ends
+// apply turns on the extensions of the project and prints what it did, and ends
 // the command as the result says.
-func (c commands) apply(ctx context.Context, sess *session, chosen plan) error {
+func (c commands) apply(ctx context.Context, sess *session) error {
 	report, opts := sess.report, sess.opts
-	request := report.SyncRequest(chosen.unmarked)
+	request := report.SyncRequest()
 	request.Force = opts.force
 
-	if err := c.announce(report, chosen); err != nil {
+	if err := c.announce(report); err != nil {
 		return err
 	}
 
@@ -117,19 +117,14 @@ func pendingNames(extensions []Extension) []string {
 }
 
 // announce prints the INFO that opens the work when there is some, in the PHP
-// that report is compared with: how many extensions phpv turns on, or, after
-// the user chose them in the box, which says it already, only that it does.
-func (c commands) announce(report Report, chosen plan) error {
-	if chosen.asked {
-		return c.out.Info("project.turning_on_chosen", report.PHP.Minor)
-	}
-
+// that report is compared with: how many extensions phpv turns on.
+func (c commands) announce(report Report) error {
 	// An extension that the settings turn on already, whose php.ini is late, is
 	// pending and is not turned on again.
 	count := 0
 
 	for _, extension := range report.Extensions {
-		if extension.State == Pending && extension.Layer != phpini.ExtensionOn && !slices.Contains(chosen.unmarked, extension.Name) {
+		if extension.State == Pending && extension.Layer != phpini.ExtensionOn {
 			count++
 		}
 	}

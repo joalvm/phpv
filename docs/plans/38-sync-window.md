@@ -199,7 +199,7 @@ matches internal/screen/syncwindow /"sync-installing"/
 matches internal/screen/syncwindow /"sync-choose-php-refused"/
 ```
 
-### [ ] Task 5: Guardar, salir, y `phpv sync` abre la ventana
+### [x] Task 5: Guardar, salir, y `phpv sync` abre la ventana
 
 - **Objetivo:** `phpv sync` deja el proyecto listo desde una sola ventana, y la terminal conserva cómo quedó.
 - **Entrega:**

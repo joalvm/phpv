@@ -70,6 +70,9 @@ type machine struct {
 	ini      *phpini.Service
 	service  *Service
 	versions *versions.Service
+
+	// window is what phpv sync opens, if it has one.
+	window OpenWindow
 }
 
 // readProductVersion reads the patch of the php.exe at path from the file
@@ -408,7 +411,7 @@ func (m machine) execute(translator *i18n.Translator, out *console.Console, dir 
 
 	changer := versions.NewChanger(translator, out, func() (*versions.Service, error) { return m.versions, nil }, errorTable())
 
-	root.AddCommand(Commands(translator, out, service, changer, getwd)...)
+	root.AddCommand(Commands(translator, out, Dependencies{Service: service, Changer: changer, Getwd: getwd, Window: m.window})...)
 
 	root.SetArgs(args)
 	root.SetOut(io.Discard)

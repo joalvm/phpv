@@ -93,7 +93,7 @@ func switchPHP(ctx context.Context, changer versions.Changer, choice project.PHP
 // the lists are read again with what the new PHP proposes, and the window says
 // what was done and then what the change warned about. When it failed, the box
 // stays open over the error. When the project cannot be read any more, the
-// window ends with why.
+// window ends with why the change failed or, without that, why it cannot.
 func (m Model) changed(msg window.FinishedMsg) (Model, tea.Cmd) {
 	if !m.box.work.Ends(msg) {
 		return m, nil
@@ -108,13 +108,13 @@ func (m Model) changed(msg window.FinishedMsg) (Model, tea.Cmd) {
 	case errors.Is(msg.Err, context.Canceled), errors.Is(after.err, context.Canceled):
 		return m, nil
 	case after.err != nil:
-		m.failed = after.err
+		m.failed = endOf(msg.Err, after.err)
 
 		return m, tea.Quit
 	}
 
 	minor := m.report.PHP.Minor
-	m.report, m.told = after.report, false
+	m.report, m.told, m.last = after.report, false, msg.Err
 
 	if msg.Err != nil {
 		return m.failedChange(msg, minor)
@@ -131,6 +131,16 @@ func (m Model) changed(msg window.FinishedMsg) (Model, tea.Cmd) {
 	m, stale := m.closeBox()
 
 	return m, tea.Batch(stale, read)
+}
+
+// endOf returns what ends a window whose project cannot be read after a change,
+// as unread tells: why the change failed, when it did and says so.
+func endOf(changed, unread error) error {
+	if changed == nil || errors.Is(changed, console.ErrIncomplete) {
+		return unread
+	}
+
+	return changed
 }
 
 // relisted reads the layers again in new lists, of the PHP of the report.

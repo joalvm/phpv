@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/screen/window"
@@ -182,7 +183,9 @@ func TestModel_QuittingInTheMiddleOfADownloadCancelsIt(t *testing.T) {
 		d.msgs <- keyOf("q")
 	}()
 
-	d.until(func() bool { return d.quit })
+	d.until(func() bool { return d.m.strip.Asking() })
+	mustShow(t, d.m, "Quit and cancel the change that runs?")
+	d.press("y").until(func() bool { return d.quit })
 
 	if _, installed := s.h.Patch("8.3"); installed {
 		t.Error("the cancelled download left PHP 8.3 installed")
@@ -286,7 +289,20 @@ func TestModel_EndsWhenTheProjectCannotBeReadAfterAChange(t *testing.T) {
 	d := boxed(t, s).press("enter")
 	after := d.until(func() bool { return d.quit })
 
-	if after.failed == nil {
-		t.Errorf("the window ends without saying why:\n%s", shown(after))
+	// Why the change failed says more than why the project cannot be read.
+	if after.failed == nil || !strings.Contains(after.failed.Error(), "set the junction") {
+		t.Errorf("the window ends with %v, want why the change failed:\n%s", after.failed, shown(after))
+	}
+}
+
+func TestEndOf_SaysWhyTheProjectCannotBeReadAfterAChangeThatSaidNothing(t *testing.T) {
+	t.Parallel()
+
+	unread := errors.New("composer.json is gone")
+
+	for _, changed := range []error{nil, console.ErrIncomplete} {
+		if got := endOf(changed, unread); !errors.Is(got, unread) {
+			t.Errorf("endOf(%v) = %v, want why the project cannot be read", changed, got)
+		}
 	}
 }

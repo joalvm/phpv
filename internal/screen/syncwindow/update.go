@@ -40,15 +40,32 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	return m.heard(msg)
 }
 
-// heard takes what the tabs, the box of PHP and its change tell the window.
+// heard takes what the tabs tell the window, and what the window asks itself.
 func (m Model) heard(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case window.NoticeMsg:
 		return m.noticed(msg), nil
 	case config.LoadedMsg:
 		return m.loaded(msg)
+	case config.SaveMsg:
+		return m.save(msg)
+	case overwriteMsg:
+		return m.overwrite()
 	case releasesMsg:
 		return m.released(msg)
+	case leaveMsg:
+		return m.leave()
+	case spinner.TickMsg:
+		return m.tick(msg)
+	}
+
+	return m.ofChange(msg)
+}
+
+// ofChange takes what the box of PHP and the change that runs tell the window.
+// The tabs take any other message.
+func (m Model) ofChange(msg tea.Msg) (Model, tea.Cmd) {
+	switch msg := msg.(type) {
 	case changeMsg:
 		return m.change(msg.choice)
 	case window.AskMsg, window.ProgressMsg, window.SaidMsg:
@@ -58,11 +75,13 @@ func (m Model) heard(msg tea.Msg) (Model, tea.Cmd) {
 
 		return m, cmd
 	case window.FinishedMsg:
+		if m.saving.Ends(msg) {
+			return m.ended(msg)
+		}
+
 		return m.changed(msg)
 	case window.StoppedMsg:
 		return m, tea.Quit
-	case spinner.TickMsg:
-		return m.tick(msg)
 	}
 
 	return m.forward(msg)
@@ -162,7 +181,12 @@ func (m Model) warned() Model {
 // While the user types in a search or in a cell, every other key belongs to the
 // text.
 func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
+	// With a question open, ctrl+c leaves at once.
 	if key.Matches(msg, m.keys.QuitNow) {
+		if m.strip.Asking() {
+			return m.leave()
+		}
+
 		return m.quit()
 	}
 
@@ -188,15 +212,6 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	return m.command(msg)
 }
 
-// quit ends the window, once the change that runs is stopped.
-func (m Model) quit() (Model, tea.Cmd) {
-	if m.box.work.Running() {
-		return m, m.box.work.Stopping()
-	}
-
-	return m, tea.Quit
-}
-
 // pressInHelp applies a key while the list of keys is open: q quits, and the
 // list takes any other.
 func (m Model) pressInHelp(msg tea.KeyPressMsg) (Model, tea.Cmd) {
@@ -216,7 +231,7 @@ func (m Model) command(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.show(other(m.tab))
 	case key.Matches(msg, m.keys.numbers):
 		return m.show(config.Face(msg.String()[0] - '1'))
-	case key.Matches(msg, m.keys.php):
+	case key.Matches(msg, m.keys.php) && !m.running():
 		return m.openBox(false)
 	case key.Matches(msg, m.keys.Help):
 		m.help = m.help.Opened()

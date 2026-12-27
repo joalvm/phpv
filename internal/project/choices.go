@@ -197,10 +197,10 @@ func countOf(texts *i18n.Translator, requires string, packages, meet, total int)
 // listedChoice returns c as the window lists it. A version that does not meet
 // the project says so in place of its note, and why under the box.
 func listedChoice(texts *i18n.Translator, c choice, php PHP, r rules) PHPChoice {
-	listed := commands{texts: texts}
+	cells := []console.Cell{{Text: texts.Text("project.php_name", c.minor)}, {Text: c.patch}, noteCell(texts, c.note), stateCell(texts, c.state)}
 	one := PHPChoice{
 		Minor:  c.minor,
-		Cells:  []console.Cell{{Text: texts.Text("project.php_name", c.minor)}, {Text: c.patch}, listed.noteCell(c.note), listed.stateCell(c.state)},
+		Cells:  cells,
 		Step:   stepOf(c.state),
 		Enter:  console.Text{Key: enterKeyOf(c.state), Args: []any{c.minor}},
 		Done:   doneKeyOf(c.state),
@@ -222,6 +222,45 @@ func listedChoice(texts *i18n.Translator, c choice, php PHP, r rules) PHPChoice 
 	one.Cells[2] = console.Cell{Text: texts.Text(note.Key, note.Args...), Tone: console.ToneBad}
 
 	return one
+}
+
+// noteCell returns the cell of a note, in the warning tone, or an empty one.
+func noteCell(texts *i18n.Translator, note string) console.Cell {
+	if note == "" {
+		return console.Cell{}
+	}
+
+	return console.Cell{Text: texts.Text("project.php_note_" + note), Tone: console.ToneWarning}
+}
+
+// stateCell returns the cell that says what Enter does with a version.
+func stateCell(texts *i18n.Translator, state phpState) console.Cell {
+	switch state {
+	case phpActive:
+		return console.Cell{Text: texts.Text("console.state_active"), Tone: console.ToneGood}
+	case phpInstalled:
+		return console.Cell{Text: texts.Text("project.php_state_installed"), Tone: console.ToneAccent}
+	case phpUpdated:
+		return console.Cell{Text: texts.Text("project.php_state_updated"), Tone: console.ToneFaint}
+	case phpNotInstalled:
+	}
+
+	return console.Cell{Text: texts.Text("project.php_state_not_installed"), Tone: console.ToneFaint}
+}
+
+// enterKeyOf returns the key of the hint of Enter on a version.
+func enterKeyOf(state phpState) string {
+	switch state {
+	case phpActive:
+		return "project.php_enter_stay"
+	case phpUpdated:
+		return "project.php_enter_update"
+	case phpNotInstalled:
+		return "project.php_enter_install"
+	case phpInstalled:
+	}
+
+	return "project.php_enter_use"
 }
 
 // refusedByPackage returns the line that says that the package of first refuses

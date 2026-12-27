@@ -20,29 +20,48 @@ const (
 	flagCheck = "check"
 )
 
+// Dependencies is what phpv sync runs on.
+type Dependencies struct {
+	// Service builds the Service of the command when it runs, not before, so
+	// the help of phpv needs no phpv folder.
+	Service func() (*Service, error)
+	// Changer changes the PHP of the machine when --yes takes another.
+	Changer versions.Changer
+	// Getwd returns the working folder, which holds the project.
+	Getwd func() (string, error)
+	// Window opens the window of phpv sync, or is nil when the run prints and
+	// asks nothing: without a terminal in the input and the output, and with
+	// --yes or --json.
+	Window OpenWindow
+}
+
+// WindowRequest is what the window of phpv sync opens on.
+type WindowRequest struct {
+	// Dir is the folder of the project.
+	Dir string
+	// Report is the project compared with the active PHP, before anything is
+	// turned on.
+	Report Report
+	// Force writes over a php.ini edited by hand without asking.
+	Force bool
+}
+
+// OpenWindow opens the window of phpv sync and returns when the user leaves it:
+// with the error of its last change when that one failed, or with why the
+// window could not go on.
+type OpenWindow func(ctx context.Context, req WindowRequest) error
+
 // commands builds the cobra commands of the feature.
 type commands struct {
 	texts *i18n.Translator
 	out   *console.Console
-
-	// service builds the Service when a command runs.
-	service func() (*Service, error)
-	// changer changes the PHP of the machine when the user chooses another.
-	changer versions.Changer
-	// getwd returns the working folder, where the project is.
-	getwd func() (string, error)
+	deps  Dependencies
 }
 
 // Commands returns phpv sync. Its texts come from texts and its result goes
-// through out. service builds the Service of the command when it runs, not
-// before, so the help of phpv needs no phpv folder. changer changes the PHP
-// when the project asks for another. getwd returns the working folder, which
-// holds the project.
-func Commands(
-	texts *i18n.Translator, out *console.Console, service func() (*Service, error), changer versions.Changer,
-	getwd func() (string, error),
-) []*cobra.Command {
-	c := commands{texts: texts, out: out, service: service, changer: changer, getwd: getwd}
+// through out.
+func Commands(texts *i18n.Translator, out *console.Console, deps Dependencies) []*cobra.Command {
+	c := commands{texts: texts, out: out, deps: deps}
 
 	return []*cobra.Command{c.sync()}
 }
@@ -101,28 +120,14 @@ type session struct {
 	opts   options
 	report Report
 
-	// changed says that the run changed the PHP of the machine.
-	changed bool
-
 	// unread says that the list of the published versions could not be read
-	// when the run offered or took a PHP.
+	// when the run took a PHP.
 	unread bool
 }
 
-// canChange reports whether the run may change the PHP of the machine: someone
-// answers, the user at the box or --yes.
-func (c commands) canChange() bool {
-	return c.out.Interactive() || c.out.Yes()
-}
-
-// opensByItself reports whether the box of PHP opens by itself: the PHP that
-// the project is compared with does not meet it, or there is none.
-func (s *session) opensByItself() bool {
-	return s.report.NeedsAnotherPHP()
-}
-
-// run reads the project in the working folder, says what it asks for, changes
-// the PHP when it must, and turns on its extensions.
+// run reads the project in the working folder, and opens its window or, when
+// there is none, says what it asks for, changes the PHP when it must, and turns
+// on its extensions.
 func (c commands) run(cmd *cobra.Command) error {
 	opts, err := readOptions(cmd)
 	if err != nil {
@@ -133,30 +138,28 @@ func (c commands) run(cmd *cobra.Command) error {
 		return c.check(cmd.Context())
 	}
 
+	if c.deps.Window != nil {
+		return c.inWindow(cmd.Context(), opts)
+	}
+
 	sess, err := c.open(cmd.Context(), opts)
 	if err != nil {
 		return err
 	}
 
-	chosen, proceed, err := c.choose(cmd.Context(), sess)
-	if err != nil || !proceed {
-		return err
-	}
-
-	return c.apply(cmd.Context(), sess, chosen)
+	return c.apply(cmd.Context(), sess)
 }
 
-// open reads the project, says what it asks for and how the PHP of the machine
-// stands to it, and offers the PHP that it can use when that one does not meet
-// it and the run may change it. When the PHP does not meet it and nobody
-// chooses one, the run ends there, with nothing written.
-func (c commands) open(ctx context.Context, opts options) (*session, error) {
-	dir, err := c.getwd()
+// read returns a session with the project of the working folder compared with
+// the active PHP. allowNone takes a machine with no PHP too, for a run that may
+// choose one.
+func (c commands) read(ctx context.Context, opts options, allowNone bool) (*session, error) {
+	dir, err := c.deps.Getwd()
 	if err != nil {
 		return nil, fmt.Errorf("read the working folder: %w", err)
 	}
 
-	s, err := c.service()
+	s, err := c.deps.Service()
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +172,17 @@ func (c commands) open(ctx context.Context, opts options) (*session, error) {
 
 	sess := &session{s: s, dir: dir, opts: opts}
 
-	sess.report, err = s.Inspect(ctx, Request{Dir: dir, AllowNone: c.canChange()})
+	sess.report, err = s.Inspect(ctx, Request{Dir: dir, AllowNone: allowNone})
+
+	return sess, err
+}
+
+// open reads the project, says what it asks for and how the PHP of the machine
+// stands to it, and takes with --yes the PHP that it can use when that one does
+// not meet it. When the PHP does not meet it and none is taken, the run ends
+// there, with nothing written.
+func (c commands) open(ctx context.Context, opts options) (*session, error) {
+	sess, err := c.read(ctx, opts, c.out.Yes())
 	if err != nil {
 		return nil, err
 	}
@@ -182,20 +195,19 @@ func (c commands) open(ctx context.Context, opts options) (*session, error) {
 		return nil, err
 	}
 
-	if !sess.opensByItself() {
+	if !sess.report.NeedsAnotherPHP() {
 		return sess, nil
 	}
 
-	return sess, c.chooseOrStop(ctx, sess)
+	return sess, c.takeOrStop(ctx, sess)
 }
 
-// chooseOrStop offers the PHP that the project can use, in a run that may
-// change it, and otherwise ends the run.
-func (c commands) chooseOrStop(ctx context.Context, sess *session) error {
-	if c.canChange() {
-		// Who leaves the box chooses the PHP that the machine has.
-		changed, err := c.settlePHP(ctx, sess, true)
-		if err != nil || changed || c.out.Interactive() {
+// takeOrStop takes with --yes the PHP that the project can use, and otherwise
+// ends the run.
+func (c commands) takeOrStop(ctx context.Context, sess *session) error {
+	if c.out.Yes() {
+		changed, err := c.settlePHP(ctx, sess)
+		if err != nil || changed {
 			return err
 		}
 	}
@@ -203,13 +215,13 @@ func (c commands) chooseOrStop(ctx context.Context, sess *session) error {
 	return c.stopUnchosen(sess)
 }
 
-// stopUnchosen ends a run whose PHP does not meet the project and for which
-// nobody chooses another: it says how to choose one, unless the run could and
-// found none, and nothing is written.
+// stopUnchosen ends a run whose PHP does not meet the project and that takes no
+// other: it says how to choose one, unless the run could and found none, and
+// nothing is written.
 // It returns console.ErrIncomplete, after the document of the run.
 func (c commands) stopUnchosen(sess *session) error {
 	// Without a version that meets the project, choosing one changes nothing.
-	if !c.canChange() {
+	if !c.out.Yes() {
 		if err := c.out.Next("project.php_choose"); err != nil {
 			return err
 		}

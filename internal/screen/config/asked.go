@@ -40,6 +40,14 @@ type Asked struct {
 	Refusal console.Text
 }
 
+// Asks returns the tabs of the project with what it asks for now, which a
+// window says after it read the project again.
+func (m Model) Asks(project Project) Model {
+	m.opts.Project = &project
+
+	return m.refresh()
+}
+
 // proposals returns the changes that wait before the user does anything: the
 // ones that turn on what the project asks for and a setting gives.
 func (m Model) proposals() map[changeKey]change {

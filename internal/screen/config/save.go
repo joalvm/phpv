@@ -32,6 +32,8 @@ func (m Model) Overwrite() (Model, tea.Cmd) {
 // that move do anything.
 func (m Model) save(options phpini.ApplyOptions) (Model, tea.Cmd) {
 	service, changes := m.opts.Service, m.changes()
+	options.Force = options.Force || m.opts.Force
+	options.LeaveNotLoaded = m.opts.Project != nil
 
 	run := func(ctx context.Context) SavedMsg {
 		result, err := service.ApplyChanges(ctx, changes, options)
@@ -104,7 +106,11 @@ func (m Model) saved(msg SavedMsg) (Model, tea.Cmd) {
 		return m.fit(), noticed(failure(msg.Err))
 	}
 
-	cmds := []tea.Cmd{noticed(outcome(msg))}
+	var cmds []tea.Cmd
+	if m.opts.Project == nil || msg.Err != nil {
+		cmds = append(cmds, noticed(outcome(msg)))
+	}
+
 	if msg.wrote || len(msg.Result.Versions) > 0 {
 		cmds = append(cmds, func() tea.Msg { return ChangedMsg{} })
 	}

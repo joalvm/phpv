@@ -6,6 +6,7 @@ package syncwindow
 
 import (
 	"context"
+	"io"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
@@ -53,6 +54,13 @@ type Options struct {
 
 	// Color paints the tones. Without it the marks stay.
 	Color bool
+
+	// Force writes over a php.ini edited by hand without asking.
+	Force bool
+
+	// Stdin and Stdout are the terminal that Run draws on.
+	Stdin  io.Reader
+	Stdout io.Writer
 }
 
 // Model is the state of the window. Bubble Tea passes it by value.
@@ -78,8 +86,15 @@ type Model struct {
 	// strip is the message above the footer, if any, and the ones that wait.
 	strip window.Strip
 
-	// box is the box of PHP, and failed what ends the window, if anything did.
+	// box is the box of PHP, and saving the save that runs, whose outcome saved
+	// gets.
 	box    phpBox
+	saving window.Work
+	saved  *savedRun
+
+	// last is why the last change failed, if it did, and failed why the window
+	// could not go on.
+	last   error
 	failed error
 }
 
@@ -106,6 +121,7 @@ func (m Model) lists() config.Model {
 		Translator: m.opts.Translator,
 		Color:      m.opts.Color,
 		Project:    &config.Project{Minor: m.report.PHP.Minor, Asked: asked(m.opts.Translator, m.report)},
+		Force:      m.opts.Force,
 	})
 }
 

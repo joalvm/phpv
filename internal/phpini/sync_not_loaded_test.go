@@ -223,3 +223,44 @@ func TestSyncExtensions_AnotherProblemStopsTheCommandOnceANameIsLeftOut(t *testi
 
 	assertNothingWritten(t, h, before)
 }
+
+func TestApplyChanges_LeavesOutWhatPHPCannotLoadAndSavesTheRest(t *testing.T) {
+	t.Parallel()
+
+	h, s := newSyncService(t, map[string]syncBuild{"8.5": {dlls: []string{"gd", "intl"}, cannotLoad: []string{"intl"}}})
+	change := Change{Version: "8.5", Edits: []Edit{
+		TurnExtension{Name: "gd", On: true},
+		TurnExtension{Name: "intl", On: true},
+		SetSetting{Directive: "memory_limit", Value: "512M"},
+	}}
+
+	got := applyOK(t, s, change, ApplyOptions{LeaveNotLoaded: true})
+
+	if diff := cmp.Diff(notLoadedIn("intl", "8.5"), got.NotLoaded); diff != "" {
+		t.Errorf("ApplyChanges(gd intl memory_limit) with intl failing, not loaded (-want +got):\n%s", diff)
+	}
+
+	want := "[extensions]\ngd = true\n\n[settings]\nmemory_limit = \"512M\"\n"
+	if layer := string(readFile(t, filepath.Join(h.ConfigDir(), "8.5.toml"))); layer != want {
+		t.Errorf("layer of 8.5 = %q, want %q", layer, want)
+	}
+}
+
+func TestApplyChanges_SavesNothingWhenPHPRefusesASetting(t *testing.T) {
+	t.Parallel()
+
+	h, s := newSyncService(t, map[string]syncBuild{"8.5": {dlls: []string{"gd", "intl"}, cannotLoad: []string{"intl"}}})
+	before := snapshot(t, h.Root())
+	change := Change{Version: "8.5", Edits: []Edit{
+		TurnExtension{Name: "gd", On: true},
+		TurnExtension{Name: "intl", On: true},
+		SetSetting{Directive: "phpv_test.startup_error", Value: "broken on purpose"},
+	}}
+
+	_, err := s.ApplyChanges(t.Context(), []Change{change}, ApplyOptions{LeaveNotLoaded: true})
+	if err == nil {
+		t.Error("ApplyChanges with a setting that PHP refuses, error = nil")
+	}
+
+	assertNothingWritten(t, h, before)
+}

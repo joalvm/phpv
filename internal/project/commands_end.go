@@ -119,6 +119,12 @@ func lacks(report Report, on []string) []string {
 	return names
 }
 
+// Lacking returns the sentence of what the project of report still lacks, as
+// the last block of phpv sync says it.
+func Lacking(report Report) console.Text {
+	return lacksText(report, lacks(report, nil))
+}
+
 // lacksText returns the sentence of what the project of report lacks, which
 // names it, or says that it lacks nothing: no extension, when the PHP does not
 // meet it, nothing that keeps composer install from refusing it, when the

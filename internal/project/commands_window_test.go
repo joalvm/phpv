@@ -1,0 +1,109 @@
+package project
+
+import (
+	"context"
+	"errors"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/console/consoletest"
+)
+
+func TestSync_LeavesTheHeaderAndWhatTheProjectLacksWhenItsWindowCloses(t *testing.T) {
+	t.Parallel()
+
+	m, dir := tienda(t, "gd", "intl")
+
+	var asked WindowRequest
+
+	m.window = func(_ context.Context, req WindowRequest) error {
+		asked = req
+
+		return nil
+	}
+
+	got := m.run(t, spanish(), dir, "sync", "--force")
+
+	consoletest.Screen(t, "sync-closed", got.shown())
+
+	if got.code != 0 || asked.Dir != dir || !asked.Force || asked.Report.PHP.Minor != "8.5" {
+		t.Errorf("exit code = %d and the window got %q, force %t, PHP %q", got.code, asked.Dir, asked.Force, asked.Report.PHP.Minor)
+	}
+}
+
+func TestSync_EndsAsItsWindowSays(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		left func(t *testing.T, m machine) error
+		code int
+		want string
+	}{
+		{"everything_there", func(*testing.T, machine) error { return nil }, 0, "The project has everything it asks for."},
+		{"a_change_failed", func(*testing.T, machine) error { return errors.New("the disk is full") }, 1, "Something went wrong"},
+		{"an_incomplete_change", func(*testing.T, machine) error { return console.ErrIncomplete }, 1, "The project has everything it asks for."},
+		{"no_active_php", func(t *testing.T, m machine) error {
+			t.Helper()
+
+			if err := os.Remove(m.home.CurrentPath()); err != nil {
+				t.Fatalf("leave no active PHP: %v", err)
+			}
+
+			return nil
+		}, 1, "No PHP version is active"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}})
+			composerSees(t, m, loadedInPlatform()...)
+			m.window = func(context.Context, WindowRequest) error { return tt.left(t, m) }
+
+			got := m.run(t, english(), projectIn(t, "app", composerWith("acme/shop", "^8.3"), ""), "sync")
+
+			if got.code != tt.code || !strings.Contains(got.shown(), tt.want) {
+				t.Errorf("exit code = %d, want %d and %q:\n%s", got.code, tt.code, tt.want, got.shown())
+			}
+		})
+	}
+}
+
+func TestSync_ItsWindowNeverOpensForCheckOrWithAProjectThatCannotBeRead(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		manifest string
+		args     []string
+		code     int
+	}{
+		{"check", composerWith("acme/shop", "^8.3"), []string{"sync", "--check"}, 0},
+		{"unreadable_project", "{", []string{"sync"}, 1},
+		{"folder_without_project", "", []string{"sync"}, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}})
+			composerSees(t, m, loadedInPlatform()...)
+			m.window = func(context.Context, WindowRequest) error {
+				t.Error("the window opened")
+
+				return nil
+			}
+
+			got := m.run(t, english(), projectIn(t, "app", tt.manifest, ""), tt.args...)
+
+			if got.code != tt.code {
+				t.Errorf("exit code = %d, want %d:\n%s", got.code, tt.code, got.shown())
+			}
+		})
+	}
+}

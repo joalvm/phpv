@@ -165,12 +165,5 @@ func (s *Service) syncWriting(ctx context.Context, req SyncRequest, path string,
 	})
 	turnOn := ExtensionRequest{Version: req.Version, Names: names, State: ExtensionOn, Force: req.Force}
 
-	// With nothing to turn on, only a late php.ini is left to write.
-	if len(names) == 0 {
-		writing, err := s.setExtensions(ctx, turnOn, names)
-
-		return writing, []NotLoadedExtension{}, err
-	}
-
-	return s.enableWhatLoads(ctx, turnOn, names)
+	return s.writeExtensions(ctx, turnOn, names, ApplyOptions{Force: req.Force, LeaveNotLoaded: true})
 }

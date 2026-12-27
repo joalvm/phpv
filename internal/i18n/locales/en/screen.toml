@@ -335,3 +335,12 @@ sync_key_box_esc = "close the box without changing PHP"
 # Under the first warning of the project: %d is how many others there are.
 sync_more_notices_one = "%d more warning: phpv sync --check gives them all."
 sync_more_notices_many = "%d more warnings: phpv sync --check gives them all."
+# What ctrl+s says in the window when it saved: %s is the minor version, like
+# 8.5, and the second %s what the project still lacks, or that it has it all.
+sync_saved = "Saved in PHP %s. %s"
+# The question before the window closes over marks or values that the user
+# changed and did not save.
+sync_quit_changed = "Quit without saving your changes?"
+# Said after a save when another terminal changed the active PHP meanwhile: %s
+# is the minor version of the new one.
+sync_php_changed = "PHP %s is now the active one, changed from another terminal. These are its extensions and settings."

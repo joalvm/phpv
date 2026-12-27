@@ -37,7 +37,7 @@ func (c *Console) Ask(key string, args ...any) (bool, error) {
 	// stream: the user has read the question in between.
 	defer func() { c.stdout.last, c.stderr.last = blockNone, blockNone }()
 
-	if err := c.openBelow(c.question(key, args)); err != nil {
+	if err := c.write("\n" + c.question(key, args)); err != nil {
 		return false, fmt.Errorf("ask %q: %w", key, err)
 	}
 

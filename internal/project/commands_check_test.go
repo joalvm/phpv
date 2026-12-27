@@ -59,26 +59,19 @@ func lockOf(t *testing.T, overrides map[string]string, asked ...askedByPackages)
 	return string(text)
 }
 
-// loadedInPlatform returns the lines of composerSees for PHP 8.5.13 and the
-// extensions that it loads.
-func loadedInPlatform(extensions ...string) []string {
-	seen := []string{"php 8.5.13"}
-	for _, extension := range extensions {
-		seen = append(seen, "ext-"+extension+" 8.5.13")
-	}
-
-	return seen
-}
-
-func TestSyncCheck_ShowsTheScreenOfAProjectThatLacksExtensions(t *testing.T) {
-	t.Parallel()
+// tienda is the machine of the approved screen sync-check and the folder of its
+// project: of the 24 extensions that it asks for, gd and intl are off and redis
+// is missing. Each of turnedOn is on too.
+func tienda(t *testing.T, turnedOn ...string) (machine, string) {
+	t.Helper()
 
 	on := []string{"fileinfo", "mbstring", "openssl", "sodium", "zip"}
 	builtIn := []string{
 		"ctype", "dom", "filter", "hash", "iconv", "json", "libxml", "pcre", "pdo", "session", "simplexml", "spl",
 		"tokenizer", "xml", "xmlreader", "xmlwriter",
 	}
-	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13", dlls: append([]string{"gd", "intl"}, on...)}})
+	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13", dlls: []string{"fileinfo", "gd", "intl", "mbstring", "openssl", "sodium", "zip"}}})
+	on = append(on, turnedOn...)
 	m.turnOn(t, on...)
 	composerSees(t, m, loadedInPlatform(append(on, builtIn...)...)...)
 
@@ -96,6 +89,25 @@ func TestSyncCheck_ShowsTheScreenOfAProjectThatLacksExtensions(t *testing.T) {
 		askedByPackages{"xmlreader", office, 0}, askedByPackages{"xmlwriter", office, 0},
 	)
 	dir := projectIn(t, "app", composerWith("acme/tienda-api", "^8.3", "intl", "redis"), lock)
+
+	return m, dir
+}
+
+// loadedInPlatform returns the lines of composerSees for PHP 8.5.13 and the
+// extensions that it loads.
+func loadedInPlatform(extensions ...string) []string {
+	seen := []string{"php 8.5.13"}
+	for _, extension := range extensions {
+		seen = append(seen, "ext-"+extension+" 8.5.13")
+	}
+
+	return seen
+}
+
+func TestSyncCheck_ShowsTheScreenOfAProjectThatLacksExtensions(t *testing.T) {
+	t.Parallel()
+
+	m, dir := tienda(t)
 
 	got := m.run(t, spanish(), dir, "sync", "--check")
 

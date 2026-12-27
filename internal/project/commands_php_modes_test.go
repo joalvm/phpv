@@ -1,7 +1,6 @@
 package project
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -167,133 +166,33 @@ func TestSync_OffersTheInstalledVersionsWhenTheIndexCannotBeRead(t *testing.T) {
 	}
 }
 
-func TestSync_TheBoxOfPHPSaysNothingOfSupportWhenThePHPProjectDoesNotSayIt(t *testing.T) {
-	t.Parallel()
+// publishedAll returns the builds of the patches as downloads.php.net serves
+// them, each with the DLLs.
+func publishedAll(t *testing.T, dlls []string, patches ...string) []phpbuildtest.Build {
+	t.Helper()
 
-	m, server := keepFixture(t)
-	server.Fail(phpbuildtest.BranchesPath, phpbuildtest.ServerError)
-
-	user := m.sit(t, english(), projectThatAsks(t, "^8.3"), "sync")
-
-	user.waitFor(changePHPKeys)
-	user.press("v")
-	user.waitFor(phpBoxKeys)
-
-	if shown := user.screen(); !strings.Contains(shown, "PHP 8.3") || !strings.Contains(shown, "the lowest it asks for") || strings.Contains(shown, "WARNING") {
-		t.Errorf("the box of PHP with the support document down showed:\n%s\nwant its three rows, the note of the lowest one, and no warning", shown)
+	builds := make([]phpbuildtest.Build, 0, len(patches))
+	for _, patch := range patches {
+		builds = append(builds, published(t, patch, build{dlls: dlls}))
 	}
 
-	user.press(keyEsc)
-	user.waitFor(changePHPKeys)
-	user.press(keyEsc)
-	user.finish()
+	return builds
 }
 
-func TestSync_AProjectThatAPackageRefusesOpensTheBoxOfPHPByItself(t *testing.T) {
-	t.Parallel()
+// installedAndActive returns the installed minor versions, sorted, and the
+// active one.
+func installedAndActive(t *testing.T, m machine) ([]string, string) {
+	t.Helper()
 
-	m, _ := keepFixture(t)
-	lock := `{"packages": [{"name": "acme/legacy", "require": {"php": "<8.5"}, "version": "1.0.0"}]}`
-	dir := projectIn(t, "app", composerWith("acme/app", "^8.3", "gd"), lock)
-
-	user := m.sit(t, english(), dir, "sync")
-
-	user.waitFor("esc go on with PHP 8.5")
-
-	shown := consoletest.Collapsed(user.screen())
-	if want := "Active PHP 8.5.13 DOES NOT MEET"; !strings.Contains(shown, want) || !strings.Contains(shown, "acme/legacy asks for PHP <8.5") || regexp.MustCompile(`PHP 8\.5 8\.5\.13`).MatchString(shown) {
-		t.Errorf("phpv sync with a package that refuses 8.5 showed:\n%s\nwant %q, the package, and 8.5 left out of the rows", user.screen(), want)
+	installed, err := m.home.Installed()
+	if err != nil {
+		t.Fatalf("list the installed versions: %v", err)
 	}
 
-	user.press(keyEnter)
-	user.waitFor(boxKeys)
-	user.press(keyEsc)
-	user.finish()
-
-	if _, active := installedAndActive(t, m); active != "8.4" {
-		t.Errorf("the active PHP after taking the row where the cursor starts = %q, want 8.4, the newest that is installed", active)
-	}
-}
-
-func TestSync_EscAtTheBoxOfPHPThatOpenedByItselfGoesOnWithTheActivePHP(t *testing.T) {
-	t.Parallel()
-
-	m, _ := keepFixture(t)
-	user := m.sit(t, english(), projectThatAsks(t, "<8.5"), "sync")
-
-	user.waitFor("esc go on with PHP 8.5")
-	user.press(keyEsc)
-	user.waitFor(boxKeys)
-	user.press(keyEsc)
-
-	if got := user.finish(); got.code != 0 {
-		t.Errorf("phpv sync after esc at the box of PHP exit code = %d, want 0", got.code)
+	active, err := m.home.Active()
+	if err != nil {
+		t.Fatalf("read the active version: %v", err)
 	}
 
-	if _, active := installedAndActive(t, m); active != "8.5" {
-		t.Errorf("the active PHP after esc at the box of PHP = %q, want 8.5", active)
-	}
-}
-
-func TestSync_EscAtTheBoxOfPHPThatVOpenedGoesBackToTheMarks(t *testing.T) {
-	t.Parallel()
-
-	m, _ := keepFixture(t)
-	user := m.sit(t, english(), projectIn(t, "app", composerWith("acme/app", "^8.3", "gd"), ""), "sync")
-
-	user.waitFor(changePHPKeys)
-	user.press(keySpace)
-	user.waitFor("0 marked")
-	user.press("v")
-	user.waitFor(phpBoxKeys)
-	user.press(keyEsc)
-	user.waitFor("0 marked")
-	user.press(keyEsc)
-	user.finish()
-}
-
-func TestSync_AKeyThatEndsTheRunAtTheBoxOfPHPWritesNothing(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		key  string
-		// none is a machine with no PHP active.
-		none   bool
-		active string
-	}{
-		{name: "ctrl_c", key: keyCtrlC, active: "8.5"},
-		{name: "esc_with_no_PHP_active", key: keyEsc, none: true},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			m, _ := keepFixture(t)
-			if tc.none {
-				m = newMachine(t, "", map[string]build{"8.4": {patch: "8.4.28", dlls: []string{"gd"}}})
-			}
-
-			user := m.sit(t, english(), projectThatAsks(t, "<8.5"), "sync")
-
-			user.waitFor("Which PHP do you use in this project?")
-			user.waitFor("enter use PHP 8.4")
-
-			before := filesUnder(t, m.home.Root())
-
-			user.press(tc.key)
-
-			got := user.finish()
-			_, active := installedAndActive(t, m)
-
-			if got.code != 1 || active != tc.active {
-				t.Errorf("phpv sync after %q at the box of PHP: exit code %d, active %q, want 1 and %q", tc.key, got.code, active, tc.active)
-			}
-
-			if diff := cmp.Diff(before, filesUnder(t, m.home.Root())); diff != "" {
-				t.Errorf("the files of the phpv folder after %q at the box of PHP (-before +after):\n%s", tc.key, diff)
-			}
-		})
-	}
+	return installed, active
 }

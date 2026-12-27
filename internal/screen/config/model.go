@@ -48,8 +48,12 @@ type Options struct {
 	Color bool
 
 	// Project, when set, keeps the tabs on one version, for what a project asks
-	// of it.
+	// of it. Their save keeps out each extension that PHP cannot load, and says
+	// nothing when it works: the window of the project tells what it left.
 	Project *Project
+
+	// Force writes over each php.ini edited by hand, and keeps a backup of it.
+	Force bool
 }
 
 // Model is the state of the tabs. Bubble Tea passes it by value.

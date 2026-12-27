@@ -49,18 +49,18 @@ func (r checked) group() int {
 // looks: it asks nothing, writes nothing and takes no lock. It returns
 // console.ErrIncomplete when the project cannot run.
 func (c commands) check(ctx context.Context) error {
-	dir, err := c.getwd()
+	dir, err := c.deps.Getwd()
 	if err != nil {
 		return fmt.Errorf("read the working folder: %w", err)
 	}
 
-	s, err := c.service()
+	s, err := c.deps.Service()
 	if err != nil {
 		return err
 	}
 
 	// Nothing is turned on, so what is pending stays off.
-	report, err := s.Inspect(ctx, Request{Dir: dir, applied: true})
+	report, err := s.Inspect(ctx, Request{Dir: dir, Applied: true})
 	if err != nil {
 		return err
 	}

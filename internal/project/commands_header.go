@@ -6,6 +6,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/phpini"
 )
 
 // PrintHeader prints into out what the project of report asks for and what its
@@ -18,6 +19,12 @@ func PrintHeader(out *console.Console, texts *i18n.Translator, report Report) er
 // project, the warning that phpv sync gives before it offers another one.
 func PrintRefusal(out *console.Console, texts *i18n.Translator, report Report) error {
 	return commands{out: out, texts: texts}.warnPHP(report.PHP)
+}
+
+// PrintNotLoaded prints into out an error for each extension of left, the ones
+// that PHP could not load, with what PHP said.
+func PrintNotLoaded(out *console.Console, texts *i18n.Translator, left []phpini.NotLoadedExtension) error {
+	return commands{out: out, texts: texts}.printNotLoaded(left)
 }
 
 // printHeader prints what the project asks for and what the PHP gives it: its

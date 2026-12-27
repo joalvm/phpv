@@ -2,6 +2,7 @@ package project
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -413,4 +414,51 @@ func TestSync_SaysEachMissingDLLInOneWarning(t *testing.T) {
 			t.Errorf("phpv sync showed:\n%s\nwant %q %d times", said, warning, count)
 		}
 	}
+}
+
+// globalOn returns the extensions that the global layer turns on, sorted.
+func globalOn(t *testing.T, m machine) []string {
+	t.Helper()
+
+	matrix, err := m.ini.ExtensionMatrix("")
+	if err != nil {
+		t.Fatalf("read the matrix of extensions: %v", err)
+	}
+
+	var on []string
+
+	for _, row := range matrix.Extensions {
+		if row.Global == phpini.ExtensionOn {
+			on = append(on, row.Name)
+		}
+	}
+
+	return on
+}
+
+// layerOn returns the extensions that the layer of minor turns on, sorted.
+func layerOn(t *testing.T, m machine, minor string) []string {
+	t.Helper()
+
+	path, err := m.home.LayerPath(minor)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	layer, err := phpini.ReadLayer(path)
+	if err != nil {
+		t.Fatalf("read the layer of %s: %v", minor, err)
+	}
+
+	var on []string
+
+	for name, state := range layer.Extensions {
+		if state {
+			on = append(on, name)
+		}
+	}
+
+	slices.Sort(on)
+
+	return on
 }

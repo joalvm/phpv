@@ -6,7 +6,6 @@ package project
 import (
 	"context"
 	"errors"
-	"slices"
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/home"
@@ -36,9 +35,9 @@ type Request struct {
 	// chooses one.
 	AllowNone bool
 
-	// applied says that the run turned on what it had to, so an extension
-	// that is still pending stays off.
-	applied bool
+	// Applied says that what had to be turned on was, so an extension that is
+	// still pending stays off.
+	Applied bool
 }
 
 // Report is what the project asks for and what the PHP of the machine gives
@@ -69,15 +68,15 @@ type Report struct {
 }
 
 // SyncRequest returns the sync that turns on the extensions of r that are
-// pending, except the ones of unmarked, and leaves every other one as it is:
+// pending, and leaves every other one as it is:
 // what the table of the project says, and nothing else.
-func (r Report) SyncRequest(unmarked []string) phpini.SyncRequest {
+func (r Report) SyncRequest() phpini.SyncRequest {
 	request := phpini.SyncRequest{Version: r.PHP.Minor}
 
 	for _, extension := range r.Extensions {
 		request.Names = append(request.Names, extension.Name)
 
-		if extension.State != Pending || slices.Contains(unmarked, extension.Name) {
+		if extension.State != Pending {
 			request.Leave = append(request.Leave, extension.Name)
 		}
 	}
@@ -155,7 +154,7 @@ func (s *Service) compare(ctx context.Context, p composer.Project, minor string,
 		report.Extensions = found.extensions(p)
 	}
 
-	err := s.checkPlatform(ctx, &report, minor, facts{project: p, loading: found, patch: patch, applied: req.applied})
+	err := s.checkPlatform(ctx, &report, minor, facts{project: p, loading: found, patch: patch, applied: req.Applied})
 
 	return report, err
 }
@@ -167,7 +166,7 @@ func (s *Service) recheck(ctx context.Context, report Report) (Report, error) {
 		return report, nil
 	}
 
-	after, err := s.Inspect(ctx, Request{Dir: report.dir, applied: true})
+	after, err := s.Inspect(ctx, Request{Dir: report.dir, Applied: true})
 	if err != nil {
 		return report, err
 	}
