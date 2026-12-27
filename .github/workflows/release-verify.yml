@@ -111,6 +111,25 @@ jobs:
           Use-NewTerminal
           Expect-PhpvVersion $env:PHPV_TAG
           Expect-Match 'phpv self-update' (Invoke-Checked phpv self-update) 'scoop update phpv'
+      # Scoop reads the manifest again from the address it installed from. The
+      # one of the READMEs always gives the latest release, so here the release
+      # before takes that address, as if it had been the latest one.
+      - name: Update the release before with Scoop
+        if: env.PHPV_LATEST == 'true'
+        run: |
+          . .github/scripts/release-verify.ps1
+          Use-NewTerminal
+          $previous = Get-PreviousTag $env:PHPV_TAG
+          Invoke-Checked scoop uninstall phpv | Out-Null
+          Invoke-Checked scoop install "$releases/download/$previous/phpv.json" | Out-Null
+          Use-NewTerminal
+          Expect-PhpvVersion $previous
+          $record = Join-Path $env:USERPROFILE 'scoop\apps\phpv\current\scoop-install.json'
+          $install = Get-Content -Raw -LiteralPath $record | ConvertFrom-Json
+          $install.url = "$releases/latest/download/phpv.json"
+          $install | ConvertTo-Json | Set-Content -LiteralPath $record
+          Invoke-Checked scoop update phpv | Out-Null
+          Expect-PhpvVersion $env:PHPV_TAG
 
   # phpv self-update reaches only the latest release, so an older tag has no
   # update to try.
