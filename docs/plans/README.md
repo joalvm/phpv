@@ -18,8 +18,7 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | — | — |
-| [38. La ventana de phpv sync](38-sync-window.md) | `feat/sync-window` | 6 | 37 | — |
+| [38. La ventana de phpv sync](38-sync-window.md) | `feat/sync-window` | 6 | — | — |
 | [39. Publicar v0.3.0](39-release-v0.3.0.md) | `build/release-v0.3.0` | 5 | 38 | — |
 
 Dos partes que van al lado comparten solo archivos de textos: la segunda en fusionarse se pone al día con `main` y corre otra vez sus controles.
@@ -357,21 +356,18 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Necesita:** nada pendiente.
 - **Estado:** `done`
 
-### [ ] 37. Paquetes globales
+### [x] 37. Paquetes globales
 
 - **Entrega:** la pestaña Composer dice qué paquetes globales tienen una versión nueva, los actualiza, los quita, busca otros en packagist.org y los agrega, y quita Composer. Avisa cuando el PHP activo es más viejo que el que piden ([Global packages](../specs/core-and-config.md#global-packages)).
 - **Para quien usa phpv:** `laravel`, `pint` y los demás se manejan desde la misma pantalla que PHP.
 - **Necesita:** nada pendiente.
-- **Al abrir, el orquestador:** deja en `docs/specs/screens` `screen-composer`, `screen-composer-platform`, `screen-composer-updating`, `screen-composer-remove`, `screen-composer-add` y `screen-composer-adding`, y pone al día la pestaña en `terminal.md`.
-- **Al cerrar, el orquestador:** agrega packagist.org a los sitios que phpv contacta, en los README, y cuenta ahí la pestaña.
-- **Plan:** [37-global-packages.md](37-global-packages.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 38. La ventana de phpv sync
 
 - **Entrega:** la ventana de [D17](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project): lo que el proyecto pide de PHP y Composer, las listas de Extensiones y Ajustes con lo pedido arriba, y la elección de cualquier versión de PHP. Todo lo que guarda va al PHP activo. Sin terminal imprime un informe. Salen `--dry-run`, `--php` y las cajas de preguntas.
 - **Para quien usa phpv:** un proyecto queda listo en una ventana, sin tocar los demás.
-- **Necesita:** 37.
+- **Necesita:** nada pendiente.
 - **Al abrir, el orquestador:** reescribe [phpv sync](../specs/terminal.md#phpv-sync). Deja en `docs/specs/screens` las once `sync*` que nombra el plan, y quita `sync-applied`, `sync-left`, `sync-php-chosen` y `sync-unmarked`. En `go-architecture`, agrega `screen/window` y `screen/syncwindow`, quita `picker`, y ajusta la regla de Bubble Tea.
 - **Al cerrar, el orquestador:** pone al día [phpv sync](../specs/core-and-config.md#phpv-sync) y [A box](../specs/terminal.md#a-box); y en los README, la sección «Un proyecto».
 - **Plan:** [38-sync-window.md](38-sync-window.md)

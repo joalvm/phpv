@@ -19,7 +19,7 @@
  │ › laravel/pint          98 M       An opinionated code formatter for PHP.  │
  │   laravel/envoy         4 M        Elegant SSH tasks for PHP.              │
  │   laravel/installer     41 M       ya está entre tus globales              │
- └─────────────────────────────────────────────── enter agrega  esc cierra ──┘
+ └──────────────────────────────────────────────── enter agrega  esc cierra ──┘
 
   ─────────────────────────────────────────────────────────────────────────────
   a agrega  u actualiza  x elimina  ? ayuda  q salir
@@ -45,7 +45,7 @@
  c c SSSSSSSSSSSS                     ff fffffffffff ffff fffffffff fff ffff  c
  c                                    fffffff fff fffff fff ffff              c
  c                                    ff ffff fffff fff ffffffff              c
- cccccccccccccccccccccccccccccccccccccccccccccccc fffff ffffff  fff ffffff ccc
+ ccccccccccccccccccccccccccccccccccccccccccccccccc fffff ffffff  fff ffffff ccc
 
   .............................................................................
   S ffffff  S fffffffff  S fffffff  S fffff  S fffff

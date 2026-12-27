@@ -184,6 +184,7 @@ func newMachineWith(t *testing.T, lang i18n.Lang, s scene, with stand) machine {
 		Doctor:     finding(soundReport()),
 		Errors:     errorsOfScreen(),
 		Feed:       mach.feed,
+		Pause:      atOnce,
 	}}
 
 	turnOn(t, mach.options.Service, s.global)

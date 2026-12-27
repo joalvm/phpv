@@ -17,7 +17,8 @@ import (
 func leftAtZero() map[string]bool {
 	return map[string]bool{
 		"Version": true, "LockWait": true, "PHPWait": true, "Now": true,
-		"Sources": true, "VCRuntimeURLs": true, "ComposerURL": true, "Download": true,
+		"Sources": true, "VCRuntimeURLs": true, "ComposerURL": true, "PackagistURL": true,
+		"Download": true,
 	}
 }
 

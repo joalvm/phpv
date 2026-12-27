@@ -199,6 +199,10 @@ func (m Model) typeInTab(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 // paste gives a paste to the search of the open tab, or to the tabs of the
 // layers.
 func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
+	if m.adding() {
+		return m.pasteInAdd(msg)
+	}
+
 	if m.tab == Composer {
 		m.composer.list = m.composer.list.Paste(msg)
 

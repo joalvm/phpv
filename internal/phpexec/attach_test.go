@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
@@ -219,5 +220,56 @@ func TestPHP_AttachStopsWhenItsContextEnds(t *testing.T) {
 	code, err := New(phpexectest.Build(t)).Attach(ctx, []string{script}, Streams{})
 	if !errors.Is(err, context.Canceled) || code != 0 {
 		t.Errorf("Attach with a canceled context = exit %d, %v; want exit 0 and an error that wraps context.Canceled", code, err)
+	}
+}
+
+func TestPHP_AStoppedAttachWhoseChildHoldsItsOutputEndsTheRun(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "child.pid")
+	php := standIn(t, "hang_with_a_child")
+	environ := php.environ
+	php.environ = func() []string { return append(environ(), childVariable+"="+path) }
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	ended := make(chan error, 1)
+
+	go func() {
+		// A stream that is no file is copied, and the child holds its pipe.
+		_, err := php.Attach(ctx, nil, Streams{Stdout: &bytes.Buffer{}})
+		ended <- err
+	}()
+
+	stopWithTest(t, waitForPid(t, path))
+	cancel()
+
+	select {
+	case err := <-ended:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("Attach that its caller stopped error = %v, want %v", err, context.Canceled)
+		}
+	case <-time.After(20 * time.Second):
+		t.Errorf("Attach still runs 20 seconds after its PHP was stopped: it waits for the child that holds the output")
+	}
+}
+
+func TestPHP_WithDirStartsAttachInTheFolderItNames(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "beside.txt")
+
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	php := New(phpexectest.Build(t))
+	script := writeScript(t, "wait beside.txt")
+
+	code, err := php.WithDir(dir).Attach(t.Context(), []string{script}, Streams{})
+	if code != 0 || err != nil {
+		t.Errorf("Attach in %s of a script that waits for a file there = exit %d, %v, want exit 0 at once", dir, code, err)
 	}
 }

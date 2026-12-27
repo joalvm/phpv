@@ -27,12 +27,16 @@ func (m Model) composerContent() list.Content {
 	rows := []list.Row{m.composerListRow()}
 	globals := m.text("screen.composer_globals")
 
-	if len(packages) == 0 {
-		rows = append(rows, list.Row{Section: globals, Empty: m.text("screen.composer_none")})
-	}
-
 	for _, global := range packages {
 		rows = append(rows, m.packageRow(globals, global))
+	}
+
+	if row, adding := m.addingRow(globals); adding {
+		rows = append(rows, row)
+	}
+
+	if len(rows) == 1 {
+		rows = append(rows, list.Row{Section: globals, Empty: m.text("screen.composer_none")})
 	}
 
 	return list.Content{
@@ -45,6 +49,25 @@ func (m Model) composerContent() list.Content {
 		Rows:     rows,
 		Total:    m.text(m.opts.Translator.Plural("screen.composer_packages", len(packages)), len(packages)),
 	}
+}
+
+// addingRow returns the row of the global package that Composer is adding, the
+// last one of section, and false when it adds none.
+func (m Model) addingRow(section string) (list.Row, bool) {
+	work := m.work.composer
+	if work == nil || !work.adds {
+		return list.Row{}, false
+	}
+
+	state, _ := m.changingState(work.row)
+
+	return list.Row{
+		ID:      work.row,
+		Section: section,
+		Name:    work.name,
+		Mark:    installedMarks()[false],
+		Cells:   []console.Cell{{Text: work.name}, {}, state},
+	}, true
 }
 
 // composerListRow returns the row of Composer. Its version is the release that
@@ -81,6 +104,10 @@ func installedMarks() map[bool]console.Cell {
 // or without the installed one, there is no state.
 func (m Model) composerState() console.Cell {
 	status := m.composer.status
+
+	if cell, changing := m.changingState(composerRow); changing {
+		return cell
+	}
 
 	switch {
 	case m.changes(composerRow):
@@ -119,11 +146,11 @@ func (m Model) composerText() string {
 // packageRow returns the row of a global package in section.
 func (m Model) packageRow(section string, global composer.GlobalPackage) list.Row {
 	return list.Row{
-		ID:      "package " + global.Name,
+		ID:      packagePrefix + global.Name,
 		Section: section,
 		Name:    global.Name,
 		Mark:    installedMarks()[global.Installed],
-		Cells:   []console.Cell{{Text: global.Name}, {Text: global.Version}, {}},
+		Cells:   []console.Cell{{Text: global.Name}, {Text: global.Version}, m.packageState(global.Name)},
 		Text:    m.packageText(global),
 	}
 }

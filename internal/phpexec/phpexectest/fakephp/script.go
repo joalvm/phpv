@@ -33,6 +33,8 @@ type session struct {
 //
 //	stdout <text>    prints text and a line end on stdout
 //	stderr <text>    prints text and a line end on stderr
+//	quoted <string>  prints the text of a quoted Go string on stderr, with
+//	                 its indent, and a line end
 //	args             prints each argument after the script on its own line
 //	env <name>       prints name=value, or "name is not set"
 //	setting <name>   prints the value of a setting, as PHP runs with it
@@ -98,6 +100,8 @@ func (s session) do(line int, verb, arg string) (int, bool) {
 		return s.say(s.stdout, arg+"\n")
 	case "stderr":
 		return s.say(s.stderr, arg+"\n")
+	case "quoted":
+		return s.quoted(line, arg)
 	case "args":
 		return s.say(s.stdout, lines(s.inv.args))
 	case "env":
@@ -113,6 +117,17 @@ func (s session) do(line int, verb, arg string) (int, bool) {
 	}
 
 	return refuse(s.stderr, fmt.Sprintf("fakephp: line %d: unknown directive %q\n", line, verb), 255), true
+}
+
+// quoted writes on stderr the text of the quoted string that arg holds, which
+// keeps the spaces that a directive loses.
+func (s session) quoted(line int, arg string) (int, bool) {
+	text, err := strconv.Unquote(arg)
+	if err != nil {
+		return refuse(s.stderr, fmt.Sprintf("fakephp: line %d: quoted needs a quoted string, not %q\n", line, arg), 255), true
+	}
+
+	return s.say(s.stderr, text+"\n")
 }
 
 // say writes text to w. It ends the script with 1 when w fails.

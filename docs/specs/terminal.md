@@ -595,8 +595,19 @@ A list with a search and two sections ([D5](core-and-config.md#d5-one-full-scree
 
 - **The state of Composer** is `up to date`, in the good tone, `2.11.5 is out`, in the warning tone, or `can be installed`, faint, and empty when the latest release cannot be read.
 - **The text of the row** of Composer has its version and the PHP that it runs with or, when it is not installed, where it is downloaded from. The one of a package has its description and its commands, as Composer wrote them on the disk. None of that text is trusted: phpv takes out what a terminal would take as an order.
-- **Enter** installs Composer when it is missing, and `u` updates it.
+- **The state of a package** is the spinner while Composer looks for new versions, then `up to date`, in the good tone, or `2.1.32 is out`, in the warning tone, and empty when Composer cannot tell. The tab does not wait for it.
+- **A PHP too old.** When the active PHP is below the one that the global packages ask for, their commands do not start. A `WARNING` with both versions, and the way to take the packages to that PHP, takes the place of the text of every row.
+- **While Composer works,** the row says `updating`, `removing` or `adding`, and its text says what Composer does, with which PHP, and the last line that it said. `q` asks whether to leave when Composer ends: phpv never stops it halfway.
 - **What cannot be read** is a message above the footer, and the tab shows the rest.
+
+| Key | What it does |
+|---|---|
+| Enter | Installs Composer when it is missing |
+| `u` | Updates Composer or the package. It asks first when the new version is not one that `composer.json` asks for |
+| `x` | Removes the package or, on the row of Composer, Composer with its global packages, after a question that says so |
+| `a` | Opens the box that adds a global package |
+
+- **The box** searches packagist.org while the user types, and shows each package with its downloads and its description, or that it is already a global one. The arrows and the wheel move its cursor, Enter adds the package, and `esc` closes the box; every other key is text. It goes under the list, which gives way when both do not fit.
 
 ### Diagnosis
 

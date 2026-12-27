@@ -237,3 +237,9 @@ func (ch Changer) Composer(ctx context.Context) error {
 		return ch.c.updated(result)
 	})
 }
+
+// RemoveComposer removes Composer, its launcher and its global packages, as
+// phpv uninstall composer does, and prints what it prints.
+func (ch Changer) RemoveComposer(ctx context.Context) error {
+	return ch.with(func(s *Service) error { return ch.c.uninstallComposerAlone(ctx, s) })
+}

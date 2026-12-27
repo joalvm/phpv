@@ -18,7 +18,9 @@ type composerKeys struct {
 	ends   key.Binding
 	search key.Binding
 	enter  key.Binding
+	add    key.Binding
 	update key.Binding
+	remove key.Binding
 }
 
 // newComposerKeys returns the keys that the spec gives the tab.
@@ -29,7 +31,9 @@ func newComposerKeys() composerKeys {
 		ends:   key.NewBinding(key.WithKeys("home", "end"), key.WithHelp("home end", "screen.key_ends")),
 		search: key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "screen.key_search")),
 		enter:  key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "screen.key_composer_enter")),
+		add:    key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "screen.key_composer_add")),
 		update: key.NewBinding(key.WithKeys("u"), key.WithHelp("u", "screen.key_composer_update")),
+		remove: key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "screen.key_composer_remove")),
 	}
 }
 
@@ -45,10 +49,24 @@ func (m Model) pressInComposer(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case m.working() || !m.composer.loaded:
 		return m, nil
-	case key.Matches(msg, m.composer.keys.enter) && !m.composer.status.Installed:
+	case m.composer.status.Installed:
+		return m.pressInInstalled(msg)
+	case key.Matches(msg, m.composer.keys.enter):
 		return m.changeComposer()
-	case key.Matches(msg, m.composer.keys.update) && m.onUpdatable():
-		return m.updateComposer()
+	}
+
+	return m, nil
+}
+
+// pressInInstalled applies a key that changes what an installed Composer has.
+func (m Model) pressInInstalled(msg tea.KeyPressMsg) (Model, tea.Cmd) {
+	switch {
+	case key.Matches(msg, m.composer.keys.add):
+		return m.openAdd()
+	case key.Matches(msg, m.composer.keys.update):
+		return m.updateRow()
+	case key.Matches(msg, m.composer.keys.remove):
+		return m.removeRow()
 	}
 
 	return m, nil
@@ -91,16 +109,18 @@ func (m Model) composerHints() []config.Hint {
 		return nil
 	case !m.composer.status.Installed:
 		return []config.Hint{{Key: "enter", Word: m.text("screen.word_install")}}
-	case m.onUpdatable():
-		return []config.Hint{{Key: "u", Word: m.text("screen.word_update")}}
 	}
 
-	return nil
+	return []config.Hint{
+		{Key: "a", Word: m.text("screen.word_add")},
+		{Key: "u", Word: m.text("screen.word_update")},
+		{Key: "x", Word: m.text("screen.word_remove")},
+	}
 }
 
 // composerKeysList returns every key of the tab, for the list that ? opens.
 func (m Model) composerKeysList() []config.Hint {
 	k := m.composer.keys
 
-	return m.hintsOf(k.rows, k.pages, k.ends, k.search, k.enter, k.update)
+	return m.hintsOf(k.rows, k.pages, k.ends, k.search, k.enter, k.add, k.update, k.remove)
 }
