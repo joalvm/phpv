@@ -169,7 +169,7 @@ contains internal/i18n/locales/en/screen.toml "composer_added"
 matches internal/screen /"screen-composer-adding"/
 ```
 
-### [ ] Task 5: Con el Composer y el packagist.org de verdad
+### [x] Task 5: Con el Composer y el packagist.org de verdad
 
 - **Objetivo:** un cambio de Composer o de packagist.org que rompa la pestaña se ve en la corrida nocturna, y no lo descubre un usuario.
 - **Entrega:** `internal/app/e2e_real_global_test.go`, con la etiqueta `e2e` y solo en Windows, en una carpeta temporal con la versión más nueva de PHP y Composer instalados por phpv. Con `nikic/php-parser`, que trae el comando `php-parse`:
