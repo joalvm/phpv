@@ -69,6 +69,16 @@ type Model struct {
 	stale  bool
 	due    bool
 
+	// saving is true while the changes are saved, until the layers are read
+	// again, and hidden while the screen has a message in the place of the
+	// text of the row.
+	saving bool
+	hidden bool
+
+	// behind are the versions whose php.ini the last read found behind the
+	// layers, until Warn tells them.
+	behind []string
+
 	extensions phpini.LoadedExtensions
 	settings   phpini.SettingList
 	manual     *phpmanual.Manual
@@ -143,9 +153,28 @@ func (m Model) Err() error {
 func (m Model) Resize(width, height int) Model {
 	m.width, m.height = width, height
 
+	return m.fit()
+}
+
+// HideText returns the tabs without the text of the row of the cursor, when
+// hidden says so: the screen shows a message in its place.
+func (m Model) HideText(hidden bool) Model {
+	m.hidden = hidden
+
+	return m.fit()
+}
+
+// fit gives the lists their room: the one of the tabs under the line of the
+// scope and, while a save runs, over the line that says so and the empty one
+// before it, in which case the text of the row is hidden too.
+func (m Model) fit() Model {
+	rows := m.height - 1
+	if m.saving {
+		rows -= 2
+	}
+
 	for face := range m.lists {
-		// The line of the scope is over each list.
-		m.lists[face] = m.lists[face].Resize(width, height-1)
+		m.lists[face] = m.lists[face].Resize(m.width, rows).HideText(m.hidden || m.saving)
 	}
 
 	return m
@@ -157,27 +186,38 @@ func (m Model) Typing() bool {
 	return m.edit.open || m.lists[m.face].Typing()
 }
 
+// Editing reports whether the user types the value of a directive.
+func (m Model) Editing() bool {
+	return m.edit.open
+}
+
 // load reads the extensions and the settings of every installed version,
-// which runs each PHP once, and the manual in the language of the screen.
+// which runs each PHP once, which of their php.ini are behind, and the manual
+// in the language of the screen.
 func (m Model) load() tea.Cmd {
 	ctx, service, language := m.ctx, m.opts.Service, m.opts.Translator.Language()
 
 	return func() tea.Msg {
 		extensions, err := service.LoadedExtensions(ctx, "")
 		if err != nil {
-			return loadedMsg{err: fmt.Errorf("read the extensions: %w", err)}
+			return LoadedMsg{Err: fmt.Errorf("read the extensions: %w", err)}
 		}
 
 		settings, err := service.SettingList(ctx, "")
 		if err != nil {
-			return loadedMsg{err: fmt.Errorf("read the settings: %w", err)}
+			return LoadedMsg{Err: fmt.Errorf("read the settings: %w", err)}
+		}
+
+		behind, err := service.Stale(extensions.Versions)
+		if err != nil {
+			return LoadedMsg{Err: fmt.Errorf("check the php.ini files: %w", err)}
 		}
 
 		manual, err := phpmanual.Open(string(language))
 		if err != nil {
-			return loadedMsg{err: fmt.Errorf("read the manual: %w", err)}
+			return LoadedMsg{Err: fmt.Errorf("read the manual: %w", err)}
 		}
 
-		return loadedMsg{extensions: extensions, settings: settings, manual: manual}
+		return LoadedMsg{Extensions: extensions, Settings: settings, Manual: manual, Behind: behind}
 	}
 }

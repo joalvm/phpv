@@ -2,17 +2,17 @@
 
   1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
                 ═════════════
-    extensión           todas       8.4         8.5
-  › gd                  ·           ·           ·
-    opcache             ·           ·           falta
-    xdebug              ·           ·           ·
-
- ┌ gd ────────────────────────────────────────────────────────────────────────┐
- │ Ninguna capa la enciende.                                                  │
- └────────────────────────────────────────────────────────────────────────────┘
-
-
-
+  Alcance   ● Todas las versiones   ○ 8.4   ○ 8.5
+  / buscar                                                       32 extensiones
+      extensión       en todas      nota
+  › ● bcmath          integrada
+    ● calendar        integrada
+    ● core            integrada
+    ● ctype           integrada
+    ● date            integrada
+    ● dom             integrada
+    ● filter          integrada
+    □ gd              apagada
 
   ERROR  El php.ini de PHP 8.5 no se pudo reemplazar, así que conserva su
          contenido anterior.
@@ -21,4 +21,4 @@
     ctrl+s otra vez para escribir el php.ini
 
   ─────────────────────────────────────────────────────────────────────────────
-  espacio cambia  ctrl+s guarda  / busca  ? ayuda  q salir
+  espacio marca  ←→ alcance  ctrl+s guarda  ? ayuda  q salir

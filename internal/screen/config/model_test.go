@@ -14,6 +14,7 @@ import (
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 	"github.com/joalvm/phpv/internal/phpmanual"
+	"github.com/joalvm/phpv/internal/screen/config/configtest"
 )
 
 // newModel returns the model of the tabs in lang, without color, 79 columns
@@ -46,7 +47,7 @@ func read(t *testing.T, m Model, extensions phpini.LoadedExtensions, settings ph
 		t.Fatalf("phpmanual.Open() error = %v", err)
 	}
 
-	m, _ = m.Update(loadedMsg{extensions: extensions, settings: settings, manual: manual})
+	m, _ = m.Update(LoadedMsg{Extensions: extensions, Settings: settings, Manual: manual})
 
 	return m
 }
@@ -58,7 +59,7 @@ func keyOf(name string) tea.KeyPressMsg {
 		"left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight},
 		"enter": {Code: tea.KeyEnter}, "esc": {Code: tea.KeyEscape},
 		"space": {Code: tea.KeySpace, Text: " "}, "delete": {Code: tea.KeyDelete},
-		"backspace": {Code: tea.KeyBackspace},
+		"backspace": {Code: tea.KeyBackspace}, "ctrl+s": {Code: 's', Mod: tea.ModCtrl},
 	}
 
 	if pressed, known := codes[name]; known {
@@ -179,7 +180,7 @@ func TestModel_ReadsAgainWhenTheUserComesBackAfterAFailure(t *testing.T) {
 
 	failure := errors.New("php.exe does not run")
 
-	m, told := newModel(t, i18n.English).Update(loadedMsg{err: failure})
+	m, told := newModel(t, i18n.English).Update(LoadedMsg{Err: failure})
 	if told != nil || !errors.Is(m.Err(), failure) || len(m.View()) != 0 {
 		t.Errorf("after a failed read Err() = %v and the tab shows %q", m.Err(), m.View())
 	}
@@ -197,13 +198,13 @@ func TestModel_ReadsAgainWhenTheUserComesBackAfterAFailure(t *testing.T) {
 func TestModel_KeepsWhatItShowsWhenAReadAfterAChangeFails(t *testing.T) {
 	t.Parallel()
 
-	m := read(t, newModel(t, i18n.English), drawnExtensions(), drawnSettings())
+	m := read(t, newModel(t, i18n.English), configtest.Extensions(), configtest.Settings())
 
 	if m.Reload() == nil {
 		t.Fatal("Reload() = nil, want a read")
 	}
 
-	failed, cmd := m.Update(loadedMsg{err: errors.New("busy")})
+	failed, cmd := m.Update(LoadedMsg{Err: errors.New("busy")})
 	if cmd == nil {
 		t.Fatal("a failed read after a change tells nothing")
 	}
@@ -222,8 +223,8 @@ func TestModel_KeepsWhatItShowsWhenAReadAfterAChangeFails(t *testing.T) {
 func TestModel_ReadsAgainOnceWhenTheUserComesBackAfterAFailedReload(t *testing.T) {
 	t.Parallel()
 
-	m := read(t, newModel(t, i18n.English), drawnExtensions(), drawnSettings())
-	failed, _ := m.Update(loadedMsg{err: errors.New("busy")})
+	m := read(t, newModel(t, i18n.English), configtest.Extensions(), configtest.Settings())
+	failed, _ := m.Update(LoadedMsg{Err: errors.New("busy")})
 
 	// The screen calls Start after every message.
 	if _, cmd := failed.Start(); cmd != nil {
@@ -243,9 +244,9 @@ func TestModel_ReadsAgainOnceWhenTheUserComesBackAfterAFailedReload(t *testing.T
 func TestModel_SaysNothingOfAReadThatTheUserStopped(t *testing.T) {
 	t.Parallel()
 
-	m := read(t, newModel(t, i18n.English), drawnExtensions(), drawnSettings())
+	m := read(t, newModel(t, i18n.English), configtest.Extensions(), configtest.Settings())
 
-	canceled, cmd := m.Update(loadedMsg{err: context.Canceled})
+	canceled, cmd := m.Update(LoadedMsg{Err: context.Canceled})
 	if cmd != nil || canceled.Err() != nil || rowOf(canceled, "bcmath") == "" {
 		t.Errorf("a canceled read tells something: %v", canceled.Err())
 	}
@@ -271,7 +272,7 @@ func TestModel_SaysToInstallAVersionWhenThereIsNone(t *testing.T) {
 func TestModel_SearchesEachTabOnItsOwn(t *testing.T) {
 	t.Parallel()
 
-	m := press(read(t, newModel(t, i18n.English), drawnExtensions(), drawnSettings()), "/", "curl", "enter")
+	m := press(read(t, newModel(t, i18n.English), configtest.Extensions(), configtest.Settings()), "/", "curl", "enter")
 
 	if got := shown(m.Show(Settings))[1]; !strings.HasSuffix(got, "251 directives") {
 		t.Errorf("the search of Extensions reaches Settings: %q", got)

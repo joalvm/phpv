@@ -14,7 +14,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 // Feed carries the progress of the downloads that the services report to the
@@ -251,7 +251,7 @@ type work struct {
 	// has not shown yet, or nil.
 	asked *askMsg
 
-	// after returns what the matrix gets when its change ends with an error, or
+	// after returns what Extensions and Settings get when its change ends with an error, or
 	// with none. It is nil for any other change, whose end the screen tells.
 	after func(err error) tea.Msg
 
@@ -272,10 +272,10 @@ func (m Model) changes(name string) bool {
 	return m.working() && slices.Contains(m.work.rows, name)
 }
 
-// working reports whether a change runs, which the one of the matrix does until
-// the layers are read again.
+// working reports whether a change runs, which a save does until the layers
+// are read again.
 func (m Model) working() bool {
-	return m.work.job != nil || m.matrix.Busy()
+	return m.work.job != nil || m.config.Busy()
 }
 
 // start runs change in the background, and shows rows as changing. The console
@@ -304,25 +304,26 @@ func (m Model) start(rows []string, change func(ctx context.Context, out *consol
 	return m, tea.Batch(run, j.listen(), m.work.spinner.Tick)
 }
 
-// apply applies the changes of the matrix as the change that runs.
-func (m Model) apply(msg matrix.ApplyMsg) (Model, tea.Cmd) {
-	var applied matrix.AppliedMsg
+// saveChanges saves the changes of Extensions and Settings as the change that
+// runs.
+func (m Model) saveChanges(msg config.SaveMsg) (Model, tea.Cmd) {
+	var saved config.SavedMsg
 
 	m, cmd := m.start(nil, func(ctx context.Context, _ *console.Console) error {
-		applied = msg.Run(ctx)
+		saved = msg.Run(ctx)
 
-		return applied.Err
+		return saved.Err
 	})
 
 	m.work.after = func(err error) tea.Msg {
-		applied.Err = err
+		saved.Err = err
 
-		return applied
+		return saved
 	}
 	m.work.again = func(m Model) (Model, tea.Cmd) {
 		var cmd tea.Cmd
 
-		m.matrix, cmd = m.matrix.Overwrite()
+		m.config, cmd = m.config.Overwrite()
 
 		return m, cmd
 	}
@@ -357,9 +358,9 @@ func (m Model) heard(msg tea.Msg) (Model, tea.Cmd) {
 
 // finished takes the end of the change: its last block is the message, or its
 // error when it failed, and every tab that shows what the change touches has to
-// read again. A change that was stopped says nothing, the matrix tells the end
-// of its own, and a save or an update that stopped at a php.ini edited by
-// hand asks about it.
+// read again. A change that was stopped says nothing, a save tells its own
+// end, and a save or an update that stopped at a php.ini edited by hand asks
+// about it.
 func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 	if msg.job != m.work.job {
 		return m, nil
@@ -387,7 +388,7 @@ func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 	m.versions.abandon()
 	m.composer.abandon()
 
-	return m, tea.Batch(m.readHeader(), m.matrix.Reload())
+	return m, tea.Batch(m.readHeader(), m.config.Reload())
 }
 
 // resultOf returns the notice for the end of a change: what the change printed
@@ -401,9 +402,9 @@ func (m Model) resultOf(msg finishedMsg) *notice {
 	case errors.Is(msg.err, context.Canceled):
 		return nil
 	case failed && msg.outcome:
-		return &notice{printed: msg.closing, say: matrix.NoticeMsg{Err: msg.err}}
+		return &notice{printed: msg.closing, say: config.NoticeMsg{Err: msg.err}}
 	case failed:
-		return &notice{say: matrix.NoticeMsg{Err: msg.err}}
+		return &notice{say: config.NoticeMsg{Err: msg.err}}
 	case len(msg.closing) > 0:
 		return &notice{printed: msg.closing}
 	}

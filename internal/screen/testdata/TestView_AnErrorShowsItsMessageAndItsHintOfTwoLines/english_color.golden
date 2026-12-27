@@ -2,17 +2,17 @@
 
   [90m1[0m [90mVersions[0m   [90m2[0m [1mExtensions[0m   [90m3[0m [90mSettings[0m   [90m4[0m [90mComposer[0m   [90m5[0m [90mDiagnosis[0m
                [36m════════════[0m
-    [90mextension[0m           [90mall[0m         [90m8.4[0m         [90m8.5[0m
-  [36m›[0m [1mgd[0m                  [90m·[0m           [90m·[0m           [90m·[0m
-    opcache             [90m·[0m           [90m·[0m           [33mmissing[0m
-    xdebug              [90m·[0m           [90m·[0m           [90m·[0m
-
- [36m┌[0m gd [36m────────────────────────────────────────────────────────────────────────┐[0m
- [36m│[0m No layer turns it on.                                                      [36m│[0m
- [36m└────────────────────────────────────────────────────────────────────────────┘[0m
-
-
-
+  [90mScope[0m   [36m●[0m [1mEvery version[0m   [90m○[0m [90m8.4[0m   [90m○[0m [90m8.5[0m
+  [90m/ search[0m                                                        [90m32 extensions[0m
+      [90mextension[0m       [90min all[0m        [90mnote[0m
+  [36m›[0m [32m●[0m [1mbcmath[0m          built in
+    [32m●[0m calendar        built in
+    [32m●[0m core            built in
+    [32m●[0m ctype           built in
+    [32m●[0m date            built in
+    [32m●[0m dom             built in
+    [32m●[0m filter          built in
+    [90m□[0m gd              [90moff[0m
 
   [1;97;41m ERROR [0m  The php.ini of PHP 8.5 could not be replaced, so it keeps its old
            content.
@@ -21,4 +21,4 @@
     then press ctrl+s again to write the php.ini
 
   [2;90m─────────────────────────────────────────────────────────────────────────────[0m
-  [1mspace[0m [90mchange[0m  [1mctrl+s[0m [90msave[0m  [1m/[0m [90msearch[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m
+  [1mspace[0m [90mmark[0m  [1m←→[0m [90mscope[0m  [1mctrl+s[0m [90msave[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m

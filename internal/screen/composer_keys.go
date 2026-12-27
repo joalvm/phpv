@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 // composerKeys are the keys of the tab Composer. The list takes the ones that
@@ -68,7 +68,7 @@ func (m Model) updateComposer() (Model, tea.Cmd) {
 	if status.Version != "" && status.Latest != "" && !status.Behind {
 		current := console.Text{Key: "screen.composer_current", Args: []any{status.Version}}
 
-		return m.tell(&notice{say: matrix.NoticeMsg{Kind: matrix.Done, Text: current}}), nil
+		return m.tell(&notice{say: config.NoticeMsg{Kind: config.Done, Text: current}}), nil
 	}
 
 	return m.changeComposer()
@@ -83,23 +83,23 @@ func (m Model) changeComposer() (Model, tea.Cmd) {
 }
 
 // composerHints returns the keys of the tab for the footer.
-func (m Model) composerHints() []matrix.Hint {
+func (m Model) composerHints() []config.Hint {
 	switch {
 	case m.composer.list.Typing():
-		return []matrix.Hint{{Key: "enter", Word: m.text("screen.word_keep")}, {Key: "esc", Word: m.text("screen.word_clear")}}
+		return []config.Hint{{Key: "enter", Word: m.text("screen.word_keep")}, {Key: "esc", Word: m.text("screen.word_clear")}}
 	case !m.composer.loaded:
 		return nil
 	case !m.composer.status.Installed:
-		return []matrix.Hint{{Key: "enter", Word: m.text("screen.word_install")}}
+		return []config.Hint{{Key: "enter", Word: m.text("screen.word_install")}}
 	case m.onUpdatable():
-		return []matrix.Hint{{Key: "u", Word: m.text("screen.word_update")}}
+		return []config.Hint{{Key: "u", Word: m.text("screen.word_update")}}
 	}
 
 	return nil
 }
 
 // composerKeysList returns every key of the tab, for the list that ? opens.
-func (m Model) composerKeysList() []matrix.Hint {
+func (m Model) composerKeysList() []config.Hint {
 	k := m.composer.keys
 
 	return m.hintsOf(k.rows, k.pages, k.ends, k.search, k.enter, k.update)

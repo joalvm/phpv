@@ -15,10 +15,11 @@ const (
 	ellipsis = "…"
 )
 
-// View returns the lines of the tab, as many as its height at most: the scope
-// over the search, the names of the columns and the rows. Without a version
-// there is only what to do, and after a failed read with nothing to show there
-// is no line: the screen says the failure in place.
+// View returns the lines of the tab, as many as its height, and one more for
+// the second line of the text of a row: the scope over the search, the names of
+// the columns and the rows, and under them what runs while a save does. Without
+// a version there is only what to do, and after a failed read with nothing to
+// show there is no line: the screen says the failure in place.
 func (m Model) View() []string {
 	switch {
 	case m.err != nil:
@@ -34,7 +35,12 @@ func (m Model) View() []string {
 		rows = m.withEditor(rows)
 	}
 
-	return m.fitted(append([]string{m.scopeLine()}, rows...))
+	lines := append([]string{m.scopeLine()}, rows...)
+	if m.saving {
+		lines = append(lines, "", indentation+m.spinner.View()+" "+m.say("screen.applying"))
+	}
+
+	return m.fitted(lines)
 }
 
 // fitted returns lines cut to the size of the tab.
@@ -43,7 +49,7 @@ func (m Model) fitted(lines []string) []string {
 		lines[i] = ansi.Truncate(strings.TrimRight(line, " "), max(m.width, 0), ellipsis)
 	}
 
-	return lines[:min(len(lines), max(m.height, 0))]
+	return lines[:min(len(lines), max(m.height+1, 0))]
 }
 
 // say returns the text of key in the language of the screen.

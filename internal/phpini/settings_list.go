@@ -1,6 +1,10 @@
 package phpini
 
-import "context"
+import (
+	"context"
+	"maps"
+	"slices"
+)
 
 // SettingList is the settings as the PHP of each version uses them, which
 // phpv ini list prints and its --json document is.
@@ -35,6 +39,14 @@ type SettingValues struct {
 	Layers map[string]*string `json:"-"`
 }
 
+// settingColumn is one version of the settings: its layer and the settings
+// that its PHP knows.
+type settingColumn struct {
+	minor string
+	layer Layer
+	php   map[string]string
+}
+
 // SettingList returns the settings of the installed versions, or of version
 // alone when it is not empty, which must be installed: each directive that
 // the PHP of a column knows, or that the settings of a column set. It runs
@@ -66,11 +78,61 @@ func (s *Service) SettingList(ctx context.Context, version string) (SettingList,
 		list.Versions = append(list.Versions, b.minor)
 	}
 
-	for _, name := range settingNames("", global, columns) {
+	for _, name := range settingNames(global, columns) {
 		list.Settings = append(list.Settings, settingValues(name, global, columns))
 	}
 
 	return list, nil
+}
+
+// readSettingColumn reads the layer of the version b and asks its PHP.
+func (s *Service) readSettingColumn(ctx context.Context, b build) (settingColumn, error) {
+	path, err := s.home.LayerPath(b.minor)
+	if err != nil {
+		return settingColumn{}, err
+	}
+
+	layer, err := ReadLayer(path)
+	if err != nil {
+		return settingColumn{}, err
+	}
+
+	php, err := b.settings(ctx)
+
+	return settingColumn{minor: b.minor, layer: layer, php: php}, err
+}
+
+// settingNames returns, sorted, the directives that a layer sets and those
+// that the PHP of a column knows.
+func settingNames(global Layer, columns []settingColumn) []string {
+	names := map[string]bool{}
+
+	for name := range global.Settings {
+		names[name] = true
+	}
+
+	for _, col := range columns {
+		for name := range col.layer.Settings {
+			names[name] = true
+		}
+
+		for name := range col.php {
+			names[name] = true
+		}
+	}
+
+	return slices.Sorted(maps.Keys(names))
+}
+
+// valueOf returns the value that values holds for name, or nil when it
+// holds none.
+func valueOf(values map[string]string, name string) *string {
+	value, found := values[name]
+	if !found {
+		return nil
+	}
+
+	return &value
 }
 
 // settingValues returns the row of directive in columns, over the global

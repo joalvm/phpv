@@ -5,45 +5,21 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/screen/config/configtest"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 )
-
-// uploadSettings returns what phpini reads for the approved screen of an edit
-// of Settings: the ones its search finds, and as many more as make its count.
-func uploadSettings() phpini.SettingList {
-	list := limitSettings()
-	for i, name := range []string{"upload_max_filesize", "max_file_uploads", "opcache.max_file_size"} {
-		value := []string{"2M", "20", "0"}[i]
-		list.Settings[i] = settingOf(name, drawnVersions(), new(value), new(value))
-	}
-
-	return list
-}
-
-func TestEdit_DrawsTheApprovedScreen(t *testing.T) {
-	t.Parallel()
-
-	m := read(t, newWith(t, "es", true).Resize(79, 40), sqlExtensions(), uploadSettings()).Show(Settings)
-	m = press(m, "right", "right", "/", "max_file", "enter", "enter", "backspace", "backspace", "64M")
-
-	consoletest.Part(t, "screen-settings-edit", "Alcance", strings.Join(m.View(), "\n"))
-
-	if got, want := hints(m), "enter conserva  esc descarta"; got != want || !m.Typing() {
-		t.Errorf("the footer is %q and Typing() = %t, want %q and true", got, m.Typing(), want)
-	}
-}
 
 // editing returns the tabs on Settings, with the editor open over the value of
 // upload_max_filesize, which is 2M.
 func editing(t *testing.T) Model {
 	t.Helper()
 
-	m := read(t, newModel(t, i18n.English), sqlExtensions(), uploadSettings()).Show(Settings)
+	m := read(t, newModel(t, i18n.English), configtest.SQLExtensions(), configtest.UploadSettings()).Show(Settings)
 
 	return press(m, "/", "upload", "enter", "enter")
 }
@@ -95,7 +71,7 @@ func TestEdit_KeepsTheChangeThatItOpensOver(t *testing.T) {
 		t.Errorf("keeping 2M in every version, which the user never set, leaves %d changes, want 1", back.Pending())
 	}
 
-	all := read(t, newModel(t, i18n.English), sqlExtensions(), limitSettings()).Show(Settings)
+	all := read(t, newModel(t, i18n.English), configtest.SQLExtensions(), configtest.LimitSettings()).Show(Settings)
 	all = press(all, "/", "memory_limit", "enter", "enter", "backspace", "backspace", "9", "enter")
 
 	restored := press(all, "enter", "backspace", "-1", "enter")
@@ -122,10 +98,10 @@ func TestEdit_RefusesWhatALayerCannotHold(t *testing.T) {
 		t.Error("a refused value closes the editor")
 	}
 
-	list := phpini.SettingList{Versions: drawnVersions(), Settings: []phpini.SettingValues{
-		settingOf("extension_dir", drawnVersions(), new("ext"), new("ext")),
+	list := phpini.SettingList{Versions: configtest.Versions(), Settings: []phpini.SettingValues{
+		configtest.Setting("extension_dir", configtest.Versions(), new("ext"), new("ext")),
 	}}
-	dir := press(read(t, newModel(t, i18n.English), sqlExtensions(), list).Show(Settings), "enter")
+	dir := press(read(t, newModel(t, i18n.English), configtest.SQLExtensions(), list).Show(Settings), "enter")
 
 	want := "phpv sets extension_dir itself, so no layer can change it."
 	if got := told(t, dir, "enter"); got != want {
@@ -156,18 +132,18 @@ func TestEdit_StaysOpenThroughARead(t *testing.T) {
 	t.Parallel()
 
 	m := press(editing(t), "64")
-	again := read(t, m, sqlExtensions(), uploadSettings())
+	again := read(t, m, configtest.SQLExtensions(), configtest.UploadSettings())
 
 	if got := rowOf(again, "upload_max_filesize"); got != "upload_max_filesize 2M64_" || !again.Typing() {
 		t.Errorf("after a read the row is %q", got)
 	}
 
-	other := uploadSettings()
+	other := configtest.UploadSettings()
 	other.Settings = slices.DeleteFunc(other.Settings, func(s phpini.SettingValues) bool {
 		return s.Directive == "upload_max_filesize"
 	})
 
-	if read(t, m, sqlExtensions(), other).Typing() {
+	if read(t, m, configtest.SQLExtensions(), other).Typing() {
 		t.Error("the editor stays over a directive that is gone")
 	}
 }
@@ -175,7 +151,7 @@ func TestEdit_StaysOpenThroughARead(t *testing.T) {
 func TestEdit_ShowsAValueSetInAVersionWithoutTheDirective(t *testing.T) {
 	t.Parallel()
 
-	m := read(t, newModel(t, i18n.English), sqlExtensions(), limitSettings()).Show(Settings)
+	m := read(t, newModel(t, i18n.English), configtest.SQLExtensions(), configtest.LimitSettings()).Show(Settings)
 	m = press(m, "right", "/", "max_memory", "enter", "enter", "1", "enter")
 
 	if got, want := rowOf(m, "max_memory_limit"), "■ max_memory_limit 1 not saved"; got != want {

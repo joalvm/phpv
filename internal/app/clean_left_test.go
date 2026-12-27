@@ -137,7 +137,7 @@ func TestBarePhpv_ACopyInBinThatCleanLeavesWritesNothingOverTheScreen(t *testing
 	m := extMachine(t)
 	copying := plantCopy(t, m)
 
-	s := changeOneCell(t, m, "--verbose")
+	s := changeOneExtension(t, m, "--verbose")
 	s.press("ctrl+s")
 	s.waitFor("Applied. php.ini regenerated: 8.4, 8.5")
 

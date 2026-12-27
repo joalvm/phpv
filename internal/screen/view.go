@@ -9,7 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 const (
@@ -57,7 +57,7 @@ func (m Model) fit() Model {
 // is now, leaves it.
 func (m Model) resized() Model {
 	room := m.layout().room
-	m.matrix = m.matrix.Resize(m.frameWidth(), m.matrixRoom(room))
+	m.config = m.config.HideText(m.hidesText()).Resize(m.frameWidth(), room)
 
 	m = m.fitVersions(m.frameWidth(), room).fitComposer(m.frameWidth(), room).fitDiagnosis(m.frameWidth(), room)
 
@@ -90,6 +90,12 @@ func (m Model) frame() []string {
 	frame := m.layout()
 
 	body := m.bodyLines(width)
+	if len(body) > frame.room && len(frame.notice) == 0 {
+		// The second line of the text of a row takes the empty line over the
+		// rule, so no row of its list moves with the cursor.
+		frame.room, frame.foot = frame.room+1, frame.foot[1:]
+	}
+
 	body = body[:min(len(body), frame.room)]
 	for len(body) < frame.room {
 		body = append(body, "")
@@ -237,30 +243,33 @@ func (m Model) footerLines(width int) []string {
 
 // footerHints returns the keys of the footer: the ones of the tab, and the ones
 // of the screen, which are no use while a tab takes every key, when only ctrl+c
-// is left. The list of keys has the ones that scroll it, when it does not fit,
-// and the ones that close it and quit.
-func (m Model) footerHints() []matrix.Hint {
+// is left; the editor of a value has its own two keys only. The list of keys has
+// the ones that scroll it, when it does not fit, and the ones that close it and
+// quit.
+func (m Model) footerHints() []config.Hint {
 	switch {
 	case m.help:
 		return m.helpHints()
+	case m.config.Editing():
+		return m.hints()
 	case m.typing():
-		return append(m.hints(), matrix.Hint{Key: "ctrl+c", Word: m.text("screen.word_quit")})
+		return append(m.hints(), config.Hint{Key: "ctrl+c", Word: m.text("screen.word_quit")})
 	}
 
 	return append(m.hints(),
-		matrix.Hint{Key: "?", Word: m.text("screen.word_help")},
-		matrix.Hint{Key: "q", Word: m.text("screen.word_quit")},
+		config.Hint{Key: "?", Word: m.text("screen.word_help")},
+		config.Hint{Key: "q", Word: m.text("screen.word_quit")},
 	)
 }
 
 // helpHints returns the keys of the footer while the list of keys is open.
-func (m Model) helpHints() []matrix.Hint {
-	hints := []matrix.Hint{{Key: "?", Word: m.text("screen.word_close")}, {Key: "q", Word: m.text("screen.word_quit")}}
+func (m Model) helpHints() []config.Hint {
+	hints := []config.Hint{{Key: "?", Word: m.text("screen.word_close")}, {Key: "q", Word: m.text("screen.word_quit")}}
 	if !m.helpScroll.hides(len(m.helpLines(m.frameWidth()))) {
 		return hints
 	}
 
-	return slices.Insert(hints, 0, matrix.Hint{Key: "↑↓", Word: m.text("screen.word_move")})
+	return slices.Insert(hints, 0, config.Hint{Key: "↑↓", Word: m.text("screen.word_move")})
 }
 
 // helpLines returns the list of keys: its title, an empty row, and a row for

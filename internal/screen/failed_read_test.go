@@ -54,7 +54,7 @@ func TestFailedRead_OfTheLayersIsInTheirTabsUntilTheyCanBeRead(t *testing.T) {
 	failed := pressed(t, open, "2")
 	writeLayer(t, m.home.GlobalLayerPath(), "[extensions]\nxdebug = true\n")
 
-	mustSay(t, pressed(t, failed, "1", "2"), "xdebug", "todas")
+	mustSay(t, pressed(t, failed, "1", "2", "/", "x", "d", "enter"), "xdebug", "en todas")
 }
 
 func TestFailedRead_OfTheVersionsIsInItsTabUntilTheyCanBeRead(t *testing.T) {

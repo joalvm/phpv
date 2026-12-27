@@ -47,6 +47,7 @@ name_space = "espacio"
 name_wheel = "rueda"
 name_select = "mayús+mouse"
 word_change = "cambia"
+word_mark = "marca"
 word_edit = "edita"
 word_save = "guarda"
 word_search = "busca"
@@ -278,6 +279,11 @@ config_directives_one = "%d directiva"
 config_directives_many = "%d directivas"
 config_section_other = "Otras directivas"
 config_no_versions = "No hay PHP instalado. Instala una versión en la pestaña Versiones."
+
+# Said when those tabs read php.ini files that do not have the settings yet.
+# %s is their versions, like 8.4 and 8.5. Keep the key name.
+config_stale_one = "El php.ini de PHP %s no tiene todavía tus ajustes. Pulsa ctrl+s para ponerlo al día."
+config_stale_many = "Los php.ini de PHP %s no tienen todavía tus ajustes. Pulsa ctrl+s para ponerlos al día."
 
 # The changes of those tabs that are not saved. config_unsaved follows them in
 # their last column, and config_word_scope and config_word_delete follow the

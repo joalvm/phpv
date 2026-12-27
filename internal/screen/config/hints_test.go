@@ -3,6 +3,8 @@ package config
 import (
 	"testing"
 
+	"github.com/joalvm/phpv/internal/screen/config/configtest"
+
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 )
@@ -11,7 +13,7 @@ func TestHints_AreTheKeysThatWorkNow(t *testing.T) {
 	t.Parallel()
 
 	empty := newModel(t, i18n.English)
-	m := read(t, empty, drawnExtensions(), drawnSettings())
+	m := read(t, empty, configtest.Extensions(), configtest.Settings())
 
 	tests := []struct {
 		name string

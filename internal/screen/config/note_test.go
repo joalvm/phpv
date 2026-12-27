@@ -3,6 +3,8 @@ package config
 import (
 	"testing"
 
+	"github.com/joalvm/phpv/internal/screen/config/configtest"
+
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 )
@@ -11,7 +13,7 @@ func TestNote_SaysInSpanishWhatOtherVersionsGive(t *testing.T) {
 	t.Parallel()
 
 	versions := []string{"8.3", "8.4", "8.5"}
-	row := settingOf("short_open_tag", versions, nil, new("1"), new(""))
+	row := configtest.Setting("short_open_tag", versions, nil, new("1"), new(""))
 	row.SetBy["8.5"] = phpini.SettingFromVersion
 
 	list := phpini.SettingList{Versions: versions, Settings: []phpini.SettingValues{row}}

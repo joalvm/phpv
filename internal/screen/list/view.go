@@ -28,9 +28,9 @@ const (
 	mostTextLines = 2
 )
 
-// View returns the lines of the list, as many as its height at most: the
-// search, the names of the columns, the titles and the rows in sight, and the
-// text of the row of the cursor.
+// View returns the lines of the list: the search, the names of the columns, the
+// titles and the rows in sight, and the text of the row of the cursor. They are
+// as many as its height at most, and one more for the second line of a text.
 func (l List) View() []string {
 	if l.height <= 0 {
 		return nil
@@ -56,7 +56,8 @@ func (l List) View() []string {
 		lines[i] = ansi.Truncate(strings.TrimRight(line, " "), max(l.width, 0), ellipsis)
 	}
 
-	return lines[:min(len(lines), l.height)]
+	// textRows leaves the second line of a text out of the height.
+	return lines[:min(len(lines), l.height+min(shares.text, 1))]
 }
 
 // body returns the titles and rows of the window, or that nothing matches the

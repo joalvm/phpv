@@ -2,106 +2,25 @@ package config
 
 import (
 	"errors"
-	"fmt"
-	"slices"
 	"strings"
 	"testing"
 
-	"github.com/joalvm/phpv/internal/console/consoletest"
+	"github.com/joalvm/phpv/internal/screen/config/configtest"
+
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 )
-
-// sqlExtensions returns what phpini reads for the approved screen of
-// Extensions with changes: the ones its search finds, and as many more after
-// them as make its count.
-func sqlExtensions() phpini.LoadedExtensions {
-	list := phpini.LoadedExtensions{Versions: drawnVersions()}
-
-	for _, name := range []string{"mysqli", "mysqlnd", "pdo_mysql", "pdo_pgsql", "pdo_sqlite", "pgsql", "sqlite3"} {
-		state := phpini.LoadOff
-		if name == "mysqlnd" {
-			state = phpini.LoadBuiltIn
-		}
-
-		list.Extensions = append(list.Extensions, extensionOf(name, drawnVersions(), state, state))
-	}
-
-	for i := range 65 - len(list.Extensions) {
-		list.Extensions = append(list.Extensions, extensionOf(fmt.Sprintf("zz_%02d", i), drawnVersions(), phpini.LoadOff, phpini.LoadOff))
-	}
-
-	return list
-}
-
-// limitSettings returns what phpini reads for the approved screen of Settings
-// with changes: the ones its search finds, and as many more as make its count.
-func limitSettings() phpini.SettingList {
-	rows := []struct {
-		name     string
-		old, new *string
-	}{
-		{"max_memory_limit", nil, new("-1")},
-		{"memory_limit", new("-1"), new("512M")},
-		{"pcre.backtrack_limit", new("1000000"), new("1000000")},
-		{"pcre.recursion_limit", new("100000"), new("100000")},
-		{"soap.wsdl_cache_limit", new("5"), new("5")},
-	}
-
-	list := phpini.SettingList{Versions: drawnVersions()}
-	for _, r := range rows {
-		list.Settings = append(list.Settings, settingOf(r.name, drawnVersions(), r.old, r.new))
-	}
-
-	limit := &list.Settings[1]
-	limit.Global = new("-1")
-	limit.SetBy["8.4"], limit.SetBy["8.5"] = phpini.SettingFromGlobal, phpini.SettingFromVersion
-	limit.Layers["8.5"] = new("512M")
-
-	for i := range 251 - len(rows) {
-		list.Settings = append(list.Settings, settingOf(fmt.Sprintf("zz.filler_%03d", i), drawnVersions(), new("1"), new("1")))
-	}
-
-	return list
-}
-
-func TestPending_DrawsTheApprovedScreenOfExtensions(t *testing.T) {
-	t.Parallel()
-
-	m := read(t, newWith(t, "es", true).Resize(79, 40), sqlExtensions(), limitSettings())
-	m = press(m, "right", "/", "sql", "enter", "down", "down", "space", "down", "space")
-
-	consoletest.Part(t, "screen-extensions-changed", "Alcance", strings.Join(m.View(), "\n"))
-
-	if got, want := hints(m), "espacio marca  ←→ alcance  ctrl+s guarda 2"; got != want {
-		t.Errorf("the footer is %q, want %q", got, want)
-	}
-}
-
-func TestPending_DrawsTheApprovedScreenOfSettings(t *testing.T) {
-	t.Parallel()
-
-	m := read(t, newWith(t, "es", true).Resize(79, 40), sqlExtensions(), limitSettings()).Show(Settings)
-	m = press(m, "right", "right", "/", "limit", "enter", "delete", "down", "down", "enter")
-	m = press(m, append(slices.Repeat([]string{"backspace"}, 7), "5000000", "enter")...)
-
-	consoletest.Part(t, "screen-settings-changed", "Alcance", strings.Join(m.View(), "\n"))
-
-	if got, want := hints(m), "enter edita  delete quita  ctrl+s guarda 2  ←→ alcance"; got != want {
-		t.Errorf("the footer is %q, want %q", got, want)
-	}
-}
 
 // stateModel returns the tabs with one extension, called ext, with the state
 // of each version in their order.
 func stateModel(t *testing.T, states ...phpini.LoadState) Model {
 	t.Helper()
 
-	list := phpini.LoadedExtensions{Versions: drawnVersions(), Extensions: []phpini.LoadedRow{
-		extensionOf("ext", drawnVersions(), states...),
+	list := phpini.LoadedExtensions{Versions: configtest.Versions(), Extensions: []phpini.LoadedRow{
+		configtest.Extension("ext", configtest.Versions(), states...),
 	}}
 
-	return read(t, newModel(t, i18n.English), list, phpini.SettingList{Versions: drawnVersions()})
+	return read(t, newModel(t, i18n.English), list, phpini.SettingList{Versions: configtest.Versions()})
 }
 
 // spaceCase is what space does to an extension: its state in each version,
@@ -198,7 +117,7 @@ func checkAskedAndDropped(t *testing.T, m Model, want string) {
 func TestPending_DeleteRemovesWhatTheUserSet(t *testing.T) {
 	t.Parallel()
 
-	m := read(t, newModel(t, i18n.English), sqlExtensions(), limitSettings()).Show(Settings)
+	m := read(t, newModel(t, i18n.English), configtest.SQLExtensions(), configtest.LimitSettings()).Show(Settings)
 	m = press(m, "/", "limit", "enter")
 
 	all := press(m, "delete")
@@ -236,7 +155,7 @@ func TestPending_DeleteRemovesWhatTheUserSet(t *testing.T) {
 func TestPending_EscClosesTheSearchThenDropsEveryChange(t *testing.T) {
 	t.Parallel()
 
-	m := read(t, newModel(t, i18n.English), sqlExtensions(), limitSettings())
+	m := read(t, newModel(t, i18n.English), configtest.SQLExtensions(), configtest.LimitSettings())
 	m = press(m, "space", "/", "sql", "enter", "down", "down", "space")
 	settings := press(m.Show(Settings), "/", "limit", "enter", "delete")
 
@@ -259,8 +178,8 @@ func TestPending_EscClosesTheSearchThenDropsEveryChange(t *testing.T) {
 func TestPending_AReadDropsTheChangesAlreadySavedAndOfRemovedVersions(t *testing.T) {
 	t.Parallel()
 
-	list := sqlExtensions()
-	m := read(t, newModel(t, i18n.English), list, limitSettings())
+	list := configtest.SQLExtensions()
+	m := read(t, newModel(t, i18n.English), list, configtest.LimitSettings())
 	// mysqli and pdo_pgsql in every version, and pdo_mysql in each one.
 	m = press(m, "space", "down", "down", "down", "space", "right", "up", "space", "right", "space")
 
@@ -269,23 +188,23 @@ func TestPending_AReadDropsTheChangesAlreadySavedAndOfRemovedVersions(t *testing
 	}
 
 	on := true
-	saved := sqlExtensions()
+	saved := configtest.SQLExtensions()
 	saved.Extensions[0].Global = &on
 	saved.Extensions[0].States["8.4"], saved.Extensions[0].States["8.5"] = phpini.LoadActive, phpini.LoadActive
 	saved.Extensions[2].States["8.5"], saved.Extensions[2].SetBy["8.5"] = phpini.LoadActive, phpini.SettingFromVersion
 
-	if got := read(t, m, saved, limitSettings()).Pending(); got != 2 {
+	if got := read(t, m, saved, configtest.LimitSettings()).Pending(); got != 2 {
 		t.Errorf("after a read with two changes saved, %d wait, want 2: pdo_pgsql and 8.4", got)
 	}
 
-	gone := sqlExtensions()
+	gone := configtest.SQLExtensions()
 	gone.Versions = []string{"8.5"}
 
-	if got := read(t, m, gone, limitSettings()).Pending(); got != 3 {
+	if got := read(t, m, gone, configtest.LimitSettings()).Pending(); got != 3 {
 		t.Errorf("after 8.4 went, %d wait, want 3", got)
 	}
 
-	failed, _ := m.Update(loadedMsg{err: errors.New("busy")})
+	failed, _ := m.Update(LoadedMsg{Err: errors.New("busy")})
 	if failed.Pending() != 4 {
 		t.Errorf("a failed read drops %d changes", 4-failed.Pending())
 	}
@@ -295,25 +214,25 @@ func TestPending_AReadDropsTheChangesAlreadySavedAndOfRemovedVersions(t *testing
 // display_errors as On, which PHP gives back as 1, and xdebug.mode, which no
 // PHP knows.
 func ownSettings() phpini.SettingList {
-	on := settingOf("display_errors", drawnVersions(), new(""), new("1"))
+	on := configtest.Setting("display_errors", configtest.Versions(), new(""), new("1"))
 	on.SetBy["8.5"], on.Layers["8.5"] = phpini.SettingFromVersion, new("On")
 
-	unknown := settingOf("xdebug.mode", drawnVersions(), nil, nil)
+	unknown := configtest.Setting("xdebug.mode", configtest.Versions(), nil, nil)
 	unknown.SetBy["8.5"], unknown.Layers["8.5"] = phpini.SettingFromVersion, new("debug")
 
-	return phpini.SettingList{Versions: drawnVersions(), Settings: []phpini.SettingValues{on, unknown}}
+	return phpini.SettingList{Versions: configtest.Versions(), Settings: []phpini.SettingValues{on, unknown}}
 }
 
 func TestPending_AValueThatPHPGivesBackInAnotherWayIsSaved(t *testing.T) {
 	t.Parallel()
 
 	before := ownSettings()
-	before.Settings[0] = settingOf("display_errors", drawnVersions(), new(""), new(""))
+	before.Settings[0] = configtest.Setting("display_errors", configtest.Versions(), new(""), new(""))
 
-	m := read(t, newModel(t, i18n.English), sqlExtensions(), before).Show(Settings)
+	m := read(t, newModel(t, i18n.English), configtest.SQLExtensions(), before).Show(Settings)
 	m = press(m, "right", "right", "/", "display", "enter", "enter", "backspace", "backspace", "On", "enter")
 
-	saved := read(t, m, sqlExtensions(), ownSettings())
+	saved := read(t, m, configtest.SQLExtensions(), ownSettings())
 	if got := saved.Pending(); got != 0 {
 		t.Errorf("after On is saved %d changes wait", got)
 	}
@@ -327,7 +246,7 @@ func TestPending_AValueThatPHPGivesBackInAnotherWayIsSaved(t *testing.T) {
 func TestPending_DeleteRemovesADirectiveThatThePHPDoesNotKnow(t *testing.T) {
 	t.Parallel()
 
-	m := read(t, newModel(t, i18n.English), sqlExtensions(), ownSettings()).Show(Settings)
+	m := read(t, newModel(t, i18n.English), configtest.SQLExtensions(), ownSettings()).Show(Settings)
 	removed := press(m, "right", "right", "/", "xdebug", "enter", "delete")
 
 	if got, want := rowOf(removed, "xdebug.mode"), "xdebug.mode removed not saved"; got != want || removed.Pending() != 1 {
@@ -335,9 +254,9 @@ func TestPending_DeleteRemovesADirectiveThatThePHPDoesNotKnow(t *testing.T) {
 	}
 
 	after := ownSettings()
-	after.Settings[1] = settingOf("xdebug.mode", drawnVersions(), nil, nil)
+	after.Settings[1] = configtest.Setting("xdebug.mode", configtest.Versions(), nil, nil)
 
-	if got := read(t, removed, sqlExtensions(), after).Pending(); got != 0 {
+	if got := read(t, removed, configtest.SQLExtensions(), after).Pending(); got != 0 {
 		t.Errorf("after the removal is saved %d changes wait", got)
 	}
 }

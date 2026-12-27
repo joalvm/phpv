@@ -14,27 +14,6 @@ import (
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
-// writeLayerFile writes text as the layer file of minor, or the global
-// layer when minor is "".
-func writeLayerFile(t *testing.T, h home.Home, minor, text string) {
-	t.Helper()
-
-	path := h.GlobalLayerPath()
-
-	if minor != "" {
-		var err error
-		if path, err = h.LayerPath(minor); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-		t.Fatal(err)
-	}
-
-	writeFile(t, path, []byte(text))
-}
-
 // row returns the row of the matrix named name, and stops the test when
 // there is none.
 func row(t *testing.T, matrix ExtensionMatrix, name string) ExtensionRow {

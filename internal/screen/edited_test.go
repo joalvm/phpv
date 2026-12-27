@@ -29,8 +29,8 @@ type saving struct {
 // savingTabs returns the two tabs that save.
 func savingTabs() []saving {
 	return []saving{
-		{name: "extensions", scene: boxScene, open: extensionsOpen, keys: []string{"down", "down", "space", "ctrl+s"}, again: []string{"ctrl+s"}},
-		{name: "settings", scene: boxScene, open: boxSettingsOpen, keys: []string{"enter", "1", "enter", "ctrl+s"}, again: []string{"ctrl+s"}},
+		{name: "extensions", scene: extensionsScene, open: extensionsOpen, keys: []string{"/", "g", "d", "enter", "space", "ctrl+s"}, again: []string{"ctrl+s"}},
+		{name: "settings", scene: extensionsScene, open: settingsOpen, keys: []string{"enter", "1", "enter", "ctrl+s"}, again: []string{"ctrl+s"}},
 	}
 }
 
@@ -199,7 +199,7 @@ func TestSave_ANoOrEscWritesNothingAndKeepsTheChange(t *testing.T) {
 func TestSave_AnEditWhileTheQuestionWaitsIsKeptToo(t *testing.T) {
 	t.Parallel()
 
-	m := newMachine(t, spanish, boxScene())
+	m := newMachine(t, spanish, extensionsScene())
 	got, _ := savingTabs()[0].asked(t, m, "8.5")
 
 	latest := editIni(t, m.home, "; later\n", "8.5")
@@ -220,7 +220,7 @@ func TestSave_TheQuestionOverAHandEditedPHPIni(t *testing.T) {
 			consoletest.EachLook(t, consoletest.Looks(), func(t *testing.T, look consoletest.Look) string {
 				t.Helper()
 
-				m := newMachine(t, look.Lang, boxScene())
+				m := newMachine(t, look.Lang, extensionsScene())
 				m.options.Color = look.Color
 				open := extensionsOpen(t, m, width, 24)
 				editIni(t, m.home, "; mine\n", "8.4", "8.5")

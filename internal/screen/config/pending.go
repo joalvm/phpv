@@ -112,9 +112,7 @@ func (m Model) remove() Model {
 
 // notice returns the command that tells the screen the text of key.
 func notice(kind NoticeKind, key string, args ...any) tea.Cmd {
-	return func() tea.Msg {
-		return NoticeMsg{Kind: kind, Text: console.Text{Key: key, Args: args}}
-	}
+	return noticed(NoticeMsg{Kind: kind, Text: console.Text{Key: key, Args: args}})
 }
 
 // extension returns what was read of the extension called name.

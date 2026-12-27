@@ -86,21 +86,17 @@ func TestConsole_TheScreenGoesThroughItsFiveTabsAndLeavesWithQ(t *testing.T) {
 	console := platformtest.StartInConsole(t, consoleChild(t, m, composerServer.URL, userEnv.Subkey, races), 80, 24)
 	console.WaitFor("installed")
 
-	// The cursor starts on the global column, where gd is off: filter to it,
-	// turn it on, and apply it with ctrl+s.
+	// The scope starts on every version, where gd is off: filter to it, turn it
+	// on, and save it with ctrl+s.
 	console.Type("2")
 	console.WaitFor("extension")
 	console.Type("/gd\r ")
-	console.WaitFor("saved")
+	console.WaitFor("not saved")
 	console.Type("\x13")
 	console.WaitFor("Applied.")
 
-	// The box shows what the global layer does with gd once the layers are read
-	// again.
-	console.WaitFor("configuration.")
-
 	console.Type("3")
-	console.WaitFor("setting")
+	console.WaitFor("directive")
 
 	console.Type("4")
 	console.WaitFor("composer/composer")

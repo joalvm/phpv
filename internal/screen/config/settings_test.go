@@ -1,68 +1,14 @@
 package config
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
-	"github.com/joalvm/phpv/internal/console/consoletest"
+	"github.com/joalvm/phpv/internal/screen/config/configtest"
+
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 )
-
-// settingOf returns the row of directive with the values of versions in their
-// order, which nobody set. A nil value is a PHP that does not know it.
-func settingOf(directive string, versions []string, values ...*string) phpini.SettingValues {
-	row := phpini.SettingValues{
-		Directive: directive, Values: map[string]*string{}, SetBy: map[string]string{}, Layers: map[string]*string{},
-	}
-
-	for i, version := range versions {
-		row.Values[version], row.SetBy[version] = values[i], phpini.SettingFromBase
-	}
-
-	return row
-}
-
-// drawnSettings returns what phpini reads for the approved screen of Settings:
-// the rows that its search finds, and as many more as make its count.
-func drawnSettings() phpini.SettingList {
-	rows := []struct {
-		name     string
-		old, new *string
-	}{
-		{"max_memory_limit", nil, new("-1")},
-		{"memory_limit", new("-1"), new("512M")},
-		{"mysqlnd.collect_memory_statistics", new("1"), new("1")},
-		{"opcache.memory_consumption", new("128"), new("128")},
-		{"opcache.preferred_memory_model", new(""), new("")},
-		{"opcache.protect_memory", new("0"), new("0")},
-	}
-
-	list := phpini.SettingList{Versions: drawnVersions()}
-	for _, r := range rows {
-		list.Settings = append(list.Settings, settingOf(r.name, drawnVersions(), r.old, r.new))
-	}
-
-	limit := &list.Settings[1]
-	limit.Global = new("-1")
-	limit.SetBy["8.4"], limit.SetBy["8.5"] = phpini.SettingFromGlobal, phpini.SettingFromVersion
-
-	for i := range 251 - len(rows) {
-		list.Settings = append(list.Settings, settingOf(fmt.Sprintf("zz.filler_%03d", i), drawnVersions(), new("1"), new("1")))
-	}
-
-	return list
-}
-
-func TestSettings_DrawsTheApprovedScreen(t *testing.T) {
-	t.Parallel()
-
-	m := read(t, newWith(t, "es", true).Resize(79, 40), drawnExtensions(), drawnSettings()).Show(Settings)
-	m = press(m, "/", "memory", "enter")
-
-	consoletest.Part(t, "screen-settings", "Alcance", strings.Join(m.View(), "\n"))
-}
 
 func TestSettings_ShowWhatEveryVersionWithoutItsOwnSettingUses(t *testing.T) {
 	t.Parallel()
@@ -103,7 +49,7 @@ func TestSettings_ShowWhatEveryVersionWithoutItsOwnSettingUses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			row := settingOf(tc.name, versions, tc.values...)
+			row := configtest.Setting(tc.name, versions, tc.values...)
 			row.Global = tc.global
 
 			for _, version := range tc.own {
@@ -123,12 +69,12 @@ func TestSettings_ShowWhatEveryVersionWithoutItsOwnSettingUses(t *testing.T) {
 func TestSettings_ShowWhatOneVersionUsesAndWhoSaysIt(t *testing.T) {
 	t.Parallel()
 
-	own := settingOf("own", drawnVersions(), new("1"), nil)
+	own := configtest.Setting("own", configtest.Versions(), new("1"), nil)
 	own.SetBy["8.4"], own.SetBy["8.5"] = phpini.SettingFromGlobal, phpini.SettingFromVersion
 	own.Global = new("1")
 
-	list := phpini.SettingList{Versions: drawnVersions(), Settings: []phpini.SettingValues{own}}
-	m := read(t, newModel(t, i18n.English), phpini.LoadedExtensions{Versions: drawnVersions()}, list).Show(Settings)
+	list := phpini.SettingList{Versions: configtest.Versions(), Settings: []phpini.SettingValues{own}}
+	m := read(t, newModel(t, i18n.English), phpini.LoadedExtensions{Versions: configtest.Versions()}, list).Show(Settings)
 
 	for keys, want := range map[string]string{
 		"1": "■ own 1 you, every version",
@@ -148,11 +94,11 @@ func TestSettings_ShowWhatOneVersionUsesAndWhoSaysIt(t *testing.T) {
 func TestSettings_AreInTheSectionsOfTheManual(t *testing.T) {
 	t.Parallel()
 
-	list := phpini.SettingList{Versions: drawnVersions(), Settings: []phpini.SettingValues{
-		settingOf("memory_limit", drawnVersions(), new("1"), new("1")),
-		settingOf("no_section_here", drawnVersions(), new("1"), new("1")),
+	list := phpini.SettingList{Versions: configtest.Versions(), Settings: []phpini.SettingValues{
+		configtest.Setting("memory_limit", configtest.Versions(), new("1"), new("1")),
+		configtest.Setting("no_section_here", configtest.Versions(), new("1"), new("1")),
 	}}
-	m := read(t, newModel(t, "es"), phpini.LoadedExtensions{Versions: drawnVersions()}, list).Show(Settings)
+	m := read(t, newModel(t, "es"), phpini.LoadedExtensions{Versions: configtest.Versions()}, list).Show(Settings)
 
 	got := strings.Join(shown(m)[3:7], "\n")
 	want := "    Límite de recursos\n  › " + "  memory_limit"
@@ -173,10 +119,10 @@ func TestSettings_GiveAWayTheValueBeforeTheName(t *testing.T) {
 
 	name := "opcache.a_directive_with_a_long_name_x"
 	long := strings.Repeat("x", 300)
-	list := phpini.SettingList{Versions: drawnVersions(), Settings: []phpini.SettingValues{
-		settingOf(name, drawnVersions(), &long, &long),
+	list := phpini.SettingList{Versions: configtest.Versions(), Settings: []phpini.SettingValues{
+		configtest.Setting(name, configtest.Versions(), &long, &long),
 	}}
-	m := read(t, newModel(t, i18n.English), phpini.LoadedExtensions{Versions: drawnVersions()}, list).Show(Settings)
+	m := read(t, newModel(t, i18n.English), phpini.LoadedExtensions{Versions: configtest.Versions()}, list).Show(Settings)
 
 	for _, keys := range [][]string{nil, {"right"}} {
 		if got := rowOf(press(m, keys...), name); !strings.Contains(got, name+" x") || !strings.Contains(got, "x…") {
@@ -189,10 +135,10 @@ func TestSettings_ShowAValueWithoutWhatATerminalTakesAsAnOrder(t *testing.T) {
 	t.Parallel()
 
 	value := "\x1b[31mred\x1b[0m\tand\r\nmore\a\x1b]0;title\a"
-	list := phpini.SettingList{Versions: drawnVersions(), Settings: []phpini.SettingValues{
-		settingOf("error_log", drawnVersions(), &value, &value),
+	list := phpini.SettingList{Versions: configtest.Versions(), Settings: []phpini.SettingValues{
+		configtest.Setting("error_log", configtest.Versions(), &value, &value),
 	}}
-	m := read(t, newModel(t, i18n.English), phpini.LoadedExtensions{Versions: drawnVersions()}, list).Show(Settings)
+	m := read(t, newModel(t, i18n.English), phpini.LoadedExtensions{Versions: configtest.Versions()}, list).Show(Settings)
 
 	if lines := strings.Join(m.View(), "\n"); strings.ContainsAny(lines, "\x1b\a\r\t") {
 		t.Errorf("the view holds control characters: %q", lines)

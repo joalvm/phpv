@@ -19,7 +19,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -100,9 +100,9 @@ type Model struct {
 	help       bool
 	helpScroll scroll
 
-	// matrix is the body of Extensions and Settings, and holds the pending
-	// changes of both.
-	matrix matrix.Model
+	// config is the body of Extensions and Settings, and holds the changes of
+	// both that are not saved.
+	config config.Model
 
 	// diagnosis is the body of Diagnosis, and holds the report that the
 	// doctor gave.
@@ -146,7 +146,7 @@ func New(ctx context.Context, opts Options) Model {
 		diagnosis: newDiagnosis(),
 		versions:  newVersionsTab(opts),
 		composer:  newComposerTab(opts),
-		matrix: matrix.New(ctx, matrix.Options{
+		config: config.New(ctx, config.Options{
 			Service:    opts.Service,
 			Translator: opts.Translator,
 			Color:      opts.Color,
@@ -158,7 +158,7 @@ func New(ctx context.Context, opts Options) Model {
 
 // Init reads the layers and the header.
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.matrix.Init(), m.readHeader())
+	return tea.Batch(m.config.Init(), m.readHeader())
 }
 
 // Run opens the screen on opts.Stdout and returns when the user quits, or when

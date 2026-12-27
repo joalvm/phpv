@@ -182,7 +182,7 @@ contains internal/i18n/locales/es/screen.toml "extension_built_in"
 contains internal/i18n/locales/es/screen.toml "config_unsaved"
 ```
 
-### [ ] Task 5: Guardar, y fuera la matriz
+### [x] Task 5: Guardar, y fuera la matriz
 
 - **Objetivo:** la pantalla usa las pestañas nuevas, `ctrl+s` guarda todo en un paso y no queda nada de la matriz.
 - **Entrega:**

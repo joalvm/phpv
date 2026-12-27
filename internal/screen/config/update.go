@@ -8,17 +8,22 @@ import (
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/phpini"
 )
 
 // Update applies a message: a key, a paste, a tick of the spinner or the
-// result of a read. What the user must be told comes back as a NoticeMsg in
-// the command.
+// result of a read or of a save. What the user must be told comes back as a
+// NoticeMsg in the command.
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case spinner.TickMsg:
 		return m.tick(msg)
-	case loadedMsg:
+	case LoadedMsg:
 		return m.read(msg)
+	case SavedMsg:
+		return m.saved(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg)
 	case tea.PasteMsg:
@@ -28,9 +33,10 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	return m, nil
 }
 
-// tick turns the spinner, while the layers are read for the first time.
+// tick turns the spinner, while the layers are read for the first time and
+// while a save runs.
 func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
-	if m.err != nil || m.loaded {
+	if !m.saving && (m.err != nil || m.loaded) {
 		return m, nil
 	}
 
@@ -45,23 +51,20 @@ func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
 // returns, which the screen says in place of the rows; with rows to show it is
 // a notice. Either way the tabs read again when the user comes back. The chosen
 // version stays while it is installed, and so does the value being typed while
-// its row is there. The changes that are saved already wait no more.
-func (m Model) read(msg loadedMsg) (Model, tea.Cmd) {
-	switch {
-	case msg.err != nil && !m.loaded:
-		m.err = msg.err
+// its row is there. The changes that a save wrote, and the ones that are saved
+// already, wait no more.
+func (m Model) read(msg LoadedMsg) (Model, tea.Cmd) {
+	if msg.saved {
+		m.saving, m.pending = false, nil
+		m = m.fit().refresh()
+	}
 
-		return m, nil
-	case errors.Is(msg.err, context.Canceled):
-		return m, nil
-	case msg.err != nil:
-		m.stale = true
-
-		return m, func() tea.Msg { return NoticeMsg{Kind: Problem, Err: msg.err} }
+	if msg.Err != nil {
+		return m.unread(msg.Err)
 	}
 
 	m.loaded, m.err, m.stale = true, nil, false
-	m.extensions, m.settings, m.manual = msg.extensions, msg.settings, msg.manual
+	m.extensions, m.settings, m.manual, m.behind = msg.Extensions, msg.Settings, msg.Manual, msg.Behind
 
 	if !slices.Contains(m.extensions.Versions, m.scope) {
 		m.scope = ""
@@ -76,6 +79,38 @@ func (m Model) read(msg loadedMsg) (Model, tea.Cmd) {
 	return m, nil
 }
 
+// unread takes err, the failure of a read of the layers.
+func (m Model) unread(err error) (Model, tea.Cmd) {
+	switch {
+	case !m.loaded:
+		m.err = err
+
+		return m, nil
+	case errors.Is(err, context.Canceled):
+		return m, nil
+	}
+
+	m.stale = true
+	said := failure(err)
+	said.Read = true
+
+	return m, noticed(said)
+}
+
+// Warn returns the command that tells the screen which php.ini the last read
+// found behind the layers, and nothing when none is or it was told already.
+func (m Model) Warn() (Model, tea.Cmd) {
+	if len(m.behind) == 0 {
+		return m, nil
+	}
+
+	versions := console.Names(m.behind).In(m.opts.Translator)
+	key := m.opts.Translator.Plural("screen.config_stale", len(m.behind))
+	m.behind = nil
+
+	return m, noticed(NoticeMsg{Kind: Warning, Text: console.Text{Key: key, Args: []any{versions}}, Read: true})
+}
+
 // shows reports whether the tabs have rows, which take keys.
 func (m Model) shows() bool {
 	return m.loaded && m.err == nil && len(m.extensions.Versions) > 0
@@ -83,10 +118,11 @@ func (m Model) shows() bool {
 
 // press gives a key to the value or the search that the user types; else to
 // what the tab does with it, and last to the list. The esc that the list does
-// not take drops every change.
+// not take drops every change. While a save runs, only the keys that move do
+// anything.
 func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
-	case !m.shows():
+	case !m.shows() || (m.saving && !m.Moves(msg)):
 		return m, nil
 	case m.edit.open:
 		return m.edited(msg)
@@ -110,6 +146,10 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 // pressTab applies the keys of the tab, and reports whether msg is one.
 func (m Model) pressTab(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	switch {
+	case key.Matches(msg, m.keys.save):
+		next, cmd := m.save(phpini.ApplyOptions{})
+
+		return next, cmd, true
 	case key.Matches(msg, m.keys.previous):
 		return m.choose(-1), nil, true
 	case key.Matches(msg, m.keys.next):
@@ -130,7 +170,7 @@ func (m Model) pressTab(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 // paste gives a paste to the value or the search that the user types.
 func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 	switch {
-	case !m.shows():
+	case !m.shows() || m.saving:
 		return m, nil
 	case m.edit.open:
 		return m.pasteValue(msg)

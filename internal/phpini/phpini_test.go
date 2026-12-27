@@ -285,3 +285,34 @@ func assertGolden(t *testing.T, got []byte) {
 		t.Errorf("output differs from %s (-want +got):\n%s", name, cmp.Diff(string(want), string(got)))
 	}
 }
+
+// writeLayerFile writes text as the layer file of minor, or the global
+// layer when minor is "".
+func writeLayerFile(t *testing.T, h home.Home, minor, text string) {
+	t.Helper()
+
+	path := h.GlobalLayerPath()
+
+	if minor != "" {
+		var err error
+		if path, err = h.LayerPath(minor); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	writeFile(t, path, []byte(text))
+}
+
+// breakPHP makes the php.exe of minor start and fail, as a PHP does when a
+// DLL that it needs is missing. It does not make the file a text that
+// Windows cannot start: starting such files at once in several tests
+// makes kernel32 fail on Windows Server 2025.
+func breakPHP(t *testing.T, h home.Home, minor string) {
+	t.Helper()
+
+	phpexectest.Refuse(t, versionFolder(t, h, minor), 1, "PHP Warning:  PHP Startup: Unable to load dynamic library 'php_gone.dll'")
+}

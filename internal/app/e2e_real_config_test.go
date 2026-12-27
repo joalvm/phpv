@@ -30,7 +30,7 @@ const screenWait = 2 * time.Minute
 // TestRealPHP_TheScreenAppliesAGridChangeWithCtrlS does not call
 // t.Parallel, as the other real tests that share the folder of cached
 // zips.
-func TestRealPHP_TheScreenAppliesAGridChangeWithCtrlS(t *testing.T) {
+func TestRealPHP_TheScreenSavesAnExtensionWithCtrlS(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "phpv José")
 	writeRealLayer(t, root)
 
@@ -39,8 +39,8 @@ func TestRealPHP_TheScreenAppliesAGridChangeWithCtrlS(t *testing.T) {
 
 	tm := startRealScreen(t, root)
 
-	// The first row that the filter leaves is gd, and the cursor starts in
-	// the global column: space turns gd on there, and ctrl+s applies it.
+	// The first row that the search leaves is gd, and the scope starts on
+	// every version: space turns gd on there, and ctrl+s saves it.
 	tm.Type("/gd")
 	tm.Send(tea.KeyPressMsg{Code: tea.KeyEnter})
 	tm.Send(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
@@ -73,12 +73,13 @@ func TestRealPHP_TheScreenWritesNothingWhenPHPRefusesTheChange(t *testing.T) {
 	tm := startRealScreen(t, root)
 
 	// date.timezone with a zone that does not exist makes PHP print a
-	// warning of its startup, and start all the same. The settings of the
-	// global layer are in its first column.
+	// warning of its startup, and start all the same.
 	tm.Send(tea.KeyPressMsg{Code: tea.KeyTab})
 	tm.Type("/date.timezone")
 	tm.Send(tea.KeyPressMsg{Code: tea.KeyEnter})
 	tm.Send(tea.KeyPressMsg{Code: tea.KeyEnter})
+	// The editor opens with the value in use, which ctrl+u erases.
+	tm.Send(tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl})
 	tm.Type("Foo/Bar")
 	tm.Send(tea.KeyPressMsg{Code: tea.KeyEnter})
 	tm.Send(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
@@ -90,7 +91,7 @@ func TestRealPHP_TheScreenWritesNothingWhenPHPRefusesTheChange(t *testing.T) {
 	})
 	tm.Send(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 
-	if final := tm.FinalModel(t, teatest.WithFinalTimeout(screenWait)).View().Content; !strings.Contains(final, "1 change not saved") {
+	if final := tm.FinalModel(t, teatest.WithFinalTimeout(screenWait)).View().Content; !strings.Contains(final, "ctrl+s save 1") {
 		t.Errorf("the screen after PHP refused date.timezone = Foo/Bar does not keep the change pending:\n%s", final)
 	}
 
@@ -101,7 +102,7 @@ func TestRealPHP_TheScreenWritesNothingWhenPHPRefusesTheChange(t *testing.T) {
 
 // startRealScreen starts the screen over the phpv folder root, in English
 // and in a terminal wide enough that a long line of PHP wraps little, and
-// returns it once it shows the grid.
+// returns it once it shows the extensions.
 func startRealScreen(t *testing.T, root string) *teatest.TestModel {
 	t.Helper()
 
@@ -124,7 +125,7 @@ func startRealScreen(t *testing.T, root string) *teatest.TestModel {
 
 	tm := teatest.NewTestModel(t, model, teatest.WithInitialTermSize(200, 30))
 	tm.Send(tea.KeyPressMsg{Code: '2', Text: "2"})
-	waitRealOutput(t, tm, func(out []byte) bool { return bytes.Contains(out, []byte(texts.Text("screen.column_extension"))) })
+	waitRealOutput(t, tm, func(out []byte) bool { return bytes.Contains(out, []byte(texts.Text("phpini.header_extension"))) })
 
 	return tm
 }

@@ -13,7 +13,7 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 func TestQuit_QWithPendingChangesAsksFirstAndEveryTabCountsItsOwn(t *testing.T) {
@@ -21,7 +21,7 @@ func TestQuit_QWithPendingChangesAsksFirstAndEveryTabCountsItsOwn(t *testing.T) 
 
 	f := newFixture(t, i18n.English)
 
-	m := pressed(t, f.on(t, Extensions), "space", "3", "q")
+	m := pressed(t, f.on(t, Extensions), turnsOnGD("3", "q")...)
 	if got := text(m); !strings.Contains(got, "Quit and drop 1 change that is not saved?   y yes   n no") {
 		t.Errorf("q on another tab with a change pending shows:\n%s", got)
 	}
@@ -56,7 +56,7 @@ func TestAnswer_ATableOfKeys(t *testing.T) {
 		t.Run(fmt.Sprintf("%s_%s", test.lang, test.key), func(t *testing.T) {
 			t.Parallel()
 
-			m := pressed(t, newFixture(t, test.lang).on(t, Extensions), "space", "q")
+			m := pressed(t, newFixture(t, test.lang).on(t, Extensions), turnsOnGD("q")...)
 
 			next, cmd := m.step(press(test.key))
 			got := next
@@ -81,7 +81,7 @@ func TestNotice_AMessageGoesAwayWithTheNextKeyThatDoesItsWork(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	m := updated(f.on(t, Extensions), matrix.NoticeMsg{Kind: matrix.Done, Text: console.Text{Key: "screen.nothing_changed"}})
+	m := updated(f.on(t, Extensions), config.NoticeMsg{Kind: config.Done, Text: console.Text{Key: "screen.nothing_changed"}})
 	if got := text(m); !strings.Contains(got, "DONE") {
 		t.Fatalf("the screen does not show the message:\n%s", got)
 	}
@@ -95,7 +95,7 @@ func TestNotice_AMessageGoesAwayWithTheNextKeyThatDoesItsWork(t *testing.T) {
 func TestNotice_AQuestionOfANarrowTerminalGoesOnUnderItsFirstWord(t *testing.T) {
 	t.Parallel()
 
-	m := pressed(t, newFixture(t, i18n.English).opened(t, 40, 10), "space", "q")
+	m := pressed(t, newFixture(t, i18n.English).opened(t, 40, 10), turnsOnGD("q")...)
 
 	var asked []string
 
@@ -116,7 +116,7 @@ func TestNotice_AMessageWaitsForTheAnswerOfTheQuestionThatIsOpen(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	asked := updated(pressed(t, f.on(t, Extensions), "space", "q"), matrix.NoticeMsg{Kind: matrix.Done, Text: console.Text{Key: "screen.nothing_changed"}})
+	asked := updated(pressed(t, f.on(t, Extensions), turnsOnGD("q")...), config.NoticeMsg{Kind: config.Done, Text: console.Text{Key: "screen.nothing_changed"}})
 	if got := text(asked); !strings.Contains(got, "Quit and drop 1 change") || strings.Contains(got, "DONE") {
 		t.Fatalf("a message took the place of the question:\n%s", got)
 	}
@@ -133,7 +133,7 @@ func TestNotice_TheQuestionOfAChangeComesBeforeAMessage(t *testing.T) {
 	m.work.job = newJob(t.Context(), 80)
 
 	reply := make(chan bool, 1)
-	said := updated(m, matrix.NoticeMsg{Kind: matrix.Done, Text: console.Text{Key: "screen.nothing_changed"}})
+	said := updated(m, config.NoticeMsg{Kind: config.Done, Text: console.Text{Key: "screen.nothing_changed"}})
 	asked := updated(said, askMsg{job: m.work.job, text: console.Text{Key: "screen.quit_working"}, reply: reply})
 
 	if !asked.asking() {
@@ -158,11 +158,11 @@ func TestResult_AChangeThatFailsShowsWhatItDidBeforeItsError(t *testing.T) {
 		want *notice
 	}{
 		{"stopped", finishedMsg{err: context.Canceled, closing: closing, outcome: true}, nil},
-		{"failed_before_writing", finishedMsg{err: failed, closing: closing}, &notice{say: matrix.NoticeMsg{Err: failed}}},
+		{"failed_before_writing", finishedMsg{err: failed, closing: closing}, &notice{say: config.NoticeMsg{Err: failed}}},
 		{
 			"failed_after_writing",
 			finishedMsg{err: failed, closing: closing, outcome: true},
-			&notice{printed: closing, say: matrix.NoticeMsg{Err: failed}},
+			&notice{printed: closing, say: config.NoticeMsg{Err: failed}},
 		},
 		{"ended", finishedMsg{closing: closing}, &notice{printed: closing}},
 	}
@@ -190,7 +190,7 @@ func TestView_ANoticeThatDoesNotFitKeepsItsErrorAndItsHint(t *testing.T) {
 		printed = append(printed, fmt.Sprintf("  warning %d", line))
 	}
 
-	m = m.tell(&notice{printed: printed, say: matrix.NoticeMsg{Err: &phpini.RenameError{Versions: []string{"8.4"}, Err: errors.New("busy")}}})
+	m = m.tell(&notice{printed: printed, say: config.NoticeMsg{Err: &phpini.RenameError{Versions: []string{"8.4"}, Err: errors.New("busy")}}})
 
 	got := strings.Join(strings.Fields(text(m)), " ")
 	for _, want := range []string{"warning 39", "ERROR", "could not be replaced", "run the same command again"} {

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/joalvm/phpv/internal/screen/config/configtest"
+
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
@@ -34,7 +36,7 @@ func builtInEverywhere(versions []string) phpini.LoadedExtensions {
 func TestScope_MovesWithoutGoingAroundAndIsSharedByBothTabs(t *testing.T) {
 	t.Parallel()
 
-	m := read(t, newModel(t, i18n.English), drawnExtensions(), drawnSettings())
+	m := read(t, newModel(t, i18n.English), configtest.Extensions(), configtest.Settings())
 
 	tests := []struct {
 		keys []string
@@ -65,7 +67,7 @@ func TestScope_MovesWithoutGoingAroundAndIsSharedByBothTabs(t *testing.T) {
 func TestScope_GoesBackToEveryVersionWhenTheChosenOneIsGone(t *testing.T) {
 	t.Parallel()
 
-	m := press(read(t, newModel(t, i18n.English), drawnExtensions(), drawnSettings()), "right")
+	m := press(read(t, newModel(t, i18n.English), configtest.Extensions(), configtest.Settings()), "right")
 	m = read(t, m, builtInEverywhere([]string{"8.5"}), phpini.SettingList{Versions: []string{"8.5"}})
 
 	if got, want := shown(m)[0], "  Scope   ● Every version   ○ 8.5"; got != want {
