@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/composer"
-	"github.com/joalvm/phpv/internal/screen/list"
 	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/list"
 )
 
 // addPause is how long the box of a new global package waits after the last key

@@ -38,8 +38,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, nil
 	case tea.InterruptMsg:
 		return m, tea.Quit
-	case tea.KeyPressMsg:
-		return m.press(msg)
+	case tea.KeyPressMsg, tea.PasteMsg, tea.MouseMsg:
+		return m.input(msg)
 	case headerMsg, reportMsg, overviewMsg, composerMsg, statesMsg:
 		return m.read(msg), nil
 	case config.NoticeMsg, config.ChangedMsg, config.SaveMsg, againMsg:
@@ -50,13 +50,23 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.searched(msg)
 	case spinner.TickMsg:
 		return m.tick(msg)
+	}
+
+	return m.forward(msg)
+}
+
+// input takes what the user does: a key, a paste or the mouse.
+func (m Model) input(msg tea.Msg) (Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		return m.press(msg)
 	case tea.PasteMsg:
 		return m.paste(msg)
 	case tea.MouseMsg:
 		return m.wheel(msg)
 	}
 
-	return m.forward(msg)
+	return m, nil
 }
 
 // fromConfig takes what the tabs Extensions and Settings tell the screen: a
