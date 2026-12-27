@@ -17,8 +17,8 @@
   [1;97;41m ERROR [0m  The php.ini of PHP 8.5 could not be replaced, so it keeps its old
            content.
 
-  [36m→[0m The layer already holds the change. Close the programs that use that PHP,
-    then press ctrl+s again to write the php.ini
+  [36m→[0m Your change is already saved. Close the programs that use that PHP, then
+    press ctrl+s again to write the php.ini
 
   [2;90m─────────────────────────────────────────────────────────────────────────────[0m
   [1mspace[0m [90mmark[0m  [1m←→[0m [90mscope[0m  [1mctrl+s[0m [90msave[0m  [1m?[0m [90mhelp[0m  [1mq[0m [90mquit[0m

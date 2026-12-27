@@ -1,6 +1,6 @@
-# Texts of the full screen of phpv: the frame that every tab shares, and the
-# matrix of extensions and settings behind two of its tabs. The words of the
-# cells, like on and off, are those of phpini.toml.
+# Texts of the full screen of phpv: the frame that every tab shares, and its
+# tabs. The heads of the first columns of Extensions and Settings are those of
+# phpini.toml.
 
 # The active PHP, at the top right: the text, and the version after it.
 # active_none is shown when no version is active.
@@ -14,17 +14,9 @@ tab_settings = "Ajustes"
 tab_composer = "Composer"
 tab_diagnosis = "Diagnóstico"
 
-# The heads of the columns. The first column of a tab names its rows, and
-# the last of Settings shows the value that one PHP uses. %s of
-# column_effective is that version, like 8.5.
-column_extension = "extensión"
-column_directive = "ajuste"
-column_global = "todas"
-column_effective = "vale en %s"
-
 # Shown beside the spinner while the screen reads the layers and runs each
 # installed PHP.
-loading = "Leyendo las capas y el PHP de cada versión"
+loading = "Leyendo tus ajustes y el PHP de cada versión"
 
 # Shown beside the spinner of the Diagnosis tab while it checks the machine.
 checking = "Revisando esta máquina"
@@ -46,11 +38,9 @@ list_no_match = "nada coincide con \"%s\""
 name_space = "espacio"
 name_wheel = "rueda"
 name_select = "mayús+mouse"
-word_change = "cambia"
 word_mark = "marca"
 word_edit = "edita"
 word_save = "guarda"
-word_search = "busca"
 word_keep = "conserva"
 word_drop = "descarta"
 word_clear = "borra"
@@ -71,13 +61,13 @@ key_ends = "ir a la primera o a la última fila"
 key_wheel = "moverse de tres en tres filas"
 key_select = "seleccionar texto, como en la terminal"
 key_check = "revisar esta máquina otra vez"
-key_columns = "moverse entre columnas"
-key_space = "recorrer una extensión: activada, desactivada, heredar"
+key_columns = "cambiar el alcance: todas las versiones o una"
+key_space = "activar o apagar una extensión"
 key_enter = "editar un ajuste en su sitio"
-key_delete = "hacer que un ajuste herede"
+key_delete = "quitar tu valor de un ajuste"
 key_search = "buscar por nombre"
-key_apply = "aplicar todos los cambios pendientes"
-key_esc = "cerrar una búsqueda o una edición, o si no, descartar todos los cambios pendientes"
+key_apply = "guardar todos los cambios de las dos pestañas"
+key_esc = "cerrar una búsqueda o una edición, o si no, descartar todos los cambios sin guardar"
 key_tabs = "ir a la pestaña siguiente, o volver a la anterior"
 key_numbers = "ir a una pestaña por su número"
 key_help = "mostrar u ocultar esta lista"
@@ -99,28 +89,24 @@ edited_question_many = "Los php.ini de PHP %s se editaron a mano: se guarda una 
 applying = "Aplicando los cambios"
 
 # What ctrl+s tells in a message above the footer when it ends. %s is the
-# versions whose php.ini it regenerated, like 8.4, 8.5. applied_to_layers is
-# said when pending changes were written to the layers and no php.ini was
-# regenerated, as no PHP is installed. nothing_changed is said when nothing
-# was pending and no php.ini was missing or behind the layers; it claims no
-# more, as a php.ini edited by hand is left alone.
+# versions whose php.ini it regenerated, like 8.4, 8.5. nothing_changed is said
+# when no php.ini was missing or behind your settings, so none was written; it
+# claims no more, as a php.ini edited by hand is left alone.
 applied = "Aplicado. php.ini regenerado: %s"
-applied_to_layers = "Aplicado a las capas. No se regeneró ningún php.ini"
-nothing_changed = "No se regeneró nada: ningún php.ini falta ni está desfasado respecto a las capas. Un php.ini editado a mano queda como está"
+nothing_changed = "No se regeneró nada: ningún php.ini falta ni está atrasado respecto a tus ajustes. Un php.ini editado a mano queda como está"
 
 # The hints of the errors that an apply can return, in place of the ones of
 # the command line, which tell the user to run the command again or name
 # another command: the screen has none to run, and a user who leaves it
 # loses the pending changes. They name what to do in the screen. Keep the key
 # names. hint_check takes the minor version, and hint_missing_dll the
-# extension, the minor version and the word that a cell shows when its version
-# has no DLL, which is cell_missing of phpini.toml. hint_retry is the hint of
-# every other error, which the screen follows with the error chain.
-hint_not_renamed = "La capa ya tiene el cambio. Cierra los programas que usan ese PHP y pulsa ctrl+s otra vez para escribir el php.ini"
+# extension and the minor version. hint_retry is the hint of every other error,
+# which the screen follows with the error chain.
+hint_not_renamed = "Tu cambio ya está guardado. Cierra los programas que usan ese PHP y pulsa ctrl+s otra vez para escribir el php.ini"
 hint_locked = "Espera a que termine y pulsa ctrl+s otra vez"
-hint_check = "Cambia lo que PHP nombra en la columna global o en la columna de PHP %s y pulsa ctrl+s otra vez"
-hint_layer_invalid = "Arregla el archivo de la capa, o muévelo a otra parte, y pulsa ctrl+s otra vez"
-hint_missing_dll = "Pulsa espacio en %s, en la columna de PHP %s, hasta que su celda muestre %s con un *, que la deja fuera de esa capa, y pulsa ctrl+s otra vez"
+hint_check = "Cambia lo que PHP nombra, con el alcance en todas las versiones o en PHP %s: espacio en una extensión, enter o delete en un ajuste. Luego pulsa ctrl+s otra vez"
+hint_layer_invalid = "Arregla ese archivo de ajustes, o muévelo a otra parte, y pulsa ctrl+s otra vez"
+hint_missing_dll = "Pulsa espacio en %s, con el alcance en PHP %s, para apagarla ahí, y pulsa ctrl+s otra vez"
 hint_not_installed = "Pulsa esc para descartar los cambios y ctrl+s para leer otra vez las versiones instaladas"
 hint_php_failed = "Ejecuta a mano el php.exe de esa versión para ver qué imprime, o instala la versión otra vez, y pulsa ctrl+s otra vez"
 hint_php_timeout = "Desactiva lo que retiene PHP, como un depurador que se inicia con cada solicitud, y pulsa ctrl+s otra vez"
@@ -128,17 +114,11 @@ hint_read_only = "Quita el atributo de solo lectura de ese archivo y pulsa ctrl+
 hint_write_failed = "Revisa que el disco tenga espacio libre, que puedas escribir en esa carpeta y que ningún otro programa use ese archivo, y pulsa ctrl+s otra vez"
 hint_retry = "Pulsa ctrl+s para intentarlo otra vez y, si falla de nuevo, informa de lo que dice la cadena de errores como una incidencia de phpv en GitHub"
 
-# Under the grid while changes are not applied. %d is how many.
-pending_one = "%d cambio sin guardar"
-pending_many = "%d cambios sin guardar"
-
-# Why a value of the Settings tab is refused, in a message above the footer,
-# and the notice of a value that is kept. They are those of phpv ini set.
+# Why a value of the Settings tab is refused, in a message above the footer.
+# They are those of phpv ini set.
 edit_line_break = "Un valor no puede tener un salto de línea."
 edit_double_quote = "Un valor no puede tener comillas dobles."
-edit_extension_dir = "phpv fija extension_dir por su cuenta, así que ninguna capa puede cambiarlo."
-# %s is the directive, like pcov.enabled.
-notice_directive_unknown = "Ningún PHP instalado conoce %s. El valor se conserva de todos modos: una extensión que aún no está activa puede añadirla."
+edit_extension_dir = "phpv fija extension_dir por su cuenta: no se puede cambiar."
 
 # Shown beside the spinner while the Versions tab reads the versions, which
 # are installed and published.
@@ -195,28 +175,6 @@ word_remove = "elimina"
 key_versions_enter = "activar una versión, o instalarla si falta"
 key_versions_update = "actualizar todas las versiones y Composer"
 key_versions_remove = "eliminar una versión, después de preguntar"
-
-# The line of the box below the rows of Extensions, about the row of the cursor.
-# %s is the versions that it says, like 8.4 and 8.5. It says them only of the
-# layers that are saved. note_on_global and note_nowhere are what it says when
-# no version does it in another way than the global layer.
-note_off_one = "PHP %s la tiene apagada."
-note_off_many = "PHP %s la tienen apagada."
-note_on_one = "PHP %s la tiene encendida."
-note_on_many = "PHP %s la tienen encendida."
-note_no_dll_one = "PHP %s no tiene su DLL."
-note_no_dll_many = "PHP %s no tienen su DLL."
-note_on_global = "Encendida en la configuración global."
-note_nowhere = "Ninguna capa la enciende."
-
-# The line of the box below the rows of Settings. note_memory_limit says what
-# that directive does, which the first global layer sets. For any other one the
-# line says where its value comes from: %s is the versions whose layer sets it.
-note_memory_limit = "Memoria máxima de un script. -1 es sin límite."
-note_sets_global = "La configuración global la define."
-note_sets_one = "PHP %s la define."
-note_sets_many = "PHP %s la definen."
-note_sets_none = "Ninguna capa la define."
 
 # Shown beside the spinner while the Composer tab reads Composer and its global
 # packages.

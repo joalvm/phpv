@@ -208,7 +208,7 @@ matches internal/screen /"screen-settings-edit"/
 matches internal/screen /"screen-settings-changed"/
 ```
 
-### [ ] Task 6: La pantalla no habla de capas
+### [x] Task 6: La pantalla no habla de capas
 
 - **Objetivo:** nada de lo que phpv imprime en la terminal pide saber qué es una capa.
 - **Entrega:**

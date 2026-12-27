@@ -17,7 +17,7 @@
   ERROR  El php.ini de PHP 8.5 no se pudo reemplazar, así que conserva su
          contenido anterior.
 
-  → La capa ya tiene el cambio. Cierra los programas que usan ese PHP y pulsa
+  → Tu cambio ya está guardado. Cierra los programas que usan ese PHP y pulsa
     ctrl+s otra vez para escribir el php.ini
 
   ─────────────────────────────────────────────────────────────────────────────

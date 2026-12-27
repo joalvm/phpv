@@ -9,8 +9,8 @@ import (
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 )
 
-// assertFailedRename checks that got holds done, what was regenerated, before
-// the error of the rename and its hint.
+// assertFailedRename checks that got starts with done, what was regenerated if
+// anything was, before the error of the rename and its hint.
 func assertFailedRename(t *testing.T, got, done string) {
 	t.Helper()
 
@@ -48,7 +48,7 @@ func TestSave_AFailedRenameKeepsNoChangeAndCtrlSAgainFinishesIt(t *testing.T) {
 		done string
 	}{
 		{"one_held", []string{"8.4"}, "DONE Applied. php.ini regenerated: 8.5"},
-		{"both_held", []string{"8.4", "8.5"}, "DONE Applied to the layers. No php.ini was regenerated"},
+		{"both_held", []string{"8.4", "8.5"}, "ERROR"},
 	}
 
 	for _, test := range tests {

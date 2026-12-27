@@ -14,9 +14,6 @@ ext_list_long = "phpv ext list imprime una fila por cada extensión que un PHP i
 # The headers of the tables of phpv ext list and phpv ini list.
 header_extension = "extensión"
 header_directive = "directiva"
-# What a hint of the full screen calls an extension that a version has no DLL
-# for.
-cell_missing = "falta"
 
 ini_short = "Lee, cambia, edita e importa ajustes de PHP"
 ini_long = "phpv ini lee los ajustes de PHP y cambia tus ajustes de todas las versiones, en config\\global.toml, o, con --php, tus ajustes de una versión, como config\\8.5.toml. phpv ini get imprime el valor que PHP usa para una directiva, phpv ini list imprime cada directiva con su valor en cada versión y phpv ini path dice dónde están tus ajustes y cada php.ini. phpv ini set y phpv ini unset cambian una directiva, y phpv ini edit abre tus ajustes en un editor de texto. phpv ini import pasa a tus ajustes de su versión las ediciones que alguien hizo a mano en un php.ini. Cada cambio regenera el php.ini de todas las versiones a las que llega. Un php.ini editado a mano detiene el cambio, salvo que --force lo sobrescriba o phpv ini import conserve sus ediciones."

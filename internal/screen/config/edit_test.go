@@ -103,7 +103,7 @@ func TestEdit_RefusesWhatALayerCannotHold(t *testing.T) {
 	}}
 	dir := press(read(t, newModel(t, i18n.English), configtest.SQLExtensions(), list).Show(Settings), "enter")
 
-	want := "phpv sets extension_dir itself, so no layer can change it."
+	want := "phpv sets extension_dir itself: you cannot change it."
 	if got := told(t, dir, "enter"); got != want {
 		t.Errorf("extension_dir says %q, want %q", got, want)
 	}

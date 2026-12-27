@@ -124,20 +124,20 @@ func hintCases() []hintCase {
 		{
 			"hint_check",
 			&phpini.CheckError{Version: "8.5", Err: &phpexec.StartupError{Lines: []string{"PHP Startup: boom"}}},
-			[]string{"PHP 8.5 does not start with its new php.ini: PHP Startup: boom", "Change what PHP names in the global column or in the column of PHP 8.5, then press ctrl+s again"},
-			[]string{"Cambia lo que PHP nombra en la columna global o en la columna de PHP 8.5 y pulsa ctrl+s otra vez"},
+			[]string{"PHP 8.5 does not start with its new php.ini: PHP Startup: boom", "Change what PHP names, with the scope on every version or on PHP 8.5", "space on an extension, enter or delete on a setting. Then press ctrl+s again"},
+			[]string{"con el alcance en todas las versiones o en PHP 8.5: espacio en una extensión, enter o delete en un ajuste"},
 		},
 		{
 			"hint_layer_invalid",
 			&phpini.LayerError{Path: `C:\phpv\config\global.toml`, Key: "memory_limit", Err: phpini.ErrSettingValue},
-			[]string{`global.toml cannot be used at "memory_limit"`, "Fix the layer file, or move it away, then press ctrl+s again"},
-			[]string{"Arregla el archivo de la capa, o muévelo a otra parte, y pulsa ctrl+s otra vez"},
+			[]string{`global.toml cannot be used at "memory_limit"`, "Fix that settings file, or move it away, then press ctrl+s again"},
+			[]string{"Arregla ese archivo de ajustes, o muévelo a otra parte, y pulsa ctrl+s otra vez"},
 		},
 		{
 			"hint_missing_dll",
 			&phpini.MissingDLLError{Version: "8.5", Extension: "opcache"},
-			[]string{"PHP 8.5 has no php_opcache.dll", "Press space on opcache in the column of PHP 8.5"},
-			[]string{"Pulsa espacio en opcache, en la columna de PHP 8.5"},
+			[]string{"PHP 8.5 has no php_opcache.dll", "Press space on opcache, with the scope on PHP 8.5, to turn it off there, then press ctrl+s again"},
+			[]string{"Pulsa espacio en opcache, con el alcance en PHP 8.5, para apagarla ahí"},
 		},
 		{
 			"hint_not_installed",
@@ -342,7 +342,7 @@ func TestSave_ABrokenLayerCanBeFixedAndSavedAgain(t *testing.T) {
 	writeFileAt(t, layer, "[settings\n")
 
 	m, told := play(t, m, "ctrl+s")
-	if got := said(t, i18n.English, told.notices); !strings.Contains(got, "Fix the layer file") || m.Pending() != 1 {
+	if got := said(t, i18n.English, told.notices); !strings.Contains(got, "Fix that settings file") || m.Pending() != 1 {
 		t.Fatalf("with a broken layer %d changes are pending and the notice is %q", m.Pending(), got)
 	}
 

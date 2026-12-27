@@ -49,7 +49,7 @@ func screenHint(err error) (console.Text, bool) {
 		}),
 		hinted(func(*phpini.LayerError) console.Text { return plain("hint_layer_invalid") }),
 		hinted(func(e *phpini.MissingDLLError) console.Text {
-			return console.Text{Key: "screen.hint_missing_dll", Args: []any{e.Extension, e.Version, console.Text{Key: "phpini.cell_missing"}}}
+			return console.Text{Key: "screen.hint_missing_dll", Args: []any{e.Extension, e.Version}}
 		}),
 		hinted(func(*phpini.NotInstalledError) console.Text { return plain("hint_not_installed") }),
 		hinted(func(*phpini.PHPError) console.Text { return plain("hint_php_failed") }),

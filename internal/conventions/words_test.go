@@ -18,14 +18,6 @@ import (
 // that a version inherits from a base.
 var keptWords = regexp.MustCompile(`(?i)\b(layers?|inherit|inherits|inherited|base|capas?|hereda|heredan|heredado)\b`)
 
-// wordsNotYetGone reports whether the catalog named name may still say those
-// words. The full screen is the one exception: its tabs of extensions and
-// settings draw a column for each layer, and its texts change when those tabs
-// are drawn again.
-func wordsNotYetGone(name string) bool {
-	return name == "screen.toml"
-}
-
 // keptWordTexts returns each text of the catalogs under root, one folder per
 // language, that says one of those words, as "es/app.toml: key says word".
 func keptWordTexts(root string) ([]string, error) {
@@ -37,10 +29,6 @@ func keptWordTexts(root string) ([]string, error) {
 	var found []string
 
 	for _, catalog := range catalogs {
-		if wordsNotYetGone(filepath.Base(catalog)) {
-			continue
-		}
-
 		content, err := os.ReadFile(catalog)
 		if err != nil {
 			return nil, err
@@ -70,7 +58,6 @@ func TestKeptWords_ReportsThemInEveryCatalogInCapitalsAndNextToASign(t *testing.
 	for name, content := range map[string]string{
 		"en/brandnew.toml": "a = \"The LAYER, of 8.5.\"\nb = \"It (inherits) it\"\nc = \"A database of players\"\n",
 		"es/brandnew.toml": "a = \"Sin CAPAS.\"\nb = \"¿Hereda?\"\nc = \"Es capaz\"\n",
-		"es/screen.toml":   "a = \"La capa\"\n",
 	} {
 		path := filepath.Join(root, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {

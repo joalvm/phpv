@@ -1,6 +1,6 @@
-# Texts of the full screen of phpv: the frame that every tab shares, and the
-# matrix of extensions and settings behind two of its tabs. The words of the
-# cells, like on and off, are those of phpini.toml.
+# Texts of the full screen of phpv: the frame that every tab shares, and its
+# tabs. The heads of the first columns of Extensions and Settings are those of
+# phpini.toml.
 
 # The active PHP, at the top right: the text, and the version after it.
 # active_none is shown when no version is active.
@@ -14,17 +14,9 @@ tab_settings = "Settings"
 tab_composer = "Composer"
 tab_diagnosis = "Diagnosis"
 
-# The heads of the columns. The first column of a tab names its rows, and
-# the last of Settings shows the value that one PHP uses. %s of
-# column_effective is that version, like 8.5.
-column_extension = "extension"
-column_directive = "setting"
-column_global = "all"
-column_effective = "applies in %s"
-
 # Shown beside the spinner while the screen reads the layers and runs each
 # installed PHP.
-loading = "Reading the layers and the PHP of each version"
+loading = "Reading your settings and the PHP of each version"
 
 # Shown beside the spinner of the Diagnosis tab while it checks the machine.
 checking = "Checking this machine"
@@ -46,11 +38,9 @@ list_no_match = "nothing matches \"%s\""
 name_space = "space"
 name_wheel = "wheel"
 name_select = "shift+mouse"
-word_change = "change"
 word_mark = "mark"
 word_edit = "edit"
 word_save = "save"
-word_search = "search"
 word_keep = "keep"
 word_drop = "drop"
 word_clear = "clear"
@@ -71,13 +61,13 @@ key_ends = "go to the first or the last row"
 key_wheel = "move three rows at a time"
 key_select = "select text, as in the terminal"
 key_check = "check this machine again"
-key_columns = "move between columns"
-key_space = "cycle an extension: on, off, inherit"
+key_columns = "change the scope: every version or one"
+key_space = "turn an extension on or off"
 key_enter = "edit a setting in place"
-key_delete = "make a setting inherit"
+key_delete = "remove your value of a setting"
 key_search = "search by name"
-key_apply = "apply every pending change"
-key_esc = "close a search or an edit, or else drop every pending change"
+key_apply = "save every change of both tabs"
+key_esc = "close a search or an edit, or else drop every unsaved change"
 key_tabs = "go to the next tab, or back to the previous one"
 key_numbers = "go to a tab by its number"
 key_help = "show or hide this list"
@@ -99,28 +89,24 @@ edited_question_many = "The php.ini files of PHP %s were edited by hand: a copy 
 applying = "Applying the changes"
 
 # What ctrl+s tells in a message above the footer when it ends. %s is the
-# versions whose php.ini it regenerated, like 8.4, 8.5. applied_to_layers is
-# said when pending changes were written to the layers and no php.ini was
-# regenerated, as no PHP is installed. nothing_changed is said when nothing
-# was pending and no php.ini was missing or behind the layers; it claims no
-# more, as a php.ini edited by hand is left alone.
+# versions whose php.ini it regenerated, like 8.4, 8.5. nothing_changed is said
+# when no php.ini was missing or behind your settings, so none was written; it
+# claims no more, as a php.ini edited by hand is left alone.
 applied = "Applied. php.ini regenerated: %s"
-applied_to_layers = "Applied to the layers. No php.ini was regenerated"
-nothing_changed = "Nothing regenerated: no php.ini is missing or behind the layers. A php.ini edited by hand stays as it is"
+nothing_changed = "Nothing regenerated: no php.ini is missing or behind your settings. A php.ini edited by hand stays as it is"
 
 # The hints of the errors that an apply can return, in place of the ones of
 # the command line, which tell the user to run the command again or name
 # another command: the screen has none to run, and a user who leaves it
 # loses the pending changes. They name what to do in the screen. Keep the key
 # names. hint_check takes the minor version, and hint_missing_dll the
-# extension, the minor version and the word that a cell shows when its version
-# has no DLL, which is cell_missing of phpini.toml. hint_retry is the hint of
-# every other error, which the screen follows with the error chain.
-hint_not_renamed = "The layer already holds the change. Close the programs that use that PHP, then press ctrl+s again to write the php.ini"
+# extension and the minor version. hint_retry is the hint of every other error,
+# which the screen follows with the error chain.
+hint_not_renamed = "Your change is already saved. Close the programs that use that PHP, then press ctrl+s again to write the php.ini"
 hint_locked = "Wait until it ends, then press ctrl+s again"
-hint_check = "Change what PHP names in the global column or in the column of PHP %s, then press ctrl+s again"
-hint_layer_invalid = "Fix the layer file, or move it away, then press ctrl+s again"
-hint_missing_dll = "Press space on %s in the column of PHP %s until its cell shows %s with a *, which leaves it out of that layer, then press ctrl+s again"
+hint_check = "Change what PHP names, with the scope on every version or on PHP %s: space on an extension, enter or delete on a setting. Then press ctrl+s again"
+hint_layer_invalid = "Fix that settings file, or move it away, then press ctrl+s again"
+hint_missing_dll = "Press space on %s, with the scope on PHP %s, to turn it off there, then press ctrl+s again"
 hint_not_installed = "Press esc to drop the changes, then ctrl+s to read the installed versions again"
 hint_php_failed = "Run the php.exe of that version by hand to see what it prints, or install the version again, then press ctrl+s again"
 hint_php_timeout = "Turn off what holds PHP, like a debugger that starts with every request, then press ctrl+s again"
@@ -128,17 +114,11 @@ hint_read_only = "Clear the read-only attribute of that file, then press ctrl+s 
 hint_write_failed = "Check that the disk has free space, that you may write in that folder and that no other program holds that file, then press ctrl+s again"
 hint_retry = "Press ctrl+s to try again, and if it fails again, report what the error chain says as an issue of phpv on GitHub"
 
-# Under the grid while changes are not applied. %d is how many.
-pending_one = "%d change not saved"
-pending_many = "%d changes not saved"
-
-# Why a value of the Settings tab is refused, in a message above the footer,
-# and the notice of a value that is kept. They are those of phpv ini set.
+# Why a value of the Settings tab is refused, in a message above the footer.
+# They are those of phpv ini set.
 edit_line_break = "A value cannot hold a line break."
 edit_double_quote = "A value cannot hold a double quote."
-edit_extension_dir = "phpv sets extension_dir itself, so no layer can change it."
-# %s is the directive, like pcov.enabled.
-notice_directive_unknown = "No installed PHP knows %s. The value is kept all the same: an extension that is not on yet may add it."
+edit_extension_dir = "phpv sets extension_dir itself: you cannot change it."
 
 # Shown beside the spinner while the Versions tab reads the versions, which
 # are installed and published.
@@ -195,28 +175,6 @@ word_remove = "remove"
 key_versions_enter = "activate a version, or install it when it is missing"
 key_versions_update = "update every version and Composer"
 key_versions_remove = "remove a version, after asking"
-
-# The line of the box below the rows of Extensions, about the row of the cursor.
-# %s is the versions that it says, like 8.4 and 8.5. It says them only of the
-# layers that are saved. note_on_global and note_nowhere are what it says when
-# no version does it in another way than the global layer.
-note_off_one = "PHP %s has it off."
-note_off_many = "PHP %s have it off."
-note_on_one = "PHP %s has it on."
-note_on_many = "PHP %s have it on."
-note_no_dll_one = "PHP %s has no DLL of it."
-note_no_dll_many = "PHP %s have no DLL of it."
-note_on_global = "On in the global configuration."
-note_nowhere = "No layer turns it on."
-
-# The line of the box below the rows of Settings. note_memory_limit says what
-# that directive does, which the first global layer sets. For any other one the
-# line says where its value comes from: %s is the versions whose layer sets it.
-note_memory_limit = "Most memory that a script can take. -1 is no limit."
-note_sets_global = "The global configuration sets it."
-note_sets_one = "PHP %s sets it."
-note_sets_many = "PHP %s set it."
-note_sets_none = "No layer sets it."
 
 # Shown beside the spinner while the Composer tab reads Composer and its global
 # packages.

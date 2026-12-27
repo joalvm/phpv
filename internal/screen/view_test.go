@@ -106,6 +106,41 @@ func TestView_FitsEverySizeWithTheFooterAtTheLastRow(t *testing.T) {
 	}
 }
 
+func TestView_TheListOfKeysNamesEveryKeyOfExtensionsAndSettingsAtAnyWidth(t *testing.T) {
+	t.Parallel()
+
+	for _, lang := range []i18n.Lang{i18n.English, "es"} {
+		for _, tab := range []Tab{Extensions, Settings} {
+			for _, width := range []int{50, 80, 160} {
+				t.Run(fmt.Sprintf("%s_tab_%d_%d_columns", lang, tab, width), func(t *testing.T) {
+					t.Parallel()
+
+					f := newFixture(t, lang)
+					f.openOn = tab
+					m := pressed(t, f.opened(t, width, 60), "?")
+
+					assertFits(t, m, width, 60)
+					assertListsTheKeys(t, m, f.options.Translator)
+				})
+			}
+		}
+	}
+}
+
+// assertListsTheKeys checks that m says what every key of Extensions and
+// Settings does, wherever its lines wrap.
+func assertListsTheKeys(t *testing.T, m Model, texts *i18n.Translator) {
+	t.Helper()
+
+	listed := strings.Join(strings.Fields(strings.Join(shown(m), " ")), " ")
+
+	for _, name := range []string{"rows", "pages", "ends", "columns", "space", "enter", "delete", "search", "apply", "esc"} {
+		if want := texts.Text("screen.key_" + name); !strings.Contains(listed, want) {
+			t.Errorf("the list of keys lacks %q:\n%s", want, strings.Join(shown(m), "\n"))
+		}
+	}
+}
+
 // assertFits checks that the screen draws a row for each row of the terminal,
 // leaves the last column of each free, and ends with its footer.
 func assertFits(t *testing.T, m Model, width, height int) {

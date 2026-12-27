@@ -113,7 +113,7 @@ func (m Model) saved(msg SavedMsg) (Model, tea.Cmd) {
 
 // outcome returns the notice of a save that wrote what it could: the versions
 // whose php.ini it regenerated, and after a failed rename, its error too. When
-// it regenerated none, it says what it did and no more.
+// it regenerated none without an error, it says that none needed it.
 func outcome(msg SavedMsg) NoticeMsg {
 	said := NoticeMsg{Kind: Done}
 	if msg.Err != nil {
@@ -127,8 +127,6 @@ func outcome(msg SavedMsg) NoticeMsg {
 	switch written := writtenMinors(msg.Result); {
 	case len(written) > 0:
 		said.Text = console.Text{Key: "screen.applied", Args: []any{written}}
-	case msg.wrote:
-		said.Text = console.Text{Key: "screen.applied_to_layers"}
 	case msg.Err == nil:
 		said.Text = console.Text{Key: "screen.nothing_changed"}
 	}
