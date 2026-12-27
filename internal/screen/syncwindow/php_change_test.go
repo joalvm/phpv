@@ -1,6 +1,7 @@
 package syncwindow
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/phpbuild/phpbuildtest"
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/screen/window"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -133,20 +135,6 @@ func TestModel_KeepsTheBoxOverAChangeThatFails(t *testing.T) {
 			},
 			want: []string{"ERROR", "SHA-256"},
 		},
-		{
-			// A folder in the place of current keeps the new PHP from being the
-			// active one, once it is installed.
-			name: "the_activation",
-			serve: func(s site) func(http.ResponseWriter, *http.Request, http.Handler) {
-				var once sync.Once
-
-				return func(w http.ResponseWriter, r *http.Request, next http.Handler) {
-					once.Do(func() { block(s.h.CurrentPath()) })
-					next.ServeHTTP(w, r)
-				}
-			},
-			want: []string{"ERROR"},
-		},
 	}
 
 	for _, tt := range tests {
@@ -251,5 +239,54 @@ func TestModel_AsksBeforeItDropsChangesThatAreNotSaved(t *testing.T) {
 
 	if after.config.Changed() || after.report.PHP.Version != "8.4.28" {
 		t.Errorf("a yes leaves PHP %s and changes %v:\n%s", after.report.PHP.Version, after.config.Changed(), shown(after))
+	}
+}
+
+// ending starts the change of the choice of the cursor of the box of m, which
+// does not run, and returns the window that it leaves, with what the project
+// says after it.
+func ending(m Model, after reread) Model {
+	next, _ := m.Update(keyOf("enter"))
+	m, _ = next.(Model)
+	*m.box.after = after
+
+	return m
+}
+
+func TestModel_ShowsTheListsOfThePHPThatAFailedChangeLeftActive(t *testing.T) {
+	t.Parallel()
+
+	m := press(open(t, tienda(t), plain()), "v", "up")
+	left := m.report
+	left.PHP.Minor, left.PHP.Version = "8.4", "8.4.28"
+	m = ending(m, reread{report: left})
+
+	m = press(send(m, window.FinishedMsg{Change: m.box.work.Change, Err: errors.New("no PATH")}), "esc")
+
+	mustShow(t, m, "in PHP 8.4")
+}
+
+func TestModel_EndsWhenTheProjectCannotBeReadAfterAChange(t *testing.T) {
+	t.Parallel()
+
+	// A folder in the place of current keeps the new PHP from being the active
+	// one, once it is installed, and leaves no active PHP to read.
+	m := tienda(t)
+	serve := new(func(http.ResponseWriter, *http.Request, http.Handler))
+	m.stand.server = zips(t, func(w http.ResponseWriter, r *http.Request, next http.Handler) { (*serve)(w, r, next) })
+	s := m.build(t)
+
+	var once sync.Once
+
+	*serve = func(w http.ResponseWriter, r *http.Request, next http.Handler) {
+		once.Do(func() { block(s.h.CurrentPath()) })
+		next.ServeHTTP(w, r)
+	}
+
+	d := boxed(t, s).press("enter")
+	after := d.until(func() bool { return d.quit })
+
+	if after.failed == nil {
+		t.Errorf("the window ends without saying why:\n%s", shown(after))
 	}
 }

@@ -55,7 +55,7 @@ func (m Model) openBox(byItself bool) (Model, tea.Cmd) {
 		return m.listed()
 	}
 
-	m.box.reading, m.box.spinner = true, spinner.New()
+	m.box.reading, m.box.unread, m.box.spinner = true, nil, spinner.New()
 
 	return m, tea.Batch(m.readReleases(), m.box.spinner.Tick)
 }

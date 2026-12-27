@@ -135,6 +135,13 @@ func TestService_PHPBoxListsEveryVersionWithWhetherItMeetsTheProject(t *testing.
 			cursor:    1,
 		},
 		{
+			name: "a_constraint_that_phpv_cannot_read_has_no_count_and_no_lowest_one", active: "8.5",
+			manifest: composerWith("acme/app", "dev-main"), installed: active,
+			published: []string{"8.5.13", "8.4.28"},
+			want:      []string{"8.5.13 stay", "8.4.28 install"},
+			cursor:    1,
+		},
+		{
 			name: "an_old_patch_is_updated_to_one_that_meets", active: "8.5", manifest: composerWith("acme/app", ">=8.4.10"),
 			installed: map[string]build{"8.5": {patch: "8.5.13"}, "8.4": {patch: "8.4.2"}},
 			published: []string{"8.5.13", "8.4.28"},

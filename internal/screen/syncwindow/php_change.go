@@ -59,7 +59,7 @@ func (m Model) change(choice project.PHPChoice) (Model, tea.Cmd) {
 		service := func() (*versions.Service, error) { return opts.Versions, nil }
 		err := switchPHP(ctx, versions.NewChanger(opts.Translator, out, service, opts.Errors), choice)
 
-		if ctx.Err() == nil {
+		if after.err = ctx.Err(); after.err == nil {
 			after.report, after.err = opts.Projects.Inspect(ctx, project.Request{Dir: opts.Dir, AllowNone: true})
 		}
 
@@ -92,7 +92,8 @@ func switchPHP(ctx context.Context, changer versions.Changer, choice project.PHP
 // changed takes the end of the change of PHP. When it worked, the box closes,
 // the lists are read again with what the new PHP proposes, and the window says
 // what was done and then what the change warned about. When it failed, the box
-// stays open over the error.
+// stays open over the error. When the project cannot be read any more, the
+// window ends with why.
 func (m Model) changed(msg window.FinishedMsg) (Model, tea.Cmd) {
 	if !m.box.work.Ends(msg) {
 		return m, nil
@@ -102,21 +103,21 @@ func (m Model) changed(msg window.FinishedMsg) (Model, tea.Cmd) {
 	m.box.work = window.Work{}
 
 	after := m.box.after
-	if errors.Is(msg.Err, context.Canceled) {
-		return m, nil
-	}
-
-	if after.err == nil {
-		m.report, m.told = after.report, false
-	}
 
 	switch {
-	case msg.Err != nil:
-		return m.failedChange(msg)
+	case errors.Is(msg.Err, context.Canceled), errors.Is(after.err, context.Canceled):
+		return m, nil
 	case after.err != nil:
-		m.strip = m.strip.Tell(&window.Notice{Say: window.NoticeMsg{Err: after.err}})
+		m.failed = after.err
 
-		return m.closeBox()
+		return m, tea.Quit
+	}
+
+	minor := m.report.PHP.Minor
+	m.report, m.told = after.report, false
+
+	if msg.Err != nil {
+		return m.failedChange(msg, minor)
 	}
 
 	done := console.Text{Key: m.box.changing.Done, Args: []any{m.report.PHP.Version}}
@@ -126,18 +127,31 @@ func (m Model) changed(msg window.FinishedMsg) (Model, tea.Cmd) {
 		m.strip = m.strip.Later(&window.Notice{Printed: msg.Closing})
 	}
 
-	m.config = m.lists().Show(m.tab)
+	m, read := m.relisted()
 	m, stale := m.closeBox()
 
-	return m, tea.Batch(stale, m.config.Init())
+	return m, tea.Batch(stale, read)
+}
+
+// relisted reads the layers again in new lists, of the PHP of the report.
+func (m Model) relisted() (Model, tea.Cmd) {
+	m.config = m.lists().Show(m.tab)
+
+	return m, m.config.Init()
 }
 
 // failedChange shows the error of a change over the box, which lists the
 // versions again, since the change may have installed one before it failed,
-// with the cursor where it was.
-func (m Model) failedChange(msg window.FinishedMsg) (Model, tea.Cmd) {
+// with the cursor where it was. A change that failed may still have left another
+// PHP active than minor, the one before it, whose lists are read then.
+func (m Model) failedChange(msg window.FinishedMsg, minor string) (Model, tea.Cmd) {
 	if notice := window.ResultOf(msg); notice != nil {
 		m.strip = m.strip.Tell(notice)
+	}
+
+	var read tea.Cmd
+	if m.report.PHP.Minor != minor {
+		m, read = m.relisted()
 	}
 
 	cursor := m.box.cursor
@@ -145,5 +159,5 @@ func (m Model) failedChange(msg window.FinishedMsg) (Model, tea.Cmd) {
 	m, cmd := m.listed()
 	m.box.cursor = min(cursor, max(len(m.box.choices.Choices)-1, 0))
 
-	return m, cmd
+	return m, tea.Batch(read, cmd)
 }

@@ -56,7 +56,7 @@ type PHPBox struct {
 	Cursor int
 
 	// Count says how many versions meet what the project asks for, or is zero
-	// when it asks for no PHP.
+	// when it asks for no PHP or phpv cannot read what it asks for.
 	Count console.Text
 }
 
@@ -91,7 +91,9 @@ func (s *Service) PHPBox(texts *i18n.Translator, report Report, releases []versi
 	meeting := r.noted(choices, report.PHP.Requires)
 
 	box := PHPBox{Cursor: startOf(choices, meeting, r.platform, byItself, report.PHP.Minor)}
-	box.Count = countOf(texts, report.PHP.Requires, len(r.packages), len(meeting), len(choices))
+	if !r.unreadable {
+		box.Count = countOf(texts, report.PHP.Requires, len(r.packages), len(meeting), len(choices))
+	}
 
 	for _, c := range choices {
 		box.Choices = append(box.Choices, listedChoice(texts, c, report.PHP, r))
@@ -144,7 +146,8 @@ func (r rules) atHome(ch choice, c candidate, active string) choice {
 }
 
 // noted gives each choice that meets the project its note, and returns their
-// rows, newest first. Only a project that asks for a PHP has a lowest one.
+// rows, newest first. Only a project that asks for a PHP has a lowest one, and
+// none is known when phpv cannot read what it asks for.
 func (r rules) noted(choices []choice, requires string) []phpRow {
 	var rows []phpRow
 
@@ -156,7 +159,7 @@ func (r rules) noted(choices []choice, requires string) []phpRow {
 		}
 	}
 
-	asks := requires != "" || len(r.packages) > 0
+	asks := !r.unreadable && (requires != "" || len(r.packages) > 0)
 
 	for i := range rows {
 		rows[i].note = r.noteOf(rows[i], asks && i == len(rows)-1)

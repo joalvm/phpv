@@ -30,10 +30,10 @@ func newKeyMap() keyMap {
 }
 
 // footerHints returns the keys of the footer: the ones of the box of PHP while
-// it is open, or else the ones of the tab, and the ones of the window, which are no use while the tab takes every key, when only
-// ctrl+c is left; the editor of a value has its own two keys only. The list of
-// keys has the ones that scroll it, when it does not fit, and the ones that
-// close it and quit.
+// it is open, or else the ones of the tab, and the ones of the window, which are
+// no use while the tab takes every key, when only ctrl+c is left; the editor of
+// a value has its own two keys only. The list of keys has the ones that scroll
+// it, when it does not fit, and the ones that close it and quit.
 func (m Model) footerHints() []window.Hint {
 	switch {
 	case m.help.Open:

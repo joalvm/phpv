@@ -116,3 +116,18 @@ func TestModel_SaysWhyThereAreOnlyTheInstalledVersions(t *testing.T) {
 		t.Errorf("without the index the box offers a version that is not installed:\n%s", got)
 	}
 }
+
+func TestModel_DropsTheWarningOfAReadThatFailedWhileItReadsAgain(t *testing.T) {
+	t.Parallel()
+
+	m := tienda(t)
+	m.stand.server = unreachable
+
+	// The read of the second opening is not run, so the box still waits for it.
+	next, _ := press(open(t, m, plain()), "v", "esc").Update(keyOf("v"))
+	again, _ := next.(Model)
+
+	if got := shown(again); strings.Contains(got, "could not read the list") {
+		t.Errorf("the box that reads again says that it could not:\n%s", got)
+	}
+}
