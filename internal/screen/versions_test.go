@@ -5,6 +5,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/download"
+	"github.com/joalvm/phpv/internal/i18n"
 )
 
 // versionsOpen returns the screen of m on the tab Versions, once it has read
@@ -24,6 +25,24 @@ func TestVersions_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {
 	onIt := pressed(t, versionsOpen(t, m, 80, 21), "down", "down")
 
 	consoletest.Screen(t, "screen-versions", onIt.View().Content)
+}
+
+// The READMEs show the screen that the owner approved, in their language.
+func TestVersions_IsThePictureOfTheREADMEs(t *testing.T) {
+	t.Parallel()
+
+	for name, lang := range map[string]i18n.Lang{"screen.en": i18n.English, "screen.es": spanish} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			m := newMachine(t, lang, approvedScene())
+			m.options.Color = true
+
+			onIt := pressed(t, versionsOpen(t, m, 80, 21), "down", "down")
+
+			consoletest.Picture(t, name, onIt.View().Content)
+		})
+	}
 }
 
 func TestVersions_ShowsTheVersionThatInstallsWithItsBar(t *testing.T) {

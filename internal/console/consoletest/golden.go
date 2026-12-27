@@ -52,12 +52,7 @@ func Golden(t *testing.T, got string) {
 
 	name := filepath.Join("testdata", filepath.FromSlash(t.Name())+".golden")
 
-	update := flag.Lookup("update")
-	if update == nil {
-		t.Fatal("the package registers no -update flag: add flag.Bool(\"update\", false, ...) to its TestMain")
-	}
-
-	if update.Value.String() == "true" {
+	if updating(t) {
 		if err := os.MkdirAll(filepath.Dir(name), 0o750); err != nil {
 			t.Fatalf("create the folder of %s: %v", name, err)
 		}
@@ -75,4 +70,17 @@ func Golden(t *testing.T, got string) {
 	if got != string(want) {
 		t.Errorf("output differs from %s\ngot:\n%s\nwant:\n%s", name, got, want)
 	}
+}
+
+// updating reports whether the tests run with -update, which rewrites the
+// files that they compare with.
+func updating(tb testing.TB) bool {
+	tb.Helper()
+
+	update := flag.Lookup("update")
+	if update == nil {
+		tb.Fatal("the package registers no -update flag: add flag.Bool(\"update\", false, ...) to its TestMain")
+	}
+
+	return update.Value.String() == "true"
 }

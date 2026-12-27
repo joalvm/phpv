@@ -183,6 +183,7 @@ La izquierda sale del código de la etiqueta `v0.2.0`, leído el 2026-12-22. `ph
 - **Cuatro líneas de los README no cuadran con la regla de la tarea 1,** y `TestReadmes_NameOnlyCommandsThatExistAndEveryOneThatTheHelpShows` sale en rojo solo por ellas. Nombran una orden sin el argumento que pide:
   - `README.md:141` y `README.es.md:141`: `phpv install`, al que le falta la versión.
   - `README.md:292` y `README.es.md:292`: `phpv completion`, al que le falta el shell.
+- `TestScreen_ReadsNormalIntensityAsTheEndOfBold`, en `internal/console/consoletest/screen_test.go`, sale en rojo desde antes de la tarea 2: busca en la pantalla `sync` un `gd` seguido de 12 columnas y una `p` tenue, que el dibujo de hoy ya no tiene.
 
 Las dos preguntas de la tarea 3, contestadas el 2026-12-24:
 
