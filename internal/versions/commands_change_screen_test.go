@@ -138,6 +138,27 @@ func TestChanger_RemoveRemovesTheVersionAndTheActiveOneStays(t *testing.T) {
 	}
 }
 
+func TestChanger_RemoveComposerRemovesItAsUninstallDoes(t *testing.T) {
+	t.Parallel()
+
+	h, site := composerFolder(t)
+	installedComposer(t, h, "2.11.4")
+
+	changer, out := changing(t, h, phpbuildtest.NewServer(t), site, &asked{})
+
+	if err := changer.RemoveComposer(t.Context()); err != nil {
+		t.Fatalf("RemoveComposer() error = %v", err)
+	}
+
+	if present, err := h.HasComposer(); err != nil || present {
+		t.Errorf("HasComposer() after RemoveComposer() = %v, %v, want false", present, err)
+	}
+
+	if !strings.Contains(out.String(), "Composer removed.") {
+		t.Errorf("RemoveComposer() printed %q, want it to say that Composer was removed", out.String())
+	}
+}
+
 func TestChanger_ComposerInstallsItWhenItIsMissingAndUpdatesItOtherwise(t *testing.T) {
 	t.Parallel()
 

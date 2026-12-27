@@ -66,6 +66,22 @@ func (e *downloadError) Unwrap() error {
 	return e.err
 }
 
+// searchError reports a search of packagist.org that did not end in a list.
+type searchError struct {
+	reason reason
+	err    error
+}
+
+// Error names the site and the reason.
+func (e *searchError) Error() string {
+	return "search packages on packagist.org: " + e.reason.words
+}
+
+// Unwrap returns the error of the request or of its answer.
+func (e *searchError) Unwrap() error {
+	return e.err
+}
+
 // inUseError reports a composer.phar that a file already downloaded and
 // checked could not replace, which on Windows is a Composer that runs. The
 // file at path is as it was.
@@ -94,6 +110,51 @@ type releasesError struct {
 // Error names the URL and what is wrong with it.
 func (e *releasesError) Error() string {
 	return fmt.Sprintf("%s breaks the rules of the release list: %s", e.url, e.reason)
+}
+
+// globalAction is what a run of composer global does.
+type globalAction int
+
+const (
+	updateAction globalAction = iota
+	addAction
+	removeAction
+	outdatedAction
+)
+
+// GlobalError reports a run of composer global that did not do its work: the
+// package it was about, the command that a user types to see all of it, and
+// why.
+type GlobalError struct {
+	action  globalAction
+	pkg     string
+	command string
+	reason  reason
+}
+
+// Error names the command and the reason.
+func (e *GlobalError) Error() string {
+	return e.command + ": " + e.reason.words
+}
+
+// userError returns what the user reads of e, whose message says what
+// Composer could not do.
+func (e *GlobalError) userError() console.UserError {
+	why := e.reason.arg()
+	user := userError("composer_global_failed", []any{e.pkg, why}, e.command)
+
+	switch e.action {
+	case updateAction:
+		user.MessageKey = "composer.composer_global_failed_update"
+	case addAction:
+		user.MessageKey = "composer.composer_global_failed_add"
+	case removeAction:
+		user.MessageKey = "composer.composer_global_failed_remove"
+	case outdatedAction:
+		user.MessageKey, user.MessageArgs = "composer.composer_global_failed_outdated", []any{why}
+	}
+
+	return user
 }
 
 // ProjectMissingError reports a folder with neither composer.json nor
@@ -202,6 +263,9 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *releasesError) console.UserError {
 			return userError("composer_releases_invalid", []any{e.url})
 		}),
+		console.Typed(func(e *searchError) console.UserError {
+			return userError("packages_search_failed", []any{e.reason.arg()})
+		}),
 		console.Typed(func(e *inUseError) console.UserError {
 			return userError("composer_in_use", []any{e.path})
 		}),
@@ -223,6 +287,7 @@ func ErrorTable() console.Table {
 		console.Typed(func(e *installedError) console.UserError {
 			return userError("composer_installed_invalid", []any{e.path})
 		}),
+		console.Typed((*GlobalError).userError),
 	}
 }
 

@@ -23,10 +23,14 @@ type Streams struct {
 // an *os.File reaches PHP as that file, so PHP sees the terminal; any other
 // stream is copied. It returns the exit code of PHP, whatever it is. The
 // error is for a PHP that cannot start, or that ctx stopped. It has no wait:
-// Composer runs for as long as its command takes.
+// Composer runs for as long as its command takes. A program that PHP started
+// and that still holds a copied stream is waited for no longer than
+// outputWait after PHP ends or ctx stops it.
 func (p PHP) Attach(ctx context.Context, args []string, streams Streams) (int, error) {
 	cmd := exec.CommandContext(ctx, p.exe, args...)
 	cmd.Env = p.environ()
+	cmd.Dir = p.dir
+	cmd.WaitDelay = outputWait
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = streams.Stdin, streams.Stdout, streams.Stderr
 
 	err := cmd.Run()
@@ -40,7 +44,8 @@ func (p PHP) Attach(ctx context.Context, args []string, streams Streams) (int, e
 		return exit.ExitCode(), nil
 	}
 
-	if err != nil {
+	// ErrWaitDelay is for a PHP that ended well and left such a program.
+	if err != nil && !errors.Is(err, exec.ErrWaitDelay) {
 		return 0, fmt.Errorf("run %s: %w", p.exe, err)
 	}
 

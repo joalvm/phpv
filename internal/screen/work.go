@@ -266,6 +266,9 @@ type work struct {
 	progress download.Progress
 
 	spinner spinner.Model
+
+	// composer is what the tab Composer shows of a change of its own, or nil.
+	composer *composerWork
 }
 
 // changes reports whether a change that runs is on the row called name.
@@ -367,7 +370,7 @@ func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 		return m, nil
 	}
 
-	after, again := m.work.after, m.work.again
+	after, again, composed := m.work.after, m.work.again, m.work.composer
 
 	msg.job.cancel()
 	m.opts.Feed.detach(msg.job)
@@ -388,6 +391,7 @@ func (m Model) finished(msg finishedMsg) (Model, tea.Cmd) {
 	m.diagnosis.abandon()
 	m.versions.abandon()
 	m.composer.abandon()
+	m = m.addEnded(composed, msg.err)
 
 	return m, tea.Batch(m.readHeader(), m.config.Reload())
 }

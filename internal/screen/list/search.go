@@ -65,9 +65,10 @@ func (l List) query() string {
 }
 
 // matches reports whether name holds the text of the search, without regard to
-// case or accents. An empty search matches every name.
+// case or accents. An empty search matches every name, and so does one that only
+// delivers its text.
 func (l List) matches(name string) bool {
-	return l.query() == "" || strings.Contains(fold(name), fold(l.query()))
+	return l.opts.Delivers || l.query() == "" || strings.Contains(fold(name), fold(l.query()))
 }
 
 // fold returns text in lower case and without accents.
@@ -101,6 +102,8 @@ func (l List) pressSearch(msg tea.KeyPressMsg) (List, bool) {
 	name := msg.String()
 
 	switch {
+	case l.opts.Delivers:
+		return l.edit(msg), true
 	case l.typing && name == "enter":
 		return l.keep(), true
 	case (l.typing || l.query() != "") && name == "esc":
@@ -193,6 +196,9 @@ func (l List) searchText(room int) string {
 	mark := l.paint(console.ToneAccent, searchKey) + " "
 
 	switch {
+	case l.opts.Delivers && l.atEnd():
+		// The caret shows only where the text does not end.
+		return mark + l.paint(console.ToneStrong, lastOf(l.query(), room))
 	case l.typing:
 		before, after := Typed(l.input, room)
 
@@ -204,9 +210,14 @@ func (l List) searchText(room int) string {
 	return l.paint(console.ToneFaint, searchKey+" "+ansi.Truncate(l.say("screen.list_search"), room, ellipsis))
 }
 
+// atEnd reports whether there is a text and the caret is after all of it.
+func (l List) atEnd() bool {
+	return l.query() != "" && l.input.Position() >= utf8.RuneCountInString(l.query())
+}
+
 // searchCount returns the right of the line of the search.
 func (l List) searchCount() string {
-	if l.query() == "" {
+	if l.query() == "" || l.opts.Delivers {
 		return l.paint(console.ToneFaint, l.content.Total)
 	}
 

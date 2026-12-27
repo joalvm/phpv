@@ -13,7 +13,7 @@
  │   ○ PHP 8.4     8.4.28                             instalada               │
  │   ○ PHP 8.3     8.3.37     la mínima que pide      se instala              │
  │ › ○ PHP 8.2     8.2.36     no cumple ^8.3          se instala              │
- └──────────────────────────────────────────────────── 4 de 5 cumplen ^8.3 ──┘
+ └───────────────────────────────────────────────────── 4 de 5 cumplen ^8.3 ──┘
   PHP 8.2 no cumple ^8.3: composer install la va a rechazar.
   Cambia el PHP de todas las terminales y el IDE, no solo el de este proyecto.
 
@@ -35,7 +35,7 @@
  c   f                                                ccccccccc               c
  c   f                        yy yyyyyy yyy yyyy      ff fffffff              c
  c c f SSS SSS                rr rrrrrr rrrr          ff fffffff              c
- ccccccccccccccccccccccccccccccccccccccccccccccccccccc f ff f fffffff ffff ccc
+ cccccccccccccccccccccccccccccccccccccccccccccccccccccc f ff f fffffff ffff ccc
   fff fff ff ffffff fffff ffffffff fffffff ff ff f fffffffff
   ffffff ff fff ff fffff fff ffffffffff f ff ffff ff ffff ff ff ffff fffffffff
 

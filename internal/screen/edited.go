@@ -9,8 +9,9 @@ import (
 	"github.com/joalvm/phpv/internal/phpini"
 )
 
-// againMsg is a save or an update that runs again over the php.ini files that
-// someone edited by hand, which a yes to the question about them sends.
+// againMsg is what a yes to a question runs on the screen: a save or an update
+// that runs again over the php.ini files that someone edited by hand, or what
+// the tab Composer asked about.
 type againMsg func(m Model) (Model, tea.Cmd)
 
 // askOverwrite asks whether to write again the php.ini of files, which someone
