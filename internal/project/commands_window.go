@@ -17,16 +17,31 @@ func (c commands) inWindow(ctx context.Context, opts options) error {
 		return err
 	}
 
-	// The window shows the settings of every version, and the comparison reads
-	// them only for a project that asks for an extension. The matrix reads them
-	// all and runs no PHP.
-	if _, err := sess.s.ini.ExtensionMatrix(""); err != nil {
+	if err := sess.readable(ctx); err != nil {
 		return err
 	}
 
 	failed := c.deps.Window(ctx, WindowRequest{Dir: sess.dir, Report: sess.report, Force: opts.force})
 
 	return c.printClosing(ctx, sess, failed)
+}
+
+// readable reads what the window needs and the comparison leaves out for a
+// project that asks for no extension: the settings of every version, which run
+// no PHP, and what the active PHP loads, which runs it.
+func (s *session) readable(ctx context.Context) error {
+	if _, err := s.s.ini.ExtensionMatrix(""); err != nil {
+		return err
+	}
+
+	active := s.report.PHP.Minor
+	if active == "" || len(s.report.Extensions) > 0 {
+		return nil
+	}
+
+	_, err := s.s.ini.LoadedExtensions(ctx, active)
+
+	return err
 }
 
 // printClosing prints the header as the window left the project and the last

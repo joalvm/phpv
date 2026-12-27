@@ -10,6 +10,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/console/consoletest"
+	"github.com/joalvm/phpv/internal/phpexec/phpexectest"
 )
 
 func TestSync_LeavesTheHeaderAndWhatTheProjectLacksWhenItsWindowCloses(t *testing.T) {
@@ -157,6 +158,37 @@ func TestSync_SettingsThatCannotBeReadShowBeforeItsWindow(t *testing.T) {
 
 			if got.code != 1 || !strings.Contains(got.shown(), filepath.Base(path)) {
 				t.Errorf("exit code = %d, want 1 and the file %s:\n%s", got.code, filepath.Base(path), got.shown())
+			}
+		})
+	}
+}
+
+func TestSync_AnActivePHPThatDoesNotRunShowsBeforeItsWindow(t *testing.T) {
+	t.Parallel()
+
+	for name, requires := range map[string][]string{"no_extension_asked": nil, "extensions_asked": {"gd"}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13"}})
+			composerSees(t, m, loadedInPlatform()...)
+			m.window = func(context.Context, WindowRequest) error {
+				t.Error("the window opened")
+
+				return nil
+			}
+
+			folder, err := m.home.VersionPath("8.5")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			phpexectest.Refuse(t, folder, 3, "PHP Startup failed")
+
+			got := m.run(t, english(), projectIn(t, "app", composerWith("acme/shop", "^8.3", requires...), ""), "sync")
+
+			if got.code != 1 || !strings.Contains(got.shown(), "PHP 8.5 did not run") {
+				t.Errorf("exit code = %d, want 1 and that PHP 8.5 does not run:\n%s", got.code, got.shown())
 			}
 		})
 	}
