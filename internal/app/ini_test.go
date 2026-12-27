@@ -445,6 +445,7 @@ func TestIni_ListGivesTheValueEachVersionUsesAndWhoSetIt(t *testing.T) {
 			"directive": "memory_limit",
 			"values":    map[string]any{"8.4": "-1", "8.5": "1G"},
 			"set_by":    map[string]any{"8.4": "global", "8.5": "version"},
+			"global":    "-1",
 		}},
 		"notices": []any{},
 	})
@@ -455,6 +456,7 @@ func TestIni_ListGivesTheValueEachVersionUsesAndWhoSetIt(t *testing.T) {
 			"directive": "memory_limit",
 			"values":    map[string]any{"8.5": "1G"},
 			"set_by":    map[string]any{"8.5": "version"},
+			"global":    "-1",
 		}},
 		"notices": []any{},
 	})
