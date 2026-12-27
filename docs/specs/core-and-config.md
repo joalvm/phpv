@@ -320,7 +320,7 @@ phpv/
 ├── cmd/phpv/main.go     builds the dependencies and runs app
 ├── internal/
 │   ├── app/             root command, global flags; opens the screen when there are no arguments
-│   ├── screen/          the full screen: its frame and its tabs; config/ holds Extensions and Settings, and list/ the list of every tab
+│   ├── screen/          the full screen: its frame and its tabs; config/ holds Extensions and Settings, list/ the list of every tab, window/ what its two windows share, and syncwindow/ the one of phpv sync
 │   ├── project/         feature: phpv sync, the PHP and the extensions of a project
 │   ├── versions/        feature: install, update, use, uninstall, list, current
 │   ├── phpini/          feature: layers, render, apply, import, ext and ini commands
@@ -334,7 +334,6 @@ phpv/
 │   ├── phpexec/         base: runs php.exe: php -m, ini_get_all(), startup check, the launcher's PHP
 │   ├── platform/        base: junction, user PATH (registry), VC++ runtime, PE headers, UI language, editor
 │   ├── console/         base: blocks, leader lines, tables, --json output, questions, errors with hints, exit codes
-│   ├── picker/          base: the box where a user chooses one or several rows
 │   ├── i18n/            base: language choice, message lookup, the translation files in locales/
 │   ├── installscript/   script: install.ps1, the install script of every release, and the tests that run it
 │   └── conventions/     tests only: repository rules no linter covers
