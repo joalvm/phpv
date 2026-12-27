@@ -33,6 +33,9 @@ func TestSettingList_GivesWhatEachPHPUsesAndWhoSetIt(t *testing.T) {
 	setOK(t, s, directive("", "memory_limit", "-1"))
 	setOK(t, s, directive("", "max_memory_limit", "1G"))
 	setOK(t, s, directive("8.5", "memory_limit", "512M"))
+	// PHP gives 1 for On, and 8.5 does not know xdebug.mode.
+	setOK(t, s, directive("8.5", "display_errors", "On"))
+	setOK(t, s, directive("8.5", "xdebug.mode", "debug"))
 
 	list, err := s.SettingList(t.Context(), "")
 	if err != nil {
@@ -44,16 +47,27 @@ func TestSettingList_GivesWhatEachPHPUsesAndWhoSetIt(t *testing.T) {
 			Directive: "max_memory_limit",
 			Values:    map[string]*string{"8.4": nil, "8.5": new("1G")},
 			SetBy:     map[string]string{"8.4": SettingFromGlobal, "8.5": SettingFromGlobal},
+			Layers:    map[string]*string{"8.4": nil, "8.5": nil},
+			Global:    new("1G"),
 		},
 		{
 			Directive: "memory_limit",
 			Values:    map[string]*string{"8.4": new("-1"), "8.5": new("512M")},
 			SetBy:     map[string]string{"8.4": SettingFromGlobal, "8.5": SettingFromVersion},
+			Layers:    map[string]*string{"8.4": nil, "8.5": new("512M")},
+			Global:    new("-1"),
 		},
 		{
 			Directive: "post_max_size",
 			Values:    map[string]*string{"8.4": new("8M"), "8.5": new("8M")},
 			SetBy:     map[string]string{"8.4": SettingFromBase, "8.5": SettingFromBase},
+			Layers:    map[string]*string{"8.4": nil, "8.5": nil},
+		},
+		{
+			Directive: "xdebug.mode",
+			Values:    map[string]*string{"8.4": nil, "8.5": nil},
+			SetBy:     map[string]string{"8.4": SettingFromBase, "8.5": SettingFromVersion},
+			Layers:    map[string]*string{"8.4": nil, "8.5": new("debug")},
 		},
 	}
 

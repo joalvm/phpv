@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<section xml:id="configuration" xmlns="http://docbook.org/ns/docbook">
+ <variablelist>
+  <varlistentry xml:id="ini.mail.log">
+   <term><parameter>mail.log</parameter></term>
+   <listitem><para>Una línea de otro archivo.</para></listitem>
+  </varlistentry>
+ </variablelist>
+</section>

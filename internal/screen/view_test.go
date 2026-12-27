@@ -10,7 +10,7 @@ import (
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 func TestView_EachTabHasTheFrame(t *testing.T) {
@@ -69,7 +69,7 @@ func TestView_AnErrorShowsItsMessageAndItsHintOfTwoLines(t *testing.T) {
 			Hint: console.Text{Key: "screen.hint_not_renamed"},
 		}
 
-		return updated(f.opened(t, 80, 24), matrix.NoticeMsg{Kind: matrix.Problem, Err: failed}).View().Content
+		return updated(f.opened(t, 80, 24), config.NoticeMsg{Kind: config.Problem, Err: failed}).View().Content
 	})
 }
 
@@ -82,7 +82,7 @@ func TestView_AQuestionIsOneLineWithItsTwoAnswers(t *testing.T) {
 		f := newFixture(t, look.Lang)
 		f.options.Color = look.Color
 
-		return pressed(t, f.opened(t, 80, 24), "space", "q").View().Content
+		return pressed(t, f.opened(t, 80, 24), turnsOnGD("q")...).View().Content
 	})
 }
 
@@ -97,12 +97,47 @@ func TestView_FitsEverySizeWithTheFooterAtTheLastRow(t *testing.T) {
 
 			for _, opened := range []Model{
 				f.opened(t, size.width, size.height),
-				pressed(t, f.opened(t, size.width, size.height), "space", "q"),
+				pressed(t, f.opened(t, size.width, size.height), turnsOnGD("q")...),
 				pressed(t, f.opened(t, size.width, size.height), "?"),
 			} {
 				assertFits(t, opened, size.width, size.height)
 			}
 		})
+	}
+}
+
+func TestView_TheListOfKeysNamesEveryKeyOfExtensionsAndSettingsAtAnyWidth(t *testing.T) {
+	t.Parallel()
+
+	for _, lang := range []i18n.Lang{i18n.English, "es"} {
+		for _, tab := range []Tab{Extensions, Settings} {
+			for _, width := range []int{50, 80, 160} {
+				t.Run(fmt.Sprintf("%s_tab_%d_%d_columns", lang, tab, width), func(t *testing.T) {
+					t.Parallel()
+
+					f := newFixture(t, lang)
+					f.openOn = tab
+					m := pressed(t, f.opened(t, width, 60), "?")
+
+					assertFits(t, m, width, 60)
+					assertListsTheKeys(t, m, f.options.Translator)
+				})
+			}
+		}
+	}
+}
+
+// assertListsTheKeys checks that m says what every key of Extensions and
+// Settings does, wherever its lines wrap.
+func assertListsTheKeys(t *testing.T, m Model, texts *i18n.Translator) {
+	t.Helper()
+
+	listed := strings.Join(strings.Fields(strings.Join(shown(m), " ")), " ")
+
+	for _, name := range []string{"rows", "pages", "ends", "columns", "space", "enter", "delete", "search", "apply", "esc"} {
+		if want := texts.Text("screen.key_" + name); !strings.Contains(listed, want) {
+			t.Errorf("the list of keys lacks %q:\n%s", want, strings.Join(shown(m), "\n"))
+		}
 	}
 }
 
@@ -159,7 +194,7 @@ func TestResize_ARedrawKeepsTheQuestionOnTheScreen(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	m := pressed(t, f.opened(t, 80, 24), "space", "q")
+	m := pressed(t, f.opened(t, 80, 24), turnsOnGD("q")...)
 
 	for _, size := range []struct{ width, height int }{{40, 10}, {200, 60}, {80, 24}} {
 		m = resized(m, size.width, size.height)

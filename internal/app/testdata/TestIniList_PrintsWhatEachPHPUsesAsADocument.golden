@@ -13,7 +13,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "date.timezone",
@@ -24,7 +25,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "default_charset",
@@ -35,7 +37,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "disable_functions",
@@ -46,7 +49,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "display_errors",
@@ -57,7 +61,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "display_startup_errors",
@@ -68,7 +73,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "error_log",
@@ -79,7 +85,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "error_reporting",
@@ -90,7 +97,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "extension_dir",
@@ -101,7 +109,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "file_uploads",
@@ -112,7 +121,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "html_errors",
@@ -123,7 +133,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "implicit_flush",
@@ -134,7 +145,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "include_path",
@@ -145,7 +157,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "log_errors",
@@ -156,7 +169,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "max_execution_time",
@@ -167,7 +181,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "max_input_time",
@@ -178,7 +193,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "max_input_vars",
@@ -189,7 +205,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "memory_limit",
@@ -200,7 +217,8 @@
       "set_by": {
         "8.4": "global",
         "8.5": "global"
-      }
+      },
+      "global": "512M"
     },
     {
       "directive": "nosuch.directive",
@@ -211,7 +229,8 @@
       "set_by": {
         "8.4": "global",
         "8.5": "global"
-      }
+      },
+      "global": "1"
     },
     {
       "directive": "opcache.enable",
@@ -222,7 +241,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "opcache.enable_cli",
@@ -233,7 +253,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "opcache.jit",
@@ -244,7 +265,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "output_buffering",
@@ -255,7 +277,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "post_max_size",
@@ -266,7 +289,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "version"
-      }
+      },
+      "global": null
     },
     {
       "directive": "precision",
@@ -277,7 +301,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "short_open_tag",
@@ -288,7 +313,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "upload_max_filesize",
@@ -299,7 +325,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     },
     {
       "directive": "zend.assertions",
@@ -310,7 +337,8 @@
       "set_by": {
         "8.4": "base",
         "8.5": "base"
-      }
+      },
+      "global": null
     }
   ],
   "notices": []

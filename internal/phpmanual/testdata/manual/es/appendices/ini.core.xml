@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<section xml:id="ini.core" xmlns="http://docbook.org/ns/docbook">
+ <title>Descripción de las directivas internas de &php.ini;</title>
+ <section xml:id="ini.sect.resource-limits">
+  <title>Límites de los recursos</title>
+  <variablelist>
+   <varlistentry xml:id="ini.memory-limit">
+    <term><parameter>memory_limit</parameter> <type>int</type></term>
+    <listitem>
+     <para>
+      Disponible a partir de PHP 8.5.0. Esta opción determina la
+      memoria límite.
+     </para>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </section>
+ <section xml:id="ini.sect.language-options">
+  <title>Opciones del lenguaje</title>
+  <variablelist>
+   <varlistentry xml:id="ini.syntax-highlighting">
+    <term><parameter>highlight.bg</parameter></term>
+    <term><parameter>highlight.html</parameter></term>
+    <listitem><para>Colores para el modo de resaltado.</para></listitem>
+   </varlistentry>
+  </variablelist>
+ </section>
+</section>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<section xml:id="ini.core" xmlns="http://docbook.org/ns/docbook">
+ <title>Directives</title>
+ <section xml:id="ini.sect.data">
+  <title>Data</title>
+  <variablelist>
+   <varlistentry xml:id="ini.one">
+    <term><parameter>one</parameter></term>
+    <listitem><para>Sets one.</para></listitem>
+   </varlistentry>
+   <varlistentry xml:id="ini.one-again">
+    <term><parameter>one</parameter></term>
+    <listitem><para>Sets one again.</para></listitem>
+   </varlistentry>
+  </variablelist>
+ </section>
+</section>

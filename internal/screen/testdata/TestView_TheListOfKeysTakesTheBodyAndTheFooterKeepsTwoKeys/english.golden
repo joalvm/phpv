@@ -7,15 +7,15 @@
   ↑ ↓             move between rows
   pgup pgdown     move a page up or down
   home end        go to the first or the last row
-  ← →             move between columns
+  ← →             change the scope: every version or one
   wheel           move three rows at a time
   shift+mouse     select text, as in the terminal
-  space           cycle an extension: on, off, inherit
+  space           turn an extension on or off
   enter           edit a setting in place
-  delete          make a setting inherit
+  delete          remove your value of a setting
   /               search by name
-  ctrl+s          apply every pending change
-  esc             close a search or an edit, or else drop every pending change
+  ctrl+s          save every change of both tabs
+  esc             close a search or an edit, or else drop every unsaved change
   tab shift+tab   go to the next tab, or back to the previous one
   1-5             go to a tab by its number
   ?               show or hide this list

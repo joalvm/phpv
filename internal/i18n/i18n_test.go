@@ -167,3 +167,18 @@ func TestTranslator_PluralPicksTheFormOfACount(t *testing.T) {
 		})
 	}
 }
+
+func TestTranslator_SaysTheLanguageItSpeaks(t *testing.T) {
+	t.Parallel()
+
+	for _, lang := range []Lang{English, "es"} {
+		translator, err := New(lang)
+		if err != nil {
+			t.Fatalf("New(%q) error = %v", lang, err)
+		}
+
+		if got := translator.Language(); got != lang {
+			t.Errorf("Language() = %q, want %q", got, lang)
+		}
+	}
+}

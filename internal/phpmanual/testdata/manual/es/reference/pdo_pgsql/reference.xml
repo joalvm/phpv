@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<reference xml:id="ref.pdo-pgsql" xmlns="http://docbook.org/ns/docbook">
+ <title>Controlador PDO para PostgreSQL</title>
+ <partintro>
+  <section>&reftitle.intro;<para>A driver.</para></section>
+ </partintro>
+</reference>

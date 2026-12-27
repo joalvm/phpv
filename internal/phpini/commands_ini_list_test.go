@@ -46,6 +46,7 @@ func TestIniCommands_ListPrintsTheRowsThatHoldTheTextAsTheDocument(t *testing.T)
 			"directive": "error_log",
 			"values":    map[string]any{"8.4": `C:\José\php.log`, "8.5": ""},
 			"set_by":    map[string]any{"8.4": "global", "8.5": "version"},
+			"global":    `C:\José\php.log`,
 		}},
 		"notices": []any{},
 	}
@@ -69,6 +70,7 @@ func TestIniCommands_ListDocumentHasNullWhereAPHPLacksTheDirectiveAndBaseWhereNo
 		Directive: "nosuch.directive",
 		Values:    map[string]*string{"8.4": nil, "8.5": nil},
 		SetBy:     map[string]string{"8.4": SettingFromGlobal, "8.5": SettingFromGlobal},
+		Global:    new("1"),
 	}}
 	if diff := cmp.Diff(want, document.Settings); diff != "" {
 		t.Errorf("settings of nosuch (-want +got):\n%s", diff)

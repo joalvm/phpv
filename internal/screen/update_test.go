@@ -145,7 +145,7 @@ func TestQuit_CtrlCLeavesAtOnceWithPendingChangesAndWhileAsking(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	for name, keys := range map[string][]string{"pending": {"space"}, "asking": {"space", "q"}} {
+	for name, keys := range map[string][]string{"pending": turnsOnGD(), "asking": turnsOnGD("q")} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
@@ -187,7 +187,7 @@ func TestApply_CtrlSAppliesThePendingChangesOfBothTabsInOneStep(t *testing.T) {
 
 	f := newFixture(t, i18n.English)
 
-	m := pressed(t, f.on(t, Extensions), "space", "3", "ctrl+s")
+	m := pressed(t, f.on(t, Extensions), turnsOnGD("3", "ctrl+s")...)
 	if got := m.pending(); got != 0 {
 		t.Errorf("ctrl+s on the other tab left %d changes pending, want 0", got)
 	}
@@ -202,7 +202,7 @@ func TestApply_WhileTheChangesAreAppliedOnlyTheKeysThatMoveDoAnything(t *testing
 
 	f := newFixture(t, i18n.English)
 
-	m, cmd := pressed(t, f.on(t, Extensions), "space").step(press("ctrl+s"))
+	m, cmd := pressed(t, f.on(t, Extensions), turnsOnGD()...).step(press("ctrl+s"))
 	if !m.working() {
 		t.Fatal("ctrl+s did not start to apply")
 	}
@@ -249,7 +249,7 @@ func TestApply_QAsksAndStopsItBeforeAnythingIsWritten(t *testing.T) {
 
 	defer func() { _ = lock.Release() }()
 
-	d := driven(t, pressed(t, m.opened(t, 80, 24), "space"), nil)
+	d := driven(t, pressed(t, m.opened(t, 80, 24), turnsOnGD()...), nil)
 
 	d.press("ctrl+s")
 	d.until(func(m Model) bool { return m.work.job != nil })
@@ -260,13 +260,13 @@ func TestApply_QAsksAndStopsItBeforeAnythingIsWritten(t *testing.T) {
 	d.press("s")
 	d.until(func(m Model) bool { return !m.working() && asking(m) })
 
-	mustSay(t, d.m, "1 cambio sin guardar")
+	mustSay(t, d.m, "ctrl+s guarda 1")
 }
 
 func TestQuit_WaitsForTheLayersThatAnApplyWroteToBeRead(t *testing.T) {
 	t.Parallel()
 
-	m, cmd := pressed(t, newFixture(t, i18n.English).on(t, Extensions), "space").step(press("ctrl+s"))
+	m, cmd := pressed(t, newFixture(t, i18n.English).on(t, Extensions), turnsOnGD()...).step(press("ctrl+s"))
 
 	left, quit := m.step(press("q"))
 	if quits(quit) || !left.leaving {

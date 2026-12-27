@@ -165,23 +165,33 @@ type editedLayer struct {
 }
 
 // editedLayers are the layer files that the changes of a call edit, one
-// each, in the order of their first change.
+// each: the global layer first, and then the others in the order of their
+// first change.
 type editedLayers []editedLayer
 
 // editLayers makes the changes in memory: those of one layer join into one
-// change, and each layer is read, edited and read again as a layer. A call
-// with no change edits the global layer with no edit, which reaches every
-// installed version.
+// change, and each layer is read, edited and read again as a layer. The global
+// layer is edited before the others, which may compare with it (see
+// TurnExtension). A call with no change edits the global layer with no edit,
+// which reaches every installed version.
 func (s *Service) editLayers(changes []Change) (editedLayers, error) {
 	var edited editedLayers
 
-	for _, change := range joinChanges(changes) {
+	joined := joinChanges(changes)
+	slices.SortStableFunc(joined, globalFirst)
+
+	for _, change := range joined {
 		path, reach, err := s.target(change.Version)
 		if err != nil {
 			return nil, err
 		}
 
-		layer, err := editLayer(path, change)
+		global, err := s.givenBy(edited, change.Version)
+		if err != nil {
+			return nil, err
+		}
+
+		layer, err := editLayer(path, change, global)
 		if err != nil {
 			return nil, err
 		}
@@ -191,6 +201,31 @@ func (s *Service) editLayers(changes []Change) (editedLayers, error) {
 	}
 
 	return edited, nil
+}
+
+// globalFirst sorts the change of the global layer before every other one.
+func globalFirst(a, b Change) int {
+	switch {
+	case a.Version == b.Version:
+		return 0
+	case a.Version == "":
+		return -1
+	case b.Version == "":
+		return 1
+	default:
+		return 0
+	}
+}
+
+// givenBy returns the layer that gives version what its own layer leaves
+// unsaid: the global layer, as edited leaves it. The global layer itself,
+// with version "", compares with none.
+func (s *Service) givenBy(edited editedLayers, version string) (Layer, error) {
+	if version == "" {
+		return Layer{}, nil
+	}
+
+	return edited.read(s.home.GlobalLayerPath())
 }
 
 // joinChanges returns one change for each layer that changes edit, in the
@@ -219,13 +254,13 @@ func joinChanges(changes []Change) []Change {
 
 // editLayer reads the layer file at path, makes each edit of change to its
 // text, and reads the result as a layer, all in memory.
-func editLayer(path string, change Change) (editedLayer, error) {
+func editLayer(path string, change Change, global Layer) (editedLayer, error) {
 	old, err := readLayerText(path)
 	if err != nil {
 		return editedLayer{}, err
 	}
 
-	text, err := change.edit(path, old)
+	text, err := change.edit(path, old, global)
 	if err != nil {
 		return editedLayer{}, err
 	}

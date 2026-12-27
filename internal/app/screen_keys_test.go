@@ -11,17 +11,17 @@ import (
 	"github.com/joalvm/phpv/internal/home"
 )
 
-// changeOneCell opens the screen with args on the machine, goes to its
-// Extensions tab, and makes one change pending: the first extension, in the
-// global layer, turned off.
-func changeOneCell(t *testing.T, m machine, args ...string) *session {
+// changeOneExtension opens the screen with args on the machine, goes to its
+// Extensions tab, and makes one change pending: gd, turned on in every
+// version.
+func changeOneExtension(t *testing.T, m machine, args ...string) *session {
 	t.Helper()
 
 	s := m.openScreen(t, false, args...)
 	s.openExtensions()
 	s.waitFor("curl")
-	s.press("space")
-	s.waitFor("1 change not saved")
+	s.press("/gd", "\r", "space")
+	s.waitFor("ctrl+s save 1")
 
 	return s
 }
@@ -62,7 +62,7 @@ func TestBarePhpv_CtrlSOverAHandEditedPHPIniAsksAndAYesKeepsACopy(t *testing.T) 
 
 	m, edited := handEditedMachine(t)
 
-	s := changeOneCell(t, m)
+	s := changeOneExtension(t, m)
 	s.press("ctrl+s")
 	s.waitFor("The php.ini of PHP 8.4 was edited by hand")
 	s.press("y")
@@ -88,7 +88,7 @@ func TestBarePhpv_CtrlSWhileAnotherPhpvHoldsTheLockShowsItsMessageAndWorksOnceIt
 
 	m := extMachine(t)
 
-	s := changeOneCell(t, m)
+	s := changeOneExtension(t, m)
 
 	lock, err := home.New(m.root, home.Options{}).Lock(t.Context())
 	if err != nil {
@@ -150,7 +150,7 @@ func TestBarePhpv_PaintsOnlyWhenStdoutShowsColorAndNothingTurnsItOff(t *testing.
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			m := newMachine(t, nil)
+			m := extMachine(t)
 			for name, value := range test.env {
 				m = m.withEnv(name, value)
 			}

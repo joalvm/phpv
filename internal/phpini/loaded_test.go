@@ -372,9 +372,45 @@ func TestLoadedExtensions_ItsDocumentIsJSONWithTheStatesAsWords(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, want := range []string{`"versions":["8.5"]`, `"loaded":{"8.5":30}`, `{"name":"gd","states":{"8.5":"off"}}`, `"states":{"8.5":"built_in"}`} {
+	for _, want := range []string{`"versions":["8.5"]`, `"loaded":{"8.5":30}`, `{"name":"gd","states":{"8.5":"off"},"set_by":{"8.5":"base"},"global":null}`, `"states":{"8.5":"built_in"}`} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("the document lacks %s: %s", want, data)
+		}
+	}
+}
+
+func TestLoadedExtensions_SaysWhoSetEachExtension(t *testing.T) {
+	t.Parallel()
+
+	h, s := sixStates(t)
+	writeLayerFile(t, h, "8.5", "[extensions]\ngd = true\nsoap = true\n")
+
+	doc := loadedOK(t, s, "")
+
+	tests := []struct {
+		name   string
+		setBy  map[string]string
+		global *bool
+	}{
+		{name: "curl", setBy: map[string]string{"8.4": SettingFromGlobal, "8.5": SettingFromGlobal}, global: new(true)},
+		{name: "gd", setBy: map[string]string{"8.4": SettingFromVersion, "8.5": SettingFromVersion}, global: new(true)},
+		{name: "soap", setBy: map[string]string{"8.4": SettingFromBase, "8.5": SettingFromVersion}},
+		{name: "opcache", setBy: map[string]string{"8.4": SettingFromBase, "8.5": SettingFromBase}},
+	}
+
+	for _, tc := range tests {
+		i := slices.IndexFunc(doc.Extensions, func(r LoadedRow) bool { return r.Name == tc.name })
+		if i < 0 {
+			t.Fatalf("LoadedExtensions() has no row of %s", tc.name)
+		}
+
+		row := doc.Extensions[i]
+		if diff := cmp.Diff(tc.setBy, row.SetBy); diff != "" {
+			t.Errorf("LoadedExtensions(), set_by of %s (-want +got):\n%s", tc.name, diff)
+		}
+
+		if diff := cmp.Diff(tc.global, row.Global); diff != "" {
+			t.Errorf("LoadedExtensions(), global of %s (-want +got):\n%s", tc.name, diff)
 		}
 	}
 }

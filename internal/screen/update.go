@@ -6,7 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 // Update applies a message: a key, the size of the terminal, what a tab
@@ -24,9 +24,9 @@ func (m Model) step(msg tea.Msg) (Model, tea.Cmd) {
 	next, read := next.relay().startRead()
 	next, versionsRead := next.startVersions()
 	next, composerRead := next.startComposer()
-	next, matrixRead := next.startMatrix()
+	next, configRead := next.startConfig()
 
-	return next.fit(), tea.Batch(cmd, left, read, versionsRead, composerRead, matrixRead)
+	return next.fit(), tea.Batch(cmd, left, read, versionsRead, composerRead, configRead)
 }
 
 func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
@@ -42,8 +42,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.press(msg)
 	case headerMsg, reportMsg, overviewMsg, composerMsg:
 		return m.read(msg), nil
-	case matrix.NoticeMsg, matrix.ChangedMsg, matrix.ApplyMsg, againMsg:
-		return m.fromMatrix(msg)
+	case config.NoticeMsg, config.ChangedMsg, config.SaveMsg, againMsg:
+		return m.fromConfig(msg)
 	case progressMsg, askMsg, finishedMsg, stoppedMsg, removableMsg, removeMsg:
 		return m.changing(msg)
 	case spinner.TickMsg:
@@ -57,18 +57,23 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	return m.forward(msg)
 }
 
-// fromMatrix takes what the matrix tells the screen: a notice to show, changes
-// to apply, or that it wrote a layer, which leaves the reading of Diagnosis
-// behind. It also takes the yes that saves again over a php.ini edited by hand.
-func (m Model) fromMatrix(msg tea.Msg) (Model, tea.Cmd) {
+// fromConfig takes what the tabs Extensions and Settings tell the screen: a
+// notice to show, changes to save, or that a save wrote something, which leaves
+// the reading of Diagnosis behind. It also takes the yes that saves again over a
+// php.ini edited by hand.
+func (m Model) fromConfig(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case matrix.NoticeMsg:
+	case config.NoticeMsg:
+		if msg.Read {
+			return m.later(&notice{say: msg}), nil
+		}
+
 		return m.tell(&notice{say: msg}), nil
-	case matrix.ApplyMsg:
-		return m.apply(msg)
+	case config.SaveMsg:
+		return m.saveChanges(msg)
 	case againMsg:
 		return msg(m)
-	case matrix.ChangedMsg:
+	case config.ChangedMsg:
 		m.diagnosis.abandon()
 	}
 
@@ -115,20 +120,20 @@ func (m Model) changing(msg tea.Msg) (Model, tea.Cmd) {
 func (m Model) forward(msg tea.Msg) (Model, tea.Cmd) {
 	var cmd tea.Cmd
 
-	m.matrix, cmd = m.matrix.Update(msg)
+	m.config, cmd = m.config.Update(msg)
 
 	return m, cmd
 }
 
 // tick turns the spinner of every tab that has one.
 func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
-	forwarded, matrixCmd := m.forward(msg)
+	forwarded, configCmd := m.forward(msg)
 	diagnosed, diagnosisCmd := forwarded.tickDiagnosis(msg)
 	read, versionsCmd := diagnosed.tickVersions(msg)
 	composed, composerCmd := read.tickComposer(msg)
 	next, workCmd := composed.tickWork(msg)
 
-	return next, tea.Batch(matrixCmd, diagnosisCmd, versionsCmd, composerCmd, workCmd)
+	return next, tea.Batch(configCmd, diagnosisCmd, versionsCmd, composerCmd, workCmd)
 }
 
 // press applies a key. ctrl+c quits at once. A question takes its answers and
@@ -192,7 +197,7 @@ func (m Model) command(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 }
 
 // quit quits when no change runs and nothing waits for ctrl+s, and asks first
-// otherwise. While the matrix reads the layers that a change wrote, it waits.
+// otherwise. While Extensions and Settings read what a save wrote, it waits.
 func (m Model) quit() (Model, tea.Cmd) {
 	switch {
 	case m.work.job != nil:

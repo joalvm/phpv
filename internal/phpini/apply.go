@@ -19,7 +19,7 @@ type Change struct {
 }
 
 // Edit is one edit of a layer: a SetExtension, a RemoveExtension, a
-// SetSetting or a RemoveSetting.
+// TurnExtension, a SetSetting or a RemoveSetting.
 type Edit interface {
 	// edit returns text, the content of the layer file at path, with the
 	// edit made.
@@ -47,6 +47,44 @@ type RemoveExtension struct {
 
 func (e RemoveExtension) edit(path string, text []byte) ([]byte, error) {
 	return removeExtension(path, text, e.Name)
+}
+
+// TurnExtension asks for an extension to be on or off, and leaves to phpv
+// what the layer holds for that, as phpv ext enable and disable do: the
+// global layer gets the state, and a version layer holds a key only when the
+// global layer gives something else, the global layer being the one that the
+// same ApplyChanges leaves.
+type TurnExtension struct {
+	// Name is the extension, like gd.
+	Name string
+	// On asks for the extension to be on, and false for it to be off.
+	On bool
+}
+
+func (e TurnExtension) edit(path string, text []byte) ([]byte, error) {
+	return e.turn(path, text, "", Layer{})
+}
+
+// turn returns text, the content of the layer file at path, with e made in the
+// layer of version, or in the global layer when version is "". global is what
+// gives a version what its own layer leaves unsaid.
+func (e TurnExtension) turn(path string, text []byte, version string, global Layer) ([]byte, error) {
+	layer, err := parseLayer(path, text)
+	if err != nil {
+		return nil, err
+	}
+
+	state := ExtensionOff
+	if e.On {
+		state = ExtensionOn
+	}
+
+	edit, needed := extensionEdit(layer, global, ExtensionRequest{Version: version, State: state}, e.Name)
+	if !needed {
+		return text, nil
+	}
+
+	return edit.edit(path, text)
 }
 
 // SetSetting gives a directive a value.
@@ -223,10 +261,21 @@ func (s *Service) folders(minors []string) ([]build, error) {
 }
 
 // edit returns text, the content of the layer file at path, with each edit
-// of c made in order.
-func (c Change) edit(path string, text []byte) ([]byte, error) {
+// of c made in order. global is what a TurnExtension in the layer of a version
+// compares with.
+func (c Change) edit(path string, text []byte, global Layer) ([]byte, error) {
 	for _, e := range c.Edits {
-		edited, err := e.edit(path, text)
+		var (
+			edited []byte
+			err    error
+		)
+
+		if turn, ok := e.(TurnExtension); ok {
+			edited, err = turn.turn(path, text, c.Version, global)
+		} else {
+			edited, err = e.edit(path, text)
+		}
+
 		if err != nil {
 			return nil, err
 		}

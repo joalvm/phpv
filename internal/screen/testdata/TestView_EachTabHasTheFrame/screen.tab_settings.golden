@@ -2,23 +2,23 @@
 
   1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
                               ══════════
-    setting             all         8.4         8.5         applies in 8.5
+  Scope   ● Every version   ○ 8.4   ○ 8.5
+  / search                                                        27 directives
+      directive                     in all         note
+    Language Options
+  ›   short_open_tag                1
+      precision                     14
+      disable_functions             ""
+      zend.assertions               1
+    Resource Limits
+      memory_limit                  128M
+    Data Handling
+      post_max_size                 8M
+      default_charset               UTF-8
+    Paths and Directories
+      include_path                  .;C:\php\pear
 
- ┌────────────────────────────────────────────────────────────────────────────┐
- │                                                                            │
- └────────────────────────────────────────────────────────────────────────────┘
-
-
-
-
-
-
-
-
-
-
-
-
-
+  short_open_tag: Tells PHP whether the short form (<? ?>) of PHP's open tag
+  should be allowed.
   ─────────────────────────────────────────────────────────────────────────────
-  enter edit  ctrl+s save  / search  ? help  q quit
+  enter edit  delete remove  ctrl+s save  ←→ scope  ? help  q quit

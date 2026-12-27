@@ -249,8 +249,8 @@ func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *tes
 
 	m := newMachine(t, spanish, approvedScene())
 
-	// One change in the global layer, one in 8.4 and one in 8.5.
-	waiting := pressed(t, m.opened(t, 100, 30), "space", "right", "space", "right", "space")
+	// One change in every version, one in 8.4 and one in 8.5.
+	waiting := pressed(t, m.opened(t, 100, 30), turnsOnGD("right", "space", "right", "space")...)
 	if got := waiting.pending(); got != 3 {
 		t.Fatalf("pending changes = %d, want 3", got)
 	}
@@ -264,7 +264,7 @@ func TestVersions_RemovingAVersionTakesItsPendingChangesAndKeepsTheOthers(t *tes
 		t.Errorf("pending changes after 8.4 was removed = %d, want the 2 of the global layer and 8.5", got)
 	}
 
-	mustSay(t, pressed(t, d.m, "2"), "todas              8.5", "2 cambios sin guardar")
+	mustSay(t, pressed(t, d.m, "2"), "Todas las versiones   ● 8.5", "ctrl+s guarda 2")
 }
 
 func TestVersions_XAsksTheMachineAndNotAListThatAnotherTerminalLeftBehind(t *testing.T) {

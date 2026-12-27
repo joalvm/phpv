@@ -29,6 +29,9 @@ var errUnknownLanguage = errors.New("the language is not in the list of phpv")
 // Translator gives the texts of one language, with English as the
 // fallback.
 type Translator struct {
+	// lang is the language of texts.
+	lang Lang
+
 	// texts and english map each key, like app.root_short, to its text.
 	texts   map[string]string
 	english map[string]string
@@ -60,7 +63,7 @@ func newFrom(fsys fs.FS, langs []Lang, lang Lang) (*Translator, error) {
 	}
 
 	if lang == English {
-		return &Translator{texts: english, english: english}, nil
+		return &Translator{lang: lang, texts: english, english: english}, nil
 	}
 
 	texts, err := readTexts(fsys, lang)
@@ -68,7 +71,13 @@ func newFrom(fsys fs.FS, langs []Lang, lang Lang) (*Translator, error) {
 		return nil, err
 	}
 
-	return &Translator{texts: texts, english: english}, nil
+	return &Translator{lang: lang, texts: texts, english: english}, nil
+}
+
+// Language returns the language that t speaks, for the data that comes with
+// its own text in each one, like the lines of the PHP manual.
+func (t *Translator) Language() Lang {
+	return t.lang
 }
 
 // readTexts reads every translation file of lang into one map, each text

@@ -2,14 +2,14 @@
 
   1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
                ════════════
-    extension           all         8.4         8.5
-  › gd                  on *        ·           ·
-    opcache             ·           ·           missing
-    xdebug              ·           ·           ·
+  Scope   ● Every version   ○ 8.4   ○ 8.5
+  / gd                                                      1 of 32  esc clears
+      extension       in all        note
+  › ■ gd              turns on      not saved
 
- ┌ gd ────────────────────────────────────────────────────────────────────────┐
- │ No layer turns it on.                                                      │
- └────────────────────────────────────────────────────── 1 change not saved ──┘
+  gd: Image Processing and GD
+
+
 
 
 
@@ -21,4 +21,4 @@
   Quit and drop 1 change that is not saved?   y yes   n no
 
   ─────────────────────────────────────────────────────────────────────────────
-  space change  ctrl+s save  / search  ? help  q quit
+  space mark  ←→ scope  ctrl+s save 1  ? help  q quit

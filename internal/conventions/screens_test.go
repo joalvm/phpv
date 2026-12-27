@@ -95,9 +95,10 @@ func screenMistakes(content string) []string {
 		mistakes = append(mistakes, fmt.Sprintf("it has %d lines and the tones of %d", len(shows)-1, len(letters)))
 	}
 
-	for i, show := range shows {
+	// The first line is the command, which is not printed.
+	for i, show := range shows[1:] {
 		if width := utf8.RuneCountInString(show); width > screenWidth {
-			mistakes = append(mistakes, fmt.Sprintf("line %d is %d columns wide", i+1, width))
+			mistakes = append(mistakes, fmt.Sprintf("line %d is %d columns wide", i+2, width))
 		}
 	}
 
@@ -173,7 +174,9 @@ func TestScreenMistakes_NamesWhatIsWrong(t *testing.T) {
 		"phpv use 8.4\n\n  a\n--- tones ---\n\n  S":   {"it does not start with the command"},
 		"> phpv\n\n  a\n--- tones ---\n  S":           {"it has 2 lines and the tones of 1"},
 		"> phpv\n" + wide + "\n--- tones ---\n":       {"line 2 is 80 columns wide"},
-		"> phpv\n  a\n--- tones ---\n  Z":             {"a letter of its tones is none of SgGrRyYcCfF.tidwe"},
+		// The command of a screen is not printed, so it may be wider.
+		"> " + wide + "\n  a\n--- tones ---\n  S": nil,
+		"> phpv\n  a\n--- tones ---\n  Z":         {"a letter of its tones is none of SgGrRyYcCfF.tidwe"},
 	} {
 		if diff := cmp.Diff(want, screenMistakes(content)); diff != "" {
 			t.Errorf("screenMistakes(%q) (-want +got):\n%s", content, diff)

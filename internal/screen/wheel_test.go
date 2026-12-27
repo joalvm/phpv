@@ -122,7 +122,7 @@ func TestWheel_MovesWhileASearchIsTypedAndWithTheListOfKeys(t *testing.T) {
 		height int
 		keys   []string
 	}{
-		{"a search of the matrix", tabs[1], 24, []string{"/"}},
+		{"a search of the extensions", tabs[1], 24, []string{"/"}},
 		{"a search of composer", tabs[3], 24, []string{"/"}},
 		{"the list of keys", tabs[1], 12, []string{"?"}},
 	} {
@@ -153,7 +153,7 @@ func TestWheel_DoesNothingWithAQuestionOpenOrWhileAValueIsEdited(t *testing.T) {
 		tab  tabOpener
 		keys []string
 	}{
-		{"a question", tabs[1], []string{"space", "q"}},
+		{"a question", tabs[1], []string{"/", "g", "d", "enter", "space", "q"}},
 		{"a value being edited", tabs[2], []string{"enter"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {

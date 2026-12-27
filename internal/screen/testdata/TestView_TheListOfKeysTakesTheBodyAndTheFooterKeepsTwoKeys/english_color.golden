@@ -7,15 +7,15 @@
   [1m↑ ↓[0m             move between rows
   [1mpgup pgdown[0m     move a page up or down
   [1mhome end[0m        go to the first or the last row
-  [1m← →[0m             move between columns
+  [1m← →[0m             change the scope: every version or one
   [1mwheel[0m           move three rows at a time
   [1mshift+mouse[0m     select text, as in the terminal
-  [1mspace[0m           cycle an extension: on, off, inherit
+  [1mspace[0m           turn an extension on or off
   [1menter[0m           edit a setting in place
-  [1mdelete[0m          make a setting inherit
+  [1mdelete[0m          remove your value of a setting
   [1m/[0m               search by name
-  [1mctrl+s[0m          apply every pending change
-  [1mesc[0m             close a search or an edit, or else drop every pending change
+  [1mctrl+s[0m          save every change of both tabs
+  [1mesc[0m             close a search or an edit, or else drop every unsaved change
   [1mtab shift+tab[0m   go to the next tab, or back to the previous one
   [1m1-5[0m             go to a tab by its number
   [1m?[0m               show or hide this list

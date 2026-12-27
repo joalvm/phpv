@@ -102,6 +102,7 @@ linters:
             - "**/internal/picker/**"
             - "**/internal/i18n/**"
             - "**/internal/buildinfo/**"
+            - "**/internal/phpmanual/**"
             - "!$test"
             - "!**/internal/*/*test/**"
           deny:
@@ -173,31 +174,9 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/app
               desc: no package imports app
             - pkg: github.com/joalvm/phpv/internal/setup
-              desc: the screen imports versions, phpini, composer, project, doctor, its matrix and base packages only
+              desc: the screen imports versions, phpini, composer, project, doctor, its config tabs and base packages only
             - pkg: github.com/joalvm/phpv/internal/selfupdate
-              desc: the screen imports versions, phpini, composer, project, doctor, its matrix and base packages only
-
-        matrix-imports:
-          files:
-            - "**/internal/screen/matrix/**"
-            - "!$test"
-          deny:
-            - pkg: github.com/joalvm/phpv/internal/app
-              desc: no package imports app
-            - pkg: github.com/joalvm/phpv/internal/screen
-              desc: the matrix is a part of the screen and never imports it
-            - pkg: github.com/joalvm/phpv/internal/versions
-              desc: the matrix imports phpini and base packages only
-            - pkg: github.com/joalvm/phpv/internal/composer
-              desc: the matrix imports phpini and base packages only
-            - pkg: github.com/joalvm/phpv/internal/setup
-              desc: the matrix imports phpini and base packages only
-            - pkg: github.com/joalvm/phpv/internal/doctor
-              desc: the matrix imports phpini and base packages only
-            - pkg: github.com/joalvm/phpv/internal/selfupdate
-              desc: the matrix imports phpini and base packages only
-            - pkg: github.com/joalvm/phpv/internal/project
-              desc: the matrix imports phpini and base packages only
+              desc: the screen imports versions, phpini, composer, project, doctor, its config tabs and base packages only
 
         list-imports:
           files:
@@ -222,6 +201,28 @@ linters:
               desc: the list imports console, i18n and picker only
             - pkg: github.com/joalvm/phpv/internal/selfupdate
               desc: the list imports console, i18n and picker only
+
+        config-imports:
+          files:
+            - "**/internal/screen/config/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/screen$
+              desc: the config tabs are a part of the screen and never import it
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/project
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: the config tabs import phpini, screen/list and base packages only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: the config tabs import phpini, screen/list and base packages only
 
         composer-imports:
           files:

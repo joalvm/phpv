@@ -549,10 +549,44 @@ What a command asks, like installing the VC++ runtime, the screen asks too, but 
 
 ### Extensions and Settings
 
-Two tabs with the rules of [Terminal UI](core-and-config.md#terminal-ui): the matrix, its keys, the search, and the changes that wait for `ctrl+s`. When the layers are read again after a change, the cursor stays on its row and on its version, and a change that the layers already have does not wait any more. Below the rows, a box with the name of the row of the cursor has one line about it, and the changes that are not saved in its last line, `1 change not saved`. A value that the user types goes on over the cells at its right, and one longer than the line shows the part around the caret, with `…` where it goes on.
+Two tabs with the rules of [Terminal UI](core-and-config.md#terminal-ui): everything that each PHP has, with what it uses, and the changes that wait for `ctrl+s`.
 
-- **An extension:** what the versions do in another way than the global layer: `PHP 8.4 has it off.`, `PHP 8.5 has it on.`, `PHP 8.4 has no DLL of it.` With nothing of it to say, `On in the global configuration.` or `No layer turns it on.`
-- **A setting:** what the directive does, `Most memory that a script can take. -1 is no limit.`, for those that the first global layer sets. For any other one, where its value comes from, `The global configuration sets it.` or `PHP 8.5 sets it.`
+```text
+  Scope   ○ Every version   ○ 8.4   ● 8.5
+  / limit                                                 5 of 251  esc clears
+      directive                          in PHP 8.5  set by
+    Resource Limits
+    ■ memory_limit                       removed     not saved
+      max_memory_limit                   -1          PHP
+```
+
+- **The scope** has its line over the search, the same in both tabs: every version, and then the installed ones, oldest first. `→` and `←` go to the next one and the one before, without going around. A line that does not fit shows the versions around the chosen one, which is always whole, with `…` where it goes on.
+- **The columns** are the name, what PHP uses, and a third one: in every version, which ones have something else, `512M in PHP 8.5`; in one version, who sets it, `you, every version`, `you, only PHP 8.5` or `PHP`, faint. In Settings a value too long for its column ends in `…`, and gives way before any name does.
+- **Settings** has the sections of the manual, with the directives in its order, and a last one for the ones without a section.
+- **The text of a row** is its name and the line of the manual, `memory_limit: ` and what it does. A row without a line has no text.
+
+| Extension | Tone | Mark |
+|---|---|---|
+| `built in` | Good | `●` |
+| `on` | Accent | `■` |
+| `off`, `does not exist` | Faint | `□` |
+| `does not load` | Bad | `!` |
+| `missing` | Warning | `!` |
+
+A directive that the user set in the scope has `■`, in the accent tone, and any other one has no mark.
+
+| Key | What it does |
+|---|---|
+| `space` | In Extensions, asks for the other state, `turns on` or `turns off`. Again, it drops the change |
+| Enter | In Settings, edits the value in its cell. Enter keeps what is typed, and `esc` drops it |
+| `delete` | In Settings, drops an edit that is not saved or, with none, removes what the user set in the scope |
+| `ctrl+s` | Saves the changes of both tabs and of every scope |
+| `esc` | Closes the editor, then the search, and then drops every change |
+
+- **A row that changed** has its new state or its new value in the good tone, the mark that it will have once saved, and `not saved`, in the warning tone, in its third column.
+- **The editor** takes the third column too, and a value longer than that shows the part around the caret, with `…` where it goes on.
+- **How many changes wait** is in the footer, `ctrl+s save 2`, and in the question that `q` asks.
+- **After a read,** the cursor stays on its row, and a change that is already saved does not wait any more. A `php.ini` that is behind gets a `WARNING` that names its version and says that `ctrl+s` brings it up to date.
 - **A `php.ini` edited by hand** opens a question of yes or no when the user saves ([D26](core-and-config.md#d26-la-pantalla-pregunta-antes-de-pisar-un-phpini-editado-a-mano)): it names the versions, says that a copy stays, and that `phpv ini import` keeps those edits. A yes saves, and the message has the path of each copy. A no writes nothing, and the changes still wait.
 
 ### Composer

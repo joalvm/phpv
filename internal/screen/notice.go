@@ -12,7 +12,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpini"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 // notice is what the screen tells the user above its footer: the result of an
@@ -20,7 +20,7 @@ import (
 // which does its work too, and a question takes only its answers.
 type notice struct {
 	// say is the message, when there is no question and no printed block.
-	say matrix.NoticeMsg
+	say config.NoticeMsg
 
 	// printed is the block that a change printed as it ended, which is the
 	// message when it is not empty. Its lines are as the command wrote them.
@@ -166,7 +166,7 @@ func (m Model) noticeLines(width int) (done, rest []string) {
 			return done, nil
 		}
 	case say.Err != nil && say.Text.Key != "":
-		before := matrix.NoticeMsg{Kind: matrix.Done, Text: say.Text, Backups: say.Backups}
+		before := config.NoticeMsg{Kind: config.Done, Text: say.Text, Backups: say.Backups}
 		done = m.fitted(m.messageLines(before, width), width)
 	}
 
@@ -203,24 +203,24 @@ func (m Model) questionLines(q *question, width int) []string {
 func (m Model) problemLines(err error) []string {
 	width := m.frameWidth()
 
-	return m.fitted(withoutBlankTop(m.messageLines(matrix.NoticeMsg{Err: err}, width)), width)
+	return m.fitted(withoutBlankTop(m.messageLines(config.NoticeMsg{Err: err}, width)), width)
 }
 
 // messageLines returns the block that a command prints for msg: its badge
 // and its text, the hint of an error after an arrow, and after what was done,
 // where the replaced php.ini are.
-func (m Model) messageLines(msg matrix.NoticeMsg, width int) []string {
+func (m Model) messageLines(msg config.NoticeMsg, width int) []string {
 	return m.printed(func(c *console.Console) error {
 		var err error
 
 		switch {
 		case msg.Err != nil:
 			err = c.ProblemOf(msg.Err, m.opts.Errors)
-		case msg.Kind == matrix.Done:
+		case msg.Kind == config.Done:
 			if err = c.Done(msg.Text.Key, msg.Text.Args...); err == nil {
 				err = phpini.PrintBackups(c, msg.Backups)
 			}
-		case msg.Kind == matrix.Warning:
+		case msg.Kind == config.Warning:
 			err = c.Warning(msg.Text.Key, msg.Text.Args...)
 		default:
 			err = c.Problem(msg.Text.Key, msg.Text.Args...)

@@ -43,6 +43,13 @@ func newFixture(t *testing.T, lang i18n.Lang) fixture {
 	h, service := phpinitest.NewService(t)
 	client := download.New(download.Options{Backoff: time.Millisecond})
 
+	// Every php.ini has the layers, so no tab has one to warn of.
+	for _, minor := range []string{"8.4", "8.5"} {
+		if _, err := service.Generate(t.Context(), minor, phpinitest.VersionFolder(t, h, minor)); err != nil {
+			t.Fatalf("write the php.ini of %s: %v", minor, err)
+		}
+	}
+
 	return fixture{home: h, openOn: Extensions, options: Options{
 		Service:    service,
 		Versions:   newVersions(t, h),
@@ -163,6 +170,12 @@ func quits(cmd tea.Cmd) bool {
 	return false
 }
 
+// turnsOnGD returns the keys that leave one change waiting on the tab
+// Extensions of a fixture, gd on, and then more.
+func turnsOnGD(more ...string) []string {
+	return append([]string{"/", "g", "d", "enter", "space"}, more...)
+}
+
 // press returns the key press of name: a letter or a sign as itself, and a
 // named key, like tab or ctrl+c, by its name.
 func press(name string) tea.KeyPressMsg {
@@ -180,6 +193,10 @@ func press(name string) tea.KeyPressMsg {
 		"end":       {Code: tea.KeyEnd},
 		"ctrl+c":    {Code: 'c', Mod: tea.ModCtrl},
 		"ctrl+s":    {Code: 's', Mod: tea.ModCtrl},
+		"left":      {Code: tea.KeyLeft},
+		"right":     {Code: tea.KeyRight},
+		"delete":    {Code: tea.KeyDelete},
+		"backspace": {Code: tea.KeyBackspace},
 	}
 
 	if msg, found := named[name]; found {

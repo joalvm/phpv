@@ -9,7 +9,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/doctor"
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 // Doctor checks the machine that the tab of diagnosis shows.
@@ -172,24 +172,24 @@ func (m Model) tickDiagnosis(msg spinner.TickMsg) (Model, tea.Cmd) {
 
 // diagnosisHints returns the keys of the tab for the footer. The ones that
 // scroll are there when rows of the report are out of sight.
-func (m Model) diagnosisHints() []matrix.Hint {
-	again := matrix.Hint{Key: "r", Word: m.text("screen.word_check")}
+func (m Model) diagnosisHints() []config.Hint {
+	again := config.Hint{Key: "r", Word: m.text("screen.word_check")}
 	if !m.diagnosis.scroll.hides(len(m.diagnosis.lines)) {
-		return []matrix.Hint{again}
+		return []config.Hint{again}
 	}
 
-	return []matrix.Hint{{Key: "↑↓", Word: m.text("screen.word_move")}, again}
+	return []config.Hint{{Key: "↑↓", Word: m.text("screen.word_move")}, again}
 }
 
 // diagnosisKeysList returns every key of the tab, for the list that ? opens.
-func (m Model) diagnosisKeysList() []matrix.Hint {
+func (m Model) diagnosisKeysList() []config.Hint {
 	d := m.diagnosis
 	bindings := []key.Binding{d.keys.rows, d.keys.pages, d.keys.ends, d.keys.check}
-	hints := make([]matrix.Hint, 0, len(bindings))
+	hints := make([]config.Hint, 0, len(bindings))
 
 	for _, binding := range bindings {
 		help := binding.Help()
-		hints = append(hints, matrix.Hint{Key: help.Key, Word: m.text(help.Desc)})
+		hints = append(hints, config.Hint{Key: help.Key, Word: m.text(help.Desc)})
 	}
 
 	return hints

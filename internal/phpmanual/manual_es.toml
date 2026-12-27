@@ -1,0 +1,1041 @@
+# What the PHP manual says about directives and extensions.
+# Source: https://github.com/php/doc-es, commit 568eb66a91a7da0333e5e8d61992ffb97bd01409.
+# License: Creative Commons Attribution 3.0.
+# Copyright: the PHP Documentation Group.
+# Do not edit it by hand. This rewrites it:
+# go test ./internal/phpmanual -run TestData_MatchesTheManual -manual-en=<folder of php/doc-en> -manual-es=<folder of php/doc-es> -update
+
+[[core]]
+title = 'Opciones del lenguaje'
+directives = [
+  'short_open_tag',
+  'precision',
+  'serialize_precision',
+  'expose_php',
+  'disable_functions',
+  'disable_classes',
+  'zend.assertions',
+  'zend.exception_string_param_max_len',
+  'hard_timeout',
+  'zend.exception_ignore_args',
+  'zend.multibyte',
+  'zend.script_encoding',
+  'zend.detect_unicode',
+  'zend.signal_check',
+  'exit_on_timeout'
+]
+
+[[core]]
+title = 'Límite de recursos'
+directives = [
+  'memory_limit',
+  'max_memory_limit',
+  'memory_hard_limit_percent'
+]
+
+[[core]]
+title = 'Ajuste de rendimiento'
+directives = [
+  'realpath_cache_size',
+  'realpath_cache_ttl'
+]
+
+[[core]]
+title = 'Manejo de datos'
+directives = [
+  'arg_separator.output',
+  'arg_separator.input',
+  'variables_order',
+  'request_order',
+  'auto_globals_jit',
+  'register_argc_argv',
+  'enable_post_data_reading',
+  'post_max_size',
+  'auto_prepend_file',
+  'auto_append_file',
+  'default_mimetype',
+  'default_charset',
+  'input_encoding',
+  'output_encoding',
+  'internal_encoding'
+]
+
+[[core]]
+title = 'Rutas y directorios'
+directives = [
+  'include_path',
+  'open_basedir',
+  'doc_root',
+  'user_ini.cache_ttl',
+  'user_ini.filename',
+  'user_dir',
+  'extension_dir',
+  'extension',
+  'zend_extension',
+  'cgi.check_shebang_line',
+  'cgi.discard_path',
+  'cgi.fix_pathinfo',
+  'cgi.force_redirect',
+  'cgi.nph',
+  'cgi.redirect_status_env',
+  'cgi.rfc2616_headers',
+  'fastcgi.impersonate',
+  'fastcgi.logging'
+]
+
+[[core]]
+title = 'Carga de archivos'
+directives = [
+  'file_uploads',
+  'upload_tmp_dir',
+  'upload_max_filesize',
+  'max_file_uploads'
+]
+
+[[core]]
+title = 'SQL general'
+directives = [
+  'sql.safe_mode'
+]
+
+[[core]]
+title = 'Específico de Windows'
+directives = [
+  'windows.show_crt_warning'
+]
+
+[[section]]
+title = 'Apache'
+directives = [
+  'engine',
+  'child_terminate',
+  'last_modified',
+  'xbithack'
+]
+
+[[section]]
+title = 'Matemáticas de precisión arbitraria BCMath'
+directives = [
+  'bcmath.scale'
+]
+
+[[section]]
+title = 'COM y .Net (Windows)'
+directives = [
+  'com.allow_dcom',
+  'com.autoregister_typelib',
+  'com.autoregister_verbose',
+  'com.autoregister_casesensitive',
+  'com.code_page',
+  'com.dotnet_version',
+  'com.typelib_file'
+]
+
+[[section]]
+title = 'Biblioteca de URL cliente'
+directives = [
+  'curl.cainfo'
+]
+
+[[section]]
+title = 'Fecha y Hora'
+directives = [
+  'date.default_latitude',
+  'date.default_longitude',
+  'date.sunrise_zenith',
+  'date.sunset_zenith',
+  'date.timezone'
+]
+
+[[section]]
+title = 'Capa de abstracción de base de datos (estilo dbm)'
+directives = [
+  'dba.default_handler'
+]
+
+[[section]]
+title = 'Manejo y registro de errores'
+directives = [
+  'error_reporting',
+  'fatal_error_backtraces',
+  'display_errors',
+  'display_startup_errors',
+  'log_errors',
+  'log_errors_max_len',
+  'ignore_repeated_errors',
+  'ignore_repeated_source',
+  'report_memleaks',
+  'track_errors',
+  'html_errors',
+  'xmlrpc_errors',
+  'xmlrpc_error_number',
+  'docref_root',
+  'docref_ext',
+  'error_prepend_string',
+  'error_append_string',
+  'error_log',
+  'error_log_mode',
+  'syslog.facility',
+  'syslog.filter',
+  'syslog.ident'
+]
+
+[[section]]
+title = 'Información Exif'
+directives = [
+  'exif.encode_unicode',
+  'exif.decode_unicode_motorola',
+  'exif.decode_unicode_intel',
+  'exif.encode_jis',
+  'exif.decode_jis_motorola',
+  'exif.decode_jis_intel'
+]
+
+[[section]]
+title = 'Interfaz de función externa (Foreign Function Interface)'
+directives = [
+  'ffi.enable',
+  'ffi.preload'
+]
+
+[[section]]
+title = 'Sistema de Ficheros'
+directives = [
+  'allow_url_fopen',
+  'allow_url_include',
+  'user_agent',
+  'default_socket_timeout',
+  'from',
+  'auto_detect_line_endings',
+  'sys_temp_dir'
+]
+
+[[section]]
+title = 'Filtrado de datos'
+directives = [
+  'filter.default',
+  'filter.default_flags'
+]
+
+[[section]]
+title = 'iconv'
+directives = [
+  'iconv.input_encoding',
+  'iconv.output_encoding',
+  'iconv.internal_encoding'
+]
+
+[[section]]
+title = 'Procesamiento de imágenes y GD'
+directives = [
+  'gd.jpeg_ignore_warning'
+]
+
+[[section]]
+title = 'IMAP, POP3 y NNTP'
+directives = [
+  'imap.enable_insecure_rsh'
+]
+
+[[section]]
+title = 'Opciones e Información de PHP'
+directives = [
+  'assert.active',
+  'assert.bail',
+  'assert.warning',
+  'assert.callback',
+  'assert.quiet_eval',
+  'assert.exception',
+  'enable_dl',
+  'max_execution_time',
+  'max_input_time',
+  'max_input_nesting_level',
+  'max_input_vars',
+  'zend.enable_gc',
+  'zend.max_allowed_stack_size',
+  'zend.reserved_stack_size',
+  'fiber.stack_size'
+]
+
+[[section]]
+title = 'Funciones de internacionalización'
+directives = [
+  'intl.default_locale',
+  'intl.error_level',
+  'intl.use_exceptions'
+]
+
+[[section]]
+title = 'Protocolo Ligero de Acceso a Directorios'
+directives = [
+  'ldap.max_links'
+]
+
+[[section]]
+title = 'Mail'
+directives = [
+  'mail.add_x_header',
+  'mail.log',
+  'mail.mixed_lf_and_crlf',
+  'mail.force_extra_parameters',
+  'SMTP',
+  'smtp_port',
+  'sendmail_from',
+  'sendmail_path'
+]
+
+[[section]]
+title = 'Strings multibyte'
+directives = [
+  'mbstring.language',
+  'mbstring.encoding_translation',
+  'mbstring.internal_encoding',
+  'mbstring.http_input',
+  'mbstring.http_output',
+  'mbstring.detect_order',
+  'mbstring.substitute_character',
+  'mbstring.func_overload',
+  'mbstring.http_output_conv_mimetypes',
+  'mbstring.strict_detection',
+  'mbstring.regex_retry_limit',
+  'mbstring.regex_stack_limit'
+]
+
+[[section]]
+title = 'Funciones varias'
+directives = [
+  'ignore_user_abort',
+  'highlight.bg',
+  'highlight.comment',
+  'highlight.default',
+  'highlight.html',
+  'highlight.keyword',
+  'highlight.string',
+  'browscap'
+]
+
+[[section]]
+title = 'Extensión mysqli'
+directives = [
+  'mysqli.allow_local_infile',
+  'mysqli.local_infile_directory',
+  'mysqli.allow_persistent',
+  'mysqli.max_persistent',
+  'mysqli.max_links',
+  'mysqli.default_port',
+  'mysqli.default_socket',
+  'mysqli.default_host',
+  'mysqli.default_user',
+  'mysqli.default_pw',
+  'mysqli.reconnect',
+  'mysqli.rollback_on_cached_plink'
+]
+
+[[section]]
+title = 'Controlador Nativo de MySQL'
+directives = [
+  'mysqlnd.collect_statistics',
+  'mysqlnd.collect_memory_statistics',
+  'mysqlnd.debug',
+  'mysqlnd.log_mask',
+  'mysqlnd.mempool_default_size',
+  'mysqlnd.net_read_timeout',
+  'mysqlnd.net_cmd_buffer_size',
+  'mysqlnd.net_read_buffer_size',
+  'mysqlnd.sha256_server_public_key',
+  'mysqlnd.trace_alloc',
+  'mysqlnd.fetch_data_copy'
+]
+
+[[section]]
+title = 'Oracle OCI8'
+directives = [
+  'oci8.connection_class',
+  'oci8.default_prefetch',
+  'oci8.events',
+  'oci8.max_persistent',
+  'oci8.old_oci_close_semantics',
+  'oci8.persistent_timeout',
+  'oci8.ping_interval',
+  'oci8.prefetch_lob_size',
+  'oci8.privileged_connect',
+  'oci8.statement_cache_size'
+]
+
+[[section]]
+title = 'OPcache'
+directives = [
+  'opcache.enable',
+  'opcache.enable_cli',
+  'opcache.memory_consumption',
+  'opcache.interned_strings_buffer',
+  'opcache.max_accelerated_files',
+  'opcache.max_wasted_percentage',
+  'opcache.use_cwd',
+  'opcache.validate_timestamps',
+  'opcache.revalidate_freq',
+  'opcache.revalidate_path',
+  'opcache.save_comments',
+  'opcache.fast_shutdown',
+  'opcache.enable_file_override',
+  'opcache.optimization_level',
+  'opcache.inherited_hack',
+  'opcache.dups_fix',
+  'opcache.blacklist_filename',
+  'opcache.max_file_size',
+  'opcache.consistency_checks',
+  'opcache.force_restart_timeout',
+  'opcache.error_log',
+  'opcache.log_verbosity_level',
+  'opcache.record_warnings',
+  'opcache.preferred_memory_model',
+  'opcache.protect_memory',
+  'opcache.mmap_base',
+  'opcache.restrict_api',
+  'opcache.file_update_protection',
+  'opcache.huge_code_pages',
+  'opcache.lockfile_path',
+  'opcache.opt_debug_level',
+  'opcache.file_cache',
+  'opcache.file_cache_only',
+  'opcache.file_cache_consistency_checks',
+  'opcache.file_cache_fallback',
+  'opcache.file_cache_read_only',
+  'opcache.validate_permission',
+  'opcache.validate_root',
+  'opcache.preload',
+  'opcache.preload_user',
+  'opcache.cache_id',
+  'opcache.jit',
+  'opcache.jit_buffer_size',
+  'opcache.jit_debug',
+  'opcache.jit_bisect_limit',
+  'opcache.jit_prof_threshold',
+  'opcache.jit_max_root_traces',
+  'opcache.jit_max_side_traces',
+  'opcache.jit_max_exit_counters',
+  'opcache.jit_hot_loop',
+  'opcache.jit_hot_func',
+  'opcache.jit_hot_return',
+  'opcache.jit_hot_side_exit',
+  'opcache.jit_blacklist_root_trace',
+  'opcache.jit_blacklist_side_trace',
+  'opcache.jit_max_loop_unrolls',
+  'opcache.jit_max_recursive_calls',
+  'opcache.jit_max_recursive_returns',
+  'opcache.jit_max_polymorphic_calls'
+]
+
+[[section]]
+title = 'OpenSSL'
+directives = [
+  'openssl.cafile',
+  'openssl.capath',
+  'openssl.libctx'
+]
+
+[[section]]
+title = 'Bufferización de salida'
+directives = [
+  'output_buffering',
+  'output_handler',
+  'implicit_flush',
+  'url_rewriter.tags',
+  'url_rewriter.hosts'
+]
+
+[[section]]
+title = 'Expresiones regulares (compatibles con Perl)'
+directives = [
+  'pcre.backtrack_limit',
+  'pcre.recursion_limit',
+  'pcre.jit'
+]
+
+[[section]]
+title = 'PHP Data Objects'
+directives = [
+  'pdo.dsn.*'
+]
+
+[[section]]
+title = 'Funciones del controlador PDO MySQL (PDO_MYSQL)'
+directives = [
+  'pdo_mysql.default_socket',
+  'pdo_mysql.debug'
+]
+
+[[section]]
+title = 'Funciones del controlador PDO ODBC y DB2 (PDO_ODBC)'
+directives = [
+  'pdo_odbc.connection_pooling',
+  'pdo_odbc.db2_instance_name'
+]
+
+[[section]]
+title = 'PostgreSQL'
+directives = [
+  'pgsql.allow_persistent',
+  'pgsql.max_persistent',
+  'pgsql.max_links',
+  'pgsql.auto_reset_persistent',
+  'pgsql.ignore_notice',
+  'pgsql.log_notice'
+]
+
+[[section]]
+title = 'Phar'
+directives = [
+  'phar.readonly',
+  'phar.require_hash',
+  'phar.cache_list'
+]
+
+[[section]]
+title = 'Depurador interactivo PHP'
+directives = [
+  'phpdbg.eol',
+  'phpdbg.path'
+]
+
+[[section]]
+title = 'GNU Readline'
+directives = [
+  'cli.pager',
+  'cli.prompt'
+]
+
+[[section]]
+title = 'Sémaphore, Memoria Compartida e IPC (Comunicación Inter-Proceso)'
+directives = [
+  'sysvshm.init_mem'
+]
+
+[[section]]
+title = 'Gestión de sesiones'
+directives = [
+  'session.save_handler',
+  'session.save_path',
+  'session.name',
+  'session.auto_start',
+  'session.serialize_handler',
+  'session.gc_probability',
+  'session.gc_divisor',
+  'session.gc_maxlifetime',
+  'session.referer_check',
+  'session.entropy_file',
+  'session.entropy_length',
+  'session.use_strict_mode',
+  'session.use_cookies',
+  'session.use_only_cookies',
+  'session.cookie_lifetime',
+  'session.cookie_path',
+  'session.cookie_domain',
+  'session.cookie_secure',
+  'session.cookie_httponly',
+  'session.cookie_partitioned',
+  'session.cookie_samesite',
+  'session.cache_limiter',
+  'session.cache_expire',
+  'session.use_trans_sid',
+  'session.trans_sid_tags',
+  'session.trans_sid_hosts',
+  'session.sid_length',
+  'session.sid_bits_per_character',
+  'session.hash_function',
+  'session.hash_bits_per_character',
+  'session.upload_progress.enabled',
+  'session.upload_progress.cleanup',
+  'session.upload_progress.prefix',
+  'session.upload_progress.name',
+  'session.upload_progress.freq',
+  'session.upload_progress.min_freq',
+  'session.lazy_write'
+]
+
+[[section]]
+title = 'SOAP'
+directives = [
+  'soap.wsdl_cache_enabled',
+  'soap.wsdl_cache_dir',
+  'soap.wsdl_cache_ttl',
+  'soap.wsdl_cache',
+  'soap.wsdl_cache_limit'
+]
+
+[[section]]
+title = 'SQLite3'
+directives = [
+  'sqlite3.extension_dir',
+  'sqlite3.defensive'
+]
+
+[[section]]
+title = 'Tidy'
+directives = [
+  'tidy.default_config',
+  'tidy.clean_output'
+]
+
+[[section]]
+title = 'ODBC (Unificada)'
+directives = [
+  'odbc.default_db',
+  'odbc.default_user',
+  'odbc.default_pw',
+  'odbc.allow_persistent',
+  'odbc.check_persistent',
+  'odbc.max_persistent',
+  'odbc.max_links',
+  'odbc.defaultlrl',
+  'odbc.defaultbinmode',
+  'odbc.default_cursortype'
+]
+
+[[section]]
+title = 'Gestión de variables'
+directives = [
+  'unserialize_callback_func',
+  'unserialize_max_depth'
+]
+
+[[section]]
+title = 'Compresión Zlib'
+directives = [
+  'zlib.output_compression',
+  'zlib.output_compression_level',
+  'zlib.output_handler'
+]
+
+[directive]
+SMTP = 'Solo en Windows: nombre del host o dirección IP del SMTP que PHP debe utilizar para enviar un correo con la función mail.'
+allow_url_fopen = 'Esta opción habilita las envolturas fopen de tipo URL que permiten el acceso a objetos URL como ficheros.'
+allow_url_include = 'Esta opción permite es uso de envolturas fopen de tipo URL con las siguientes funciones: include, include_once, require, require_once.'
+'arg_separator.input' = 'Lista de separadores utilizados por PHP para analizar las URL entrantes y deducir los valores.'
+'arg_separator.output' = 'El separador utilizado cuando PHP genera las URL para separar los argumentos.'
+'assert.active' = 'Activa las evaluaciones de tipo assert.'
+'assert.bail' = 'Termina el script si una aserción falla.'
+'assert.callback' = 'Función definida por el programador, a llamar para cada aserción fallida.'
+'assert.exception' = 'Lanza una excepción AssertionError cuando una aserción falla.'
+'assert.quiet_eval' = 'Utiliza la configuración actual de error_reporting durante las evaluaciones de aserciones.'
+'assert.warning' = 'Emite una alerta PHP para cada aserción que falle.'
+auto_append_file = 'Especifica el nombre del archivo que se analizará automáticamente después del archivo principal.'
+auto_detect_line_endings = 'Cuando se activa, PHP examinará la información leída por fgets y file para ver si se está usando las convenciones de final de línea de Unix, MS-Dos o Macintosh.'
+auto_globals_jit = 'Cuando esta directiva está activada, las variables SERVER, REQUEST y ENV se crean cuando se usan: solo si es necesario.'
+auto_prepend_file = 'Especifica el nombre de un archivo que se analizará automáticamente antes del archivo principal.'
+'bcmath.scale' = 'Número de dígitos decimales para todas las funciones bcmath.'
+browscap = 'Nombre del archivo de descripción de clientes HTML.'
+'cgi.check_shebang_line' = 'Controla si PHP CGI verifica la línea que comienza con #!'
+'cgi.discard_path' = 'Si está activado, el binario PHP CGI puede colocarse fuera del árbol web de manera segura y las personas no podrán eludir la seguridad .htaccess.'
+'cgi.fix_pathinfo' = 'Proporciona un real PATH_INFO/PATH_TRANSLATED para CGI.'
+'cgi.force_redirect' = 'cgi.force_redirect es necesario por razones de seguridad al usar PHP en modo CGI bajo la mayoría de los servidores web.'
+'cgi.nph' = 'Si cgi.nph está activado, forzará a CGI a enviar siempre el estado: 200 con cada solicitud.'
+'cgi.redirect_status_env' = 'Si cgi.force_redirect está activado y no está ejecutando un servidor web Apache o Netscape (iPlanet), puede ser necesario definir un nombre de variable de entorno que PHP usará para verificar si todo está correcto para continuar la ejecución.'
+'cgi.rfc2616_headers' = 'Le dice a PHP qué tipo de encabezado usar al enviar el código de respuesta HTTP.'
+child_terminate = 'Especifica si los scripts PHP pueden solicitar la finalización de los procesos hijos al finalizar la petición, véase también apache_child_terminate.'
+'cli.pager' = 'Herramienta externa para mostrar la salida de la línea de comandos.'
+'com.allow_dcom' = 'Si esta directiva está activada, PHP tendrá permiso para operar como un cliente D-COM (Distributed COM) y permitirá a PHP instanciar objetos COM en un servidor remoto.'
+'com.autoregister_casesensitive' = 'Esta directiva está activada por defecto y hace que las constantes encontradas en las bibliotecas de tipos autocargadas durante la instanciación de objetos COM sean registradas en modo sensible a la casse.'
+'com.autoregister_typelib' = 'Si esta directiva está activada, PHP intentará declarar constantes provenientes de la biblioteca typelibrary de los objetos COM que instancia, si estos objetos implementan la interfaz requerida para obtener los datos solicitados.'
+'com.autoregister_verbose' = 'Cuando esta directiva está activada, cualquier problema encontrado durante la carga de una typelibrary durante la instanciación del objeto será reportado utilizando el mecanismo de errores de PHP.'
+'com.code_page' = 'Esta directiva permite especificar el code-page de los juegos de caracteres a utilizar al enviar y recibir cadenas hacia objetos COM.'
+'com.dotnet_version' = 'La versión del framework .NET a utilizar para los objetos dotnet.'
+'com.typelib_file' = 'Cuando está configurada, esta directiva debe ser la ruta hacia un fichero que contiene una lista de bibliotecas a cargar al inicio.'
+'curl.cainfo' = 'Define un valor predeterminado para la opción CURLOPT_CAINFO.'
+'date.default_latitude' = 'La latitud por omisión que va desde 0 en el ecuador, hasta +90 en dirección norte, y -90 en dirección sur.'
+'date.default_longitude' = 'La longitud por omisión que va desde 0 en el meridiano de origen, hasta +180 en dirección este, y -180 en dirección oeste.'
+'date.sunrise_zenith' = 'La hora de salida del sol por omisión.'
+'date.sunset_zenith' = 'La hora de puesta del sol por omisión.'
+'date.timezone' = 'La zona horaria por omisión utilizada por todas las funciones de fecha/hora.'
+'dba.default_handler' = 'El nombre del gestor por defecto'
+default_charset = '"UTF-8" es el valor predeterminado y se usa como el conjunto de caracteres predeterminado para las funciones y módulos.'
+default_mimetype = 'Por defecto, PHP enviará el tipo de medio usando el encabezado Content-Type.'
+default_socket_timeout = 'Tiempo de espera predeterminado (en segundos) para sockets basados en flujos.'
+disable_classes = 'Esta directiva le permite deshabilitar ciertas clases.'
+disable_functions = 'Esta directiva le permite deshabilitar ciertas funciones.'
+display_errors = 'Esta directiva determina si los errores deben ser mostrados en pantalla o no.'
+display_startup_errors = 'Aunque display_errors esté activado, pueden ocurrir errores durante la secuencia de inicio de PHP, y estos errores son ocultados.'
+doc_root = 'El directorio raíz de PHP en el servidor.'
+docref_root = 'El nuevo formato de error contiene una referencia a una página describiendo el error, o la función que causó el error.'
+enable_dl = 'Esta directiva permite activar o desactivar la carga dinámica de extensiones PHP con la función PHP dl.'
+enable_post_data_reading = 'Si se desactiva esta opción, las variables $_POST y $_FILES no se poblarán.'
+engine = 'Activa o desactiva la ejecución de PHP.'
+error_append_string = 'La cadena a colocar después de los mensajes de error.'
+error_log = 'Nombre del archivo donde serán registrados los errores.'
+error_log_mode = 'Modo de archivo para el archivo definido para error_log.'
+error_prepend_string = 'La cadena a colocar antes de los mensajes de error.'
+error_reporting = 'Establece el nivel de error.'
+'exif.decode_jis_intel' = 'exif.decode_jis_intel define el conjunto de caracteres interno de la imagen para los comentarios de usuario codificados con JIS si la imagen está con el orden de byte de intel (little-endian).'
+'exif.decode_jis_motorola' = 'exif.decode_jis_motorola define el conjunto de caracteres interno de la imagen para los comentarios de usuario codificados con JIS si la imagen está con el orden de byte de motorola (big-endian).'
+'exif.decode_unicode_intel' = 'exif.decode_unicode_intel define el conjunto de caracteres interno de la imagen para comentarios de usuario codificados con Unicode si la imagen está con el orden de byte de intel (little-endian).'
+'exif.decode_unicode_motorola' = 'exif.decode_unicode_motorola define el conjunto de caracteres interno de la imagen para comentarios de usuario codificados con Unicode si la imagen está con el orden de byte de motorola (big-endian).'
+'exif.encode_jis' = 'exif.encode_jis define el conjunto de caracteres JIS de los comentarios de usuario que se están tratando.'
+'exif.encode_unicode' = 'exif.encode_unicode define el conjunto de caracteres UNICODE de los comentarios de usuario que se están tratando.'
+exit_on_timeout = 'Esta es una directiva solo para Apache1 mod_php que fuerza a los hilos de Apache a salir si ocurre un tiempo de espera de expiración de PHP.'
+expose_php = 'Expone a todos los clientes el hecho de que PHP está instalado en el servidor.'
+extension = 'Qué extensiones deben cargarse dinámicamente al iniciar PHP.'
+extension_dir = 'Especifica el directorio donde PHP debe buscar extensiones externas para cargar.'
+'fastcgi.impersonate' = 'FastCGI en IIS (en sistemas operativos basados en WINNT) admite la capacidad de determinar la marca de seguridad del cliente que llama.'
+'fastcgi.logging' = 'Activa el registro SAPI con FastCGI.'
+fatal_error_backtraces = 'Controla si los errores fatales deben incluir un seguimiento de pila.'
+'ffi.enable' = 'Permite activar ("true") o desactivar ("false") el uso de la API FFI, o restringirlo únicamente a la interfaz CLI SAPI y a los ficheros pre-cargados ("preload").'
+'ffi.preload' = 'Permite la pre-carga de las ligaduras FFI al inicio, lo cual no es posible con FFI::load si opcache.preload_user está definido.'
+'fiber.stack_size' = 'El tamaño de la pila nativa, en bytes, asignada a cada Fiber.'
+file_uploads = 'Permite o no la carga de archivos por HTTP.'
+'filter.default' = 'Filtra todos los datos de $_GET, $_POST, $_COOKIE, $_REQUEST y $_SERVER.'
+'filter.default_flags' = 'Flags aplicadas cuando se establece que usen los valores por omisión del filtro.'
+from = 'La dirección de email a usar en conexiones FTP no autenticadas y como valor de la cabecera From de conexiones HTTP, al usar las envolturas ftp y http, respectivamente.'
+'gd.jpeg_ignore_warning' = 'Ignora las advertencias (pero no los errores) creadas por libjpeg(-turbo).'
+hard_timeout = 'Cuando se alcanza el tiempo de espera establecido en max_execution_time, el tiempo de ejecución de PHP destruirá los recursos de manera elegante.'
+'highlight.bg' = 'Colores utilizados para el modo de resaltado sintáctico.'
+'highlight.comment' = 'Colores utilizados para el modo de resaltado sintáctico.'
+'highlight.default' = 'Colores utilizados para el modo de resaltado sintáctico.'
+'highlight.html' = 'Colores utilizados para el modo de resaltado sintáctico.'
+'highlight.keyword' = 'Colores utilizados para el modo de resaltado sintáctico.'
+'highlight.string' = 'Colores utilizados para el modo de resaltado sintáctico.'
+html_errors = 'Si está activado, los mensajes de error incluirán etiquetas HTML.'
+'iconv.input_encoding' = 'Los usuarios de PHP 5.6 y versiones posteriores deben dejar esta opción vacía y definir en su lugar la opción input_encoding.'
+'iconv.internal_encoding' = 'Los usuarios de PHP 5.6 y versiones posteriores deben dejar esta opción vacía y definir en su lugar la opción default_charset.'
+'iconv.output_encoding' = 'Los usuarios de PHP 5.6 y versiones posteriores deben dejar esta opción vacía y definir en su lugar la opción output_encoding.'
+ignore_repeated_errors = 'No registrar mensajes repetitivos.'
+ignore_repeated_source = 'Ignora la fuente del mensaje en los mensajes repetidos.'
+ignore_user_abort = 'Si se cambia a true los scripts no se terminarán después de que el cliente anule su conexión.'
+'imap.enable_insecure_rsh' = 'Establecer una conexión a un servidor puede invocar comandos rsh o ssh, a menos que esta opción php.ini esté desactivada.'
+implicit_flush = 'Al cambiar este valor a true se indica a PHP que el buffer de salida debe ser vaciado automáticamente después de cada función de visualización.'
+include_path = 'Especifica una lista de directorios donde las funciones require, include, fopen, file, readfile y file_get_contents buscarán los archivos.'
+input_encoding = 'Este parámetro se usa para los módulos multibyte como mbstring e iconv.'
+internal_encoding = 'Este parámetro se usa para los módulos multibyte como mbstring e iconv.'
+'intl.default_locale' = 'La configuración local a utilizar con las funciones intl cuando ninguna está especificada (ya sea si se omite en el argumento correspondiente, o si el valor pasado es null).'
+'intl.error_level' = 'El tipo de mensajes de error generados cuando ocurre un error en las funciones ICU.'
+'intl.use_exceptions' = 'Si vale true, se emitirá una excepción cuando ocurra un error en una función intl.'
+last_modified = "Envía la fecha de modificación de los scripts PHP con la cabecera 'Last-Modified:' para estas peticiones."
+'ldap.max_links' = 'El número máximo de conexiones LDAP por proceso.'
+log_errors = 'Indica si los mensajes de error generados por los scripts deben ser registrados en el registro de errores del servidor o en error_log.'
+log_errors_max_len = 'Configura la longitud máxima de los errores que serán registrados en el historial, en kilobytes.'
+'mail.add_x_header' = 'Se añade un encabezado X-PHP-Originating-Script que incluye el UID del script, seguido por el nombre del fichero.'
+'mail.force_extra_parameters' = 'Permite forzar la adición del parámetro especificado como parámetro adicional para sendmail.'
+'mail.log' = 'La ruta del registro de todos los llamados a la función mail.'
+'mail.mixed_lf_and_crlf' = 'Permite volver al indicador de fin de línea para los encabezados de correo electrónico y los cuerpos de mensaje en LF (Line Feed), imitando el comportamiento no conforme de PHP 7.'
+max_execution_time = 'Establece el tiempo máximo de ejecución de un script, en segundos.'
+max_file_uploads = 'El número máximo de archivos que pueden enviarse simultáneamente.'
+max_input_nesting_level = 'Define la profundidad máxima de las variables de entrada (es decir, $_GET, $_POST..)'
+max_input_time = 'Esta opción especifica la duración máxima para analizar los datos de entrada, como POST y GET.'
+max_input_vars = 'El número de variables de entrada que pueden ser aceptadas (este límite se aplica a las variables superglobales $_GET, $_POST y $_COOKIE, por separado).'
+max_memory_limit = 'Esta opción, solo modificable al arranque, controla el valor máximo al que puede configurarse memory_limit, ya sea al arranque o durante la ejecución (por ejemplo mediante ini_set).'
+'mbstring.detect_order' = 'Define el orden de detección de códigos de caracteres predeterminado.'
+'mbstring.encoding_translation' = 'Habilita el filtro de codificación de caracteres transparente para las consultas HTTP entrantes, la cual lleva a cabo la detección y la conversión de la codificación de entrada a la codificación de caracteres interna.'
+'mbstring.func_overload' = 'Reemplaza determinadas funciones de único byte por sus equivalentes en mbstring.'
+'mbstring.http_input' = 'Define la codificación de caracteres predeterminada de entrada de HTTP.'
+'mbstring.http_output' = 'Define la codificación de caracteres predeterminada de salida de HTTP (la salida será convertida de la codificación interna a la codificación de salida de HTTP).'
+'mbstring.internal_encoding' = 'Define la codificación de caracteres interna.'
+'mbstring.language' = 'El ajuste de lenguaje nacional predeterminado (NLS) usado en mbstring.'
+'mbstring.regex_retry_limit' = 'Limita la cantidad de retroceso que se puede realizar durante una coincidencia de mbregex.'
+'mbstring.regex_stack_limit' = 'Limita la profundidad de la pila de las expresiones regulares de mbstring.'
+'mbstring.strict_detection' = 'Habilita la detección estricta de codificaciones.'
+'mbstring.substitute_character' = 'Define el caracter de sustitución para juegos de caracteres inválidos.'
+memory_hard_limit_percent = 'Establece un límite estricto de memoria, expresado como porcentaje de memory_limit.'
+memory_limit = 'Esta opción determina la memoria límite, en bytes, que un script está permitido asignar.'
+'mysqli.allow_local_infile' = 'Permite el acceso, desde PHP, a los ficheros locales cargados con LOAD DATA.'
+'mysqli.allow_persistent' = 'Activa la posibilidad de crear conexiones persistentes utilizando la función mysqli_connect.'
+'mysqli.default_host' = 'El servidor por omisión a utilizar al conectarse a un servidor si no se proporciona otro host.'
+'mysqli.default_port' = 'El número de puerto TCP por omisión a utilizar al conectarse al servidor si no se proporciona otro puerto.'
+'mysqli.default_pw' = 'La contraseña por omisión a utilizar al conectarse a un servidor si no se proporciona otra contraseña.'
+'mysqli.default_socket' = 'El nombre por omisión del socket a utilizar durante las conexiones locales al servidor si no se proporciona otro nombre.'
+'mysqli.default_user' = 'El nombre de usuario por omisión a utilizar al conectarse a un servidor si no se proporciona otro nombre.'
+'mysqli.local_infile_directory' = 'Permite una carga restringida LOCAL DATA hacia ficheros que se encuentren en el directorio designado.'
+'mysqli.max_links' = 'El número máximo de conexiones por proceso, incluyendo las conexiones persistentes.'
+'mysqli.max_persistent' = 'El número máximo de conexiones persistentes que pueden realizarse.'
+'mysqli.reconnect' = 'Reconexión automática si la conexión se interrumpe.'
+'mysqli.rollback_on_cached_plink' = 'Si esta opción está activada, el cierre de una conexión permanente anula todas las transacciones pendientes de esta conexión antes de ser reemplazada en el grupo de conexiones persistentes.'
+'mysqlnd.collect_memory_statistics' = 'Activa la recolección de diferentes estadísticas concernientes a la memoria que pueden ser consultadas mediante mysqli_get_client_stats, mysqli_get_connection_stats, y que también se muestran en la sección mysqlnd de la salida de la función phpinfo.'
+'mysqlnd.collect_statistics' = 'Activa la recolección de diferentes estadísticas del cliente a las cuales se puede acceder mediante mysqli_get_client_stats, mysqli_get_connection_stats, y que también se describen en la sección mysqlnd de la salida de la función phpinfo.'
+'mysqlnd.debug' = 'Registra las comunicaciones provenientes de cualquier extensión que utilice mysqlnd.'
+'mysqlnd.fetch_data_copy' = 'Obliga a copiar los juegos de resultados desde los buffers internos hacia variables PHP en lugar de utilizar el mecanismo por omisión de referencia y copia al escribir.'
+'mysqlnd.log_mask' = 'Define qué consulta será historizada.'
+'mysqlnd.mempool_default_size' = 'Tamaño por omisión de la cola de memoria mysqlnd, utilizada por los juegos de resultados.'
+'mysqlnd.net_cmd_buffer_size' = 'mysqlnd asigna un buffer interno para la red de un tamaño de mysqlnd.net_cmd_buffer_size (en php.ini) bytes para cada conexión.'
+'mysqlnd.net_read_buffer_size' = 'Tamaño máximo del segmento en lectura al leer el cuerpo de un paquete de orden MySQL.'
+'mysqlnd.net_read_timeout' = 'mysqlnd y la MySQL Client Library, libmysqlclient utilizan API de red diferentes.'
+'mysqlnd.sha256_server_public_key' = 'Relacionado con el plugin de autenticación SHA-256.'
+'oci8.connection_class' = 'El texto definido por el usuario es utilizado por las conexiones del pool de conexiones residente de la base de datos Oracle 11g para particionar el pool.'
+'oci8.default_prefetch' = 'Esta opción define el número por defecto de líneas adicionales que serán recuperadas y almacenadas en caché automáticamente cada vez que se realice una consulta de bajo nivel recuperando datos desde la base de datos.'
+'oci8.events' = 'Definir esta opción a On permite a PHP ser notificado de los eventos de base de datos FAN (Fast Application Notification).'
+'oci8.max_persistent' = 'El número máximo de conexiones persistentes OCI8 por proceso PHP.'
+'oci8.old_oci_close_semantics' = 'Esta opción controla el comportamiento de la función oci_close.'
+'oci8.persistent_timeout' = 'El tiempo máximo (en segundos) que un proceso PHP dado está autorizado a mantener una conexión persistente.'
+'oci8.ping_interval' = 'El tiempo máximo (en segundos) a esperar antes de enviar un ping durante oci_pconnect.'
+'oci8.prefetch_lob_size' = 'Se trata de un parámetro de ajuste que afecta al almacenamiento en memoria interna de los datos LOB.'
+'oci8.privileged_connect' = 'Esta opción activa las conexiones privilegiadas utilizando derechos externos (OCI_SYSOPER, OCI_SYSDBA).'
+'oci8.statement_cache_size' = 'Esta opción activa la caché de consultas, y especifica el número de consultas a almacenar en caché.'
+'odbc.allow_persistent' = '¿Se permiten las conexiones ODBC persistentes o no?'
+'odbc.check_persistent' = 'Verifica que la conexión sea válida antes de utilizarla.'
+'odbc.default_cursortype' = 'Controla el modelo de cursor ODBC.'
+'odbc.default_db' = 'La fuente de datos ODBC si no se especifica ninguna en las funciones odbc_connect o odbc_pconnect.'
+'odbc.default_pw' = 'Contraseña a utilizar si no se especifica ninguna en las funciones odbc_connect o odbc_pconnect.'
+'odbc.default_user' = 'Nombre de usuario a utilizar si no se especifica ninguno en las funciones odbc_connect o odbc_pconnect.'
+'odbc.defaultbinmode' = 'Gestión de datos binarios.'
+'odbc.defaultlrl' = 'Gestión de campos de tipo LONG.'
+'odbc.max_links' = 'El número máximo de conexiones ODBC por proceso, incluyendo las conexiones persistentes.'
+'odbc.max_persistent' = 'Número máximo de conexiones persistentes por proceso.'
+'opcache.blacklist_filename' = 'La ubicación de almacenamiento del archivo que gestiona la lista negra de OPcache.'
+'opcache.cache_id' = 'En Windows, todos los procesos que ejecutan el mismo PHP SAPI bajo el mismo usuario con el mismo ID de caché comparten una instancia única de OPcache.'
+'opcache.consistency_checks' = 'Si es diferente de cero, OPcache verificará la suma de comprobación del caché cada N peticiones, donde N es el valor de esta directiva de configuración.'
+'opcache.dups_fix' = 'Este hack solo debe ser activado como solución de contorno para errores "Cannot redeclare class".'
+'opcache.enable' = 'Activa el cache de opcode.'
+'opcache.enable_cli' = 'Activa el cache de opcode para la versión CLI de PHP.'
+'opcache.enable_file_override' = 'Cuando está activado, el cache de opcode será verificado para saber si un archivo ya ha sido almacenado en caché cuando se llaman a las funciones file_exists, is_file y is_readable.'
+'opcache.error_log' = 'El registro de errores para errores de OPcache.'
+'opcache.fast_shutdown' = 'Si está activado, se utilizará una secuencia de cierre rápida, que no libera cada bloque asignado, sino que se basa en el gestor de memoria del Zend Engine para desasignar el conjunto entero de variables de la petición, en masa.'
+'opcache.file_cache' = 'Activa y define el directorio de caché de segundo nivel.'
+'opcache.file_cache_consistency_checks' = 'Activa o desactiva la validación de la suma de comprobación cuando el script se carga desde el caché de archivos.'
+'opcache.file_cache_fallback' = 'Implica opcache.file_cache_only=1 para un proceso determinado que ha fallado al unirse a la memoria compartida (solo para Windows).'
+'opcache.file_cache_only' = 'Activa o desactiva el almacenamiento en caché del opcode en la memoria compartida.'
+'opcache.file_cache_read_only' = 'Cuando está activada, permite utilizar un directorio opcache.file_cache de solo lectura.'
+'opcache.file_update_protection' = 'Impide el almacenamiento en caché de archivos que datan menos que este número de segundos.'
+'opcache.force_restart_timeout' = 'La duración de espera para el inicio de un reinicio programado, si el caché no está activado, en segundos.'
+'opcache.huge_code_pages' = 'Activa o desactiva la copia de código PHP (segmento de texto) en HUGE PAGES.'
+'opcache.inherited_hack' = 'Esta directiva de configuración se ignora.'
+'opcache.interned_strings_buffer' = 'La cantidad de memoria utilizada para almacenar cadenas internas, en megabytes.'
+'opcache.jit_bisect_limit' = 'Opción de depuración que desactiva la compilación JIT después de la compilación de un cierto número de funciones.'
+'opcache.jit_blacklist_root_trace' = 'Número máximo de intentos de compilación de una traza raíz antes de que esta sea excluida.'
+'opcache.jit_blacklist_side_trace' = 'Número máximo de intentos de compilación de una traza lateral antes de que esta sea excluida.'
+'opcache.jit_buffer_size' = 'La cantidad de memoria compartida reservada para código compilado JIT.'
+'opcache.jit_debug' = 'Una máscara de bits que especifica qué salida de depuración de JIT activar.'
+'opcache.jit_hot_func' = 'Después de cuántas llamadas una función es considerada caliente.'
+'opcache.jit_hot_loop' = 'Después de cuántas iteraciones un bucle es considerado caliente.'
+'opcache.jit_hot_return' = 'Después de cuántos retornos un retorno es considerado caliente.'
+'opcache.jit_hot_side_exit' = 'Después de cuántas salidas, una salida lateral es considerada caliente.'
+'opcache.jit_max_exit_counters' = 'Número máximo de contadores de salida de traza lateral.'
+'opcache.jit_max_loop_unrolls' = 'Número máximo de intentos para desenrollar un bucle en una traza lateral, intentando alcanzar la traza raíz y cerrar el bucle exterior.'
+'opcache.jit_max_polymorphic_calls' = 'Número máximo de intentos para inlinear una llamada polimórfica (dinámica o método).'
+'opcache.jit_max_recursive_calls' = 'Número máximo de bucles de llamadas recursivas desenrollados.'
+'opcache.jit_max_recursive_returns' = 'Número máximo de bucles de retornos recursivos desenrollados.'
+'opcache.jit_max_root_traces' = 'Número máximo de trazas raíz (root traces).'
+'opcache.jit_max_side_traces' = 'Número máximo de trazas laterales (side trace) que una traza raíz puede tener.'
+'opcache.jit_prof_threshold' = 'Al utilizar el modo de disparador "perfilar las funciones en la primera petición", este límite determina si una función es considerada caliente.'
+'opcache.lockfile_path' = 'Ruta absoluta utilizada para guardar los archivos de bloqueo compartidos (solo para *nix)'
+'opcache.log_verbosity_level' = 'El nivel de verbosidad de los registros.'
+'opcache.max_accelerated_files' = 'El número máximo de claves (y por lo tanto, de scripts) en la tabla de hash de OPcache.'
+'opcache.max_file_size' = 'El tamaño máximo del archivo que puede ser almacenado en caché, en bytes.'
+'opcache.max_wasted_percentage' = 'El porcentaje máximo de memoria desperdiciada permitido antes de que se programe un reinicio, si no hay suficiente memoria disponible.'
+'opcache.memory_consumption' = 'El tamaño de la memoria compartida utilizada por OPcache, en megabytes.'
+'opcache.mmap_base' = 'La base utilizada para los segmentos de memoria compartida en Windows.'
+'opcache.opt_debug_level' = 'Produce un volcado de opcode para depurar los diferentes pasos de optimización.'
+'opcache.optimization_level' = 'Una máscara de bits que controla qué pases de optimización se ejecutan.'
+'opcache.preferred_memory_model' = 'El modelo de memoria preferido para OPcache, a utilizar.'
+'opcache.preload' = 'Especifica un script PHP que será compilado y ejecutado al iniciar el servidor, y que puede precargar otros archivos, ya sea mediante include o utilizando la función opcache_compile_file.'
+'opcache.preload_user' = 'Permite que el precargado se ejecute como usuario del sistema especificado.'
+'opcache.protect_memory' = 'Protege la memoria compartida de escrituras no autorizadas durante la ejecución de los scripts.'
+'opcache.record_warnings' = 'Si esta opción está activada, OPcache registrará los avisos de compilación y los reproducirá en el próximo include, incluso si se sirve desde el caché.'
+'opcache.restrict_api' = 'Permite la llamada a las funciones de la API de OPcache solo desde scripts PHP cuya ruta de acceso comienza con la cadena especificada.'
+'opcache.revalidate_freq' = 'La frecuencia de verificación del timestamp del script para detectar posibles actualizaciones, en segundos.'
+'opcache.revalidate_path' = 'Si está desactivado, OPcache busca primero un script en caché utilizando como clave la ruta pasada a include o require (véase opcache.use_cwd), y utiliza ese script sin resolver de nuevo la ruta.'
+'opcache.save_comments' = 'Si está desactivado, todos los comentarios de documentación serán eliminados del cache de opcode para reducir el tamaño del código optimizado.'
+'opcache.use_cwd' = 'Si está activado, OPcache añade el directorio de trabajo actual, el include_path y el directorio del script que realiza la inclusión a la clave de un script incluido con una ruta relativa, eliminando así posibles colisiones entre archivos distintos incluidos con la misma ruta relativa.'
+'opcache.validate_permission' = 'Valida los permisos de los archivos almacenados en caché con respecto al usuario actual.'
+'opcache.validate_root' = 'Impide las colisiones de nombres en entornos chroot.'
+'opcache.validate_timestamps' = 'Si está activado, OPcache verificará las actualizaciones de los scripts cada opcache.revalidate_freq segundos.'
+open_basedir = 'Limita los archivos que pueden ser accedidos por PHP a una estructura de directorios específica, incluyendo el archivo mismo.'
+'openssl.cafile' = 'Ubicación del archivo de Autoridad de Certificación en el sistema de archivos local que debería ser utilizado con la opción de contexto verify_peer para autenticar la identidad del par remoto.'
+'openssl.capath' = 'Si cafile no está especificado o si el certificado no es encontrado allí, el directorio apuntado por capath es examinado para encontrar un certificado adecuado.'
+'openssl.libctx' = 'Especifica el tipo de contexto de biblioteca OpenSSL que se utilizará.'
+output_buffering = 'La memoria intermedia de la salida para todos los ficheros puede ser activada al definir esta directiva en "On".'
+output_encoding = 'Este parámetro se usa para los módulos multibyte como mbstring e iconv.'
+output_handler = 'La salida de los scripts puede ser redirigida hacia una función.'
+'pcre.backtrack_limit' = 'Límite de retroceso de PCRE.'
+'pcre.jit' = 'Si se va a utilizar la compilacion «just-in-time» de PCRE.'
+'pcre.recursion_limit' = 'Límite de recursividad de PCRE.'
+'pdo.dsn.*' = 'Define un alias DSN.'
+'pdo_mysql.debug' = 'Se activa el depurado para el controlador PDO_MYSQL.'
+'pdo_mysql.default_socket' = 'Se define un socket de dominio Unix.'
+'pdo_odbc.connection_pooling' = 'Si agrupar conexiones de ODBC.'
+'pdo_odbc.db2_instance_name' = 'Si se compila PDO_ODBC usando el sabor db2, este ajuste establece el valor de la variable de entorno DB2INSTANCE en sistemas operativos Linux y UNIX al nombre especificado de la instancia de DB2.'
+'pgsql.allow_persistent' = 'Si se permiten conexiones Postgres persistentes.'
+'pgsql.auto_reset_persistent' = 'Detectar conexiones persitentes rotas con pg_pconnect.'
+'pgsql.ignore_notice' = 'Hacer caso o no a los mensajes de avisos del backend PostgreSQL.'
+'pgsql.log_notice' = 'Registrar o no los mensajes de aviso del backend PostgreSQL.'
+'pgsql.max_links' = 'El número máximo de conexiones Postgres por proceso, incluyendo conexiones persistentes.'
+'pgsql.max_persistent' = 'El número máximo de conexiones Postgres persistentes por proceso.'
+'phar.cache_list' = 'Permite mapear archivos phar para que sean preanalizados en el arranque del servidor web, proporcionando una mejora de rendimiento que saca ficheros en ejecución de un archivo phar casi tan rápido como si esos ficheros se ejecutaran desde una instalación tradicional basada en disco.'
+'phar.readonly' = 'Esta opción deshabilita la modificación o creación de archivos Phar usando el flujo phar o el soporte para escritura de objetos Phar.'
+'phar.require_hash' = 'Esta opción forzará a todos los archivos Phar abiertos a que contengan algún tipo de signatura (actualmente está soportadas MD5, SHA1, SHA256 y SHA512), y rehusará procesar cualquer archivo Phar que no contenga una signatura.'
+'phpdbg.eol' = 'El tipo de fin de línea a utilizar para la salida.'
+post_max_size = 'Define el tamaño máximo de los datos recibidos por el método POST.'
+precision = 'El número de dígitos significativos que se mostrarán en los números de coma flotante.'
+realpath_cache_size = 'Determina el tamaño de la caché de realpath que usará PHP.'
+realpath_cache_ttl = 'Tiempo (en segundos) durante el cual persiste la información de la caché de realpath para un archivo o directorio dado.'
+register_argc_argv = 'Le dice a PHP si debe declarar o no las variables argv y argc (que contendrán la información GET).'
+report_memleaks = 'Si este parámetro está definido a On (por omisión), mostrará un informe de fuga de memoria detectada por el gestor de memoria Zend.'
+request_order = 'Esta directiva describe el orden en el que PHP coloca las variables GET, POST y Cookie en la matriz _REQUEST.'
+sendmail_from = 'Solo en Windows: valor del campo "From:" que debe ser utilizado al enviar correo vía SMTP (solo en Windows).'
+sendmail_path = 'Localización del programa sendmail: habitualmente /usr/sbin/sendmail o /usr/lib/sendmail.'
+serialize_precision = 'El número de dígitos significativos conservados al serializar números de coma flotante.'
+'session.auto_start' = 'Especifica si el módulo de sesiones debe iniciarse automáticamente al comienzo de cada script PHP.'
+'session.cache_expire' = 'Especifica la duración de vida de las páginas de sesión en caché, en minutos.'
+'session.cache_limiter' = 'Especifica el tipo de control de caché utilizado para las páginas con sesiones.'
+'session.cookie_domain' = 'Especifica el dominio utilizado al crear la cookie.'
+'session.cookie_httponly' = 'Marca la cookie para que solo sea accesible a través del protocolo HTTP.'
+'session.cookie_lifetime' = 'Especifica la duración de vida de la cookie en segundos.'
+'session.cookie_partitioned' = 'Marca la cookie como particionada (CHIPS), lo que significa que la cookie quedará aislada en un contexto de origen (first-party).'
+'session.cookie_path' = 'Especifica el camino utilizado al crear la cookie.'
+'session.cookie_samesite' = 'Permite que una cookie no sea enviada por el servidor con solicitudes entre sitios (cross-site).'
+'session.cookie_secure' = 'Especifica que las cookies solo deben emitirse en conexiones seguras.'
+'session.entropy_file' = 'Es un camino hasta una fuente externa (un archivo), que será utilizada como fuente adicional de entropía para la creación del identificador de sesión.'
+'session.entropy_length' = 'Especifica el número de bytes que serán leídos en el archivo definido anteriormente.'
+'session.gc_divisor' = 'session.gc_divisor en conjunción con session.gc_probability define la probabilidad de que la rutina gc (garbage collection) se inicie en cada inicio de sesión.'
+'session.gc_maxlifetime' = 'Especifica la duración de vida de los datos en el servidor, en número de segundos.'
+'session.gc_probability' = 'Especifica la probabilidad, en conjunción con session.gc_divisor, de que la rutina gc (garbage collection) se inicie en cada solicitud.'
+'session.hash_bits_per_character' = 'session.hash_bits_per_character permite definir el número de bits utilizados para cada carácter durante las conversiones de los datos binarios en elementos legibles.'
+'session.hash_function' = 'session.hash_function permite especificar la función de hash a utilizar para generar los identificadores de sesión.'
+'session.lazy_write' = 'session.lazy_write, cuando está activado, significa que los datos de sesión solo serán reescritos si estos cambian.'
+'session.name' = 'Especifica el nombre de la sesión, que se utilizará como nombre de cookie.'
+'session.referer_check' = 'Contiene una subcadena que desea encontrar en todos los encabezados HTTP Referer.'
+'session.save_handler' = 'Define el nombre del controlador de sesiones que se utiliza para almacenar y leer los datos.'
+'session.save_path' = 'Define la ruta que debe pasarse al controlador de guardado.'
+'session.serialize_handler' = 'Define el nombre del controlador que se utiliza para serializar y deserializar los datos.'
+'session.sid_bits_per_character' = 'session.sid_bits_per_character permite especificar el número de bits en el carácter codificado en el ID de sesión.'
+'session.sid_length' = 'session.sid_length permite especificar la longitud de la cadena de ID de sesión.'
+'session.trans_sid_hosts' = 'session.trans_sid_hosts especifica los hosts que son reescritos para incluir el ID de sesión cuando el soporte del SID transparente está activado.'
+'session.trans_sid_tags' = 'session.trans_sid_tags especifica las etiquetas HTML que son reescritas para incluir el ID de sesión cuando el soporte del SID transparente está activado.'
+'session.upload_progress.cleanup' = 'Limpia las informaciones de progresión tan pronto como todos los datos POST han sido leídos (es decir, la subida ha terminado).'
+'session.upload_progress.enabled' = 'Activa la supervisión de la progresión de una subida, poblando la variable $_SESSION.'
+'session.upload_progress.freq' = 'Define el número de veces que las informaciones de progresión de subida deben ser actualizadas.'
+'session.upload_progress.min_freq' = 'El retraso mínimo entre las actualizaciones, en segundos.'
+'session.upload_progress.name' = 'El nombre de la clave a utilizar en el array $_SESSION para almacenar las informaciones de progresión.'
+'session.upload_progress.prefix' = 'Un prefijo utilizado para la clave relativa a la progresión de la subida en el array $_SESSION.'
+'session.use_cookies' = 'Especifica si el módulo utilizará cookies para almacenar el id de sesión en el lado del cliente.'
+'session.use_only_cookies' = 'Especifica si el módulo debe utilizar solo cookies para almacenar los identificadores de sesiones en el lado del navegador.'
+'session.use_strict_mode' = 'session.use_strict_mode especifica si el módulo debe utilizar el modo de identificador de sesión estricto.'
+'session.use_trans_sid' = 'Especifica si el soporte del SID es transparente o no.'
+short_open_tag = 'Define si las etiquetas cortas de apertura de PHP (<? ?>) están permitidas o no.'
+smtp_port = 'Solo en Windows: número de puerto a utilizar para conectarse al servidor SMTP al enviar correo con la función mail; por omisión, es 25.'
+'soap.wsdl_cache' = 'Si la opción soap.wsdl_cache_enabled está activada, este ajuste determina el tipo de almacenamiento en caché.'
+'soap.wsdl_cache_dir' = 'Define el nombre del directorio donde la extensión SOAP guardará los ficheros en caché.'
+'soap.wsdl_cache_enabled' = 'Activa o desactiva la función de almacenamiento en caché de WSDL.'
+'soap.wsdl_cache_limit' = 'Número máximo de ficheros WSDL almacenados en caché de memoria.'
+'soap.wsdl_cache_ttl' = 'Define el número de segundos (tiempo de vida) por los que los ficheros en caché serán usados en lugar de los originales.'
+'sql.safe_mode' = 'Si está activado, las funciones de conexión a la base de datos que especifican valores predeterminados usarán estos valores en lugar de los argumentos proporcionados.'
+'sqlite3.defensive' = 'Cuando el flag defensivo está activado, las funcionalidades del lenguaje que permiten a SQL ordinario corromper deliberadamente los archivos de la base de datos son desactivadas.'
+'sqlite3.extension_dir' = 'Ruta hacia el directorio donde se encuentran las extensiones cargables para SQLite.'
+'syslog.facility' = 'Especifica el tipo de programa que registra el mensaje.'
+'syslog.filter' = 'Especifica el tipo de filtro para filtrar los mensajes registrados.'
+'syslog.ident' = 'Especifica la cadena de identidad que es añadida a cada mensaje.'
+'sysvshm.init_mem' = 'Un tamaño predeterminado del segmento de memoria compartida.'
+'tidy.clean_output' = 'Activa/Desactiva la reparación del HTML por Tidy.'
+'tidy.default_config' = 'Ruta por defecto al archivo de configuración tidy.'
+track_errors = 'Si esta opción está activada, el último mensaje de error será colocado en la variable $php_errormsg.'
+unserialize_callback_func = 'La función indicada es llamada cuando unserialize intenta utilizar una clase no definida.'
+unserialize_max_depth = 'La profundidad máxima de estructuras permitida durante la deserialización cuando se utiliza unserialize, y está destinada a evitar desbordamientos de pila.'
+upload_max_filesize = 'El tamaño máximo en bytes de un archivo subido.'
+upload_tmp_dir = 'El directorio temporal usado para almacenar archivos durante la carga.'
+'url_rewriter.hosts' = 'url_rewriter.hosts especifica los hosts que son reescritos para incluir los valores de la función output_add_rewrite_var.'
+'url_rewriter.tags' = 'url_rewriter.tags especifica las etiquetas HTML y los atributos en los cuales las URLs son reescritas por los valores de output_add_rewrite_var.'
+user_agent = 'Define el agente de usuario de PHP para el envío.'
+user_dir = 'El nombre base del directorio usado en un directorio de usuario para los archivos PHP, por ejemplo, public_html.'
+variables_order = 'Define el orden de análisis de las variables EGPCS (Environment, Get, Post, Cookie y Server).'
+'windows.show_crt_warning' = 'Esta directiva muestra las advertencias de CRT de Windows cuando está activada.'
+xbithack = 'Analiza los ficheros con bit de ejecución establecido para PHP, con independencia de la extensión del fichero'
+xmlrpc_error_number = 'Utilizado como valor del elemento XML-RPC faultcode.'
+xmlrpc_errors = 'Si está activado, desactiva el informe normal de error y formatea los errores como mensajes de error XML-RPC.'
+'zend.assertions' = 'Cuando se establece en 1, se generará y ejecutará el código de aserción (en modo de desarrollo).'
+'zend.detect_unicode' = 'Verifica el BOM (Byte Order Mark) y mira si el archivo contiene caracteres multibyte válidos.'
+'zend.enable_gc' = 'Activa o desactiva la recolección de referencias circulares.'
+'zend.exception_ignore_args' = 'Excluye los argumentos en las trazas de pila generados desde las excepciones.'
+'zend.exception_string_param_max_len' = 'La longitud máxima de los argumentos de función de tipo string en las trazas de pila convertidas en cadenas.'
+'zend.max_allowed_stack_size' = 'La cantidad máxima de memoria de pila nativa (stack) permitida por el sistema operativo para el programa.'
+'zend.multibyte' = 'Activa el análisis léxico de archivos PHP en codificaciones multibyte.'
+'zend.reserved_stack_size' = 'El tamaño reservado de la pila, en bytes.'
+'zend.script_encoding' = 'Este valor se usará a menos que una directiva declare(encoding=...) aparezca en la parte superior del script.'
+'zend.signal_check' = 'Verifica si se está utilizando un manejador de señales de reemplazo al detenerse.'
+zend_extension = 'Nombre de la extensión Zend cargable dinámicamente (por ejemplo, XDebug) que se cargará al iniciar PHP.'
+'zlib.output_compression' = 'Para comprimir páginas transparentemente.'
+'zlib.output_compression_level' = 'Nivel de compresión usado para la salida de la compresión transparente.'
+'zlib.output_handler' = 'No se pueden especificar manejadores adicionales de salida si zlib.output_compression está activada aquí.'
+
+[extension]
+apache = 'Estas funciones están disponibles cuando se ejecuta PHP como módulo de Apache.'
+array = 'Los arrays'
+bcmath = 'Matemáticas de precisión arbitraria BCMath'
+bz2 = 'Las funciones de bzip2 se utilizan para leer y escribir ficheros comprimidos con bzip2 (.bz2) de forma transparente.'
+calendar = 'La extensión Calendario presenta una serie de funciones para simplificar la conversión entre diferentes formatos de calendario.'
+classobj = 'Información de Clases/Objetos'
+com_dotnet = 'COM y .Net (Windows)'
+ctype = 'Comprobación del tipo de carácter'
+curl = 'Biblioteca de URL cliente'
+date = 'Fecha y Hora'
+dba = 'Capa de abstracción de base de datos (estilo dbm)'
+dom = 'Modelo Objeto de un Documento'
+enchant = 'Biblioteca de ortografía Enchant'
+errorfunc = 'Manejo y registro de errores'
+exec = 'Ejecución de programas del sistema'
+exif = 'Información Exif'
+ffi = 'Interfaz de función externa (Foreign Function Interface)'
+fileinfo = 'Información de un fichero'
+filesystem = 'Sistema de Ficheros'
+filter = 'Filtrado de datos'
+fpm = 'Gestor de procesos FastCGI'
+ftp = 'Las funciones en esta extensión implementan el acceso por parte del cliente a los servidores de ficheros que "hablen" el Protocolo de Transferencia de Ficheros (FTP) como se define en https://datatracker.ietf.org/doc/html/rfc959.'
+funchand = 'Manejo de Funciones'
+gd = 'Procesamiento de imágenes y GD'
+gettext = 'Las funciones de gettext implementan una API de Soporte de Lenguaje Nativo (NLS de las siglas en inglés Native Language Support) la cual se puede utilizar para internacionalizar las aplicaciones de PHP.'
+gmp = 'GNU Multiple Precision'
+hash = 'HASH (framework de resúmenes de mensaje)'
+iconv = 'Este módulo es una interfaz hacia la biblioteca iconv.'
+imap = 'IMAP, POP3 y NNTP'
+info = 'Opciones e Información de PHP'
+intl = 'Funciones de internacionalización'
+json = 'Notación Objeto JavaScript'
+ldap = 'Protocolo Ligero de Acceso a Directorios'
+mail = 'La función mail permite enviar correos.'
+math = 'Funciones matemáticas'
+mbstring = 'Strings multibyte'
+mhash = 'Estas funciones han sido previstas para funcionar con mhash.'
+misc = 'Funciones varias'
+mysqli = 'Extensión mysqli'
+mysqlnd = 'Controlador Nativo de MySQL'
+network = 'Provee diversas funciones de red.'
+oci8 = 'Oracle OCI8'
+odbc = 'ODBC (Unificada)'
+opcache = 'OPcache mejora el rendimiento de PHP almacenando el código de bytes de un script precompilado en la memoria compartida, eliminando así la necesidad de que PHP cargue y analice los script en cada petición.'
+openssl = 'Esta extensión vincula funciones de la biblioteca OpenSSL para el cifrado y descifrado simétrico y asimétrico, PBKDF2, PKCS7, PKCS12, X509 y otras operaciones criptográficas.'
+outcontrol = 'Bufferización de salida'
+password = 'Tabla de hachaje de contraseñas'
+pcntl = 'Control de procesos'
+pcre = 'Expresiones regulares (compatibles con Perl)'
+pdo = 'PHP Data Objects'
+pdo_dblib = 'Microsoft SQL Server y Funciones del Controlador PDO Sybase (PDO_DBLIB)'
+pdo_firebird = 'Funciones del controlador PDO Firebird (PDO_FIREBIRD)'
+pdo_mysql = 'Funciones del controlador PDO MySQL (PDO_MYSQL)'
+pdo_oci = 'Funciones del controlador PDO Oracle (PDO_OCI)'
+pdo_odbc = 'Funciones del controlador PDO ODBC y DB2 (PDO_ODBC)'
+pdo_pgsql = 'Funciones del controlador PDO PostgreSQL (PDO_PGSQL)'
+pdo_sqlite = 'Funciones del controlador PDO SQLite (PDO_SQLITE)'
+phar = 'La extensión phar proporciona un medio para empaquetar una aplicación PHP completa en un único archivo llamado "phar" (PHP Archive) para facilitar la instalación y configuración.'
+phpdbg = 'Depurador interactivo PHP'
+posix = 'Este módulo contiene una interfaz a aquellas funciones definidas en el documénto de estándares IEEE 1003.1 (POSIX.1) que no son accesibles mediante otros medios.'
+pspell = 'La biblioteca pspell permite verificar la ortografía de una palabra, y sugerir correcciones.'
+random = 'Generadores de Números Aleatorios y Funciones Relacionadas con la Aleatoriedad'
+readline = 'GNU Readline'
+reflection = 'PHP incluye una API de reflexión completa que añade la capacidad de introspeccionar clases, interfaces, funciones, métodos y extensiones.'
+session = 'Gestión de sesiones'
+shmop = 'Memoria compartida'
+simplexml = 'La extensión SimpleXML proporciona un conjunto de herramientas muy simple y fácil de usar para convertir XML a un objeto que pueda ser procesado con selectores de propiedades normales e iteradores de arrays.'
+snmp = 'La extensión SNMP proporciona un conjunto de herramientas muy simple y fácil de usar para controlar dispositivos remotos a través del Simple Network Management Protocol.'
+soap = 'La extensión SOAP se puede utilizar para escribir servidores y clientes SOAP.'
+sockets = 'La extensión socket implementa una interfaz de bajo nivel con las funciones de comunicación por socket, basadas en los sockets BSD tan populares, y proporciona la posibilidad de funcionar tanto como cliente como servidor.'
+sodium = 'Sodium es una biblioteca moderna y fácil de usar para el cifrado, descifrado, firmas y hashing de contraseñas, entre otros.'
+spl = 'SPL - Biblioteca estándar de PHP'
+sqlite3 = 'Soporte para bases de datos SQLite versión 3.'
+stream = 'Los flujos ("streams" en inglés) son un método de generalización de los ficheros, sockets, conexiones de red, datos comprimidos y otras operaciones similares, que comparten operaciones comunes.'
+strings = 'Estas funciones manipulan strings de varias maneras.'
+sysvshm = 'Sémaphore, Memoria Compartida e IPC (Comunicación Inter-Proceso)'
+tidy = 'Tidy es una interfaz con la biblioteca Tidy HTML, para limpiar y manipular los documentos HTML, XHTML y XML, y tratarlos en forma de etiquetas jerárquicas, incluyendo aquellos con lenguajes de script incorporados tales como PHP o ASP utilizando construcciones orientadas a objetos.'
+tokenizer = 'Las funciones de la extensión tokenizer proporcionan una interfaz para la creación de tokens de PHP integrada en el Motor Zend.'
+uri = 'Este capítulo describe las funciones que permiten trabajar con Identificadores de Recursos Uniformes (URIs).'
+url = 'Tratar con cadenas URL: codificación, decodificación y conversión.'
+var = 'Gestión de variables'
+xml = 'Analizador XML'
+xmlreader = 'La extensión XMLReader es un analizador XML de tipo Pull.'
+xsl = 'La extensión XSL implementa el estándar XSL, realizando transformaciones XSLT usando la biblioteca libxslt'
+zip = 'Esta extensión permite leer o escribir de forma transparente archivos comprimidos ZIP y los ficheros que hay dentro.'
+zlib = 'Compresión Zlib'
