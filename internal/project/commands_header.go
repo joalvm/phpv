@@ -14,6 +14,12 @@ func PrintHeader(out *console.Console, texts *i18n.Translator, report Report) er
 	return commands{out: out, texts: texts}.printHeader(report)
 }
 
+// PrintRefusal prints into out why the PHP of report does not meet the
+// project, the warning that phpv sync gives before it offers another one.
+func PrintRefusal(out *console.Console, texts *i18n.Translator, report Report) error {
+	return commands{out: out, texts: texts}.warnPHP(report.PHP)
+}
+
 // printHeader prints what the project asks for and what the PHP gives it: its
 // name, the PHP it asks for, the active PHP, the Composer that answered, and
 // the extensions. With no PHP there is no Composer to answer and none to say

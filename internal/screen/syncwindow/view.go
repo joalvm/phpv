@@ -9,9 +9,16 @@ import (
 	"github.com/joalvm/phpv/internal/screen/window"
 )
 
-// leastBody is the fewest rows of the body that the header leaves: the search,
-// the names of the columns, the title of a section and two rows.
-const leastBody = 5
+const (
+	// leastList is the fewest rows of the body that the header leaves to a
+	// tab: the search, the names of the columns, the title of a section and two
+	// rows.
+	leastList = 5
+
+	// leastBox is the fewest rows that it leaves to the box of PHP: an empty
+	// line, the two of its frame, a version and the two lines under it.
+	leastBox = 6
+)
 
 // View draws the window on the alternate screen, at the size of the terminal.
 func (m Model) View() tea.View {
@@ -63,7 +70,7 @@ func (m Model) layout() (window.Layout, bool) {
 		foot = foot[2:]
 	}
 
-	head := m.head(width, m.height-len(foot)-leastBody)
+	head := m.head(width, m.height-len(foot)-m.leastBody())
 	layout := window.Place(head, done, rest, foot, m.height-1)
 	layout.Room++
 
@@ -85,11 +92,26 @@ func (m Model) frame() []string {
 	return layout.Lines(body, width, m.height)
 }
 
-// bodyLines returns the lines under the tabs: the rows of the list of keys that
-// show when it is open, why the layers could not be read, or the tab.
+// leastBody returns the fewest rows of the body that the header leaves: the
+// ones of the box of PHP with one version, or of the tab.
+func (m Model) leastBody() int {
+	if m.box.open {
+		return leastBox
+	}
+
+	return leastList
+}
+
+// bodyLines returns the lines under the header: the rows of the list of keys
+// that show when it is open, the box of PHP, why the layers could not be read,
+// or the tab.
 func (m Model) bodyLines(width int) []string {
 	if m.help.Open {
 		return m.help.Shown(m.helpLines(width))
+	}
+
+	if m.box.open {
+		return m.boxLines(width)
 	}
 
 	if err := m.config.Err(); err != nil {

@@ -2,6 +2,7 @@ package window
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"sync/atomic"
 
@@ -206,6 +207,27 @@ func (c *Change) stop() {
 	if started {
 		<-c.done
 	}
+}
+
+// ResultOf returns the notice for the end of a change: what the change printed
+// after its steps and the error that ended it, with the message and the hint
+// of its command. A change that failed with no result and no warning to tell
+// shows its error alone, and one that was stopped says nothing.
+func ResultOf(msg FinishedMsg) *Notice {
+	failed := msg.Err != nil && !errors.Is(msg.Err, console.ErrIncomplete)
+
+	switch {
+	case errors.Is(msg.Err, context.Canceled):
+		return nil
+	case failed && msg.Outcome:
+		return &Notice{Printed: msg.Closing, Say: NoticeMsg{Err: msg.Err}}
+	case failed:
+		return &Notice{Say: NoticeMsg{Err: msg.Err}}
+	case len(msg.Closing) > 0:
+		return &Notice{Printed: msg.Closing}
+	}
+
+	return nil
 }
 
 // Answer returns the command that gives yes to the change that waits for it on

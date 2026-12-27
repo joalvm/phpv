@@ -7,8 +7,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/console/consoletest"
 	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // everyKind is a machine whose project asks for one extension of each row of
@@ -105,6 +107,28 @@ func TestModel_TellsTheFirstWarningAndHowManyMoreThereAre(t *testing.T) {
 
 	if strings.Contains(got, "acme/p2") {
 		t.Errorf("five warnings show more than the first one:\n%s", got)
+	}
+}
+
+func TestModel_KeepsTheResultOfAChangeAboveTheWarningsOfARead(t *testing.T) {
+	t.Parallel()
+
+	m := open(t, machine{
+		manifest: `{"name": "acme/app"}`, lock: `{"packages": [{"name": "acme/dep", "require": {"lib-zzz": "*"}}]}`,
+	}, plain())
+
+	done := window.NoticeMsg{Text: console.Text{Key: "console.value", Args: []any{console.Name("Saved.")}}}
+	m = send(press(m, "down"), done)
+	// A change reads the report again, so its warnings are told again.
+	m.told = false
+	m = drain(m, m.config.Reload())
+
+	if got := shown(m); !strings.Contains(got, "Saved.") || strings.Contains(got, "acme/dep") {
+		t.Errorf("a read covers the result of a change:\n%s", got)
+	}
+
+	if got := shown(press(m, "down")); !strings.Contains(got, "acme/dep") {
+		t.Errorf("the warning of the read does not show after the result:\n%s", got)
 	}
 }
 

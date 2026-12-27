@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
@@ -143,39 +142,6 @@ func TestNotice_TheQuestionOfAChangeComesBeforeAMessage(t *testing.T) {
 	answered := pressed(t, asked, "y")
 	if got := text(answered); !<-reply || !strings.Contains(got, "DONE") {
 		t.Errorf("after a yes the message is not back:\n%s", got)
-	}
-}
-
-func TestResult_AChangeThatFailsShowsWhatItDidBeforeItsError(t *testing.T) {
-	t.Parallel()
-
-	failed := errors.New("boom")
-	closing := []string{"  DONE  gd is on."}
-
-	tests := []struct {
-		name string
-		msg  window.FinishedMsg
-		want *window.Notice
-	}{
-		{"stopped", window.FinishedMsg{Err: context.Canceled, Closing: closing, Outcome: true}, nil},
-		{"failed_before_writing", window.FinishedMsg{Err: failed, Closing: closing}, &window.Notice{Say: window.NoticeMsg{Err: failed}}},
-		{
-			"failed_after_writing",
-			window.FinishedMsg{Err: failed, Closing: closing, Outcome: true},
-			&window.Notice{Printed: closing, Say: window.NoticeMsg{Err: failed}},
-		},
-		{"ended", window.FinishedMsg{Closing: closing}, &window.Notice{Printed: closing}},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := resultOf(test.msg)
-			if diff := cmp.Diff(test.want, got, cmpopts.EquateErrors()); diff != "" {
-				t.Errorf("resultOf() mismatch (-want +got):\n%s", diff)
-			}
-		})
 	}
 }
 

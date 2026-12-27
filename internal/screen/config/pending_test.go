@@ -260,3 +260,21 @@ func TestPending_DeleteRemovesADirectiveThatThePHPDoesNotKnow(t *testing.T) {
 		t.Errorf("after the removal is saved %d changes wait", got)
 	}
 }
+
+func TestPending_ChangedTellsWhatTheUserAskedFromWhatAProjectProposes(t *testing.T) {
+	t.Parallel()
+
+	m := read(t, newModel(t, i18n.English), configtest.SQLExtensions(), configtest.LimitSettings())
+	if m.Changed() {
+		t.Error("tabs that nobody touched are changed")
+	}
+
+	asked := press(m, "space")
+	if !asked.Changed() {
+		t.Error("a marked extension is no change")
+	}
+
+	if press(asked, "space").Changed() {
+		t.Error("a mark taken back is still a change")
+	}
+}

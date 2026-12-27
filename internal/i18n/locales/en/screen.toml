@@ -326,6 +326,12 @@ sync_asked_text = "%s."
 sync_word_change_php = "change PHP"
 sync_key_change_php = "change the active PHP"
 sync_key_esc = "close a search or an edit, or else go back to the proposed marks and save nothing"
+# The question before the window changes PHP over changes of the lists that the
+# user did not save.
+sync_change_php_question = "The changes that you did not save are dropped. Change PHP?"
+# What enter and esc do in the box of PHP of the window, in its list of keys.
+sync_key_box_enter = "use the version; install or update it when needed"
+sync_key_box_esc = "close the box without changing PHP"
 # Under the first warning of the project: %d is how many others there are.
 sync_more_notices_one = "%d more warning: phpv sync --check gives them all."
 sync_more_notices_many = "%d more warnings: phpv sync --check gives them all."

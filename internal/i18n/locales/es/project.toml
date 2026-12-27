@@ -251,6 +251,23 @@ php_note_lowest_security = "la mínima, solo seguridad"
 php_note_lowest_ended = "la mínima, sin soporte"
 php_note_security = "solo seguridad"
 php_note_ended = "sin soporte"
+# The note of a version that does not meet the project: %s is the constraint of
+# the project, like ^8.3. The other one is for a version that the project admits
+# and a package refuses.
+php_note_refused = "no cumple %s"
+php_note_refused_package = "la rechaza un paquete"
+# The bottom line of the box of PHP of the window: how many versions meet what
+# the project asks for, of how many, and its constraint, like ^8.3.
+php_count_meet_one = "%d de %d cumple %s"
+php_count_meet_many = "%d de %d cumplen %s"
+php_count_meet_packages_one = "%d de %d cumple lo que piden los paquetes"
+php_count_meet_packages_many = "%d de %d cumplen lo que piden los paquetes"
+# The line under the box of the window for a version that does not meet the
+# project: in php_refused_line, %s are the minor version and the constraint. In
+# the other two, %s are a package, its constraint of PHP and the minor version.
+php_refused_line = "PHP %s no cumple %s: composer install la va a rechazar."
+php_refused_package_line = "%s pide PHP %s, y PHP %s no lo cumple: composer install la va a rechazar."
+php_refused_conflict_line = "%s es incompatible con PHP %s, y PHP %s lo cumple: composer install la va a rechazar."
 
 # The hints of the keys of the box of PHP. %s is the minor version, like 8.3.
 php_enter_use = "enter usa PHP %s"
@@ -259,6 +276,8 @@ php_enter_update = "enter actualiza y usa PHP %s"
 php_enter_stay = "enter sigue con PHP %s"
 php_leave_back = "esc vuelve"
 php_leave_stay = "esc sigue con PHP %s"
+# The hint of esc in the box of the window when no PHP is active.
+php_leave_quit = "esc sale"
 
 # What a change of PHP did, once the header says the new one. %s is the patch,
 # like 8.3.37.

@@ -31,6 +31,21 @@ func (m Model) Pending() int {
 	return len(m.pending)
 }
 
+// Changed reports whether the user asked for something that is not saved, or
+// dropped something of what a project proposes.
+func (m Model) Changed() bool {
+	opened := m
+	opened.pending = m.proposals()
+
+	if m.loaded {
+		opened = opened.prune()
+	}
+
+	return !maps.EqualFunc(m.pending, opened.pending, func(a, b change) bool {
+		return a.on == b.on && (a.value == b.value || a.value != nil && b.value != nil && *a.value == *b.value)
+	})
+}
+
 // asked returns the tabs with what waits for the row of at.
 func (m Model) asked(at changeKey, what change) Model {
 	// Bubble Tea passes the model by value, so a map is never changed in place.

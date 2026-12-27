@@ -167,7 +167,7 @@ matches internal/screen/syncwindow /"sync-not-met"/
 matches internal/screen/syncwindow /"sync-settings"/
 ```
 
-### [ ] Task 4: Elegir PHP
+### [x] Task 4: Elegir PHP
 
 - **Objetivo:** el usuario ve todas las versiones de PHP, sabe cuáles sirven para el proyecto, y usa la que quiera sin salir de la ventana.
 - **Entrega:**

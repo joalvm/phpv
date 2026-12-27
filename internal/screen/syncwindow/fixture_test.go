@@ -24,6 +24,7 @@ import (
 	"github.com/joalvm/phpv/internal/platform"
 	"github.com/joalvm/phpv/internal/platform/platformtest"
 	"github.com/joalvm/phpv/internal/project"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // productVersionFile is the file beside a fake php.exe that holds its patch,
@@ -38,11 +39,28 @@ const (
 
 // machine is a PHP 8.5.13, the active one, and a project for it: the DLLs of
 // its ext folder, the extensions that it builds in, the ones that the global
-// layer turns on, the ones that Composer sees, and the composer.json and
-// composer.lock of the project.
+// layer turns on, the ones that Composer sees, the composer.json and
+// composer.lock of the project, and what else the machine and the fake
+// downloads.php.net have.
 type machine struct {
 	dlls, builtIn, on, seen []string
 	manifest, lock          string
+
+	// stand is what the box of PHP reads and changes, and bare leaves the
+	// machine without the PHP 8.5.13, so without an active one.
+	stand stand
+	bare  bool
+}
+
+// site is what a test opens the window over.
+type site struct {
+	h      home.Home
+	ini    *phpini.Service
+	report project.Report
+
+	projects *project.Service
+	versions *versions.Service
+	dir      string
 }
 
 // look is how a test draws the window: its language, color and size.
@@ -62,9 +80,9 @@ func plain() look {
 	return look{lang: i18n.English, width: 80, height: 40}
 }
 
-// build installs the PHP of m and writes its project, and returns the layers
-// and the report of the project against it.
-func (m machine) build(t *testing.T) (*phpini.Service, project.Report) {
+// build installs the PHP of m and writes its project, and returns what a
+// window of it opens over.
+func (m machine) build(t *testing.T) site {
 	t.Helper()
 
 	h := home.New(t.TempDir(), home.Options{
@@ -72,7 +90,11 @@ func (m machine) build(t *testing.T) (*phpini.Service, project.Report) {
 		BusyWait:       50 * time.Millisecond,
 		ProductVersion: readProductVersion,
 	})
-	install(t, h, m)
+	if !m.bare {
+		install(t, h, m)
+	}
+
+	m.stand.put(t, h)
 
 	ini := phpini.New(h)
 
@@ -92,12 +114,14 @@ func (m machine) build(t *testing.T) (*phpini.Service, project.Report) {
 
 	composerService := composer.New(h, download.New(download.Options{}), "http://127.0.0.1:1")
 
-	report, err := project.New(h, ini, composerService).Inspect(t.Context(), project.Request{Dir: dir})
+	projects := project.New(h, ini, composerService)
+
+	report, err := projects.Inspect(t.Context(), project.Request{Dir: dir, AllowNone: true})
 	if err != nil {
 		t.Fatalf("Inspect() error = %v", err)
 	}
 
-	return ini, report
+	return site{h: h, ini: ini, report: report, projects: projects, versions: m.stand.versionsOf(t, h, composerService), dir: dir}
 }
 
 // readProductVersion reads the patch of the php.exe at path from the file
@@ -263,23 +287,20 @@ func refused() machine {
 func open(t *testing.T, m machine, l look) Model {
 	t.Helper()
 
-	ini, report := m.build(t)
-
-	return openReport(t, ini, report, l)
+	return openSite(t, m.build(t), l)
 }
 
-// openReport returns the window of report over ini in the look l, after its
-// first read.
-func openReport(t *testing.T, ini *phpini.Service, report project.Report, l look) Model {
+// openSite returns the window of s in the look l, after its first read.
+func openSite(t *testing.T, s site, l look) Model {
 	t.Helper()
 
-	window := unread(t, ini, report, l)
+	window := unread(t, s, l)
 
 	return drain(window, window.Init())
 }
 
-// unread returns the window of report over ini in the look l, before any read.
-func unread(t *testing.T, ini *phpini.Service, report project.Report, l look) Model {
+// unread returns the window of s in the look l, before any read.
+func unread(t *testing.T, s site, l look) Model {
 	t.Helper()
 
 	translator, err := i18n.New(l.lang)
@@ -287,7 +308,10 @@ func unread(t *testing.T, ini *phpini.Service, report project.Report, l look) Mo
 		t.Fatalf("i18n.New(%q) error = %v", l.lang, err)
 	}
 
-	options := Options{Config: ini, Report: report, Translator: translator, Color: l.color}
+	options := Options{
+		Config: s.ini, Report: s.report, Projects: s.projects, Dir: s.dir, Versions: s.versions,
+		Translator: translator, Color: l.color, Errors: versions.ErrorTable(),
+	}
 
 	return send(New(t.Context(), options), tea.WindowSizeMsg{Width: l.width, Height: l.height})
 }
@@ -325,7 +349,7 @@ func drain(m Model, cmd tea.Cmd) Model {
 func keyOf(name string) tea.KeyPressMsg {
 	codes := map[string]tea.Key{
 		"up": {Code: tea.KeyUp}, "down": {Code: tea.KeyDown},
-		"enter": {Code: tea.KeyEnter}, "esc": {Code: tea.KeyEscape},
+		"enter": {Code: tea.KeyEnter}, "esc": {Code: tea.KeyEscape}, "home": {Code: tea.KeyHome},
 		"tab": {Code: tea.KeyTab}, "shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
 		"space": {Code: tea.KeySpace, Text: " "}, "backspace": {Code: tea.KeyBackspace},
 		"ctrl+c": {Code: 'c', Mod: tea.ModCtrl},

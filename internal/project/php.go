@@ -75,9 +75,34 @@ func minorOf(v phpbuild.Version) string {
 // byItself says that the box opens by itself, since the PHP of the machine
 // does not meet the project, and not because the user asked for it.
 func (s *Service) phpChoice(report Report, releases []versions.Release, byItself bool) (phpChoice, error) {
-	installed, err := s.home.Installed()
+	candidates, err := s.candidates(releases)
 	if err != nil {
 		return phpChoice{}, err
+	}
+
+	var rows []phpRow
+
+	for _, c := range candidates {
+		if row, meets := report.rules.row(c, report.PHP.Minor); meets {
+			rows = append(rows, row)
+		}
+	}
+
+	slices.SortFunc(rows, func(a, b phpRow) int { return home.CompareMinor(b.minor, a.minor) })
+
+	for i := range rows {
+		rows[i].note = report.rules.noteOf(rows[i], i == len(rows)-1)
+	}
+
+	return phpChoice{rows: rows, cursor: cursorOf(rows, report.rules.platform, byItself)}, nil
+}
+
+// candidates returns every minor version that is installed or that releases
+// publishes, in no order.
+func (s *Service) candidates(releases []versions.Release) ([]candidate, error) {
+	installed, err := s.home.Installed()
+	if err != nil {
+		return nil, err
 	}
 
 	candidates := make([]candidate, 0, len(installed)+len(releases))
@@ -98,21 +123,7 @@ func (s *Service) phpChoice(report Report, releases []versions.Release, byItself
 		candidates = append(candidates, candidate{minor: release.Minor, release: release, published: true})
 	}
 
-	var rows []phpRow
-
-	for _, c := range candidates {
-		if row, meets := report.rules.row(c, report.PHP.Minor); meets {
-			rows = append(rows, row)
-		}
-	}
-
-	slices.SortFunc(rows, func(a, b phpRow) int { return home.CompareMinor(b.minor, a.minor) })
-
-	for i := range rows {
-		rows[i].note = report.rules.noteOf(rows[i], i == len(rows)-1)
-	}
-
-	return phpChoice{rows: rows, cursor: cursorOf(rows, report.rules.platform, byItself)}, nil
+	return candidates, nil
 }
 
 // row returns the row of c, and false when the version does not meet the

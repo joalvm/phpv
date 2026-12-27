@@ -10,7 +10,7 @@ import (
 func TestModel_HeadGivesWayFromTheBottomOfTheHeader(t *testing.T) {
 	t.Parallel()
 
-	m := open(t, refused(), plain())
+	m := press(open(t, refused(), plain()), "esc")
 
 	tests := []struct {
 		room          int

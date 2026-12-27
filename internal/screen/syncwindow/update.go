@@ -2,6 +2,7 @@ package syncwindow
 
 import (
 	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
@@ -11,11 +12,12 @@ import (
 )
 
 // Update applies a message: a key, the size of the terminal, what the tabs tell
-// the window or the result of their read. After it, what waits above the footer
-// takes its turn and the tabs have the room that the frame leaves them.
+// the window or the result of their read, and what the box of PHP hears. After
+// it, what waits above the footer takes its turn and the tabs have the room
+// that the frame leaves them.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	next, cmd := m.update(msg)
-	next.strip, _ = next.strip.Relay(window.Work{})
+	next.strip, next.box.work = next.strip.Relay(next.box.work)
 
 	return next.fit(), cmd
 }
@@ -24,21 +26,61 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+		m.box.work.Resize(msg.Width)
 
 		return m, nil
 	case tea.InterruptMsg:
-		return m, tea.Quit
+		return m.quit()
 	case tea.KeyPressMsg:
 		return m.press(msg)
 	case tea.MouseMsg:
 		return m.wheel(msg)
+	}
+
+	return m.heard(msg)
+}
+
+// heard takes what the tabs, the box of PHP and its change tell the window.
+func (m Model) heard(msg tea.Msg) (Model, tea.Cmd) {
+	switch msg := msg.(type) {
 	case window.NoticeMsg:
 		return m.noticed(msg), nil
 	case config.LoadedMsg:
 		return m.loaded(msg)
+	case releasesMsg:
+		return m.released(msg)
+	case changeMsg:
+		return m.change(msg.choice)
+	case window.AskMsg, window.ProgressMsg, window.SaidMsg:
+		var cmd tea.Cmd
+
+		m.box.work, cmd = m.box.work.Update(msg)
+
+		return m, cmd
+	case window.FinishedMsg:
+		return m.changed(msg)
+	case window.StoppedMsg:
+		return m, tea.Quit
+	case spinner.TickMsg:
+		return m.tick(msg)
 	}
 
 	return m.forward(msg)
+}
+
+// tick turns the spinners: the one of the releases, the one of the change and
+// the ones of the tabs, each of which takes its own ticks only.
+func (m Model) tick(msg spinner.TickMsg) (Model, tea.Cmd) {
+	var releases, work tea.Cmd
+
+	if m.box.reading {
+		m.box.spinner, releases = m.box.spinner.Update(msg)
+	}
+
+	m.box.work, work = m.box.work.Update(msg)
+	m, tabs := m.forward(msg)
+
+	return m, tea.Batch(releases, work, tabs)
 }
 
 // forward gives the tabs a message of theirs: a tick, a paste or a key.
@@ -50,11 +92,15 @@ func (m Model) forward(msg tea.Msg) (Model, tea.Cmd) {
 	return m, cmd
 }
 
-// loaded gives the tabs what a read of the layers found, and tells what the
-// project does not get and no row says, and after it the php.ini that are
-// behind the layers.
+// loaded gives the tabs what a read of the layers found, and, out of the box of
+// PHP, tells what the project does not get and no row says, and after it the
+// php.ini that are behind the layers.
 func (m Model) loaded(msg config.LoadedMsg) (Model, tea.Cmd) {
 	next, read := m.forward(msg)
+	if next.box.open {
+		return next, read
+	}
+
 	next = next.warned()
 
 	var stale tea.Cmd
@@ -76,11 +122,19 @@ func (m Model) noticed(msg window.NoticeMsg) Model {
 }
 
 // warned returns the window with the first warning of the project that is no
-// row above the footer, and how many more phpv sync --check gives.
+// row above the footer, and how many more phpv sync --check gives. It tells
+// them once for each report, and waits for what is there, so the read that
+// follows a change never covers its result.
 func (m Model) warned() Model {
+	if m.told {
+		return m
+	}
+
+	m.told = true
+
 	var printers []func(*console.Console) error
 
-	for _, print := range project.Warnings(m.opts.Translator, m.opts.Report) {
+	for _, print := range project.Warnings(m.opts.Translator, m.report) {
 		if len(window.WithoutBlankTop(m.look().Printed(print))) > 0 {
 			printers = append(printers, print)
 		}
@@ -98,17 +152,26 @@ func (m Model) warned() Model {
 
 		return out.Aside(m.opts.Translator.Plural("screen.sync_more_notices", more), more)
 	})
-	m.strip = m.strip.Tell(&window.Notice{Printed: window.WithoutBlankTop(lines)})
+	m.strip = m.strip.Later(&window.Notice{Printed: window.WithoutBlankTop(lines)})
 
 	return m
 }
 
-// press applies a key. ctrl+c quits. A message goes away with the key that
-// follows it, and that key does its work. While the user types in a search or
-// in a cell, every other key belongs to the text.
+// press applies a key. ctrl+c quits, and a question takes only its answers. A
+// message goes away with the key that follows it, and that key does its work.
+// While the user types in a search or in a cell, every other key belongs to the
+// text.
 func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	if key.Matches(msg, m.keys.QuitNow) {
-		return m, tea.Quit
+		return m.quit()
+	}
+
+	if m.strip.Asking() {
+		var cmd tea.Cmd
+
+		m.strip, cmd = m.strip.Answer(m.look(), msg)
+
+		return m, cmd
 	}
 
 	m.strip = m.strip.Clear()
@@ -118,16 +181,27 @@ func (m Model) press(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.forward(msg)
 	case m.help.Open:
 		return m.pressInHelp(msg)
+	case m.box.open:
+		return m.pressInBox(msg)
 	}
 
 	return m.command(msg)
+}
+
+// quit ends the window, once the change that runs is stopped.
+func (m Model) quit() (Model, tea.Cmd) {
+	if m.box.work.Running() {
+		return m, m.box.work.Stopping()
+	}
+
+	return m, tea.Quit
 }
 
 // pressInHelp applies a key while the list of keys is open: q quits, and the
 // list takes any other.
 func (m Model) pressInHelp(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	if key.Matches(msg, m.keys.Quit) {
-		return m, tea.Quit
+		return m.quit()
 	}
 
 	m.help = m.help.Press(msg, len(m.helpLines(m.frameWidth())))
@@ -142,12 +216,14 @@ func (m Model) command(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.show(other(m.tab))
 	case key.Matches(msg, m.keys.numbers):
 		return m.show(config.Face(msg.String()[0] - '1'))
+	case key.Matches(msg, m.keys.php):
+		return m.openBox(false)
 	case key.Matches(msg, m.keys.Help):
 		m.help = m.help.Opened()
 
 		return m, nil
 	case key.Matches(msg, m.keys.Quit):
-		return m, tea.Quit
+		return m.quit()
 	}
 
 	return m.forward(msg)

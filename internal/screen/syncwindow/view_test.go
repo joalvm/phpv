@@ -15,14 +15,17 @@ import (
 func TestModel_FitsEveryTerminal(t *testing.T) {
 	t.Parallel()
 
-	ini, report := refused().build(t)
+	s := refused().build(t)
 
 	for _, lang := range []i18n.Lang{"es", i18n.English} {
-		m := openReport(t, ini, report, look{lang: lang, color: true, width: 80, height: 24})
+		box := openSite(t, s, look{lang: lang, color: true, width: 80, height: 24})
 
-		for _, width := range []int{50, 80, 160} {
-			for height := 5; height <= 60; height++ {
-				checkFits(t, send(m, tea.WindowSizeMsg{Width: width, Height: height}), width, height)
+		// The box of PHP opens by itself; esc leaves the tabs under it.
+		for _, m := range []Model{box, press(box, "esc")} {
+			for _, width := range []int{50, 80, 160} {
+				for height := 5; height <= 60; height++ {
+					checkFits(t, send(m, tea.WindowSizeMsg{Width: width, Height: height}), width, height)
+				}
 			}
 		}
 	}
@@ -54,8 +57,8 @@ func checkFits(t *testing.T, m Model, width, height int) {
 func TestModel_ShowsASpinnerUntilTheLayersAreRead(t *testing.T) {
 	t.Parallel()
 
-	ini, report := refused().build(t)
-	m := unread(t, ini, report, plain())
+	s := shop(t).build(t)
+	m := unread(t, s, plain())
 
 	if got := shown(m); !strings.Contains(got, "Reading your settings") {
 		t.Errorf("before the read the window shows no spinner:\n%s", got)
@@ -70,9 +73,9 @@ func TestModel_ShowsASpinnerUntilTheLayersAreRead(t *testing.T) {
 func TestModel_SaysWhyWhenTheLayersCannotBeRead(t *testing.T) {
 	t.Parallel()
 
-	ini, report := refused().build(t)
+	s := shop(t).build(t)
 
-	got := shown(send(unread(t, ini, report, plain()), config.LoadedMsg{Err: errors.New("the disk is gone")}))
+	got := shown(send(unread(t, s, plain()), config.LoadedMsg{Err: errors.New("the disk is gone")}))
 
 	if !strings.Contains(got, "Something went wrong") || strings.Contains(got, "/ search") {
 		t.Errorf("a failed read shows:\n%s", got)

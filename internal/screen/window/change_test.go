@@ -7,6 +7,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
@@ -91,5 +93,38 @@ func TestChange_OneThatWasStoppedBeforeItBeganDoesNotRun(t *testing.T) {
 
 	if got, ok := within(t, run).(FinishedMsg); !ok || !errors.Is(got.Err, context.Canceled) {
 		t.Errorf("a change stopped before it began ends with %v, want context.Canceled", got.Err)
+	}
+}
+
+func TestResultOf_AChangeThatFailsShowsWhatItDidBeforeItsError(t *testing.T) {
+	t.Parallel()
+
+	failed := errors.New("boom")
+	closing := []string{"  DONE  gd is on."}
+
+	tests := []struct {
+		name string
+		msg  FinishedMsg
+		want *Notice
+	}{
+		{"stopped", FinishedMsg{Err: context.Canceled, Closing: closing, Outcome: true}, nil},
+		{"failed_before_writing", FinishedMsg{Err: failed, Closing: closing}, &Notice{Say: NoticeMsg{Err: failed}}},
+		{
+			"failed_after_writing",
+			FinishedMsg{Err: failed, Closing: closing, Outcome: true},
+			&Notice{Printed: closing, Say: NoticeMsg{Err: failed}},
+		},
+		{"ended", FinishedMsg{Closing: closing}, &Notice{Printed: closing}},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := ResultOf(test.msg)
+			if diff := cmp.Diff(test.want, got, cmpopts.EquateErrors()); diff != "" {
+				t.Errorf("ResultOf() mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

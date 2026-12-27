@@ -21,7 +21,7 @@ func TestModel_ShowsTheScreenOfAProjectThatLacksExtensions(t *testing.T) {
 func TestModel_ShowsTheScreenOfRequirementsThatThePHPDoesNotMeet(t *testing.T) {
 	t.Parallel()
 
-	got := open(t, refused(), spanish(27))
+	got := press(open(t, refused(), spanish(27)), "esc")
 
 	consoletest.Screen(t, "sync-not-met", shown(got))
 }
@@ -30,14 +30,14 @@ func TestModel_ShowsTheScreenOfTheSettingsOfTheProject(t *testing.T) {
 	t.Parallel()
 
 	// Without the DLLs of gd and intl nothing is proposed, as the screen shows.
-	ini, report := shop(t).build(t)
+	s := shop(t).build(t)
 
 	manual, err := phpmanual.Open("es")
 	if err != nil {
 		t.Fatalf("phpmanual.Open() error = %v", err)
 	}
 
-	got := unread(t, ini, report, spanish(26))
+	got := unread(t, s, spanish(26))
 	got = send(got, config.LoadedMsg{Extensions: configtest.Extensions(), Settings: memorySettings(), Manual: manual})
 
 	consoletest.Screen(t, "sync-settings", shown(press(got, "2", "/", "memory", "enter")))

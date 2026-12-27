@@ -1,12 +1,13 @@
 // Package syncwindow is the window that phpv sync opens on a project: what the
 // project asks for and what the active PHP gives it, over the tabs Extensions
 // and Settings of that version, and the changes of both until the user saves
-// them.
+// them. A box in their place changes the PHP of the machine.
 package syncwindow
 
 import (
 	"context"
 
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
@@ -15,6 +16,7 @@ import (
 	"github.com/joalvm/phpv/internal/project"
 	"github.com/joalvm/phpv/internal/screen/config"
 	"github.com/joalvm/phpv/internal/screen/window"
+	"github.com/joalvm/phpv/internal/versions"
 )
 
 // The size that the window draws at until the terminal says its own.
@@ -32,6 +34,16 @@ type Options struct {
 	// turned on.
 	Report project.Report
 
+	// Projects reads the project in Dir again after a change of PHP, and lists
+	// the versions of the box of PHP.
+	Projects *project.Service
+	Dir      string
+
+	// Versions changes the PHP of the machine, and Feed carries the progress of
+	// its downloads to the row of the box, or is nil.
+	Versions *versions.Service
+	Feed     *window.Feed
+
 	// Translator gives every text in the user's language.
 	Translator *i18n.Translator
 
@@ -45,8 +57,14 @@ type Options struct {
 
 // Model is the state of the window. Bubble Tea passes it by value.
 type Model struct {
+	ctx  context.Context
 	opts Options
 	keys keyMap
+
+	// report is the project compared with the active PHP, and told says that
+	// the window told its warnings.
+	report project.Report
+	told   bool
 
 	width, height int
 
@@ -59,25 +77,46 @@ type Model struct {
 
 	// strip is the message above the footer, if any, and the ones that wait.
 	strip window.Strip
+
+	// box is the box of PHP, and failed what ends the window, if anything did.
+	box    phpBox
+	failed error
 }
 
-// New returns the window on the tab Extensions. It reads the layers when it
-// starts and, until then, shows a spinner.
+// New returns the window on the tab Extensions, or with the box of PHP open
+// when the PHP of the machine does not meet the project or there is none. It
+// reads the layers when it starts and, until then, shows a spinner.
 func New(ctx context.Context, opts Options) Model {
-	m := Model{opts: opts, keys: newKeyMap(), width: defaultWidth, height: defaultHeight}
-	m.config = config.New(ctx, config.Options{
-		Service:    opts.Config,
-		Translator: opts.Translator,
-		Color:      opts.Color,
-		Project:    &config.Project{Minor: opts.Report.PHP.Minor, Asked: asked(opts.Translator, opts.Report)},
-	})
+	m := Model{ctx: ctx, opts: opts, keys: newKeyMap(), report: opts.Report, width: defaultWidth, height: defaultHeight}
+	m.config = m.lists()
+
+	if php := opts.Report.PHP; php.Minor == "" || (php.Meets != nil && !*php.Meets) {
+		m.box.open, m.box.byItself, m.box.reading = true, true, true
+		m.box.spinner = spinner.New()
+	}
 
 	return m.fit()
 }
 
-// Init reads the layers.
+// lists returns the tabs of the PHP of the report, which read the layers when
+// they start.
+func (m Model) lists() config.Model {
+	return config.New(m.ctx, config.Options{
+		Service:    m.opts.Config,
+		Translator: m.opts.Translator,
+		Color:      m.opts.Color,
+		Project:    &config.Project{Minor: m.report.PHP.Minor, Asked: asked(m.opts.Translator, m.report)},
+	})
+}
+
+// Init reads the layers, and the published versions when the box of PHP opened
+// by itself.
 func (m Model) Init() tea.Cmd {
-	return m.config.Init()
+	if !m.box.open {
+		return m.config.Init()
+	}
+
+	return tea.Batch(m.config.Init(), m.readReleases(), m.box.spinner.Tick)
 }
 
 // look returns how the window draws what it shares with the full screen.

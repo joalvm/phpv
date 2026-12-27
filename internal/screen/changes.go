@@ -135,7 +135,7 @@ func (m Model) finished(msg window.FinishedMsg) (Model, tea.Cmd) {
 		return m.forward(ended.after(msg.Err))
 	}
 
-	if result := resultOf(msg); result != nil {
+	if result := window.ResultOf(msg); result != nil {
 		m = m.tell(result)
 	}
 
@@ -145,25 +145,4 @@ func (m Model) finished(msg window.FinishedMsg) (Model, tea.Cmd) {
 	m = m.addEnded(ended.composer, msg.Err)
 
 	return m, tea.Batch(m.readHeader(), m.config.Reload())
-}
-
-// resultOf returns the notice for the end of a change: what the change printed
-// after its steps and the error that ended it, with the message and the hint
-// of its command. A change that failed with no result and no warning to tell
-// shows its error alone.
-func resultOf(msg window.FinishedMsg) *window.Notice {
-	failed := msg.Err != nil && !errors.Is(msg.Err, console.ErrIncomplete)
-
-	switch {
-	case errors.Is(msg.Err, context.Canceled):
-		return nil
-	case failed && msg.Outcome:
-		return &window.Notice{Printed: msg.Closing, Say: window.NoticeMsg{Err: msg.Err}}
-	case failed:
-		return &window.Notice{Say: window.NoticeMsg{Err: msg.Err}}
-	case len(msg.Closing) > 0:
-		return &window.Notice{Printed: msg.Closing}
-	}
-
-	return nil
 }
