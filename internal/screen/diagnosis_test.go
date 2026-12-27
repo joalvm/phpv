@@ -308,12 +308,12 @@ func TestDiagnosis_TheKeysOfScrollingGoToTheTopTheBottomAndAPage(t *testing.T) {
 	}
 }
 
-func TestDiagnosis_NoKeyOfTheTabReachesTheMatrix(t *testing.T) {
+func TestDiagnosis_NoKeyOfTheTabReachesTheTabsOfTheLayers(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t, i18n.English)
 
-	m := pressed(t, f.on(t, Extensions), "space", "5", "space", "ctrl+s", "down", "enter")
+	m := pressed(t, f.on(t, Extensions), turnsOnGD("5", "space", "ctrl+s", "down", "enter")...)
 	if got := m.pending(); got != 1 || m.working() {
 		t.Errorf("after space, 5, space, ctrl+s, down and enter: pending = %d, busy = %v, want 1 and false", got, m.working())
 	}
@@ -334,6 +334,6 @@ func TestDiagnosis_TheListOfKeysIsWhatTheTabHas(t *testing.T) {
 	}
 
 	if strings.Contains(got, "search by name") {
-		t.Errorf("the list of keys of the diagnosis holds a key of the matrix:\n%s", got)
+		t.Errorf("the list of keys of the diagnosis holds a key of the tabs of the layers:\n%s", got)
 	}
 }

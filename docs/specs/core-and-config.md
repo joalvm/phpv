@@ -238,7 +238,7 @@ Decided on 2026-12-17. phpv carries the section and a one-line description of ev
   - **La línea de una extensión** es el título de su libro en el manual. Cuando ese título es una sola palabra, es la primera frase de su introducción, con la misma regla.
   - **En la pantalla** ocupa hasta dos renglones y termina en `…` cuando no cabe.
   - **Las secciones** de las directivas del núcleo son las del manual, en su orden. Las demás son el título del libro de su extensión, por orden alfabético, y al final va «Otras directivas». El manual en inglés decide en qué sección y en qué orden va cada directiva, y cada idioma pone sus títulos y sus líneas.
-  - **Una directiva sin entrada en el manual** va en la sección de otra con su mismo prefijo, como `mail.`; sin ninguna, el prefijo es el título; y sin prefijo va en «Otras directivas». No tiene línea. De las 297 directivas que conoce PHP 8.5 con todas sus DLL, 283 tienen línea en inglés y 282 en español.
+  - **Una directiva sin entrada en el manual** va en la sección de otra con su mismo prefijo, como `mail.`; sin ninguna, el prefijo es el título; y sin prefijo va en «Otras directivas». No tiene línea. De las 297 directivas que conoce PHP 8.5 con todas sus DLL, 286 tienen línea en inglés y 285 en español.
   - **Los dibujos aprobados** llevan descripciones escritas a mano, que esta decisión descarta, así que se dibujan otra vez con el texto del manual.
 
 ### D21. Una versión está instalada cuando tiene su `php.exe`
@@ -320,7 +320,7 @@ phpv/
 ├── cmd/phpv/main.go     builds the dependencies and runs app
 ├── internal/
 │   ├── app/             root command, global flags; opens the screen when there are no arguments
-│   ├── screen/          the full screen: its frame and its tabs; matrix/ holds Extensions and Settings
+│   ├── screen/          the full screen: its frame and its tabs; config/ holds Extensions and Settings, and list/ the list of every tab
 │   ├── project/         feature: phpv sync, the PHP and the extensions of a project
 │   ├── versions/        feature: install, update, use, uninstall, list, current
 │   ├── phpini/          feature: layers, render, apply, import, ext and ini commands
@@ -479,7 +479,7 @@ phpv ext disable <ext...>       turn off (gd = false)
 - **How many a version loads** is how many of its extensions are built in or active. `phpv ext list` says it for each version in its title, newest first, and `phpv list` beside each version.
 - **A text** keeps the rows whose name holds it, in any case. The title then says how many rows hold it, of how many, and the text. A text that no name holds prints the title and no table.
 - **An extension that does not load** in some version gets a `WARNING` that names those versions and says that a DLL is missing, which is the usual cause: a library that its DLL needs. Its `→` turns it off with `phpv ext disable`.
-- **`--json`** prints `versions`, the installed versions sorted as numbers; `loaded`, how many each one loads; and `extensions`, each with its `name` and its `states`, a state per version. A text keeps the rows that hold it, and `loaded` stays whole. A PHP that does not run stops the command with exit code 1, before any line.
+- **`--json`** prints `versions`, the installed versions sorted as numbers; `loaded`, how many each one loads; and `extensions`, each with its `name`; its `states`, a state per version; its `set_by`, per version: `version` when the version layer says whether that PHP turns it on, `global` when the global layer says it and the version layer does not, and `base` otherwise; and its `global`, `true` or `false` as the global layer says, or `null` when it says nothing. A text keeps the rows that hold it, and `loaded` stays whole. A PHP that does not run stops the command with exit code 1, before any line.
 
 **A version layer stays small.** `phpv ext enable` and `disable` with `--php` write in the version layer only what differs from the global layer. An extension that the version already has as asked, by its own key or by the global layer, stays as it is. Any other loses its key in the version layer when the global layer gives what was asked, and gets its key otherwise. So an extension follows the global layer again with the same command that turned it on or off, and no command removes a key by hand. Without `--php` they write the global layer, as before.
 
@@ -505,7 +505,7 @@ phpv ini path                   where your settings and each php.ini are
 - **A cell** shows the value that the PHP of its column uses, `""` for the empty value, or that this PHP does not know the directive. A `■` marks a cell that the user set: the version layer sets the directive, or the global layer sets it and the version layer does not. A marked cell can say that its PHP does not know the directive.
 - **A text** keeps the rows whose name holds it, in any case. The title then says how many rows hold it, of how many, and the text; without a text, how many rows there are. A text that no name holds prints the title and no table.
 - **With no version installed** the title says that there is no directive to list, and nothing follows.
-- **`--json`** prints `versions`, the columns, and `settings`, each with its `directive`; its `values`, a value per column, `null` where that PHP does not know the directive; and its `set_by`, per column: `version` when the version layer sets the directive, `global` when the global layer sets it and the version layer does not, and `base` otherwise, as the `layer` of `phpv ini get` names them. It also has `notices`, with a `php_ini_stale` per version whose `php.ini` is [behind](#writing-safely). A text keeps the rows that hold it. A PHP that does not run stops the command with exit code 1, before any line.
+- **`--json`** prints `versions`, the columns, and `settings`, each with its `directive`; its `values`, a value per column, `null` where that PHP does not know the directive; its `set_by`, per column: `version` when the version layer sets the directive, `global` when the global layer sets it and the version layer does not, and `base` otherwise, as the `layer` of `phpv ini get` names them; and its `global`, the value in the global layer as the user wrote it, or `null` when it has none. It also has `notices`, with a `php_ini_stale` per version whose `php.ini` is [behind](#writing-safely). A text keeps the rows that hold it. A PHP that does not run stops the command with exit code 1, before any line.
 
 The other reading commands:
 
@@ -934,39 +934,20 @@ What `phpv sync` turns on. [terminal.md](terminal.md#phpv-sync) has what it asks
 
 ## Terminal UI
 
-The [full screen](terminal.md#the-full-screen) has five tabs. This section owns two of them, Extensions and Settings. Where both documents speak of their look, like the header, the footer, the symbols or the colors, terminal.md decides; the drawings here show the matrix.
+The [full screen](terminal.md#the-full-screen) has five tabs. This section owns what two of them do, Extensions and Settings; [terminal.md](terminal.md#extensions-and-settings) owns how they look.
 
-```text
- [Extensions]  Settings                           / search
-
- extension     global   8.4      8.5
- curl          on       ·        ·
- gd            on       off      ·
- pcov          ·        missing  on
- pdo_mysql     off      ·        ·
- xdebug        ·        missing  missing
-
- space: on / off / inherit   tab: settings   ?: help   q: quit
-```
-
-```text
- [Settings]                                       / max_
- directive            global   8.4    8.5    effective 8.5
- memory_limit         -1       ·      ·      -1
- max_execution_time   ·        ·      120    120
- pcov.enabled         ·        ·      0      0
-```
-
-- **Cells.** `·` means the layer inherits. An extension cell of a version reads `missing` when that version has no such DLL and its layer does not turn it off, as in `phpv ext list`. A version cell whose build lacks the DLL never cycles to on; in the global column it can, and that version skips it.
-- **Keys.** `↑` and `↓` move between rows, `pgup` and `pgdown` by a page, `home` and `end` to the first and the last row. `←` and `→` move between columns, and the version columns scroll when the cursor leaves the ones on screen. `space` cycles an extension cell through on, off and inherit. `enter` edits a setting cell in place, and `delete` makes it inherit. `/` searches. `ctrl+s` applies. `esc` closes an open search or edit, and otherwise drops every pending change. `?` lists every key; the footer shows the basic ones. `q` and `ctrl+c` leave, as [the full screen](terminal.md#the-full-screen) says.
-- **Batch changes.** A changed cell shows `*`. `ctrl+s` applies every pending change of both tabs in one step: one change that edits every touched layer, so each affected version is checked once, with all its layers edited, as in [Writing safely](#writing-safely), and nothing is written unless every check passes. Then the screen reads the layers and PHP again, and a message names the regenerated versions. With nothing pending, `ctrl+s` regenerates each `php.ini` that differs from what the layers render, as step 7 of [Writing safely](#writing-safely) says, so it finishes a change whose rename failed.
-- **Failed check.** A message shows the exact `PHP Startup` line, or the error that stopped the change, in the user's language. Nothing is written, and the pending changes stay so the user can fix them. A `php.ini` edited by hand opens a question, as [the full screen](terminal.md#extensions-and-settings) says. Every hint of a message says what to do in the screen, then to press `ctrl+s` again, and names no command: where the command line names another phpv command, like `phpv ext enable gd --php 8.5`, the message names the screen's way, like marking the cell. An error that phpv did not expect also shows its error chain, as `--verbose` prints it.
-- **Settings.** By default the tab lists only the directives some layer sets, in the order its file writes them, as the user left them: the global layer first, then what each version adds, oldest first. A directive that no layer sets yet comes after them, by name. `phpv ini list` stays sorted by name. `/` filters the rows of the tab by name, without case, as the user types; on Settings it also adds the directives whose name matches from the union of `ini_get_all()` of every installed version. `enter` keeps the filter and `esc` clears it. Editing a cell refuses a value with a line break or a double quote, and `extension_dir`, as `phpv ini set` does; a directive that no installed PHP knows is accepted with a `WARNING`. The `effective` column shows the active version's real value.
-- **Opening.** phpv runs each installed version once to read `ini_get_all()`, an estimated 100 ms per version, behind a spinner. With no version installed, the screen shows the global column alone. An error while reading the layers shows in the two tabs, as [the full screen](terminal.md#the-full-screen) says.
-- **Colors.** On is good, off is bad, inherit is faint, missing is a warning, and the pending mark is strong, in the tones of [Color](terminal.md#color). `--no-color`, or a `NO_COLOR` that is not empty, turns color off; the marks stay.
-- **Size.** It takes the width of the terminal. With many versions, or a narrower terminal, the version columns scroll; rows scroll when they do not fit, and a resize redraws.
+- **What they list.** Every extension and every directive of the installed versions, the rows of [`phpv ext list`](#extensions) and of [`phpv ini list`](#settings), with the state or the value that each PHP uses. Extensions go by name. Directives go in the sections of the PHP manual, and each row has its line of the manual ([D20](#d20-sections-and-descriptions-from-the-php-manual)). With no version installed there is nothing to list, and the tab says that a version is installed in Versions.
+- **The scope.** Both tabs share it: every version, which is where the screen opens, or one installed version. What the user marks, edits or removes is for the scope. When its version is uninstalled, the scope is every version again.
+- **Every version** shows what a version without a setting of its own uses:
+  - **A directive:** the value of the newest version whose PHP knows it and where the user did not set it for that version alone. With none, the value that the user set for every version, as they wrote it; with none either, nothing.
+  - **An extension:** built in, when it is in every version that has it. Otherwise, its state in the newest version that has it, does not build it in, and where the user did not set it for that version alone. With none, what the user said for every version, or off.
+  - **The versions that differ** follow, grouped by what they have, newest first.
+- **One version** shows what its PHP uses, and who sets it: the user, for every version or for that one alone, or PHP.
+- **Changes wait.** `space` asks for the other state of an extension, `enter` edits a value in its cell, and `delete` removes what the user set for the scope. Nothing is written until `ctrl+s`. A change is of its row and its scope, and it stays when the user goes to another tab, another scope or a search. A change of every version shows in each version that has none of its own, because it reaches them when it is saved. An extension that is built in, or that a version does not have, cannot be marked, and a `WARNING` says why. A value with a line break or a double quote, and `extension_dir`, are refused, as `phpv ini set` does, and the editor stays open.
+- **One step saves them.** `ctrl+s` makes one change with everything that waits in both tabs, so each version is checked once, with all of it, as [Writing safely](#writing-safely) says, and nothing is written unless every check passes. In the settings of one version, an extension follows the rule [A version layer stays small](#extensions). Then the tabs read again. When nothing was written, the changes still wait. With nothing to save, `ctrl+s` writes again each `php.ini` that is [behind](#writing-safely), or says that there is none.
+- **A check that fails** shows the exact `PHP Startup` line, or the error that stopped the change, and writes nothing. A `php.ini` edited by hand opens a question ([D26](#d26-la-pantalla-pregunta-antes-de-pisar-un-phpini-editado-a-mano)). Every hint says what to do in the screen and names no command, since a user who leaves to follow one would lose their changes. An error that phpv did not expect also shows its error chain, as `--verbose` prints it.
 - **Terminals.** Windows Terminal, and the classic console of Windows 10 and 11.
-- **One path for changes.** The screen never writes files. It builds the same edits as `phpv ext enable` or `phpv ini set`, and calls `phpini`.
+- **One path for changes.** The screen never writes files. It asks `phpini` for the same edits as `phpv ext enable` and `phpv ini set`.
 
 ## Messages and languages
 

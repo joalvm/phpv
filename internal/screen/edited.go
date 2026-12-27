@@ -15,7 +15,7 @@ type againMsg func(m Model) (Model, tea.Cmd)
 
 // askOverwrite asks whether to write again the php.ini of files, which someone
 // edited by hand and which stopped a save or an update: nothing was written,
-// and after, when there is one, tells the matrix so, which keeps what waits. A
+// and after, when there is one, tells the tabs so, which keep what waits. A
 // yes runs again, which keeps a backup of each. A question that is open keeps
 // its turn.
 func (m Model) askOverwrite(files []phpini.EditedFile, after func(error) tea.Msg, again againMsg) (Model, tea.Cmd) {

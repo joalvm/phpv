@@ -2,14 +2,14 @@
 
   1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
                 ═════════════
-    extensión           todas       8.4         8.5
-  › gd                  on *        ·           ·
-    opcache             ·           ·           falta
-    xdebug              ·           ·           ·
+  Alcance   ● Todas las versiones   ○ 8.4   ○ 8.5
+  / gd                                                      1 de 32  esc limpia
+      extensión       en todas      nota
+  › ■ gd              se activa     sin guardar
 
- ┌ gd ────────────────────────────────────────────────────────────────────────┐
- │ Ninguna capa la enciende.                                                  │
- └──────────────────────────────────────────────────── 1 cambio sin guardar ──┘
+  gd: Procesamiento de imágenes y GD
+
+
 
 
 
@@ -21,4 +21,4 @@
   ¿Salir y descartar 1 cambio sin guardar?   s sí   n no
 
   ─────────────────────────────────────────────────────────────────────────────
-  espacio cambia  ctrl+s guarda  / busca  ? ayuda  q salir
+  espacio marca  ←→ alcance  ctrl+s guarda 1  ? ayuda  q salir

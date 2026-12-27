@@ -2,23 +2,23 @@
 
   [90m1[0m   [90m2[0m [1mExtensions[0m   [90m3[0m   [90m4[0m   [90m5[0m
       [36m════════════[0m
-    [90mextension[0m      [90mall[0m    [90m8.4[0m        [90m8.5[0m
-    curl           [32mon[0m     [90m·[0m          [90m·[0m
-    fileinfo       [32mon[0m     [90m·[0m          [90m·[0m
-  [36m›[0m [1mgd[0m             [91moff[0m [33m*[0m  [91moff[0m        [90m·[0m
-    intl           [32mon[0m     [90m·[0m          [90m·[0m
-    mbstring       [32mon[0m     [90m·[0m          [90m·[0m
-    pdo_mysql      [90m·[0m      [90m·[0m          [90m·[0m
-    pdo_pgsql      [90m·[0m      [33mmissing[0m    [90m·[0m
+  [90mScope[0m   [36m●[0m [1mEvery version[0m   [90m○[0m [90m8.4[0m   [90m○[0m [90m8.5[0m
+  [36m/[0m [1mgd[0m                        [90m1 of 40[0m  [1mesc[0m [90mclears[0m
+      [90mextension[0m   [90min all[0m     [90mnote[0m
+  [36m›[0m [90m□[0m [1mgd[0m          [32mturns off[0m  [33mnot saved[0m
 
- [36m┌[0m gd [36m──────────────────────────────────────────┐[0m
- [36m│[0m PHP 8.4 has it off.                          [36m│[0m
- [36m└────────────────────────[0m [90m1 change not saved[0m [36m──┘[0m
+  [90mgd: Image Processing and GD[0m
+
+
+
+
+
+
   The php.ini files of PHP 8.4 and 8.5 were
   edited by hand: a copy of each is kept, and
   phpv ini import keeps those changes. Write them
   again?   [1my[0m [90myes[0m   [1mn[0m [90mno[0m
 
   [2;90m───────────────────────────────────────────────[0m
-  [1mspace[0m [90mchange[0m  [1mctrl+s[0m [90msave[0m  [1m/[0m [90msearch[0m  [1m?[0m [90mhelp[0m
+  [1mspace[0m [90mmark[0m  [1m←→[0m [90mscope[0m  [1mctrl+s[0m [90msave 1[0m  [1m?[0m [90mhelp[0m
   [1mq[0m [90mquit[0m

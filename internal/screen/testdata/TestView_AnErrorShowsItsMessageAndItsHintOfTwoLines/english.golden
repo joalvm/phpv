@@ -2,23 +2,23 @@
 
   1 Versions   2 Extensions   3 Settings   4 Composer   5 Diagnosis
                ════════════
-    extension           all         8.4         8.5
-  › gd                  ·           ·           ·
-    opcache             ·           ·           missing
-    xdebug              ·           ·           ·
-
- ┌ gd ────────────────────────────────────────────────────────────────────────┐
- │ No layer turns it on.                                                      │
- └────────────────────────────────────────────────────────────────────────────┘
-
-
-
+  Scope   ● Every version   ○ 8.4   ○ 8.5
+  / search                                                        32 extensions
+      extension       in all        note
+  › ● bcmath          built in
+    ● calendar        built in
+    ● core            built in
+    ● ctype           built in
+    ● date            built in
+    ● dom             built in
+    ● filter          built in
+    □ gd              off
 
   ERROR  The php.ini of PHP 8.5 could not be replaced, so it keeps its old
          content.
 
-  → The layer already holds the change. Close the programs that use that PHP,
-    then press ctrl+s again to write the php.ini
+  → Your change is already saved. Close the programs that use that PHP, then
+    press ctrl+s again to write the php.ini
 
   ─────────────────────────────────────────────────────────────────────────────
-  space change  ctrl+s save  / search  ? help  q quit
+  space mark  ←→ scope  ctrl+s save  ? help  q quit

@@ -2,13 +2,13 @@
 
 phpv is a Go CLI for Windows. It installs official PHP builds, switches the active version through a junction, and generates each version's `php.ini` from TOML layers: a global layer and one per version. It ships as one binary, with a Composer launcher that always runs the right PHP and a full screen in the terminal. The repository is public, at `github.com/joalvm/phpv`, under Apache-2.0.
 
-**Status:** the design of the first release is approved, and its parts are indexed in `docs/plans/README.md`. Parts 01 to 35 are `done`. Parts 36 to 39 lead to v0.3.0, and each one has its plan; what needs no plan is under "Sin plan" there. The part in progress is the first one that is not `done`.
+**Status:** the design of the first release is approved, and its parts are indexed in `docs/plans/README.md`. Parts 01 to 36 are `done`. Parts 37 to 39 lead to v0.3.0, and each one has its plan; what needs no plan is under "Sin plan" there. The part in progress is the first one that is not `done`.
 
 ## Where things are
 
 | Path | Holds | Owns |
 |---|---|---|
-| `docs/specs/core-and-config.md` | The design of the first release: decisions D1–D20, commands, configuration layers, Composer, the matrix of the screen, distribution, CI, open questions, acceptance tests. | Every design decision. Change a decision there, never only in code or a skill. |
+| `docs/specs/core-and-config.md` | The design of the first release: decisions D1–D20, commands, configuration layers, Composer, the full screen, distribution, CI, open questions, acceptance tests. | Every design decision. Change a decision there, never only in code or a skill. |
 | `docs/specs/terminal.md` | What a user sees: the look of every command, questions, `phpv sync`, the full screen. | What phpv prints and asks. Its decisions are D5 and D16 to D19 of the other spec. |
 | `docs/specs/screens/` | The screens that the owner approved, line by line, with their tones. | The exact words, order and colors that phpv prints. Only the owner changes one. |
 | `docs/research/` | Sourced research behind the decisions. | Facts with their sources. |

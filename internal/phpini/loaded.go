@@ -56,6 +56,12 @@ type LoadedRow struct {
 	Name string `json:"name"`
 	// States is what the PHP of each version does with the extension.
 	States map[string]LoadState `json:"states"`
+	// SetBy is SettingFromVersion, SettingFromGlobal or SettingFromBase, by
+	// column version: who says whether that PHP turns the extension on.
+	SetBy map[string]string `json:"set_by"`
+	// Global is what the settings of every version say of the extension, or
+	// nil when they say nothing.
+	Global *bool `json:"global"`
 }
 
 // reading is what one version holds of its extensions: its layer and its
@@ -167,11 +173,16 @@ func loadedDocument(global Layer, readings []reading) LoadedExtensions {
 	}
 
 	for _, name := range loadedNames(global, readings) {
-		row := LoadedRow{Name: name, States: make(map[string]LoadState, len(readings))}
+		row := LoadedRow{Name: name, States: map[string]LoadState{}, SetBy: map[string]string{}}
+
+		if on, said := global.Extensions[name]; said {
+			row.Global = &on
+		}
 
 		for _, r := range readings {
 			state := r.state(name, global)
 			row.States[r.minor] = state
+			row.SetBy[r.minor] = setBy(name, r.layer.Extensions, global.Extensions)
 
 			if state == LoadBuiltIn || state == LoadActive {
 				doc.Loaded[r.minor]++

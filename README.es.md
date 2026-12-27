@@ -245,7 +245,7 @@ Corre `phpv`, sin nada más, en cualquier carpeta:
 
 `tab` pasa a la pestaña siguiente, los números van a una, y `?` muestra todas las teclas. Las listas se recorren con las flechas y con la rueda del mouse. Para seleccionar texto con el mouse, mantén presionada la tecla Mayús.
 
-En Extensiones y en Ajustes, `·` quiere decir que la celda sigue a la capa de abajo, y nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada. Si alguien editó un `php.ini` a mano, te pregunta antes de reemplazarlo, y deja una copia.
+Extensiones y Ajustes muestran todo lo que tiene cada PHP, con lo que usa y lo que dice de eso el manual de PHP. Con `→` y `←` eliges si un cambio es para todas las versiones o para una, y nada se escribe hasta que presionas `ctrl+s`. Si PHP no arrancaría con tus cambios, phpv te muestra por qué y no escribe nada. Si alguien editó un `php.ini` a mano, te pregunta antes de reemplazarlo, y deja una copia.
 
 ### Composer
 

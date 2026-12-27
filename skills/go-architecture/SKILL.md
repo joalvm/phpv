@@ -25,7 +25,7 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `doctor` | feature | `phpv doctor` checks. |
 | `selfupdate` | feature | `phpv self-update`. |
 | `screen` | feature UI | The full screen of `phpv`: its frame, what its tabs share, and the tabs Versions, Composer and Diagnosis. |
-| `screen/matrix` | feature UI | The tabs Extensions and Settings: the layers side by side, and the changes that wait to be applied. |
+| `screen/config` | feature UI | The tabs Extensions and Settings: what each PHP uses, the scope, and the changes that wait to be saved. |
 | `screen/list` | feature UI | The list that the tabs share: rows in sections, the cursor, the scrolling, the search and the text of the row. |
 | `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
 | `phpbuild` | base | The downloads.php.net index, the build of each patch, its checksum. |
@@ -34,6 +34,7 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime and its installer, PE headers, the user's UI language and editor. |
 | `console` | base | Text and `--json` output, questions, the error with its hint, exit codes. |
 | `picker` | base | The box in the terminal where the user chooses one row or several. |
+| `phpmanual` | base | The sections and the one-line descriptions of the PHP manual, in each language. |
 | `i18n` | base | Language choice, message lookup, and the translation files of every package, in `locales/<language>/<package>.toml`. |
 | `buildinfo` | base | phpv's own version, as the build stamped it, and the rule of a release. |
 | `installscript` | script | `install.ps1`, the install script of every release, and the Go tests that run it. phpv does not build it. |
@@ -56,7 +57,7 @@ Imports point down, never sideways at random, never up.
    | `doctor` | `versions`, `phpini`, `composer` |
    | `selfupdate` | `composer` (refresh the launcher) |
 
-3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer` and `doctor`, `screen/matrix`, `screen/list` and base packages. `screen/matrix` imports `phpini` and base packages, and `screen/list` only `console`, `i18n` and `picker`. No feature imports any of them.
+3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer` and `doctor`, `screen/config`, `screen/list` and base packages. `screen/config` imports `phpini`, `screen/list` and base packages, and `screen/list` only `console`, `i18n` and `picker`. No feature imports any of them.
 4. **`app`** imports every feature, `screen` and base packages. No package imports `app`.
 
 ### Capabilities with one home
@@ -73,7 +74,7 @@ Some standard packages hand out a capability that must stay in one place, so it 
 
 Tests are exempt, and so are the test doubles of a `<package>test` subpackage: `phpexec/phpexectest` builds a fake `php.exe` with `os/exec`, and `phpbuild/phpbuildtest` serves downloads with `net/http/httptest`.
 
-Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in `screen`, `screen/matrix` and `screen/list`. `picker` uses Bubble Tea too, and takes its colors from `console`.
+Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in `screen`, `screen/config` and `screen/list`. `picker` uses Bubble Tea too, and takes its colors from `console`.
 
 depguard and forbidigo in `.golangci.yml` enforce these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
 

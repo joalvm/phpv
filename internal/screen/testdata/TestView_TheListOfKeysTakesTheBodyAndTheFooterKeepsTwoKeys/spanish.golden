@@ -7,16 +7,16 @@
   ↑ ↓             moverse entre filas
   pgup pgdown     subir o bajar una página
   home end        ir a la primera o a la última fila
-  ← →             moverse entre columnas
+  ← →             cambiar el alcance: todas las versiones o una
   rueda           moverse de tres en tres filas
   mayús+mouse     seleccionar texto, como en la terminal
-  espacio         recorrer una extensión: activada, desactivada, heredar
+  espacio         activar o apagar una extensión
   enter           editar un ajuste en su sitio
-  delete          hacer que un ajuste herede
+  delete          quitar tu valor de un ajuste
   /               buscar por nombre
-  ctrl+s          aplicar todos los cambios pendientes
+  ctrl+s          guardar todos los cambios de las dos pestañas
   esc             cerrar una búsqueda o una edición, o si no, descartar todos
-                  los cambios pendientes
+                  los cambios sin guardar
   tab shift+tab   ir a la pestaña siguiente, o volver a la anterior
   1-5             ir a una pestaña por su número
 

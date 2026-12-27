@@ -8,8 +8,8 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/joalvm/phpv/internal/screen/config"
 	"github.com/joalvm/phpv/internal/screen/list"
-	"github.com/joalvm/phpv/internal/screen/matrix"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -124,7 +124,7 @@ func (m Model) overviewed(msg overviewMsg) Model {
 // tells nothing.
 func (m Model) explained(err error) Model {
 	if err != nil && !errors.Is(err, context.Canceled) {
-		m = m.later(&notice{say: matrix.NoticeMsg{Err: err}})
+		m = m.later(&notice{say: config.NoticeMsg{Err: err}})
 	}
 
 	return m

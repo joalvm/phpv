@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<section xml:id="ini.core" xmlns="http://docbook.org/ns/docbook">
+ <title>Description of core &php.ini; directives</title>
+ <section xml:id="ini.sect.resource-limits">
+  <title>Resource Limits</title>
+  <section>
+   <title>A table that is not a section of directives</title>
+  </section>
+  <variablelist>
+   <varlistentry xml:id="ini.memory-limit">
+    <term><parameter>memory_limit</parameter> <type>int</type></term>
+    <listitem>
+     <warning><simpara>A warning is not the text of the entry.</simpara></warning>
+     <para></para>
+     <para>
+      This sets the maximum amount
+      of memory, like <literal>&lt;1M&gt;</literal> &amp; more, in &php.ini;.
+      A later sentence with &unknown.entity; is never chosen.
+     </para>
+    </listitem>
+   </varlistentry>
+   <!--
+   <varlistentry xml:id="ini.commented">
+    <term><parameter>commented</parameter></term>
+    <listitem><para>An entry in a comment does not exist.</para></listitem>
+   </varlistentry>
+   -->
+  </variablelist>
+ </section>
+ <section xml:id="ini.sect.language-options">
+  <title>Language Options</title>
+  <variablelist>
+   <varlistentry xml:id="ini.syntax-highlighting">
+    <term><parameter>highlight.bg</parameter></term>
+    <term><parameter>highlight.html</parameter></term>
+    <listitem><para>Colors for syntax highlighting mode.</para></listitem>
+   </varlistentry>
+   <varlistentry xml:id="ini.docref-ext">
+    <term><parameter>docref_ext</parameter></term>
+    <listitem>
+     <para>See <link linkend="ini.docref-root">docref_root</link>.</para>
+     <note><para>The value of docref_ext must begin with a dot.</para></note>
+    </listitem>
+   </varlistentry>
+  </variablelist>
+ </section>
+</section>

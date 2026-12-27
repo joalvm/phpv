@@ -2,23 +2,23 @@
 
   1 Versiones   2 Extensiones   3 Ajustes   4 Composer   5 Diagnóstico
                 ═════════════
-    extensión           todas       8.4         8.5
-  › gd                  ·           ·           ·
-    opcache             ·           ·           falta
-    xdebug              ·           ·           ·
+  Alcance   ● Todas las versiones   ○ 8.4   ○ 8.5
+  / buscar                                                       32 extensiones
+      extensión       en todas      nota
+  › ● bcmath          integrada
+    ● calendar        integrada
+    ● core            integrada
+    ● ctype           integrada
+    ● date            integrada
+    ● dom             integrada
+    ● filter          integrada
+    □ gd              apagada
+    ● hash            integrada
+    ● iconv           integrada
+    ● json            integrada
+    ● lexbor          integrada
 
- ┌ gd ────────────────────────────────────────────────────────────────────────┐
- │ Ninguna capa la enciende.                                                  │
- └────────────────────────────────────────────────────────────────────────────┘
-
-
-
-
-
-
-
-
-
+  bcmath: Matemáticas de precisión arbitraria BCMath
 
   ─────────────────────────────────────────────────────────────────────────────
-  espacio cambia  ctrl+s guarda  / busca  ? ayuda  q salir
+  espacio marca  ←→ alcance  ctrl+s guarda  ? ayuda  q salir

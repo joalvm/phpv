@@ -3,7 +3,7 @@ package screen
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 // The tabs have no common interface: each one is a field of Model, and these
@@ -38,13 +38,14 @@ func (t Tab) previous() Tab {
 	return (t + Tab(tabCount) - 1) % Tab(tabCount)
 }
 
-// face returns the tab of the matrix that t is, and false for any other tab.
-func (t Tab) face() (matrix.Face, bool) {
+// face returns which of the two tabs of the layers t is, and false for any
+// other tab.
+func (t Tab) face() (config.Face, bool) {
 	switch t {
 	case Extensions:
-		return matrix.Extensions, true
+		return config.Extensions, true
 	case Settings:
-		return matrix.Settings, true
+		return config.Settings, true
 	case Versions, Composer, Diagnosis:
 		return 0, false
 	}
@@ -58,7 +59,7 @@ func (m Model) show(t Tab) Model {
 	m.tab = t
 
 	if face, ok := t.face(); ok {
-		m.matrix = m.matrix.Show(face)
+		m.config = m.config.Show(face)
 	}
 
 	m.versions.stale = m.versions.stale || (t == Versions && m.versions.err != nil)
@@ -67,19 +68,23 @@ func (m Model) show(t Tab) Model {
 	return m
 }
 
-// startMatrix starts the read that the matrix is due for, if it is.
-func (m Model) startMatrix() (Model, tea.Cmd) {
-	var cmd tea.Cmd
+// startConfig starts the read that the tabs Extensions and Settings are due
+// for, if they are, and on one of them tells what their last read found behind.
+func (m Model) startConfig() (Model, tea.Cmd) {
+	var start, warn tea.Cmd
 
-	m.matrix, cmd = m.matrix.Start()
+	m.config, start = m.config.Start()
+	if _, ok := m.tab.face(); ok {
+		m.config, warn = m.config.Warn()
+	}
 
-	return m, cmd
+	return m, tea.Batch(start, warn)
 }
 
 // body returns the lines of the current tab.
 func (m Model) body() []string {
 	if _, ok := m.tab.face(); ok {
-		return m.matrixBody()
+		return m.configBody()
 	}
 
 	switch m.tab {
@@ -96,10 +101,20 @@ func (m Model) body() []string {
 	return nil
 }
 
+// configBody returns the lines of Extensions and Settings, or why they could not
+// read the layers.
+func (m Model) configBody() []string {
+	if err := m.config.Err(); err != nil {
+		return m.problemLines(err)
+	}
+
+	return m.config.View()
+}
+
 // hints returns the keys that the current tab shows in the footer.
-func (m Model) hints() []matrix.Hint {
+func (m Model) hints() []config.Hint {
 	if _, ok := m.tab.face(); ok {
-		return m.matrix.Hints()
+		return m.config.Hints()
 	}
 
 	switch m.tab {
@@ -117,9 +132,9 @@ func (m Model) hints() []matrix.Hint {
 }
 
 // keysOfTab returns every key of the current tab, for the list that ? opens.
-func (m Model) keysOfTab() []matrix.Hint {
+func (m Model) keysOfTab() []config.Hint {
 	if _, ok := m.tab.face(); ok {
-		return m.matrix.Keys()
+		return m.config.Keys()
 	}
 
 	switch m.tab {
@@ -141,7 +156,7 @@ func (m Model) keysOfTab() []matrix.Hint {
 // user cannot see.
 func (m Model) pressInTab(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	if _, ok := m.tab.face(); ok {
-		if m.working() && !m.matrix.Moves(msg) {
+		if m.working() && !m.config.Moves(msg) {
 			return m, nil
 		}
 
@@ -163,16 +178,16 @@ func (m Model) pressInTab(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 }
 
 // typing reports whether the current tab takes every key, as a search or a
-// cell that the user types in does.
+// value that the user types in does.
 func (m Model) typing() bool {
 	if _, ok := m.tab.face(); ok {
-		return m.matrix.Typing()
+		return m.config.Typing()
 	}
 
 	return m.tab == Composer && m.composer.list.Typing()
 }
 
-// typeInTab gives the key msg to the search or the cell that takes every key.
+// typeInTab gives the key msg to the search or the value that takes every key.
 func (m Model) typeInTab(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	if m.tab == Composer {
 		return m.pressInComposer(msg)
@@ -181,7 +196,8 @@ func (m Model) typeInTab(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	return m.forward(msg)
 }
 
-// paste gives a paste to the search of the open tab, or to the matrix.
+// paste gives a paste to the search of the open tab, or to the tabs of the
+// layers.
 func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 	if m.tab == Composer {
 		m.composer.list = m.composer.list.Paste(msg)
@@ -194,5 +210,5 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 
 // pending returns how many changes wait for ctrl+s, in every tab.
 func (m Model) pending() int {
-	return m.matrix.Pending()
+	return m.config.Pending()
 }

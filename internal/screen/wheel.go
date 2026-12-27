@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 // wheelSteps is how many presses of ↑ or ↓ a step of the wheel does.
@@ -19,7 +19,7 @@ func (m Model) wheel(msg tea.MouseMsg) (Model, tea.Cmd) {
 	arrows := map[tea.MouseButton]rune{tea.MouseWheelUp: tea.KeyUp, tea.MouseWheelDown: tea.KeyDown}
 
 	step, wheeled := msg.(tea.MouseWheelMsg)
-	if !wheeled || m.asking() || m.matrix.Editing() {
+	if !wheeled || m.asking() || m.config.Editing() {
 		return m, nil
 	}
 
@@ -38,14 +38,14 @@ func (m Model) wheel(msg tea.MouseMsg) (Model, tea.Cmd) {
 
 // keysWithMouse returns the keys of the open tab, with the ones of the mouse
 // after the ones that move, which every list of keys starts with.
-func (m Model) keysWithMouse() []matrix.Hint {
-	// The rows, the pages and the ends, and the columns in a tab of the matrix.
+func (m Model) keysWithMouse() []config.Hint {
+	// The rows, the pages and the ends, and the scope in Extensions and Settings.
 	moving := 3
 	if _, ok := m.tab.face(); ok {
 		moving = 4
 	}
 
-	mouse := []matrix.Hint{
+	mouse := []config.Hint{
 		{Key: m.text("screen.name_wheel"), Word: m.text("screen.key_wheel")},
 		{Key: m.text("screen.name_select"), Word: m.text("screen.key_select")},
 	}

@@ -3,7 +3,7 @@ package screen
 import (
 	"charm.land/bubbles/v2/key"
 
-	"github.com/joalvm/phpv/internal/screen/matrix"
+	"github.com/joalvm/phpv/internal/screen/config"
 )
 
 // keyMap holds the keys that every tab shares. The help of a binding is the
@@ -49,17 +49,17 @@ func numberTab(name string) Tab {
 
 // shared returns the keys of the list that ? opens that belong to the screen,
 // as hints.
-func (m Model) shared() []matrix.Hint {
+func (m Model) shared() []config.Hint {
 	return m.hintsOf(m.keys.list()...)
 }
 
 // hintsOf returns bindings as the list that ? opens shows them.
-func (m Model) hintsOf(bindings ...key.Binding) []matrix.Hint {
-	hints := make([]matrix.Hint, 0, len(bindings))
+func (m Model) hintsOf(bindings ...key.Binding) []config.Hint {
+	hints := make([]config.Hint, 0, len(bindings))
 
 	for _, binding := range bindings {
 		help := binding.Help()
-		hints = append(hints, matrix.Hint{Key: help.Key, Word: m.text(help.Desc)})
+		hints = append(hints, config.Hint{Key: help.Key, Word: m.text(help.Desc)})
 	}
 
 	return hints

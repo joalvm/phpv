@@ -161,7 +161,7 @@ func TestDiagnosis_ReadsAgainWithRAndAfterAChangeButNotWhenTheTabOpensAgain(t *t
 	}{
 		{"the first time the tab opens", []string{"5"}, 1, "read 1"},
 		{"the tab opens again", []string{"2", "5"}, 1, "read 1"},
-		{"a change that writes a layer", []string{"2", "space", "ctrl+s", "5"}, 2, "read 2"},
+		{"a change that writes a layer", append([]string{"2"}, turnsOnGD("ctrl+s", "5")...), 2, "read 2"},
 		{"the tab opens again after it", []string{"1", "5"}, 2, "read 2"},
 		{"r", []string{"r"}, 3, "read 3"},
 	}

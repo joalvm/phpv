@@ -245,7 +245,7 @@ Run `phpv` with nothing after it, in any folder:
 
 `tab` goes to the next tab, the numbers go to one, and `?` shows every key. Lists move with the arrows and with the mouse wheel. To select text with the mouse, hold Shift.
 
-On Extensions and Settings, `·` means that the cell follows the layer below, and nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing. If someone edited a `php.ini` by hand, it asks before it replaces the file, and leaves a copy.
+Extensions and Settings list everything that each PHP has, with what it uses and what the PHP manual says of it. `→` and `←` choose whether a change is for every version or for one, and nothing is written until you press `ctrl+s`. If PHP would not start with your changes, phpv shows you why and writes nothing. If someone edited a `php.ini` by hand, it asks before it replaces the file, and leaves a copy.
 
 ### Composer
 

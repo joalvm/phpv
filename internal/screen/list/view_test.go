@@ -40,13 +40,14 @@ func TestView_NeverOverflowsAndKeepsTheCursorInSight(t *testing.T) {
 	}
 }
 
-// checkRoom fails when l shows more lines than it has, or a wider one, or has
-// rows and not the line of the cursor.
+// checkRoom fails when l shows more lines than it has, one aside for the
+// second line of a text, or a wider one, or has rows and not the line of the
+// cursor.
 func checkRoom(t *testing.T, l List, rows int) {
 	t.Helper()
 
 	lines := l.View()
-	if len(lines) > l.height {
+	if len(lines) > l.height+1 || len(lines) > l.height && len(l.rowText()) < 2 {
 		t.Fatalf("%dx%d: %d lines", l.width, l.height, len(lines))
 	}
 
@@ -147,7 +148,7 @@ func TestView_GivesTheTextOfTheRowItsLines(t *testing.T) {
 	}
 }
 
-func TestView_ReservesTwoLinesWhenTheRowsDoNotFitSoNoRowMoves(t *testing.T) {
+func TestView_ATextOfTwoLinesGoesUnderTheListSoNoRowMoves(t *testing.T) {
 	t.Parallel()
 
 	rows := content(30, 0, "Short.")
@@ -158,24 +159,25 @@ func TestView_ReservesTwoLinesWhenTheRowsDoNotFitSoNoRowMoves(t *testing.T) {
 
 	second := plainView(press(t, l, "down"))
 
-	// 12 lines are the header, 8 rows, an empty line and 2 lines of text.
-	if len(first) != 11 || len(second) != 12 {
-		t.Fatalf("lines = %d and %d, want 11 and 12:\n%s", len(first), len(second), strings.Join(second, "\n"))
+	// 12 lines are the header, 9 rows, an empty line and 1 line of text. A
+	// second line of text goes under them.
+	if len(first) != 12 || len(second) != 13 {
+		t.Fatalf("lines = %d and %d, want 12 and 13:\n%s", len(first), len(second), strings.Join(second, "\n"))
 	}
 
-	if diff := cmp.Diff(first[8], second[8]); diff != "" {
+	if diff := cmp.Diff(first[9], second[9]); diff != "" {
 		t.Errorf("the last row in sight moved with the cursor (-before +after):\n%s", diff)
 	}
 
-	if first[9] != "" || second[9] != "" {
-		t.Errorf("the line before the text is %q and %q, want it empty", first[9], second[9])
+	if first[10] != "" || second[10] != "" {
+		t.Errorf("the line before the text is %q and %q, want it empty", first[10], second[10])
 	}
 }
 
 func TestView_HidesTheTextWhenAMessageTakesItsPlaceOrTheWindowIsLow(t *testing.T) {
 	t.Parallel()
 
-	l := newList(t, Options{}).Resize(60, 12).SetContent(content(30, 0, "The text."))
+	l := newList(t, Options{}).Resize(60, 12).SetContent(content(30, 0, "The text.\nMore of it."))
 
 	if view := strings.Join(plainView(l.HideText(true)), "\n"); strings.Contains(view, "The text.") {
 		t.Errorf("a list with its text hidden shows it:\n%s", view)
@@ -185,9 +187,9 @@ func TestView_HidesTheTextWhenAMessageTakesItsPlaceOrTheWindowIsLow(t *testing.T
 		t.Errorf("lines with the text hidden = %d, want 12, all rows", got)
 	}
 
-	// 7 lines are the header, 3 rows, an empty line and 2 of text. With one
+	// 6 lines are the header, 3 rows, an empty line and 1 of text. With one
 	// less the text goes, and its rows take its place.
-	for height, kept := range map[int]bool{7: true, 6: false, 2: false} {
+	for height, kept := range map[int]bool{6: true, 5: false, 2: false} {
 		view := strings.Join(plainView(l.Resize(60, height)), "\n")
 		if strings.Contains(view, "The text.") != kept {
 			t.Errorf("height %d: text in sight = %t, want %t:\n%s", height, !kept, kept, view)
@@ -238,5 +240,31 @@ func TestView_ReadsTheSameWithColorAndWithout(t *testing.T) {
 
 	if diff := cmp.Diff(draw(false), draw(true)); diff != "" {
 		t.Errorf("color changes the text (-plain +colored):\n%s", diff)
+	}
+}
+
+func TestView_CutsTheColumnThatYieldsBeforeAnyOther(t *testing.T) {
+	t.Parallel()
+
+	name := "mysqlnd.collect_memory_statistics_long"
+	rows := Content{
+		Header:   []string{"directive", "in PHP 8.5", "set by"},
+		Minimums: []int{33, 10, 26},
+		Yield:    1,
+		Rows: []Row{{
+			ID: name, Name: name,
+			Cells: []console.Cell{{Text: name}, {Text: strings.Repeat("x", 300)}, {Text: "PHP"}},
+		}},
+	}
+	l := newList(t, Options{}).SetContent(rows).Resize(79, 10)
+
+	if line := cursorLine(l); !strings.Contains(line, name+"  x") || !strings.Contains(line, "x…  PHP") {
+		t.Errorf("at 79 columns the row is %q, want the whole name, the value cut with … and PHP", line)
+	}
+
+	// With no room left for the value, it keeps the width of its header before
+	// the name gives one column.
+	if got, want := l.Resize(50, 10).ColumnWidth(1), len("in PHP 8.5"); got != want {
+		t.Errorf("at 50 columns the value takes %d columns, want %d", got, want)
 	}
 }

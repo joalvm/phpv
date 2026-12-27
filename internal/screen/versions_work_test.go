@@ -227,10 +227,14 @@ func TestVersions_ANoAfterTheStopReadsTheMachineAgain(t *testing.T) {
 
 	with, arrived := stalledDownloads(t)
 	m := newMachineWith(t, spanish, approvedScene(), with)
-	d := driven(t, pressed(t, versionsOpen(t, m, 80, 24), "2", "space", "1"), nil)
+	d := driven(t, pressed(t, versionsOpen(t, m, 80, 24), append([]string{"2"}, turnsOnGD("1")...)...), nil)
 
 	d.press("enter")
 	<-arrived
+
+	if strings.Contains(on(d.m), "no tienen todavía") {
+		t.Fatalf("a php.ini is behind before the layer changed:\n%s", on(d.m))
+	}
 
 	// The install holds the lock, so the layer changes as an editor changes it.
 	writeLayer(t, m.home.GlobalLayerPath(), "[extensions]\nxdebug = true\n")
@@ -242,7 +246,8 @@ func TestVersions_ANoAfterTheStopReadsTheMachineAgain(t *testing.T) {
 
 	d.press("n", "2")
 
-	got := d.until(func(m Model) bool { return refreshed(m) && strings.Contains(on(m), "xdebug              on") })
+	// Read again, the php.ini files are behind the layer.
+	got := d.until(func(m Model) bool { return refreshed(m) && strings.Contains(on(m), "no tienen todavía tus ajustes") })
 	if got.pending() != 1 {
 		t.Errorf("pending = %d after the no, want the change that waits for ctrl+s", got.pending())
 	}
