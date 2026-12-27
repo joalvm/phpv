@@ -61,7 +61,7 @@ Comprobados el 2026-12-22, salvo donde se dice otra fecha:
 
 ## Tareas
 
-### [ ] Task 1: Los README solo nombran lo que existe
+### [x] Task 1: Los README solo nombran lo que existe
 
 - **Objetivo:** una orden o una opción que cambia de nombre detiene la CI hasta que los dos README lo dicen.
 - **Entrega:** `internal/app/readme_test.go`, sobre `README.md` y `README.es.md`:
@@ -180,7 +180,11 @@ La izquierda sale del código de la etiqueta `v0.2.0`, leído el 2026-12-22. `ph
 
 ## Debts
 
-Ninguna. Las dos preguntas de la tarea 3, contestadas el 2026-12-24:
+- **Cuatro líneas de los README no cuadran con la regla de la tarea 1,** y `TestReadmes_NameOnlyCommandsThatExistAndEveryOneThatTheHelpShows` sale en rojo solo por ellas. Nombran una orden sin el argumento que pide:
+  - `README.md:141` y `README.es.md:141`: `phpv install`, al que le falta la versión.
+  - `README.md:292` y `README.es.md:292`: `phpv completion`, al que le falta el shell.
+
+Las dos preguntas de la tarea 3, contestadas el 2026-12-24:
 
 - **`MpCmdRun.exe` revisa un archivo en los dos corredores.** `-SignatureUpdate` falla con `0x80070652` mientras Windows instala otra cosa, como le pasó a `windows-11-arm` [al arrancar](https://github.com/joalvm/phpv/actions/runs/51669170898/job/159717151348), así que el trabajo insiste cinco minutos.
 - **Los dos corredores están disponibles** para el repositorio, y [corrieron su binario](https://github.com/joalvm/phpv/actions/runs/51669496641).
