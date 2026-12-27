@@ -126,7 +126,7 @@ contains internal/i18n/locales/es/project.toml "needs_pecl_url"
 no-match internal/i18n/locales/es/project.toml /^[a-z_]+ = .*configuración global/
 ```
 
-### [ ] Task 3: La ventana, con sus dos listas
+### [x] Task 3: La ventana, con sus dos listas
 
 - **Objetivo:** el usuario ve en un lugar qué pide el proyecto, qué falta y todo lo que tiene su PHP, y marca lo que quiere cambiar.
 - **Entrega:** `internal/screen/syncwindow`, con la regla `syncwindow-imports` en `.golangci.yml`. Ninguna orden la abre hasta la tarea 5.

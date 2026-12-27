@@ -16,8 +16,13 @@ func (m Model) scopeIndex() int {
 	return slices.Index(m.extensions.Versions, m.scope) + 1
 }
 
-// choose moves the scope by step among its choices, without going around.
+// choose moves the scope by step among its choices, without going around. The
+// one of a project never moves.
 func (m Model) choose(step int) Model {
+	if m.opts.Project != nil {
+		return m
+	}
+
 	at := min(max(m.scopeIndex()+step, 0), len(m.extensions.Versions))
 
 	m.scope = ""

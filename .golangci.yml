@@ -224,6 +224,22 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/selfupdate
               desc: the config tabs import phpini, screen/list, screen/window and base packages only
 
+        syncwindow-imports:
+          files:
+            - "**/internal/screen/syncwindow/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/screen$
+              desc: the window of phpv sync never imports the full screen
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: the window of phpv sync imports the layers, the versions, the project, its own parts and base packages only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: the window of phpv sync imports the layers, the versions, the project, its own parts and base packages only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: the window of phpv sync imports the layers, the versions, the project, its own parts and base packages only
+
         window-imports:
           files:
             - "**/internal/screen/window/**"

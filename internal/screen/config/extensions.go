@@ -14,31 +14,48 @@ func extensionMinimums() []int {
 	return []int{14, 12, 43}
 }
 
-// extensionContent returns the rows of the tab Extensions in the chosen scope,
-// by name.
+// extensionContent returns the rows of the tab Extensions: every one in the
+// chosen scope, by name, or for a project the ones that it asks for first.
 func (m Model) extensionContent() list.Content {
+	content := list.Content{Header: m.header("phpini.header_extension"), Minimums: extensionMinimums()}
+
+	if m.opts.Project == nil {
+		content.Rows = m.everyRow()
+	} else {
+		content.Header[2] = m.say("project.column_asked_for_by")
+		content.Rows = m.projectRows()
+	}
+
+	content.Total = m.count("screen.config_extensions", len(content.Rows))
+
+	return content
+}
+
+// everyRow returns the row of each extension, with the change that waits for
+// it.
+func (m Model) everyRow() []list.Row {
 	rows := make([]list.Row, len(m.extensions.Extensions))
 
 	for i, extension := range m.extensions.Extensions {
 		rows[i] = m.extensionRow(m.turnedExtension(extension))
 
-		// A PHP that builds it in never changes, and turning off what a
-		// version does not have changes nothing there.
-		was := extension.States[m.scope]
-		what, waits := m.changeOf(Extensions, extension.Name, extension.SetBy[m.scope])
-
-		if waits && was != phpini.LoadBuiltIn && (what.on || was != phpini.LoadAbsent) {
+		if what, waits := m.turning(extension); waits {
 			rows[i].Cells[1] = console.Cell{Text: m.say(what.turnWord()), Tone: console.ToneGood}
 			rows[i].Cells[2] = m.unsaved(rows[i].Cells[2])
 		}
 	}
 
-	return list.Content{
-		Header:   m.header("phpini.header_extension"),
-		Minimums: extensionMinimums(),
-		Rows:     rows,
-		Total:    m.count("screen.config_extensions", len(rows)),
-	}
+	return rows
+}
+
+// turning returns the change that waits for extension in the chosen scope, when
+// it changes what PHP does with it. A PHP that builds it in never changes, and
+// turning off what a version does not have changes nothing there.
+func (m Model) turning(extension phpini.LoadedRow) (change, bool) {
+	was := extension.States[m.scope]
+	what, waits := m.changeOf(Extensions, extension.Name, extension.SetBy[m.scope])
+
+	return what, waits && was != phpini.LoadBuiltIn && (what.on || was != phpini.LoadAbsent)
 }
 
 // turnWord returns the key of the word of an extension that waits to be turned

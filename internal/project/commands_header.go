@@ -5,7 +5,14 @@ import (
 	"strconv"
 
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/i18n"
 )
+
+// PrintHeader prints into out what the project of report asks for and what its
+// PHP gives it, the header that phpv sync prints.
+func PrintHeader(out *console.Console, texts *i18n.Translator, report Report) error {
+	return commands{out: out, texts: texts}.printHeader(report)
+}
 
 // printHeader prints what the project asks for and what the PHP gives it: its
 // name, the PHP it asks for, the active PHP, the Composer that answered, and

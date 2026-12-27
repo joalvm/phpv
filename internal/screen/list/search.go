@@ -203,6 +203,8 @@ func (l List) searchText(room int) string {
 		before, after := Typed(l.input, room)
 
 		return mark + l.paint(console.ToneStrong, before+Caret+after)
+	case l.query() != "" && l.opts.Dimmed:
+		return l.paint(console.ToneFaint, searchKey) + " " + ansi.Truncate(l.query(), room, ellipsis)
 	case l.query() != "":
 		return mark + l.paint(console.ToneStrong, ansi.Truncate(l.query(), room, ellipsis))
 	}
@@ -230,7 +232,16 @@ func (l List) searchCount() string {
 	}
 
 	return l.paint(console.ToneFaint, l.say("screen.list_found", len(l.found()), all)) + columnSpace +
-		l.paint(console.ToneStrong, "esc") + " " + l.paint(console.ToneFaint, l.say("screen.list_clear"))
+		l.paint(l.clearTone(), "esc") + " " + l.paint(console.ToneFaint, l.say("screen.list_clear"))
+}
+
+// clearTone returns the tone of the key that clears the search.
+func (l List) clearTone() console.Tone {
+	if l.opts.Dimmed && !l.typing {
+		return console.ToneFaint
+	}
+
+	return console.ToneStrong
 }
 
 // Typed returns the text of input before and after its caret, in room columns

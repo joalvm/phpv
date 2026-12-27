@@ -53,20 +53,26 @@ func (m Model) dropped(at changeKey) Model {
 	return m.refresh()
 }
 
-// dropAll returns the tabs without any change.
+// dropAll returns the tabs without any change of the user, with the ones that a
+// project proposes.
 func (m Model) dropAll() Model {
-	m.pending = nil
+	m.pending = m.proposals()
 
 	return m.refresh()
 }
 
 // turn asks, in the chosen scope, for the opposite of what the extension of
-// the cursor will use, or drops what the user asked for it before. One that
-// PHP builds in, or that the version does not have, takes no change.
+// the cursor will use, or drops what the user asked for it before. One that no
+// setting gives the project, that PHP builds in, or that the version does not
+// have, takes no change.
 func (m Model) turn() (Model, tea.Cmd) {
 	row, found := m.lists[Extensions].Current()
 	if !found {
 		return m, nil
+	}
+
+	if why, refused := m.refusal(row.ID); refused {
+		return m, noticed(window.NoticeMsg{Kind: window.Warning, Text: why})
 	}
 
 	at := changeKey{face: Extensions, scope: m.scope, name: row.ID}

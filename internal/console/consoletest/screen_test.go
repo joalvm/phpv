@@ -129,14 +129,14 @@ func TestScreen_ReadsNormalIntensityAsTheEndOfBold(t *testing.T) {
 	// A box that moves its cursor ends the bold of a name and paints the next
 	// cell in one sequence, without a reset between them.
 	screen := printedAs(t, "sync")
-	drawn := "\x1b[1md\x1b[0m" + strings.Repeat(" ", 12) + "\x1b[90mp"
+	drawn := "\x1b[1ms\x1b[0m" + strings.Repeat(" ", 3) + "\x1b[90m2"
 
 	if !strings.Contains(screen, drawn) {
-		t.Fatalf("the screen sync has no gd followed by 12 columns and a faint p")
+		t.Fatalf("the screen sync has no bold s followed by 3 columns and a faint 2")
 	}
 
 	got := &failures{TB: t}
-	consoletest.Screen(got, "sync", strings.Replace(screen, drawn, "\x1b[1md\x1b[12C\x1b[22;90mp", 1))
+	consoletest.Screen(got, "sync", strings.Replace(screen, drawn, "\x1b[1ms\x1b[3C\x1b[22;90m2", 1))
 
 	if len(got.reported) != 0 {
 		t.Errorf("Screen() of a box that ends bold with 22 reported %q, want nothing", got.reported)

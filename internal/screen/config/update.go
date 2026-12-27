@@ -67,7 +67,7 @@ func (m Model) read(msg LoadedMsg) (Model, tea.Cmd) {
 	m.loaded, m.err, m.stale = true, nil, false
 	m.extensions, m.settings, m.manual, m.behind = msg.Extensions, msg.Settings, msg.Manual, msg.Behind
 
-	if !slices.Contains(m.extensions.Versions, m.scope) {
+	if m.opts.Project == nil && !slices.Contains(m.extensions.Versions, m.scope) {
 		m.scope = ""
 	}
 
