@@ -67,26 +67,7 @@ func newestMinor(t *testing.T, phpv func(args ...string) run) string {
 		t.Fatalf("phpv list --remote --json lists no version")
 	}
 
-	return slices.MaxFunc(minors, compareMinors)
-}
-
-// compareMinors compares two minor versions, like 8.10 and 8.9.
-func compareMinors(a, b string) int {
-	majorA, minorA, _ := strings.Cut(a, ".")
-	majorB, minorB, _ := strings.Cut(b, ".")
-
-	if d := number(majorA) - number(majorB); d != 0 {
-		return d
-	}
-
-	return number(minorA) - number(minorB)
-}
-
-// number returns the number that text writes, or 0.
-func number(text string) int {
-	n, _ := strconv.Atoi(text)
-
-	return n
+	return slices.MaxFunc(minors, home.CompareMinor)
 }
 
 // behindRealSample checks that Composer says that globalSample has a newer
@@ -102,7 +83,7 @@ func behindRealSample(t *testing.T, service *composer.Service) composer.GlobalSt
 	state := states[0]
 	major, _, _ := strings.Cut(strings.TrimPrefix(state.Latest, "v"), ".")
 
-	if state.Name != globalSample || !state.Behind || state.Allowed || number(major) < 5 {
+	if newest, err := strconv.Atoi(major); err != nil || newest < 5 || state.Name != globalSample || !state.Behind || state.Allowed {
 		t.Fatalf("GlobalStates() = %+v, want %s behind a major version that composer.json does not ask for", state, globalSample)
 	}
 

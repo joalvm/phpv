@@ -168,3 +168,21 @@ func TestComposerAdding_AddsTheFirstGlobalPackage(t *testing.T) {
 
 	mustSay(t, added(d), "laravel/pint 1.26.0 agregado.", "1 paquete global", "› ● laravel/pint")
 }
+
+func TestComposerAdding_EnterWaitsForTheAnswerOfTheText(t *testing.T) {
+	t.Parallel()
+
+	open, ticks, _ := boxOnClock(t)
+	passed, searches := ticks.pass(typedOnly(open, "l"))
+	old := settled(t, passed, searches[0])
+	mustSay(t, old, "› laravel/pint")
+
+	// The results of the older text still show.
+	waits := typedOnly(old, "x")
+	mustSay(t, waits, "› laravel/pint")
+
+	after, cmd := waits.step(press("enter"))
+	if cmd != nil || after.working() || !after.adding() {
+		t.Errorf("enter before the answer: command %t, works %t, box open %t, want only the box open", cmd != nil, after.working(), after.adding())
+	}
+}

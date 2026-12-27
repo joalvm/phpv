@@ -94,13 +94,16 @@ func (a *composerAdd) stop() {
 
 // pressInAdd applies a key to the box: esc closes it, enter adds the chosen
 // package, or asks again after a failure, the arrows move among the results,
-// and every other key is text.
+// and every other key is text. While the text has no answer yet, enter does
+// nothing: the results that show are those of an older text.
 func (m Model) pressInAdd(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.back):
 		return m.closeAdd(), nil
 	case key.Matches(msg, m.composer.keys.enter) && m.composer.add.err != nil:
 		return m.askAgain()
+	case key.Matches(msg, m.composer.keys.enter) && m.composer.add.pending:
+		return m, nil
 	case key.Matches(msg, m.composer.keys.enter):
 		return m.addChosen()
 	}
