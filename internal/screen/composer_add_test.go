@@ -89,11 +89,7 @@ func TestComposerAdd_ShowsTheScreenThatTheOwnerApproved(t *testing.T) {
 	m.options.Color = true
 	open := pressed(t, composerOpen(t, m, 80, 23), "a")
 
-	// The bottom line of the box of the drawing is a column short of the others;
-	// the screen closes the box, so the test takes that column out to compare.
-	content := strings.Replace(typed(t, open, "laravel").View().Content, "└─", "└", 1)
-
-	consoletest.Screen(t, "screen-composer-add", content)
+	consoletest.Screen(t, "screen-composer-add", typed(t, open, "laravel").View().Content)
 }
 
 // clock keeps the pauses that the screen asks for, which pass when the test
