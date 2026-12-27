@@ -185,11 +185,11 @@ Decided on 2026-12-13. When `downloads.php.net` fails, phpv reads the release in
 
 ### D16. The look of the Laravel and Composer consoles
 
-Decided on 2026-12-15. Every command prints blocks with a badge, leader lines with dots, and what to do next; a question with several answers is a box to move in with the arrows. [terminal.md](terminal.md) holds the rules and what each command prints.
+Decided on 2026-12-15. Every command prints blocks with a badge, leader lines with dots, and what to do next; a choice among several things is made in a window, with the arrows. [terminal.md](terminal.md) holds the rules and what each command prints.
 
 - **Why:** phpv's users know `artisan`, Laravel Prompts and Composer, and read them without effort. The first output of phpv was loose lines, with no difference between a fact, a step and a warning.
 - **Why the report goes whole to stdout,** warnings included: a report that is split between two streams loses its order in a file. A script reads `--json`, which keeps stdout for one document.
-- **Discarded:** a prompts library, like huh. Its lists have one text per row, and phpv needs a table inside the box, with rows that cannot change.
+- **Discarded:** a prompts library, like huh. Its lists have one text per row, and phpv needs a table, with rows that cannot change.
 - **Discarded:** icons and emoji. Consolas, the font of the classic console, lacks them.
 - **Review when:** users ask for another look, or for a terminal that the 16 colors do not serve.
 
@@ -369,7 +369,7 @@ When phpv or the install script creates the `PHPV_HOME` folder, it gives it an a
 | Tool | What it does here | Why it is simple | Part used |
 |---|---|---|---|
 | cobra, pflag | Commands, flags, help, shell completion. pflag's typed errors name a bad flag without reading English text. | The common Go CLI library. Writing completion for four shells by hand costs more. | Commands, flags, `completion`. |
-| Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The full screen, and the boxes of a question. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
+| Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The full screen, and the window of `phpv sync`. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
 | go-toml v2 | Reads layer files and translation files. | Strict parser, no reflection tricks. | Decoding only. phpv edits layer files with its own line editor (see [Edits keep comments](#edits-keep-comments)). |
 | go-cmp | Compares structs in tests. | One function, `cmp.Diff`, with readable diffs. | `cmp.Diff`. |
 | golangci-lint | Format, lint, size limits, import direction (depguard). | One runner and one config file for every linter and formatter. | The linters and limits of the `go-code-style` and `go-architecture` skills. |
