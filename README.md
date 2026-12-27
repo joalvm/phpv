@@ -109,7 +109,7 @@ Pick Herd or Laragon when you want something that serves your sites too. They ca
 
 - **Verified downloads.** PHP builds, Composer and phpv itself are checked against SHA-256 checksums from their publisher.
 - **Signed releases.** The `checksums.txt` of each release is signed with [Sigstore](https://www.sigstore.dev/), from the workflow that built it. See [Verify a release](#verify-a-release).
-- **No telemetry.** phpv contacts downloads.php.net and www.php.net, getcomposer.org, Microsoft's download links, GitHub, and the [php-builder-windows](https://github.com/shivammathur/php-builder-windows) mirrors on GitHub and Cloudsmith when the official host fails, and only when a command needs them.
+- **No telemetry.** phpv contacts downloads.php.net and www.php.net, getcomposer.org, packagist.org when you look for a global package or for its updates, Microsoft's download links, GitHub, and the [php-builder-windows](https://github.com/shivammathur/php-builder-windows) mirrors on GitHub and Cloudsmith when the official host fails, and only when a command needs them.
 - **Your language.** Every message, in English and Spanish, chosen from your system.
 - **Scriptable.** Every command that gives data takes `--json`, with stable error codes.
 
@@ -255,7 +255,11 @@ phpv update               update Composer too, to the newest release of its line
 phpv uninstall composer   remove Composer, with its global packages, and keep your credentials
 ```
 
-The `composer` command that phpv installs always runs with phpv's active PHP, even when another `php.exe` comes first in your `PATH`. Its global packages live in the phpv folder: after `composer global require laravel/installer`, the `laravel` command runs with the active PHP in every terminal opened after `phpv setup`, as long as no other `php.exe` comes first in the `PATH`; when one does, `phpv doctor` says so. Removing Composer keeps `auth.json` and `config.json`, with your credentials and settings, and Composer uses them again if you install it back.
+The `composer` command that phpv installs always runs with phpv's active PHP, even when another `php.exe` comes first in your `PATH`. Its global packages live in the phpv folder: after `composer global require laravel/installer`, the `laravel` command runs with the active PHP in every terminal opened after `phpv setup`, as long as no other `php.exe` comes first in the `PATH`; when one does, `phpv doctor` says so.
+
+The Composer tab of the full screen shows them with the versions that are out, and adds, updates and removes them.
+
+Removing Composer keeps `auth.json` and `config.json`, with your credentials and settings, and Composer uses them again if you install it back.
 
 If you come from phpv 0.2.0, run `phpv setup` once: it puts the commands of the global packages in your `PATH`.
 

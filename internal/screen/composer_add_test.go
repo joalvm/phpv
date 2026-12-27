@@ -221,6 +221,18 @@ func TestComposerAdd_TakesAPasteAsText(t *testing.T) {
 	}
 }
 
+func TestComposerAdd_TheWheelMovesAmongTheResults(t *testing.T) {
+	t.Parallel()
+
+	open, _ := boxOpen(t, http.StatusOK, laravel, 23)
+	found := typed(t, open, "laravel")
+	mustSay(t, found, "› laravel/pint")
+
+	down := wheeled(t, found, tea.MouseWheelDown)
+	mustSay(t, down, "› laravel/installer", "/ laravel")
+	mustSay(t, wheeled(t, down, tea.MouseWheelUp), "› laravel/pint", "/ laravel")
+}
+
 func TestComposerAdd_CloseBringsTheListBack(t *testing.T) {
 	t.Parallel()
 
