@@ -1,4 +1,4 @@
-package picker
+package list
 
 import (
 	"testing"
@@ -15,98 +15,98 @@ func TestNewLayout_WidthsOfTheColumns(t *testing.T) {
 	tests := []struct {
 		name     string
 		header   []console.Cell
-		rows     []Row
+		rows     [][]console.Cell
 		minimums []int
 		area     int
 		want     Layout
 	}{
 		{
 			name: "each_column_is_as_wide_as_its_widest_cell_and_takes_half_of_the_rest",
-			rows: []Row{{Cells: cells("ab", "abcdef")}, {Cells: cells("abcd", "a")}},
+			rows: [][]console.Cell{cells("ab", "abcdef"), cells("abcd", "a")},
 			area: 40,
 			want: Layout{widths: []int{4 + 14, 6 + 14}},
 		},
 		{
 			name:   "the_header_counts",
 			header: cells("extension", "x"),
-			rows:   []Row{{Cells: cells("ab", "abc")}},
+			rows:   [][]console.Cell{cells("ab", "abc")},
 			area:   40,
 			want:   Layout{widths: []int{9 + 13, 3 + 13}},
 		},
 		{
 			name:     "a_minimum_makes_a_column_wider",
-			rows:     []Row{{Cells: cells("ab", "abc")}},
+			rows:     [][]console.Cell{cells("ab", "abc")},
 			minimums: []int{10, 2},
 			area:     40,
 			want:     Layout{widths: []int{10 + 13, 3 + 12}},
 		},
 		{
 			name:     "a_minimum_never_makes_a_column_narrower",
-			rows:     []Row{{Cells: cells("abcdefgh")}},
+			rows:     [][]console.Cell{cells("abcdefgh")},
 			minimums: []int{3},
 			area:     40,
 			want:     Layout{widths: []int{40}},
 		},
 		{
 			name:     "more_minimums_than_columns_add_nothing",
-			rows:     []Row{{Cells: cells("ab")}},
+			rows:     [][]console.Cell{cells("ab")},
 			minimums: []int{3, 9, 9},
 			area:     40,
 			want:     Layout{widths: []int{40}},
 		},
 		{
 			name: "a_row_with_fewer_cells_than_the_others",
-			rows: []Row{{Cells: cells("a")}, {Cells: cells("b", "c", "d")}, {}},
+			rows: [][]console.Cell{cells("a"), cells("b", "c", "d"), nil},
 			area: 40,
 			want: Layout{widths: []int{12, 12, 12}},
 		},
 		{
 			name: "the_widest_column_shrinks_first",
-			rows: []Row{{Cells: cells("short", "a very long cell indeed, much longer than the box")}},
+			rows: [][]console.Cell{cells("short", "a very long cell indeed, much longer than the box")},
 			area: 20,
 			want: Layout{widths: []int{5, 13}},
 		},
 		{
 			name: "columns_as_wide_as_each_other_shrink_by_turns",
-			rows: []Row{{Cells: cells("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb")}},
+			rows: [][]console.Cell{cells("aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb")},
 			area: 20,
 			want: Layout{widths: []int{9, 9}},
 		},
 		{
 			name:     "the_minimums_shrink_too",
-			rows:     []Row{{Cells: cells("a", "b")}},
+			rows:     [][]console.Cell{cells("a", "b")},
 			minimums: []int{30, 30},
 			area:     20,
 			want:     Layout{widths: []int{9, 9}},
 		},
 		{
 			name:     "what_a_minimum_adds_goes_before_a_cell_is_cut",
-			rows:     []Row{{Cells: cells("x", "a note of twenty-five chars", "ok")}},
+			rows:     [][]console.Cell{cells("x", "a note of twenty-five chars", "ok")},
 			minimums: []int{1, 1, 22},
 			area:     40,
 			want:     Layout{widths: []int{1, 27, 8}},
 		},
 		{
 			name: "columns_that_cannot_fit_even_with_one_character_are_dropped",
-			rows: []Row{{Cells: cells("aaaa", "bbbb", "cccc", "dddd")}},
+			rows: [][]console.Cell{cells("aaaa", "bbbb", "cccc", "dddd")},
 			area: 8,
 			want: Layout{widths: []int{2, 1, 1}},
 		},
 		{
 			name: "one_cell_is_never_left_without_a_column",
-			rows: []Row{{Cells: cells("aaaa", "bbbb")}},
+			rows: [][]console.Cell{cells("aaaa", "bbbb")},
 			area: 1,
 			want: Layout{widths: []int{1}},
 		},
 		{
 			name: "rows_with_no_cells",
-			rows: []Row{{}, {}},
+			rows: [][]console.Cell{nil, nil},
 			area: 20,
 			want: Layout{widths: []int{20}},
 		},
 		{
 			name: "letters_count_once",
-			rows: []Row{{Cells: cells("ñandú")}},
+			rows: [][]console.Cell{cells("ñandú")},
 			area: 20,
 			want: Layout{widths: []int{20}},
 		},
@@ -161,7 +161,7 @@ func TestFit_CutsWithAnEllipsis(t *testing.T) {
 func TestLayout_WidthOfAColumn(t *testing.T) {
 	t.Parallel()
 
-	grid := NewLayout(nil, []Row{{Cells: cells("ab", "abcdef")}}, nil, 20)
+	grid := NewLayout(nil, [][]console.Cell{cells("ab", "abcdef")}, nil, 20)
 
 	tests := []struct {
 		column, want int
@@ -177,4 +177,14 @@ func TestLayout_WidthOfAColumn(t *testing.T) {
 			t.Errorf("Width(%d) = %d, want %d", tt.column, got, tt.want)
 		}
 	}
+}
+
+// cells returns a row of plain cells with texts.
+func cells(texts ...string) []console.Cell {
+	row := make([]console.Cell, len(texts))
+	for i, text := range texts {
+		row[i] = console.Cell{Text: text}
+	}
+
+	return row
 }

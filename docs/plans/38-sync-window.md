@@ -227,7 +227,7 @@ matches internal/screen/syncwindow /"sync-saved"/
 matches internal /"sync-closed"/
 ```
 
-### [ ] Task 6: Fuera las cajas, y la prueba con un proyecto real
+### [x] Task 6: Fuera las cajas, y la prueba con un proyecto real
 
 - **Objetivo:** phpv tiene una sola forma de elegir en una lista, y está probado que la ventana deja listo un proyecto de Laravel.
 - **Entrega:**

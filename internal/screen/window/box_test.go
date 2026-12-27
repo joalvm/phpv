@@ -1,4 +1,4 @@
-package picker
+package window
 
 import (
 	"strings"
@@ -9,10 +9,10 @@ import (
 	"github.com/joalvm/phpv/internal/console"
 )
 
-func TestFrame_DrawsTheBoxThatChoosesAroundItsLines(t *testing.T) {
+func TestBox_DrawsItsFrameAroundItsLines(t *testing.T) {
 	t.Parallel()
 
-	got := Frame(false, 30, "PHP 8.4", []string{"Installed.", "Folder  versions"}, "")
+	got := Box(false, 30, "PHP 8.4", []string{"Installed.", "Folder  versions"}, "")
 
 	want := []string{
 		" ┌ PHP 8.4 ──────────────────┐",
@@ -22,14 +22,14 @@ func TestFrame_DrawsTheBoxThatChoosesAroundItsLines(t *testing.T) {
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("Frame() mismatch (-want +got):\n%s", diff)
+		t.Errorf("Box() mismatch (-want +got):\n%s", diff)
 	}
 }
 
-func TestFrame_PutsTheBottomTextBeforeTheCorner(t *testing.T) {
+func TestBox_PutsTheBottomTextBeforeTheCorner(t *testing.T) {
 	t.Parallel()
 
-	got := Frame(false, 30, "gd", []string{"One line."}, "1 change not saved")
+	got := Box(false, 30, "gd", []string{"One line."}, "1 change not saved")
 
 	want := " └───── 1 change not saved ──┘"
 	if got[len(got)-1] != want {
@@ -37,10 +37,10 @@ func TestFrame_PutsTheBottomTextBeforeTheCorner(t *testing.T) {
 	}
 }
 
-func TestFrame_CutsWhatDoesNotFitAndKeepsEveryLineAsWideAsTheBox(t *testing.T) {
+func TestBox_CutsWhatDoesNotFitAndKeepsEveryLineAsWideAsTheBox(t *testing.T) {
 	t.Parallel()
 
-	got := Frame(false, 20, "A very long title for it", []string{"A line that is far wider than the box"}, "")
+	got := Box(false, 20, "A very long title for it", []string{"A line that is far wider than the box"}, "")
 
 	for i, line := range got {
 		if width := console.Width(line); width != 20 {
@@ -53,11 +53,11 @@ func TestFrame_CutsWhatDoesNotFitAndKeepsEveryLineAsWideAsTheBox(t *testing.T) {
 	}
 }
 
-func TestFrame_PaintsOnlyTheLinesOfTheFrameAndLeavesTheColorOfEachLine(t *testing.T) {
+func TestBox_PaintsOnlyTheLinesOfTheFrameAndLeavesTheColorOfEachLine(t *testing.T) {
 	t.Parallel()
 
 	faint := console.Paint(console.ToneFaint, "Folder")
-	got := Frame(true, 30, "PHP 8.4", []string{faint}, "")
+	got := Box(true, 30, "PHP 8.4", []string{faint}, "")
 
 	if !strings.Contains(got[1], faint) {
 		t.Errorf("the line %q lost the color of its text", got[1])

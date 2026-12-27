@@ -7,8 +7,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/picker"
 	"github.com/joalvm/phpv/internal/project"
+	"github.com/joalvm/phpv/internal/screen/list"
 	"github.com/joalvm/phpv/internal/screen/window"
 )
 
@@ -41,7 +41,7 @@ func (m Model) boxLines(width int) []string {
 	above, under := m.around()
 	first, shown := m.scrolled(len(above), len(under))
 
-	framed := picker.Frame(m.opts.Color, width, m.question(), m.rowsOfBox(width, first, shown), m.countText())
+	framed := window.Box(m.opts.Color, width, m.question(), m.rowsOfBox(width, first, shown), m.countText())
 
 	return slices.Concat(above, framed, under)
 }
@@ -160,12 +160,12 @@ func (m Model) shownRows() int {
 func (m Model) rowsOfBox(width, first, shown int) []string {
 	choices := m.box.choices.Choices
 
-	rows := make([]picker.Row, 0, len(choices))
+	rows := make([][]console.Cell, 0, len(choices))
 	for _, choice := range choices {
-		rows = append(rows, picker.Row{Cells: choice.Cells})
+		rows = append(rows, choice.Cells)
 	}
 
-	grid := picker.NewLayout(nil, rows, boxWidths(), picker.Inside(width)-marked)
+	grid := list.NewLayout(nil, rows, boxWidths(), window.Inside(width)-marked)
 	paint := func(cell console.Cell) string {
 		if cell.Tone == console.TonePlain {
 			return cell.Text

@@ -235,37 +235,41 @@ func laravelProject() map[string]string {
 	return map[string]string{
 		"composer.json": `{"name": "acme/app", "require": {"php": "^8.2", "ext-mbstring": "*", "ext-openssl": "*"}}`,
 		"composer.lock": `{
-    "packages": [{"name": "laravel/framework", "require": {"php": "^8.2", "ext-ctype": "*", "ext-json": "*", "ext-tokenizer": "*"}}],
-    "packages-dev": [{"name": "predis/predis", "require": {"ext-redis": "*"}}],
+    "packages": [{"name": "laravel/framework", "version": "v12.0.0", "require": {"php": "^8.2", "ext-ctype": "*", "ext-json": "*", "ext-tokenizer": "*"}}],
+    "packages-dev": [{"name": "predis/predis", "version": "v3.0.0", "require": {"ext-redis": "*"}}],
     "platform": {"php": "^8.2", "ext-fileinfo": "*"},
     "platform-dev": []
 }`,
 	}
 }
 
-// TestRealPHP_SyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL
-// does not call t.Parallel: it shares the folder of cached zips with the
-// other real tests, and two of them cannot fill or tidy it at once.
-func TestRealPHP_SyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL(t *testing.T) {
+// laravelFolders returns a phpv folder whose global layer turns on only curl,
+// which leaves fileinfo, mbstring and openssl for the sync, and the folder of
+// the project of laravelProject.
+func laravelFolders(t *testing.T) (string, string) {
+	t.Helper()
+
 	root := filepath.Join(t.TempDir(), "phpv ñandú")
 	project := t.TempDir()
 
-	// A global layer that turns on only curl leaves fileinfo, mbstring and
-	// openssl for the sync.
 	if err := os.MkdirAll(filepath.Join(root, "config"), 0o750); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(root, "config", "global.toml"), []byte("[extensions]\ncurl = true\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	writeFile(t, filepath.Join(root, "config", "global.toml"), "[extensions]\ncurl = true\n")
 
 	for name, content := range laravelProject() {
-		if err := os.WriteFile(filepath.Join(project, name), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		writeFile(t, filepath.Join(project, name), content)
 	}
 
+	return root, project
+}
+
+// TestRealPHP_SyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL
+// does not call t.Parallel: it shares the folder of cached zips with the
+// other real tests, and two of them cannot fill or tidy it at once.
+func TestRealPHP_SyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL(t *testing.T) {
+	root, project := laravelFolders(t)
 	phpv := realPHPVIn(t, root, startZipCache(t), project)
 	patch := installReal(t, phpv, root, "8.4", true)
 	installReal(t, phpv, root, "8.5", false)

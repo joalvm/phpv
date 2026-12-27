@@ -9,8 +9,8 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/picker"
 	"github.com/joalvm/phpv/internal/screen/list"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 const (
@@ -51,7 +51,7 @@ func (m Model) fitAdd(width, room int) Model {
 // the results, which scroll when they do not fit, and what the box says. It
 // returns the list of the results in the room that it got too.
 func (m Model) addBox(width, room int) (list.List, []string) {
-	inner := picker.Inside(width)
+	inner := window.Inside(width)
 	said := m.addSaid(inner)
 
 	// The list indents each line by two columns, which the frame does already.
@@ -68,7 +68,7 @@ func (m Model) addBox(width, room int) (list.List, []string) {
 		lines[i] = strings.TrimPrefix(line, indentation)
 	}
 
-	return results, picker.Frame(m.opts.Color, width, m.addTitle(), append(lines, said...), m.addHints())
+	return results, window.Box(m.opts.Color, width, m.addTitle(), append(lines, said...), m.addHints())
 }
 
 // addContent returns the results as rows of a list in width columns.
