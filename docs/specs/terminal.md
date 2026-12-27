@@ -203,25 +203,22 @@ Without a user to ask, the answer is yes with `--yes` and no otherwise.
 
 ### A box
 
-A box lets the user choose with the arrows. It has the question in its top line, one row per option, and a count in its bottom line:
+A box holds a list inside a window of phpv: the versions of PHP that [`phpv sync`](#choosing-php) offers, and the packages that the tab [Composer](#composer) finds. It has its question or its title in its top line, one row per option, and a count or its keys in its bottom line:
 
 ```text
  ┌ Which PHP do you use in this project? ─────────────────────────────────────┐
  │   ○ PHP 8.6     8.6.0                               will be installed      │
  │   ● PHP 8.5     8.5.13                              ACTIVE                 │
- │   ○ PHP 8.4     8.4.28                              installed              │
  │ › ○ PHP 8.3     8.3.37     the lowest it asks for   will be installed      │
- └──────────────────────────────────────────────────── 4 versions meet ^8.3 ──┘
+ │   ○ PHP 8.2     8.2.36     does not meet ^8.3       will be installed      │
+ └───────────────────────────────────────────────────── 3 of 4 meet ^8.3 ─────┘
 ```
 
-- **Choose one.** `↑` and `↓` move, Enter takes the row of the cursor, and `esc` leaves with nothing chosen.
-- **Choose several.** The same, and space marks the row, `a` marks every row or none, and Enter takes the marked ones. A row that cannot change has `●` or `!` in place of its mark, and space does nothing on it.
-- **Below the box,** one faint line about the row of the cursor, and the keys, which take more lines in a terminal where they do not fit in one.
-- **Size.** It is as wide as a line, and follows the terminal while it is open. The room that its cells leave goes to its columns in equal parts, and where they do not fit they are cut with `…`, the widest first. It shows at most 12 rows, and scrolls.
-- **After the answer,** the box keeps its question and the names of what was chosen, one per line, with its lines in the tone of a rule and without marks, columns, count or keys. After `esc` it goes away.
-- **`ctrl+c`** ends the command with exit code 1 and changes nothing more.
+- **Choosing.** The arrows and the wheel move, Enter takes the row of the cursor, and `esc` leaves the box as the footer says.
+- **Below the box,** at most two lines about the row of the cursor. Its keys are in the footer.
+- **Size.** It is as wide as the window. The room that its cells leave goes to its columns in equal parts, and where they do not fit they are cut with `…`, the widest first. It takes the lines that the window leaves, and scrolls.
 
-A box is drawn in place, below what is already printed. It never takes the whole terminal.
+No command asks with a box outside of a window: what it asks is [yes or no](#yes-or-no).
 
 ## phpv sync
 

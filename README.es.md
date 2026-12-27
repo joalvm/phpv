@@ -80,7 +80,7 @@ Elige Herd o Laragon cuando quieras algo que también sirva tus sitios. Pueden c
 
 **Tus proyectos**
 
-- **`phpv sync`, y el proyecto corre.** Lee `composer.json` y `composer.lock`, dice si tu PHP los cumple y muestra cada extensión que piden y quién la pide. Eliges con las flechas: phpv instala o activa el PHP, y activa las extensiones.
+- **`phpv sync`, y el proyecto corre.** Lee `composer.json` y `composer.lock`, dice si tu PHP los cumple y muestra cada extensión que piden y quién la pide. En una ventana eliges el PHP, las extensiones y los ajustes, y phpv lo guarda todo junto.
 - **Leído como lo lee Composer.** Las restricciones de versión, `config.platform.php` y lo que exigen tus paquetes cuentan igual que en `composer install`.
 
 **Todo en una pantalla**
@@ -154,29 +154,34 @@ Corre `phpv sync` en la carpeta de un proyecto que tiene un `composer.json`:
   Composer ............................................................. 2.11.4
   Extensiones que pide ........................................... 24, faltan 3
 
- ┌ ¿Qué extensiones activo? ──────────────────────────────────────────────────┐
- │     extensión     la pide                       en PHP 8.5  al aplicar     │
- │ › ■ gd            phpoffice/phpspreadsheet, +1  off         se activa      │
- │   ■ intl          composer.json                 off         se activa      │
- │   ● mbstring      laravel/framework, +6         on          ya activa      │
- │   ! redis         composer.json                 falta       está en PECL   │
- └────────────────────────────────────────────────────────────── 2 marcadas ──┘
-  gd: la piden phpoffice/phpspreadsheet e intervention/image
+  1 Extensiones   2 Ajustes
+  ═════════════
+  / buscar                                                       65 extensiones
+      extensión       en PHP 8.5    la pide
+    Las pide el proyecto
+  › ■ gd              se activa     phpoffice/phpspreadsheet, +1
+    ■ intl            se activa     composer.json
+    ! redis           falta         composer.json
+    ■ mbstring        activa        laravel/framework, +6
+    ● ctype           integrada     laravel/framework, +3
 
-  ↑↓ mueve  espacio marca  a todas  enter activa 2  v cambia PHP  esc salir
+  gd: la piden phpoffice/phpspreadsheet e intervention/image.
+
+  ─────────────────────────────────────────────────────────────────────────────
+  espacio marca  ctrl+s guarda 2  v cambia PHP  ? ayuda  q salir
 ```
 
-`v` muestra las versiones de PHP que el proyecto admite, instaladas o no. Enter instala la que eliges, si hace falta, y la activa. Cuando tu PHP no cumple con el proyecto, phpv pregunta eso primero.
+Se abre una ventana con lo que pide el proyecto, y phpv ya marcó lo que falta. Marca o desmarca extensiones, cambia ajustes en la otra pestaña y guarda todo junto con `ctrl+s`: queda en el PHP activo y en ninguna otra versión. `v` muestra todas las versiones de PHP, instaladas o no, y dice cuáles cumplen con el proyecto; la que eliges se instala, si hace falta, y se activa. Cuando tu PHP no cumple, esa lista se abre sola.
 
-sync activa las extensiones en los ajustes del PHP activo, como lo hace `phpv ext enable --php`, y deja las demás versiones como estaban. Una extensión que esos ajustes apagan sigue apagada, y sync dice cómo activarla.
+Una extensión que los ajustes de ese PHP apagan sigue apagada hasta que la marcas.
 
 ```text
-phpv sync                 elige con las flechas
-phpv sync --yes           toma lo que phpv marca, sin preguntar
+phpv sync                 abre la ventana
+phpv sync --yes           activa lo que falta y cambia el PHP si no cumple, sin preguntar
 phpv sync --check         dice si el proyecto puede correr: código 1 cuando no
 ```
 
-En un script o una tubería, sync no pregunta: activa lo que falta, y cambia el PHP solo con `--yes`. Cuando tu PHP no cumple con el proyecto y nadie eligió seguir, no cambia nada y termina con el código 1. Le pregunta a Composer qué versiones ve, así que acepta lo que acepta `composer install`, y dice de dónde sale una extensión que falta: de PECL, o de ningún lado, porque Windows no la tiene. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
+En un script o una tubería, sync no pregunta: activa lo que falta, y cambia el PHP solo con `--yes`. Cuando tu PHP no cumple con el proyecto y falta `--yes`, no cambia nada y termina con el código 1. Le pregunta a Composer qué versiones ve, así que acepta lo que acepta `composer install`, y dice de dónde sale una extensión que falta: de PECL, o de ningún lado, porque Windows no la tiene. Cuando PHP no puede cargar el DLL de una, sync activa las demás, imprime lo que dice PHP y termina con el código 1.
 
 ### Versiones
 

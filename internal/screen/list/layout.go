@@ -16,11 +16,12 @@ type Layout struct {
 
 // NewLayout returns the layout of the cells of rows and header in area
 // columns. Each column is as wide as its widest cell, or as minimums says when
-// that is wider, and every row shares it, so scrolling moves no column. When the columns do not fit, what a minimum adds to a column goes
-// first, the widest of those columns a character at a time. Then the widest
-// column shrinks, a character at a time, and the last columns go away when
-// they would not fit even at one each. When room is left, every column takes an
-// equal part of it, so the table fills the box in a terminal of any width.
+// that is wider, and every row shares it, so scrolling moves no column. When
+// the columns do not fit, what a minimum adds to a column goes first, the
+// widest of those columns a character at a time. Then the widest column
+// shrinks, a character at a time, and the last columns go away when they would
+// not fit even at one each. When room is left, every column takes an equal
+// part of it, so the table fills the box in a terminal of any width.
 func NewLayout(header []console.Cell, rows [][]console.Cell, minimums []int, area int) Layout {
 	cells := naturalWidths(header, rows, nil)
 	widths := naturalWidths(header, rows, minimums)
