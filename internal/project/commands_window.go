@@ -17,6 +17,13 @@ func (c commands) inWindow(ctx context.Context, opts options) error {
 		return err
 	}
 
+	// The window shows the settings of every version, and the comparison reads
+	// them only for a project that asks for an extension. The matrix reads them
+	// all and runs no PHP.
+	if _, err := sess.s.ini.ExtensionMatrix(""); err != nil {
+		return err
+	}
+
 	failed := c.deps.Window(ctx, WindowRequest{Dir: sess.dir, Report: sess.report, Force: opts.force})
 
 	return c.printClosing(ctx, sess, failed)

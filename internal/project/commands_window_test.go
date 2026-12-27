@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -103,6 +104,59 @@ func TestSync_ItsWindowNeverOpensForCheckOrWithAProjectThatCannotBeRead(t *testi
 
 			if got.code != tt.code {
 				t.Errorf("exit code = %d, want %d:\n%s", got.code, tt.code, got.shown())
+			}
+		})
+	}
+}
+
+func TestSync_SettingsThatCannotBeReadShowBeforeItsWindow(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		layer    string
+		requires []string
+	}{
+		{"global_with_no_extension_asked", "", nil},
+		{"global_with_extensions_asked", "", []string{"gd"}},
+		{"active_version_with_no_extension_asked", "8.5", nil},
+		{"active_version_with_extensions_asked", "8.5", []string{"gd"}},
+		// The window shows the settings of every version.
+		{"another_version", "8.4", nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := newMachine(t, "8.5", map[string]build{"8.4": {patch: "8.4.28"}, "8.5": {patch: "8.5.13"}})
+			composerSees(t, m, loadedInPlatform()...)
+			m.window = func(context.Context, WindowRequest) error {
+				t.Error("the window opened")
+
+				return nil
+			}
+
+			path := m.home.GlobalLayerPath()
+			if tt.layer != "" {
+				var err error
+				if path, err = m.home.LayerPath(tt.layer); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+				t.Fatal(err)
+			}
+
+			writeFile(t, path, "[extensions")
+
+			dir := projectIn(t, "app", composerWith("acme/shop", "^8.3", tt.requires...), "")
+
+			got := m.run(t, english(), dir, "sync")
+
+			if got.code != 1 || !strings.Contains(got.shown(), filepath.Base(path)) {
+				t.Errorf("exit code = %d, want 1 and the file %s:\n%s", got.code, filepath.Base(path), got.shown())
 			}
 		})
 	}

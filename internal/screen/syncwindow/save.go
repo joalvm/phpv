@@ -90,8 +90,13 @@ func (m Model) ended(msg window.FinishedMsg) (Model, tea.Cmd) {
 	minor := m.report.PHP.Minor
 	m.report, m.told = after.report, false
 
+	said := false
 	if !renamed {
-		m = m.tellSaved(minor, saved.Result)
+		m, said = m.tellSaved(minor, saved.Result)
+	}
+
+	if !said {
+		m = m.warnChanged(minor)
 	}
 
 	m, read := m.followed(minor)
@@ -123,8 +128,9 @@ func (m Model) askOverwrite(files []phpini.EditedFile) (Model, tea.Cmd) {
 // tellSaved says above the footer what the save of the version minor did: that
 // it is saved and what the project still lacks, and an error for each extension
 // that PHP could not load. With nothing written and nothing left out, it says
-// that nothing needed to change.
-func (m Model) tellSaved(minor string, result phpini.ApplyResult) Model {
+// that nothing needed to change. It reports whether it said that the version is
+// saved, with what comes after it.
+func (m Model) tellSaved(minor string, result phpini.ApplyResult) (Model, bool) {
 	written := false
 
 	var backups []string
@@ -137,7 +143,7 @@ func (m Model) tellSaved(minor string, result phpini.ApplyResult) Model {
 	lines := m.look().Printed(func(out *console.Console) error {
 		switch {
 		case written:
-			if err := out.Done("screen.sync_saved", minor, project.Lacking(m.report)); err != nil {
+			if err := out.Done("screen.sync_saved", minor, m.afterSave(minor)); err != nil {
 				return err
 			}
 		case len(result.NotLoaded) == 0:
@@ -152,12 +158,47 @@ func (m Model) tellSaved(minor string, result phpini.ApplyResult) Model {
 	})
 	m.strip = m.strip.Tell(&window.Notice{Printed: window.WithoutBlankTop(lines)})
 
+	return m, written
+}
+
+// afterSave returns what the result of a save of the version minor says after
+// that it is saved: what the project still lacks. The report read after the
+// save is of another PHP when another terminal changed the active one
+// meanwhile, so it says that instead, and nothing with no active PHP.
+func (m Model) afterSave(minor string) any {
+	switch active := m.report.PHP.Minor; active {
+	case minor:
+		return project.Lacking(m.report)
+	case "":
+		return ""
+	default:
+		return phpChanged(active)
+	}
+}
+
+// phpChanged is what the window says when another terminal made minor the
+// active version.
+func phpChanged(minor string) console.Text {
+	return console.Text{Key: "screen.sync_php_changed", Args: []any{minor}}
+}
+
+// warnChanged says, when nothing else is above the footer, that another
+// terminal made another version the active one while minor was being saved.
+func (m Model) warnChanged(minor string) Model {
+	active := m.report.PHP.Minor
+	if active == minor || active == "" {
+		return m
+	}
+
+	warning := window.NoticeMsg{Kind: window.Warning, Text: phpChanged(active)}
+	m.strip = m.strip.Later(&window.Notice{Say: warning})
+
 	return m
 }
 
 // followed gives the lists what the project asks for after a save of the
 // version minor. Another terminal may have changed the active PHP meanwhile:
-// the window says so, and shows the lists of the new one.
+// the window then shows the lists of the new one.
 func (m Model) followed(minor string) (Model, tea.Cmd) {
 	active := m.report.PHP.Minor
 
@@ -177,9 +218,6 @@ func (m Model) followed(minor string) (Model, tea.Cmd) {
 
 		return m, tea.Batch(read, box)
 	}
-
-	said := window.NoticeMsg{Kind: window.Warning, Text: console.Text{Key: "screen.sync_php_changed", Args: []any{active}}}
-	m.strip = m.strip.Later(&window.Notice{Say: said})
 
 	return m.relisted()
 }

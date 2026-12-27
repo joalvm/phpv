@@ -175,8 +175,37 @@ func TestModel_SavesItsVersionWhenAnotherTerminalChangedThePHP(t *testing.T) {
 		t.Errorf("the php.ini of 8.5 has not gd:\n%s", ini)
 	}
 
-	got := saved(t, d, "in PHP 8.4", "down")
-	mustShow(t, got, "PHP 8.4 is now the active one")
+	// The report read after the save is of 8.4: the window says that, and
+	// nothing of what 8.4 lacks under the version that it saved.
+	mustShow(t, d.m, "PHP 8.4 is now the active one")
+
+	if strings.Contains(shown(d.m), "lacks") {
+		t.Errorf("the result of the save says what another PHP lacks:\n%s", shown(d.m))
+	}
+
+	// No warning waits to say it again.
+	if got := shown(d.press("down").m); strings.Contains(got, "now the active one") {
+		t.Errorf("the change of PHP is said twice:\n%s", got)
+	}
+}
+
+func TestModel_SaysNothingOfTheProjectAfterASaveThatLeavesNoActivePHP(t *testing.T) {
+	t.Parallel()
+
+	s := tienda(t).build(t)
+	m := openSite(t, s, plain())
+
+	if err := os.Remove(s.h.CurrentPath()); err != nil {
+		t.Fatalf("leave no active PHP: %v", err)
+	}
+
+	got := saved(t, driven(t, m), "Saved in PHP 8.5.", "ctrl+s")
+
+	for _, unwanted := range []string{"lacks", "has everything"} {
+		if strings.Contains(shown(got), unwanted) {
+			t.Errorf("the result of the save speaks of a project with no PHP:\n%s", shown(got))
+		}
+	}
 }
 
 func TestModel_TheReadAfterASaveDoesNotCoverItsResult(t *testing.T) {
