@@ -27,7 +27,7 @@ import (
 // apply starts the real php.exe of three builds.
 const screenWait = 2 * time.Minute
 
-// TestRealPHP_TheScreenAppliesAGridChangeWithCtrlS does not call
+// TestRealPHP_TheScreenSavesAnExtensionWithCtrlS does not call
 // t.Parallel, as the other real tests that share the folder of cached
 // zips.
 func TestRealPHP_TheScreenSavesAnExtensionWithCtrlS(t *testing.T) {

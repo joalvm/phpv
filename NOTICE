@@ -6,3 +6,8 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The name "phpv" is not licensed under the Apache License. See section 6
 of the License and TRADEMARKS.md.
+
+The section titles and one-line descriptions of PHP directives and
+extensions are excerpts from the PHP Manual (https://www.php.net/manual/),
+Copyright the PHP Documentation Group, licensed under the Creative Commons
+Attribution 3.0 License (https://creativecommons.org/licenses/by/3.0/).

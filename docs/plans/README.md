@@ -18,8 +18,7 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [36. Extensiones y Ajustes con el manual](36-settings-with-the-manual.md) | `feat/settings-with-the-manual` | 6 | — | — |
-| [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | 36 | — |
+| [37. Paquetes globales](37-global-packages.md) | `feat/global-packages` | 5 | — | — |
 | [38. La ventana de phpv sync](38-sync-window.md) | `feat/sync-window` | 6 | 37 | — |
 | [39. Publicar v0.3.0](39-release-v0.3.0.md) | `build/release-v0.3.0` | 5 | 38 | — |
 
@@ -351,22 +350,18 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Necesita:** nada pendiente.
 - **Estado:** `done`
 
-### [ ] 36. Extensiones y Ajustes con el manual
+### [x] 36. Extensiones y Ajustes con el manual
 
 - **Entrega:** las dos pestañas muestran todo lo que tiene cada PHP, con el valor que usa, la sección y una línea del manual de PHP, en inglés y en español ([D20](../specs/core-and-config.md#d20-sections-and-descriptions-from-the-php-manual)). Un alcance elige entre todas las versiones y una sola, sin nombrar capas. Los cambios se marcan, se editan y se guardan juntos.
 - **Para quien usa phpv:** cada directiva y cada extensión dice qué es, y se cambia ahí mismo.
 - **Necesita:** nada pendiente.
-- **Al abrir, el orquestador:** deja en `docs/specs/screens` `screen-extensions`, `screen-extensions-changed`, `screen-settings`, `screen-settings-changed` y `screen-settings-edit`. Pone al día [Extensions and Settings](../specs/terminal.md#extensions-and-settings) y [Terminal UI](../specs/core-and-config.md#terminal-ui). En `go-architecture`, agrega `phpmanual` y `screen/config`, y quita `screen/matrix`.
-- **Antes de fusionar:** entra en `NOTICE`, con el texto que aprobó el dueño, el crédito del manual de PHP, bajo Creative Commons Attribution 3.0.
-- **Al cerrar, el orquestador:** quita de los README lo que habla de capas en la pantalla.
-- **Plan:** [36-settings-with-the-manual.md](36-settings-with-the-manual.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 37. Paquetes globales
 
 - **Entrega:** la pestaña Composer dice qué paquetes globales tienen una versión nueva, los actualiza, los quita, busca otros en packagist.org y los agrega, y quita Composer. Avisa cuando el PHP activo es más viejo que el que piden ([Global packages](../specs/core-and-config.md#global-packages)).
 - **Para quien usa phpv:** `laravel`, `pint` y los demás se manejan desde la misma pantalla que PHP.
-- **Necesita:** 36.
+- **Necesita:** nada pendiente.
 - **Al abrir, el orquestador:** deja en `docs/specs/screens` `screen-composer`, `screen-composer-platform`, `screen-composer-updating`, `screen-composer-remove`, `screen-composer-add` y `screen-composer-adding`, y pone al día la pestaña en `terminal.md`.
 - **Al cerrar, el orquestador:** agrega packagist.org a los sitios que phpv contacta, en los README, y cuenta ahí la pestaña.
 - **Plan:** [37-global-packages.md](37-global-packages.md)

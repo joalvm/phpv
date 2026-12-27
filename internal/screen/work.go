@@ -251,8 +251,9 @@ type work struct {
 	// has not shown yet, or nil.
 	asked *askMsg
 
-	// after returns what Extensions and Settings get when its change ends with an error, or
-	// with none. It is nil for any other change, whose end the screen tells.
+	// after returns what Extensions and Settings get when a save ends, with an
+	// error or with none. It is nil for any other change, whose end the screen
+	// tells.
 	after func(err error) tea.Msg
 
 	// again is how a save or an update runs again over the php.ini files that
