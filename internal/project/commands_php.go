@@ -4,51 +4,38 @@ import (
 	"context"
 	"errors"
 
-	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/download"
-	"github.com/joalvm/phpv/internal/picker"
 )
 
-// phpWidths returns the least width of each column of the box of PHP: the
-// name, the patch, the note, and what Enter does. They keep the box of every
-// project alike when its texts are short.
-func phpWidths() []int {
-	return []int{10, 9, 23, 22}
-}
-
-// settlePHP offers the PHP that the project can use, and changes the PHP of
-// the machine to the one that the user chooses, or to the one that --yes takes.
-// It reports whether the PHP changed. byItself says that the box opens by
-// itself, since the PHP does not meet the project, and not because the user
-// asked for it. A run with no PHP to go on with ends when nothing is chosen.
-func (c commands) settlePHP(ctx context.Context, sess *session, byItself bool) (changed bool, err error) {
-	choice, offered, err := c.offerPHP(ctx, sess, byItself)
+// settlePHP changes the PHP of the machine to the one that --yes takes, the
+// one where the cursor of the box of the window starts. It reports whether the
+// PHP changed. A run with no PHP to go on with ends when there is none to take.
+func (c commands) settlePHP(ctx context.Context, sess *session) (changed bool, err error) {
+	choice, offered, err := c.offerPHP(ctx, sess)
 	if err != nil || !offered {
 		return false, err
 	}
 
-	row, chosen, err := c.pickPHP(ctx, sess, choice, byItself)
-	if err != nil || !chosen {
-		return false, err
+	row := choice.rows[choice.cursor]
+	if row.state == phpActive {
+		return false, nil
 	}
-
-	sess.changed = true
 
 	return true, c.changePHP(ctx, sess, row)
 }
 
-// offerPHP returns the versions that the user can choose from and whether
-// there is any to choose. Without one it says why and goes on with the PHP
+// offerPHP returns the versions that the run can take and whether there is
+// any. Without one it says why and goes on with the PHP
 // that the machine has, and with none it ends the run. The list of the
 // published versions is read now, and the installed ones are offered when it
 // cannot be read.
-func (c commands) offerPHP(ctx context.Context, sess *session, byItself bool) (phpChoice, bool, error) {
-	releases, unread := c.changer.Releases(ctx)
+func (c commands) offerPHP(ctx context.Context, sess *session) (phpChoice, bool, error) {
+	releases, unread := c.deps.Changer.Releases(ctx)
 	if unread != nil && (ctx.Err() != nil || errors.Is(unread, download.ErrInterrupted)) {
 		return phpChoice{}, false, unread
 	}
 
-	choice, err := sess.s.phpChoice(sess.report, releases, byItself)
+	choice, err := sess.s.phpChoice(sess.report, releases, true)
 	if err != nil {
 		return phpChoice{}, false, err
 	}
@@ -105,43 +92,6 @@ func (c commands) warnNoneMeets(php PHP) error {
 	return c.out.Warning(key, args...)
 }
 
-// pickPHP returns the row that the user takes in the box, or that --yes takes,
-// and false when the user goes on with the PHP that the machine has. With no
-// PHP active, leaving the box ends the run with console.ErrIncomplete, as
-// ctrl+c does.
-func (c commands) pickPHP(ctx context.Context, sess *session, choice phpChoice, byItself bool) (phpRow, bool, error) {
-	if !c.out.Interactive() {
-		row := choice.rows[choice.cursor]
-
-		return row, row.state != phpActive, nil
-	}
-
-	var result picker.Result
-
-	err := c.out.Box(func(terminal console.Terminal) (bool, error) {
-		var asked error
-
-		result, asked = picker.ChooseOne(ctx, c.phpOptions(sess.report.PHP, choice, byItself, terminal))
-
-		return result.Answer == picker.Chosen, asked
-	})
-
-	switch {
-	case errors.Is(err, picker.ErrInterrupted):
-		return phpRow{}, false, console.ErrIncomplete
-	case err != nil:
-		return phpRow{}, false, err
-	case result.Answer == picker.Left && sess.report.PHP.Minor == "":
-		return phpRow{}, false, console.ErrIncomplete
-	case result.Answer == picker.Left:
-		return phpRow{}, false, nil
-	}
-
-	row := choice.rows[result.Rows[0]]
-
-	return row, row.state != phpActive, nil
-}
-
 // changePHP installs, updates and activates the version of row as the commands
 // of phpv do, and reads the project again for the new PHP: its header, what was
 // done, and the extensions that the new PHP has.
@@ -150,7 +100,7 @@ func (c commands) changePHP(ctx context.Context, sess *session, row phpRow) erro
 		return err
 	}
 
-	if err := c.printHeader(sess.report, ""); err != nil {
+	if err := c.printHeader(sess.report); err != nil {
 		return err
 	}
 
@@ -174,14 +124,14 @@ func (c commands) switchPHP(ctx context.Context, sess *session, row phpRow) erro
 
 	switch row.state {
 	case phpNotInstalled:
-		err = c.changer.Install(ctx, row.minor)
+		err = c.deps.Changer.Install(ctx, row.minor)
 	case phpUpdated:
-		err = c.changer.Update(ctx, row.minor)
+		err = c.deps.Changer.Update(ctx, row.minor)
 	case phpActive, phpInstalled:
 	}
 
 	if err == nil {
-		err = c.changer.Use(ctx, row.minor)
+		err = c.deps.Changer.Use(ctx, row.minor)
 	}
 
 	if err != nil {
@@ -194,7 +144,7 @@ func (c commands) switchPHP(ctx context.Context, sess *session, row phpRow) erro
 }
 
 // doneKeyOf returns the key of the text that says what a change did, for the
-// state of the row that the user took.
+// state of the row that was taken.
 func doneKeyOf(state phpState) string {
 	switch state {
 	case phpNotInstalled:

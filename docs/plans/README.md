@@ -6,7 +6,7 @@ phpv, el subproyecto 1 de [la spec](../specs/core-and-config.md), se construye e
 - **Los planes de v0.3.0 están todos escritos,** contra el código del 2026-12-22. Al abrir una parte, el orquestador vuelve a leer su plan contra el código que dejaron las anteriores, y corrige lo que no cuadre antes de que empiece el executor.
 - **Un plan terminado se borra** cuando la parte se revisa y se cierra. Su entrada queda aquí, marcada `done`, y dice qué entregó.
 - **Cómo:** el skill `plan-writing` escribe, revisa y cierra un plan; el skill `plan-execution` lo construye. En los planes en español, Objetivo, Entrega, Pruebas, No hacer y Cierre son Goal, Delivery, Tests, Do not y Close.
-- **Dibujos que esperan.** Las pantallas de una parte que todavía no se construye están en [screens](screens), todas aprobadas, con el formato de [las aprobadas](../specs/screens). El orquestador mueve cada una a `docs/specs/screens` en la rama de su parte, antes de que empiece el executor.
+- **Dibujos que esperan.** Las pantallas de una parte que todavía no se construye están en `docs/plans/screens`, todas aprobadas, con el formato de [las aprobadas](../specs/screens). El orquestador mueve cada una a `docs/specs/screens` en la rama de su parte, antes de que empiece el executor.
 
 ## Camino a v0.3.0
 
@@ -18,8 +18,7 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [38. La ventana de phpv sync](38-sync-window.md) | `feat/sync-window` | 6 | — | — |
-| [39. Publicar v0.3.0](39-release-v0.3.0.md) | `build/release-v0.3.0` | 5 | 38 | — |
+| [39. Publicar v0.3.0](39-release-v0.3.0.md) | `build/release-v0.3.0` | 5 | — | — |
 
 Dos partes que van al lado comparten solo archivos de textos: la segunda en fusionarse se pone al día con `main` y corre otra vez sus controles.
 
@@ -363,21 +362,18 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 - **Necesita:** nada pendiente.
 - **Estado:** `done`
 
-### [ ] 38. La ventana de phpv sync
+### [x] 38. La ventana de phpv sync
 
 - **Entrega:** la ventana de [D17](../specs/core-and-config.md#d17-phpv-sync-is-the-only-command-that-reads-a-project): lo que el proyecto pide de PHP y Composer, las listas de Extensiones y Ajustes con lo pedido arriba, y la elección de cualquier versión de PHP. Todo lo que guarda va al PHP activo. Sin terminal imprime un informe. Salen `--dry-run`, `--php` y las cajas de preguntas.
 - **Para quien usa phpv:** un proyecto queda listo en una ventana, sin tocar los demás.
 - **Necesita:** nada pendiente.
-- **Al abrir, el orquestador:** reescribe [phpv sync](../specs/terminal.md#phpv-sync). Deja en `docs/specs/screens` las once `sync*` que nombra el plan, y quita `sync-applied`, `sync-left`, `sync-php-chosen` y `sync-unmarked`. En `go-architecture`, agrega `screen/window` y `screen/syncwindow`, quita `picker`, y ajusta la regla de Bubble Tea.
-- **Al cerrar, el orquestador:** pone al día [phpv sync](../specs/core-and-config.md#phpv-sync) y [A box](../specs/terminal.md#a-box); y en los README, la sección «Un proyecto».
-- **Plan:** [38-sync-window.md](38-sync-window.md)
-- **Estado:** `planned`
+- **Estado:** `done`
 
 ### [ ] 39. Publicar v0.3.0
 
 - **Entrega:** una prueba que compara los README con las órdenes de phpv; imágenes de la pantalla y de la ventana de `phpv sync`, hechas por las pruebas; el binario del release corrido y revisado con Microsoft Defender en CI; un workflow que instala el release publicado en un Windows limpio, también como actualización del anterior; el envío a WinGet, si ya aceptó phpv; y la lista de «Publicar», con las notas.
 - **Para quien usa phpv:** v0.3.0, instalable y actualizable, con unos README que dicen la verdad.
-- **Necesita:** 38.
+- **Necesita:** nada pendiente.
 - **Al abrir, el orquestador:** lee los dos README enteros contra phpv: «Actualizar phpv» con Scoop y WinGet, «Verificar un release» con la versión nueva, y «Lo que viene».
 - **Al cerrar, el orquestador y el dueño:** siguen «Publicar», en el plan. El plan se borra después del release.
 - **Plan:** [39-release-v0.3.0.md](39-release-v0.3.0.md)

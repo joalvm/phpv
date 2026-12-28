@@ -96,28 +96,6 @@ func lastStep(versions []build, opts ApplyOptions, before func() error) error {
 	return nil
 }
 
-// checkChanges returns the error that stops ApplyChanges before it starts a
-// PHP, for a command that only says what it would do. It writes nothing.
-func (s *Service) checkChanges(changes []Change, opts ApplyOptions) error {
-	edited, versions, err := s.planChanges(changes, opts)
-	if err != nil {
-		return err
-	}
-
-	global, err := edited.read(s.home.GlobalLayerPath())
-	if err != nil {
-		return err
-	}
-
-	for _, v := range versions {
-		if _, _, err := s.renderVersion(v, global, edited); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 // toRegenerate returns the versions that a call regenerates, sorted as
 // numbers: every version that a layer with edits reaches, and, of the
 // versions that only layers left as they are reach, those whose php.ini

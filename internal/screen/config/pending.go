@@ -8,6 +8,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // changeKey is the row of a change that waits: the tab, the version of its
@@ -28,6 +29,21 @@ type change struct {
 // Pending returns how many changes of both tabs and every scope are not saved.
 func (m Model) Pending() int {
 	return len(m.pending)
+}
+
+// Changed reports whether the user asked for something that is not saved, or
+// dropped something of what a project proposes.
+func (m Model) Changed() bool {
+	opened := m
+	opened.pending = m.proposals()
+
+	if m.loaded {
+		opened = opened.prune()
+	}
+
+	return !maps.EqualFunc(m.pending, opened.pending, func(a, b change) bool {
+		return a.on == b.on && (a.value == b.value || a.value != nil && b.value != nil && *a.value == *b.value)
+	})
 }
 
 // asked returns the tabs with what waits for the row of at.
@@ -52,20 +68,26 @@ func (m Model) dropped(at changeKey) Model {
 	return m.refresh()
 }
 
-// dropAll returns the tabs without any change.
+// dropAll returns the tabs without any change of the user, with the ones that a
+// project proposes.
 func (m Model) dropAll() Model {
-	m.pending = nil
+	m.pending = m.proposals()
 
 	return m.refresh()
 }
 
 // turn asks, in the chosen scope, for the opposite of what the extension of
-// the cursor will use, or drops what the user asked for it before. One that
-// PHP builds in, or that the version does not have, takes no change.
+// the cursor will use, or drops what the user asked for it before. One that no
+// setting gives the project, that PHP builds in, or that the version does not
+// have, takes no change.
 func (m Model) turn() (Model, tea.Cmd) {
 	row, found := m.lists[Extensions].Current()
 	if !found {
 		return m, nil
+	}
+
+	if why, refused := m.refusal(row.ID); refused {
+		return m, noticed(window.NoticeMsg{Kind: window.Warning, Text: why})
 	}
 
 	at := changeKey{face: Extensions, scope: m.scope, name: row.ID}
@@ -80,11 +102,11 @@ func (m Model) turn() (Model, tea.Cmd) {
 
 	state := m.stateIn(m.turnedExtension(extension))
 	if state == phpini.LoadBuiltIn {
-		return m, notice(Warning, "screen.extension_built_in", row.ID)
+		return m, notice(window.Warning, "screen.extension_built_in", row.ID)
 	}
 
 	if state == phpini.LoadAbsent {
-		return m, notice(Warning, "screen.extension_absent", row.ID, m.scope)
+		return m, notice(window.Warning, "screen.extension_absent", row.ID, m.scope)
 	}
 
 	return m.asked(at, change{on: state == phpini.LoadOff}), nil
@@ -111,8 +133,8 @@ func (m Model) remove() Model {
 }
 
 // notice returns the command that tells the screen the text of key.
-func notice(kind NoticeKind, key string, args ...any) tea.Cmd {
-	return noticed(NoticeMsg{Kind: kind, Text: console.Text{Key: key, Args: args}})
+func notice(kind window.NoticeKind, key string, args ...any) tea.Cmd {
+	return noticed(window.NoticeMsg{Kind: kind, Text: console.Text{Key: key, Args: args}})
 }
 
 // extension returns what was read of the extension called name.

@@ -77,11 +77,6 @@ type Toned struct {
 	Tone Tone
 }
 
-// Quote returns text in the color of the terminal, in a text of any tone: what
-// something outside phpv wrote, like a line that PHP printed, reads as it was
-// written.
-func Quote(text string) Toned { return Toned{Text: text, Tone: TonePlain} }
-
 // Name returns text in strong tone, for the name of what a command is about,
 // like the project of phpv sync.
 func Name(text string) Toned { return Toned{Text: text, Tone: ToneStrong} }

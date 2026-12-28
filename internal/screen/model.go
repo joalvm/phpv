@@ -21,6 +21,7 @@ import (
 	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 	"github.com/joalvm/phpv/internal/versions"
 )
 
@@ -100,10 +101,8 @@ type Model struct {
 
 	tab Tab
 
-	// help is true while the list of keys is open, and helpScroll is how far
-	// it is scrolled.
-	help       bool
-	helpScroll scroll
+	// help is the list of keys that ? opens.
+	help window.Help
 
 	// config is the body of Extensions and Settings, and holds the changes of
 	// both that are not saved.
@@ -125,10 +124,9 @@ type Model struct {
 	// header is what the header says, once it has been read.
 	header headerMsg
 
-	// notice is the message or the question above the footer, if any, and held
-	// are the messages that wait until it goes away.
-	notice *notice
-	held   []*notice
+	// strip is the message or the question above the footer, if any, and the
+	// messages that wait until it goes away.
+	strip window.Strip
 
 	// leaving is true when the user said to quit and the screen waits for the
 	// change that runs to end.
@@ -189,7 +187,7 @@ func Run(ctx context.Context, opts Options) error {
 	// so it leaves nothing half done.
 	last, ok := final.(Model)
 	if ok {
-		last.stopWork()
+		last.work.Stop()
 	}
 
 	if err != nil {
@@ -214,11 +212,19 @@ func (m Model) text(key string, args ...any) string {
 	return m.opts.Translator.Text(key, args...)
 }
 
+// look returns how the screen draws what it shares with the window of phpv
+// sync.
+func (m Model) look() window.Look {
+	return window.Look{
+		Translator: m.opts.Translator,
+		Color:      m.opts.Color,
+		Columns:    m.width,
+		Errors:     m.opts.Errors,
+		Backups:    phpini.PrintBackups,
+	}
+}
+
 // paint returns text in tone when the screen has color.
 func (m Model) paint(tone console.Tone, text string) string {
-	if !m.opts.Color {
-		return text
-	}
-
-	return console.Paint(tone, text)
+	return m.look().Paint(tone, text)
 }

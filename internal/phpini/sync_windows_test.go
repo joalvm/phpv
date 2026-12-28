@@ -14,7 +14,7 @@ func TestSyncExtensions_RunningItAgainFinishesAPHPIniThatAFailedRenameLeft(t *te
 
 	both := syncBuild{dlls: []string{"gd", "redis"}}
 	h, s := newSyncService(t, map[string]syncBuild{"8.4": both, "8.5": both})
-	req := SyncRequest{Names: []string{"gd", "redis"}}
+	req := SyncRequest{Version: "8.4", Names: []string{"gd", "redis"}}
 	applyOK(t, s, memoryLimit(), ApplyOptions{})
 
 	// PHP at startup opens php.ini without delete sharing, and Windows
@@ -27,10 +27,7 @@ func TestSyncExtensions_RunningItAgainFinishesAPHPIniThatAFailedRenameLeft(t *te
 		t.Fatalf("SyncExtensions(gd redis) with the php.ini of 8.4 held open error = %v, want a *RenameError of 8.4", err)
 	}
 
-	wantVersions := []RegeneratedVersion{
-		{Version: "8.4", Written: false, Skipped: []string{}},
-		{Version: "8.5", Written: true, Skipped: []string{}},
-	}
+	wantVersions := []RegeneratedVersion{{Version: "8.4", Written: false, Skipped: []string{}}}
 	if diff := cmp.Diff(wantVersions, got.Versions); diff != "" {
 		t.Errorf("SyncExtensions(gd redis) versions (-want +got):\n%s", diff)
 	}
@@ -39,7 +36,7 @@ func TestSyncExtensions_RunningItAgainFinishesAPHPIniThatAFailedRenameLeft(t *te
 
 	again := syncOK(t, s, req)
 
-	want := nothingToSync("")
+	want := nothingToSync("8.4")
 	want.Unchanged = []string{"gd", "redis"}
 	want.Versions = regenerated("8.4")
 

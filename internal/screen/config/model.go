@@ -46,6 +46,14 @@ type Options struct {
 
 	// Color paints the tones. Without it the marks stay.
 	Color bool
+
+	// Project, when set, keeps the tabs on one version, for what a project asks
+	// of it. Their save keeps out each extension that PHP cannot load, and says
+	// nothing when it works: the window of the project tells what it left.
+	Project *Project
+
+	// Force writes over each php.ini edited by hand, and keeps a backup of it.
+	Force bool
 }
 
 // Model is the state of the tabs. Bubble Tea passes it by value.
@@ -100,7 +108,13 @@ func New(ctx context.Context, opts Options) Model {
 	m := Model{ctx: ctx, opts: opts, keys: newKeyMap(), spinner: spinner.New(), edit: newEditor()}
 
 	for face := range m.lists {
-		m.lists[face] = list.New(list.Options{Translator: opts.Translator, Color: opts.Color, Search: true})
+		m.lists[face] = list.New(list.Options{
+			Translator: opts.Translator, Color: opts.Color, Search: true, Dimmed: opts.Project != nil,
+		})
+	}
+
+	if opts.Project != nil {
+		m.scope, m.pending = opts.Project.Minor, m.proposals()
 	}
 
 	return m.Resize(defaultWidth, defaultHeight)
@@ -165,10 +179,14 @@ func (m Model) HideText(hidden bool) Model {
 }
 
 // fit gives the lists their room: the one of the tabs under the line of the
-// scope and, while a save runs, over the line that says so and the empty one
-// before it, in which case the text of the row is hidden too.
+// scope, when there is one, and, while a save runs, over the line that says so
+// and the empty one before it, in which case the text of the row is hidden too.
 func (m Model) fit() Model {
-	rows := m.height - 1
+	rows := m.height
+	if m.opts.Project == nil {
+		rows--
+	}
+
 	if m.saving {
 		rows -= 2
 	}

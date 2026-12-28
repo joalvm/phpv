@@ -90,6 +90,10 @@ type Options struct {
 
 	// Unmarked drops the mark of the rows, whose cells start where it would be.
 	Unmarked bool
+
+	// Dimmed draws a search that is kept as a quiet line: its text without a
+	// tone, and the rest of it faint.
+	Dimmed bool
 }
 
 // List is a list of a tab. It is a value: each method that changes it returns

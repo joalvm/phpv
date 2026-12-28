@@ -1,0 +1,20 @@
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  Active PHP ..................................................... 8.5.13 MEETS
+  Composer ............................................................... NONE
+  Extensions it asks for ......................................... 6, 4 missing
+
+  extension       in PHP 8.5    asked for by
+  ─────────────────────────────────────────────────────────────────────────────
+  curl            off           composer.json
+  gd              off           composer.json
+  intl            off           composer.json
+  redis           missing       composer.json
+  ctype           built in      composer.json
+  json            built in      composer.json
+
+  ERROR  The project lacks 4 extensions: curl, gd, intl and redis.
+
+  → Turn them on with phpv sync. redis comes from PECL.

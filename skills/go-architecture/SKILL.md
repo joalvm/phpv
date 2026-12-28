@@ -27,13 +27,14 @@ Every package lives under `internal/`, so nothing outside phpv can import it.
 | `screen` | feature UI | The full screen of `phpv`: its frame, what its tabs share, and the tabs Versions, Composer and Diagnosis. |
 | `screen/config` | feature UI | The tabs Extensions and Settings: what each PHP uses, the scope, and the changes that wait to be saved. |
 | `screen/list` | feature UI | The list that the tabs share: rows in sections, the cursor, the scrolling, the search and the text of the row. |
+| `screen/window` | feature UI | What the two windows of phpv share: the change under way, the messages and questions, the keys, the footer, the box and the scrolling. |
+| `screen/syncwindow` | feature UI | The window of `phpv sync`. |
 | `home` | base | `PHPV_HOME` paths, the lock, atomic writes, staging and set-aside folders. |
 | `phpbuild` | base | The downloads.php.net index, the build of each patch, its checksum. |
 | `download` | base | Every HTTP download: timeout, retries with backoff, proxy, SHA-256 check, write to a temporary file. |
 | `phpexec` | base | Running a version's `php.exe`: `-m`, `ini_get_all()`, the startup check, and PHP with the console passed through, for the Composer launcher. |
 | `platform` | base | Junctions, the user `PATH` in the registry, the VC++ runtime and its installer, PE headers, the user's UI language and editor. |
 | `console` | base | Text and `--json` output, questions, the error with its hint, exit codes. |
-| `picker` | base | The box in the terminal where the user chooses one row or several. |
 | `phpmanual` | base | The sections and the one-line descriptions of the PHP manual, in each language. |
 | `i18n` | base | Language choice, message lookup, and the translation files of every package, in `locales/<language>/<package>.toml`. |
 | `buildinfo` | base | phpv's own version, as the build stamped it, and the rule of a release. |
@@ -57,7 +58,7 @@ Imports point down, never sideways at random, never up.
    | `doctor` | `versions`, `phpini`, `composer` |
    | `selfupdate` | `composer` (refresh the launcher) |
 
-3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer` and `doctor`, `screen/config`, `screen/list` and base packages. `screen/config` imports `phpini`, `screen/list` and base packages, and `screen/list` only `console`, `i18n` and `picker`. No feature imports any of them.
+3. **`screen`** imports the features whose tabs it shows, `versions`, `phpini`, `composer` and `doctor`, `screen/config`, `screen/list`, `screen/window` and base packages. `screen/config` imports `phpini`, `screen/list`, `screen/window` and base packages, `screen/list` only `console` and `i18n`, and `screen/window` only base packages. `screen/syncwindow` imports `project`, `versions`, `phpini`, `composer`, the other subpackages of `screen` and base packages. No feature imports any of them: `app` gives `project` the function that opens its window.
 4. **`app`** imports every feature, `screen` and base packages. No package imports `app`.
 
 ### Capabilities with one home
@@ -74,7 +75,7 @@ Some standard packages hand out a capability that must stay in one place, so it 
 
 Tests are exempt, and so are the test doubles of a `<package>test` subpackage: `phpexec/phpexectest` builds a fake `php.exe` with `os/exec`, and `phpbuild/phpbuildtest` serves downloads with `net/http/httptest`.
 
-Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in `screen`, `screen/config` and `screen/list`. `picker` uses Bubble Tea too, and takes its colors from `console`.
+Two libraries also stay where their job is: cobra only in `app` and in the `commands*.go` files of a feature, and Bubble Tea, Bubbles and Lip Gloss only in `screen` and its subpackages.
 
 depguard and forbidigo in `.golangci.yml` enforce these rules. A cycle means a piece sits in the wrong package: move it down to a base package, or into the one package that uses it. Adding an interface only to break a cycle hides the real problem.
 

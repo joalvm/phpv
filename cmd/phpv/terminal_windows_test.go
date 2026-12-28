@@ -15,7 +15,7 @@ import (
 // The keys of a terminal that the tests type.
 const (
 	arrowDown = "\x1b[B"
-	enter     = "\r"
+	ctrlS     = "\x13"
 )
 
 // inProject returns phpv with args, to run in a project that asks for gd and
@@ -81,22 +81,27 @@ func TestMain_SyncTurnsOnInARealTerminalWhatTheUserMarks(t *testing.T) {
 	terminal := platformtest.StartInConsole(t, phpv, 100, 24)
 
 	// Both extensions are marked. The user takes the mark off intl, with the
-	// window narrower than when the box opened.
+	// window narrower than when it opened.
 	terminal.WaitFor("acme/shop-api")
 	terminal.WaitFor("intl")
 	terminal.Resize(60, 24)
 	terminal.WaitFor("intl")
 	terminal.Type(arrowDown + " ")
 	terminal.WaitFor("□")
-	terminal.Type(enter)
+	terminal.Type(ctrlS)
 	terminal.WaitFor("DONE")
+
+	// The window reads its lists again after a save, and q asks while it does:
+	// y answers that, and does nothing once q alone was enough.
+	terminal.Type("qy")
+	terminal.WaitFor("INFO")
 
 	if code := terminal.ExitCode(); code != 0 {
 		t.Errorf("phpv sync in a terminal = exit %d, want 0, after it wrote:\n%q", code, terminal.Written())
 	}
 
-	layer, err := os.ReadFile(filepath.Join(root, "config", "global.toml"))
+	layer, err := os.ReadFile(filepath.Join(root, "config", "8.5.toml"))
 	if err != nil || !strings.Contains(string(layer), "gd = true") || strings.Contains(string(layer), "intl = true") {
-		t.Errorf("the global layer after phpv sync holds %q, %v, want gd on and intl not", layer, err)
+		t.Errorf("the layer of 8.5 after phpv sync holds %q, %v, want gd on and intl not", layer, err)
 	}
 }

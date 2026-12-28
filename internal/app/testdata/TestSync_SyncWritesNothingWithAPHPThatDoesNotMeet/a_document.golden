@@ -45,12 +45,11 @@
       "run": false
     }
   ],
-  "layer": "global",
+  "layer": "8.4",
   "changed": [],
   "unchanged": [],
   "versions": [],
   "notices": [],
-  "dry_run": false,
   "built_in": [],
   "needs_pecl": [],
   "not_loaded": []

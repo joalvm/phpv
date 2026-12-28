@@ -19,6 +19,7 @@ import (
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // errorTable is the error table that the screen gets from app, which the tests
@@ -44,7 +45,7 @@ func errorTable() console.Table {
 // said returns what the last of notices puts on the screen, in lang and in one
 // line: the badge and the words that the screen prints for it, and for an
 // error its hint after an arrow.
-func said(t *testing.T, lang i18n.Lang, notices []NoticeMsg) string {
+func said(t *testing.T, lang i18n.Lang, notices []window.NoticeMsg) string {
 	t.Helper()
 
 	if len(notices) == 0 {
@@ -64,9 +65,9 @@ func said(t *testing.T, lang i18n.Lang, notices []NoticeMsg) string {
 	switch {
 	case note.Err != nil:
 		err = problemSaid(texts, note)
-	case note.Kind == Done:
+	case note.Kind == window.Done:
 		err = texts.Done(note.Text.Key, note.Text.Args...)
-	case note.Kind == Warning:
+	case note.Kind == window.Warning:
 		err = texts.Warning(note.Text.Key, note.Text.Args...)
 	default:
 		err = texts.Problem(note.Text.Key, note.Text.Args...)
@@ -81,7 +82,7 @@ func said(t *testing.T, lang i18n.Lang, notices []NoticeMsg) string {
 
 // problemSaid prints the notice of an error, after the DONE block of what was
 // done before it, if it says so.
-func problemSaid(texts *console.Console, note NoticeMsg) error {
+func problemSaid(texts *console.Console, note window.NoticeMsg) error {
 	if note.Text.Key != "" {
 		if err := texts.Done(note.Text.Key, note.Text.Args...); err != nil {
 			return err
@@ -186,7 +187,7 @@ func TestHints_EveryErrorOfASaveShowsItsHintInBothLanguages(t *testing.T) {
 			t.Run(test.key+"_"+string(lang), func(t *testing.T) {
 				t.Parallel()
 
-				assertHint(t, said(t, lang, []NoticeMsg{failure(test.err)}), words)
+				assertHint(t, said(t, lang, []window.NoticeMsg{failure(test.err)}), words)
 			})
 		}
 	}

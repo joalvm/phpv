@@ -98,29 +98,45 @@ func extensionNames(raw []string) ([]string, error) {
 
 // setExtensions is SetExtensions with the lock held and the names checked.
 func (s *Service) setExtensions(ctx context.Context, req ExtensionRequest, names []string) (Writing, error) {
+	writing, _, err := s.writeExtensions(ctx, req, names, ApplyOptions{Force: req.Force})
+
+	return writing, err
+}
+
+// writeExtensions is setExtensions that applies its edits with opts, and
+// returns too the extensions that opts.LeaveNotLoaded kept out, which the
+// Writing does not count as changed. The list is empty, never nil.
+func (s *Service) writeExtensions(
+	ctx context.Context, req ExtensionRequest, names []string, opts ApplyOptions,
+) (Writing, []NotLoadedExtension, error) {
+	none := []NotLoadedExtension{}
+
 	path, targets, err := s.target(req.Version)
 	if err != nil {
-		return Writing{}, err
+		return Writing{}, none, err
 	}
 
 	plan, err := s.planExtensions(ctx, req, names, path, targets)
 	if err != nil {
-		return Writing{}, err
+		return Writing{}, none, err
 	}
 
 	writing := plan.writing
 	if writing.Notices, err = extensionNotices(ctx, req, names, targets, plan); err != nil {
-		return Writing{}, err
+		return Writing{}, none, err
 	}
 
 	if len(plan.edits) == 0 {
-		return s.refreshed(ctx, writing, req.Version, req.Force)
+		writing, err = s.refreshed(ctx, writing, req.Version, req.Force)
+
+		return writing, none, err
 	}
 
-	result, err := s.apply(ctx, []Change{{Version: req.Version, Edits: plan.edits}}, ApplyOptions{Force: req.Force})
+	result, err := s.applyLoading(ctx, []Change{{Version: req.Version, Edits: plan.edits}}, opts)
 	writing.addVersions(result)
+	writing.Changed = slices.DeleteFunc(writing.Changed, func(c ChangedName) bool { return isLeft(result.NotLoaded, c.Name) })
 
-	return writing, err
+	return writing, append(none, result.NotLoaded...), err
 }
 
 // extensionPlan is what a change of extensions writes: the Writing that

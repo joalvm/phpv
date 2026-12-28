@@ -34,88 +34,63 @@ func notLoadedIn(name string, minors ...string) []NotLoadedExtension {
 	return left
 }
 
-func TestSyncExtensions_LeavesOutTheNameThatOneVersionCannotLoadAndTurnsOnTheRest(t *testing.T) {
-	t.Parallel()
-
-	both := []string{"gd", "intl", "redis"}
-	h, s := newSyncService(t, map[string]syncBuild{
-		"8.4": {dlls: both, cannotLoad: []string{"redis"}},
-		"8.5": {dlls: both},
-	})
-	checks := watchChecks(t, h, "8.4", "8.5")
-
-	got := syncOK(t, s, SyncRequest{Names: []string{"gd", "intl", "redis"}})
-
-	want := nothingToSync("")
-	want.Changed = []ChangedName{changedExtension("gd", "on"), changedExtension("intl", "on")}
-	want.Versions = regenerated("8.4", "8.5")
-	want.NotLoaded = notLoadedIn("redis", "8.4")
-
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("SyncExtensions(gd intl redis) with redis failing in 8.4 only (-want +got):\n%s", diff)
-	}
-
-	if layer := string(readFile(t, h.GlobalLayerPath())); layer != "[extensions]\ngd = true\nintl = true\n" {
-		t.Errorf("global layer = %q, want gd and intl on, and redis left out of every version", layer)
-	}
-
-	for _, minor := range []string{"8.4", "8.5"} {
-		ini := string(readFile(t, iniPath(t, h, minor)))
-		if !strings.Contains(ini, "\nextension=php_gd.dll\n") || !strings.Contains(ini, "\nextension=php_intl.dll\n") || strings.Contains(ini, "redis") {
-			t.Errorf("php.ini of %s = %q, want gd and intl on and no redis", minor, ini)
-		}
-
-		assertNoTempFiles(t, versionFolder(t, h, minor))
-	}
-
-	if diff := cmp.Diff(map[string]int{"8.4": 2, "8.5": 2}, checks()); diff != "" {
-		t.Errorf("startup checks of each PHP, one that names redis and one without it (-want +got):\n%s", diff)
-	}
-}
-
-func TestSyncExtensions_LeavesOutEveryNameThatFailsWithinThreeChecksOfAVersion(t *testing.T) {
+func TestSyncExtensions_LeavesOutTheNameThatPHPCannotLoadAndTurnsOnTheRest(t *testing.T) {
 	t.Parallel()
 
 	all := []string{"gd", "intl", "redis"}
 	h, s := newSyncService(t, map[string]syncBuild{
-		"8.4": {dlls: all, cannotLoad: []string{"intl", "redis"}},
-		"8.5": {dlls: all},
+		"8.4": {dlls: all},
+		"8.5": {dlls: all, cannotLoad: []string{"redis"}},
 	})
 	checks := watchChecks(t, h, "8.4", "8.5")
 
-	got := syncOK(t, s, SyncRequest{Names: all})
+	got := syncOK(t, s, SyncRequest{Version: "8.5", Names: all})
 
-	want := append(notLoadedIn("intl", "8.4"), notLoadedIn("redis", "8.4")...)
+	want := nothingToSync("8.5")
+	want.Changed = []ChangedName{changedExtension("gd", "on"), changedExtension("intl", "on")}
+	want.Versions = regenerated("8.5")
+	want.NotLoaded = notLoadedIn("redis", "8.5")
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("SyncExtensions(gd intl redis) with redis failing (-want +got):\n%s", diff)
+	}
+
+	if layer := string(readFile(t, filepath.Join(h.ConfigDir(), "8.5.toml"))); layer != "[extensions]\ngd = true\nintl = true\n" {
+		t.Errorf("layer of 8.5 = %q, want gd and intl on, and redis left out", layer)
+	}
+
+	ini := string(readFile(t, iniPath(t, h, "8.5")))
+	if !strings.Contains(ini, "\nextension=php_gd.dll\n") || !strings.Contains(ini, "\nextension=php_intl.dll\n") || strings.Contains(ini, "redis") {
+		t.Errorf("php.ini of 8.5 = %q, want gd and intl on and no redis", ini)
+	}
+
+	assertNoTempFiles(t, versionFolder(t, h, "8.5"))
+
+	if diff := cmp.Diff(map[string]int{"8.5": 2}, checks()); diff != "" {
+		t.Errorf("startup checks, one that names redis and one without it (-want +got):\n%s", diff)
+	}
+}
+
+func TestSyncExtensions_LeavesOutEveryNameThatFailsWithinThreeChecks(t *testing.T) {
+	t.Parallel()
+
+	all := []string{"gd", "intl", "redis"}
+	h, s := newSyncService(t, map[string]syncBuild{"8.5": {dlls: all, cannotLoad: []string{"redis", "intl"}}})
+	checks := watchChecks(t, h, "8.5")
+
+	got := syncOK(t, s, SyncRequest{Version: "8.5", Names: all})
+
+	want := append(notLoadedIn("intl", "8.5"), notLoadedIn("redis", "8.5")...)
 	if diff := cmp.Diff(want, got.NotLoaded); diff != "" {
-		t.Errorf("SyncExtensions(gd intl redis) with intl and redis failing in 8.4, not loaded (-want +got):\n%s", diff)
+		t.Errorf("SyncExtensions(gd intl redis) with intl and redis failing, not loaded, sorted by name (-want +got):\n%s", diff)
 	}
 
 	if diff := cmp.Diff([]ChangedName{changedExtension("gd", "on")}, got.Changed); diff != "" {
-		t.Errorf("SyncExtensions(gd intl redis) with intl and redis failing in 8.4, changed (-want +got):\n%s", diff)
+		t.Errorf("SyncExtensions(gd intl redis) with intl and redis failing, changed (-want +got):\n%s", diff)
 	}
 
-	for minor, n := range checks() {
-		if n > 3 {
-			t.Errorf("startup checks of PHP %s = %d, want no more than 3 for two names that fail", minor, n)
-		}
-	}
-}
-
-func TestSyncExtensions_ReportsAFailedNameForEachVersionWhoseLineNamedItInVersionOrder(t *testing.T) {
-	t.Parallel()
-
-	all := []string{"gd", "intl", "redis"}
-	_, s := newSyncService(t, map[string]syncBuild{
-		"8.9":  {dlls: all, cannotLoad: []string{"redis"}},
-		"8.10": {dlls: all, cannotLoad: []string{"redis", "intl"}},
-		"8.11": {dlls: all},
-	})
-
-	got := syncOK(t, s, SyncRequest{Names: all})
-
-	want := append(notLoadedIn("intl", "8.10"), notLoadedIn("redis", "8.9", "8.10")...)
-	if diff := cmp.Diff(want, got.NotLoaded); diff != "" {
-		t.Errorf("SyncExtensions(gd intl redis) not loaded, sorted by name and then by version as numbers (-want +got):\n%s", diff)
+	if n := checks()["8.5"]; n > 3 {
+		t.Errorf("startup checks = %d, want no more than 3 for two names that fail", n)
 	}
 }
 
@@ -124,7 +99,7 @@ func TestSyncExtensions_LeavesOutAZendExtensionThatFailsToLoad(t *testing.T) {
 
 	h, s := newSyncService(t, map[string]syncBuild{"8.5": {dlls: []string{"gd"}, zends: []string{"xdebug"}, cannotLoad: []string{"xdebug"}}})
 
-	got := syncOK(t, s, SyncRequest{Names: []string{"gd", "xdebug"}})
+	got := syncOK(t, s, SyncRequest{Version: "8.5", Names: []string{"gd", "xdebug"}})
 
 	library := filepath.Join("ext", "php_xdebug.dll")
 	reason := "Warning: Failed loading Zend extension 'php_xdebug.dll' (tried: " + library +
@@ -135,33 +110,8 @@ func TestSyncExtensions_LeavesOutAZendExtensionThatFailsToLoad(t *testing.T) {
 		t.Errorf("SyncExtensions(gd xdebug) with xdebug failing as a Zend extension, not loaded (-want +got):\n%s", diff)
 	}
 
-	if layer := string(readFile(t, h.GlobalLayerPath())); layer != "[extensions]\ngd = true\n" {
-		t.Errorf("global layer = %q, want only gd on", layer)
-	}
-}
-
-func TestSyncExtensions_WithAVersionLeavesOutInItsLayerOnly(t *testing.T) {
-	t.Parallel()
-
-	both := []string{"gd", "redis"}
-	h, s := newSyncService(t, map[string]syncBuild{
-		"8.4": {dlls: both, cannotLoad: []string{"redis"}},
-		"8.5": {dlls: both},
-	})
-
-	got := syncOK(t, s, SyncRequest{Version: "8.4", Names: both})
-
-	want := nothingToSync("8.4")
-	want.Changed = []ChangedName{changedExtension("gd", "on")}
-	want.Versions = regenerated("8.4")
-	want.NotLoaded = notLoadedIn("redis", "8.4")
-
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("SyncExtensions(8.4: gd redis) with redis failing in 8.4 (-want +got):\n%s", diff)
-	}
-
-	if layer := string(readFile(t, filepath.Join(h.ConfigDir(), "8.4.toml"))); layer != "[extensions]\ngd = true\n" {
-		t.Errorf("layer of 8.4 = %q, want only gd on", layer)
+	if layer := string(readFile(t, filepath.Join(h.ConfigDir(), "8.5.toml"))); layer != "[extensions]\ngd = true\n" {
+		t.Errorf("layer of 8.5 = %q, want only gd on", layer)
 	}
 }
 
@@ -169,28 +119,23 @@ func TestSyncExtensions_WritesNothingWhenEveryNameFailsToLoad(t *testing.T) {
 	t.Parallel()
 
 	both := []string{"intl", "redis"}
-	h, s := newSyncService(t, map[string]syncBuild{
-		"8.4": {dlls: both},
-		"8.5": {dlls: both, cannotLoad: both},
-	})
-	checks := watchChecks(t, h, "8.4", "8.5")
+	h, s := newSyncService(t, map[string]syncBuild{"8.5": {dlls: both, cannotLoad: both}})
+	checks := watchChecks(t, h, "8.5")
 	before := snapshot(t, h.Root())
 
-	got := syncOK(t, s, SyncRequest{Names: both})
+	got := syncOK(t, s, SyncRequest{Version: "8.5", Names: both})
 
-	want := nothingToSync("")
+	want := nothingToSync("8.5")
 	want.NotLoaded = append(notLoadedIn("intl", "8.5"), notLoadedIn("redis", "8.5")...)
 
 	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("SyncExtensions(intl redis) with both failing in 8.5 (-want +got):\n%s", diff)
+		t.Errorf("SyncExtensions(intl redis) with both failing (-want +got):\n%s", diff)
 	}
 
 	assertNothingWritten(t, h, before)
 
-	for minor, n := range checks() {
-		if n > 3 {
-			t.Errorf("startup checks of PHP %s = %d, want no more than 3", minor, n)
-		}
+	if n := checks()["8.5"]; n > 3 {
+		t.Errorf("startup checks = %d, want no more than 3", n)
 	}
 }
 
@@ -206,7 +151,7 @@ func TestSyncExtensions_AnExtensionThatWasOnBeforeAndFailsStopsTheCommand(t *tes
 
 	before := snapshot(t, h.Root())
 
-	_, err := s.SyncExtensions(t.Context(), SyncRequest{Names: both})
+	_, err := s.SyncExtensions(t.Context(), SyncRequest{Version: "8.4", Names: both})
 
 	check, ok := errors.AsType[*CheckError](err)
 	if !ok || check.Version != "8.4" || !slices.Contains(check.Err.Lines, unableToLoad("php_gd.dll")) {
@@ -229,7 +174,7 @@ func TestSyncExtensions_AnOldFailureStopsTheCommandWhenNoNameIsLeftToTurnOn(t *t
 
 	before := snapshot(t, h.Root())
 
-	_, err := s.SyncExtensions(t.Context(), SyncRequest{Names: both})
+	_, err := s.SyncExtensions(t.Context(), SyncRequest{Version: "8.5", Names: both})
 
 	check, ok := errors.AsType[*CheckError](err)
 	if !ok || !slices.Contains(check.Err.Lines, unableToLoad("php_gd.dll")) {
@@ -247,7 +192,7 @@ func TestSyncExtensions_AWarningThatNamesNoLibraryStopsTheCommand(t *testing.T) 
 
 	before := snapshot(t, h.Root())
 
-	_, err := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}})
+	_, err := s.SyncExtensions(t.Context(), SyncRequest{Version: "8.4", Names: []string{"gd"}})
 
 	check, ok := errors.AsType[*CheckError](err)
 	if !ok || check.Version != "8.4" || !strings.Contains(strings.Join(check.Err.Lines, "\n"), "broken on purpose") {
@@ -269,7 +214,7 @@ func TestSyncExtensions_AnotherProblemStopsTheCommandOnceANameIsLeftOut(t *testi
 
 	before := snapshot(t, h.Root())
 
-	_, err := s.SyncExtensions(t.Context(), SyncRequest{Names: both})
+	_, err := s.SyncExtensions(t.Context(), SyncRequest{Version: "8.4", Names: both})
 
 	check, ok := errors.AsType[*CheckError](err)
 	if !ok || check.Version != "8.4" || !strings.Contains(strings.Join(check.Err.Lines, "\n"), "broken on purpose") {
@@ -279,31 +224,43 @@ func TestSyncExtensions_AnotherProblemStopsTheCommandOnceANameIsLeftOut(t *testi
 	assertNothingWritten(t, h, before)
 }
 
-func TestSyncExtensions_DryRunStartsNoPHPToCheckAndLeavesNothingOut(t *testing.T) {
+func TestApplyChanges_LeavesOutWhatPHPCannotLoadAndSavesTheRest(t *testing.T) {
 	t.Parallel()
 
-	both := []string{"gd", "redis"}
-	h, s := newSyncService(t, map[string]syncBuild{
-		"8.4": {dlls: both, cannotLoad: []string{"redis"}},
-		"8.5": {dlls: both},
-	})
-	checks := watchChecks(t, h, "8.4", "8.5")
+	h, s := newSyncService(t, map[string]syncBuild{"8.5": {dlls: []string{"gd", "intl"}, cannotLoad: []string{"intl"}}})
+	change := Change{Version: "8.5", Edits: []Edit{
+		TurnExtension{Name: "gd", On: true},
+		TurnExtension{Name: "intl", On: true},
+		SetSetting{Directive: "memory_limit", Value: "512M"},
+	}}
+
+	got := applyOK(t, s, change, ApplyOptions{LeaveNotLoaded: true})
+
+	if diff := cmp.Diff(notLoadedIn("intl", "8.5"), got.NotLoaded); diff != "" {
+		t.Errorf("ApplyChanges(gd intl memory_limit) with intl failing, not loaded (-want +got):\n%s", diff)
+	}
+
+	want := "[extensions]\ngd = true\n\n[settings]\nmemory_limit = \"512M\"\n"
+	if layer := string(readFile(t, filepath.Join(h.ConfigDir(), "8.5.toml"))); layer != want {
+		t.Errorf("layer of 8.5 = %q, want %q", layer, want)
+	}
+}
+
+func TestApplyChanges_SavesNothingWhenPHPRefusesASetting(t *testing.T) {
+	t.Parallel()
+
+	h, s := newSyncService(t, map[string]syncBuild{"8.5": {dlls: []string{"gd", "intl"}, cannotLoad: []string{"intl"}}})
 	before := snapshot(t, h.Root())
+	change := Change{Version: "8.5", Edits: []Edit{
+		TurnExtension{Name: "gd", On: true},
+		TurnExtension{Name: "intl", On: true},
+		SetSetting{Directive: "phpv_test.startup_error", Value: "broken on purpose"},
+	}}
 
-	got := syncOK(t, s, SyncRequest{Names: both, DryRun: true})
-
-	want := nothingToSync("")
-	want.DryRun = true
-	want.Changed = []ChangedName{changedExtension("gd", "on"), changedExtension("redis", "on")}
-	want.Notices = []Notice{{Code: NoticeIniStale, Version: "8.4"}, {Code: NoticeIniStale, Version: "8.5"}}
-
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("SyncExtensions(gd redis, dry run) with redis failing in 8.4 (-want +got):\n%s", diff)
+	_, err := s.ApplyChanges(t.Context(), []Change{change}, ApplyOptions{LeaveNotLoaded: true})
+	if err == nil {
+		t.Error("ApplyChanges with a setting that PHP refuses, error = nil")
 	}
 
 	assertNothingWritten(t, h, before)
-
-	if got := checks(); len(got) != 0 {
-		t.Errorf("startup checks in a dry run = %v, want none", got)
-	}
 }

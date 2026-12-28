@@ -16,10 +16,11 @@ const (
 )
 
 // View returns the lines of the tab, as many as its height, and one more for
-// the second line of the text of a row: the scope over the search, the names of
-// the columns and the rows, and under them what runs while a save does. Without
-// a version there is only what to do, and after a failed read with nothing to
-// show there is no line: the screen says the failure in place.
+// the second line of the text of a row: the scope, but for a project, over the
+// search, the names of the columns and the rows, and under them what runs while
+// a save does. Without a version there is only what to do, and after a failed
+// read with nothing to show there is no line: the screen says the failure in
+// place.
 func (m Model) View() []string {
 	switch {
 	case m.err != nil:
@@ -35,7 +36,11 @@ func (m Model) View() []string {
 		rows = m.withEditor(rows)
 	}
 
-	lines := append([]string{m.scopeLine()}, rows...)
+	lines := rows
+	if m.opts.Project == nil {
+		lines = append([]string{m.scopeLine()}, rows...)
+	}
+
 	if m.saving {
 		lines = append(lines, "", indentation+m.spinner.View()+" "+m.say("screen.applying"))
 	}

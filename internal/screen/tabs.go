@@ -4,6 +4,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // The tabs have no common interface: each one is a field of Model, and these
@@ -112,7 +113,7 @@ func (m Model) configBody() []string {
 }
 
 // hints returns the keys that the current tab shows in the footer.
-func (m Model) hints() []config.Hint {
+func (m Model) hints() []window.Hint {
 	if _, ok := m.tab.face(); ok {
 		return m.config.Hints()
 	}
@@ -132,7 +133,7 @@ func (m Model) hints() []config.Hint {
 }
 
 // keysOfTab returns every key of the current tab, for the list that ? opens.
-func (m Model) keysOfTab() []config.Hint {
+func (m Model) keysOfTab() []window.Hint {
 	if _, ok := m.tab.face(); ok {
 		return m.config.Keys()
 	}

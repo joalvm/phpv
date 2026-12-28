@@ -11,6 +11,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // Update applies a message: a key, a paste, a tick of the spinner or the
@@ -66,7 +67,7 @@ func (m Model) read(msg LoadedMsg) (Model, tea.Cmd) {
 	m.loaded, m.err, m.stale = true, nil, false
 	m.extensions, m.settings, m.manual, m.behind = msg.Extensions, msg.Settings, msg.Manual, msg.Behind
 
-	if !slices.Contains(m.extensions.Versions, m.scope) {
+	if m.opts.Project == nil && !slices.Contains(m.extensions.Versions, m.scope) {
 		m.scope = ""
 	}
 
@@ -108,7 +109,7 @@ func (m Model) Warn() (Model, tea.Cmd) {
 	key := m.opts.Translator.Plural("screen.config_stale", len(m.behind))
 	m.behind = nil
 
-	return m, noticed(NoticeMsg{Kind: Warning, Text: console.Text{Key: key, Args: []any{versions}}, Read: true})
+	return m, noticed(window.NoticeMsg{Kind: window.Warning, Text: console.Text{Key: key, Args: []any{versions}}, Read: true})
 }
 
 // shows reports whether the tabs have rows, which take keys.

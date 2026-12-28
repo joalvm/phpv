@@ -127,7 +127,7 @@ func TestSync_JudgesEachRequirementAsComposerInstallAndAsPHP(t *testing.T) {
 		"a_php_of_require_dev": {
 			manifest: simulating("require-dev", "php", "^7.4", ""),
 			want:     map[string]string{"php": "false false"},
-			says:     "DONE The project has every extension it asks for.",
+			says:     "WARNING PHP 8.5 is newer than the project admits.",
 		},
 		"a_simulated_php_that_composer_refuses": {
 			manifest: simulating("require", "php", "^8.1", `"7.4.33"`),
@@ -178,12 +178,12 @@ func TestSync_JudgesEachRequirementAsComposerInstallAndAsPHP(t *testing.T) {
 			composerSees(t, m, "php 8.5.13", "ext-json 8.5.13", "lib-openssl 3.0.15")
 			dir := projectIn(t, "shop", tc.manifest, "")
 
-			got := m.run(t, english(), dir, "sync", "--php", "8.5", "--json")
+			got := m.run(t, english(), dir, "sync", "--json")
 			if diff := cmp.Diff(tc.want, verdicts(t, got)); diff != "" {
 				t.Errorf("install and run of each requirement (-want +got):\n%s", diff)
 			}
 
-			text := consoletest.Collapsed(m.run(t, english(), dir, "sync", "--php", "8.5").shown())
+			text := consoletest.Collapsed(m.run(t, english(), dir, "sync").shown())
 			if !strings.Contains(text, tc.says) {
 				t.Errorf("phpv sync printed %q, want it to say %q", text, tc.says)
 			}
@@ -206,7 +206,7 @@ func TestSync_TellsAnExtensionThatPHPDoesNotLoadFromOneThatItLoads(t *testing.T)
 
 	dir := projectIn(t, "shop", composerWith("acme/shop-api", "", "gd", "intl"), "")
 
-	got := m.run(t, english(), dir, "sync", "--dry-run", "--json")
+	got := m.run(t, english(), dir, "sync", "--check", "--json")
 	document := decoded(t, got)
 	want := []any{extension("gd", "not_loaded"), extension("intl", "active")}
 
@@ -218,16 +218,22 @@ func TestSync_TellsAnExtensionThatPHPDoesNotLoadFromOneThatItLoads(t *testing.T)
 		t.Errorf("install and run of each requirement (-want +got):\n%s", diff)
 	}
 
-	text := consoletest.Collapsed(m.run(t, english(), dir, "sync", "--dry-run").shown())
+	text := consoletest.Collapsed(m.run(t, english(), dir, "sync", "--check").shown())
 	for _, line := range []string{
-		"WARNING composer.json asks for gd, and PHP 8.5 does not load it. A library that its DLL needs is usually" +
-			" missing.",
-		"! gd composer.json on does not load",
-		"INFO Nothing changed.",
+		"gd does not load composer.json",
+		"ERROR The project lacks 1 extension: gd. A library that its DLL needs is usually missing.",
 	} {
 		if !strings.Contains(text, line) {
-			t.Errorf("phpv sync --dry-run printed %q, want it to hold %q", text, line)
+			t.Errorf("phpv sync --check printed %q, want it to hold %q", text, line)
 		}
+	}
+
+	text = consoletest.Collapsed(m.run(t, english(), dir, "sync").shown())
+	warned := "WARNING composer.json asks for gd, and PHP 8.5 does not load it. A library that its DLL needs is usually" +
+		" missing."
+
+	if !strings.Contains(text, warned) {
+		t.Errorf("phpv sync printed %q, want it to hold %q", text, warned)
 	}
 }
 
@@ -241,7 +247,7 @@ func TestSync_PrintsEveryStateOfAnExtensionInItsDocument(t *testing.T) {
 
 	dir := projectIn(t, "shop", composerWith("acme/shop-api", "", "curl", "gd", "intl", "json", "redis", "zip"), "")
 
-	got := m.run(t, english(), dir, "sync", "--dry-run", "--json")
+	got := m.run(t, english(), dir, "sync", "--check", "--json")
 
 	want := []any{
 		extension("curl", "active"), extension("gd", "pending"), extension("intl", "off_in_version"),
@@ -252,7 +258,7 @@ func TestSync_PrintsEveryStateOfAnExtensionInItsDocument(t *testing.T) {
 	}
 
 	wantChecks := map[string]string{
-		"ext-curl": "true true", "ext-gd": "null null", "ext-intl": "false false",
+		"ext-curl": "true true", "ext-gd": "false false", "ext-intl": "false false",
 		"ext-json": "true true", "ext-redis": "false false", "ext-zip": "false false",
 	}
 	if diff := cmp.Diff(wantChecks, verdicts(t, got)); diff != "" {

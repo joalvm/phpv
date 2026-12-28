@@ -109,7 +109,8 @@ func (m Model) settingRow(setting phpini.SettingValues) list.Row {
 
 	if userSet {
 		mark = console.Cell{Text: "■", Tone: console.ToneAccent}
-		if value.Text != "" && value.Tone != console.ToneFaint {
+		// The tabs of a project leave the value as it is: its mark says enough.
+		if m.opts.Project == nil && value.Text != "" && value.Tone != console.ToneFaint {
 			value.Tone = console.ToneStrong
 		}
 	}

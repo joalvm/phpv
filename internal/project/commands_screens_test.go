@@ -20,15 +20,26 @@ func TestSync_ShowsTheScreenOfAFolderThatHoldsNoProject(t *testing.T) {
 	}
 }
 
+// builtInAsked returns extensions that PHP builds in, which the projects of the
+// approved screens ask for. A screen with no tones counts its dots, so the
+// numbers of the header take as many digits as the approved ones do.
+func builtInAsked() []string {
+	return []string{
+		"ctype", "json", "tokenizer", "dom", "filter", "hash", "iconv", "session", "xml", "zlib", "bcmath",
+		"calendar", "date", "libxml", "pcre", "pdo", "phar", "simplexml", "spl", "xmlreader", "xmlwriter",
+	}
+}
+
 func TestSync_ShowsTheScreenOfAProjectThatHasEverythingItAsksFor(t *testing.T) {
 	t.Parallel()
 
 	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13", dlls: []string{"gd", "intl"}}})
 	m.turnOn(t, "gd", "intl")
 
-	dir := projectIn(t, "app", composerWith("acme/tienda-api", "^8.3", "gd", "intl", "ctype", "json", "tokenizer", "dom"), "")
+	asked := append([]string{"gd", "intl"}, builtInAsked()...)
+	composerSees(t, m, loadedInPlatform(asked...)...)
 
-	got := m.run(t, spanish(), dir, "sync")
+	got := m.run(t, spanish(), projectIn(t, "app", composerWith("acme/tienda-api", "^8.3", asked...), ""), "sync", "--yes")
 
 	consoletest.Screen(t, "sync-ready", got.shown())
 
@@ -44,9 +55,11 @@ func TestSync_ShowsTheScreenOfAnExtensionThatPHPCannotLoad(t *testing.T) {
 		"8.5": {patch: "8.5.13", dlls: []string{"gd", "intl", "pdo_firebird"}, cannotLoad: []string{"pdo_firebird"}},
 	})
 
-	dir := projectIn(t, "app", composerWith("acme/reportes", "^8.4", "gd", "intl", "pdo_firebird", "ctype", "json", "tokenizer"), "")
+	builtIn := builtInAsked()[:11]
+	composerSees(t, m, loadedInPlatform(append([]string{"gd", "intl"}, builtIn...)...)...)
 
-	got := m.run(t, spanish(), dir, "sync", "--yes")
+	asked := append([]string{"gd", "intl", "pdo_firebird"}, builtIn...)
+	got := m.run(t, spanish(), projectIn(t, "app", composerWith("acme/reportes", "^8.4", asked...), ""), "sync", "--yes")
 
 	consoletest.Screen(t, "sync-does-not-load", got.shown())
 
@@ -59,10 +72,10 @@ func TestSync_ShowsTheScreenOfAnOutputThatIsNoTerminal(t *testing.T) {
 	t.Parallel()
 
 	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13", dlls: []string{"gd", "intl"}}})
+	composerSees(t, m, loadedInPlatform(append([]string{"gd", "intl"}, builtInAsked()...)...)...)
 
-	// A screen with no tones counts its dots, so the numbers of the header
-	// take as many digits as the approved ones do.
-	dir := projectIn(t, "app", composerWith("acme/tienda-api", "^8.3", "gd", "intl", "redis", "ctype", "json", "tokenizer", "dom", "filter", "hash", "iconv", "session", "xml", "zlib"), "")
+	asked := append([]string{"gd", "intl", "redis"}, builtInAsked()...)
+	dir := projectIn(t, "app", composerWith("acme/tienda-api", "^8.3", asked...), "")
 
 	got := m.run(t, consoletest.Look{Lang: "es"}, dir, "sync")
 
@@ -70,56 +83,5 @@ func TestSync_ShowsTheScreenOfAnOutputThatIsNoTerminal(t *testing.T) {
 
 	if got.code != 0 {
 		t.Errorf("phpv sync with redis in PECL exit code = %d, want 0", got.code)
-	}
-}
-
-// theProjectOfTheBox is a machine where gd and intl are pending, five
-// extensions are on and redis has no DLL, and the project that asks for them,
-// as the screens of the box show them.
-func theProjectOfTheBox(t *testing.T) (machine, string) {
-	t.Helper()
-
-	dlls := []string{"gd", "intl", "fileinfo", "mbstring", "openssl", "sodium", "zip"}
-	m := newMachine(t, "8.5", map[string]build{"8.5": {patch: "8.5.13", dlls: dlls}})
-	m.turnOn(t, "fileinfo", "mbstring", "openssl", "sodium", "zip")
-
-	asked := append([]string{"redis", "ctype", "json", "tokenizer", "dom", "filter", "hash", "iconv", "session", "xml", "zlib"}, dlls...)
-
-	return m, projectIn(t, "app", composerWith("acme/tienda-api", "^8.3", asked...), "")
-}
-
-func TestSync_ShowsTheScreenOfAUserWhoLeavesTheBox(t *testing.T) {
-	t.Parallel()
-
-	m, dir := theProjectOfTheBox(t)
-	user := m.sit(t, spanish(), dir, "sync")
-
-	user.waitFor("¿Qué extensiones activo?")
-	user.press(keyEsc)
-
-	got := user.finish()
-
-	consoletest.Screen(t, "sync-left", got.stdout)
-
-	if got.code != 0 {
-		t.Errorf("phpv sync left with esc exit code = %d, want 0", got.code)
-	}
-}
-
-func TestSync_ShowsTheScreenOfAUserWhoTurnsOnWhatTheBoxMarked(t *testing.T) {
-	t.Parallel()
-
-	m, dir := theProjectOfTheBox(t)
-	user := m.sit(t, spanish(), dir, "sync")
-
-	user.waitFor("¿Qué extensiones activo?")
-	user.press(keyEnter)
-
-	got := user.finish()
-
-	consoletest.Screen(t, "sync-applied", got.stdout)
-
-	if got.code != 0 {
-		t.Errorf("phpv sync with enter exit code = %d, want 0", got.code)
 	}
 }

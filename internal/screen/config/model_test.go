@@ -15,6 +15,7 @@ import (
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 	"github.com/joalvm/phpv/internal/phpmanual"
 	"github.com/joalvm/phpv/internal/screen/config/configtest"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // newModel returns the model of the tabs in lang, without color, 79 columns
@@ -110,7 +111,7 @@ func told(t *testing.T, m Model, names ...string) string {
 		return ""
 	}
 
-	notice, ok := cmd().(NoticeMsg)
+	notice, ok := cmd().(window.NoticeMsg)
 	if !ok {
 		t.Fatalf("after %q the tabs send %#v", names, cmd())
 	}
@@ -209,8 +210,8 @@ func TestModel_KeepsWhatItShowsWhenAReadAfterAChangeFails(t *testing.T) {
 		t.Fatal("a failed read after a change tells nothing")
 	}
 
-	notice, ok := cmd().(NoticeMsg)
-	if !ok || notice.Kind != Problem || notice.Err == nil {
+	notice, ok := cmd().(window.NoticeMsg)
+	if !ok || notice.Kind != window.Problem || notice.Err == nil {
 		t.Errorf("a failed read after a change tells %#v, want a problem with its error", cmd())
 	}
 

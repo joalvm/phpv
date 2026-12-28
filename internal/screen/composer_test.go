@@ -186,7 +186,7 @@ func TestComposer_EnterInstallsItAndShowsItsBar(t *testing.T) {
 	started, _ := open.step(press("enter"))
 	m.feed.Report(download.Progress{URL: "composer.phar", Received: 48, Total: 100})
 
-	for _, msg := range messagesOf(started.work.job.listen()) {
+	for _, msg := range messagesOf(started.work.Change.Listen()) {
 		started = updated(started, msg)
 	}
 

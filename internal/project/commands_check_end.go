@@ -10,7 +10,7 @@ import (
 
 // finishCheck prints how --check ends, and its document. A project that cannot
 // run ends with console.ErrIncomplete.
-func (c commands) finishCheck(report Report, rows []checked, named string) error {
+func (c commands) finishCheck(report Report, rows []checked) error {
 	failed := failedLabels(report.Requirements)
 	refused := refusedByComposer(report.Requirements)
 	// Nothing awaits a run here, so what has no answer could not be checked.
@@ -22,7 +22,7 @@ func (c commands) finishCheck(report Report, rows []checked, named string) error
 
 	switch {
 	case len(failed) > 0:
-		ready, err = no, c.printRefusal(report, rows, named, failed)
+		ready, err = no, c.printRefusal(report, rows, failed)
 	case len(refused) > 0:
 		ready, err = no, c.out.Problem(keyRefused, refused)
 	case unchecked:
@@ -98,7 +98,7 @@ func lackedExtensions(checks []Check) (console.Names, bool) {
 
 // printRefusal prints that the project cannot run, and what to do about it.
 // failed are the labels of the requirements that PHP does not meet.
-func (c commands) printRefusal(report Report, rows []checked, named string, failed console.Names) error {
+func (c commands) printRefusal(report Report, rows []checked, failed console.Names) error {
 	var err error
 
 	if names, only := lackedExtensions(report.Requirements); only {
@@ -111,7 +111,7 @@ func (c commands) printRefusal(report Report, rows []checked, named string, fail
 		return err
 	}
 
-	if err := c.printWayOut(report.PHP, rows, named); err != nil {
+	if err := c.printWayOut(report.PHP, rows); err != nil {
 		return err
 	}
 
@@ -120,8 +120,8 @@ func (c commands) printRefusal(report Report, rows []checked, named string, fail
 
 // printWayOut prints, in one line, what to do about the PHP or the extensions
 // that are off, and which ones come from PECL. With nothing to say, it prints
-// nothing. named is the minor version of --php, which the command needs too.
-func (c commands) printWayOut(php PHP, rows []checked, named string) error {
+// nothing.
+func (c commands) printWayOut(php PHP, rows []checked) error {
 	off, pecl := waysOfExtensions(rows)
 
 	var ways []console.Text
@@ -130,12 +130,7 @@ func (c commands) printWayOut(php PHP, rows []checked, named string) error {
 	case php.refused():
 		ways = append(ways, console.Text{Key: "project.check_next_php"})
 	case off > 0:
-		command := "phpv sync"
-		if named != "" {
-			command += " --" + flagPHP + " " + named
-		}
-
-		ways = append(ways, console.Text{Key: c.texts.Plural("project.check_next_enable", off), Args: []any{command}})
+		ways = append(ways, console.Text{Key: c.texts.Plural("project.check_next_enable", off), Args: []any{"phpv sync"}})
 	}
 
 	if len(pecl) > 0 {

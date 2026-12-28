@@ -1,0 +1,15 @@
+
+  SYNC  acme/shop-api
+
+  PHP it asks for ........................................................ ^8.2
+  Active PHP ..................................................... 8.5.13 MEETS
+  Composer ............................................................... NONE
+  Extensions it asks for ......................................... 1, 1 missing
+
+  extension       in PHP 8.5    asked for by
+  ─────────────────────────────────────────────────────────────────────────────
+  redis           missing       composer.json
+
+  ERROR  The project lacks 1 extension: redis.
+
+  → redis comes from PECL.

@@ -480,32 +480,40 @@ func realPHPV(t *testing.T, root, downloadsURL string) func(args ...string) run 
 func realPHPVIn(t *testing.T, root, downloadsURL, project string, tweaks ...func(*app.Deps)) func(args ...string) run {
 	t.Helper()
 
-	env := map[string]string{"PHPV_HOME": root, "PATH": filepath.Join(root, "current"), "PHPV_LANG": "en"}
-
 	return func(args ...string) run {
-		deps := app.Deps{
-			Args:             args,
-			Stdin:            strings.NewReader(""),
-			Getenv:           func(name string) string { return env[name] },
-			ProductVersion:   platform.ReadProductVersion,
-			CheckVCRuntime:   platform.CheckSystemVCRuntime,
-			HoldFile:         platform.HoldFile,
-			VerifySignature:  platform.VerifySignature,
-			OriginalFilename: platform.ReadOriginalFilename,
-			RunElevated: func(path string, _ []string) (int, error) {
-				t.Errorf("phpv ran %s as administrator: no real end-to-end test runs the VC++ installer", path)
-
-				return 0, errors.New("the real end-to-end tests never run a program as administrator")
-			},
-			Sources: phpbuild.Sources{Downloads: downloadsURL},
-			Getwd:   func() (string, error) { return project, nil },
-		}
+		deps := realDeps(t, root, downloadsURL, project, args)
 
 		for _, tweak := range tweaks {
 			tweak(&deps)
 		}
 
 		return runDeps(deps)
+	}
+}
+
+// realDeps returns the dependencies of a run of phpv with args, in the folder
+// of project, with those of realPHPV.
+func realDeps(t *testing.T, root, downloadsURL, project string, args []string) app.Deps {
+	t.Helper()
+
+	env := map[string]string{"PHPV_HOME": root, "PATH": filepath.Join(root, "current"), "PHPV_LANG": "en"}
+
+	return app.Deps{
+		Args:             args,
+		Stdin:            strings.NewReader(""),
+		Getenv:           func(name string) string { return env[name] },
+		ProductVersion:   platform.ReadProductVersion,
+		CheckVCRuntime:   platform.CheckSystemVCRuntime,
+		HoldFile:         platform.HoldFile,
+		VerifySignature:  platform.VerifySignature,
+		OriginalFilename: platform.ReadOriginalFilename,
+		RunElevated: func(path string, _ []string) (int, error) {
+			t.Errorf("phpv ran %s as administrator: no real end-to-end test runs the VC++ installer", path)
+
+			return 0, errors.New("the real end-to-end tests never run a program as administrator")
+		},
+		Sources: phpbuild.Sources{Downloads: downloadsURL},
+		Getwd:   func() (string, error) { return project, nil },
 	}
 }
 

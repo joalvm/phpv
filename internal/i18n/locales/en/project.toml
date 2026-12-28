@@ -1,20 +1,19 @@
 # Texts of phpv sync: what a project asks for, and what phpv turns on for it.
 
 sync_short = "Give the project the PHP and the extensions it asks for"
-sync_long = "phpv sync reads composer.json and composer.lock in the current folder and says which PHP the project asks for, which extensions, and which of them the active PHP lacks. Then it turns on every extension that the build has a DLL for and that your settings do not turn on yet, as phpv ext enable does: in your settings for every version, or, with --php 8.5, in your settings for PHP 8.5, after PHP starts clean with each new php.ini. An extension that PHP builds in needs nothing. An extension that a build has no DLL for needs PECL, which phpv does not install yet: sync names it and the exit code stays 0. An extension whose DLL PHP cannot load, like one that needs another DLL that is missing, is left out of your settings and of every php.ini: sync turns on the rest, prints what PHP says, and the exit code is 1. With --dry-run nothing is written, and the output says what would change. When the active PHP does not meet the project, or none is active, phpv sync offers the versions that do in a box, and installs, updates and activates the one you choose, as phpv install, phpv update and phpv use do; with v in the box of extensions you can choose another one at any time. With --yes it takes the version where the cursor would start. With --php, with --dry-run, or with no one to ask, it never changes the active PHP. A php.ini edited by hand stops the change, unless --force overwrites it. With --json, the document holds the project, the PHP, and each extension with its state, followed by the result of the sync. With --check, for CI, it asks nothing and writes nothing: it shows how each requirement of the project stands and exits with code 1 when PHP does not meet them; with --json, the document holds ready instead of the result."
-flag_php = "Limit the command to this `minor` version, like 8.5"
+sync_long = "phpv sync reads composer.json and composer.lock in the current folder and says which PHP the project asks for, which extensions, and which of them the active PHP lacks. In a terminal it then opens a window with the extensions and the settings of that PHP, with what it would turn on already marked: space marks, ctrl+s saves, v changes the PHP and q leaves. When the active PHP does not meet the project, or none is active, the window opens with the box of PHP, which installs, updates and activates the version that you choose, as phpv install, phpv update and phpv use do. A php.ini edited by hand asks before it is written again, unless --force writes over it. When you leave, the terminal keeps the header and what the project still lacks, and the exit code is 1 when the last change failed or no PHP is active. Without a terminal, or with --yes or --json, phpv sync asks nothing: it turns on every extension for which the build has a DLL, in the settings of the active PHP and no other, as phpv ext enable --php does, after PHP started clean with the new php.ini. With --yes it takes, when the active PHP does not meet the project, the version where the cursor of the box would start; without it, it never changes the PHP. An extension that those settings turn off stays off, and sync says how to turn it on. An extension that PHP builds in needs nothing. An extension for which the build has no DLL needs PECL, which phpv does not install yet: sync names it and the exit code stays 0. An extension whose DLL PHP cannot load, such as one that needs another DLL that is missing, stays out of the settings and of the php.ini: the others are turned on, phpv prints what PHP says, and the exit code is 1. With --json, the document has the project, PHP and each extension with its state, followed by the result of the sync. With --check, for CI, it asks nothing and writes nothing: it shows how each requirement of the project stands and ends with code 1 when PHP does not meet them; with --json, the document has ready in place of the result."
 flag_force = "Overwrite a php.ini edited by hand, keeping a copy"
-flag_dry_run = "Write nothing: say what the command would change"
 flag_check = "Say whether the project can run, and change nothing"
 # The bad usage of --check with a flag of a run that writes.
-check_alone = "`--check` cannot be used with `--dry-run` or `--force`"
+check_alone = "`--check` cannot be used with `--force`"
 
-# What phpv sync --check says. header_composer is the line of the Composer that
-# answered. lacking_of is the datum of the line of the extensions: the first %s
-# is how many the project asks for and the second lacking, with %d as how many
-# PHP does not give. In column_in_php, %s is the minor version, like 8.5. In
-# cell_version, the first %s is the version that PHP has, like 8.5.13, and the
-# second the constraint, like ^7.4.
+# The lines of the header that phpv sync and --check share. header_composer is
+# the line of the Composer that answered. lacking_of is the datum of the line of
+# the extensions: the first %s is how many the project asks for and the second
+# lacking, with %d as how many PHP does not give. column_in_php is a column of
+# the table of --check and of the box of extensions, with %s as the minor
+# version, like 8.5. In cell_version, the first %s is the version that PHP has,
+# like 8.5.13, and the second the constraint, like ^7.4.
 header_composer = "Composer"
 lacking_of = "%s, %s"
 lacking_one = "%d missing"
@@ -38,14 +37,11 @@ check_next_pecl_one = "%s comes from PECL."
 check_next_pecl_many = "%s come from PECL."
 check_next_both = "%s %s"
 
-# The labels of the header, and its words. header_php_named is the label of
-# the line of the PHP that --php names, with %s as its minor version, like
-# 8.4. made_for says which version config.platform.php makes Composer
-# resolve for, with %s as that version, like 8.3.10, and does_not_say that the
-# project asks for no PHP.
+# The labels of the header, and its words. made_for says which version
+# config.platform.php makes Composer resolve for, with %s as that version, like
+# 8.3.10, and does_not_say that the project asks for no PHP.
 header_php_asks = "PHP it asks for"
 header_php_active = "Active PHP"
-header_php_named = "PHP %s"
 header_extensions = "Extensions it asks for"
 made_for = "made for %s"
 does_not_say = "does not say"
@@ -77,29 +73,14 @@ php_not_admitted = "The project does not admit PHP %s."
 # What to do about it, in a run that cannot ask.
 php_choose = "Run `phpv sync` in a terminal to choose a PHP that meets it, or with `--yes` to let phpv choose"
 
-# The INFO that opens what phpv turns on, with how many extensions, and,
-# without --php, in which configuration: the global one, which every version
-# reads. %s is the minor version, like 8.5.
-turning_on_one = "Turning on %d extension in the global configuration."
-turning_on_many = "Turning on %d extensions in the global configuration."
-turning_on_version_one = "Turning on %d extension only in the configuration of PHP %s."
-turning_on_version_many = "Turning on %d extensions only in the configuration of PHP %s."
+# The INFO that opens what phpv turns on in the active PHP, with how many
+# extensions. %s is its minor version, like 8.5.
+turning_on_one = "Turning on %d extension in PHP %s."
+turning_on_many = "Turning on %d extensions in PHP %s."
 
-# The INFO that opens what phpv turns on after the user chose it in the box of
-# extensions, which says how many in its bottom line: so it says no count.
-# %s is the minor version, like 8.5.
-turning_on_chosen = "Turning on in the global configuration."
-turning_on_chosen_version = "Turning on only in the configuration of PHP %s."
-# The INFO of a box that ended with nothing marked, or with esc.
-no_changes = "No changes: no extension was turned on."
-# The same, in a run that changed the PHP before.
-none_turned_on = "No extension was turned on."
-
-# The line of a php.ini that phpv regenerated, as the leader that says that
-# PHP starts with it. With more than one version each names its own, with %s
-# as the minor version, like 8.4.
+# The line of the php.ini that phpv regenerated, as the leader that says that
+# PHP starts with it.
 starts = "PHP starts with the new php.ini"
-starts_version = "PHP %s starts with the new php.ini"
 
 # The first %s is the minor version, like 8.5, and the other two the
 # extension, like opcache.
@@ -112,12 +93,14 @@ off_in_version = "%s is off in the configuration of PHP %s."
 off_in_version_next = "Turn it on with `phpv ext enable %s --php %s`"
 
 # An extension that PHP does not have a DLL for. %s is the extension, like
-# redis. In needs_pecl_where, %s is the minor versions of the PHP that lack its
-# DLL, like 8.5, or 8.4 and 8.5.
+# redis. In needs_pecl_where, %s is the minor version of the PHP that lacks its
+# DLL, like 8.5, and in needs_pecl_url, %s is the address it is downloaded
+# from.
 needs_pecl = "%s does not come in the PHP builds for Windows."
-needs_pecl_where = "Its DLL is downloaded from PECL and goes in the ext folder of PHP %s."
+needs_pecl_where = "Its DLL is downloaded from PECL and goes in the ext folder of PHP %s:"
+needs_pecl_url = "%s"
 # An extension that another installed version has: the second %s is the minor
-# versions of the PHP that lack it, like 8.5, or 8.4 and 8.5.
+# version of the PHP that lacks it, like 8.5.
 needs_pecl_in = "%s does not come in the builds of PHP %s for Windows."
 not_on_windows = "%s does not exist on Windows."
 unknown_extension = "phpv does not know the extension %s: check its name."
@@ -193,68 +176,25 @@ lacks_many = "The project lacks %s."
 change_use = "Change PHP with `phpv use %s`"
 change_install = "Install that PHP with `phpv install %s`"
 
-# The table of phpv sync --dry-run. The header names the columns. The third
-# column is global, or the minor version, like 8.4, that --php names.
+# The columns of the table of phpv sync --check, whose second one is
+# column_in_php, and of the tab Extensions of the window.
 column_extension = "extension"
 column_asked_for_by = "asked for by"
-column_global = "global"
-column_on_apply = "on apply"
 # The one who asks for an extension, and how many more ask for it: the first
 # %s is who, like laravel/framework, and %d how many others.
 asked_more = "%s, +%d"
-layer_on = "on"
-layer_off = "off"
-layer_missing = "missing"
-apply_turns_on = "turns on"
-apply_active = "already active"
-# %s is the minor version, like 8.5, whose layer turns the extension off.
-apply_off_in = "off in %s"
-apply_pecl = "is in PECL"
-apply_not_on_windows = "not on Windows"
-apply_unknown = "unknown"
-apply_not_loaded = "does not load"
-# The mark and the name of an extension, in the first column. The first %s is
-# the mark, which the screen draws, and the second the extension.
-row = "%s %s"
-# The INFO that ends a dry run. %s is what phpv would turn on, like gd and intl.
-# In nothing_changed_turns_on_version the first %s is the version of --php, like
-# 8.4, and the second what phpv would turn on.
-nothing_changed = "Nothing changed."
-nothing_changed_turns_on = "Nothing changed. `phpv sync` turns on %s."
-nothing_changed_turns_on_version = "Nothing changed. `phpv sync --php %s` turns on %s."
 
-# The box of extensions. box_question is its top line. In box_marked, %d is how
-# many rows the user marked, in its bottom line; in box_enter, how many Enter
-# turns on, in the hint of the keys. apply_stays is what a pending row says once
-# the user unmarked it, in place of apply_turns_on.
-box_question = "Which extensions do I turn on?"
-box_marked_one = "%d marked"
-box_marked_many = "%d marked"
-box_enter = "enter turn on %d"
-apply_stays = "stays as it is"
-# The faint line below the box names who asks for the extension of the cursor.
-# In the first two, the first %s is the extension and the second who asks, like
-# phpoffice/phpspreadsheet and intervention/image, or your composer.json. In
-# detail_off, which an extension that a version layer turns off has instead,
-# the first %s is the extension, the second again, and the third the minor
-# version, like 8.5.
+# The line under a row of the window of phpv sync names who asks for the
+# extension. The first %s is the extension and the second who asks, like
+# phpoffice/phpspreadsheet and intervention/image, or your composer.json.
 detail_one = "%s: %s asks for it"
 detail_many = "%s: %s ask for it"
-detail_off = "%s: run phpv ext enable %s --php %s to turn it on"
 asker_project = "your composer.json"
 
-# The key of the box of extensions that opens the box of PHP.
-box_change_php = "v change PHP"
-
 # The box of PHP. php_name is the first cell of a row, with %s as the minor
-# version, like 8.5. In php_box_bottom, %d is how many versions meet what the
-# project asks for and %s its constraint, like ^8.3, or php_box_what when the
-# project says none. php_box_detail is the faint line below the box.
+# version, like 8.5. php_box_detail is the faint line below the box.
 php_box_question = "Which PHP do you use in this project?"
 php_name = "PHP %s"
-php_box_bottom_one = "%d version meets %s"
-php_box_bottom_many = "%d versions meet %s"
-php_box_what = "what the project asks for"
 php_box_detail = "It changes the PHP of every terminal and the IDE, not only of this project."
 
 # What Enter does with a version of the box of PHP, in its last cell.
@@ -270,6 +210,23 @@ php_note_lowest_security = "the lowest, security only"
 php_note_lowest_ended = "the lowest, no support"
 php_note_security = "security only"
 php_note_ended = "no support"
+# The note of a version that does not meet the project: %s is the constraint of
+# the project, like ^8.3. The other one is for a version that the project admits
+# and a package refuses.
+php_note_refused = "does not meet %s"
+php_note_refused_package = "a package refuses it"
+# The bottom line of the box of PHP of the window: how many versions meet what
+# the project asks for, of how many, and its constraint, like ^8.3.
+php_count_meet_one = "%d of %d meets %s"
+php_count_meet_many = "%d of %d meet %s"
+php_count_meet_packages_one = "%d of %d meets what the packages ask for"
+php_count_meet_packages_many = "%d of %d meet what the packages ask for"
+# The line under the box of the window for a version that does not meet the
+# project: in php_refused_line, %s are the minor version and the constraint. In
+# the other two, %s are a package, its constraint of PHP and the minor version.
+php_refused_line = "PHP %s does not meet %s: composer install will refuse it."
+php_refused_package_line = "%s asks for PHP %s, and PHP %s does not meet it: composer install will refuse it."
+php_refused_conflict_line = "%s conflicts with PHP %s, and PHP %s meets it: composer install will refuse it."
 
 # The hints of the keys of the box of PHP. %s is the minor version, like 8.3.
 php_enter_use = "enter use PHP %s"
@@ -278,6 +235,8 @@ php_enter_update = "enter update and use PHP %s"
 php_enter_stay = "enter go on with PHP %s"
 php_leave_back = "esc back"
 php_leave_stay = "esc go on with PHP %s"
+# The hint of esc in the box of the window when no PHP is active.
+php_leave_quit = "esc leave"
 
 # What a change of PHP did, once the header says the new one. %s is the patch,
 # like 8.3.37.
@@ -299,3 +258,7 @@ no_php_for_project = "No PHP version meets %s"
 no_php_for_project_hint = "Nothing that PHP publishes meets %s: check the PHP constraint in composer.json, and the ones of its packages"
 no_php_for_project_packages = "No PHP version meets what the packages of the project ask for"
 no_php_for_project_packages_hint = "Check the PHP constraint of the packages in composer.lock"
+
+# The error of a machine with PHP installed and none of them active.
+no_active_version = "No PHP version is active"
+no_active_version_hint = "Choose one with `phpv use`, like `phpv use 8.5`"

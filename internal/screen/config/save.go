@@ -12,6 +12,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/phpini"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // Busy reports whether a save runs, or the read of the layers that it wrote.
@@ -31,6 +32,8 @@ func (m Model) Overwrite() (Model, tea.Cmd) {
 // that move do anything.
 func (m Model) save(options phpini.ApplyOptions) (Model, tea.Cmd) {
 	service, changes := m.opts.Service, m.changes()
+	options.Force = options.Force || m.opts.Force
+	options.LeaveNotLoaded = m.opts.Project != nil
 
 	run := func(ctx context.Context) SavedMsg {
 		result, err := service.ApplyChanges(ctx, changes, options)
@@ -103,7 +106,11 @@ func (m Model) saved(msg SavedMsg) (Model, tea.Cmd) {
 		return m.fit(), noticed(failure(msg.Err))
 	}
 
-	cmds := []tea.Cmd{noticed(outcome(msg))}
+	var cmds []tea.Cmd
+	if m.opts.Project == nil || msg.Err != nil {
+		cmds = append(cmds, noticed(outcome(msg)))
+	}
+
 	if msg.wrote || len(msg.Result.Versions) > 0 {
 		cmds = append(cmds, func() tea.Msg { return ChangedMsg{} })
 	}
@@ -114,8 +121,8 @@ func (m Model) saved(msg SavedMsg) (Model, tea.Cmd) {
 // outcome returns the notice of a save that wrote what it could: the versions
 // whose php.ini it regenerated, and after a failed rename, its error too. When
 // it regenerated none without an error, it says that none needed it.
-func outcome(msg SavedMsg) NoticeMsg {
-	said := NoticeMsg{Kind: Done}
+func outcome(msg SavedMsg) window.NoticeMsg {
+	said := window.NoticeMsg{Kind: window.Done}
 	if msg.Err != nil {
 		said = failure(msg.Err)
 	}
@@ -164,6 +171,6 @@ func (m Model) readSaved() tea.Cmd {
 }
 
 // noticed returns the command that gives the screen what is said.
-func noticed(said NoticeMsg) tea.Cmd {
+func noticed(said window.NoticeMsg) tea.Cmd {
 	return func() tea.Msg { return said }
 }

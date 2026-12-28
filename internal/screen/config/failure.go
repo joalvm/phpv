@@ -8,6 +8,7 @@ import (
 	"github.com/joalvm/phpv/internal/phpexec"
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/platform"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // hinted returns the rule that gives the hint of an error of type E, found
@@ -68,11 +69,11 @@ func screenHint(err error) (console.Text, bool) {
 // screen. An error with no hint of its own, which includes the one that phpv
 // did not expect, says to press ctrl+s to try again, and asks the screen to
 // show its chain.
-func failure(err error) NoticeMsg {
+func failure(err error) window.NoticeMsg {
 	hint, found := screenHint(err)
 	if !found {
 		hint = plain("hint_retry")
 	}
 
-	return NoticeMsg{Kind: Problem, Err: &console.HintedError{Err: err, Hint: hint}, Chain: !found}
+	return window.NoticeMsg{Kind: window.Problem, Err: &console.HintedError{Err: err, Hint: hint}, Chain: !found}
 }
