@@ -14,19 +14,18 @@ import (
 type State string
 
 // The states of an extension, which the field state of the document says as
-// written here. Pending, Active, OffInVersion and Missing are the ones that
-// the table of extensions has, in its order.
+// written here. Pending, Active, OffInVersion, NotLoaded and Missing are the
+// ones that the box of extensions has, in its order.
 const (
 	// BuiltIn is an extension that the PHP builds in: it needs no DLL.
 	BuiltIn State = "built_in"
-	// Pending is an extension that the build has a DLL for and no layer
-	// turns on, or that the layers turn on and the php.ini of the version,
-	// late, does not load yet.
+	// Pending is an extension that the build has a DLL for and the settings
+	// of the PHP do not turn on, without those of its version turning it off,
+	// or that they turn on and the php.ini, late, does not load yet.
 	Pending State = "pending"
-	// Active is an extension that the layers turn on.
+	// Active is an extension that the settings of the PHP turn on.
 	Active State = "active"
-	// OffInVersion is an extension that the global layer turns on, or would,
-	// and the layer of the version turns off.
+	// OffInVersion is an extension that the settings of the version turn off.
 	OffInVersion State = "off_in_version"
 	// NotLoaded is an extension that the settings turn on, or the php.ini
 	// asks for, whose DLL the build has and that PHP does not load.
@@ -35,7 +34,7 @@ const (
 	Missing State = "missing"
 )
 
-// rank orders the states of the table of extensions.
+// rank orders the states of the box of extensions.
 func (s State) rank() int {
 	return slices.Index([]State{Pending, Active, OffInVersion, NotLoaded, Missing}, s)
 }
@@ -50,8 +49,9 @@ type Extension struct {
 	// composer.lock, in that order.
 	RequiredBy []string `json:"required_by"`
 
-	// Layer is what the column of the layer says of it: the global one, or
-	// the one of the version that was named.
+	// Layer is what the column of the settings says of it: on when the
+	// settings of the PHP turn it on, and otherwise what those of its version
+	// say.
 	Layer phpini.ExtensionState `json:"-"`
 }
 
@@ -66,17 +66,13 @@ type loading struct {
 	// unwritten are the extensions that the settings turn on and the php.ini,
 	// late, does not load yet.
 	unwritten map[string]bool
-	// decide says where an extension that the build has a DLL for stands, by
-	// the layer that the run writes: stateOf for the global one, stateInLayer
-	// for the layer of minor.
-	decide stater
 }
 
 // loading reads what the PHP of minor does with the extensions, by running it
 // with and without its php.ini, and where the layers leave them. A PHP that
 // does not run is a *phpini.PHPError.
-func (s *Service) loading(ctx context.Context, minor string, decide stater) (loading, error) {
-	found := loading{minor: minor, loaded: map[string]phpini.LoadState{}, decide: decide}
+func (s *Service) loading(ctx context.Context, minor string) (loading, error) {
+	found := loading{minor: minor, loaded: map[string]phpini.LoadState{}}
 
 	loaded, err := s.ini.LoadedExtensions(ctx, minor)
 	if err != nil {
@@ -113,15 +109,15 @@ func (l loading) extensions(p composer.Project) []Extension {
 	return extensions
 }
 
-// state returns where the extension name stands, and what the layer that the
-// run writes says of it. What PHP loads wins over what the settings say.
+// state returns where the extension name stands, and what the column of the
+// settings says of it. What PHP loads wins over what the settings say.
 func (l loading) state(name string) (State, phpini.ExtensionState) {
 	var state State
 
 	var layer phpini.ExtensionState
 
 	if row, found := l.rows[name]; found && row.Effective[l.minor] != phpini.EffectiveMissing {
-		state, layer = l.decide(row, l.minor)
+		state, layer = bySettings(row, l.minor)
 	}
 
 	switch l.loaded[name] {
@@ -170,39 +166,22 @@ func (s *Service) rows(minor string) (map[string]phpini.ExtensionRow, error) {
 	return rows, nil
 }
 
-// stater returns the state of an extension that the build of minor has a DLL
-// for, and what the layer that the run writes says of it.
-type stater func(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState)
-
-// stateInLayer returns the state of an extension that the build of minor has
-// a DLL for, in a run for the version that was named. The run writes the layer
-// of that version, which wins over the global one, so an extension that is
-// off is one that the run turns on, whichever layer says so. Its column says
-// what the version gets from its layers.
-func stateInLayer(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState) {
-	if row.Effective[minor] == phpini.EffectiveOn {
-		return Active, phpini.ExtensionOn
-	}
-
-	return Pending, row.Layers[minor]
-}
-
-// stateOf returns the state of an extension that the build of minor has a
-// DLL for, in a run that writes the global layer, and what that layer says
-// of it. The layers decide, and a version layer that turns off an extension
-// that the global layer turns on is its own state.
-func stateOf(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState) {
+// bySettings returns the state of an extension that the build of minor has a
+// DLL for, and what the column of the settings says of it. The run writes the
+// settings of that version, which win over those of every version: only they
+// keep an extension off.
+func bySettings(row phpini.ExtensionRow, minor string) (State, phpini.ExtensionState) {
 	switch {
 	case row.Effective[minor] == phpini.EffectiveOn:
-		return Active, row.Global
+		return Active, phpini.ExtensionOn
 	case row.Layers[minor] == phpini.ExtensionOff:
-		return OffInVersion, row.Global
+		return OffInVersion, phpini.ExtensionOff
 	default:
-		return Pending, row.Global
+		return Pending, row.Layers[minor]
 	}
 }
 
-// rowsOf returns the extensions that the table lists: the ones that the PHP
+// rowsOf returns the extensions that the box lists: the ones that the PHP
 // does not build in, sorted by state, in the order of the table, and then by
 // name.
 func rowsOf(extensions []Extension) []Extension {

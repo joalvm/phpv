@@ -53,19 +53,19 @@ func TestSync_SkipsAProjectKeyThatIsNoExtensionName(t *testing.T) {
 	clean := extMachine(t)
 	clean.writeProject(t, cleanProject())
 
-	text := []string{"sync", "--dry-run"}
+	text := []string{"sync", "--check"}
 	got := hostile.run(text...)
 
 	// The valid names are handled as in a project without the other keys.
-	assertShowsWithStderr(t, text, got, run{},
-		"SYNC acme/app", "Extensions it asks for 3, and PHP already includes 1",
-		"gd composer.json off turns on", "intl a/b on already active", "INFO Nothing changed. phpv sync turns on gd.")
+	assertShowsWithStderr(t, text, got, run{code: 1},
+		"SYNC acme/app", "Extensions it asks for 3, 1 missing",
+		"gd off composer.json", "intl active a/b", "ERROR The project lacks 1 extension: gd.")
 	assertNoControlCharacter(t, text, got)
 
 	document := append(text, "--json")
 	gotJSON := hostile.run(document...)
 
-	if want := clean.run(document...); gotJSON != want || gotJSON.code != 0 || gotJSON.stderr != "" {
+	if want := clean.run(document...); gotJSON != want || gotJSON.code != 1 || gotJSON.stderr != "" {
 		t.Errorf("phpv %v with keys that are no extension name = %+v, want what a project without them prints: %+v", document, gotJSON, want)
 	}
 

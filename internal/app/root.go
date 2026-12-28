@@ -84,7 +84,12 @@ func newRoot(translator *i18n.Translator, out *console.Console, deps Deps) *cobr
 // through the versions feature.
 func addProject(root *cobra.Command, translator *i18n.Translator, out *console.Console, deps Deps) {
 	changer := versions.NewChanger(translator, out, versionsService(deps, out), errorTable())
-	root.AddCommand(project.Commands(translator, out, projectService(deps, out), changer, deps.Getwd)...)
+	root.AddCommand(project.Commands(translator, out, project.Dependencies{
+		Service: projectService(deps, out),
+		Changer: changer,
+		Getwd:   deps.Getwd,
+		Window:  syncWindow(translator, deps),
+	})...)
 }
 
 type versionResult struct {

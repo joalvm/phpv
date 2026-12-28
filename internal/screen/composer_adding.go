@@ -37,8 +37,8 @@ func (m Model) startAdd(name, back string) (Model, tea.Cmd) {
 	work := newComposerWork(name, "screen.composer_state_adding", "screen.composer_adding")
 	work.adds, work.back = true, back
 
-	m, cmd := m.startComposerWork(work, func(ctx context.Context, out *console.Console) error {
-		version, commands, err := m.opts.Composer.AddGlobal(ctx, name, work.keep)
+	m, cmd := m.startComposerWork(work, func(ctx context.Context, out *console.Console, say func(string)) error {
+		version, commands, err := m.opts.Composer.AddGlobal(ctx, name, say)
 		if err != nil {
 			return err
 		}

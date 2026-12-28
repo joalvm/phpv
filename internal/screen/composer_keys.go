@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // composerKeys are the keys of the tab Composer. The list takes the ones that
@@ -86,7 +86,7 @@ func (m Model) updateComposer() (Model, tea.Cmd) {
 	if status.Version != "" && status.Latest != "" && !status.Behind {
 		current := console.Text{Key: "screen.composer_current", Args: []any{status.Version}}
 
-		return m.tell(&notice{say: config.NoticeMsg{Kind: config.Done, Text: current}}), nil
+		return m.tell(&window.Notice{Say: window.NoticeMsg{Kind: window.Done, Text: current}}), nil
 	}
 
 	return m.changeComposer()
@@ -101,17 +101,17 @@ func (m Model) changeComposer() (Model, tea.Cmd) {
 }
 
 // composerHints returns the keys of the tab for the footer.
-func (m Model) composerHints() []config.Hint {
+func (m Model) composerHints() []window.Hint {
 	switch {
 	case m.composer.list.Typing():
-		return []config.Hint{{Key: "enter", Word: m.text("screen.word_keep")}, {Key: "esc", Word: m.text("screen.word_clear")}}
+		return []window.Hint{{Key: "enter", Word: m.text("screen.word_keep")}, {Key: "esc", Word: m.text("screen.word_clear")}}
 	case !m.composer.loaded:
 		return nil
 	case !m.composer.status.Installed:
-		return []config.Hint{{Key: "enter", Word: m.text("screen.word_install")}}
+		return []window.Hint{{Key: "enter", Word: m.text("screen.word_install")}}
 	}
 
-	return []config.Hint{
+	return []window.Hint{
 		{Key: "a", Word: m.text("screen.word_add")},
 		{Key: "u", Word: m.text("screen.word_update")},
 		{Key: "x", Word: m.text("screen.word_remove")},
@@ -119,8 +119,8 @@ func (m Model) composerHints() []config.Hint {
 }
 
 // composerKeysList returns every key of the tab, for the list that ? opens.
-func (m Model) composerKeysList() []config.Hint {
+func (m Model) composerKeysList() []window.Hint {
 	k := m.composer.keys
 
-	return m.hintsOf(k.rows, k.pages, k.ends, k.search, k.enter, k.add, k.update, k.remove)
+	return m.look().HintsOf(k.rows, k.pages, k.ends, k.search, k.enter, k.add, k.update, k.remove)
 }

@@ -21,9 +21,9 @@ type verdict struct {
 	Install, Run bool
 }
 
-// verdictOfSync returns what the document of phpv sync --json says of the
-// requirements of a project: that composer install accepts all of them, and
-// that PHP meets all of them.
+// verdictOfSync returns what the document of phpv sync --check --json says of
+// the requirements of a project: that composer install accepts all of them,
+// and that PHP meets all of them.
 func verdictOfSync(t *testing.T, got run) verdict {
 	t.Helper()
 
@@ -35,8 +35,8 @@ func verdictOfSync(t *testing.T, got run) verdict {
 		} `json:"requirements"`
 	}
 
-	if err := json.Unmarshal([]byte(got.stdout), &document); err != nil || got.code != 0 || len(document.Requirements) == 0 {
-		t.Fatalf("phpv sync --json = exit %d, stdout %q, stderr %q, want exit 0 and a document with requirements: %v",
+	if err := json.Unmarshal([]byte(got.stdout), &document); err != nil || got.code > 1 || len(document.Requirements) == 0 {
+		t.Fatalf("phpv sync --check --json = exit %d, stdout %q, stderr %q, want exit 0 or 1 and a document with requirements: %v",
 			got.code, got.stdout, got.stderr, err)
 	}
 
@@ -44,7 +44,7 @@ func verdictOfSync(t *testing.T, got run) verdict {
 
 	for _, check := range document.Requirements {
 		if check.Install == nil || check.Run == nil {
-			t.Fatalf("phpv sync --json does not know %s: %s", check.Package, got.stdout)
+			t.Fatalf("phpv sync --check --json does not know %s: %s", check.Package, got.stdout)
 		}
 
 		said.Install = said.Install && *check.Install
@@ -108,7 +108,7 @@ func TestRealPHP_SyncAnswersAsComposerInstall(t *testing.T) {
 			writeFile(t, filepath.Join(project, "composer.json"),
 				`{"name": "acme/app", "repositories": [{"packagist.org": false}], `+tc.manifest+`}`)
 
-			said := verdictOfSync(t, realPHPVIn(t, root, cache, project)("sync", "--php", "8.5", "--json"))
+			said := verdictOfSync(t, realPHPVIn(t, root, cache, project)("sync", "--check", "--json"))
 			if diff := cmp.Diff(tc.want, said); diff != "" {
 				t.Errorf("what phpv sync says (-want +got):\n%s", diff)
 			}

@@ -48,13 +48,6 @@ func TestWriting_OfTheGlobalLayerNamesEachDamagedVersion(t *testing.T) {
 
 			return editUnchanged(t, s)
 		}},
-		{name: "sync", run: func(t *testing.T, s *Service) (Writing, error) {
-			t.Helper()
-
-			result, err := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}})
-
-			return result.Writing, err
-		}},
 	}
 
 	want := []Notice{{Code: NoticeVersionDamaged, Version: "8.4"}}

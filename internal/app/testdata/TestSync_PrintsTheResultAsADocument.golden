@@ -125,7 +125,7 @@
       "run": true
     }
   ],
-  "layer": "global",
+  "layer": "8.4",
   "changed": [
     {
       "kind": "extension",
@@ -133,9 +133,7 @@
       "value": "on"
     }
   ],
-  "unchanged": [
-    "intl"
-  ],
+  "unchanged": [],
   "versions": [
     {
       "version": "8.4",
@@ -143,17 +141,9 @@
       "skipped": [],
       "backup": null,
       "error": null
-    },
-    {
-      "version": "8.5",
-      "written": true,
-      "skipped": [],
-      "backup": null,
-      "error": null
     }
   ],
   "notices": [],
-  "dry_run": false,
   "built_in": [
     "ctype",
     "json"
@@ -162,8 +152,7 @@
     {
       "name": "redis",
       "versions": [
-        "8.4",
-        "8.5"
+        "8.4"
       ],
       "source": "pecl",
       "url": "https://downloads.php.net/~windows/pecl/releases/redis/"

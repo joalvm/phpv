@@ -17,11 +17,12 @@ import (
 	"github.com/joalvm/phpv/internal/phpini"
 	"github.com/joalvm/phpv/internal/phpini/phpinitest"
 	"github.com/joalvm/phpv/internal/screen/config/configtest"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // sent is what the tabs told the screen while a test settled their commands.
 type sent struct {
-	notices []NoticeMsg
+	notices []window.NoticeMsg
 	changed bool
 }
 
@@ -40,7 +41,7 @@ func settle(t *testing.T, m Model, cmd tea.Cmd, told *sent) Model {
 		for _, one := range msg {
 			m = settle(t, m, one, told)
 		}
-	case NoticeMsg:
+	case window.NoticeMsg:
 		told.notices = append(told.notices, msg)
 	case ChangedMsg:
 		told.changed = true

@@ -124,17 +124,17 @@ func idle(m Model) bool {
 
 // asking reports that the screen has a question for the user.
 func asking(m Model) bool {
-	return m.notice != nil && m.notice.question != nil
+	return m.asking()
 }
 
 // noticeError returns the error that the notice holds, if it holds one, so a
 // test that fails on a message tells what the message was about.
 func (m Model) noticeError() error {
-	if m.notice == nil {
+	if m.strip.Notice == nil {
 		return nil
 	}
 
-	return m.notice.say.Err
+	return m.strip.Notice.Say.Err
 }
 
 // refreshed reports that no change runs and the tab has read again what the

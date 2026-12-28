@@ -289,23 +289,14 @@ func TestSyncExtensions_ForOneVersionWritesOnlyWhatTheGlobalLayerDoesNotGive(t *
 	})
 	setExtensionsOK(t, s, extensionRequest(ExtensionOn, "", "gd"))
 
-	req := SyncRequest{Version: "8.4", Names: []string{"gd", "redis"}}
+	got := syncOK(t, s, SyncRequest{Version: "8.4", Names: []string{"gd", "redis"}})
 
-	dry := req
-	dry.DryRun = true
+	if diff := cmp.Diff([]ChangedName{changedExtension("redis", "on")}, got.Changed); diff != "" {
+		t.Errorf("SyncExtensions(8.4: gd redis) changed (-want +got):\n%s", diff)
+	}
 
-	planned := syncOK(t, s, dry)
-	done := syncOK(t, s, req)
-
-	want := []ChangedName{changedExtension("redis", "on")}
-	for name, got := range map[string]SyncResult{"dry run": planned, "run": done} {
-		if diff := cmp.Diff(want, got.Changed); diff != "" {
-			t.Errorf("SyncExtensions(8.4: gd redis, %s) changed (-want +got):\n%s", name, diff)
-		}
-
-		if diff := cmp.Diff([]string{"gd"}, got.Unchanged); diff != "" {
-			t.Errorf("SyncExtensions(8.4: gd redis, %s) unchanged (-want +got):\n%s", name, diff)
-		}
+	if diff := cmp.Diff([]string{"gd"}, got.Unchanged); diff != "" {
+		t.Errorf("SyncExtensions(8.4: gd redis) unchanged (-want +got):\n%s", diff)
 	}
 
 	if diff := cmp.Diff(map[string]bool{"redis": true}, versionLayer(t, h, "8.4").Extensions); diff != "" {

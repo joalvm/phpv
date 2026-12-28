@@ -7,7 +7,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/picker"
 )
 
 const (
@@ -65,7 +64,7 @@ func (l List) View() []string {
 
 // body returns the titles and rows of the window, or that nothing matches the
 // search.
-func (l List) body(items []item, window int, layout picker.Layout) []string {
+func (l List) body(items []item, window int, layout Layout) []string {
 	if !l.opts.Delivers && l.query() != "" && len(l.found()) == 0 {
 		text := l.say("screen.list_no_match", l.query())
 
@@ -102,7 +101,7 @@ func (l List) body(items []item, window int, layout picker.Layout) []string {
 
 // rowLine returns the line of row: the cursor when its ID is current, the mark
 // and the cells in layout, with the first one strong under the cursor.
-func (l List) rowLine(layout picker.Layout, row Row, current string) string {
+func (l List) rowLine(layout Layout, row Row, current string) string {
 	cursor, cells := " ", row.Cells
 
 	if row.ID == current {
@@ -149,11 +148,11 @@ func (l List) header() []console.Cell {
 
 // layout returns how the columns sit in the width of the list. Every row
 // counts, so neither the search nor the scrolling moves a column.
-func (l List) layout() picker.Layout {
-	rows := make([]picker.Row, 0, len(l.content.Rows))
+func (l List) layout() Layout {
+	rows := make([][]console.Cell, 0, len(l.content.Rows))
 
 	for _, row := range l.content.Rows {
-		rows = append(rows, picker.Row{Cells: row.Cells})
+		rows = append(rows, row.Cells)
 	}
 
 	header, minimums, area := l.header(), l.content.Minimums, max(l.width-l.margin(), 0)
@@ -162,13 +161,13 @@ func (l List) layout() picker.Layout {
 		rows, minimums = yielded(header, rows, minimums, l.content.Yield, area)
 	}
 
-	return picker.NewLayout(header, rows, minimums, area)
+	return NewLayout(header, rows, minimums, area)
 }
 
 // yielded returns rows and minimums with the column yield cut by what the
 // columns miss to fit in area, down to the width of its name. The other
 // columns then share what is still missing, as in any table.
-func yielded(header []console.Cell, rows []picker.Row, minimums []int, yield, area int) ([]picker.Row, []int) {
+func yielded(header []console.Cell, rows [][]console.Cell, minimums []int, yield, area int) ([][]console.Cell, []int) {
 	widths := cellWidths(header, rows)
 	if yield >= len(widths) {
 		return rows, minimums
@@ -186,9 +185,9 @@ func yielded(header []console.Cell, rows []picker.Row, minimums []int, yield, ar
 	room := max(console.Width(header[yield].Text), widths[yield]-missing)
 
 	for i, row := range rows {
-		if yield < len(row.Cells) {
-			rows[i].Cells = slices.Clone(row.Cells)
-			rows[i].Cells[yield].Text = ansi.Truncate(row.Cells[yield].Text, room, ellipsis)
+		if yield < len(row) {
+			rows[i] = slices.Clone(row)
+			rows[i][yield].Text = ansi.Truncate(row[yield].Text, room, ellipsis)
 		}
 	}
 
@@ -202,7 +201,7 @@ func yielded(header []console.Cell, rows []picker.Row, minimums []int, yield, ar
 
 // cellWidths returns the width of the widest cell of each column of header,
 // its name included.
-func cellWidths(header []console.Cell, rows []picker.Row) []int {
+func cellWidths(header []console.Cell, rows [][]console.Cell) []int {
 	widths := make([]int, len(header))
 
 	for i, cell := range header {
@@ -210,7 +209,7 @@ func cellWidths(header []console.Cell, rows []picker.Row) []int {
 	}
 
 	for _, row := range rows {
-		for i, cell := range row.Cells[:min(len(row.Cells), len(widths))] {
+		for i, cell := range row[:min(len(row), len(widths))] {
 			widths[i] = max(widths[i], console.Width(cell.Text))
 		}
 	}

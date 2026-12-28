@@ -9,7 +9,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
-	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // packagePrefix is what the id of the row of a global package starts with.
@@ -68,7 +68,7 @@ func (m Model) updatePackage(global composer.GlobalPackage) (Model, tea.Cmd) {
 	case !state.Behind:
 		current := console.Text{Key: "screen.composer_package_current", Args: []any{global.Name, global.Version}}
 
-		return m.tell(&notice{say: config.NoticeMsg{Kind: config.Done, Text: current}}), nil
+		return m.tell(&window.Notice{Say: window.NoticeMsg{Kind: window.Done, Text: current}}), nil
 	case !state.Allowed:
 		args := []any{global.Name, global.Version, state.Latest, state.Asked}
 		text := console.Text{Key: "screen.composer_update_question", Args: args}
@@ -85,8 +85,8 @@ func (m Model) updatePackage(global composer.GlobalPackage) (Model, tea.Cmd) {
 func (m Model) startUpdate(state composer.GlobalState) (Model, tea.Cmd) {
 	work := newComposerWork(state.Name, "screen.composer_state_updating", "screen.composer_updating")
 
-	return m.startComposerWork(work, func(ctx context.Context, out *console.Console) error {
-		from, to, err := m.opts.Composer.UpdateGlobal(ctx, state, work.keep)
+	return m.startComposerWork(work, func(ctx context.Context, out *console.Console, say func(string)) error {
+		from, to, err := m.opts.Composer.UpdateGlobal(ctx, state, say)
 
 		switch {
 		case err != nil:
@@ -111,8 +111,8 @@ func (m Model) askRemovePackage(global composer.GlobalPackage) Model {
 	yes := confirmed(func(m Model) (Model, tea.Cmd) {
 		work := newComposerWork(global.Name, "screen.composer_state_removing", "screen.composer_removing")
 
-		return m.startComposerWork(work, func(ctx context.Context, out *console.Console) error {
-			if err := m.opts.Composer.RemoveGlobal(ctx, global.Name, work.keep); err != nil {
+		return m.startComposerWork(work, func(ctx context.Context, out *console.Console, say func(string)) error {
+			if err := m.opts.Composer.RemoveGlobal(ctx, global.Name, say); err != nil {
 				return err
 			}
 

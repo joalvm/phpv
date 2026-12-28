@@ -115,12 +115,19 @@ type ApplyOptions struct {
 	// Force overwrites a php.ini that was edited by hand, as --force asks,
 	// and keeps a copy of it.
 	Force bool
+	// LeaveNotLoaded keeps out of the changes each extension that they turn
+	// on and PHP prints that it could not load, and applies the rest, as phpv
+	// sync does.
+	LeaveNotLoaded bool
 }
 
 // ApplyResult is what ApplyChanges did in each version that the change affects.
 type ApplyResult struct {
 	// Versions are the affected versions, sorted as numbers.
 	Versions []VersionResult
+	// NotLoaded are the extensions that LeaveNotLoaded kept out, sorted by
+	// name.
+	NotLoaded []NotLoadedExtension
 }
 
 // VersionResult is what ApplyChanges did in one version.
@@ -150,7 +157,9 @@ type VersionResult struct {
 // made in the order given. It holds the lock of the phpv folder all along.
 //
 // With opts.Force, each php.ini edited by hand that it replaces is kept in a
-// backup beside it (see keepEdited).
+// backup beside it (see keepEdited). With opts.LeaveNotLoaded, an extension
+// that the changes turn on and PHP cannot load stays out of them, and the
+// result names it.
 //
 // It writes nothing, no layer and no php.ini, when a layer breaks a rule,
 // when a php.ini was edited by hand, unless opts.Force, when a layer file
@@ -171,7 +180,7 @@ type VersionResult struct {
 // is, finishes the job of an earlier run that stopped at a rename, and
 // starts no PHP when each php.ini matches.
 func (s *Service) ApplyChanges(ctx context.Context, changes []Change, opts ApplyOptions) (ApplyResult, error) {
-	return withLock(ctx, s, func() (ApplyResult, error) { return s.apply(ctx, changes, opts) })
+	return withLock(ctx, s, func() (ApplyResult, error) { return s.applyLoading(ctx, changes, opts) })
 }
 
 // withLock is holding for a command that writes: as soon as it has the lock,
@@ -192,7 +201,7 @@ func withLock[T any](ctx context.Context, s *Service, work func() (T, error)) (T
 
 // holding runs work while it holds the lock of the phpv folder, and returns
 // what work returns. A release that fails joins its error to the one of
-// work. It moves nothing, for a command that only says what it would do.
+// work. It moves nothing.
 func holding[T any](ctx context.Context, s *Service, work func() (T, error)) (T, error) {
 	lock, err := s.home.Lock(ctx)
 	if err != nil {

@@ -92,7 +92,7 @@ func TestComposerAdding_SaysTheCommandsOfWhatItAdded(t *testing.T) {
 				t.Errorf("the cursor is on %q, want laravel/pint", row.ID)
 			}
 
-			if notice := strings.Join(after.notice.printed, "\n"); strings.Contains(notice, tc.not) {
+			if notice := strings.Join(after.strip.Notice.Printed, "\n"); strings.Contains(notice, tc.not) {
 				t.Errorf("the message says %q:\n%s", tc.not, notice)
 			}
 		})

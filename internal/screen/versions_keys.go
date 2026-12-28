@@ -4,7 +4,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // versionsKeys are the keys of the tab Versions.
@@ -53,20 +53,20 @@ func (m Model) pressInVersions(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 
 // versionsHints returns the keys of the tab for the footer. Enter says what it
 // does to the row of the cursor, or is not there when it does nothing.
-func (m Model) versionsHints() []config.Hint {
+func (m Model) versionsHints() []window.Hint {
 	if !m.versions.loaded {
 		return nil
 	}
 
-	var hints []config.Hint
+	var hints []window.Hint
 
 	if word, does := m.enterWord(); does {
-		hints = append(hints, config.Hint{Key: "enter", Word: m.text(word)})
+		hints = append(hints, window.Hint{Key: "enter", Word: m.text(word)})
 	}
 
 	return append(hints,
-		config.Hint{Key: "u", Word: m.text("screen.word_update")},
-		config.Hint{Key: "x", Word: m.text("screen.word_remove")},
+		window.Hint{Key: "u", Word: m.text("screen.word_update")},
+		window.Hint{Key: "x", Word: m.text("screen.word_remove")},
 	)
 }
 
@@ -88,8 +88,8 @@ func (m Model) enterWord() (string, bool) {
 }
 
 // versionsKeysList returns every key of the tab, for the list that ? opens.
-func (m Model) versionsKeysList() []config.Hint {
+func (m Model) versionsKeysList() []window.Hint {
 	k := m.versions.keys
 
-	return m.hintsOf(k.rows, k.pages, k.ends, k.enter, k.update, k.remove)
+	return m.look().HintsOf(k.rows, k.pages, k.ends, k.enter, k.update, k.remove)
 }

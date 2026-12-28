@@ -16,8 +16,13 @@ func (m Model) scopeIndex() int {
 	return slices.Index(m.extensions.Versions, m.scope) + 1
 }
 
-// choose moves the scope by step among its choices, without going around.
+// choose moves the scope by step among its choices, without going around. The
+// one of a project never moves.
 func (m Model) choose(step int) Model {
+	if m.opts.Project != nil {
+		return m
+	}
+
 	at := min(max(m.scopeIndex()+step, 0), len(m.extensions.Versions))
 
 	m.scope = ""
@@ -50,7 +55,7 @@ func (m Model) scopeLine() string {
 		return lead + m.chosenChoice(names[chosen])
 	}
 
-	first, last := window(names, chosen, room)
+	first, last := around(names, chosen, room)
 
 	var parts []string
 
@@ -73,19 +78,19 @@ func (m Model) scopeLine() string {
 	return lead + strings.Join(parts, scopeGap)
 }
 
-// window returns the first and the last of the names around chosen that fit
+// around returns the first and the last of the names around chosen that fit
 // in room, one more on each side in turn.
-func window(names []string, chosen, room int) (first, last int) {
+func around(names []string, chosen, room int) (first, last int) {
 	first, last = chosen, chosen
 
 	for grew := true; grew; {
 		grew = false
 
-		if last < len(names)-1 && windowWidth(names, first, last+1) <= room {
+		if last < len(names)-1 && aroundWidth(names, first, last+1) <= room {
 			last, grew = last+1, true
 		}
 
-		if first > 0 && windowWidth(names, first-1, last) <= room {
+		if first > 0 && aroundWidth(names, first-1, last) <= room {
 			first, grew = first-1, true
 		}
 	}
@@ -93,9 +98,9 @@ func window(names []string, chosen, room int) (first, last int) {
 	return first, last
 }
 
-// windowWidth returns the width of the choices from first to last, with the …
+// aroundWidth returns the width of the choices from first to last, with the …
 // of each side that goes on.
-func windowWidth(names []string, first, last int) int {
+func aroundWidth(names []string, first, last int) int {
 	width := -len(scopeGap)
 
 	for _, name := range names[first : last+1] {

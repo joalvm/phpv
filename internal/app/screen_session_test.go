@@ -97,38 +97,43 @@ const terminalSize = "\x1b[8;30;200t"
 // the screen is blank until the next report.
 const resizeEvery = 250 * time.Millisecond
 
-// openScreen starts phpv with args on the machine, on two terminals whose
-// input is the keys that the test presses, and whose output shows color
-// when color is true. A screen that writes to no terminal learns its size
-// from the report of the terminal, which the session types first, and
-// again in each wait. Its program ends with the test.
+// openScreen starts phpv with args on the machine, on the two terminals of a
+// session, whose output shows color when color is true.
 func (m machine) openScreen(t *testing.T, color bool, args ...string) *session {
 	t.Helper()
 
 	env := map[string]string{"PHPV_HOME": m.root, "PATH": m.path, "PHPV_LANG": m.lang}
 	maps.Copy(env, m.env)
 
+	return openSession(t, app.Deps{
+		Args:           args,
+		StdoutColor:    color,
+		Getenv:         func(name string) string { return env[name] },
+		ProductVersion: readPatch,
+		Getwd:          func() (string, error) { return m.project, nil },
+		LockWait:       lockWait,
+	})
+}
+
+// openSession starts phpv with deps on two terminals whose input is the keys
+// that the test presses. A screen that writes to no terminal learns its size
+// from the report of the terminal, which the session types first, and again in
+// each wait. Its program ends with the test.
+func openSession(t *testing.T, deps app.Deps) *session {
+	t.Helper()
+
 	input, typed := io.Pipe()
 	s := &session{t: t, typed: typed, stdout: &syncBuffer{}, stderr: &syncBuffer{}, code: make(chan int, 1)}
 
 	t.Cleanup(func() { _ = typed.Close() })
 
+	deps.Stdin, deps.Stdout, deps.Stderr = input, s.stdout, s.stderr
+	deps.StdinIsTerminal, deps.StdoutIsTerminal = true, true
+
 	go func() {
 		defer func() { _ = input.Close() }()
 
-		s.code <- app.Run(app.Deps{
-			Args:             args,
-			Stdin:            input,
-			Stdout:           s.stdout,
-			Stderr:           s.stderr,
-			StdinIsTerminal:  true,
-			StdoutIsTerminal: true,
-			StdoutColor:      color,
-			Getenv:           func(name string) string { return env[name] },
-			ProductVersion:   readPatch,
-			Getwd:            func() (string, error) { return m.project, nil },
-			LockWait:         lockWait,
-		})
+		s.code <- app.Run(deps)
 	}()
 
 	s.press(terminalSize)

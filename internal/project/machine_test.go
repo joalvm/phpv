@@ -70,6 +70,9 @@ type machine struct {
 	ini      *phpini.Service
 	service  *Service
 	versions *versions.Service
+
+	// window is what phpv sync opens, if it has one.
+	window OpenWindow
 }
 
 // readProductVersion reads the patch of the php.exe at path from the file
@@ -199,20 +202,27 @@ func newMachine(t *testing.T, active string, builds map[string]build) machine {
 	}
 
 	if active != "" {
-		dir, err := h.VersionPath(active)
-		if err != nil {
-			t.Fatalf("VersionPath(%q) error = %v", active, err)
-		}
-
-		if err := platform.SetJunction(h.CurrentPath(), dir); err != nil {
-			t.Fatalf("make %s the active version: %v", active, err)
-		}
+		machine{home: h}.use(t, active)
 	}
 
 	ini := phpini.New(h)
 
 	// Nothing is published until a test serves builds.
 	return machine{home: h, ini: ini, service: New(h, ini, composerOf(h)), versions: versionsOf(h, sourcesOf(phpbuildtest.NewServer(t)))}
+}
+
+// use makes minor the active version.
+func (m machine) use(t *testing.T, minor string) {
+	t.Helper()
+
+	dir, err := m.home.VersionPath(minor)
+	if err != nil {
+		t.Fatalf("VersionPath(%q) error = %v", minor, err)
+	}
+
+	if err := platform.SetJunction(m.home.CurrentPath(), dir); err != nil {
+		t.Fatalf("make %s the active version: %v", minor, err)
+	}
 }
 
 // install writes the fake build b in the folder of minor.
@@ -401,7 +411,7 @@ func (m machine) execute(translator *i18n.Translator, out *console.Console, dir 
 
 	changer := versions.NewChanger(translator, out, func() (*versions.Service, error) { return m.versions, nil }, errorTable())
 
-	root.AddCommand(Commands(translator, out, service, changer, getwd)...)
+	root.AddCommand(Commands(translator, out, Dependencies{Service: service, Changer: changer, Getwd: getwd, Window: m.window})...)
 
 	root.SetArgs(args)
 	root.SetOut(io.Discard)

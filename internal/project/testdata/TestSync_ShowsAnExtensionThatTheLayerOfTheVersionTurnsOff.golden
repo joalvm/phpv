@@ -3,19 +3,23 @@
 
   PHP it asks for ........................................................ ^8.2
   Active PHP ..................................................... 8.5.13 MEETS
-  Extensions it asks for ........................ 1, and PHP already includes 0
+  Composer ............................................................... NONE
+  Extensions it asks for ......................................... 1, 1 missing
 
-    extension   asked for by    global   on apply
+  extension       in PHP 8.5    asked for by
   ─────────────────────────────────────────────────────────────────────────────
-  ! curl        composer.json   on       off in 8.5
+  curl            off           composer.json
 
-  INFO  Nothing changed.
+  ERROR  The project lacks 1 extension: curl.
+
+  → Turn it on with phpv ext enable curl --php 8.5
 
   SYNC  acme/shop-api
 
   PHP it asks for ........................................................ ^8.2
   Active PHP ..................................................... 8.5.13 MEETS
-  Extensions it asks for ........................ 1, and PHP already includes 0
+  Composer ............................................................... NONE
+  Extensions it asks for ......................................... 1, 1 missing
 
   WARNING  curl is off in the configuration of PHP 8.5.
 

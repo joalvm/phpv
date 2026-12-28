@@ -9,7 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/i18n"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // on returns the screen of f opened on tab.
@@ -119,8 +121,8 @@ func TestUpdate_WhileTypingEveryKeyGoesToTheText(t *testing.T) {
 				next, cmd := m.step(press(name))
 				m = next
 
-				if quits(cmd) || m.tab != test.tab || m.help || !m.typing() {
-					t.Fatalf("%s while typing: quits = %v, tab = %d, help = %v, typing = %v, want the key in the text", name, quits(cmd), m.tab, m.help, m.typing())
+				if quits(cmd) || m.tab != test.tab || m.help.Open || !m.typing() {
+					t.Fatalf("%s while typing: quits = %v, tab = %d, help = %v, typing = %v, want the key in the text", name, quits(cmd), m.tab, m.help.Open, m.typing())
 				}
 			}
 
@@ -163,16 +165,16 @@ func TestHelp_OnlyItsKeysAndQDoAnythingWhileItIsOpen(t *testing.T) {
 	f := newFixture(t, i18n.English)
 
 	m := pressed(t, f.on(t, Extensions), "?")
-	if !m.help {
+	if !m.help.Open {
 		t.Fatal("? did not open the list of keys")
 	}
 
-	if got := pressed(t, m, "4", "tab", "space", "x"); !got.help || got.tab != Extensions || got.pending() != 0 {
-		t.Errorf("a key changed what the list hides: help = %v, tab = %d, pending = %d", got.help, got.tab, got.pending())
+	if got := pressed(t, m, "4", "tab", "space", "x"); !got.help.Open || got.tab != Extensions || got.pending() != 0 {
+		t.Errorf("a key changed what the list hides: help = %v, tab = %d, pending = %d", got.help.Open, got.tab, got.pending())
 	}
 
 	for _, name := range []string{"?", "esc"} {
-		if got := pressed(t, m, name); got.help {
+		if got := pressed(t, m, name); got.help.Open {
 			t.Errorf("%s did not close the list of keys", name)
 		}
 	}
@@ -211,7 +213,7 @@ func TestApply_WhileTheChangesAreAppliedOnlyTheKeysThatMoveDoAnything(t *testing
 		t.Error("5 while applying did not open Diagnosis")
 	}
 
-	if after, _ := m.step(press("?")); !after.help {
+	if after, _ := m.step(press("?")); !after.help.Open {
 		t.Error("? while applying did not list the keys")
 	}
 
@@ -252,7 +254,7 @@ func TestApply_QAsksAndStopsItBeforeAnythingIsWritten(t *testing.T) {
 	d := driven(t, pressed(t, m.opened(t, 80, 24), turnsOnGD()...), nil)
 
 	d.press("ctrl+s")
-	d.until(func(m Model) bool { return m.work.job != nil })
+	d.until(func(m Model) bool { return m.work.Running() })
 
 	d.press("q")
 	mustSay(t, d.m, "¿Salir y cancelar")
@@ -282,14 +284,14 @@ func TestQuit_AChangeThatWasStoppedLeavesTheScreenOnceItsEndIsHeard(t *testing.T
 	t.Parallel()
 
 	m := newFixture(t, i18n.English).on(t, Extensions)
-	m.work.job = newJob(t.Context(), 80)
+	m, _ = m.start(nil, func(context.Context, *console.Console) error { return nil })
 
-	stopped, cmd := m.step(stoppedMsg{})
+	stopped, cmd := m.step(window.StoppedMsg{})
 	if quits(cmd) || asking(stopped) {
 		t.Fatalf("before the end of the change is heard: quits = %v and asking = %v, want the screen to wait", quits(cmd), asking(stopped))
 	}
 
-	if _, cmd := stopped.step(finishedMsg{job: m.work.job, err: context.Canceled}); !quits(cmd) {
+	if _, cmd := stopped.step(window.FinishedMsg{Change: m.work.Change, Err: context.Canceled}); !quits(cmd) {
 		t.Error("the screen did not quit at the end of the change that the user stopped")
 	}
 }

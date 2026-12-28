@@ -57,7 +57,6 @@ func TestDamaged_ACommandThatAsksForTheVersionSaysWhatItLacks(t *testing.T) {
 		{"ini", "list", "--php", "8.4"},
 		{"ini", "import", "--php", "8.4"},
 		{"ini", "path", "--php", "8.4"},
-		{"sync", "--php", "8.4"},
 	} {
 		assertDamaged(t, m, args...)
 	}
@@ -112,8 +111,11 @@ func TestDamaged_ACommandForEveryVersionGoesOnAndSaysWhichOneWaits(t *testing.T)
 		t.Errorf("phpv ini set --json = %q, want %s", got.stdout, notice)
 	}
 
-	args := []string{"sync", "--dry-run"}
-	assertShows(t, args, m.run(args...), 0, warning)
+	// phpv sync writes the settings of the active PHP, so no other one waits.
+	args := []string{"sync"}
+	if got := m.run(args...); got.code != 0 || strings.Contains(got.stdout+got.stderr, "8.4") {
+		t.Errorf("phpv %v = exit %d, stdout %q, stderr %q, want exit 0 and nothing about 8.4", args, got.code, got.stdout, got.stderr)
+	}
 }
 
 func TestDamaged_WithEveryVersionDamagedACommandAnswersAsWithNone(t *testing.T) {

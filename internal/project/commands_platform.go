@@ -7,6 +7,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/composer"
 	"github.com/joalvm/phpv/internal/console"
+	"github.com/joalvm/phpv/internal/i18n"
 	"github.com/joalvm/phpv/internal/phpexec"
 )
 
@@ -20,20 +21,48 @@ const (
 // each package that the PHP does not meet, and one for what phpv could not
 // check.
 func (c commands) printChecks(report Report, checks []Check) error {
+	for _, ofOne := range byPackage(checks) {
+		if err := c.warnPackage(report.PHP, ofOne); err != nil {
+			return err
+		}
+	}
+
+	return c.warnUnchecked(report, checks)
+}
+
+// byPackage returns checks in runs of the same package.
+func byPackage(checks []Check) [][]Check {
+	var runs [][]Check
+
 	for rest := checks; len(rest) > 0; {
 		next := slices.IndexFunc(rest, func(check Check) bool { return check.Package != rest[0].Package })
 		if next < 0 {
 			next = len(rest)
 		}
 
-		if err := c.warnPackage(report.PHP, rest[:next]); err != nil {
-			return err
-		}
-
-		rest = rest[next:]
+		runs, rest = append(runs, rest[:next]), rest[next:]
 	}
 
-	return c.warnUnchecked(report, checks)
+	return runs
+}
+
+// Warnings returns what the platform of report says that no row of a list of
+// its extensions does, what phpv sync --check prints under its table: one
+// printer for each warning, which prints nothing when there is none.
+func Warnings(texts *i18n.Translator, report Report) []func(*console.Console) error {
+	checks := unsaid(report)
+
+	var warnings []func(*console.Console) error
+
+	for _, ofOne := range byPackage(checks) {
+		warnings = append(warnings, func(out *console.Console) error {
+			return commands{out: out, texts: texts}.warnPackage(report.PHP, ofOne)
+		})
+	}
+
+	return append(warnings, func(out *console.Console) error {
+		return commands{out: out, texts: texts}.warnUnchecked(report, checks)
+	})
 }
 
 // warnPackage prints why php does not meet checks, the requirements of one

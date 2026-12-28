@@ -70,7 +70,7 @@ func forcedCommands() map[string]forced {
 		"sync": func(t *testing.T, s *Service) (Writing, error) {
 			t.Helper()
 
-			result, err := s.SyncExtensions(t.Context(), SyncRequest{Names: []string{"gd"}, Force: true})
+			result, err := s.SyncExtensions(t.Context(), SyncRequest{Version: "8.5", Names: []string{"gd"}, Force: true})
 
 			return result.Writing, err
 		},

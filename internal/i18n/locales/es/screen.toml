@@ -315,3 +315,32 @@ config_word_scope = "alcance"
 config_word_delete = "quita"
 extension_built_in = "%s viene integrada en PHP: no se puede apagar."
 extension_absent = "%s no existe en PHP %s."
+
+# The window of phpv sync: the two sections of its extensions, the line under
+# the one of the cursor, where %s is who asks for it, like "gd: asked for by a
+# and b", and its key that changes the PHP, in the footer and in the list of
+# keys.
+sync_section_asked = "Las pide el proyecto"
+sync_section_others = "Las demás"
+sync_asked_text = "%s."
+sync_word_change_php = "cambia PHP"
+sync_key_change_php = "cambiar el PHP activo"
+sync_key_esc = "cerrar una búsqueda o una edición, o si no, volver a las marcas propuestas sin guardar nada"
+# The question before the window changes PHP over changes of the lists that the
+# user did not save.
+sync_change_php_question = "Los cambios sin guardar se descartan. ¿Cambias de PHP?"
+# What enter and esc do in the box of PHP of the window, in its list of keys.
+sync_key_box_enter = "usa la versión; la instala o la actualiza si hace falta"
+sync_key_box_esc = "cierra la caja sin cambiar de PHP"
+# Under the first warning of the project: %d is how many others there are.
+sync_more_notices_one = "%d aviso más: phpv sync --check los da todos."
+sync_more_notices_many = "%d avisos más: phpv sync --check los da todos."
+# What ctrl+s says in the window when it saved: %s is the minor version, like
+# 8.5, and the second %s what the project still lacks, or that it has it all.
+sync_saved = "Guardado en PHP %s. %s"
+# The question before the window closes over marks or values that the user
+# changed and did not save.
+sync_quit_changed = "¿Salir sin guardar tus cambios?"
+# Said after a save when another terminal changed the active PHP meanwhile: %s
+# is the minor version of the new one.
+sync_php_changed = "PHP %s es ahora el activo, cambiado desde otra terminal. Estas son sus extensiones y ajustes."

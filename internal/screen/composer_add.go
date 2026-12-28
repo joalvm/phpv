@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/joalvm/phpv/internal/composer"
-	"github.com/joalvm/phpv/internal/screen/config"
 	"github.com/joalvm/phpv/internal/screen/list"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // addPause is how long the box of a new global package waits after the last key
@@ -61,7 +61,7 @@ func (m Model) adding() bool {
 // openAdd opens the box, unless no PHP is active to run Composer with.
 func (m Model) openAdd() (Model, tea.Cmd) {
 	if m.header.read && m.header.active == "" {
-		return m.tell(&notice{say: config.NoticeMsg{Err: composer.ErrNoActiveVersion}}), nil
+		return m.tell(&window.Notice{Say: window.NoticeMsg{Err: composer.ErrNoActiveVersion}}), nil
 	}
 
 	opts := list.Options{
@@ -98,7 +98,7 @@ func (a *composerAdd) stop() {
 // nothing: the results that show are those of an older text.
 func (m Model) pressInAdd(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
-	case key.Matches(msg, m.keys.back):
+	case key.Matches(msg, m.keys.Back):
 		return m.closeAdd(), nil
 	case key.Matches(msg, m.composer.keys.enter) && m.composer.add.err != nil:
 		return m.askAgain()
@@ -204,7 +204,7 @@ func (m Model) addTitle() string {
 
 // addHints returns the keys that the bottom line of the box names.
 func (m Model) addHints() string {
-	hints := []config.Hint{
+	hints := []window.Hint{
 		{Key: "enter", Word: m.text("screen.word_add")},
 		{Key: "esc", Word: m.text("screen.word_close")},
 	}
@@ -214,12 +214,10 @@ func (m Model) addHints() string {
 		pieces[i] = hint.Key + " " + hint.Word
 	}
 
-	return strings.Join(pieces, strings.Repeat(" ", minGap))
+	return strings.Join(pieces, strings.Repeat(" ", window.MinGap))
 }
 
 // failureLines returns why a search failed, with its hint, at width.
 func (m Model) failureLines(err error, width int) []string {
-	said := config.NoticeMsg{Err: err}
-
-	return m.fitted(withoutBlankTop(m.messageLines(said, m.frameWidth())), width)
+	return m.look().ProblemLines(err, width)
 }

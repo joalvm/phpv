@@ -9,7 +9,7 @@ import (
 
 	"github.com/joalvm/phpv/internal/console"
 	"github.com/joalvm/phpv/internal/doctor"
-	"github.com/joalvm/phpv/internal/screen/config"
+	"github.com/joalvm/phpv/internal/screen/window"
 )
 
 // Doctor checks the machine that the tab of diagnosis shows.
@@ -28,7 +28,7 @@ type reportMsg struct {
 
 // diagnosisKeys are the keys of the tab of diagnosis.
 type diagnosisKeys struct {
-	scrollKeys
+	window.ScrollKeys
 
 	check key.Binding
 }
@@ -36,7 +36,7 @@ type diagnosisKeys struct {
 // newDiagnosisKeys returns the keys that the spec gives the tab.
 func newDiagnosisKeys() diagnosisKeys {
 	return diagnosisKeys{
-		scrollKeys: newScrollKeys(),
+		ScrollKeys: window.NewScrollKeys(),
 		check:      key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "screen.key_check")),
 	}
 }
@@ -55,7 +55,7 @@ type diagnosis struct {
 	report doctor.Report
 	lines  []string
 	width  int
-	scroll scroll
+	scroll window.Scroll
 }
 
 // newDiagnosis returns the state of a tab that has read nothing.
@@ -74,7 +74,7 @@ func (m Model) startRead() (Model, tea.Cmd) {
 	}
 
 	ctx := d.begin(m.ctx)
-	d.lines, d.scroll = nil, scroll{}
+	d.lines, d.scroll = nil, window.Scroll{}
 	m.diagnosis = d
 
 	return m, tea.Batch(d.spinner.Tick, m.check(ctx, d.read))
@@ -108,7 +108,7 @@ func (m Model) fitDiagnosis(width, room int) Model {
 		d.lines, d.width = m.reportLines(d.report, width), width
 	}
 
-	d.scroll = d.scroll.fit(room, len(d.lines))
+	d.scroll = d.scroll.Fit(room, len(d.lines))
 	m.diagnosis = d
 
 	return m
@@ -122,11 +122,7 @@ func (m Model) reportLines(report doctor.Report, width int) []string {
 		return doctor.Screen(c, m.opts.Translator, m.opts.Errors, report)
 	})
 
-	if len(lines) > 0 && lines[0] == "" {
-		lines = lines[1:]
-	}
-
-	return m.fitted(lines, width)
+	return m.fitted(window.WithoutBlankTop(lines), width)
 }
 
 // diagnosisBody returns the rows of the report that fit the room, or the
@@ -137,7 +133,7 @@ func (m Model) diagnosisBody() []string {
 		return []string{indentation + d.spinner.View() + " " + m.text("screen.checking")}
 	}
 
-	return d.scroll.shown(d.lines)
+	return d.scroll.Shown(d.lines)
 }
 
 // pressInDiagnosis applies a key of the tab: r reads again, and the others
@@ -148,8 +144,8 @@ func (m Model) pressInDiagnosis(msg tea.KeyPressMsg) Model {
 	switch {
 	case key.Matches(msg, d.keys.check):
 		d.abandon()
-	case key.Matches(msg, d.keys.rows, d.keys.pages, d.keys.ends):
-		d.scroll = d.scroll.moved(msg.String(), len(d.lines))
+	case key.Matches(msg, d.keys.Rows, d.keys.Pages, d.keys.Ends):
+		d.scroll = d.scroll.Moved(msg.String(), len(d.lines))
 	}
 
 	m.diagnosis = d
@@ -172,25 +168,19 @@ func (m Model) tickDiagnosis(msg spinner.TickMsg) (Model, tea.Cmd) {
 
 // diagnosisHints returns the keys of the tab for the footer. The ones that
 // scroll are there when rows of the report are out of sight.
-func (m Model) diagnosisHints() []config.Hint {
-	again := config.Hint{Key: "r", Word: m.text("screen.word_check")}
-	if !m.diagnosis.scroll.hides(len(m.diagnosis.lines)) {
-		return []config.Hint{again}
+func (m Model) diagnosisHints() []window.Hint {
+	again := window.Hint{Key: "r", Word: m.text("screen.word_check")}
+	if !m.diagnosis.scroll.Hides(len(m.diagnosis.lines)) {
+		return []window.Hint{again}
 	}
 
-	return []config.Hint{{Key: "↑↓", Word: m.text("screen.word_move")}, again}
+	return []window.Hint{{Key: "↑↓", Word: m.text("screen.word_move")}, again}
 }
 
 // diagnosisKeysList returns every key of the tab, for the list that ? opens.
-func (m Model) diagnosisKeysList() []config.Hint {
+func (m Model) diagnosisKeysList() []window.Hint {
 	d := m.diagnosis
-	bindings := []key.Binding{d.keys.rows, d.keys.pages, d.keys.ends, d.keys.check}
-	hints := make([]config.Hint, 0, len(bindings))
+	bindings := []key.Binding{d.keys.Rows, d.keys.Pages, d.keys.Ends, d.keys.check}
 
-	for _, binding := range bindings {
-		help := binding.Help()
-		hints = append(hints, config.Hint{Key: help.Key, Word: m.text(help.Desc)})
-	}
-
-	return hints
+	return m.look().HintsOf(bindings...)
 }

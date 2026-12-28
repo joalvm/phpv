@@ -99,7 +99,6 @@ linters:
             - "**/internal/phpexec/**"
             - "**/internal/platform/**"
             - "**/internal/console/**"
-            - "**/internal/picker/**"
             - "**/internal/i18n/**"
             - "**/internal/buildinfo/**"
             - "**/internal/phpmanual/**"
@@ -188,19 +187,19 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/screen
               desc: the list is a part of the screen and never imports it
             - pkg: github.com/joalvm/phpv/internal/versions
-              desc: the list imports console, i18n and picker only
+              desc: the list imports console and i18n only
             - pkg: github.com/joalvm/phpv/internal/phpini
-              desc: the list imports console, i18n and picker only
+              desc: the list imports console and i18n only
             - pkg: github.com/joalvm/phpv/internal/composer
-              desc: the list imports console, i18n and picker only
+              desc: the list imports console and i18n only
             - pkg: github.com/joalvm/phpv/internal/project
-              desc: the list imports console, i18n and picker only
+              desc: the list imports console and i18n only
             - pkg: github.com/joalvm/phpv/internal/setup
-              desc: the list imports console, i18n and picker only
+              desc: the list imports console and i18n only
             - pkg: github.com/joalvm/phpv/internal/doctor
-              desc: the list imports console, i18n and picker only
+              desc: the list imports console and i18n only
             - pkg: github.com/joalvm/phpv/internal/selfupdate
-              desc: the list imports console, i18n and picker only
+              desc: the list imports console and i18n only
 
         config-imports:
           files:
@@ -212,17 +211,63 @@ linters:
             - pkg: github.com/joalvm/phpv/internal/screen$
               desc: the config tabs are a part of the screen and never import it
             - pkg: github.com/joalvm/phpv/internal/versions
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/composer
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/project
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/setup
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/doctor
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
             - pkg: github.com/joalvm/phpv/internal/selfupdate
-              desc: the config tabs import phpini, screen/list and base packages only
+              desc: the config tabs import phpini, screen/list, screen/window and base packages only
+
+        syncwindow-imports:
+          files:
+            - "**/internal/screen/syncwindow/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/screen$
+              desc: the window of phpv sync never imports the full screen
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: the window of phpv sync imports the layers, the versions, the project, its own parts and base packages only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: the window of phpv sync imports the layers, the versions, the project, its own parts and base packages only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: the window of phpv sync imports the layers, the versions, the project, its own parts and base packages only
+
+        window-imports:
+          files:
+            - "**/internal/screen/window/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/joalvm/phpv/internal/app
+              desc: no package imports app
+            - pkg: github.com/joalvm/phpv/internal/screen$
+              desc: the windows share this package and it never imports them
+            - pkg: github.com/joalvm/phpv/internal/screen/config
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/screen/list
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/screen/syncwindow
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/versions
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/phpini
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/composer
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/project
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/setup
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/doctor
+              desc: screen/window imports base packages only
+            - pkg: github.com/joalvm/phpv/internal/selfupdate
+              desc: screen/window imports base packages only
 
         composer-imports:
           files:
@@ -373,10 +418,9 @@ linters:
             - "!$test"
             - "!**/internal/*/*test/**"
             - "!**/internal/screen/**"
-            - "!**/internal/picker/**"
           deny:
             - pkg: charm.land/bubbletea
-              desc: Bubble Tea lives in picker and in the screen
+              desc: Bubble Tea lives in the screen
             - pkg: charm.land/bubbles
               desc: Bubbles lives in the screen
             - pkg: charm.land/lipgloss
@@ -387,16 +431,6 @@ linters:
               desc: Bubbles lives in the screen
             - pkg: github.com/charmbracelet/lipgloss
               desc: Lip Gloss lives in the screen
-
-        picker-draws-with-console:
-          files:
-            - "**/internal/picker/**"
-            - "!$test"
-          deny:
-            - pkg: charm.land/bubbles
-              desc: picker draws its box itself, with the tones of console
-            - pkg: charm.land/lipgloss
-              desc: picker draws its box itself, with the tones of console
 
   exclusions:
     rules:

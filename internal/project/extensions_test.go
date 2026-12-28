@@ -30,7 +30,7 @@ func TestInspect_SaysWhatEachExtensionThePHPIsAskedForIs(t *testing.T) {
 
 	want := []Extension{
 		{Name: "ctype", State: BuiltIn, RequiredBy: []string{"composer.json"}},
-		{Name: "curl", State: OffInVersion, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionOn},
+		{Name: "curl", State: OffInVersion, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionOff},
 		{Name: "gd", State: Active, RequiredBy: []string{"composer.json", "acme/pdf"}, Layer: phpini.ExtensionOn},
 		{Name: "intl", State: Pending, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionInherit},
 		{Name: "redis", State: Missing, RequiredBy: []string{"composer.json"}},
@@ -41,30 +41,28 @@ func TestInspect_SaysWhatEachExtensionThePHPIsAskedForIs(t *testing.T) {
 	}
 }
 
-func TestInspect_ReadsTheLayerOfThePHPThatIsNamedAndItsOwnBuild(t *testing.T) {
+func TestInspect_ReadsTheSettingsAndTheBuildOfTheActivePHP(t *testing.T) {
 	t.Parallel()
 
-	m := newMachine(t, "8.5", map[string]build{
+	builds := map[string]build{
 		"8.4": {patch: "8.4.9", dlls: []string{"gd", "intl"}},
 		"8.5": {patch: "8.5.13", dlls: []string{"gd"}},
-	})
-	m.turnOn(t, "gd")
-
+	}
 	dir := projectIn(t, "app", composerWith("acme/app", "^8.3", "gd", "intl"), "")
 
 	tests := []struct {
-		version string
-		want    []Extension
+		active string
+		want   []Extension
 	}{
 		{
-			version: "",
+			active: "8.5",
 			want: []Extension{
 				{Name: "gd", State: Active, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionOn},
 				{Name: "intl", State: Missing, RequiredBy: []string{"composer.json"}},
 			},
 		},
 		{
-			version: "8.4",
+			active: "8.4",
 			want: []Extension{
 				{Name: "gd", State: Active, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionOn},
 				{Name: "intl", State: Pending, RequiredBy: []string{"composer.json"}, Layer: phpini.ExtensionInherit},
@@ -73,13 +71,16 @@ func TestInspect_ReadsTheLayerOfThePHPThatIsNamedAndItsOwnBuild(t *testing.T) {
 	}
 
 	for _, tc := range tests {
-		report, err := m.service.Inspect(t.Context(), Request{Dir: dir, Version: tc.version})
+		m := newMachine(t, tc.active, builds)
+		m.turnOn(t, "gd")
+
+		report, err := m.service.Inspect(t.Context(), Request{Dir: dir})
 		if err != nil {
-			t.Fatalf("Inspect(%q) error = %v", tc.version, err)
+			t.Fatalf("Inspect() with %s active error = %v", tc.active, err)
 		}
 
 		if !reflect.DeepEqual(report.Extensions, tc.want) {
-			t.Errorf("Inspect(%q).Extensions = %+v, want %+v", tc.version, report.Extensions, tc.want)
+			t.Errorf("Inspect() with %s active has Extensions %+v, want %+v", tc.active, report.Extensions, tc.want)
 		}
 	}
 }
