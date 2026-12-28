@@ -2,7 +2,7 @@
 
 **Objetivo:** que v0.3.0 salga con las partes 27 a 38, probada como la va a recibir un usuario. Hoy ningún control compara los README con phpv, y varias de sus promesas no se cumplían en v0.2.0; nadie instala un release después de publicarlo; y ningún control dice si el antivirus de Windows va a detener `phpv.exe`.
 
-**Qué queda fuera:** la firma Authenticode ([Q4](../specs/core-and-config.md#open-questions)), el bucket Extras de Scoop, el sitio web, y publicar para Linux y macOS (subproyecto 4).
+**Qué queda fuera:** el envío automático a WinGet, que espera a que `microsoft/winget-pkgs` acepte phpv y está en «Sin plan» del índice; la firma Authenticode ([Q4](../specs/core-and-config.md#open-questions)), el bucket Extras de Scoop, el sitio web, y publicar para Linux y macOS (subproyecto 4).
 
 **Arquitectura:**
 
@@ -24,7 +24,7 @@
 
 - Rama `build/release-v0.3.0`: la crea el orquestador desde `origin/main`, con la parte 38 ya fusionada y los README al día en su primer commit. Un commit por tarea. Sin push: el orquestador sube y abre el pull request.
 - Cada acción de un workflow va fijada por el SHA de su última versión estable, leída ese día, con la versión en un comentario, como en los workflows de hoy.
-- Ningún workflow nuevo usa un secreto, salvo la tarea 5. `permissions` es `contents: read`.
+- Ningún workflow nuevo usa un secreto. `permissions` es `contents: read`.
 - El executor no crea etiquetas, no publica releases y no corre un workflow a mano.
 - Las pruebas en esta máquina corren con `-p 2` y `GOMAXPROCS=6`, un `go test` a la vez, en carpetas de phpv temporales.
 
@@ -38,8 +38,6 @@
 | Revisar el binario | `MpCmdRun.exe`, de Microsoft Defender | Se usa | Es el antivirus que tiene casi todo usuario de phpv, y no sube el archivo a nadie. |
 | Revisar el binario | un servicio que lo analiza en la red | No | Pide una cuenta y una clave en la CI, y publica el archivo antes que el release. |
 | Instalar el release | `install.ps1` y Scoop, los de verdad | Se usan | Son lo que corre el usuario. |
-| Enviar a WinGet | el bloque `winget` de GoReleaser v2.20.6 | Se usa | Ya está en la CI, y arma el manifiesto con los mismos archivos del release. |
-| Enviar a WinGet | `wingetcreate`, de Microsoft | No | Otro programa que bajar y fijar, con el mismo token. |
 
 ## Piezas
 
@@ -50,7 +48,6 @@
 | Las imágenes | — | `docs/assets/screen.en.svg`, `screen.es.svg`, `sync.en.svg`, `sync.es.svg` (nuevos) | La pantalla completa y la ventana de `phpv sync`, en cada idioma. |
 | `release-windows` | — | `.github/workflows/ci.yml` | Corre y revisa en Windows el binario que se publicaría. |
 | La verificación | — | `.github/workflows/release-verify.yml` (nuevo) | Instala un release publicado en un Windows limpio. |
-| WinGet | — | `.goreleaser.yaml`, `.github/workflows/release.yml` | Envía cada release a `microsoft/winget-pkgs`. |
 
 ## Hechos
 
@@ -60,13 +57,11 @@ Comprobados el 2026-12-22, salvo donde se dice otra fecha:
 - `install.ps1` de cualquier release instala el último, porque lee `releases/latest/download`. Para instalar uno viejo hay que tomar su zip.
 - La CI ya arma el release como snapshot en cada pull request (`release-check`), sin firmar ni publicar.
 - Las imágenes de `windows-latest` traen su propio PHP en el `PATH` del sistema, que gana al del usuario: la prueba real `TestRealPHP_ComposerRunsWithTheActivePHPEvenWithAnotherPHPFirstInThePath` cubre ese caso con otro PHP.
-- El pull request [microsoft/winget-pkgs#505711](https://github.com/microsoft/winget-pkgs/pull/505711) está abierto, con `Azure-Pipeline-Passed` y `Validation-Completed`. Su manifiesto tiene `PackageIdentifier: joalvm.phpv`, `Publisher: joalvm`, `InstallerType: zip`, `NestedInstallerType: portable`, `RelativeFilePath: phpv.exe`, `PortableCommandAlias: phpv`, `MinimumOSVersion: 10.0.0.0`, y los zip de `x64` y `arm64`.
-- El bloque `winget` de GoReleaser pide `publisher`, `short_description` y `license`; acepta `package_identifier`, `release_notes_url`, `tags` y un `repository` con `token` y `pull_request.base`. Un error al abrir el pull request sale en su registro y no detiene el release (<https://goreleaser.com/customization/winget/>). La página no dice qué pasa cuando falla el envío a la copia.
 - El mismo sitio marca `release.header` desde un archivo como función de pago (<https://goreleaser.com/customization/release/>): las notas las pone el orquestador después de publicar.
 
 ## Tareas
 
-### [ ] Task 1: Los README solo nombran lo que existe
+### [x] Task 1: Los README solo nombran lo que existe
 
 - **Objetivo:** una orden o una opción que cambia de nombre detiene la CI hasta que los dos README lo dicen.
 - **Entrega:** `internal/app/readme_test.go`, sobre `README.md` y `README.es.md`:
@@ -86,7 +81,7 @@ matches internal/app/readme_test.go /README\.es\.md/
 matches internal/app/readme_test.go /Lo que viene/
 ```
 
-### [ ] Task 2: Las imágenes de los README
+### [x] Task 2: Las imágenes de los README
 
 - **Objetivo:** quien llega al repositorio ve la pantalla completa y la ventana de `phpv sync` como son, en su idioma.
 - **Entrega:**
@@ -106,7 +101,7 @@ file docs/assets/sync.en.svg
 file docs/assets/sync.es.svg
 ```
 
-### [ ] Task 3: El binario del release corre y pasa el antivirus
+### [x] Task 3: El binario del release corre y pasa el antivirus
 
 - **Objetivo:** un pull request que deja un `phpv.exe` que no arranca, o que Defender detiene, sale rojo antes de que exista una etiqueta.
 - **Primero, dos preguntas que contesta el executor,** con una corrida de la CI que pide al orquestador, y anota en `## Debts` con el enlace a esa corrida:
@@ -126,7 +121,7 @@ contains .github/workflows/ci.yml "windows-11-arm"
 matches .github/workflows/ci.yml /needs: .*release-windows/
 ```
 
-### [ ] Task 4: Un release publicado se instala en un Windows limpio
+### [x] Task 4: Un release publicado se instala en un Windows limpio
 
 - **Objetivo:** minutos después de publicar se sabe si un usuario puede instalar phpv, actualizarlo y usar PHP.
 - **Entrega:** `.github/workflows/release-verify.yml`, en `windows-latest`. Lo llama `release.yml` cuando el release ya está publicado; se corre a mano con una etiqueta, o con la del último release; y corre en un pull request que lo cambia, contra el último release. Tres trabajos, y ninguno detiene a otro:
@@ -143,25 +138,6 @@ file .github/workflows/release-verify.yml
 contains .github/workflows/release-verify.yml "workflow_dispatch:"
 contains .github/workflows/release-verify.yml "workflow_call:"
 contains .github/workflows/release.yml "release-verify.yml"
-```
-
-### [ ] Task 5: Cada release llega a WinGet
-
-- **Condición:** `microsoft/winget-pkgs#505711` está fusionado, y el dueño guardó el secreto `WINGET_TOKEN`: un token clásico suyo con el permiso `public_repo` y ningún otro. Si falta alguna de las dos cosas cuando empieza la parte, el orquestador saca esta tarea del plan y la deja en «Sin plan» del índice.
-- **Objetivo:** quien instaló phpv con WinGet recibe v0.3.0 y las siguientes sin que nadie escriba un manifiesto.
-- **Entrega:**
-  - El bloque `winget` de `.goreleaser.yaml`, con los valores del manifiesto aceptado, una rama por versión en `joalvm/winget-pkgs` y el pull request hacia `master` de `microsoft/winget-pkgs`.
-  - `release.yml` entrega el secreto solo al paso de GoReleaser. El paso que atestigua los archivos corre también cuando WinGet falla después de publicar.
-  - `release-check` comprueba el manifiesto del snapshot, sin el secreto: el mismo identificador, el mismo editor, el alias `phpv`, las dos arquitecturas y los SHA-256 de `checksums.txt`.
-- **Pruebas:** el snapshot de la CI, que arma el manifiesto; el mismo con un SHA-256 cambiado a mano en `dist`, que hace fallar el control; `goreleaser check`.
-- **No hacer:** enviar una versión de prueba a `microsoft/winget-pkgs`; dar el secreto a otro paso o a un pull request.
-- **Cierre:** `go tool actionlint`, y la corrida en verde.
-
-```check
-matches .goreleaser.yaml /^winget:/
-contains .goreleaser.yaml "joalvm.phpv"
-contains .github/workflows/release.yml "WINGET_TOKEN"
-contains .github/workflows/ci.yml "dist/winget"
 ```
 
 ## Publicar
@@ -181,7 +157,7 @@ Lo hacen el orquestador y el dueño, en este orden, con las tareas cerradas y fu
 7. **La etiqueta** `v0.3.0` la crea y la sube el dueño.
 8. **`release-verify`** en verde. Si sale rojo, el release no se reescribe: se corrige y sale v0.3.1.
 9. **El orquestador** pone las notas en el release, con el sí del dueño.
-10. **WinGet,** cuando `microsoft/winget-pkgs` acepta v0.3.0: `winget upgrade --id joalvm.phpv` en la máquina del dueño, y la línea en los README si la tarea 5 entró.
+10. **WinGet,** cuando `microsoft/winget-pkgs` acepta v0.3.0: `winget upgrade --id joalvm.phpv` en la máquina del dueño.
 
 | En v0.2.0 | En v0.3.0 |
 |---|---|
@@ -191,6 +167,7 @@ Lo hacen el orquestador y el dueño, en este orden, con las tareas cerradas y fu
 | `phpv ext sync --php 8.4` | `phpv use 8.4` y `phpv sync` |
 | `phpv composer install` | `phpv install composer` |
 | `phpv composer update` | `phpv update` |
+| `phpv install`, al agregar Composer, no ponía la orden `composer`: hacía falta otro `phpv setup` | `composer` queda listo al terminar |
 | `phpv ini list --changed` | `phpv ini list`, que marca lo que fijaste |
 | `phpv ini list --json` y `phpv ext list --json` con `global`, `layers` y `effective` | `values` o `states` por versión, y `set_by` |
 | `phpv doctor` revisaba las extensiones del proyecto de la carpeta | `phpv sync --check` |
@@ -202,3 +179,9 @@ Lo hacen el orquestador y el dueño, en este orden, con las tareas cerradas y fu
 La izquierda sale del código de la etiqueta `v0.2.0`, leído el 2026-12-22. `phpv sync`, con sus `--dry-run` y `--php`, y `phpv list --remote --all` nunca se publicaron, así que las notas no los nombran. El orquestador compara la tabla con `git log v0.2.0..` antes de escribir las notas.
 
 ## Debts
+
+Ninguna. Las dos preguntas de la tarea 3, contestadas el 2026-12-24:
+
+- **`MpCmdRun.exe` revisa un archivo en los dos corredores.** `-SignatureUpdate` falla con `0x80070652` mientras Windows instala otra cosa, como le pasó a `windows-11-arm` [al arrancar](https://github.com/joalvm/phpv/actions/runs/51669170898/job/159717151348), así que el trabajo insiste cinco minutos.
+- **Los dos corredores están disponibles** para el repositorio, y [corrieron su binario](https://github.com/joalvm/phpv/actions/runs/51669496641).
+- **Las pruebas en rojo:** con [un `phpv.exe` cortado a la mitad](https://github.com/joalvm/phpv/actions/runs/51670024229) fallan los dos trabajos, y con [la etiqueta `v9.9.9`](https://github.com/joalvm/phpv/actions/runs/51670024210) falla el primer paso, que la nombra.

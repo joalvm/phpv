@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="747" height="470" viewBox="0 0 747 470" role="img">
+<title>PHPV PHP activo 8.5.13, 1 Versiones 2 Extensiones 3 Ajustes 4 Composer 5 Diagnóstico</title>
+<rect width="747" height="470" rx="8" fill="#0d1117"/>
+<circle cx="24" cy="16" r="6" fill="#ff5f57"/>
+<circle cx="44" cy="16" r="6" fill="#febc2e"/>
+<circle cx="64" cy="16" r="6" fill="#28c840"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="15">
+<rect x="36" y="32" width="54" height="20" fill="#005f87"/>
+<text x="36 45 54 63 72 81" y="47" fill="#ffffff" font-weight="bold"> PHPV </text>
+<text x="576 585 594" y="47" fill="#8b949e">PHP</text>
+<text x="612 621 630 639 648 657" y="47" fill="#8b949e">activo</text>
+<text x="675 684 693 702 711 720" y="47" fill="#ffffff" font-weight="bold">8.5.13</text>
+<text x="36" y="87" fill="#8b949e">1</text>
+<text x="54 63 72 81 90 99 108 117 126" y="87" fill="#ffffff" font-weight="bold">Versiones</text>
+<text x="162" y="87" fill="#8b949e">2</text>
+<text x="180 189 198 207 216 225 234 243 252 261 270" y="87" fill="#8b949e">Extensiones</text>
+<text x="306" y="87" fill="#8b949e">3</text>
+<text x="324 333 342 351 360 369 378" y="87" fill="#8b949e">Ajustes</text>
+<text x="414" y="87" fill="#8b949e">4</text>
+<text x="432 441 450 459 468 477 486 495" y="87" fill="#8b949e">Composer</text>
+<text x="531" y="87" fill="#8b949e">5</text>
+<text x="549 558 567 576 585 594 603 612 621 630 639" y="87" fill="#8b949e">Diagnóstico</text>
+<text x="36" textLength="99" lengthAdjust="spacingAndGlyphs" y="107" fill="#39c5cf">═══════════</text>
+<text x="72 81 90 99 108 117 126" y="127" fill="#8b949e">versión</text>
+<text x="171 180 189 198 207 216" y="127" fill="#8b949e">parche</text>
+<text x="279 288 297 306 315 324 333" y="127" fill="#8b949e">soporte</text>
+<text x="576 585 594 603 612 621" y="127" fill="#8b949e">estado</text>
+<text x="54" y="147" fill="#8b949e">○</text>
+<text x="72 81 90" y="147" fill="#e6edf3">8.6</text>
+<text x="171 180 189 198 207" y="147" fill="#e6edf3">8.6.0</text>
+<text x="279 288 297 306 315 324 333 342" y="147" fill="#e6edf3">completo</text>
+<text x="360 369 378 387 396" y="147" fill="#e6edf3">hasta</text>
+<text x="414 423 432 441 450 459 468 477 486 495" y="147" fill="#e6edf3">2028-12-31</text>
+<text x="576 585" y="147" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="147" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="147" fill="#8b949e">instalar</text>
+<text x="54" y="167" fill="#3fb950">●</text>
+<text x="72 81 90" y="167" fill="#e6edf3">8.5</text>
+<text x="171 180 189 198 207 216" y="167" fill="#e6edf3">8.5.13</text>
+<text x="279 288 297 306 315 324 333 342" y="167" fill="#e6edf3">completo</text>
+<text x="360 369 378 387 396" y="167" fill="#e6edf3">hasta</text>
+<text x="414 423 432 441 450 459 468 477 486 495" y="167" fill="#e6edf3">2027-12-31</text>
+<text x="576 585 594 603 612 621" y="167" fill="#3fb950" font-weight="bold">ACTIVA</text>
+<text x="36" y="187" fill="#39c5cf">›</text>
+<text x="54" y="187" fill="#3fb950">●</text>
+<text x="72 81 90" y="187" fill="#ffffff" font-weight="bold">8.4</text>
+<text x="171 180 189 198 207 216" y="187" fill="#e6edf3">8.4.28</text>
+<text x="279 288 297 306 315 324 333 342" y="187" fill="#e6edf3">completo</text>
+<text x="360 369 378 387 396" y="187" fill="#e6edf3">hasta</text>
+<text x="414 423 432 441 450 459 468 477 486 495" y="187" fill="#e6edf3">2026-12-31</text>
+<text x="576 585 594 603 612 621 630 639 648" y="187" fill="#39c5cf">instalada</text>
+<text x="54" y="207" fill="#8b949e">○</text>
+<text x="72 81 90" y="207" fill="#e6edf3">8.3</text>
+<text x="171 180 189 198 207 216" y="207" fill="#e6edf3">8.3.37</text>
+<text x="279 288 297 306" y="207" fill="#d29922">solo</text>
+<text x="324 333 342 351 360 369 378 387 396" y="207" fill="#d29922">seguridad</text>
+<text x="414 423 432 441 450" y="207" fill="#d29922">hasta</text>
+<text x="468 477 486 495 504 513 522 531 540 549" y="207" fill="#d29922">2027-12-31</text>
+<text x="576 585" y="207" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="207" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="207" fill="#8b949e">instalar</text>
+<text x="54" y="227" fill="#8b949e">○</text>
+<text x="72 81 90" y="227" fill="#e6edf3">8.2</text>
+<text x="171 180 189 198 207 216" y="227" fill="#e6edf3">8.2.36</text>
+<text x="279 288 297 306" y="227" fill="#d29922">solo</text>
+<text x="324 333 342 351 360 369 378 387 396" y="227" fill="#d29922">seguridad</text>
+<text x="414 423 432 441 450" y="227" fill="#d29922">hasta</text>
+<text x="468 477 486 495 504 513 522 531 540 549" y="227" fill="#d29922">2026-12-31</text>
+<text x="576 585" y="227" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="227" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="227" fill="#8b949e">instalar</text>
+<text x="54" y="247" fill="#8b949e">○</text>
+<text x="72 81 90" y="247" fill="#e6edf3">8.1</text>
+<text x="171 180 189 198 207 216" y="247" fill="#e6edf3">8.1.34</text>
+<text x="279 288 297" y="247" fill="#8b949e">sin</text>
+<text x="315 324 333 342 351 360 369" y="247" fill="#8b949e">soporte</text>
+<text x="576 585" y="247" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="247" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="247" fill="#8b949e">instalar</text>
+<text x="54" y="267" fill="#8b949e">○</text>
+<text x="72 81 90" y="267" fill="#e6edf3">8.0</text>
+<text x="171 180 189 198 207 216" y="267" fill="#e6edf3">8.0.30</text>
+<text x="279 288 297" y="267" fill="#8b949e">sin</text>
+<text x="315 324 333 342 351 360 369" y="267" fill="#8b949e">soporte</text>
+<text x="576 585" y="267" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="267" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="267" fill="#8b949e">instalar</text>
+<text x="54" y="287" fill="#8b949e">○</text>
+<text x="72 81 90" y="287" fill="#e6edf3">7.4</text>
+<text x="171 180 189 198 207 216" y="287" fill="#e6edf3">7.4.33</text>
+<text x="279 288 297" y="287" fill="#8b949e">sin</text>
+<text x="315 324 333 342 351 360 369" y="287" fill="#8b949e">soporte</text>
+<text x="576 585" y="287" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="287" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="287" fill="#8b949e">instalar</text>
+<text x="54" y="307" fill="#8b949e">○</text>
+<text x="72 81 90" y="307" fill="#e6edf3">7.3</text>
+<text x="171 180 189 198 207 216" y="307" fill="#e6edf3">7.3.33</text>
+<text x="279 288 297" y="307" fill="#8b949e">sin</text>
+<text x="315 324 333 342 351 360 369" y="307" fill="#8b949e">soporte</text>
+<text x="576 585" y="307" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="307" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="307" fill="#8b949e">instalar</text>
+<text x="54" y="327" fill="#8b949e">○</text>
+<text x="72 81 90" y="327" fill="#e6edf3">7.2</text>
+<text x="171 180 189 198 207 216" y="327" fill="#e6edf3">7.2.34</text>
+<text x="279 288 297" y="327" fill="#8b949e">sin</text>
+<text x="315 324 333 342 351 360 369" y="327" fill="#8b949e">soporte</text>
+<text x="576 585" y="327" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="327" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="327" fill="#8b949e">instalar</text>
+<text x="54" y="347" fill="#8b949e">○</text>
+<text x="72 81 90" y="347" fill="#e6edf3">7.1</text>
+<text x="171 180 189 198 207 216" y="347" fill="#e6edf3">7.1.33</text>
+<text x="279 288 297" y="347" fill="#8b949e">sin</text>
+<text x="315 324 333 342 351 360 369" y="347" fill="#8b949e">soporte</text>
+<text x="576 585" y="347" fill="#8b949e">se</text>
+<text x="603 612 621 630 639" y="347" fill="#8b949e">puede</text>
+<text x="657 666 675 684 693 702 711 720" y="347" fill="#8b949e">instalar</text>
+<text x="36 45 54 63" y="387" fill="#8b949e">8.4:</text>
+<text x="81 90 99 108 117 126 135" y="387" fill="#8b949e">soporte</text>
+<text x="153 162 171 180 189 198 207 216" y="387" fill="#8b949e">completo</text>
+<text x="234 243 252 261 270" y="387" fill="#8b949e">hasta</text>
+<text x="288 297" y="387" fill="#8b949e">el</text>
+<text x="315 324 333 342 351 360 369 378 387 396" y="387" fill="#8b949e">2026-12-31</text>
+<text x="414" y="387" fill="#8b949e">y</text>
+<text x="432 441" y="387" fill="#8b949e">de</text>
+<text x="459 468 477 486 495 504 513 522 531" y="387" fill="#8b949e">seguridad</text>
+<text x="549 558 567 576 585" y="387" fill="#8b949e">hasta</text>
+<text x="603 612" y="387" fill="#8b949e">el</text>
+<text x="630 639 648 657 666 675 684 693 702 711 720" y="387" fill="#8b949e">2028-12-31.</text>
+<text x="36" textLength="693" lengthAdjust="spacingAndGlyphs" y="427" fill="#7d8590">─────────────────────────────────────────────────────────────────────────────</text>
+<text x="36 45 54 63 72" y="447" fill="#ffffff" font-weight="bold">enter</text>
+<text x="90 99 108" y="447" fill="#8b949e">usa</text>
+<text x="135" y="447" fill="#ffffff" font-weight="bold">u</text>
+<text x="153 162 171 180 189 198 207 216 225" y="447" fill="#8b949e">actualiza</text>
+<text x="252" y="447" fill="#ffffff" font-weight="bold">x</text>
+<text x="270 279 288 297 306 315 324" y="447" fill="#8b949e">elimina</text>
+<text x="351" y="447" fill="#ffffff" font-weight="bold">?</text>
+<text x="369 378 387 396 405" y="447" fill="#8b949e">ayuda</text>
+<text x="432" y="447" fill="#ffffff" font-weight="bold">q</text>
+<text x="450 459 468 477 486" y="447" fill="#8b949e">salir</text>
+</g>
+</svg>

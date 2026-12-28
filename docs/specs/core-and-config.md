@@ -185,11 +185,11 @@ Decided on 2026-12-13. When `downloads.php.net` fails, phpv reads the release in
 
 ### D16. The look of the Laravel and Composer consoles
 
-Decided on 2026-12-15. Every command prints blocks with a badge, leader lines with dots, and what to do next; a question with several answers is a box to move in with the arrows. [terminal.md](terminal.md) holds the rules and what each command prints.
+Decided on 2026-12-15. Every command prints blocks with a badge, leader lines with dots, and what to do next; a choice among several things is made in a window, with the arrows. [terminal.md](terminal.md) holds the rules and what each command prints.
 
 - **Why:** phpv's users know `artisan`, Laravel Prompts and Composer, and read them without effort. The first output of phpv was loose lines, with no difference between a fact, a step and a warning.
 - **Why the report goes whole to stdout,** warnings included: a report that is split between two streams loses its order in a file. A script reads `--json`, which keeps stdout for one document.
-- **Discarded:** a prompts library, like huh. Its lists have one text per row, and phpv needs a table inside the box, with rows that cannot change.
+- **Discarded:** a prompts library, like huh. Its lists have one text per row, and phpv needs a table, with rows that cannot change.
 - **Discarded:** icons and emoji. Consolas, the font of the classic console, lacks them.
 - **Review when:** users ask for another look, or for a terminal that the 16 colors do not serve.
 
@@ -369,7 +369,7 @@ When phpv or the install script creates the `PHPV_HOME` folder, it gives it an a
 | Tool | What it does here | Why it is simple | Part used |
 |---|---|---|---|
 | cobra, pflag | Commands, flags, help, shell completion. pflag's typed errors name a bad flag without reading English text. | The common Go CLI library. Writing completion for four shells by hand costs more. | Commands, flags, `completion`. |
-| Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The full screen, and the boxes of a question. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
+| Bubble Tea, Bubbles, Lip Gloss (v2, `charm.land/...`) | The full screen, and the window of `phpv sync`. | One model, one update function, one view. Bubbles gives the table and text input. | Table, text input, spinner, styles. |
 | go-toml v2 | Reads layer files and translation files. | Strict parser, no reflection tricks. | Decoding only. phpv edits layer files with its own line editor (see [Edits keep comments](#edits-keep-comments)). |
 | go-cmp | Compares structs in tests. | One function, `cmp.Diff`, with readable diffs. | `cmp.Diff`. |
 | golangci-lint | Format, lint, size limits, import direction (depguard). | One runner and one config file for every linter and formatter. | The linters and limits of the `go-code-style` and `go-architecture` skills. |
@@ -1145,30 +1145,30 @@ What phpv reads from outside has a fuzz test: the release index, a layer file, a
 
 ## Acceptance tests
 
-These are pending until the first release:
+Each line names what proves it: a test, a workflow, or who looked at it and when.
 
-- [ ] On a clean Windows 11 user, the install script installs phpv; `phpv install 8.5` works, and `php -v` in a new terminal shows 8.5.
-- [ ] `scoop install` from the `phpv.json` of the latest release gives the same result, and `scoop update phpv` moves it to a newer release.
-- [ ] On a phpv that WinGet installed, `phpv self-update` names `winget upgrade --id joalvm.phpv` and downloads nothing.
-- [ ] `phpv ext enable gd` turns gd on in every installed version that has `php_gd.dll`, and `php -m` lists gd in each.
-- [ ] `phpv ext disable gd --php 8.4` turns it off only in 8.4.
-- [ ] A version layer that turns on a missing DLL stops with an error, and the global layer skips it with a notice.
-- [ ] A setting that breaks PHP's startup shows the `PHP Startup` line and leaves `php.ini` unchanged.
-- [ ] A hand edit to `php.ini` blocks regeneration until `phpv ini import` or `--force`, and `--force` leaves a copy of it.
-- [ ] `phpv ini set` keeps the comments and order of the layer file.
-- [ ] `phpv update 8.5` regenerates `php.ini` from the new base and keeps the layers.
-- [ ] After migrating from the PowerShell phpv, `php -m` and `ini_get_all()` of every version match the values before migration, and the old `phpv.cmd` is out of the `PATH`.
-- [ ] `composer` runs with the active PHP in cmd, PowerShell and Git Bash, even with another `php.exe` earlier in the `PATH`. Ctrl+C stops it with no batch question.
-- [ ] A Scoop upgrade of phpv refreshes `composer.exe` on the next `phpv` command.
-- [ ] After `composer global require laravel/installer`, `laravel --version` runs in a terminal that was open before, with the active PHP, and with the other one after `phpv use`.
-- [ ] `phpv uninstall composer` leaves in `%PHPV_HOME%\composer` only `auth.json` and `config.json`, as they were, or no folder without them; no `bin\composer.exe`; and a `%APPDATA%\Composer` as it was.
-- [ ] `phpv sync --yes` in a Laravel project turns on every `ext-*` of `composer.lock` that needs a DLL.
-- [ ] The Extensions tab toggles cells, applies with `ctrl+s`, and writes nothing when a check fails.
-- [ ] Messages appear in Spanish with `PHPV_LANG=es` and in English with `PHPV_LANG=en`.
-- [ ] A copy of `locales/en` under a new language code, plus that code in the list of languages, makes phpv speak it, with no other change in the code.
-- [ ] Tag `v0.1.0` publishes both zips, `checksums.txt`, the cosign bundle, `install.ps1` and the Scoop manifest `phpv.json`.
-- [ ] The rulesets block a force push to `main` and a `v*` tag from anyone but the owner.
-- [ ] A direct push to `main` is rejected, the owner's included, and a pull request merges only with squash.
+- [x] On a clean Windows 11 user, the install script installs phpv; `phpv install 8.5` works, and `php -v` in a new terminal shows 8.5. *Proof: `release-verify`, job `install script`, on `windows-latest`.*
+- [x] `scoop install` from the `phpv.json` of the latest release gives the same result, and `scoop update phpv` moves it to a newer release. *Proof: `release-verify`, job `scoop`.*
+- [x] On a phpv that WinGet installed, `phpv self-update` names `winget upgrade --id joalvm.phpv` and downloads nothing. *Proof: `TestSelfUpdate_AWinGetInstallIsLeftToWinGet`.*
+- [x] `phpv ext enable gd` turns gd on in every installed version that has `php_gd.dll`, and `php -m` lists gd in each. *Proof: `TestRealPHP_ExtensionsTurnOnAndOffInTheLayersThatCarryThem`.*
+- [x] `phpv ext disable gd --php 8.4` turns it off only in 8.4. *Proof: `TestRealPHP_ExtensionsTurnOnAndOffInTheLayersThatCarryThem`.*
+- [x] A version layer that turns on a missing DLL stops with an error, and the global layer skips it with a notice. *Proof: `TestExtEnable_ForAVersionRefusesAMissingDLLAlsoOfWhatTheSettingsTurnOn` and `TestSync_SaysEachMissingDLLInOneWarning`.*
+- [x] A setting that breaks PHP's startup shows the `PHP Startup` line and leaves `php.ini` unchanged. *Proof: `TestRealPHP_ASettingThatBreaksPHPsStartupChangesNothing`.*
+- [x] A hand edit to `php.ini` blocks regeneration until `phpv ini import` or `--force`, and `--force` leaves a copy of it. *Proof: `TestRealPHP_AHandEditBlocksRegenerationUntilImportOrForce`.*
+- [x] `phpv ini set` keeps the comments and order of the layer file. *Proof: `TestRealPHP_SettingsKeepTheCommentsAndOrderOfTheLayerFile`.*
+- [x] `phpv update 8.5` regenerates `php.ini` from the new base and keeps the layers. *Proof: `TestUpdate_MovesEveryVersionToItsLatestPatch` and `TestUpdate_KeepsTheDLLsAddedByHand`.*
+- [x] After migrating from the PowerShell phpv, `php -m` and `ini_get_all()` of every version match the values before migration, and the old `phpv.cmd` is out of the `PATH`. *Proof: `TestRealPHP_SetupMigratesAPowerShellPhpvInstallation`.*
+- [x] `composer` runs with the active PHP in cmd, PowerShell and Git Bash, even with another `php.exe` earlier in the `PATH`. Ctrl+C stops it with no batch question. *Proof: `TestRealPHP_ComposerRunsWithTheActivePHPEvenWithAnotherPHPFirstInThePath`; the three shells and Ctrl+C, by hand on 2026-12-27.*
+- [x] A Scoop upgrade of phpv refreshes `composer.exe` on the next `phpv` command. *Proof: `TestRefreshLauncher_ACommandCopiesTheBinaryOverAStaleLauncher`.*
+- [x] After `composer global require laravel/installer`, `laravel --version` runs in a terminal that was open before, with the active PHP, and with the other one after `phpv use`. *Proof: `TestRealPHP_ComposerGlobalPackagesAsTheScreenChangesThem`; `laravel` with PHP 8.4 and 8.5 in the three shells, by hand on 2026-12-27.*
+- [x] `phpv uninstall composer` leaves in `%PHPV_HOME%\composer` only `auth.json` and `config.json`, as they were, or no folder without them; no `bin\composer.exe`; and a `%APPDATA%\Composer` as it was. *Proof: `TestUninstall_KeepsTheCredentialsAndNamesThem`.*
+- [x] `phpv sync --yes` in a Laravel project turns on every `ext-*` of `composer.lock` that needs a DLL. *Proof: `TestRealPHP_SyncInALaravelProjectTurnsOnEveryExtensionThatNeedsADLL`.*
+- [x] The Extensions tab toggles cells, applies with `ctrl+s`, and writes nothing when a check fails. *Proof: `TestRealPHP_TheScreenSavesAnExtensionWithCtrlS` and `TestRealPHP_TheScreenWritesNothingWhenPHPRefusesTheChange`.*
+- [x] Messages appear in Spanish with `PHPV_LANG=es` and in English with `PHPV_LANG=en`. *Proof: `TestRun_ChoosesTheLanguageFromDeps`.*
+- [x] A copy of `locales/en` under a new language code, plus that code in the list of languages, makes phpv speak it, with no other change in the code. *Proof: `TestNew_ReadsEveryLanguageOfTheList`; a third language in a copy of the code, by hand on 2026-12-27.*
+- [x] Tag `v0.1.0` publishes both zips, `checksums.txt`, the cosign bundle, `install.ps1` and the Scoop manifest `phpv.json`. *Proof: the files of [v0.1.0](https://github.com/joalvm/phpv/releases/tag/v0.1.0), looked at on 2026-12-27.*
+- [x] The rulesets block a force push to `main` and a `v*` tag from anyone but the owner. *Proof: the ruleset `release tags`, read on 2026-12-27, and the one of `main`.*
+- [x] A direct push to `main` is rejected, the owner's included, and a pull request merges only with squash. *Proof: the ruleset `main` and the settings of the repository, read on 2026-12-27.*
 
 After the first release:
 

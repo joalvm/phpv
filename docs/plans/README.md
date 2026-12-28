@@ -18,7 +18,7 @@ Primero lo que puede perder datos o mentir, luego el rediseño que falta, y al f
 
 | Parte | Rama | Tareas | Necesita | Puede ir al lado de |
 |---|---|---|---|---|
-| [39. Publicar v0.3.0](39-release-v0.3.0.md) | `build/release-v0.3.0` | 5 | — | — |
+| [39. Publicar v0.3.0](39-release-v0.3.0.md) | `build/release-v0.3.0` | 4 | — | — |
 
 Dos partes que van al lado comparten solo archivos de textos: la segunda en fusionarse se pone al día con `main` y corre otra vez sus controles.
 
@@ -371,7 +371,7 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 
 ### [ ] 39. Publicar v0.3.0
 
-- **Entrega:** una prueba que compara los README con las órdenes de phpv; imágenes de la pantalla y de la ventana de `phpv sync`, hechas por las pruebas; el binario del release corrido y revisado con Microsoft Defender en CI; un workflow que instala el release publicado en un Windows limpio, también como actualización del anterior; el envío a WinGet, si ya aceptó phpv; y la lista de «Publicar», con las notas.
+- **Entrega:** una prueba que compara los README con las órdenes de phpv; imágenes de la pantalla y de la ventana de `phpv sync`, hechas por las pruebas; el binario del release corrido y revisado con Microsoft Defender en CI; un workflow que instala el release publicado en un Windows limpio, también como actualización del anterior; y la lista de «Publicar», con las notas.
 - **Para quien usa phpv:** v0.3.0, instalable y actualizable, con unos README que dicen la verdad.
 - **Necesita:** nada pendiente.
 - **Al abrir, el orquestador:** lee los dos README enteros contra phpv: «Actualizar phpv» con Scoop y WinGet, «Verificar un release» con la versión nueva, y «Lo que viene».
@@ -384,7 +384,11 @@ Al repetirlos aparecieron otros que también entran: la prueba real en rojo en `
 Trabajo que no necesita un executor, o que espera algo de fuera del código:
 
 - [x] **Contributions.** CLA Assistant asks a contributor's pull request for the signature of `CLA.md` ([spec D13](../specs/core-and-config.md#d13-contributions-under-a-cla-and-the-name-under-trademarksmd)). Issue forms for a bug and a proposal, a pull request template and the Code of Conduct, Contributor Covenant 3.0, say what a contribution needs.
-- [ ] **WinGet acepta phpv.** El pull request del dueño, [microsoft/winget-pkgs#505711](https://github.com/microsoft/winget-pkgs/pull/505711), propone `joalvm.phpv` 0.2.0 ([D10](../specs/core-and-config.md#d10-scoop-and-an-install-script-first-winget-next)). El 2026-12-22 tenía la validación en verde y esperaba a un moderador. Cuando se acepte, los README dan `winget install joalvm.phpv`, y la parte 39 envía cada release con un token clásico del dueño que solo tiene `public_repo`. Si no llega antes de v0.3.0, ese envío queda aquí, y el release no lo espera.
+- [ ] **WinGet acepta phpv.** El pull request del dueño, [microsoft/winget-pkgs#505711](https://github.com/microsoft/winget-pkgs/pull/505711), propone `joalvm.phpv` 0.2.0 ([D10](../specs/core-and-config.md#d10-scoop-and-an-install-script-first-winget-next)). El 2026-12-27 tenía la validación en verde y esperaba a un moderador, así que v0.3.0 no lo espera. Cuando se acepte:
+  - Los README dan `winget install joalvm.phpv`.
+  - Cada release se envía solo, con el bloque `winget` de `.goreleaser.yaml` y los valores del manifiesto aceptado: una rama por versión en `joalvm/winget-pkgs` y el pull request hacia `master` de `microsoft/winget-pkgs`.
+  - El token, `WINGET_TOKEN`, es uno clásico del dueño que solo tiene `public_repo`, y lo recibe solo el paso de GoReleaser. El paso que atestigua los archivos corre también cuando WinGet falla.
+  - `release-check` comprueba el manifiesto del snapshot, sin el secreto: el identificador, el editor, el alias `phpv`, las dos arquitecturas y los SHA-256 de `checksums.txt`.
 - [ ] **Bucket Extras de Scoop.** Decisión del dueño, cuando phpv cumpla los criterios del bucket: un pedido allí reemplaza el enlace del release en los README.
 - [ ] **Sitio web.** Decisión del dueño. En GitHub Pages del repositorio, con su propio diseño primero.
 - [ ] **Firma de código.** Abierta como [Q4 de la spec](../specs/core-and-config.md#open-questions). La parte 39 baja el riesgo mientras tanto: ningún release se publica si Microsoft Defender lo marca.
